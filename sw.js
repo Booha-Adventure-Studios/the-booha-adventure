@@ -450,7 +450,8 @@ const CURRENT_CACHES = {
   // Juku Pass 6: results reveal (count-up ring, bars, tier slam, Booha) and its sounds.
   // Juku Pass 7: parent-facing weekly report in the profile (js/ui/juku-report-log.js).
   // Juku review fix: a check-in belongs to the device the PIN was typed on; check-in keeps unrecorded answers.
-  assets: 'booha-assets-2026-659',
+  // Juku review fixes 2: prove-it practice only; 'did they read with you?' on approval; practice away-check every tick.
+  assets: 'booha-assets-2026-660',
   // Utsuroba episodes gained vocabulary (8 words per memory per level).
   decks:  'booha-decks-2026-315',
 };

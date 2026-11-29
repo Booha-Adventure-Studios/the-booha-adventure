@@ -642,6 +642,17 @@
     return false;
   }
 
+  // The away half of settlePractice, for the live tick: a finished run's
+  // results stay on screen; an unfinished run left too long ends.
+  function expireIfAway(p) {
+    const r = p && p.run;
+    if (!r || r.finished) return false;
+    if (Date.now() - (r.seenAt || r.startedAt) <= PRACTICE_STALE_MS) return false;
+    if (!r.rehearsal && practiceAnswered(r) >= 1) p.bailed++;
+    p.run = null;
+    return true;
+  }
+
   function practiceStart(curr, length) {
     if (!jukuUid() || classLive()) return false;
     if (!practiceSettings(length) || !practiceCurricula().includes(curr)) return false;
@@ -876,6 +887,10 @@
       p.run = null;
       writePractice(p);
     }
+    // Same away rule as a reload: a tab that slept or sat in the background
+    // longer than PRACTICE_STALE_MS ends the run (a bail if anything was
+    // answered) instead of quietly resuming or jumping to results.
+    if (p && p.run && expireIfAway(p)) writePractice(p);
     if (p && p.run) {
       _practiceRun = p.run;
       if (!p.run.finished && Date.now() - _lastBeat > PRACTICE_BEAT_MS) {
@@ -928,7 +943,9 @@
     _onPhaseChange = onPhaseChange;
     _onTick = onTick;
     const p = practiceKey() ? loadPractice() : null;
-    if (settlePractice(p)) writePractice(p);
+    // Class time first: a run open when the class starts is dropped, never a bail.
+    if (p && p.run && classLive()) { p.run = null; writePractice(p); }
+    else if (settlePractice(p)) writePractice(p);
     tick();
     setInterval(tick, 1000);
   }

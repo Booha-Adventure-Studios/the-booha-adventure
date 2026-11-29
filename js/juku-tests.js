@@ -1227,7 +1227,10 @@
       });
     }
 
-    // C — prove-it: wrong answers first, then changed-but-right
+    // C — prove-it: wrong answers first, then changed-but-right.
+    // PRACTICE ONLY. In a class test, which questions come back would tell
+    // the student how they did before results (Bryan, Nov 2026).
+    const proveCount = J.isPractice() ? (C.proveIt || 2) : 0;
     const { week } = J.weekRecord();
     const cand = [];
     ['order', 'vocab'].forEach(sec => {
@@ -1239,7 +1242,7 @@
     });
     const picked = J.seededShuffle(cand.filter(c => c.rank === 0), `${base}|p0`)
       .concat(J.seededShuffle(cand.filter(c => c.rank === 1), `${base}|p1`))
-      .slice(0, C.proveIt || 2);
+      .slice(0, proveCount);
 
     picked.forEach(c => {
       if (c.sec === 'order') {

@@ -432,10 +432,13 @@
       body.classList.add('juku-log-body');
     } else {
       body = el('div', 'juku-log-body');
-      body.appendChild(el('p', 'juku-log-line',
-        '先生がこのクラスの点数をみとめなかったため、スコアは発行されませんでした。'));
-      body.appendChild(el('p', 'juku-log-line',
-        'No scored report was issued. The lesson evidence remains safely saved.'));
+      const noReading = week.finalReport.reason === 'no-reading';
+      body.appendChild(el('p', 'juku-log-line', noReading
+        ? 'おんどく（先生との スピーキング）に さんか しなかったため、スコアは でませんでした。'
+        : '先生がこのクラスの点数をみとめなかったため、スコアは発行されませんでした。'));
+      body.appendChild(el('p', 'juku-log-line', noReading
+        ? 'No reading round with the teacher, so no scored report was issued.'
+        : 'No scored report was issued. The lesson evidence remains safely saved.'));
     }
     head.addEventListener('click', () => {
       const open = !body.classList.contains('open');

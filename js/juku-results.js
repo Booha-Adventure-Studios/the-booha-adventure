@@ -431,6 +431,12 @@
         <span class="en">Final report saved to the student profile.</span>
       </div>`;
     }
+    if (finalReport && finalReport.status === 'denied' && finalReport.reason === 'no-reading') {
+      return `<div class="juku-final-status denied">
+        おんどくに さんか していないため、スコアは でません。<br>
+        <span class="en">No reading round with the teacher, so no scored report.</span>
+      </div>`;
+    }
     if (finalReport && finalReport.status === 'denied') {
       return `<div class="juku-final-status denied">
         このクラスの てんすうは でません。<br>
@@ -499,10 +505,22 @@
       [0, 1, 2, 3];
     const curriculum = curriculumOf(week, slot);
     const classLabel = slot && slot.label || curriculum || 'Juku';
+    // The speaking round is the point of class: a report needs the teacher
+    // to confirm the student read with them. いいえ = a no-score week.
+    let attended = saved && saved.attended === true ? 'yes'
+      : saved && saved.attended === false ? 'no' : null;
     host.innerHTML = `
       <p class="juku-teacher-final-title">おんどく / Reading</p>
       <p class="juku-teacher-student">Student: <span id="jtr-student"></span></p>
       <p class="juku-teacher-class">${classLabel}</p>
+      <div class="juku-rubric-row juku-read-q">
+        <div class="juku-rubric-label">いっしょに よんだ？<span>Did they read with you?</span></div>
+        <div class="juku-rubric-opts">
+          <button class="juku-rubric-opt juku-read-yn ${attended === 'yes' ? 'sel' : ''}" data-read="yes" type="button">はい</button>
+          <button class="juku-rubric-opt juku-read-yn ${attended === 'no' ? 'sel' : ''}" data-read="no" type="button">いいえ</button>
+        </div>
+      </div>
+      <div id="jtr-rubric-rows" ${attended === 'yes' ? '' : 'hidden'}>
       <p class="juku-rubric-scale">0 まだ　1 たすけあり　2 だいたい　3 ひとりでできた</p>
       ${READING_RUBRIC.map(row => `
         <div class="juku-rubric-row">
@@ -514,8 +532,9 @@
               aria-label="${row.en} ${score}">${score}</button>`).join('')}
           </div>
         </div>`).join('')}
+      </div>
       <p class="juku-teacher-status" id="jtr-status">
-        4つ えらんでください。 / Choose all four.
+        よんだか どうか えらんでください。 / Did they read with you?
       </p>
       <div class="juku-teacher-actions">
         <button class="juku-teacher-approve" id="jtr-approve">レポートを つくる</button>
@@ -529,13 +548,29 @@
     let denyArmed = false;
 
     function complete() {
-      return READING_RUBRIC.every(row =>
+      return attended === 'yes' && READING_RUBRIC.every(row =>
         typeof selected[row.id] === 'number');
     }
     function syncApprove() {
-      approve.disabled = !complete();
-      approve.classList.toggle('off', !complete());
+      const ready = attended === 'no' || complete();
+      approve.disabled = !ready;
+      approve.classList.toggle('off', !ready);
+      approve.textContent = attended === 'no'
+        ? 'スコアなしで ほぞん / Save without a score' : 'レポートを つくる';
     }
+
+    host.querySelectorAll('.juku-read-yn').forEach(button => {
+      button.addEventListener('click', () => {
+        attended = button.dataset.read;
+        host.querySelectorAll('.juku-read-yn').forEach(x => x.classList.toggle('sel', x === button));
+        host.querySelector('#jtr-rubric-rows').hidden = attended !== 'yes';
+        status.textContent = attended === 'no'
+          ? 'おんどく なし: スコアは でません。 / No reading round: no scored report.'
+          : complete() ? 'レポートを つくれます。 / Ready to finalize.'
+          : '4つ えらんでください。 / Choose all four.';
+        syncApprove();
+      });
+    });
 
     host.querySelectorAll('.juku-rubric-opt').forEach(button => {
       button.addEventListener('click', () => {
@@ -553,13 +588,33 @@
     });
 
     approve.addEventListener('click', () => {
-      if (!complete() || approve.disabled) return;
+      if (approve.disabled) return;
+      if (attended === 'no') {
+        approve.disabled = true;
+        const at = Date.now();
+        const savedNo = J.patchWeek(w => {
+          if (!w.teacherReview) w.teacherReview = {};
+          w.teacherReview.reading = { mode: 'not-attended', attended: false, complete: false, completedAt: at };
+          w.finalReport = { schema: 1, status: 'denied', reason: 'no-reading', curriculum,
+                            slot: w.slot || (slot && slot.id) || null, deniedAt: at };
+        });
+        if (savedNo === null) {
+          approve.disabled = false;
+          status.textContent = 'ほぞん できませんでした。 / Could not save.';
+          return;
+        }
+        if (window.BoohaSync) BoohaSync.checkpoint('juku');
+        rerender();
+        return;
+      }
+      if (!complete()) return;
       approve.disabled = true;
       const now = Date.now();
       const savedOk = J.patchWeek(w => {
         if (!w.teacherReview) w.teacherReview = {};
         w.teacherReview.reading = {
           mode: 'teacher-observed',
+          attended: true,
           curriculum,
           passageWeek: w.weekNumber,
           scores: Object.assign({}, selected),

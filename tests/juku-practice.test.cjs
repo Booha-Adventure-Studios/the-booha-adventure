@@ -159,6 +159,42 @@ assert.strictEqual(board().bailed, 2, 'class time is not a bail');
 assert.strictEqual(J.practiceStart('pb', 15), false, 'practice cannot start during class time');
 silence(() => context.window.b_1730_off());
 
+// ── Away check on the live tick, not only at load ──────────
+J.practiceStart('pb', 15);
+J.patchWeek(w => { w.sections.order = { total: 3, items: [{ ok: true }] }; });
+let bailedNow = board().bailed;
+let away = board(); away.run.seenAt = Date.now() - 4 * 60 * 1000; setBoard(away);
+silence(() => context.window.b_1730('10:00', 3));            // an ordinary tick
+assert.strictEqual(board().run, null, 'returning to a tab after 3+ minutes away ends the run');
+assert.strictEqual(board().bailed, bailedNow + 1, 'and counts the bail, same as a reload');
+
+J.practiceStart('pb', 15);
+J.practiceFinish({ total: 50, weekId: J.practiceRun.cw.weekId });
+away = board(); away.run.seenAt = Date.now() - 10 * 60 * 1000; setBoard(away);
+silence(() => context.window.b_1730('10:00', 3));
+assert.ok(board().run && board().run.finished, 'results stay on screen however long they sit');
+J.practiceQuit();
+
+// Class time is checked before the away rule: no bail for a run the class took over.
+J.practiceStart('pb', 15);
+J.patchWeek(w => { w.sections.order = { total: 3, items: [{ ok: true }] }; });
+bailedNow = board().bailed;
+away = board(); away.run.seenAt = Date.now() - 10 * 60 * 1000; setBoard(away);
+silence(() => context.window.b_1730('17:05', 6));
+assert.strictEqual(board().run, null);
+assert.strictEqual(board().bailed, bailedNow, 'a class takeover is never a bail, even after time away');
+silence(() => context.window.b_1730('10:00', 3));
+const engineSrc = fs.readFileSync(path.join(ROOT, 'js/juku-engine.js'), 'utf8');
+assert.ok(engineSrc.indexOf('if (p && p.run && classLive()) { p.run = null; writePractice(p); }') <
+  engineSrc.indexOf('else if (settlePractice(p)) writePractice(p);'), 'at load, class time is checked first');
+
+// ── Prove-it: practice only ────────────────────────────────
+const proveSrc = fs.readFileSync(path.join(ROOT, 'js/juku-tests.js'), 'utf8');
+assert.ok(proveSrc.includes('const proveCount = J.isPractice() ? (C.proveIt || 2) : 0;') &&
+  proveSrc.includes('.slice(0, proveCount);'),
+  'class tests never repeat earlier questions (it would hint at right/wrong)');
+assert.ok(CFG.practice.lengths[15].counts.proveIt >= 1, 'practice keeps its second chance');
+
 // ── Teacher rehearsal: the real class, sandboxed ──────────
 const before = JSON.stringify({ f: board().finished, b: board().bailed, last: board().last });
 assert.ok(J.rehearsalStart('br', 'vocab', 10), 'rehearsal starts any day outside class');

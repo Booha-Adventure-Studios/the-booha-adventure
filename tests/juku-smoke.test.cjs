@@ -356,6 +356,11 @@ context.window.JUKU_TESTS.preflight(slotB).then(async result => {
     'a provisional result must require teacher PIN finalization');
 
   const resultsSource = fs.readFileSync(path.join(ROOT, 'js/juku-results.js'), 'utf8');
+  assert.ok(resultsSource.includes('Did they read with you?') &&
+    resultsSource.includes("return attended === 'yes' && READING_RUBRIC.every("),
+    'a scored report needs the teacher to confirm the student read with them');
+  assert.ok(resultsSource.includes("status: 'denied', reason: 'no-reading'"),
+    'no reading round = a no-score week');
   assert.ok(resultsSource.includes('ほんとうに？ / Are you sure?'),
     'score denial must require an explicit second confirmation');
   const syncSource = fs.readFileSync(path.join(ROOT, 'js/sync-client.js'), 'utf8');
