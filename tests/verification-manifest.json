@@ -206,6 +206,11 @@
       "reason": "Current Juku fresh-guest reset contract: trial accounts only, archive not delete, never empty to sync, hidden from profile and trophies."
     },
     {
+      "path": "tests/juku-sfx.test.cjs",
+      "status": "verify",
+      "reason": "Current Juku sound contract: neutral cues only, silent during clips and the reading round, classroom-low level, cooldown."
+    },
+    {
       "path": "tests/karasuki-wanderer-collection.test.cjs",
       "status": "verify",
       "reason": "Current Karasuki collection and visit-state contract."

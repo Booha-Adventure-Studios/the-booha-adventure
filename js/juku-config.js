@@ -145,6 +145,15 @@ window.JUKU_CONFIG = {
     
   },
 
+  // ── Sound (js/juku-sfx.js) ───────────────────────────────
+  // Neutral cues: taps, lock-in, phase bells, last-ten-seconds ticks. Never
+  // right/wrong. Silent during clips and the reading round. The level is
+  // low on purpose: a room of tablets adds up.
+  sound: {
+    enabled: true,
+    volume: 0.45
+  },
+
   // ── Fresh guest reset (trial lessons) ────────────────────
   // Teacher tools can hand a trial account to the next guest. Only accounts
   // whose first name starts with one of these (case-insensitive) can be

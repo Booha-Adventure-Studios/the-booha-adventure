@@ -140,6 +140,16 @@
     if (b) b.addEventListener('click', retry);
   }
 
+  // ── Sound (js/juku-sfx.js) ───────────────────────────────
+  // Neutral cues only: the same sounds for right and wrong answers.
+  function sfx(name, arg) {
+    if (window.BoohaJukuSfx) window.BoohaJukuSfx.play(name, arg);
+  }
+  // Every word/sentence clip is tracked so cues stay silent while it plays.
+  function trackClip(audio) {
+    return window.BoohaJukuSfx ? window.BoohaJukuSfx.track(audio) : audio;
+  }
+
   // ── Rehearsal autopilot hint ─────────────────────────────
   // During a teacher rehearsal only, the correct answer for the item on
   // screen is kept as a JS property on the task element (never in the
@@ -170,7 +180,7 @@
 
   function wirePracticeNext(taskEl, onClick) {
     const b = taskEl.querySelector('#jt-practice-next');
-    if (b) b.addEventListener('click', () => { b.disabled = true; onClick(); });
+    if (b) b.addEventListener('click', () => { b.disabled = true; sfx('skip'); onClick(); });
   }
 
   function renderPracticeDone(taskEl, demo) {
@@ -182,6 +192,7 @@
         ${practiceNextHTML()}
       </div>`;
     wirePracticeNext(taskEl, () => J.practiceNext());
+    sfx('done');
   }
 
   // ── Sentence Order test ──────────────────────────────────
@@ -264,6 +275,7 @@
           const k = answer.splice(pos, 1)[0];
           changes++;                                  // a removal = a change
           bankEl.querySelector(`[data-k="${k}"]`).classList.remove('used');
+          sfx('remove');
           repaintAnswer(); syncLock();
         });
       });
@@ -279,12 +291,14 @@
         if (firstMs === null) firstMs = Math.round(performance.now() - shownAt);
         ch.classList.add('used');
         answer.push(+ch.dataset.k);
+        sfx('place', answer.length - 1);
         repaintAnswer(); syncLock();
       });
     });
 
     clearBtn.addEventListener('click', () => {
       if (!answer.length) return;
+      sfx('clear');
       changes += answer.length;
       answer = [];
       bankEl.querySelectorAll('.juku-chip').forEach(c => c.classList.remove('used'));
@@ -295,6 +309,7 @@
       if (committed || answer.length !== bank.length) return;
       committed = true;
       lockBtn.disabled = true;
+      sfx('lock');
       const seq = answer.map(k => bank[k].w);
       const ok = seq.length === target.length && seq.every((w, i) => w === target[i]);
       
@@ -317,10 +332,12 @@
     });
 
     repaintAnswer(); syncLock();
+    if (idx > 0) sfx('arrive');
   }
 
   function renderOrderDone(taskEl, demo) {
     if (J.isPractice()) { renderPracticeDone(taskEl, demo); return; }
+    sfx('done');
     taskEl.innerHTML = `
       ${demo ? '<div class="juku-demo-badge">DEMO</div>' : ''}
       <div class="juku-done">
@@ -699,6 +716,7 @@
     const lockBtn = taskEl.querySelector('#jt-lock');
     rehearsalHint(taskEl, { type: 'choice',
       correct: opts.choices.findIndex(c => c.ok), count: opts.choices.length });
+    if (opts.idx > 0) sfx('arrive');
     opts.choices.forEach((c, k) => {
       const b = document.createElement('button');
       b.className = 'juku-choice';
@@ -707,6 +725,7 @@
         if (firstMs === null) firstMs = Math.round(performance.now() - shownAt);
         if (sel !== -1 && sel !== k) changes++;
         sel = k;
+        sfx('pick');
         box.querySelectorAll('.juku-choice').forEach((x, i) =>
           x.classList.toggle('picked', i === sel));
         lockBtn.classList.remove('off');
@@ -715,7 +734,7 @@
     });
 
     if (opts.audioUrl) {
-      audio = new Audio(opts.audioUrl);
+      audio = trackClip(new Audio(opts.audioUrl));
       audio.preload = 'auto';
       const playBtn = taskEl.querySelector('#jt-play');
       const stopGlow = () => playBtn.classList.remove('is-playing');
@@ -732,6 +751,7 @@
       if (committed || sel === -1) return;
       committed = true;
       lockBtn.disabled = true;
+      sfx('lock');
       onLock({
         ans: opts.choices[sel].label,
         ok: !!opts.choices[sel].ok,
@@ -773,6 +793,7 @@
     const lockBtn = taskEl.querySelector('#jt-lock');
     rehearsalHint(taskEl, { type: 'build',
       order: bankOrder(opts.target, bank, (b, u) => b === u) });
+    if (opts.idx > 0 && !opts.autoplay) sfx('arrive');
 
     function repaintAnswer() {
       answerEl.innerHTML = answer.map((k, pos) =>
@@ -785,6 +806,7 @@
           const k = answer.splice(pos, 1)[0];
           changes++;
           bankEl.querySelector(`[data-k="${k}"]`).classList.remove('used');
+          sfx('remove');
           repaintAnswer(); syncLock();
         });
       });
@@ -801,12 +823,14 @@
         if (firstMs === null) firstMs = Math.round(performance.now() - shownAt);
         ch.classList.add('used');
         answer.push(+ch.dataset.k);
+        sfx('place', answer.length - 1);
         repaintAnswer(); syncLock();
       });
     });
 
   taskEl.querySelector('#jt-clear').addEventListener('click', () => {
       if (!answer.length) return;
+      sfx('clear');
       changes += answer.length;
       answer = [];
       bankEl.querySelectorAll('.juku-chip').forEach(c => c.classList.remove('used'));
@@ -828,7 +852,7 @@
     }
 
     if (opts.audioUrl) {
-      audio = new Audio(opts.audioUrl);
+      audio = trackClip(new Audio(opts.audioUrl));
       audio.preload = 'auto';
       audio.addEventListener('ended', () => {
         playing = false;
@@ -852,6 +876,7 @@
       if (committed) return;
       if (!force && answer.length !== opts.target.length) return;
       committed = true;
+      if (!force) sfx('lock');
       const seq = answer.map(k => bank[k]);
       const ok = seq.length === opts.target.length &&
                  seq.every((u, i) => u === opts.target[i]);
@@ -901,6 +926,7 @@
     const input = taskEl.querySelector('#jt-open');
     rehearsalHint(taskEl, { type: 'text',
       target: opts.target || (opts.accepted || [])[0] || 'I like this story.' });
+    if (opts.idx > 0 && !opts.autoplay) sfx('arrive');
     const lockBtn = taskEl.querySelector('#jt-lock');
     input.addEventListener('input', () => {
       if (firstMs === null && input.value.trim()) {
@@ -923,7 +949,7 @@
     }
 
     if (opts.audioUrl) {
-      audio = new Audio(opts.audioUrl);
+      audio = trackClip(new Audio(opts.audioUrl));
       audio.preload = 'auto';
       audio.addEventListener('ended', () => {
         playing = false;
@@ -942,6 +968,7 @@
       const raw = input.value.trim();
       if (!force && !raw) return;
       committed = true;
+      if (!force) sfx('lock');
       input.disabled = true;
       lockBtn.disabled = true;
 
@@ -986,6 +1013,7 @@
   
  function renderTestDone(taskEl, demo) {
     if (J.isPractice()) { renderPracticeDone(taskEl, demo); return; }
+    sfx('done');
     taskEl.innerHTML = `
       ${demo ? '<div class="juku-demo-badge">DEMO</div>' : ''}
       <div class="juku-done">

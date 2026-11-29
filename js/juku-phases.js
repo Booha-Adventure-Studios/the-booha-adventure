@@ -26,6 +26,45 @@
     document.body.dataset.jukuPhase = name || 'menu';
   }
 
+  function sfx(name, arg) {
+    if (window.BoohaJukuSfx) window.BoohaJukuSfx.play(name, arg);
+  }
+
+  // One cue when a phase begins: a calm bell before dictation clips, a
+  // yawn for the interval, sparkle for results, a bright bell otherwise.
+  let lastCueKey = '';
+  function phaseCue(res) {
+    // A re-render of the same phase (check-in, retry) rings nothing new.
+    const key = `${res.state}|${res.phaseIdx}|${J.slot ? J.slot.id : ''}|${
+      J.practiceRun ? J.practiceRun.id : ''}`;
+    if (key === lastCueKey) return;
+    lastCueKey = key;
+    if (res.state === 'lobby') { sfx('phase'); return; }
+    if (res.state !== 'phase' || !res.phase) return;
+    const kind = res.phase.kind;
+    if (kind === 'broadcast') sfx('listen');
+    else if (kind === 'interval') sfx('rest');
+    else if (kind === 'results') sfx('results');
+    else if (kind !== 'paper') sfx('phase');
+  }
+
+  // Last ten seconds of a timed section (and of the lobby): soft ticks,
+  // higher for the last three. Dictation keeps its own clip timing quiet.
+  let lastTickSec = null;
+  function countdownCue(res) {
+    let left = null;
+    if (res.state === 'lobby') left = res.secToStart;
+    else if (res.state === 'phase' && res.phase && res.phase.kind !== 'broadcast' &&
+             res.phase.kind !== 'results' && Number.isFinite(res.phaseRemainSec)) {
+      left = res.phaseRemainSec;
+    }
+    if (left === null) { lastTickSec = null; return; }
+    const s = Math.ceil(left);
+    if (s === lastTickSec || s > 10 || s < 1) { lastTickSec = s; return; }
+    lastTickSec = s;
+    sfx(s <= 3 ? 'tickHi' : 'tick');
+  }
+
   // ── Survey / prediction question sets ────────────────────
   // Authored constant strings only — never user data.
 
@@ -112,6 +151,7 @@
         container.querySelectorAll(`.juku-opt[data-q="${q}"]`)
           .forEach(b => b.classList.remove('sel'));
         btn.classList.add('sel');
+        sfx('pick');
         const ok = J.patchWeek(w => {
           if (!w[section]) w[section] = {};
           w[section][q] = v;
@@ -238,7 +278,9 @@ function stampAttendance(slot) {
   function onCheckedIn(status) {
     if (!J.checkIn()) {
       status.textContent = 'ほぞん できませんでした。 / Could not save the check-in.';
+      return;
     }
+    sfx('ok');
     // On success the engine re-renders the current screen as recorded.
   }
 
@@ -282,7 +324,7 @@ function stampAttendance(slot) {
       document.body.appendChild(card);
       card.querySelector('#juku-checkin-late-close').addEventListener('click', () => card.remove());
       wireTeacherPin(card, status => {
-        if (J.checkIn()) card.remove();
+        if (J.checkIn()) { card.remove(); sfx('ok'); }
         else status.textContent = 'ほぞん できませんでした。 / Could not save the check-in.';
       });
     });
@@ -572,6 +614,7 @@ function stampAttendance(slot) {
       </div>`;
     const pick = (box, attr, set) => box.querySelectorAll('.juku-opt').forEach(b =>
       b.addEventListener('click', () => {
+        sfx('pick');
         box.querySelectorAll('.juku-opt').forEach(x => x.classList.remove('sel'));
         b.classList.add('sel');
         set(b.dataset[attr]);
@@ -724,6 +767,7 @@ function renderLobby(res, slot) {
         return;
       }
       if (window.BoohaSync) BoohaSync.checkpoint('juku');
+      sfx('ok');
       renderLobbyReady(J.resolve(J.slot, J.tokyoNow()), J.slot);
     });
     
@@ -752,7 +796,7 @@ function renderLobby(res, slot) {
         `<button class="juku-submit ${allAnswered(PREDICT_QS, week.prediction) ? '' : 'off'}"
           id="juku-predict-done" type="button">けっかを みる！</button>`);
       const doneBtn = document.getElementById('juku-predict-done');
-      doneBtn.addEventListener('click', () => J.practiceNext());
+      doneBtn.addEventListener('click', () => { sfx('skip'); J.practiceNext(); });
       wireQuestions(predictEl, 'prediction', PREDICT_QS, () => {
         const rec = J.tryWeekRecord('Cannot read prediction');
         doneBtn.classList.toggle('off', !(rec && allAnswered(PREDICT_QS, rec.week.prediction)));
@@ -885,15 +929,17 @@ function renderLobby(res, slot) {
     
     if (res.state === 'before-day') { renderUnavailable(slot); return; }
     if (res.state === 'before')   { renderBefore(res, slot); return; }
-    if (res.state === 'lobby')    { renderLobby(res, slot); return; }
+    if (res.state === 'lobby')    { renderLobby(res, slot); phaseCue(res); return; }
     if (res.state === 'closed')   { renderClosed(slot); return; }
     renderPhase(res, slot);
+    phaseCue(res);
   }
 
   function onTick(res, slot) {
     // Broadcast phases are clock-driven: the tests file derives the
     // current item from this forward. Fires regardless of #juku-count.
     if (window.JUKU_TESTS && window.JUKU_TESTS.tick) window.JUKU_TESTS.tick(res, slot);
+    countdownCue(res);
     const c = document.getElementById('juku-count');
     if (!c) return;
     if (res.state === 'before' || res.state === 'lobby') c.textContent = fmt(res.secToStart);
