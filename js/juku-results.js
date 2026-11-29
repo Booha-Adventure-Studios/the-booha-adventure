@@ -726,6 +726,7 @@
         </div>
         <p class="juku-sub2"><span class="en">Practice only: saved on this device, never sent anywhere.</span></p>
       </div>`;
+    revealResults(taskEl.querySelector('.juku-practice-results'), `practice|${run.id}`, report.total);
     taskEl.querySelector('#jpr-back').addEventListener('click', () => J.practiceQuit());
     taskEl.querySelector('#jpr-again').addEventListener('click', () => {
       J.practiceQuit();
@@ -816,6 +817,21 @@
         ${teacherEntryHTML(week, slot)}
       </div>`;
     wireTeacherReview(taskEl, res, slot);
+    revealResults(taskEl.querySelector('.juku-results'), `class|${week.occurrenceKey}|${report.computedAt}`,
+                  report.total);
+  }
+
+  // Count-up, bars, tier and Booha (js/juku-reveal.js). Plays once per
+  // report on this page; a re-render (teacher approval) shows it settled.
+  function revealResults(root, key, total) {
+    if (!root || !window.JUKU_REVEAL || total === null || total === undefined) return;
+    const totalEl = root.querySelector('.juku-res-total');
+    const rowsRoot = root.querySelector('.juku-res-rows');
+    if (!totalEl || !rowsRoot) return;
+    window.JUKU_REVEAL.play({
+      key, total, totalEl, rowsRoot,
+      laterEls: Array.from(root.children).filter(el => el !== totalEl && el !== rowsRoot)
+    });
   }
 
   // Closed screen: compute only with attendance evidence, display nothing.

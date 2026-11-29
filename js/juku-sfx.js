@@ -114,6 +114,22 @@
     tickHi(c, o, t) { note(c, o, 2349, t, 0.06, 0.06, 'square'); },
     // check-in accepted / survey sent
     ok(c, o, t) { note(c, o, 1047, t, 0.1, 0.1, 'sine', 800); note(c, o, 1568, t + 0.07, 0.22, 0.1); },
+    // results reveal (js/juku-reveal.js): a tick per 10% as the total
+    // counts up, a pop per section bar, a jingle that grows with the tier
+    tally(c, o, t, step) { note(c, o, 880 * Math.pow(2, Math.min(step | 0, 10) / 12), t, 0.06, 0.07, 'triangle'); },
+    bar(c, o, t, i) {
+      const f = SCALE[Math.min(SCALE.length - 1, 3 + (i | 0) * 2)];
+      note(c, o, f, t, 0.16, 0.12, 'sine', f * 0.6); hiss(c, o, t, 0.06, 3000, 1200, 0.04);
+    },
+    tier(c, o, t, level) {
+      const n = Math.max(0, Math.min(4, level | 0));
+      const runs = [[523, 659, 784], [523, 659, 784, 1047], [659, 784, 1047, 1319],
+                    [784, 1047, 1319, 1568, 2093], [1047, 1319, 1568, 2093, 2637]];
+      note(c, o, 130, t, 0.35, 0.2, 'sine', 240);
+      runs[n].forEach((f, i) => note(c, o, f, t + 0.05 + i * 0.08, 0.32, 0.1, 'triangle'));
+      if (n >= 2) [1, 1.25, 1.5].forEach(m => note(c, o, runs[n][0] * m * 2, t + 0.12 + runs[n].length * 0.08, 0.7, 0.05));
+      if (n >= 3) hiss(c, o, t + 0.2, 0.7, 3000, 9000, 0.05);
+    },
     // つぎへ in practice: a cheeky swoosh forward
     skip(c, o, t) { hiss(c, o, t, 0.14, 700, 4200, 0.06); note(c, o, 1319, t + 0.07, 0.1, 0.06, 'sine', 900); }
   };

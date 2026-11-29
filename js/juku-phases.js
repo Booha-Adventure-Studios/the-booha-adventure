@@ -811,8 +811,8 @@ function renderLobby(res, slot) {
       ${rehearsalBarHTML()}
       ${unrecordedBannerHTML(res)}
       <div class="juku-panel">
-        ${res.practice ? practiceBadgeHTML() : ''}
         ${phaseHeadHTML(res)}
+        ${res.practice ? practiceBadgeHTML() : ''}
         <div class="juku-count" id="juku-count">${fmt(res.phaseRemainSec)}</div>
         <div class="juku-survey" id="juku-predict">
           ${questionsHTML(PREDICT_QS, week.prediction)}
@@ -838,7 +838,7 @@ function renderLobby(res, slot) {
   const PHASE_HOSTS = {
     dictation: 'blue-boo.webp', reading: 'green-boo.webp', order: 'purple-boo.webp',
     interval: 'extra-boo-sky.webp', vocab: 'extra-boo-lime.webp', mixed: 'pink-boo.webp',
-    predict: 'extra-boo-gold.webp', results: 'booha_ghost.webp'
+    predict: 'extra-boo-gold.webp', results: 'extra-boo-candy.webp'
   };
 
   function phaseHeadHTML(res) {
@@ -874,8 +874,8 @@ function renderLobby(res, slot) {
       ${rehearsalBarHTML()}
       ${unrecordedBannerHTML(res)}
       <div class="juku-panel">
-        ${res.practice ? practiceBadgeHTML() : ''}
         ${phaseHeadHTML(res)}
+        ${res.practice ? practiceBadgeHTML() : ''}
         <div class="juku-count" id="juku-count">${fmt(res.phaseRemainSec)}</div>
         
    <div class="juku-task" id="juku-task">
