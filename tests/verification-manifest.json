@@ -221,6 +221,11 @@
       "reason": "Current Juku results reveal contract: tiers by total, once per report, saves nothing, load order."
     },
     {
+      "path": "tests/juku-report.test.cjs",
+      "status": "verify",
+      "reason": "Current Juku weekly report contract: finalized non-archived weeks only, no markup parsing of student text, answer style ignores dictation, tiers match the reveal."
+    },
+    {
       "path": "tests/karasuki-wanderer-collection.test.cjs",
       "status": "verify",
       "reason": "Current Karasuki collection and visit-state contract."

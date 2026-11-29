@@ -207,7 +207,8 @@ const CURRENT_CACHES = {
   // Juku Pass 5: ghost games preview in teacher tools.
   // Juku Pass 5b: test-screen look (phase hosts, chunky tiles, lettered choices, dots, stamp).
   // Juku Pass 6: juku.html loads the results reveal.
-  pages:  'booha-pages-2026-569',
+  // Juku Pass 7: profile weekly report styles (theme/profile.css).
+  pages:  'booha-pages-2026-570',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first
@@ -447,7 +448,8 @@ const CURRENT_CACHES = {
   // Juku Pass 5: ghost games v3 (Pop Party, Candy Rush, Bat Bop, Booha Dance) with game sounds.
   // Juku Pass 5b: phase head, item progress dots and lock-in stamp markup.
   // Juku Pass 6: results reveal (count-up ring, bars, tier slam, Booha) and its sounds.
-  assets: 'booha-assets-2026-657',
+  // Juku Pass 7: parent-facing weekly report in the profile (js/ui/juku-report-log.js).
+  assets: 'booha-assets-2026-658',
   // Utsuroba episodes gained vocabulary (8 words per memory per level).
   decks:  'booha-decks-2026-315',
 };
