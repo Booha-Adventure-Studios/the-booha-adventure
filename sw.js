@@ -204,7 +204,8 @@ const CURRENT_CACHES = {
   // Juku Pass 3: fresh guest panel styles in teacher tools.
   // Juku Pass 2b: juku.html loads the rehearsal autopilot.
   // Juku Pass 4: juku.html loads the shared sound engine and the juku sound set.
-  pages:  'booha-pages-2026-566',
+  // Juku Pass 5: ghost games preview in teacher tools.
+  pages:  'booha-pages-2026-567',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first
@@ -441,7 +442,8 @@ const CURRENT_CACHES = {
   // Juku Pass 3: fresh guest reset archives trial-account records; profile and trophies hide them.
   // Juku Pass 2b: rehearsal autopilot (fast & right, slow & unsure, guessing, gives up).
   // Juku Pass 4: neutral juku sounds (taps, lock-in, phase bells, countdown ticks).
-  assets: 'booha-assets-2026-654',
+  // Juku Pass 5: ghost games v3 (Pop Party, Candy Rush, Bat Bop, Booha Dance) with game sounds.
+  assets: 'booha-assets-2026-655',
   // Utsuroba episodes gained vocabulary (8 words per memory per level).
   decks:  'booha-decks-2026-315',
 };

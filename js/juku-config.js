@@ -154,6 +154,14 @@ window.JUKU_CONFIG = {
     volume: 0.45
   },
 
+  // ── Ghost games (js/juku-ghosts.js) ──────────────────────
+  // The waiting-room mini games. Students wear earbuds in juku, so the
+  // games are much louder than the test cues above.
+  games: {
+    sound: true,
+    volume: 0.8
+  },
+
   // ── Fresh guest reset (trial lessons) ────────────────────
   // Teacher tools can hand a trial account to the next guest. Only accounts
   // whose first name starts with one of these (case-insensitive) can be

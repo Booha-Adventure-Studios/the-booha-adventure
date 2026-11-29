@@ -386,10 +386,13 @@ function stampAttendance(slot) {
         </div>
         <button class="juku-submit" id="jr-go" type="button">スタート</button>
         <p class="juku-sub2" id="jr-msg"></p>
+        ${gamePreviewHTML()}
         ${guestPanelHTML()}
         <button class="juku-back-btn" id="jr-back" type="button">もどる</button>
       </div>`;
     wireGuestPanel();
+    root.querySelectorAll('[data-game]').forEach(b =>
+      b.addEventListener('click', () => renderGamePreview(b.dataset.game)));
     const pick = (id, attr, set) => {
       const box = document.getElementById(id);
       box.querySelectorAll('.juku-opt').forEach(b => b.addEventListener('click', () => {
@@ -408,6 +411,32 @@ function stampAttendance(slot) {
         document.getElementById('jr-msg').textContent =
           'いまは はじめられないよ。 / Rehearsal can\'t start during class time.';
       }
+    });
+  }
+
+  // Try any ghost game now (teacher tools). Scores are saved nowhere.
+  function gamePreviewHTML() {
+    const modes = (window.JUKU_GHOSTS && JUKU_GHOSTS.modes) || [];
+    if (!modes.length) return '';
+    return `<div class="juku-q juku-game-try"><p class="juku-q-jp">ミニゲーム / Try the mini games</p>
+      <div class="juku-opts">${modes.map(m =>
+        `<button class="juku-opt" data-game="${m.id}" type="button">${m.en}</button>`).join('')}</div></div>`;
+  }
+
+  function renderGamePreview(mode) {
+    atmosphere('interval');
+    root.innerHTML = `
+      <div class="juku-panel">
+        <p class="juku-practice-badge">ミニゲーム プレビュー</p>
+        <div class="juku-task" id="juku-game-preview"></div>
+        <button class="juku-back-btn" id="jg-preview-back" type="button">もどる</button>
+      </div>`;
+    if (window.JUKU_GHOSTS) {
+      JUKU_GHOSTS.mount(document.getElementById('juku-game-preview'), { mode, venue: 'preview' });
+    }
+    document.getElementById('jg-preview-back').addEventListener('click', () => {
+      if (window.JUKU_GHOSTS) JUKU_GHOSTS.unmount();
+      renderRehearsalSetup();
     });
   }
 

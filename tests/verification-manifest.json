@@ -211,6 +211,11 @@
       "reason": "Current Juku sound contract: neutral cues only, silent during clips and the reading round, classroom-low level, cooldown."
     },
     {
+      "path": "tests/juku-ghost-games.test.cjs",
+      "status": "verify",
+      "reason": "Current Juku ghost games contract: four modes, room-wide seeded mode, speed ceiling, scores saved nowhere, own sound switch and level."
+    },
+    {
       "path": "tests/karasuki-wanderer-collection.test.cjs",
       "status": "verify",
       "reason": "Current Karasuki collection and visit-state contract."
