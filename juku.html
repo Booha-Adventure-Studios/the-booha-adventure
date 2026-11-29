@@ -773,6 +773,190 @@
   .juku-guest-who { margin: 2px 0; color: #f2ecd8; font-weight: 800; }
   .juku-guest .juku-teacher-deny { margin-top: 10px; width: 100%; }
   .juku-rbar-btn.end { border-color: rgba(255,140,140,.55); color: #f0b0b0; }
+  /* ══ Test-screen look (Pass 5b) ═════════════════════════════════
+     Layered over the rules above. Lively, never a hint: nothing here
+     changes with right or wrong. Dictation stays calm. */
+
+  /* phase head: a ghost host, the phase number, a glowing title */
+  .juku-phase-head { position: relative; margin: -4px 0 4px; }
+  .juku-phase-host {
+    display: block; width: 50px; height: 50px; margin: -40px auto 0; object-fit: contain;
+    filter: drop-shadow(0 6px 10px rgba(0,0,0,.45))
+            drop-shadow(0 0 14px color-mix(in srgb, var(--phase-accent) 45%, transparent));
+    animation: jkHostIn .5s cubic-bezier(.2,.9,.25,1.3) both, jkHostBob 2.8s ease-in-out .5s infinite;
+  }
+  body[data-juku-phase="dictation"] .juku-phase-host { animation: jkHostIn .5s ease-out both; }
+  @keyframes jkHostIn { from { opacity: 0; transform: translateY(14px) scale(.6) rotate(-10deg); } }
+  @keyframes jkHostBob { 50% { transform: translateY(-6px) rotate(3deg); } }
+  .juku-phase-kicker {
+    display: inline-block; margin: 0 0 4px; padding: 2px 10px; border-radius: 999px;
+    font: 800 11px "DM Sans", sans-serif; letter-spacing: .14em;
+    color: #16121f; background: var(--phase-accent);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--phase-accent) 50%, transparent);
+  }
+  .juku-phase-title {
+    font-size: clamp(22px, 5.4vw, 28px); letter-spacing: .04em; margin-bottom: 2px;
+    background: linear-gradient(180deg, #fffbea 20%, var(--phase-accent));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 2px 0 rgba(0,0,0,.4));
+    animation: jkTitleIn .45s cubic-bezier(.2,.9,.25,1.2) .05s both;
+  }
+  @keyframes jkTitleIn { from { opacity: 0; transform: scale(.8) translateY(6px); letter-spacing: .3em; } }
+
+  /* room for the host above the panel; tall pages scroll instead of
+     clipping at the top; space for the teacher's rehearsal bar */
+  #juku-root { justify-content: safe center; padding-top: 46px; }
+  body:has(#juku-rbar) #juku-root { padding-bottom: 84px; }
+  .juku-count { font-size: 30px; margin: 8px 0 2px; }
+  .juku-count.big { font-size: 52px; }
+  .juku-choices { gap: 8px; margin: 10px 0; }
+
+  /* rehearsal bar: one compact row, scrolls sideways on narrow screens */
+  .juku-rbar { flex-wrap: nowrap; overflow-x: auto; gap: 5px; padding: 6px 8px;
+    width: max-content; max-width: calc(100vw - 16px); bottom: 8px; scrollbar-width: none; }
+  .juku-rbar::-webkit-scrollbar { display: none; }
+  .juku-rbar-btn { flex: none; padding: 6px 10px; }
+
+  /* the panel breathes with the phase colour */
+  .juku-panel {
+    border-color: color-mix(in srgb, var(--phase-accent) 34%, transparent);
+    box-shadow: 0 24px 70px rgba(0,0,0,.44), inset 0 1px 0 rgba(255,255,255,.05),
+                0 0 0 1px color-mix(in srgb, var(--phase-accent) 10%, transparent),
+                0 0 40px color-mix(in srgb, var(--phase-accent) 12%, transparent);
+  }
+
+  /* countdown: amber in the last minute, glowing in the last ten seconds */
+  .juku-count { transition: color .3s ease, text-shadow .3s ease; }
+  .juku-count.soon { color: #ffb070; text-shadow: 0 0 12px rgba(255,176,112,.35); }
+  .juku-count.last { color: #ff8b8b; text-shadow: 0 0 18px rgba(255,120,120,.55);
+    animation: jkLastTick 1s ease-in-out infinite; }
+  @keyframes jkLastTick { 50% { transform: scale(1.08); } }
+
+  /* question progress dots */
+  .juku-item-progress { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 0 0 10px; }
+  .juku-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; max-width: 320px; }
+  .juku-dots i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,.12);
+    border: 1px solid rgba(255,255,255,.12); transition: background .2s ease; }
+  .juku-dots i.done { background: color-mix(in srgb, var(--phase-accent) 70%, #ffffff 0%); border-color: transparent; }
+  .juku-dots i.now { background: #fff6dc; border-color: #fff6dc; transform: scale(1.35);
+    box-shadow: 0 0 10px var(--phase-accent); animation: jkDotNow 1.4s ease-in-out infinite; }
+  @keyframes jkDotNow { 50% { box-shadow: 0 0 2px var(--phase-accent); } }
+
+  /* every new question slides in */
+  #juku-task > * { animation: jkItemIn .32s cubic-bezier(.2,.8,.3,1) both; }
+  @keyframes jkItemIn { from { opacity: 0; transform: translateY(12px) scale(.98); } }
+  .juku-item-jp { font-size: 19px; line-height: 1.55; }
+  .juku-item-word { font-size: 2em; letter-spacing: .02em; color: #fff6dc;
+    text-shadow: 0 0 18px color-mix(in srgb, var(--phase-accent) 40%, transparent); }
+
+  /* chunky, pressable tiles */
+  .juku-chip {
+    background: linear-gradient(180deg, #3d3454, #2b2440);
+    border: 1px solid rgba(255,255,255,.14); border-bottom: 4px solid #17121f;
+    border-radius: 14px; padding: 11px 15px; color: #fff6dc;
+    font: 800 18px "DM Sans", "Hiragino Kaku Gothic ProN", sans-serif;
+    box-shadow: 0 6px 14px rgba(0,0,0,.28);
+    transition: transform .08s ease, opacity .15s ease, border-bottom-width .08s ease;
+  }
+  .juku-chip:active { transform: translateY(3px); border-bottom-width: 1px; }
+  .juku-chip.used { opacity: .15; transform: scale(.85); }
+  .juku-chip.placed {
+    background: linear-gradient(180deg, #fff3c0, var(--phase-accent));
+    color: #241a05; border-color: rgba(255,255,255,.4); border-bottom-color: rgba(0,0,0,.35);
+    animation: jkChipIn .22s cubic-bezier(.2,.9,.25,1.5) both;
+  }
+  @keyframes jkChipIn { from { transform: scale(.4) translateY(10px); opacity: 0; } }
+  .juku-chip.letter { min-width: 46px; height: 50px; padding: 0 10px; font-size: 22px; }
+  .juku-answer {
+    min-height: 66px; border: 2px dashed color-mix(in srgb, var(--phase-accent) 45%, transparent);
+    border-radius: 16px; background:
+      radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--phase-accent) 12%, transparent), transparent 70%),
+      rgba(0,0,0,.28);
+  }
+
+  /* choices: lettered cards */
+  .juku-choices { counter-reset: jkc; }
+  .juku-choice {
+    position: relative; padding: 12px 16px 12px 54px; border-radius: 16px; cursor: pointer;
+    border: 2px solid rgba(255,255,255,.14); border-bottom-width: 4px;
+    font-size: 17px; font-weight: 700; color: #f2ecd8;
+    transition: transform .08s ease, border-color .15s ease, box-shadow .15s ease;
+  }
+  .juku-choice::before {
+    counter-increment: jkc; content: counter(jkc, upper-alpha);
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+    font: 900 14px "DM Sans", sans-serif; color: #16121f;
+    background: color-mix(in srgb, var(--phase-accent) 70%, #ffffff 30%);
+  }
+  .juku-choice:active { transform: translateY(2px) scale(.99); }
+  .juku-choice.picked {
+    border-color: var(--phase-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--phase-accent) 25%, transparent),
+                0 0 22px color-mix(in srgb, var(--phase-accent) 30%, transparent);
+    animation: jkPick .25s cubic-bezier(.2,.9,.25,1.5);
+  }
+  .juku-choice.picked::before { background: #fff6dc; box-shadow: 0 0 10px var(--phase-accent); }
+  @keyframes jkPick { 50% { transform: scale(1.03); } }
+
+  /* buttons */
+  .juku-lock {
+    padding: 14px 30px; font-size: 17px; border-radius: 14px;
+    background: linear-gradient(180deg, #fff6d0, #e8c46a 60%, #d9a84a);
+    border-bottom: 4px solid #8a6420;
+    box-shadow: 0 6px 18px rgba(232,196,106,.35);
+    transition: transform .08s ease, border-bottom-width .08s ease, opacity .2s ease;
+  }
+  .juku-lock:active { transform: translateY(3px); border-bottom-width: 1px; }
+  .juku-lock.off { opacity: .28; filter: grayscale(.6); }
+  .juku-clear { border-radius: 14px; }
+  .juku-open-response { font-size: 19px; padding: 15px 16px; border-radius: 14px; }
+
+  /* lock-in stamp: the same for every answer */
+  .juku-stamp {
+    position: fixed; left: 50%; top: 46%; z-index: 90; pointer-events: none;
+    width: 118px; height: 118px; margin: -59px 0 0 -59px; border-radius: 50%;
+    display: grid; place-items: center;
+    font: 900 34px "DM Sans", sans-serif; letter-spacing: .02em; color: var(--phase-accent);
+    border: 5px solid var(--phase-accent);
+    box-shadow: 0 0 0 4px rgba(0,0,0,.25), 0 0 30px color-mix(in srgb, var(--phase-accent) 55%, transparent),
+                inset 0 0 18px color-mix(in srgb, var(--phase-accent) 30%, transparent);
+    background: rgba(12,14,22,.55);
+    animation: jkStamp .65s cubic-bezier(.2,.9,.3,1.2) forwards;
+  }
+  @keyframes jkStamp {
+    0% { opacity: 0; transform: scale(2.2) rotate(-24deg); }
+    25% { opacity: 1; transform: scale(.92) rotate(-12deg); }
+    40% { transform: scale(1.04) rotate(-12deg); }
+    75% { opacity: 1; }
+    100% { opacity: 0; transform: scale(1) rotate(-12deg) translateY(-14px); }
+  }
+
+  /* section done: a little party */
+  .juku-done { position: relative; overflow: visible; padding: 14px 20px; border-radius: 18px;
+    border-color: color-mix(in srgb, var(--phase-accent) 55%, transparent);
+    animation: jkDoneIn .5s cubic-bezier(.2,.9,.25,1.4) both; }
+  /* a rainbow ring that slowly turns around the card (border only) */
+  .juku-done::before {
+    content: ""; position: absolute; inset: -3px; border-radius: 21px; pointer-events: none; padding: 3px;
+    background: conic-gradient(from var(--jk-turn, 0deg), #ffe66b, #ff8bd8, #6bc7ff, #7be07b, #ffe66b);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude;
+    filter: drop-shadow(0 0 6px rgba(255,200,240,.5)); opacity: .9;
+    animation: jkDoneSpin 3s linear infinite;
+  }
+  .juku-done-jp { font-size: 20px; }
+  @keyframes jkDoneIn { 0% { opacity: 0; transform: scale(.6) rotate(-4deg); } 60% { transform: scale(1.06) rotate(1deg); } }
+  @property --jk-turn { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+  @keyframes jkDoneSpin { to { --jk-turn: 360deg; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .juku-phase-host, .juku-phase-title, .juku-count.last, .juku-dots i.now, #juku-task > *,
+    .juku-chip.placed, .juku-choice.picked, .juku-stamp, .juku-done, .juku-done::before {
+      animation: none;
+    }
+    .juku-stamp { opacity: 0; }
+  }
   @media (max-width: 390px) {
     .juku-rubric-row { grid-template-columns: 1fr; }
     .juku-rubric-opts { justify-content: center; }

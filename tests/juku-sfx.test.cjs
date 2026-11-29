@@ -94,4 +94,16 @@ assert.ok(context.window.JUKU_CONFIG.sound.volume <= 0.6, 'classroom-low level')
 const cfgSrc = fs.readFileSync(path.join(ROOT, 'js/juku-config.js'), 'utf8');
 assert.ok(/sound:\s*{\s*enabled:\s*true,\s*volume:\s*0\.\d+/.test(cfgSrc));
 
+// The look is neutral too: the lock-in stamp and the progress dots never
+// depend on correctness.
+const stampSites = tests.match(/lockStamp\(\);/g) || [];
+assert.strictEqual(stampSites.length, (tests.match(/sfx\('lock'\)/g) || []).length,
+  'the OK stamp appears exactly where the neutral lock sound plays');
+const dots = tests.slice(tests.indexOf('function itemCountHTML'), tests.indexOf('function lockStamp'));
+assert.ok(dots && !/\bok\b|correct/.test(dots), 'progress dots show position only');
+assert.ok(!/ok\s*\?[^:]*lockStamp/.test(tests), 'no stamp depends on correctness');
+const page = fs.readFileSync(path.join(ROOT, 'juku.html'), 'utf8');
+assert.ok(page.includes('.juku-stamp') && page.includes('justify-content: safe center'),
+  'stamp styles exist and tall test pages scroll instead of clipping');
+
 console.log('Juku sound checks passed.');

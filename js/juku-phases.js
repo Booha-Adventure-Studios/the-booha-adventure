@@ -812,8 +812,7 @@ function renderLobby(res, slot) {
       ${unrecordedBannerHTML(res)}
       <div class="juku-panel">
         ${res.practice ? practiceBadgeHTML() : ''}
-        <h1>${res.phase.jp}</h1>
-        <p class="en">${res.phase.en}</p>
+        ${phaseHeadHTML(res)}
         <div class="juku-count" id="juku-count">${fmt(res.phaseRemainSec)}</div>
         <div class="juku-survey" id="juku-predict">
           ${questionsHTML(PREDICT_QS, week.prediction)}
@@ -833,6 +832,26 @@ function renderLobby(res, slot) {
       return;
     }
     wireQuestions(predictEl, 'prediction', PREDICT_QS);
+  }
+
+  // ── Look: a ghost host and a number for every phase ──────
+  const PHASE_HOSTS = {
+    dictation: 'blue-boo.webp', reading: 'green-boo.webp', order: 'purple-boo.webp',
+    interval: 'extra-boo-sky.webp', vocab: 'extra-boo-lime.webp', mixed: 'pink-boo.webp',
+    predict: 'extra-boo-gold.webp', results: 'booha_ghost.webp'
+  };
+
+  function phaseHeadHTML(res) {
+    const list = J.phases();
+    const host = PHASE_HOSTS[res.phase.id] || 'blue-boo.webp';
+    const timed = list.filter(p => p.kind !== 'results');
+    const n = timed.indexOf(res.phase) + 1;
+    return `<div class="juku-phase-head">
+      <img class="juku-phase-host" src="assets/img/${host}" alt="" aria-hidden="true">
+      ${n > 0 ? `<p class="juku-phase-kicker">${n} / ${timed.length}</p>` : ''}
+      <h1 class="juku-phase-title">${res.phase.jp}</h1>
+      <p class="en">${res.phase.en}</p>
+    </div>`;
   }
 
   function practiceBadgeHTML() {
@@ -856,8 +875,7 @@ function renderLobby(res, slot) {
       ${unrecordedBannerHTML(res)}
       <div class="juku-panel">
         ${res.practice ? practiceBadgeHTML() : ''}
-        <h1>${res.phase.jp}</h1>
-        <p class="en">${res.phase.en}</p>
+        ${phaseHeadHTML(res)}
         <div class="juku-count" id="juku-count">${fmt(res.phaseRemainSec)}</div>
         
    <div class="juku-task" id="juku-task">
@@ -973,6 +991,11 @@ function renderLobby(res, slot) {
     if (!c) return;
     if (res.state === 'before' || res.state === 'lobby') c.textContent = fmt(res.secToStart);
     else if (res.state === 'phase') c.textContent = fmt(res.phaseRemainSec);
+    const left = res.state === 'phase' ? res.phaseRemainSec
+      : (res.state === 'before' || res.state === 'lobby') ? res.secToStart : null;
+    const timed = Number.isFinite(left);
+    c.classList.toggle('soon', timed && left <= 60 && left > 10);
+    c.classList.toggle('last', timed && left <= 10);
   }
 
   

@@ -150,6 +150,32 @@
     return window.BoohaJukuSfx ? window.BoohaJukuSfx.track(audio) : audio;
   }
 
+  // ── Look: item progress + lock-in stamp ──────────────────
+  // Dots show where the student is in the section (done / now / still to
+  // come). They say nothing about right or wrong. The stamp is the same
+  // for every answer.
+  function itemCountHTML(idx, total) {
+    const n = Math.max(0, total | 0);
+    const dots = n <= 20 ? Array.from({ length: n }, (_, i) =>
+      `<i class="${i < idx ? 'done' : i === idx ? 'now' : ''}"></i>`).join('') : '';
+    return `<div class="juku-item-progress" aria-label="もんだい ${idx + 1} / ${n}">
+      <span class="juku-dots" aria-hidden="true">${dots}</span>
+      <span class="juku-item-count">もんだい ${idx + 1} / ${n}</span></div>`;
+  }
+
+  function lockStamp() {
+    if (!document.body) return;
+    const old = document.getElementById('juku-stamp');
+    if (old) old.remove();
+    const st = document.createElement('div');
+    st.id = 'juku-stamp';
+    st.className = 'juku-stamp';
+    st.setAttribute('aria-hidden', 'true');
+    st.textContent = 'OK!';
+    document.body.appendChild(st);
+    setTimeout(() => st.remove(), 700);
+  }
+
   // ── Rehearsal autopilot hint ─────────────────────────────
   // During a teacher rehearsal only, the correct answer for the item on
   // screen is kept as a JS property on the task element (never in the
@@ -249,7 +275,7 @@
 
     taskEl.innerHTML = `
       ${demo ? '<div class="juku-demo-badge">DEMO</div>' : ''}
-      <p class="juku-item-count">もんだい ${idx + 1} / ${picked.length}</p>
+      ${itemCountHTML(idx, picked.length)}
       <p class="juku-item-jp">${item.jp || ''}</p>
       <div class="juku-answer" id="jt-answer"></div>
       <div class="juku-bank" id="jt-bank">${bankChips}</div>
@@ -309,7 +335,7 @@
       if (committed || answer.length !== bank.length) return;
       committed = true;
       lockBtn.disabled = true;
-      sfx('lock');
+      sfx('lock'); lockStamp();
       const seq = answer.map(k => bank[k].w);
       const ok = seq.length === target.length && seq.every((w, i) => w === target[i]);
       
@@ -704,7 +730,7 @@
 
     taskEl.innerHTML = `
       ${opts.demo ? '<div class="juku-demo-badge">DEMO</div>' : ''}
-      <p class="juku-item-count">もんだい ${opts.idx + 1} / ${opts.count}</p>
+      ${itemCountHTML(opts.idx, opts.count)}
       ${opts.promptHtml}
       ${opts.audioUrl ? audioButtonHTML() : ''}
       <div class="juku-choices" id="jt-choices"></div>
@@ -751,7 +777,7 @@
       if (committed || sel === -1) return;
       committed = true;
       lockBtn.disabled = true;
-      sfx('lock');
+      sfx('lock'); lockStamp();
       onLock({
         ans: opts.choices[sel].label,
         ok: !!opts.choices[sel].ok,
@@ -777,7 +803,7 @@
 
     taskEl.innerHTML = `
       ${opts.demo ? '<div class="juku-demo-badge">DEMO</div>' : ''}
-      <p class="juku-item-count">もんだい ${opts.idx + 1} / ${opts.count}</p>
+      ${itemCountHTML(opts.idx, opts.count)}
       ${opts.promptHtml}
       ${opts.audioUrl ? audioButtonHTML() : ''}
       <div class="juku-answer" id="jt-answer"></div>
@@ -876,7 +902,7 @@
       if (committed) return;
       if (!force && answer.length !== opts.target.length) return;
       committed = true;
-      if (!force) sfx('lock');
+      if (!force) { sfx('lock'); lockStamp(); }
       const seq = answer.map(k => bank[k]);
       const ok = seq.length === opts.target.length &&
                  seq.every((u, i) => u === opts.target[i]);
@@ -914,7 +940,7 @@
 
     taskEl.innerHTML = `
       ${opts.demo ? '<div class="juku-demo-badge">DEMO</div>' : ''}
-      <p class="juku-item-count">もんだい ${opts.idx + 1} / ${opts.count}</p>
+      ${itemCountHTML(opts.idx, opts.count)}
       ${opts.promptHtml}
       ${opts.audioUrl ? audioButtonHTML() : ''}
       ${inputHtml}
@@ -968,7 +994,7 @@
       const raw = input.value.trim();
       if (!force && !raw) return;
       committed = true;
-      if (!force) sfx('lock');
+      if (!force) { sfx('lock'); lockStamp(); }
       input.disabled = true;
       lockBtn.disabled = true;
 
