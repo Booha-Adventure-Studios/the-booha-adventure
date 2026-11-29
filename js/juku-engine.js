@@ -671,6 +671,63 @@
              label: labels[run.curriculum] || run.curriculum };
   }
 
+  // ── Fresh guest reset ────────────────────────────────────
+  // For trial accounts (Tester One / Tester Two) passed from guest to guest.
+  // Nothing is deleted from the class save: every record is renamed
+  // archived:<time>:<old key> and flagged, so the next guest starts clean,
+  // the profile and trophy case hide them, and the save never looks empty
+  // to sync (an empty juku save would reinstall the cloud copy). The
+  // device-only practice board and unrecorded copy are simply cleared.
+
+  function firstName() {
+    try { return String(localStorage.getItem('booha_first_name') || '').trim(); }
+    catch (e) { return ''; }
+  }
+
+  function isGuestAccount() {
+    const name = firstName().toLowerCase();
+    const prefixes = (CFG.guestReset && CFG.guestReset.namePrefixes) || [];
+    return !!name && prefixes.some(p => name.startsWith(String(p).toLowerCase()));
+  }
+
+  function guestSummary() {
+    const s = loadSave();
+    const live = Object.values(s.weeks || {}).filter(w => w && !w.archived);
+    const p = loadPractice() || {};
+    return {
+      name: firstName(), allowed: isGuestAccount(),
+      records: live.length,
+      reports: live.filter(w => w.finalReport).length,
+      practiceFinished: p.finished || 0, practiceBailed: p.bailed || 0
+    };
+  }
+
+  // Call only from the PIN-unlocked teacher tools.
+  function guestReset() {
+    if (!jukuUid() || !isGuestAccount() || classLive()) return null;
+    const s = loadSave();
+    const at = Date.now();
+    const weeks = {};
+    let archived = 0;
+    Object.keys(s.weeks || {}).forEach(k => {
+      const w = s.weeks[k];
+      if (!w || w.archived) { weeks[k] = w; return; }
+      weeks[`archived:${at}:${k}`] = Object.assign({}, w, { archived: { at, by: 'guest-reset' } });
+      archived++;
+    });
+    if (archived) {
+      s.weeks = weeks;
+      if (!writeSave(s)) return null;
+    }
+    try { const k = practiceKey(); if (k) localStorage.removeItem(k); } catch (e) {}
+    clearScratch();
+    try { sessionStorage.removeItem(SLOT_KEY); } catch (e) {}
+    _practiceRun = null;
+    _slot = null;
+    _lastKey = '';
+    return { archived };
+  }
+
   // ── Teacher rehearsal ────────────────────────────────────
   // The real class (this week's content, class timing, sections that wait)
   // started now, at any phase, at 1×/5×/10×/30× speed. Sandboxed exactly
@@ -858,6 +915,7 @@
     start,
     contentCw, counts, dictProfile, phases, classLive,
     isCheckedIn, checkIn, rehearsalStart, rehearsalSpeed,
+    isGuestAccount, guestSummary, guestReset,
     // Practice: the student practice run (jumps ahead). Rehearsal: the
     // teacher's sandboxed class run (waits like class). Sandbox: either.
     isPractice() { return !!_practiceRun && !_practiceRun.rehearsal; },

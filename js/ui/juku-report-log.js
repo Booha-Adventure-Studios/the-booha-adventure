@@ -213,7 +213,7 @@
     mount.textContent = '';
     const save = JUKU.loadSave();
     const reports = Object.values(save.weeks || {})
-      .filter(week => week && week.finalReport &&
+      .filter(week => week && !week.archived && week.finalReport &&
         ['approved', 'denied'].includes(week.finalReport.status))
       .sort((a, b) =>
         Number((b.finalReport && (b.finalReport.approvedAt || b.finalReport.deniedAt)) || 0) -

@@ -60,7 +60,7 @@ window.BoohaTrophies = (function () {
         var js = JUKU.loadSave() || {};
         jukuReports = Object.keys(js.weeks || {}).filter(function (k) {
           var w = js.weeks[k];
-          return w && w.finalReport && (w.finalReport.status === 'approved' || w.finalReport.status === 'denied');
+          return w && !w.archived && w.finalReport && (w.finalReport.status === 'approved' || w.finalReport.status === 'denied');
         }).length;
       }
     } catch (_) {}

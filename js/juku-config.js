@@ -145,6 +145,14 @@ window.JUKU_CONFIG = {
     
   },
 
+  // ── Fresh guest reset (trial lessons) ────────────────────
+  // Teacher tools can hand a trial account to the next guest. Only accounts
+  // whose first name starts with one of these (case-insensitive) can be
+  // reset, so a real student's records can never be archived by mistake.
+  guestReset: {
+    namePrefixes: ['test']
+  },
+
   // ── Practice runs ────────────────────────────────────────
   // Any time outside class: a random past week, fresh shuffle every run,
   // saved only on this device, never synced or reported. Sections keep

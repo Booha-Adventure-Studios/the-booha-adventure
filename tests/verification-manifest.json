@@ -201,6 +201,11 @@
       "reason": "Current Juku practice-run contract: past-week pool, fresh shuffle, bail rule, class time wins, never touches the class save or sync."
     },
     {
+      "path": "tests/juku-guest-reset.test.cjs",
+      "status": "verify",
+      "reason": "Current Juku fresh-guest reset contract: trial accounts only, archive not delete, never empty to sync, hidden from profile and trophies."
+    },
+    {
       "path": "tests/karasuki-wanderer-collection.test.cjs",
       "status": "verify",
       "reason": "Current Karasuki collection and visit-state contract."

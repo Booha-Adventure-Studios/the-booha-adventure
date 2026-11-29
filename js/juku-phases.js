@@ -339,8 +339,10 @@ function stampAttendance(slot) {
         </div>
         <button class="juku-submit" id="jr-go" type="button">スタート</button>
         <p class="juku-sub2" id="jr-msg"></p>
+        ${guestPanelHTML()}
         <button class="juku-back-btn" id="jr-back" type="button">もどる</button>
       </div>`;
+    wireGuestPanel();
     const pick = (id, attr, set) => {
       const box = document.getElementById(id);
       box.querySelectorAll('.juku-opt').forEach(b => b.addEventListener('click', () => {
@@ -358,6 +360,60 @@ function stampAttendance(slot) {
         document.getElementById('jr-msg').textContent =
           'いまは はじめられないよ。 / Rehearsal can\'t start during class time.';
       }
+    });
+  }
+
+  // Fresh guest reset: trial accounts only (first name starts with a
+  // configured prefix). Two taps, with the account name shown.
+  function guestPanelHTML() {
+    const g = J.guestSummary();
+    const who = g.name ? escapeText(g.name) : '—';
+    if (!g.allowed) {
+      return `<div class="juku-guest">
+        <p class="juku-teacher-final-title">ゲスト リセット / Fresh guest</p>
+        <p class="en">Only trial accounts can be reset. This account (${who}) is not one.</p>
+      </div>`;
+    }
+    return `<div class="juku-guest" id="juku-guest">
+      <p class="juku-teacher-final-title">ゲスト リセット / Fresh guest</p>
+      <p class="juku-guest-who">${who}</p>
+      <p class="en">Juku records: ${g.records} (reports ${g.reports}) · practice: ${g.practiceFinished} finished,
+        ${g.practiceBailed} bailed. Records are archived, not deleted. Adventure progress is not touched.</p>
+      <button class="juku-teacher-deny" id="juku-guest-reset" type="button">つぎの ゲストへ / Reset for next guest</button>
+      <p class="juku-teacher-status" id="juku-guest-status"></p>
+    </div>`;
+  }
+
+  function escapeText(t) {
+    const d = document.createElement('div');
+    d.textContent = t;
+    return d.innerHTML;
+  }
+
+  function wireGuestPanel() {
+    const btn = document.getElementById('juku-guest-reset');
+    if (!btn) return;
+    const status = document.getElementById('juku-guest-status');
+    let armed = false;
+    btn.addEventListener('click', () => {
+      if (!armed) {
+        armed = true;
+        btn.textContent = 'ほんとうに？ / Are you sure?';
+        status.textContent = 'もう いちど おしてください。 / Tap again to reset.';
+        return;
+      }
+      btn.disabled = true;
+      const result = J.guestReset();
+      if (!result) {
+        btn.disabled = false; armed = false;
+        btn.textContent = 'つぎの ゲストへ / Reset for next guest';
+        status.textContent = 'リセット できませんでした。 / Reset failed.';
+        return;
+      }
+      if (window.BoohaSync) BoohaSync.checkpoint('juku');
+      renderRehearsalSetup();
+      const s2 = document.getElementById('juku-guest-status');
+      if (s2) s2.textContent = `✓ リセット OK (${result.archived} archived)`;
     });
   }
 
