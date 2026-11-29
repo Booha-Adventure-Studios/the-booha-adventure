@@ -60,6 +60,8 @@ window.BoohaTrophies = (function () {
         var js = JUKU.loadSave() || {};
         jukuReports = Object.keys(js.weeks || {}).filter(function (k) {
           var w = js.weeks[k];
+          // A week saved as "no reading round" (いいえ) is not a completed lesson.
+          if (w && w.finalReport && w.finalReport.reason === 'no-reading') return false;
           return w && !w.archived && w.finalReport && (w.finalReport.status === 'approved' || w.finalReport.status === 'denied');
         }).length;
       }

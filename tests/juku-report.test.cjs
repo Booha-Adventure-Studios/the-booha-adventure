@@ -51,6 +51,9 @@ assert.ok(src.includes("q.setAttribute('translate', 'no')"), 'student English is
  'booha_ghost_dance_arms_up.webp'].forEach(f => assert.ok(src.includes(f) &&
   fs.existsSync(path.join(ROOT, 'assets/img', f)), `${f} exists`));
 
+const trophy = read('js/core/trophy-case.js');
+assert.ok(trophy.includes("w.finalReport.reason === 'no-reading') return false"),
+  'a week saved without a reading round does not earn Juku Scholar');
 const css = read('theme/profile.css');
 assert.ok(css.includes('.jrep-hero') && css.includes('.jrep-plot') && css.includes('.jrep-stars'),
   'report styles are present');

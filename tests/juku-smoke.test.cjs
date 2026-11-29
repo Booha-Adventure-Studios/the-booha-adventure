@@ -153,6 +153,33 @@ assert.strictEqual(both.survey.mood, 'genki', 'and the earlier record keeps its 
 localStorage.setItem(DEVICE, deviceA);
 assert.strictEqual(J.isCheckedIn(), true, 'the first device is still checked in');
 
+// A late check-in never keeps a score computed from different answers.
+J.patchWeek(w => { w.report = { total: 40, computedAt: 1 }; });
+localStorage.setItem(DEVICE, 'device-late');
+J.patchWeek(w => { w.sections.order = { total: 8, items: Array.from({ length: 5 }, () => ({ ok: true })) }; });
+assert.ok(J.checkIn());
+assert.strictEqual(J.weekRecord().week.sections.order.items.length, 5);
+assert.strictEqual(J.weekRecord().week.report, null,
+  'merged answers drop the old provisional score so results recompute it');
+// Nothing new to merge: an existing provisional score stays.
+J.patchWeek(w => { w.report = { total: 61, computedAt: 2 }; });
+localStorage.setItem(DEVICE, 'device-empty');
+assert.ok(J.checkIn());
+assert.strictEqual(J.weekRecord().week.report.total, 61, 'a check-in with no new answers keeps the score');
+// A finalized week is never changed by a later check-in elsewhere.
+J.patchWeek(w => { w.finalReport = { status: 'approved', approvedAt: 3 }; });
+const finalized = JSON.stringify({ s: J.weekRecord().week.sections, r: J.weekRecord().week.report });
+localStorage.setItem(DEVICE, 'device-after-approval');
+J.patchWeek(w => { w.sections.vocab = { total: 15, items: Array.from({ length: 9 }, () => ({ ok: false })) }; });
+assert.ok(J.checkIn());
+const after = J.weekRecord().week;
+assert.strictEqual(JSON.stringify({ s: after.sections, r: after.report }), finalized,
+  'an approved week keeps exactly the answers and score that were approved');
+assert.ok(after.checkIn.devices.includes('device-after-approval'), 'the device still joins the list');
+delete after.finalReport;
+J.patchWeek(w => { delete w.finalReport; });
+localStorage.setItem(DEVICE, deviceA);
+
 // An older record with no stamp (made by an earlier app version) must not
 // swallow the answers in the unrecorded copy at check-in.
 J.selectSlot('slot-b');

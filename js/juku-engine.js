@@ -308,8 +308,14 @@
   // record at check-in. Nothing the student just answered is thrown away:
   // a section, survey or prediction only the copy has is taken, and where
   // both have a section the one with more answers wins.
+  // A week the teacher already finalized (approved or denied) is never
+  // changed: the device only joins the check-in list. Otherwise, any
+  // provisional score is dropped whenever the answers change, so results
+  // recompute it from the merged evidence (results compute-if-null).
   function mergeIntoRecord(rec, copy) {
-    if (!copy) return rec;
+    if (!copy || rec.finalReport) return rec;
+    const evidence = () => JSON.stringify([rec.sections || {}, rec.survey || null, rec.prediction || null]);
+    const before = evidence();
     rec.sections = rec.sections || {};
     Object.keys(copy.sections || {}).forEach(id => {
       if (itemCount(copy.sections[id]) > itemCount(rec.sections[id])) rec.sections[id] = copy.sections[id];
@@ -319,7 +325,7 @@
       if (!rec[k] && copy[k]) rec[k] = copy[k];
     });
     if (rec.survey && copy.survey && !rec.survey.submitted && copy.survey.submitted) rec.survey = copy.survey;
-    if (!rec.report && copy.report) rec.report = copy.report;
+    if (evidence() !== before) rec.report = null;
     return rec;
   }
 
@@ -488,6 +494,10 @@
 
   let _practiceRun = null;   // the active run, refreshed every tick
   let _lastBeat = 0;
+
+  function pageVisible() {
+    try { return document.visibilityState !== 'hidden'; } catch (e) { return true; }
+  }
 
   function practiceKey() {
     const uid = jukuUid();
@@ -893,7 +903,9 @@
     if (p && p.run && expireIfAway(p)) writePractice(p);
     if (p && p.run) {
       _practiceRun = p.run;
-      if (!p.run.finished && Date.now() - _lastBeat > PRACTICE_BEAT_MS) {
+      // Only a visible page counts as "here": a hidden tab whose timers
+      // keep firing must not keep the run alive.
+      if (!p.run.finished && pageVisible() && Date.now() - _lastBeat > PRACTICE_BEAT_MS) {
         p.run.seenAt = Date.now();
         _lastBeat = Date.now();
         writePractice(p);

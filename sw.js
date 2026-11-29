@@ -451,7 +451,8 @@ const CURRENT_CACHES = {
   // Juku Pass 7: parent-facing weekly report in the profile (js/ui/juku-report-log.js).
   // Juku review fix: a check-in belongs to the device the PIN was typed on; check-in keeps unrecorded answers.
   // Juku review fixes 2: prove-it practice only; 'did they read with you?' on approval; practice away-check every tick.
-  assets: 'booha-assets-2026-660',
+  // Juku review fixes 3: late check-in recomputes merged scores, hidden tabs count as away, no-reading weeks skip Juku Scholar.
+  assets: 'booha-assets-2026-661',
   // Utsuroba episodes gained vocabulary (8 words per memory per level).
   decks:  'booha-decks-2026-315',
 };

@@ -175,6 +175,18 @@ silence(() => context.window.b_1730('10:00', 3));
 assert.ok(board().run && board().run.finished, 'results stay on screen however long they sit');
 J.practiceQuit();
 
+// A hidden tab whose timers keep firing must not refresh "here".
+J.practiceStart('pb', 15);
+const seenBefore = Date.now() - 20 * 1000;
+away = board(); away.run.seenAt = seenBefore; setBoard(away);
+context.document.visibilityState = 'hidden';
+silence(() => context.window.b_1730('10:00', 3));
+assert.strictEqual(board().run.seenAt, seenBefore, 'a hidden page never counts as present');
+away = board(); away.run.seenAt = Date.now() - 200 * 1000; setBoard(away);
+silence(() => context.window.b_1730('10:00', 3));
+assert.strictEqual(board().run, null, '3+ minutes hidden ends the run even while timers fire');
+context.document.visibilityState = 'visible';
+
 // Class time is checked before the away rule: no bail for a run the class took over.
 J.practiceStart('pb', 15);
 J.patchWeek(w => { w.sections.order = { total: 3, items: [{ ok: true }] }; });
