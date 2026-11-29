@@ -127,6 +127,46 @@ const record = J.weekRecord();
 assert.ok(!record.scratch && !record.week.unrecorded, 'checked-in runs are recorded');
 assert.strictEqual(record.week.survey.mood, 'genki', 'check-in keeps the answers given before it');
 assert.ok(record.week.checkIn && record.week.checkIn.by === 'teacher-pin');
+
+// A check-in belongs to the device the PIN was typed on. The week record
+// syncs, so another device that restores it must NOT start recording.
+const DEVICE = 'booha_juku_device:v1';
+const deviceA = localStorage.getItem(DEVICE);
+assert.ok(deviceA && record.week.checkIn.devices.includes(deviceA),
+  'the check-in lists the device it was made on');
+J.patchWeek(w => { w.sections.order = { total: 8, items: [{ ok: true }] }; });
+localStorage.setItem(DEVICE, 'device-at-home');                 // same synced save, other device
+assert.strictEqual(J.isCheckedIn(), false, 'a restored stamp from another device does not count');
+const before = localStorage.getItem(J.saveKey());
+const home = J.weekRecord();
+assert.strictEqual(home.scratch, true, 'the other device gets the unrecorded copy');
+J.patchWeek(w => { w.sections.order = { total: 8, items: [{ ok: true }, { ok: false }, { ok: true }] }; });
+assert.strictEqual(localStorage.getItem(J.saveKey()), before,
+  'answers on a device that was not checked in never reach the class save');
+// The teacher checks this (replacement) device in: it joins the list and
+// keeps the answers it holds, without losing the first device's.
+assert.ok(J.checkIn());
+const both = J.weekRecord().week;
+assert.strictEqual(both.checkIn.devices.length, 2, 'a replacement device joins the check-in list');
+assert.strictEqual(both.sections.order.items.length, 3, 'late check-in keeps the newer answers');
+assert.strictEqual(both.survey.mood, 'genki', 'and the earlier record keeps its own');
+localStorage.setItem(DEVICE, deviceA);
+assert.strictEqual(J.isCheckedIn(), true, 'the first device is still checked in');
+
+// An older record with no stamp (made by an earlier app version) must not
+// swallow the answers in the unrecorded copy at check-in.
+J.selectSlot('slot-b');
+const saveB = JSON.parse(localStorage.getItem(J.saveKey()));
+const keyB = Object.keys(saveB.weeks).find(k => k.includes('slot-b')) ||
+  `${J.curriculumWeekKey()}|slot-b|student-a`;
+saveB.weeks[keyB] = { weekId: 'july-w4', slot: 'slot-b', curriculum: 'br', sections: {}, survey: null };
+localStorage.setItem(J.saveKey(), JSON.stringify(saveB));
+assert.strictEqual(J.weekRecord().scratch, true, 'an unstamped record is not a check-in');
+J.patchWeek(w => { w.sections.vocab = { total: 15, items: [{ ok: true }, { ok: true }] }; });
+assert.ok(J.checkIn());
+assert.strictEqual(J.weekRecord().week.sections.vocab.items.length, 2,
+  'check-in keeps the answers from the unrecorded copy');
+J.selectSlot('slot-a');
 assert.ok(record.occurrenceKey.includes('2026-07-26'),
   'record occurrence key must include a year-safe week date');
 assert.strictEqual(record.week.curriculum, 'pb',

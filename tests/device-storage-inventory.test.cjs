@@ -22,7 +22,7 @@ const LOCAL = {
   devicePreference: ['booha_utsu_jp', 'booha_menu_sfx_muted', 'booha_invaders_muted',
     'booha_destruction_muted', 'booha_profile_curr'],
   // Device infrastructure.
-  deviceInfrastructure: ['booha_device:v1', 'booha_install_shown'],
+  deviceInfrastructure: ['booha_device:v1', 'booha_install_shown', 'booha_juku_device:v1'],
   // Shared UX and navigation flags (not progress, not identity).
   sharedUx: ['booha_closet_intro_v1', 'hh_return_scene'],
   // Shared local arcade records: intentionally per-iPad. booha_hiscore stores

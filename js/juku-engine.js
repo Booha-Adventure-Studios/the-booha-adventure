@@ -277,6 +277,52 @@
 
   const SCRATCH_BASE = 'booha_juku_unrecorded';
 
+  // A check-in belongs to the DEVICE the teacher typed the PIN on, not just
+  // to the student: the week record syncs, so a stamp alone would let a
+  // student checked in on a classroom iPad keep recording at home. Each
+  // device keeps its own id (never synced); a class run records only where
+  // that id is on the week's check-in list. A replacement device is simply
+  // checked in again and joins the list.
+  const DEVICE_KEY = 'booha_juku_device:v1';
+
+  function deviceId() {
+    try {
+      let id = localStorage.getItem(DEVICE_KEY);
+      if (!id) {
+        id = 'jd-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+        localStorage.setItem(DEVICE_KEY, id);
+      }
+      return id;
+    } catch (e) { return null; }
+  }
+
+  function checkedInHere(w) {
+    const id = deviceId();
+    return !!(id && w && w.checkIn && Array.isArray(w.checkIn.devices) &&
+              w.checkIn.devices.includes(id));
+  }
+
+  function itemCount(sec) { return ((sec && sec.items) || []).length; }
+
+  // Fold the unrecorded copy (this device, this lesson) into the saved
+  // record at check-in. Nothing the student just answered is thrown away:
+  // a section, survey or prediction only the copy has is taken, and where
+  // both have a section the one with more answers wins.
+  function mergeIntoRecord(rec, copy) {
+    if (!copy) return rec;
+    rec.sections = rec.sections || {};
+    Object.keys(copy.sections || {}).forEach(id => {
+      if (itemCount(copy.sections[id]) > itemCount(rec.sections[id])) rec.sections[id] = copy.sections[id];
+      else if (!rec.sections[id]) rec.sections[id] = copy.sections[id];
+    });
+    ['survey', 'prediction', 'attendance', 'contentStatus'].forEach(k => {
+      if (!rec[k] && copy[k]) rec[k] = copy[k];
+    });
+    if (rec.survey && copy.survey && !rec.survey.submitted && copy.survey.submitted) rec.survey = copy.survey;
+    if (!rec.report && copy.report) rec.report = copy.report;
+    return rec;
+  }
+
   function scratchKey() {
     const uid = jukuUid();
     return uid ? `${SCRATCH_BASE}:v1:${uid}` : null;
@@ -335,8 +381,9 @@
     if (_practiceRun) return practiceWeekRecord();
     const { cw, occurrenceKey, key } = classWeekKey();
     const s = loadSave();
-    if (!s.weeks[key] || !s.weeks[key].checkIn) {
-      // Not checked in: the unrecorded copy, never the class save.
+    if (!s.weeks[key] || !checkedInHere(s.weeks[key])) {
+      // Not checked in on THIS device: the unrecorded copy, never the class
+      // save (even when the record itself was checked in somewhere else).
       let sc = loadScratch();
       if (!sc || sc.key !== key) {
         sc = { key, week: Object.assign(newWeek(cw, occurrenceKey), { unrecorded: true }) };
@@ -351,8 +398,7 @@
     if (_practiceRun || !_slot || !jukuUid()) return false;
     try {
       const { key } = classWeekKey();
-      const w = loadSave().weeks[key];
-      return !!(w && w.checkIn);
+      return checkedInHere(loadSave().weeks[key]);
     } catch (e) { return false; }
   }
 
@@ -361,15 +407,24 @@
     if (_practiceRun || !_slot) return false;
     let k;
     try { k = classWeekKey(); } catch (e) { reportRuntimeFailure('Check-in failed', e); return false; }
+    const id = deviceId();
+    if (!id) { reportRuntimeFailure('Check-in failed', new Error('no device id')); return false; }
     const s = loadSave();
+    const sc = loadScratch();
+    const copy = sc && sc.key === k.key ? sc.week : null;
     if (!s.weeks[k.key]) {
-      const sc = loadScratch();
-      s.weeks[k.key] = (sc && sc.key === k.key) ? sc.week : newWeek(k.cw, k.occurrenceKey);
-      delete s.weeks[k.key].unrecorded;
+      s.weeks[k.key] = copy || newWeek(k.cw, k.occurrenceKey);
+    } else {
+      // An existing record (checked in on another device, or made by an
+      // older app version) keeps its answers and gains this device's.
+      mergeIntoRecord(s.weeks[k.key], copy);
     }
-    if (!s.weeks[k.key].checkIn) {
-      s.weeks[k.key].checkIn = { at: Date.now(), slot: _slot.id, by: 'teacher-pin' };
-    }
+    const w = s.weeks[k.key];
+    delete w.unrecorded;
+    if (!w.checkIn) w.checkIn = { at: Date.now(), slot: _slot.id, by: 'teacher-pin', devices: [] };
+    if (!Array.isArray(w.checkIn.devices)) w.checkIn.devices = [];
+    if (!w.checkIn.devices.includes(id)) w.checkIn.devices.push(id);
+    w.checkIn.lastAt = Date.now();
     if (!writeSave(s)) return false;
     clearScratch();
     _lastKey = '';            // re-render the current screen as recorded
