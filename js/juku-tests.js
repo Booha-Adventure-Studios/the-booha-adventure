@@ -140,6 +140,25 @@
     if (b) b.addEventListener('click', retry);
   }
 
+  // ── Rehearsal autopilot hint ─────────────────────────────
+  // During a teacher rehearsal only, the correct answer for the item on
+  // screen is kept as a JS property on the task element (never in the
+  // page markup) for js/juku-autopilot.js. Students never see it: outside a
+  // rehearsal the property is removed.
+  function rehearsalHint(taskEl, hint) {
+    if (J.isRehearsal()) taskEl.__jkHint = hint;
+    else if (taskEl) delete taskEl.__jkHint;
+  }
+
+  function bankOrder(target, bank, same) {
+    const used = new Set();
+    return target.map((u, i) => {
+      const k = bank.findIndex((b, j) => !used.has(j) && same(b, u, i));
+      used.add(k);
+      return k;
+    });
+  }
+
   // ── Practice: jump ahead ─────────────────────────────────
   // Class sections wait for the clock (the ghosts fill the wait). In a
   // practice run a finished section or a locked item jumps straight on.
@@ -232,6 +251,8 @@
     const bankEl = taskEl.querySelector('#jt-bank');
     const lockBtn = taskEl.querySelector('#jt-lock');
     const clearBtn = taskEl.querySelector('#jt-clear');
+    rehearsalHint(taskEl, { type: 'build',
+      order: bankOrder(target, bank, (b, u, i) => b.i === i) });
 
     function repaintAnswer() {
       answerEl.innerHTML = answer.map((k, pos) =>
@@ -676,6 +697,8 @@
 
     const box = taskEl.querySelector('#jt-choices');
     const lockBtn = taskEl.querySelector('#jt-lock');
+    rehearsalHint(taskEl, { type: 'choice',
+      correct: opts.choices.findIndex(c => c.ok), count: opts.choices.length });
     opts.choices.forEach((c, k) => {
       const b = document.createElement('button');
       b.className = 'juku-choice';
@@ -748,6 +771,8 @@
     const answerEl = taskEl.querySelector('#jt-answer');
     const bankEl = taskEl.querySelector('#jt-bank');
     const lockBtn = taskEl.querySelector('#jt-lock');
+    rehearsalHint(taskEl, { type: 'build',
+      order: bankOrder(opts.target, bank, (b, u) => b === u) });
 
     function repaintAnswer() {
       answerEl.innerHTML = answer.map((k, pos) =>
@@ -874,6 +899,8 @@
       </div>`;
 
     const input = taskEl.querySelector('#jt-open');
+    rehearsalHint(taskEl, { type: 'text',
+      target: opts.target || (opts.accepted || [])[0] || 'I like this story.' });
     const lockBtn = taskEl.querySelector('#jt-lock');
     input.addEventListener('input', () => {
       if (firstMs === null && input.value.trim()) {

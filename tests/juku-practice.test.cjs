@@ -185,10 +185,33 @@ assert.strictEqual(slowed.speed, 1);
 assert.ok(slowed.skipSec >= vocabOffset + 59, 'changing speed keeps the time already passed');
 J.patchWeek(w => { w.sections.vocab = { total: 15, items: [{ n: 1, ok: true }] }; });
 assert.strictEqual(localStorage.getItem(realKey), null, 'rehearsal never writes the class save');
+assert.strictEqual(board().run.autopilot, 'off', 'autopilot starts off unless chosen');
+assert.ok(J.rehearsalAutopilot('guess'));
+assert.strictEqual(board().run.autopilot, 'guess');
 J.practiceFinish({ total: 99 });
 J.practiceQuit();
 assert.strictEqual(JSON.stringify({ f: board().finished, b: board().bailed, last: board().last }), before,
   'rehearsal never touches the practice board or counters');
+
+// Autopilot belongs to rehearsals only.
+assert.strictEqual(J.rehearsalAutopilot('right'), false, 'no autopilot without a rehearsal');
+J.practiceStart('pb', 15);
+assert.strictEqual(J.rehearsalAutopilot('right'), false, 'no autopilot in a student practice run');
+J.practiceQuit();
+J.rehearsalStart('pb', 'order', 5, 'right');
+assert.strictEqual(board().run.autopilot, 'right', 'the setup screen choice is kept');
+J.practiceQuit();
+const pilotSrc = fs.readFileSync(path.join(ROOT, 'js/juku-autopilot.js'), 'utf8');
+assert.ok(pilotSrc.includes('run && run.rehearsal ? PROFILES[run.autopilot]'),
+  'the autopilot acts only during a rehearsal');
+const testsSrc = fs.readFileSync(path.join(ROOT, 'js/juku-tests.js'), 'utf8');
+assert.ok(testsSrc.includes('if (J.isRehearsal()) taskEl.__jkHint = hint;'),
+  'answer hints exist only during a rehearsal');
+assert.ok(!/data-ok|data-answer|data-correct/.test(testsSrc),
+  'answers are never written into the page markup');
+const jukuHtml = fs.readFileSync(path.join(ROOT, 'juku.html'), 'utf8');
+assert.ok(jukuHtml.indexOf("'js/juku-tests.js'") < jukuHtml.indexOf("'js/juku-autopilot.js'"),
+  'the autopilot loads after the test screens');
 
 // ── Content: every week of the year can host a 45-minute practice run ──
 for (const curr of J.practiceCurricula()) {

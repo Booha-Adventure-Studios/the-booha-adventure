@@ -734,7 +734,7 @@
   // like practice: device-only, never synced, never on the practice board.
   // The page only offers it after the teacher PIN.
 
-  function rehearsalStart(curr, startPhaseId, speed) {
+  function rehearsalStart(curr, startPhaseId, speed, autopilot) {
     if (!jukuUid() || classLive()) return false;
     if (!practiceCurricula().includes(curr)) return false;
     const p = loadPractice();
@@ -748,6 +748,7 @@
     p.run = {
       id, rehearsal: true, startedAt: Date.now(), seenAt: Date.now(),
       skipSec, speed: Number(speed) || 1, length: null, curriculum: curr,
+      autopilot: autopilot || 'off',
       cw: Object.assign({}, cw), finished: false, phases,
       week: Object.assign({}, {
         weekId: cw.weekId, monthSlug: cw.monthSlug, weekNumber: cw.weekNumber,
@@ -758,6 +759,16 @@
     };
     if (!writePractice(p)) return false;
     _lastKey = '';
+    tick();
+    return true;
+  }
+
+  // Autopilot profile for the running rehearsal (js/juku-autopilot.js).
+  function rehearsalAutopilot(profile) {
+    const p = loadPractice();
+    if (!p || !p.run || !p.run.rehearsal) return false;
+    p.run.autopilot = profile || 'off';
+    if (!writePractice(p)) return false;
     tick();
     return true;
   }
@@ -914,7 +925,7 @@
     loadSave, weekRecord, tryWeekRecord, patchWeek,
     start,
     contentCw, counts, dictProfile, phases, classLive,
-    isCheckedIn, checkIn, rehearsalStart, rehearsalSpeed,
+    isCheckedIn, checkIn, rehearsalStart, rehearsalSpeed, rehearsalAutopilot,
     isGuestAccount, guestSummary, guestReset,
     // Practice: the student practice run (jumps ahead). Rehearsal: the
     // teacher's sandboxed class run (waits like class). Sandbox: either.

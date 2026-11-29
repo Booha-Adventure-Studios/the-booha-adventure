@@ -318,7 +318,8 @@ function stampAttendance(slot) {
   function renderRehearsalSetup() {
     atmosphere('menu');
     const currs = J.practiceCurricula();
-    let curr = currs[0], startAt = CFG.phases[0].id, speed = 10;
+    let curr = currs[0], startAt = CFG.phases[0].id, speed = 10, pilot = 'off';
+    const pilots = (window.JUKU_AUTOPILOT && JUKU_AUTOPILOT.profiles) || [{ id: 'off', jp: 'オフ' }];
     const labelOf = c => (CFG.slots.find(s => s.curriculum === c) || {}).label || c;
     const opts = (attr, list, cur, text) => list.map(v =>
       `<button class="juku-opt ${String(v) === String(cur) ? 'sel' : ''}" data-${attr}="${v}"
@@ -336,6 +337,10 @@ function stampAttendance(slot) {
               id => CFG.phases.find(p => p.id === id).jp)}</div></div>
           <div class="juku-q"><p class="juku-q-jp">スピード / Speed</p>
             <div class="juku-opts" id="jr-speed">${opts('rv', REHEARSAL_SPEEDS, speed, v => v + '×')}</div></div>
+          <div class="juku-q"><p class="juku-q-jp">オートパイロット / Autopilot</p>
+            <p class="juku-q-en">Plays as a kind of student. Use 1× for realistic speed results.</p>
+            <div class="juku-opts" id="jr-pilot">${opts('rp', pilots.map(x => x.id), pilot,
+              id => { const x = pilots.find(y => y.id === id); return x.en ? `${x.jp} / ${x.en}` : x.jp; })}</div></div>
         </div>
         <button class="juku-submit" id="jr-go" type="button">スタート</button>
         <p class="juku-sub2" id="jr-msg"></p>
@@ -354,9 +359,10 @@ function stampAttendance(slot) {
     pick('jr-class', 'rc', v => { curr = v; });
     pick('jr-start', 'rs', v => { startAt = v; });
     pick('jr-speed', 'rv', v => { speed = Number(v); });
+    pick('jr-pilot', 'rp', v => { pilot = v; });
     document.getElementById('jr-back').addEventListener('click', renderMenu);
     document.getElementById('jr-go').addEventListener('click', () => {
-      if (!J.rehearsalStart(curr, startAt, speed)) {
+      if (!J.rehearsalStart(curr, startAt, speed, pilot)) {
         document.getElementById('jr-msg').textContent =
           'いまは はじめられないよ。 / Rehearsal can\'t start during class time.';
       }
@@ -417,6 +423,11 @@ function stampAttendance(slot) {
     });
   }
 
+  function pilotLabel(id) {
+    const x = ((window.JUKU_AUTOPILOT && JUKU_AUTOPILOT.profiles) || []).find(y => y.id === id);
+    return x ? (x.en || x.jp) : 'Off';
+  }
+
   function rehearsalBarHTML() {
     const run = J.practiceRun;
     if (!run || !run.rehearsal) return '';
@@ -425,6 +436,8 @@ function stampAttendance(slot) {
     return `<div class="juku-rbar" id="juku-rbar">
       <span class="juku-rbar-label">リハーサル</span>
       ${speeds}
+      <button class="juku-rbar-btn ${run.autopilot && run.autopilot !== 'off' ? 'sel' : ''}"
+        id="juku-rbar-pilot" type="button">AUTO: ${pilotLabel(run.autopilot)}</button>
       <button class="juku-rbar-btn" id="juku-rbar-next" type="button">▶▶</button>
       <button class="juku-rbar-btn end" id="juku-rbar-end" type="button">おわり</button>
     </div>`;
@@ -438,6 +451,16 @@ function stampAttendance(slot) {
       bar.querySelectorAll('[data-speed]').forEach(x => x.classList.toggle('sel', x === b));
     }));
     bar.querySelector('#juku-rbar-next').addEventListener('click', () => J.practiceNext());
+    // Cycle the autopilot profile: off → fast & right → … → off.
+    bar.querySelector('#juku-rbar-pilot').addEventListener('click', e => {
+      const ids = ((window.JUKU_AUTOPILOT && JUKU_AUTOPILOT.profiles) || []).map(x => x.id);
+      if (!ids.length) return;
+      const cur = (J.practiceRun && J.practiceRun.autopilot) || 'off';
+      const next = ids[(ids.indexOf(cur) + 1) % ids.length];
+      J.rehearsalAutopilot(next);
+      e.currentTarget.textContent = `AUTO: ${pilotLabel(next)}`;
+      e.currentTarget.classList.toggle('sel', next !== 'off');
+    });
     bar.querySelector('#juku-rbar-end').addEventListener('click', () => {
       J.practiceQuit();
       if (teacherToolsOk) renderRehearsalSetup();

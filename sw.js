@@ -202,7 +202,8 @@ const CURRENT_CACHES = {
   // Juku practice runs: juku.html gains the practice menu, board and results styles.
   // Juku Pass 2: check-in card, not-recorded banner, teacher tools and rehearsal bar styles.
   // Juku Pass 3: fresh guest panel styles in teacher tools.
-  pages:  'booha-pages-2026-564',
+  // Juku Pass 2b: juku.html loads the rehearsal autopilot.
+  pages:  'booha-pages-2026-565',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first
@@ -437,7 +438,8 @@ const CURRENT_CACHES = {
   // Juku practice runs: past-week practice any time outside class, device-only board.
   // Juku Pass 2: teacher PIN check-in records class runs; sandboxed teacher rehearsal.
   // Juku Pass 3: fresh guest reset archives trial-account records; profile and trophies hide them.
-  assets: 'booha-assets-2026-652',
+  // Juku Pass 2b: rehearsal autopilot (fast & right, slow & unsure, guessing, gives up).
+  assets: 'booha-assets-2026-653',
   // Utsuroba episodes gained vocabulary (8 words per memory per level).
   decks:  'booha-decks-2026-315',
 };
