@@ -145,6 +145,50 @@ window.JUKU_CONFIG = {
     
   },
 
+  // ── Practice runs ────────────────────────────────────────
+  // Any time outside class: a random past week, fresh shuffle every run,
+  // saved only on this device, never synced or reported. Sections keep
+  // time limits (it's a test) but a finished section jumps ahead.
+  // Dictation time is computed from its item counts and the class timing
+  // per item; the other sections use `min`. Results never time out.
+  practice: {
+    // Early in the year, last year's weeks join the pool until it has this many.
+    minPool: 4,
+    labels: { pb: 'プレブー / Pre-Boo', br: 'ブーカリキュラム / Boo-riculum' },
+    lengths: {
+      15: {
+        counts: { order: 3, vocabTotal: 5, vocabMean: 3, mixedRead: 1,
+                  mixedTranslate: 1, mixedWrite: 1, openWriting: 0, proveIt: 1 },
+        dictation: { pb: { words: 3, sentences: 1 }, br: { words: 3, sentences: 1 } },
+        phases: [
+          { id: 'dictation' },
+          { id: 'order', min: 3 }, { id: 'vocab', min: 3 },
+          { id: 'mixed', min: 4 }, { id: 'predict', min: 1 }
+        ]
+      },
+      30: {
+        counts: { order: 5, vocabTotal: 10, vocabMean: 6, mixedRead: 1,
+                  mixedTranslate: 1, mixedWrite: 1, openWriting: 0, proveIt: 1 },
+        dictation: { pb: { words: 5, sentences: 2 }, br: { words: 5, sentences: 3 } },
+        phases: [
+          { id: 'dictation' },
+          { id: 'order', min: 5 }, { id: 'vocab', min: 6 },
+          { id: 'mixed', min: 9 }, { id: 'predict', min: 2 }
+        ]
+      },
+      45: {
+        counts: { order: 8, vocabTotal: 15, vocabMean: 8, mixedRead: 1,
+                  mixedTranslate: 1, mixedWrite: 1, openWriting: 0, proveIt: 2 },
+        dictation: { pb: { words: 6, sentences: 3 }, br: { words: 6, sentences: 4 } },
+        phases: [
+          { id: 'dictation' }, { id: 'reading', min: 5 },
+          { id: 'order', min: 8 }, { id: 'vocab', min: 9 },
+          { id: 'mixed', min: 10 }, { id: 'predict', min: 2 }
+        ]
+      }
+    }
+  },
+
   // ── Phase schedule (0–90) ────────────────────────────────
   // kind: 'broadcast' = app dictates item timing (synced, weekId seed)
   //       'window'    = self-paced inside the time box (per-student seed)

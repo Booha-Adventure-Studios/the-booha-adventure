@@ -71,7 +71,7 @@
   }
 
   async function getSentences(curr) {
-    const cw = window.CALENDAR.getCurrentCurriculumWeek();
+    const cw = J.contentCw();
     const key = contentCacheKey(curr, 'sentences.json', cw);
     if (_cache[key]) return _cache[key];
     const url = CFG.content && CFG.content.sentencesUrl
@@ -140,6 +140,31 @@
     if (b) b.addEventListener('click', retry);
   }
 
+  // ── Practice: jump ahead ─────────────────────────────────
+  // Class sections wait for the clock (the ghosts fill the wait). In a
+  // practice run a finished section or a locked item jumps straight on.
+
+  function practiceNextHTML(label) {
+    return `<button class="juku-lock juku-practice-next" id="jt-practice-next" type="button">
+      ${label || 'つぎへ ▶'}</button>`;
+  }
+
+  function wirePracticeNext(taskEl, onClick) {
+    const b = taskEl.querySelector('#jt-practice-next');
+    if (b) b.addEventListener('click', () => { b.disabled = true; onClick(); });
+  }
+
+  function renderPracticeDone(taskEl, demo) {
+    taskEl.innerHTML = `
+      ${demo ? '<div class="juku-demo-badge">DEMO</div>' : ''}
+      <div class="juku-done">
+        <p class="juku-done-jp">✓ ぜんぶ おわった！</p>
+        <p class="en">All locked in.</p>
+        ${practiceNextHTML()}
+      </div>`;
+    wirePracticeNext(taskEl, () => J.practiceNext());
+  }
+
   // ── Sentence Order test ──────────────────────────────────
 
   async function renderOrder(taskEl, res, slot) {
@@ -151,9 +176,9 @@
       return;
     }
     const pack = await getSentences(slot.curriculum);
-    const cw = window.CALENDAR.getCurrentCurriculumWeek();
+    const cw = J.contentCw();
     const seed = `${J.studentSeedBase()}|${J.curriculumWeekKey(cw)}|order`;
-    const count = (CFG.content && CFG.content.counts && CFG.content.counts.order) || 8;
+    const count = J.counts().order || 8;
     const picked = J.seededShuffle(pack.items, seed).slice(0, Math.min(count, pack.items.length));
 
     // section record (created once). If this write fails the section never
@@ -178,7 +203,7 @@
   function showItem(taskEl, picked, idx, demo) {
     const item = picked[idx];
     const target = words(item.en);
-    const cw = window.CALENDAR.getCurrentCurriculumWeek();
+    const cw = J.contentCw();
     const bank = scrambled(target,
       `${J.studentSeedBase()}|${J.curriculumWeekKey(cw)}|order|${item.n}`);
 
@@ -274,6 +299,7 @@
   }
 
   function renderOrderDone(taskEl, demo) {
+    if (J.isPractice()) { renderPracticeDone(taskEl, demo); return; }
     taskEl.innerHTML = `
       ${demo ? '<div class="juku-demo-badge">DEMO</div>' : ''}
       <div class="juku-done">
@@ -318,7 +344,7 @@
   // ── Loaders (parallel to getSentences; that one stays frozen) ──
 
   async function getCards(curr, file, demoItems) {
-    const cw = window.CALENDAR.getCurrentCurriculumWeek();
+    const cw = J.contentCw();
     const key = contentCacheKey(curr, file, cw);
     if (_cache[key]) return _cache[key];
     try {
@@ -337,7 +363,7 @@
   }
 
   async function getJukuWeek(curr) {
-    const cw = window.CALENDAR.getCurrentCurriculumWeek();
+    const cw = J.contentCw();
     const key = contentCacheKey(curr, 'juku.json', cw);
     if (_cache[key]) return _cache[key];
     const wNum = CFG.content.contentWeek(cw);
@@ -366,13 +392,12 @@
   }
 
   function dictProfile(curr) {
-    const D = CFG.content.dictation || {};
-    return (D.profiles && D.profiles[curr]) || D;
+    return J.dictProfile(curr);   // class profile, or the practice length's
   }
 
   function selectDictationCards(slot, vocab, sent) {
     const P = dictProfile(slot.curriculum);
-    const cw = window.CALENDAR.getCurrentCurriculumWeek();
+    const cw = J.contentCw();
     const seed = `${J.curriculumWeekKey(cw)}|dict`;
     const wordsAll = dictUsable(vocab);
     const sentAll = dictUsable(sent);
@@ -538,7 +563,7 @@
 
   function cardAudio(curr, type, card) {
     if (!card || !card.mp3 || !CFG.content.audioBase) return null;
-    const cw = window.CALENDAR.getCurrentCurriculumWeek();
+    const cw = J.contentCw();
     return CFG.content.audioBase(curr, cw, type) + card.mp3;
   }
 
@@ -933,6 +958,7 @@
 
   
  function renderTestDone(taskEl, demo) {
+    if (J.isPractice()) { renderPracticeDone(taskEl, demo); return; }
     taskEl.innerHTML = `
       ${demo ? '<div class="juku-demo-badge">DEMO</div>' : ''}
       <div class="juku-done">
@@ -963,6 +989,18 @@
         () => renderReading(taskEl, res, slot));
       return;
     }
+    if (J.isPractice()) {
+      taskEl.innerHTML = `
+        <div class="juku-reading-round">
+          <div class="juku-book-rune" aria-hidden="true"><span></span><span></span></div>
+          <p class="juku-reading-instruction">じぶんに むかって、こえに だして よもう。</p>
+          <p class="en">Read it aloud to yourself. Tap next when you're done.</p>
+          <div class="juku-reading-passage">${passage}</div>
+          <div class="juku-test-actions">${practiceNextHTML()}</div>
+        </div>`;
+      wirePracticeNext(taskEl, () => J.practiceNext());
+      return;
+    }
     taskEl.innerHTML = `
       <div class="juku-reading-round">
         <div class="juku-book-rune" aria-hidden="true"><span></span><span></span></div>
@@ -990,13 +1028,15 @@
     const curr = slot.curriculum;
     const vocab = await getCards(curr, 'vocab.json', DEMO_VOCAB);
     const juku = await getJukuWeek(curr);
-    const cw = window.CALENDAR.getCurrentCurriculumWeek();
+    const cw = J.contentCw();
     const seed = `${J.studentSeedBase()}|${J.curriculumWeekKey(cw)}|vocab`;
     const defs = juku.demo ? [] : (juku.week.definitions || []);
-    const meanCount = (CFG.content.counts && CFG.content.counts.vocabMean) || 8;
+    const meanCount = J.counts().vocabMean || 8;
     const demo = vocab.demo;
 
-    const ordered = J.seededShuffle(vocab.items.slice(), seed);
+    // Class: all 15 weekly words. Practice: the length's vocabTotal.
+    const ordered = J.seededShuffle(vocab.items.slice(), seed)
+      .slice(0, J.counts().vocabTotal || undefined);
     const items = ordered.map((card, i) => ({
       card,
       kind: (i >= meanCount && defs.some(d => d.n === card.n)) ? 'def' : 'mean'
@@ -1067,9 +1107,9 @@
 
   async function buildMixedItems(slot) {
     const curr = slot.curriculum;
-    const cw = window.CALENDAR.getCurrentCurriculumWeek();
+    const cw = J.contentCw();
     const base = `${J.studentSeedBase()}|${J.curriculumWeekKey(cw)}|mixed`;
-    const C = CFG.content.counts || {};
+    const C = J.counts();
     const [sent, vocab, juku] = await Promise.all([
       getSentences(curr),
       getCards(curr, 'vocab.json', DEMO_VOCAB),
@@ -1147,7 +1187,7 @@
       renderContentFailed(taskEl, ready, () => renderMixed(taskEl, res, slot));
       return;
     }
-    const cw = window.CALENDAR.getCurrentCurriculumWeek();
+    const cw = J.contentCw();
     const base = `${J.studentSeedBase()}|${J.curriculumWeekKey(cw)}|mixed`;
     
   const items = await buildMixedItems(slot);
@@ -1436,16 +1476,28 @@
       </div>`;
   }
 
+  // Practice: jump the run clock to the end of this dictation window.
+  function dictSkipSeg(segIdx) {
+    const d = _dict;
+    const seg = d && d.schedule[segIdx];
+    if (!seg) return;
+    const elapsed = Number.isFinite(d.lastElapsed) ? d.lastElapsed : 0;
+    J.practiceAdvance(Math.max(0, seg.start + seg.dur - elapsed) + 0.05);
+  }
+
   function dictRenderLocked(taskEl, demo, segIdx) {
+    const practice = J.isPractice();
     taskEl.innerHTML = `
       ${demo ? '<div class="juku-demo-badge">DEMO</div>' : ''}
       <div class="juku-done juku-locked-card">
         <div class="juku-lock-seal" aria-hidden="true"></div>
         <p class="juku-done-jp">✓ ロック OK！</p>
         <p class="en">Locked in.</p>
-        <p class="juku-sub2">メーターが なくなると、つぎへ すすむよ。</p>
+        ${practice ? practiceNextHTML()
+          : '<p class="juku-sub2">メーターが なくなると、つぎへ すすむよ。</p>'}
       </div>
       ${dictCountdownHTML(segIdx)}`;
+    if (practice) wirePracticeNext(taskEl, () => dictSkipSeg(segIdx));
   }
 
   function dictRenderSeg(segIdx) {
@@ -1464,8 +1516,10 @@
         <div class="juku-done">
           <p class="juku-done-jp">つぎは ぶんしょう！</p>
           <p class="en">Sentences next.</p>
+          ${J.isPractice() ? practiceNextHTML() : ''}
         </div>
         ${dictCountdownHTML(segIdx)}`;
+      if (J.isPractice()) wirePracticeNext(taskEl, () => dictSkipSeg(segIdx));
       return;
     }
 

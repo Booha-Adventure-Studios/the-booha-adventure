@@ -196,6 +196,11 @@
       "reason": "Current Juku smoke and audio-preflight contract."
     },
     {
+      "path": "tests/juku-practice.test.cjs",
+      "status": "verify",
+      "reason": "Current Juku practice-run contract: past-week pool, fresh shuffle, bail rule, class time wins, never touches the class save or sync."
+    },
+    {
       "path": "tests/karasuki-wanderer-collection.test.cjs",
       "status": "verify",
       "reason": "Current Karasuki collection and visit-state contract."

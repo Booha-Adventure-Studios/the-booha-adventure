@@ -196,15 +196,27 @@
     // Per-student and stable for the life of the account: the Wix record _id.
     // Replaces the token, which rotated on every login and reshuffled question
     // order mid-term, and whose 'anon' fallback collided across all devices.
-    return jukuUid() || (localStorage.getItem('booha_token') || 'anon');
+    // A practice run adds its run id, so every practice run shuffles fresh.
+    const base = jukuUid() || (localStorage.getItem('booha_token') || 'anon');
+    return _practiceRun ? `${base}|${_practiceRun.id}` : base;
   }
 
   // calendar.js intentionally exposes a human-friendly weekId such as
   // "july-w1". Juku records and randomization need an occurrence key that
   // cannot collide with the same curriculum week next year.
   function curriculumWeekKey(cw) {
+    if (_practiceRun) {
+      cw = cw || _practiceRun.cw;
+      return `practice:${_practiceRun.id}|${cw.weekId}`;
+    }
     cw = cw || window.CALENDAR.getCurrentCurriculumWeek();
     return `${cw.weekStart}|${cw.weekId}`;
+  }
+
+  // The week whose content the tests load: the real calendar week in class,
+  // the run's chosen past week in practice.
+  function contentCw() {
+    return _practiceRun ? _practiceRun.cw : window.CALENDAR.getCurrentCurriculumWeek();
   }
 
   // ── Save file (booha_juku_save) ──────────────────────────
@@ -256,6 +268,7 @@
   }
 
  function weekRecord() {
+    if (_practiceRun) return practiceWeekRecord();
     // calendar.js is the week authority — never derive weeks here.
     // Records key by week + slot: a shared tablet serving the 17:00 and
     // 19:00 classes on the same day can never collide.
@@ -319,7 +332,278 @@
     const rec = tryWeekRecord('Cannot open week record for commit');
     if (!rec) return null;
     fn(rec.week);
-    return writeSave(rec.save) ? rec.week : null;
+    const ok = rec.practice ? writePractice(rec.save) : writeSave(rec.save);
+    return ok ? rec.week : null;
+  }
+
+
+  // ── Practice runs ────────────────────────────────────────
+  // The same test on a random past week, any time outside class. A run lives
+  // in its own per-student key on this device: never synced, never reported,
+  // never shown in the profile. The class record (saveKey) is never touched:
+  // weekRecord/patchWeek route here while a run is active, and practice
+  // writes never dispatch juku:saved (the sync trigger).
+  //
+  // Practice sections jump ahead when finished; class sections wait.
+  // Leaving for longer than PRACTICE_STALE_MS with at least one answer
+  // counts as a bail. A refresh inside that window resumes the run.
+
+  const PRACTICE_BASE = 'booha_juku_practice';
+  const PRACTICE_STALE_MS = 3 * 60 * 1000;
+  const PRACTICE_BEAT_MS = 15 * 1000;
+  const MONTH_SLUGS = ['january', 'february', 'march', 'april', 'may', 'june',
+    'july', 'august', 'september', 'october', 'november', 'december'];
+  const MONTH_LABELS = ['January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'];
+
+  let _practiceRun = null;   // the active run, refreshed every tick
+  let _lastBeat = 0;
+
+  function practiceKey() {
+    const uid = jukuUid();
+    return uid ? `${PRACTICE_BASE}:v1:${uid}` : null;
+  }
+
+  function emptyPractice() {
+    return { v: 1, finished: 0, bailed: 0, last: null, lastWeekId: null,
+             curriculum: null, length: null, run: null };
+  }
+
+  function loadPractice() {
+    const k = practiceKey();
+    if (!k) return null;
+    try {
+      const raw = localStorage.getItem(k);
+      return Object.assign(emptyPractice(), raw ? JSON.parse(raw) : {});
+    } catch (e) {
+      // A broken board is not worth an exam-grade quarantine: start fresh.
+      console.error('[JUKU] Practice board unreadable; starting fresh:', e);
+      return emptyPractice();
+    }
+  }
+
+  function writePractice(p) {
+    const k = practiceKey();
+    if (!k || !p) return false;
+    try {
+      localStorage.setItem(k, JSON.stringify(p));
+      document.dispatchEvent(new Event('juku:practiceSaved'));
+      return true;
+    } catch (e) {
+      console.error('[JUKU] Practice write failed:', e);
+      return false;
+    }
+  }
+
+  function practiceWeekRecord() {
+    const p = loadPractice();
+    if (!p || !p.run) throw new Error('[JUKU] No practice run is active.');
+    return { save: p, week: p.run.week, weekId: p.run.cw.weekId,
+             occurrenceKey: p.run.week.occurrenceKey, practice: true };
+  }
+
+  function practiceAnswered(run) {
+    const secs = (run && run.week && run.week.sections) || {};
+    return Object.keys(secs).reduce((n, id) =>
+      n + (((secs[id] && secs[id].items) || []).length), 0);
+  }
+
+  function classLive(tk) {
+    tk = tk || tokyoNow();
+    return CFG.slots.some(s => {
+      const r = resolve(s, tk);
+      return r.state === 'lobby' || r.state === 'phase';
+    });
+  }
+
+  function practiceSettings(length) {
+    const P = CFG.practice || {};
+    return (P.lengths || {})[length || (_practiceRun && _practiceRun.length)] || null;
+  }
+
+  function practiceCurricula() {
+    const seen = [];
+    CFG.slots.forEach(s => { if (!seen.includes(s.curriculum)) seen.push(s.curriculum); });
+    return seen;
+  }
+
+  // Academic week index 1..48 (month * 4 + week), same as calendar.js.
+  function weekFromIndex(i, cw) {
+    const month = Math.ceil(i / 4);
+    const weekNumber = ((i - 1) % 4) + 1;
+    const slug = MONTH_SLUGS[month - 1];
+    const nowIdx = (cw.month - 1) * 4 + CFG.content.contentWeek(cw);
+    return {
+      year: i < nowIdx ? cw.year : cw.year - 1,
+      month, monthSlug: slug, monthLabel: MONTH_LABELS[month - 1],
+      weekNumber, weekId: `${slug}-w${weekNumber}`,
+      weekStart: null, practice: true
+    };
+  }
+
+  // Every week already covered this year. Early in the year, when there is
+  // almost nothing yet, last year's weeks join (the curricula repeat
+  // yearly) except the one matching this week, which is this week's test.
+  function practicePool(cw) {
+    cw = cw || window.CALENDAR.getCurrentCurriculumWeek();
+    const nowIdx = (cw.month - 1) * 4 + CFG.content.contentWeek(cw);
+    const minPool = (CFG.practice && CFG.practice.minPool) || 4;
+    const idx = [];
+    for (let i = 1; i < nowIdx; i++) idx.push(i);
+    if (idx.length < minPool) for (let i = nowIdx + 1; i <= 48; i++) idx.push(i);
+    return idx.map(i => weekFromIndex(i, cw));
+  }
+
+  function practicePhases(curr, length) {
+    const L = practiceSettings(length);
+    const D = CFG.content.dictation;
+    const prof = dictProfile(curr, length);
+    const dictSec = prof.words * prof.wordSec + D.transitionSec +
+                    prof.sentences * prof.sentenceSec + 5;
+    const base = id => CFG.phases.find(p => p.id === id) || {};
+    const out = L.phases.map(ph => {
+      const b = base(ph.id);
+      return { id: ph.id, kind: b.kind, jp: b.jp, en: b.en,
+               sec: ph.id === 'dictation' ? dictSec : Math.round(ph.min * 60) };
+    });
+    const r = base('results');
+    out.push({ id: 'results', kind: 'results', jp: r.jp, en: r.en, sec: null });
+    return out;
+  }
+
+  function practiceElapsedSec(run) {
+    return Math.max(0, (Date.now() - run.startedAt) / 1000 + (run.skipSec || 0));
+  }
+
+  // Same shape as resolve(), on the run's own clock. Results never ends.
+  function resolvePractice(run) {
+    const el = practiceElapsedSec(run);
+    let acc = 0;
+    for (let i = 0; i < run.phases.length; i++) {
+      const ph = run.phases[i];
+      if (ph.sec === null || el < acc + ph.sec) {
+        return {
+          state: 'phase', practice: true, phase: ph, phaseIdx: i,
+          lessonElapsedSec: el, phaseElapsedSec: el - acc,
+          phaseRemainSec: ph.sec === null ? null : acc + ph.sec - el
+        };
+      }
+      acc += ph.sec;
+    }
+    return { state: 'phase', practice: true, phase: run.phases[run.phases.length - 1],
+             phaseIdx: run.phases.length - 1, lessonElapsedSec: el,
+             phaseElapsedSec: 0, phaseRemainSec: null };
+  }
+
+  // On page load and before a new run: a finished run has been seen, and
+  // a run left alone too long is over (a bail if anything was answered).
+  function settlePractice(p) {
+    if (!p || !p.run) return false;
+    const r = p.run;
+    if (r.finished) { p.run = null; return true; }
+    if (Date.now() - (r.seenAt || r.startedAt) > PRACTICE_STALE_MS) {
+      if (practiceAnswered(r) >= 1) p.bailed++;
+      p.run = null;
+      return true;
+    }
+    return false;
+  }
+
+  function practiceStart(curr, length) {
+    if (!jukuUid() || classLive()) return false;
+    if (!practiceSettings(length) || !practiceCurricula().includes(curr)) return false;
+    const p = loadPractice();
+    settlePractice(p);
+    const pool = practicePool();
+    const choices = pool.length > 1 ? pool.filter(w => w.weekId !== p.lastWeekId) : pool;
+    if (!choices.length) return false;
+    const cw = choices[Math.floor(Math.random() * choices.length)];
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    p.curriculum = curr;
+    p.length = length;
+    p.run = {
+      id, startedAt: Date.now(), seenAt: Date.now(), skipSec: 0,
+      length, curriculum: curr, cw, finished: false,
+      phases: practicePhases(curr, length),
+      week: {
+        weekId: cw.weekId, monthSlug: cw.monthSlug, weekNumber: cw.weekNumber,
+        year: cw.year, occurrenceKey: `practice:${id}|${cw.weekId}`,
+        slot: 'practice', curriculum: curr, practice: true,
+        survey: null, prediction: null, sections: {}, behavioral: {}, report: null
+      }
+    };
+    if (!writePractice(p)) return false;
+    _lastKey = '';
+    tick();
+    return true;
+  }
+
+  // Jump the run's clock forward. A finished section skips to the next
+  // one; a locked dictation item skips to the next item.
+  function practiceAdvance(sec) {
+    const p = loadPractice();
+    if (!p || !p.run || !(sec > 0)) return false;
+    p.run.skipSec = (p.run.skipSec || 0) + sec;
+    if (!writePractice(p)) return false;
+    tick();
+    return true;
+  }
+
+  function practiceNext() {
+    if (!_practiceRun) return false;
+    const r = resolvePractice(_practiceRun);
+    return r.phaseRemainSec === null ? false : practiceAdvance(r.phaseRemainSec + 0.05);
+  }
+
+  // Results reached: count it once and keep the latest summary only.
+  function practiceFinish(summary) {
+    const p = loadPractice();
+    if (!p || !p.run) return null;
+    if (!p.run.finished) {
+      p.run.finished = true;
+      p.finished++;
+      p.last = summary;
+      p.lastWeekId = p.run.cw.weekId;
+      if (!writePractice(p)) return null;
+    }
+    return p;
+  }
+
+  // Quit mid-run (bail if anything was answered) or leave the results.
+  function practiceQuit() {
+    const p = loadPractice();
+    if (!p || !p.run) return false;
+    if (!p.run.finished && practiceAnswered(p.run) >= 1) p.bailed++;
+    p.run = null;
+    writePractice(p);
+    _lastKey = '';
+    tick();
+    return true;
+  }
+
+  function practiceSlot(run) {
+    const labels = (CFG.practice && CFG.practice.labels) || {};
+    return { id: 'practice', practice: true, curriculum: run.curriculum,
+             label: labels[run.curriculum] || run.curriculum };
+  }
+
+  // Item counts and dictation profile for the active session.
+  function counts() {
+    const L = _practiceRun ? practiceSettings() : null;
+    return Object.assign({}, CFG.content.counts || {}, (L && L.counts) || {});
+  }
+
+  function dictProfile(curr, length) {
+    const D = CFG.content.dictation || {};
+    const base = (D.profiles && D.profiles[curr]) || D;
+    const L = length ? practiceSettings(length)
+                     : (_practiceRun ? practiceSettings() : null);
+    const over = L && L.dictation && L.dictation[curr];
+    return over ? Object.assign({}, base, over) : base;
+  }
+
+  function phases() {
+    return _practiceRun ? _practiceRun.phases : CFG.phases;
   }
 
   // ── Tick loop ────────────────────────────────────────────
@@ -331,18 +615,42 @@
 
   function tick() {
     const tk = tokyoNow();
+
+    // Practice first: class time wins, so a live class drops an unfinished
+    // practice run without counting a bail.
+    const p = practiceKey() ? loadPractice() : null;
+    if (p && p.run && classLive(tk)) {
+      p.run = null;
+      writePractice(p);
+    }
+    if (p && p.run) {
+      _practiceRun = p.run;
+      if (!p.run.finished && Date.now() - _lastBeat > PRACTICE_BEAT_MS) {
+        p.run.seenAt = Date.now();
+        _lastBeat = Date.now();
+        writePractice(p);
+      }
+      dispatch(resolvePractice(p.run), practiceSlot(p.run),
+               r => `practice|${p.run.id}|${r.phaseIdx}`, tk);
+      return;
+    }
+    _practiceRun = null;
+
     if (!_slot) _slot = loadSlotChoice(tk) || autoSlot(tk);
 
     const res = _slot ? resolve(_slot, tk) : { state: 'menu' };
-    const key = _slot
-      ? `${_slot.id}|${res.state}|${res.phaseIdx !== undefined ? res.phaseIdx : ''}`
-      : 'menu';
+    dispatch(res, _slot, r => _slot
+      ? `${_slot.id}|${r.state}|${r.phaseIdx !== undefined ? r.phaseIdx : ''}`
+      : 'menu', tk);
+  }
 
+  function dispatch(res, slot, keyOf, tk) {
+    const key = keyOf(res);
     if (key !== _lastKey) {
       _lastKey = key;
       if (_onPhaseChange) {
         try {
-          _onPhaseChange(res, _slot);
+          _onPhaseChange(res, slot);
         } catch (e) {
           // The key was already advanced. Clear it so a transient render
           // failure retries on the next wall-clock tick instead of leaving
@@ -354,7 +662,7 @@
     }
     if (_onTick) {
       try {
-        _onTick(res, _slot, tk);
+        _onTick(res, slot, tk);
       } catch (e) {
         // Tick work is naturally retried one second later. Catching here also
         // protects dictation reads, which occur outside the phase renderer.
@@ -366,6 +674,8 @@
   function start(onPhaseChange, onTick) {
     _onPhaseChange = onPhaseChange;
     _onTick = onTick;
+    const p = practiceKey() ? loadPractice() : null;
+    if (settlePractice(p)) writePractice(p);
     tick();
     setInterval(tick, 1000);
   }
@@ -416,6 +726,12 @@
     seededShuffle, rng, studentSeedBase, curriculumWeekKey,
     loadSave, weekRecord, tryWeekRecord, patchWeek,
     start,
+    contentCw, counts, dictProfile, phases, classLive,
+    isPractice() { return !!_practiceRun; },
+    get practiceRun() { return _practiceRun; },
+    practiceBoard() { return loadPractice(); },
+    practiceCurricula, practicePool, practiceStart, practiceAdvance,
+    practiceNext, practiceFinish, practiceQuit,
     TOTAL_MIN, PHASE_OFFSETS,
     get slot() { return _slot; },
     clearSlot() { _slot = null; _lastKey = ''; try { sessionStorage.removeItem(SLOT_KEY); } catch (e) {} }

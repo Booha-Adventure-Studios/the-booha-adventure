@@ -1,0 +1,189 @@
+#!/usr/bin/env node
+// CommonJS on purpose: the Desktop parent project declares ESM globally.
+// Juku practice runs: a random past week any time outside class, saved
+// only on this device. These checks guard the class record above all.
+'use strict';
+
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const ROOT = path.resolve(__dirname, '..');
+
+function storage() {
+  const data = new Map();
+  return {
+    getItem: key => data.has(key) ? data.get(key) : null,
+    setItem: (key, value) => data.set(key, String(value)),
+    removeItem: key => data.delete(key),
+    keys: () => [...data.keys()]
+  };
+}
+
+const localStorage = storage();
+const sessionStorage = storage();
+localStorage.setItem('booha_userid', 'student-a');
+
+const events = [];
+const document = {
+  dispatchEvent(e) { events.push(e.type); },
+  addEventListener() {}
+};
+
+let currentWeek = {
+  year: 2026, month: 11, monthSlug: 'november', monthLabel: 'November',
+  weekNumber: 4, weekId: 'november-w4', weekStart: '2026-11-22'
+};
+
+const context = {
+  window: {}, document, localStorage, sessionStorage, console,
+  Date, Intl, Math, JSON,
+  Event: class Event { constructor(type) { this.type = type; } },
+  CustomEvent: class CustomEvent {
+    constructor(type, init) { this.type = type; this.detail = init && init.detail; }
+  },
+  setInterval() { return 1; }, setTimeout, clearTimeout
+};
+context.window.window = context.window;
+context.window.CALENDAR = { getCurrentCurriculumWeek: () => currentWeek };
+context.CALENDAR = context.window.CALENDAR;
+vm.createContext(context);
+for (const file of ['js/core/media-config.js', 'js/juku-config.js', 'js/juku-engine.js']) {
+  vm.runInContext(fs.readFileSync(path.join(ROOT, file), 'utf8'), context, { filename: file });
+}
+
+const CFG = context.window.JUKU_CONFIG;
+const J = context.window.JUKU;
+const realKey = J.saveKey();
+const practiceKey = 'booha_juku_practice:v1:student-a';
+const board = () => JSON.parse(localStorage.getItem(practiceKey));
+const setBoard = p => localStorage.setItem(practiceKey, JSON.stringify(p));
+const silence = fn => { const log = console.log; console.log = () => {}; try { return fn(); } finally { console.log = log; } };
+
+// A quiet Wednesday morning: no class is live.
+silence(() => context.window.b_1730('10:00', 3));
+J.start(() => {}, () => {});
+
+// ── Week pool ──────────────────────────────────────────────
+const pool = J.practicePool(currentWeek);
+const ids = pool.map(w => w.weekId);
+assert.strictEqual(pool.length, 43, 'November week 4: every earlier week this year');
+assert.ok(!ids.includes('november-w4'), 'the pool never includes this week');
+assert.ok(!ids.some(id => id.startsWith('december')), 'the pool never includes untaught weeks');
+assert.ok(ids.includes('january-w1') && ids.includes('november-w3'));
+
+const janPool = J.practicePool({ year: 2027, month: 1, monthSlug: 'january',
+  weekNumber: 1, weekId: 'january-w1', weekStart: '2027-01-03' });
+assert.strictEqual(janPool.length, 47, 'early January: last year joins, except this week');
+assert.ok(!janPool.some(w => w.weekId === 'january-w1'));
+assert.strictEqual(janPool.find(w => w.weekId === 'december-w4').year, 2026);
+
+// ── Lengths fit their time ─────────────────────────────────
+for (const len of Object.keys(CFG.practice.lengths)) {
+  for (const curr of J.practiceCurricula()) {
+    assert.ok(J.practiceStart(curr, Number(len)), `practice ${curr} ${len} must start`);
+    const timed = J.practiceRun.phases.filter(p => p.sec !== null);
+    const total = timed.reduce((a, p) => a + p.sec, 0);
+    assert.ok(Math.abs(total - Number(len) * 60) <= 90,
+      `${curr} ${len} min practice runs ${Math.round(total / 60 * 10) / 10} min`);
+    assert.ok(!timed.some(p => p.id === 'interval'), 'practice has no interval');
+    assert.strictEqual(J.practiceRun.phases.slice(-1)[0].id, 'results');
+    J.practiceQuit();
+  }
+}
+
+// ── Practice never touches the class record or sync ────────
+events.length = 0;
+assert.ok(J.practiceStart('pb', 15));
+assert.ok(J.isPractice());
+assert.strictEqual(J.counts().order, 3, 'practice counts come from the length');
+assert.strictEqual(J.dictProfile('pb').words, 3);
+assert.strictEqual(J.dictProfile('pb').wordSec, CFG.content.dictation.profiles.pb.wordSec,
+  'practice keeps the class timing per dictation item');
+const rec = J.weekRecord();
+assert.strictEqual(rec.practice, true);
+assert.notStrictEqual(J.contentCw().weekId, 'november-w4');
+J.patchWeek(w => { w.sections.order = { total: 3, items: [{ n: 1, ok: true }] }; });
+assert.strictEqual(localStorage.getItem(realKey), null, 'practice must never write the class save');
+assert.ok(!events.includes('juku:saved'), 'practice must never trigger a sync');
+assert.ok(board().run.week.sections.order, 'practice answers land in the practice board');
+
+// Every run shuffles fresh.
+const seedA = J.studentSeedBase();
+const keyA = J.curriculumWeekKey();
+J.practiceQuit();
+assert.strictEqual(board().bailed, 1, 'quitting after an answer is a bail');
+J.practiceStart('pb', 15);
+assert.notStrictEqual(J.studentSeedBase(), seedA, 'each run has its own shuffle seed');
+assert.notStrictEqual(J.curriculumWeekKey(), keyA);
+J.practiceQuit();
+assert.strictEqual(board().bailed, 1, 'quitting with zero answers is not a bail');
+
+// ── Stale run = bail; refresh inside the window resumes ────
+J.practiceStart('br', 30);
+J.patchWeek(w => { w.sections.vocab = { total: 10, items: [{ n: 2, ok: false }] }; });
+const freshId = board().run.id;
+J.start(() => {}, () => {});
+assert.strictEqual(board().run && board().run.id, freshId, 'a quick refresh resumes the run');
+const stale = board();
+stale.run.seenAt = Date.now() - 4 * 60 * 1000;
+setBoard(stale);
+J.start(() => {}, () => {});
+assert.strictEqual(board().run, null, 'a run left alone is over');
+assert.strictEqual(board().bailed, 2, 'and counts as a bail because it had an answer');
+
+// ── Finishing keeps only the latest summary ────────────────
+J.practiceStart('pb', 15);
+const weekId = J.practiceRun.cw.weekId;
+J.practiceFinish({ total: 80, weekId });
+J.practiceFinish({ total: 10, weekId });
+assert.strictEqual(board().finished, 1, 'a run counts as finished once');
+assert.strictEqual(board().last.total, 80);
+assert.strictEqual(board().lastWeekId, weekId);
+J.practiceQuit();
+assert.strictEqual(board().bailed, 2, 'leaving the results is not a bail');
+for (let i = 0; i < 20; i++) {
+  J.practiceStart('pb', 15);
+  assert.notStrictEqual(J.practiceRun.cw.weekId, weekId, 'never the same week twice in a row');
+  J.practiceQuit();
+}
+
+// ── Class time wins ────────────────────────────────────────
+J.practiceStart('pb', 15);
+J.patchWeek(w => { w.sections.order = { total: 3, items: [{ n: 1, ok: true }] }; });
+silence(() => context.window.b_1730('16:56', 6));
+assert.strictEqual(J.isPractice(), false, 'the class lobby drops a practice run');
+assert.strictEqual(board().run, null);
+assert.strictEqual(board().bailed, 2, 'class time is not a bail');
+assert.strictEqual(J.practiceStart('pb', 15), false, 'practice cannot start during class time');
+silence(() => context.window.b_1730_off());
+
+// ── Content: every week of the year can host a 45-minute practice run ──
+for (const curr of J.practiceCurricula()) {
+  const L = CFG.practice.lengths[45];
+  for (const w of pool.concat(janPool)) {
+    const dir = path.join(ROOT, 'content', curr, w.monthSlug);
+    const cw = { weekNumber: w.weekNumber };
+    const vocab = CFG.content.filterWeek(JSON.parse(fs.readFileSync(path.join(dir, 'vocab.json'))).cards, cw);
+    const sent = CFG.content.filterWeek(JSON.parse(fs.readFileSync(path.join(dir, 'sentences.json'))).cards, cw);
+    const juku = JSON.parse(fs.readFileSync(path.join(dir, 'juku.json'))).weeks.find(x => x.week === w.weekNumber);
+    assert.ok(vocab.filter(c => c.mp3).length >= L.dictation[curr].words, `${curr} ${w.weekId} dictation words`);
+    assert.ok(sent.filter(c => c.mp3).length >= L.dictation[curr].sentences, `${curr} ${w.weekId} dictation sentences`);
+    assert.ok(sent.length >= L.counts.order, `${curr} ${w.weekId} sentence order`);
+    assert.ok(juku && juku.passage && juku.passage.text, `${curr} ${w.weekId} passage`);
+  }
+}
+
+// ── Wiring ─────────────────────────────────────────────────
+const tests = fs.readFileSync(path.join(ROOT, 'js/juku-tests.js'), 'utf8');
+assert.ok(!tests.includes('CALENDAR.getCurrentCurriculumWeek'),
+  'test screens must ask the engine which week to load');
+const results = fs.readFileSync(path.join(ROOT, 'js/juku-results.js'), 'utf8');
+assert.ok(results.includes("BoohaSync && !J.isPractice()"), 'practice results must not sync');
+const phasesSrc = fs.readFileSync(path.join(ROOT, 'js/juku-phases.js'), 'utf8');
+assert.ok(phasesSrc.includes("BoohaSync && !res.practice"), 'practice phase changes must not sync');
+assert.ok(phasesSrc.includes('if (!res.practice) stampAttendance(slot)'),
+  'practice runs are never class attendance');
+
+console.log('Juku practice checks passed.');

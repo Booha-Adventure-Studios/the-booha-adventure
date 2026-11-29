@@ -309,7 +309,7 @@
     const report = computeReport(week);
     const saved = J.patchWeek(w => { if (!w.report) w.report = report; });
     if (saved === null) return null;
-    if (window.BoohaSync) BoohaSync.checkpoint('juku');
+    if (window.BoohaSync && !J.isPractice()) BoohaSync.checkpoint('juku');
     return J.weekRecord().week.report;
   }
 
@@ -622,7 +622,111 @@
     });
   }
 
+  // ── Practice results ─────────────────────────────────────
+  // Playful, private, device-only. No teacher area, nothing synced, never
+  // in the profile. The board keeps only this latest summary.
+
+  const PRACTICE_SECTION_JP = {
+    dictation: 'きいて かく', order: 'じゅんばん', vocab: 'たんご', mixed: 'ミックス'
+  };
+
+  function practiceHeadline(total) {
+    if (total === null) return { jp: 'おつかれ！', en: 'Done!' };
+    if (total >= 90) return { jp: 'ブーティフル！', en: 'BOO-tiful!' };
+    if (total >= 70) return { jp: 'いい ゆうれいっぷり！', en: 'Nice haunting!' };
+    if (total >= 50) return { jp: 'だんだん こわく なってきた！', en: 'Getting spooky good!' };
+    return { jp: 'おばけたちは しんじてるよ！', en: 'The ghosts believe in you!' };
+  }
+
+  // One silly line from speed and answer changes. Not a grade.
+  function speedLine(report) {
+    let msSum = 0, msN = 0, chg = 0, items = 0;
+    SECTION_IDS.forEach(id => {
+      const s = report.sections[id];
+      if (!s || s.missing || !s.signals) return;
+      if (s.signals.meanFirstMs !== null) {
+        msSum += s.signals.meanFirstMs * s.signals.firstMsCount;
+        msN += s.signals.firstMsCount;
+      }
+      chg += s.signals.changes || 0;
+      items += s.total || 0;
+    });
+    const mean = msN ? msSum / msN : null;
+    const wobble = items ? chg / items : 0;
+    if (wobble > 0.6) return { key: 'wobbly', jp: 'ぐるぐる かえた', en: 'Wobbly wobbler' };
+    if (mean !== null && mean < 2500) return { key: 'fast', jp: 'いなずま ゆび', en: 'Lightning fingers' };
+    if (mean !== null && mean > 7000) return { key: 'slow', jp: 'よりみち コース', en: 'Took the scenic route' };
+    return { key: 'steady', jp: 'しっかり さん', en: 'Steady and sure' };
+  }
+
+  function practiceSummary(report, run) {
+    const scored = SECTION_IDS.filter(id =>
+      report.sections[id] && !report.sections[id].missing && report.sections[id].total);
+    const pct = id => report.sections[id].percentRaw;
+    let best = null, focus = null;
+    if (scored.length) {
+      best = scored.reduce((a, b) => pct(b) > pct(a) ? b : a);
+      const low = scored.reduce((a, b) => pct(b) < pct(a) ? b : a);
+      if (pct(low) < pct(best)) focus = low;
+    }
+    const sections = {};
+    scored.forEach(id => { sections[id] = report.sections[id].percent; });
+    return {
+      at: Date.now(), weekId: run.cw.weekId,
+      weekLabel: `${run.cw.monthLabel} week ${run.cw.weekNumber}`,
+      curriculum: run.curriculum, length: run.length,
+      total: report.total, sections, best, focus,
+      speed: speedLine(report).key,
+      guess: report.calibration.after, actualBand: report.calibration.actualBand
+    };
+  }
+
+  function renderPractice(taskEl) {
+    const report = ensureReport(false);
+    const run = J.practiceRun;
+    if (!report || !run) {
+      taskEl.textContent = 'けっかを つくれなかった。 / Results unavailable.';
+      return;
+    }
+    if (!report.invalidSession) J.practiceFinish(practiceSummary(report, run));
+    const board = J.practiceBoard() || {};
+    const head = practiceHeadline(report.total);
+    const sp = speedLine(report);
+    const sum = practiceSummary(report, run);
+    const rows = SECTION_IDS
+      .filter(id => report.sections[id] && !report.sections[id].missing)
+      .map(id => sectionRowHTML(id, report.sections[id])).join('');
+    const guess = report.calibration.after
+      ? `<p class="juku-res-cal">よそう ${BAND_JP[report.calibration.after]} → じっさい ${
+          report.total === null ? '—' : report.total + '%'}${
+          report.calibration.after === report.calibration.actualBand ? ' ぴったり！' : ''}</p>`
+      : '';
+    taskEl.innerHTML = `
+      <div class="juku-results juku-practice-results">
+        <p class="juku-practice-headline">${head.jp}<br><span class="en">${head.en}</span></p>
+        <p class="juku-res-total">${report.total === null ? '—' : `<span class="pct">${report.total}%</span>`}</p>
+        <p class="juku-practice-week">${sum.weekLabel} · ${run.length}ふん</p>
+        ${sum.best ? `<p class="juku-practice-line">こんしゅうの スーパーパワー: <b>${PRACTICE_SECTION_JP[sum.best]}</b></p>` : ''}
+        ${sum.focus ? `<p class="juku-practice-line">もうすこし: <b>${PRACTICE_SECTION_JP[sum.focus]}</b></p>` : ''}
+        <p class="juku-practice-line">${sp.jp} <span class="en">${sp.en}</span></p>
+        ${guess}
+        <div class="juku-res-rows">${rows}</div>
+        <p class="juku-practice-counts">さいごまで ${board.finished || 0} · にげた ${board.bailed || 0}</p>
+        <div class="juku-test-actions">
+          <button class="juku-clear" id="jpr-back" type="button">もどる</button>
+          <button class="juku-lock" id="jpr-again" type="button">もういちど！</button>
+        </div>
+        <p class="juku-sub2"><span class="en">Practice only: saved on this device, never sent anywhere.</span></p>
+      </div>`;
+    taskEl.querySelector('#jpr-back').addEventListener('click', () => J.practiceQuit());
+    taskEl.querySelector('#jpr-again').addEventListener('click', () => {
+      J.practiceQuit();
+      window.dispatchEvent(new Event('juku:practiceAgain'));
+    });
+  }
+
   function render(taskEl, res, slot) {
+    if (res && res.practice) { renderPractice(taskEl); return; }
     const report = ensureReport(true);
     if (!report) {
       taskEl.textContent =

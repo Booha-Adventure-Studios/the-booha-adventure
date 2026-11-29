@@ -16,6 +16,7 @@
   const root = document.getElementById('juku-root');
 
   function fmt(sec) {
+    if (sec === null || !Number.isFinite(sec)) return '';
     sec = Math.max(0, Math.floor(sec));
     const m = Math.floor(sec / 60), s = sec % 60;
     return `${m}:${String(s).padStart(2, '0')}`;
@@ -211,12 +212,126 @@ function stampAttendance(slot) {
         <p class="en">English Juku</p>
         <p class="juku-sub">クラスを えらんでね<br><span class="en">Choose your class</span></p>
         <div class="juku-slot-list">${buttons}</div>
+        ${J.classLive(tk) ? '' : practiceCardHTML()}
         ${navFooter()}
       </div>`;
     root.querySelectorAll('.juku-slot-btn').forEach(b => {
       b.addEventListener('click', () => {
         J.selectSlot(b.dataset.slot);
         window.dispatchEvent(new Event('juku:slotChosen'));
+      });
+    });
+    const pr = document.getElementById('juku-practice-open');
+    if (pr) pr.addEventListener('click', renderPracticeSetup);
+  }
+
+  // ── Practice runs (outside class time) ───────────────────
+  // Board lives in the juku area only: the latest run (overwritten each
+  // time) and two counters. Nothing here is synced or reported.
+
+  const PRACTICE_SECTION_JP = {
+    dictation: 'きいて かく', order: 'じゅんばん', vocab: 'たんご', mixed: 'ミックス'
+  };
+
+  function practiceCardHTML() {
+    return `
+      <button class="juku-practice-card" id="juku-practice-open" type="button">
+        <span class="juku-practice-card-jp">れんしゅう テスト</span>
+        <span class="en">Practice run — any time</span>
+      </button>`;
+  }
+
+  function practiceBoardHTML(board) {
+    const b = board || {};
+    const last = b.last;
+    const lastHTML = last ? `
+      <div class="juku-pboard-last">
+        <p class="juku-pboard-week">${last.weekLabel} · ${last.length}ふん</p>
+        <p class="juku-pboard-total">${last.total === null ? '—' : last.total + '%'}</p>
+        ${last.best ? `<p class="juku-pboard-line">つよい: ${PRACTICE_SECTION_JP[last.best] || last.best}</p>` : ''}
+        ${last.focus ? `<p class="juku-pboard-line">もうすこし: ${PRACTICE_SECTION_JP[last.focus] || last.focus}</p>` : ''}
+      </div>` : `<p class="juku-pboard-empty">まだ ないよ。やってみよう！<br>
+        <span class="en">No practice runs yet.</span></p>`;
+    return `
+      <div class="juku-pboard">
+        ${lastHTML}
+        <div class="juku-pboard-counts">
+          <span><b>${b.finished || 0}</b> さいごまで<br><span class="en">finished</span></span>
+          <span><b>${b.bailed || 0}</b> にげた<br><span class="en">bailed</span></span>
+        </div>
+      </div>`;
+  }
+
+  function renderPracticeSetup() {
+    atmosphere('menu');
+    const board = J.practiceBoard() || {};
+    const CFGP = CFG.practice || {};
+    const currs = J.practiceCurricula();
+    let curr = currs.includes(board.curriculum) ? board.curriculum : currs[0];
+    let length = String(board.length || '30');
+    const classBtns = currs.map(c => `<button class="juku-opt ${c === curr ? 'sel' : ''}"
+      data-pc="${c}" type="button">${(CFGP.labels || {})[c] || c}</button>`).join('');
+    const lenBtns = Object.keys(CFGP.lengths || {}).map(l =>
+      `<button class="juku-opt ${l === length ? 'sel' : ''}" data-pl="${l}" type="button">${l}ふん</button>`).join('');
+    root.innerHTML = `
+      ${exitX()}
+      <div class="juku-panel">
+        <h1>れんしゅう テスト</h1>
+        <p class="en">Practice run · a random past week</p>
+        ${practiceBoardHTML(board)}
+        <div class="juku-survey">
+          <div class="juku-q"><p class="juku-q-jp">クラス</p>
+            <div class="juku-opts" id="jp-class">${classBtns}</div></div>
+          <div class="juku-q"><p class="juku-q-jp">じかん</p>
+            <div class="juku-opts" id="jp-len">${lenBtns}</div></div>
+        </div>
+        <button class="juku-submit" id="jp-start" type="button">スタート！</button>
+        <p class="juku-sub2" id="jp-msg"></p>
+        <button class="juku-back-btn" id="jp-back" type="button">もどる</button>
+      </div>`;
+    const pick = (box, attr, set) => box.querySelectorAll('.juku-opt').forEach(b =>
+      b.addEventListener('click', () => {
+        box.querySelectorAll('.juku-opt').forEach(x => x.classList.remove('sel'));
+        b.classList.add('sel');
+        set(b.dataset[attr]);
+      }));
+    pick(document.getElementById('jp-class'), 'pc', v => { curr = v; });
+    pick(document.getElementById('jp-len'), 'pl', v => { length = v; });
+    document.getElementById('jp-back').addEventListener('click', renderMenu);
+    document.getElementById('jp-start').addEventListener('click', () => {
+      if (!J.practiceStart(curr, Number(length))) {
+        document.getElementById('jp-msg').textContent =
+          'いまは はじめられないよ。 / Practice can\'t start right now.';
+      }
+    });
+  }
+
+  // Practice exit: an in-page "quit?" card, never a browser dialog.
+  function practiceQuitHTML() {
+    return `<button class="juku-x" id="juku-practice-x" type="button" aria-label="やめる">✕</button>`;
+  }
+
+  function wirePracticeQuit() {
+    const x = document.getElementById('juku-practice-x');
+    if (!x) return;
+    x.addEventListener('click', () => {
+      if (document.getElementById('juku-quit-card')) return;
+      const answered = document.body.dataset.jukuPhase !== 'results';
+      const card = document.createElement('div');
+      card.className = 'juku-quit-card';
+      card.id = 'juku-quit-card';
+      card.innerHTML = `
+        <p class="juku-done-jp">${answered ? 'やめる？' : 'もどる？'}</p>
+        <p class="en">${answered ? 'Quitting now counts as a bail if you answered anything.' : 'Back to the menu.'}</p>
+        <div class="juku-test-actions">
+          <button class="juku-clear" id="jq-no" type="button">つづける</button>
+          <button class="juku-lock" id="jq-yes" type="button">${answered ? 'やめる' : 'もどる'}</button>
+        </div>`;
+      document.body.appendChild(card);
+      card.querySelector('#jq-no').addEventListener('click', () => card.remove());
+      card.querySelector('#jq-yes').addEventListener('click', () => {
+        card.remove();
+        J.practiceQuit();
       });
     });
   }
@@ -334,7 +449,9 @@ function renderLobby(res, slot) {
     const { week } = J.weekRecord();
     root.innerHTML = `
       ${spineHTML(res.phaseIdx)}
+      ${res.practice ? practiceQuitHTML() : ''}
       <div class="juku-panel">
+        ${res.practice ? practiceBadgeHTML() : ''}
         <h1>${res.phase.jp}</h1>
         <p class="en">${res.phase.en}</p>
         <div class="juku-count" id="juku-count">${fmt(res.phaseRemainSec)}</div>
@@ -342,16 +459,37 @@ function renderLobby(res, slot) {
           ${questionsHTML(PREDICT_QS, week.prediction)}
         </div>
       </div>`;
-    wireQuestions(document.getElementById('juku-predict'), 'prediction', PREDICT_QS);
+    const predictEl = document.getElementById('juku-predict');
+    if (res.practice) {
+      predictEl.insertAdjacentHTML('beforeend',
+        `<button class="juku-submit ${allAnswered(PREDICT_QS, week.prediction) ? '' : 'off'}"
+          id="juku-predict-done" type="button">けっかを みる！</button>`);
+      const doneBtn = document.getElementById('juku-predict-done');
+      doneBtn.addEventListener('click', () => J.practiceNext());
+      wireQuestions(predictEl, 'prediction', PREDICT_QS, () => {
+        const rec = J.tryWeekRecord('Cannot read prediction');
+        doneBtn.classList.toggle('off', !(rec && allAnswered(PREDICT_QS, rec.week.prediction)));
+      });
+      return;
+    }
+    wireQuestions(predictEl, 'prediction', PREDICT_QS);
+  }
+
+  function practiceBadgeHTML() {
+    const run = J.practiceRun;
+    if (!run) return '';
+    return `<p class="juku-practice-badge">れんしゅう · ${run.cw.monthLabel} week ${run.cw.weekNumber}</p>`;
   }
 
   function renderPhase(res, slot) {
-    stampAttendance(slot);
-    if (res.phase.kind === 'predict') { renderPredict(res, slot); return; }
+    if (!res.practice) stampAttendance(slot);
+    if (res.phase.kind === 'predict') { renderPredict(res, slot); wirePracticeQuit(); return; }
     atmosphere(res.phase.id || res.phase.kind);
     root.innerHTML = `
       ${spineHTML(res.phaseIdx)}
+      ${res.practice ? practiceQuitHTML() : ''}
       <div class="juku-panel">
+        ${res.practice ? practiceBadgeHTML() : ''}
         <h1>${res.phase.jp}</h1>
         <p class="en">${res.phase.en}</p>
         <div class="juku-count" id="juku-count">${fmt(res.phaseRemainSec)}</div>
@@ -361,6 +499,7 @@ function renderLobby(res, slot) {
       </div>`;
     
     const taskEl = document.getElementById('juku-task');
+    wirePracticeQuit();
     // Results is a phase renderer, not a test task — routed here, never
     // through JUKU_TESTS. Dependency direction: engine → phases → tests
     //                                                          → results.
@@ -429,9 +568,10 @@ function renderLobby(res, slot) {
   // ── Progress spine ───────────────────────────────────────
 
   function spineHTML(activeIdx) {
-    const cells = CFG.phases.map((p, i) => {
+    const cells = J.phases().map((p, i) => {
       const cls = i < activeIdx ? 'done' : i === activeIdx ? 'now' : '';
-      return `<div class="jsp-cell ${cls}" style="flex:${p.min}" title="${p.jp}">
+      const flex = p.sec === null ? 1 : (p.sec ? p.sec / 60 : p.min);
+      return `<div class="jsp-cell ${cls}" style="flex:${flex}" title="${p.jp}">
         <span class="jsp-node"></span>
       </div>`;
     }).join('');
@@ -443,8 +583,9 @@ function renderLobby(res, slot) {
   function onPhaseChange(res, slot) {
     // A clock-driven section transition is a durable checkpoint for every
     // answer committed during the section that just ended.
-    if (window.BoohaSync) BoohaSync.checkpoint('juku');
+    if (window.BoohaSync && !res.practice) BoohaSync.checkpoint('juku');
     if (window.JUKU_GHOSTS) window.JUKU_GHOSTS.unmount();
+    { const q = document.getElementById('juku-quit-card'); if (q) q.remove(); }
     if (!slot)                    { renderMenu(); return; }
     
     if (res.state === 'before-day') { renderUnavailable(slot); return; }
@@ -465,6 +606,10 @@ function renderLobby(res, slot) {
   }
 
   
+  window.addEventListener('juku:practiceAgain', () => {
+    if (!J.isPractice()) renderPracticeSetup();
+  });
+
   window.addEventListener('juku:slotChosen', () => {
     onPhaseChange(J.slot ? J.resolve(J.slot, J.tokyoNow()) : { state: 'menu' }, J.slot);
   });
