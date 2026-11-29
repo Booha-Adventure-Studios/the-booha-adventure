@@ -200,7 +200,8 @@ const CURRENT_CACHES = {
   // Oddities: close-up view and Ambrose in the profile cabinet.
   // Booha is angry: game.html loads js/game-angry.js.
   // Juku practice runs: juku.html gains the practice menu, board and results styles.
-  pages:  'booha-pages-2026-562',
+  // Juku Pass 2: check-in card, not-recorded banner, teacher tools and rehearsal bar styles.
+  pages:  'booha-pages-2026-563',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first
@@ -433,7 +434,8 @@ const CURRENT_CACHES = {
   // Score card reveal: count-up, stars stamp one by one, tier slam, Booha reacts.
   // Score card: colour rays and rings, sweep and shimmer (no music, no Booha); game taps sit above the voice, louder lock thud.
   // Juku practice runs: past-week practice any time outside class, device-only board.
-  assets: 'booha-assets-2026-650',
+  // Juku Pass 2: teacher PIN check-in records class runs; sandboxed teacher rehearsal.
+  assets: 'booha-assets-2026-651',
   // Utsuroba episodes gained vocabulary (8 words per memory per level).
   decks:  'booha-decks-2026-315',
 };

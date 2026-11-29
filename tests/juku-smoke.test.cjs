@@ -113,7 +113,20 @@ assert.strictEqual(J.resolve(slotB, tk(6, 19, 0)).phase.id, 'dictation');
 assert.strictEqual(J.resolve(slotB, tk(6, 20, 30)).state, 'closed');
 
 J.selectSlot('slot-a');
+// Before the teacher check-in, class writes go to the unrecorded copy.
+const unrecorded = J.weekRecord();
+assert.strictEqual(unrecorded.scratch, true, 'an unchecked device must not open the class record');
+assert.strictEqual(unrecorded.week.unrecorded, true);
+J.patchWeek(w => { w.survey = { mood: 'genki' }; });
+assert.strictEqual(localStorage.getItem(J.saveKey()), null,
+  'an unchecked device must never write the class save');
+assert.strictEqual(J.isCheckedIn(), false);
+assert.ok(J.checkIn(), 'teacher check-in must save');
+assert.strictEqual(J.isCheckedIn(), true);
 const record = J.weekRecord();
+assert.ok(!record.scratch && !record.week.unrecorded, 'checked-in runs are recorded');
+assert.strictEqual(record.week.survey.mood, 'genki', 'check-in keeps the answers given before it');
+assert.ok(record.week.checkIn && record.week.checkIn.by === 'teacher-pin');
 assert.ok(record.occurrenceKey.includes('2026-07-26'),
   'record occurrence key must include a year-safe week date');
 assert.strictEqual(record.week.curriculum, 'pb',
@@ -233,6 +246,7 @@ vm.runInContext(
 );
 
 J.selectSlot('slot-b');
+assert.ok(J.checkIn(), 'the 19:00 device is checked in by the teacher');
 context.window.JUKU_TESTS.preflight(slotB).then(async result => {
   assert.strictEqual(result.ok, true, `BR July preflight failed: ${result.issues}`);
   assert.deepStrictEqual(
@@ -315,8 +329,23 @@ context.window.JUKU_TESTS.preflight(slotB).then(async result => {
   assert.ok(!html.includes('var poll = setInterval'),
     'the Juku gate must not authorize from a stale cached membership flag');
 
+  // A device nobody checked in: its results are shown but cannot be approved.
+  localStorage.setItem('booha_userid', 'home-student');
+  J.selectSlot('slot-b');
+  J.patchWeek(week => {
+    week.sections = { order: { total: 1, items: [{ ok: true }] } };
+  });
+  const homeTask = { innerHTML: '', textContent: '', querySelector() { return null; } };
+  context.window.JUKU_RESULTS.render(homeTask, {}, slotB);
+  assert.ok(!homeTask.innerHTML.includes('PINで かくにん'),
+    'an unchecked device must never offer report approval');
+  assert.ok(homeTask.innerHTML.includes('Not recorded'));
+  assert.strictEqual(localStorage.getItem(J.saveKey()), null,
+    'an unchecked device writes nothing to its class save, report included');
+
   localStorage.setItem('booha_userid', 'late-student');
   J.selectSlot('slot-a');
+  assert.ok(J.checkIn());
   const lateTask = { innerHTML: '', textContent: '', querySelector() { return null; } };
   context.window.JUKU_RESULTS.render(lateTask, {}, slotA);
   assert.strictEqual(J.weekRecord().week.report, null,

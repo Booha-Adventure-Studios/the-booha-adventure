@@ -159,6 +159,37 @@ assert.strictEqual(board().bailed, 2, 'class time is not a bail');
 assert.strictEqual(J.practiceStart('pb', 15), false, 'practice cannot start during class time');
 silence(() => context.window.b_1730_off());
 
+// ── Teacher rehearsal: the real class, sandboxed ──────────
+const before = JSON.stringify({ f: board().finished, b: board().bailed, last: board().last });
+assert.ok(J.rehearsalStart('br', 'vocab', 10), 'rehearsal starts any day outside class');
+assert.ok(J.isRehearsal() && J.isSandbox() && !J.isPractice(),
+  'rehearsal sections wait like class, unlike practice');
+assert.strictEqual(J.contentCw().weekId, 'november-w4', 'rehearsal uses this week');
+assert.strictEqual(J.practiceRun.phases.length, CFG.phases.length, 'rehearsal runs the full class');
+assert.strictEqual(J.counts().order, CFG.content.counts.order, 'rehearsal uses class counts');
+assert.strictEqual(J.dictProfile('br').words, CFG.content.dictation.profiles.br.words);
+let r = board().run;
+const vocabOffset = CFG.phases.slice(0, CFG.phases.findIndex(p => p.id === 'vocab'))
+  .reduce((a, p) => a + p.min * 60, 0);
+assert.strictEqual(r.skipSec, vocabOffset, 'rehearsal can start at any phase');
+assert.strictEqual(r.speed, 10);
+r.startedAt = Date.now() - 6000;           // 6 real seconds at 10× = 60 class seconds
+setBoard(Object.assign(board(), { run: r }));
+J.start(() => {}, () => {});
+const sped = board().run;
+const el = (Date.now() - sped.startedAt) / 1000 * sped.speed + sped.skipSec;
+assert.ok(el >= vocabOffset + 59 && el < vocabOffset + 62, 'speed multiplies the clock');
+assert.ok(J.rehearsalSpeed(1));
+const slowed = board().run;
+assert.strictEqual(slowed.speed, 1);
+assert.ok(slowed.skipSec >= vocabOffset + 59, 'changing speed keeps the time already passed');
+J.patchWeek(w => { w.sections.vocab = { total: 15, items: [{ n: 1, ok: true }] }; });
+assert.strictEqual(localStorage.getItem(realKey), null, 'rehearsal never writes the class save');
+J.practiceFinish({ total: 99 });
+J.practiceQuit();
+assert.strictEqual(JSON.stringify({ f: board().finished, b: board().bailed, last: board().last }), before,
+  'rehearsal never touches the practice board or counters');
+
 // ── Content: every week of the year can host a 45-minute practice run ──
 for (const curr of J.practiceCurricula()) {
   const L = CFG.practice.lengths[45];
@@ -180,10 +211,10 @@ const tests = fs.readFileSync(path.join(ROOT, 'js/juku-tests.js'), 'utf8');
 assert.ok(!tests.includes('CALENDAR.getCurrentCurriculumWeek'),
   'test screens must ask the engine which week to load');
 const results = fs.readFileSync(path.join(ROOT, 'js/juku-results.js'), 'utf8');
-assert.ok(results.includes("BoohaSync && !J.isPractice()"), 'practice results must not sync');
+assert.ok(results.includes("BoohaSync && !J.isSandbox()"), 'practice results must not sync');
 const phasesSrc = fs.readFileSync(path.join(ROOT, 'js/juku-phases.js'), 'utf8');
-assert.ok(phasesSrc.includes("BoohaSync && !res.practice"), 'practice phase changes must not sync');
-assert.ok(phasesSrc.includes('if (!res.practice) stampAttendance(slot)'),
+assert.ok(phasesSrc.includes("BoohaSync && !res.sandbox"), 'practice phase changes must not sync');
+assert.ok(phasesSrc.includes('if (!res.sandbox) stampAttendance(slot)'),
   'practice runs are never class attendance');
 
 console.log('Juku practice checks passed.');

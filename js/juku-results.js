@@ -309,7 +309,7 @@
     const report = computeReport(week);
     const saved = J.patchWeek(w => { if (!w.report) w.report = report; });
     if (saved === null) return null;
-    if (window.BoohaSync && !J.isPractice()) BoohaSync.checkpoint('juku');
+    if (window.BoohaSync && !J.isSandbox()) BoohaSync.checkpoint('juku');
     return J.weekRecord().week.report;
   }
 
@@ -416,6 +416,14 @@
   }
 
   function teacherEntryHTML(week, slot) {
+    // No check-in, no record: there is nothing for the teacher to approve.
+    if (week.unrecorded) {
+      return `<div class="juku-final-status unrecorded">
+        きろく なし（先生チェックイン なし）<br>
+        <span class="en">Not recorded: this device was not checked in by the teacher.
+        No weekly report will be made.</span>
+      </div>`;
+    }
     const finalReport = week.finalReport;
     if (finalReport && finalReport.status === 'approved') {
       return `<div class="juku-final-status approved">

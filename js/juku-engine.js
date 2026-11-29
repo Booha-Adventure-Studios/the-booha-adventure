@@ -267,8 +267,51 @@
     }
   }
 
- function weekRecord() {
-    if (_practiceRun) return practiceWeekRecord();
+  // ── Teacher check-in ─────────────────────────────────────
+  // Only a device the teacher checked in with the teacher PIN records a
+  // class run. Until then every class write goes to an unrecorded scratch
+  // copy in sessionStorage: the student can still sit the test (at home,
+  // or before check-in), but nothing reaches the class save or the cloud,
+  // and no report can be approved. Checking in moves the scratch copy into
+  // the class save, so a student checked in late keeps their answers.
+
+  const SCRATCH_BASE = 'booha_juku_unrecorded';
+
+  function scratchKey() {
+    const uid = jukuUid();
+    return uid ? `${SCRATCH_BASE}:v1:${uid}` : null;
+  }
+
+  function loadScratch() {
+    const k = scratchKey();
+    try { return k ? JSON.parse(sessionStorage.getItem(k) || 'null') : null; }
+    catch (e) { return null; }
+  }
+
+  function writeScratch(sc) {
+    const k = scratchKey();
+    if (!k) return false;
+    try { sessionStorage.setItem(k, JSON.stringify(sc)); return true; }
+    catch (e) { console.error('[JUKU] Unrecorded copy write failed:', e); return false; }
+  }
+
+  function clearScratch() {
+    const k = scratchKey();
+    try { if (k) sessionStorage.removeItem(k); } catch (e) {}
+  }
+
+  function newWeek(cw, occurrenceKey) {
+    return {
+      weekId: cw.weekId, weekStart: cw.weekStart, year: cw.year,
+      occurrenceKey, monthSlug: cw.monthSlug, weekNumber: cw.weekNumber,
+      slot: _slot ? _slot.id : null,
+      curriculum: _slot ? _slot.curriculum : null,
+      survey: null, prediction: null,
+      sections: {}, behavioral: {}, report: null
+    };
+  }
+
+  function classWeekKey() {
     // calendar.js is the week authority — never derive weeks here.
     // Records key by week + slot: a shared tablet serving the 17:00 and
     // 19:00 classes on the same day can never collide.
@@ -284,23 +327,54 @@
     }
 
     const cw = window.CALENDAR.getCurrentCurriculumWeek();
-    const slotId = _slot.id;
     const occurrenceKey = curriculumWeekKey(cw);
-    const key    = `${occurrenceKey}|${slotId}|${uid}`;
-   
+    return { cw, occurrenceKey, key: `${occurrenceKey}|${_slot.id}|${uid}` };
+  }
+
+  function weekRecord() {
+    if (_practiceRun) return practiceWeekRecord();
+    const { cw, occurrenceKey, key } = classWeekKey();
     const s = loadSave();
-    if (!s.weeks[key]) {
-      s.weeks[key] = {
-        weekId: cw.weekId, weekStart: cw.weekStart, year: cw.year,
-        occurrenceKey, monthSlug: cw.monthSlug, weekNumber: cw.weekNumber,
-        slot: _slot ? _slot.id : null,
-        curriculum: _slot ? _slot.curriculum : null,
-        survey: null, prediction: null,
-        sections: {}, behavioral: {}, report: null
-      };
-      writeSave(s);
+    if (!s.weeks[key] || !s.weeks[key].checkIn) {
+      // Not checked in: the unrecorded copy, never the class save.
+      let sc = loadScratch();
+      if (!sc || sc.key !== key) {
+        sc = { key, week: Object.assign(newWeek(cw, occurrenceKey), { unrecorded: true }) };
+        writeScratch(sc);
+      }
+      return { save: sc, week: sc.week, weekId: cw.weekId, occurrenceKey, scratch: true };
     }
     return { save: s, week: s.weeks[key], weekId: cw.weekId, occurrenceKey };
+  }
+
+  function isCheckedIn() {
+    if (_practiceRun || !_slot || !jukuUid()) return false;
+    try {
+      const { key } = classWeekKey();
+      const w = loadSave().weeks[key];
+      return !!(w && w.checkIn);
+    } catch (e) { return false; }
+  }
+
+  // Call only after BoohaSync.verifyTeacherPin succeeded on this device.
+  function checkIn() {
+    if (_practiceRun || !_slot) return false;
+    let k;
+    try { k = classWeekKey(); } catch (e) { reportRuntimeFailure('Check-in failed', e); return false; }
+    const s = loadSave();
+    if (!s.weeks[k.key]) {
+      const sc = loadScratch();
+      s.weeks[k.key] = (sc && sc.key === k.key) ? sc.week : newWeek(k.cw, k.occurrenceKey);
+      delete s.weeks[k.key].unrecorded;
+    }
+    if (!s.weeks[k.key].checkIn) {
+      s.weeks[k.key].checkIn = { at: Date.now(), slot: _slot.id, by: 'teacher-pin' };
+    }
+    if (!writeSave(s)) return false;
+    clearScratch();
+    _lastKey = '';            // re-render the current screen as recorded
+    tick();
+    return true;
   }
   
 
@@ -332,7 +406,8 @@
     const rec = tryWeekRecord('Cannot open week record for commit');
     if (!rec) return null;
     fn(rec.week);
-    const ok = rec.practice ? writePractice(rec.save) : writeSave(rec.save);
+    const ok = rec.practice ? writePractice(rec.save)
+      : rec.scratch ? writeScratch(rec.save) : writeSave(rec.save);
     return ok ? rec.week : null;
   }
 
@@ -472,7 +547,8 @@
   }
 
   function practiceElapsedSec(run) {
-    return Math.max(0, (Date.now() - run.startedAt) / 1000 + (run.skipSec || 0));
+    return Math.max(0,
+      (Date.now() - run.startedAt) / 1000 * (run.speed || 1) + (run.skipSec || 0));
   }
 
   // Same shape as resolve(), on the run's own clock. Results never ends.
@@ -483,14 +559,16 @@
       const ph = run.phases[i];
       if (ph.sec === null || el < acc + ph.sec) {
         return {
-          state: 'phase', practice: true, phase: ph, phaseIdx: i,
+          state: 'phase', practice: !run.rehearsal, rehearsal: !!run.rehearsal,
+          sandbox: true, phase: ph, phaseIdx: i,
           lessonElapsedSec: el, phaseElapsedSec: el - acc,
           phaseRemainSec: ph.sec === null ? null : acc + ph.sec - el
         };
       }
       acc += ph.sec;
     }
-    return { state: 'phase', practice: true, phase: run.phases[run.phases.length - 1],
+    return { state: 'phase', practice: !run.rehearsal, rehearsal: !!run.rehearsal,
+             sandbox: true, phase: run.phases[run.phases.length - 1],
              phaseIdx: run.phases.length - 1, lessonElapsedSec: el,
              phaseElapsedSec: 0, phaseRemainSec: null };
   }
@@ -502,7 +580,7 @@
     const r = p.run;
     if (r.finished) { p.run = null; return true; }
     if (Date.now() - (r.seenAt || r.startedAt) > PRACTICE_STALE_MS) {
-      if (practiceAnswered(r) >= 1) p.bailed++;
+      if (!r.rehearsal && practiceAnswered(r) >= 1) p.bailed++;
       p.run = null;
       return true;
     }
@@ -559,6 +637,7 @@
   function practiceFinish(summary) {
     const p = loadPractice();
     if (!p || !p.run) return null;
+    if (p.run.rehearsal) return p;
     if (!p.run.finished) {
       p.run.finished = true;
       p.finished++;
@@ -573,7 +652,7 @@
   function practiceQuit() {
     const p = loadPractice();
     if (!p || !p.run) return false;
-    if (!p.run.finished && practiceAnswered(p.run) >= 1) p.bailed++;
+    if (!p.run.rehearsal && !p.run.finished && practiceAnswered(p.run) >= 1) p.bailed++;
     p.run = null;
     writePractice(p);
     _lastKey = '';
@@ -582,9 +661,60 @@
   }
 
   function practiceSlot(run) {
+    if (run.rehearsal) {
+      const real = CFG.slots.find(s => s.curriculum === run.curriculum) || {};
+      return { id: 'rehearsal', rehearsal: true, curriculum: run.curriculum,
+               label: `${real.label || run.curriculum} (リハーサル)` };
+    }
     const labels = (CFG.practice && CFG.practice.labels) || {};
     return { id: 'practice', practice: true, curriculum: run.curriculum,
              label: labels[run.curriculum] || run.curriculum };
+  }
+
+  // ── Teacher rehearsal ────────────────────────────────────
+  // The real class (this week's content, class timing, sections that wait)
+  // started now, at any phase, at 1×/5×/10×/30× speed. Sandboxed exactly
+  // like practice: device-only, never synced, never on the practice board.
+  // The page only offers it after the teacher PIN.
+
+  function rehearsalStart(curr, startPhaseId, speed) {
+    if (!jukuUid() || classLive()) return false;
+    if (!practiceCurricula().includes(curr)) return false;
+    const p = loadPractice();
+    settlePractice(p);
+    const cw = window.CALENDAR.getCurrentCurriculumWeek();
+    const id = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const phases = CFG.phases.map(ph => ({ id: ph.id, kind: ph.kind, jp: ph.jp, en: ph.en,
+      sec: ph.kind === 'results' ? null : ph.min * 60 }));
+    const startIdx = Math.max(0, phases.findIndex(ph => ph.id === startPhaseId));
+    const skipSec = phases.slice(0, startIdx).reduce((a, ph) => a + ph.sec, 0);
+    p.run = {
+      id, rehearsal: true, startedAt: Date.now(), seenAt: Date.now(),
+      skipSec, speed: Number(speed) || 1, length: null, curriculum: curr,
+      cw: Object.assign({}, cw), finished: false, phases,
+      week: Object.assign({}, {
+        weekId: cw.weekId, monthSlug: cw.monthSlug, weekNumber: cw.weekNumber,
+        year: cw.year, occurrenceKey: `practice:${id}|${cw.weekId}`,
+        slot: 'rehearsal', curriculum: curr, rehearsal: true,
+        survey: null, prediction: null, sections: {}, behavioral: {}, report: null
+      })
+    };
+    if (!writePractice(p)) return false;
+    _lastKey = '';
+    tick();
+    return true;
+  }
+
+  // Change speed without jumping: bank the elapsed time, restart the clock.
+  function rehearsalSpeed(speed) {
+    const p = loadPractice();
+    if (!p || !p.run || !p.run.rehearsal) return false;
+    p.run.skipSec = practiceElapsedSec(p.run);
+    p.run.startedAt = Date.now();
+    p.run.speed = Number(speed) || 1;
+    if (!writePractice(p)) return false;
+    tick();
+    return true;
   }
 
   // Item counts and dictation profile for the active session.
@@ -727,7 +857,12 @@
     loadSave, weekRecord, tryWeekRecord, patchWeek,
     start,
     contentCw, counts, dictProfile, phases, classLive,
-    isPractice() { return !!_practiceRun; },
+    isCheckedIn, checkIn, rehearsalStart, rehearsalSpeed,
+    // Practice: the student practice run (jumps ahead). Rehearsal: the
+    // teacher's sandboxed class run (waits like class). Sandbox: either.
+    isPractice() { return !!_practiceRun && !_practiceRun.rehearsal; },
+    isRehearsal() { return !!_practiceRun && !!_practiceRun.rehearsal; },
+    isSandbox() { return !!_practiceRun; },
     get practiceRun() { return _practiceRun; },
     practiceBoard() { return loadPractice(); },
     practiceCurricula, practicePool, practiceStart, practiceAdvance,

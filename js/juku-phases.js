@@ -189,6 +189,205 @@ function stampAttendance(slot) {
     });
   }
 
+  // ── Teacher PIN ──────────────────────────────────────────
+  // Same server check as report approval (BoohaSync.verifyTeacherPin). The
+  // PIN is cleared from the input at once and never stored. Check-in and
+  // the rehearsal tools each need their own PIN entry; neither unlocks
+  // report approval.
+
+  let teacherToolsOk = false;   // rehearsal tools, this page only
+
+  function teacherPinHTML(title, en) {
+    return `
+      <p class="juku-teacher-final-title">${title}</p>
+      <p class="en">${en}</p>
+      <input class="juku-teacher-pin" data-pin type="password" inputmode="numeric"
+        autocomplete="off" maxlength="12" aria-label="Teacher PIN">
+      <button class="juku-teacher-entry" data-pin-go type="button">OK</button>
+      <p class="juku-teacher-status" data-pin-status></p>`;
+  }
+
+  function wireTeacherPin(host, onOk) {
+    const pin = host.querySelector('[data-pin]');
+    const go = host.querySelector('[data-pin-go]');
+    const status = host.querySelector('[data-pin-status]');
+    const submit = async () => {
+      if (go.disabled) return;
+      const value = pin.value.trim();
+      if (!value) { status.textContent = 'PINを いれてください。 / Enter the PIN.'; return; }
+      go.disabled = true;
+      status.textContent = 'かくにんちゅう… / Checking…';
+      const verify = window.BoohaSync && BoohaSync.verifyTeacherPin;
+      const result = verify
+        ? await verify(value, CFG.teacherReview && CFG.teacherReview.purpose || 'juku-report-review')
+        : { ok: false, reason: 'AUTH_UNAVAILABLE' };
+      pin.value = '';
+      if (!result || result.ok !== true) {
+        go.disabled = false;
+        status.textContent = result && result.reason === 'NETWORK_ERROR'
+          ? 'せつぞくを かくにんしてください。 / Check the connection.'
+          : 'PINが ちがいます。 / PIN was not accepted.';
+        return;
+      }
+      onOk(status);
+    };
+    go.addEventListener('click', submit);
+    pin.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+  }
+
+  function onCheckedIn(status) {
+    if (!J.checkIn()) {
+      status.textContent = 'ほぞん できませんでした。 / Could not save the check-in.';
+    }
+    // On success the engine re-renders the current screen as recorded.
+  }
+
+  // Lobby card: shown until the teacher checks this device in.
+  function checkInCardHTML() {
+    if (J.isCheckedIn()) {
+      return `<p class="juku-checkin-ok">✓ 先生チェックイン OK<br>
+        <span class="en">Checked in: this class run is recorded.</span></p>`;
+    }
+    return `<div class="juku-teacher-final juku-checkin" id="juku-checkin">
+      ${teacherPinHTML('先生チェックイン', 'Teacher check-in: only checked-in devices are recorded.')}
+    </div>`;
+  }
+
+  function wireCheckInCard() {
+    const host = document.getElementById('juku-checkin');
+    if (host) wireTeacherPin(host, onCheckedIn);
+  }
+
+  // Live phases on a device that was never checked in (late arrival, or
+  // taking the test at home): a banner, and a PIN card for a late check-in.
+  function unrecordedBannerHTML(res) {
+    if (res.sandbox || J.isCheckedIn()) return '';
+    return `<div class="juku-unrecorded" id="juku-unrecorded">
+      <span>きろく なし · Not recorded</span>
+      <button class="juku-unrecorded-btn" id="juku-unrecorded-btn" type="button">先生</button>
+    </div>`;
+  }
+
+  function wireUnrecordedBanner() {
+    const btn = document.getElementById('juku-unrecorded-btn');
+    if (!btn) return;
+    btn.addEventListener('click', () => {
+      if (document.getElementById('juku-checkin-late')) return;
+      const card = document.createElement('div');
+      card.className = 'juku-quit-card';
+      card.id = 'juku-checkin-late';
+      card.innerHTML = `${teacherPinHTML('先生チェックイン',
+        'Late check-in: answers so far are kept and recorded.')}
+        <button class="juku-clear" id="juku-checkin-late-close" type="button">とじる</button>`;
+      document.body.appendChild(card);
+      card.querySelector('#juku-checkin-late-close').addEventListener('click', () => card.remove());
+      wireTeacherPin(card, status => {
+        if (J.checkIn()) card.remove();
+        else status.textContent = 'ほぞん できませんでした。 / Could not save the check-in.';
+      });
+    });
+  }
+
+  // ── Teacher rehearsal tools ──────────────────────────────
+
+  const REHEARSAL_SPEEDS = [1, 5, 10, 30];
+
+  function teacherToolsBtnHTML() {
+    return `<button class="juku-teacher-tools-btn" id="juku-teacher-tools" type="button">
+      先生ツール / Teacher tools</button>`;
+  }
+
+  function openTeacherTools() {
+    if (teacherToolsOk) { renderRehearsalSetup(); return; }
+    atmosphere('menu');
+    root.innerHTML = `
+      ${exitX()}
+      <div class="juku-panel">
+        <div class="juku-teacher-final" id="juku-tools-pin">
+          ${teacherPinHTML('先生ツール', 'Teacher tools: rehearse the class on this device.')}
+        </div>
+        <button class="juku-back-btn" id="jt-tools-back" type="button">もどる</button>
+      </div>`;
+    document.getElementById('jt-tools-back').addEventListener('click', renderMenu);
+    wireTeacherPin(document.getElementById('juku-tools-pin'), () => {
+      teacherToolsOk = true;
+      renderRehearsalSetup();
+    });
+  }
+
+  function renderRehearsalSetup() {
+    atmosphere('menu');
+    const currs = J.practiceCurricula();
+    let curr = currs[0], startAt = CFG.phases[0].id, speed = 10;
+    const labelOf = c => (CFG.slots.find(s => s.curriculum === c) || {}).label || c;
+    const opts = (attr, list, cur, text) => list.map(v =>
+      `<button class="juku-opt ${String(v) === String(cur) ? 'sel' : ''}" data-${attr}="${v}"
+        type="button">${text(v)}</button>`).join('');
+    root.innerHTML = `
+      ${exitX()}
+      <div class="juku-panel">
+        <h1>リハーサル</h1>
+        <p class="en">Class rehearsal · this week · nothing is saved to the class record</p>
+        <div class="juku-survey">
+          <div class="juku-q"><p class="juku-q-jp">クラス</p>
+            <div class="juku-opts" id="jr-class">${opts('rc', currs, curr, labelOf)}</div></div>
+          <div class="juku-q"><p class="juku-q-jp">ここから / Start at</p>
+            <div class="juku-opts" id="jr-start">${opts('rs', CFG.phases.map(p => p.id), startAt,
+              id => CFG.phases.find(p => p.id === id).jp)}</div></div>
+          <div class="juku-q"><p class="juku-q-jp">スピード / Speed</p>
+            <div class="juku-opts" id="jr-speed">${opts('rv', REHEARSAL_SPEEDS, speed, v => v + '×')}</div></div>
+        </div>
+        <button class="juku-submit" id="jr-go" type="button">スタート</button>
+        <p class="juku-sub2" id="jr-msg"></p>
+        <button class="juku-back-btn" id="jr-back" type="button">もどる</button>
+      </div>`;
+    const pick = (id, attr, set) => {
+      const box = document.getElementById(id);
+      box.querySelectorAll('.juku-opt').forEach(b => b.addEventListener('click', () => {
+        box.querySelectorAll('.juku-opt').forEach(x => x.classList.remove('sel'));
+        b.classList.add('sel');
+        set(b.dataset[attr]);
+      }));
+    };
+    pick('jr-class', 'rc', v => { curr = v; });
+    pick('jr-start', 'rs', v => { startAt = v; });
+    pick('jr-speed', 'rv', v => { speed = Number(v); });
+    document.getElementById('jr-back').addEventListener('click', renderMenu);
+    document.getElementById('jr-go').addEventListener('click', () => {
+      if (!J.rehearsalStart(curr, startAt, speed)) {
+        document.getElementById('jr-msg').textContent =
+          'いまは はじめられないよ。 / Rehearsal can\'t start during class time.';
+      }
+    });
+  }
+
+  function rehearsalBarHTML() {
+    const run = J.practiceRun;
+    if (!run || !run.rehearsal) return '';
+    const speeds = REHEARSAL_SPEEDS.map(v => `<button class="juku-rbar-btn ${run.speed === v ? 'sel' : ''}"
+      data-speed="${v}" type="button">${v}×</button>`).join('');
+    return `<div class="juku-rbar" id="juku-rbar">
+      <span class="juku-rbar-label">リハーサル</span>
+      ${speeds}
+      <button class="juku-rbar-btn" id="juku-rbar-next" type="button">▶▶</button>
+      <button class="juku-rbar-btn end" id="juku-rbar-end" type="button">おわり</button>
+    </div>`;
+  }
+
+  function wireRehearsalBar() {
+    const bar = document.getElementById('juku-rbar');
+    if (!bar) return;
+    bar.querySelectorAll('[data-speed]').forEach(b => b.addEventListener('click', () => {
+      J.rehearsalSpeed(Number(b.dataset.speed));
+      bar.querySelectorAll('[data-speed]').forEach(x => x.classList.toggle('sel', x === b));
+    }));
+    bar.querySelector('#juku-rbar-next').addEventListener('click', () => J.practiceNext());
+    bar.querySelector('#juku-rbar-end').addEventListener('click', () => {
+      J.practiceQuit();
+      if (teacherToolsOk) renderRehearsalSetup();
+    });
+  }
+
   // ── Screens ──────────────────────────────────────────────
 
   function renderMenu() {
@@ -214,6 +413,7 @@ function stampAttendance(slot) {
         <div class="juku-slot-list">${buttons}</div>
         ${J.classLive(tk) ? '' : practiceCardHTML()}
         ${navFooter()}
+        ${J.classLive(tk) ? '' : teacherToolsBtnHTML()}
       </div>`;
     root.querySelectorAll('.juku-slot-btn').forEach(b => {
       b.addEventListener('click', () => {
@@ -223,6 +423,8 @@ function stampAttendance(slot) {
     });
     const pr = document.getElementById('juku-practice-open');
     if (pr) pr.addEventListener('click', renderPracticeSetup);
+    const tt = document.getElementById('juku-teacher-tools');
+    if (tt) tt.addEventListener('click', openTeacherTools);
   }
 
   // ── Practice runs (outside class time) ───────────────────
@@ -380,10 +582,12 @@ function renderLobby(res, slot) {
         <div class="juku-count big" id="juku-count">${fmt(res.secToStart)}</div>
         <p class="juku-sub2">ノート・えんぴつ・きもちの じゅんび。<br>
         <span class="en">Notebook, pencil, mind — ready.</span></p>
+        ${checkInCardHTML()}
         <div id="juku-preflight"></div>
         <div class="juku-survey" id="juku-survey"></div>
       </div>`;
 
+    wireCheckInCard();
     runPreflight(document.getElementById('juku-preflight'), slot);
     renderSurveyOpen(document.getElementById('juku-survey'), week);
   }
@@ -397,10 +601,12 @@ function renderLobby(res, slot) {
       <div class="juku-panel">
         <p class="juku-sub">${slot.label}</p>
         <div class="juku-count" id="juku-count">${fmt(res.secToStart)}</div>
+        ${checkInCardHTML()}
         <div id="juku-preflight"></div>
         <div class="juku-ghost-room" id="juku-ghost-room"></div>
         <button class="juku-edit" id="juku-survey-edit">えらびなおす</button>
       </div>`;
+    wireCheckInCard();
     runPreflight(document.getElementById('juku-preflight'), slot);
     if (window.JUKU_GHOSTS) {
       window.JUKU_GHOSTS.mount(document.getElementById('juku-ghost-room'),
@@ -450,6 +656,8 @@ function renderLobby(res, slot) {
     root.innerHTML = `
       ${spineHTML(res.phaseIdx)}
       ${res.practice ? practiceQuitHTML() : ''}
+      ${rehearsalBarHTML()}
+      ${unrecordedBannerHTML(res)}
       <div class="juku-panel">
         ${res.practice ? practiceBadgeHTML() : ''}
         <h1>${res.phase.jp}</h1>
@@ -482,12 +690,18 @@ function renderLobby(res, slot) {
   }
 
   function renderPhase(res, slot) {
-    if (!res.practice) stampAttendance(slot);
-    if (res.phase.kind === 'predict') { renderPredict(res, slot); wirePracticeQuit(); return; }
+    if (!res.sandbox) stampAttendance(slot);
+    if (res.phase.kind === 'predict') {
+      renderPredict(res, slot);
+      wirePracticeQuit(); wireRehearsalBar(); wireUnrecordedBanner();
+      return;
+    }
     atmosphere(res.phase.id || res.phase.kind);
     root.innerHTML = `
       ${spineHTML(res.phaseIdx)}
       ${res.practice ? practiceQuitHTML() : ''}
+      ${rehearsalBarHTML()}
+      ${unrecordedBannerHTML(res)}
       <div class="juku-panel">
         ${res.practice ? practiceBadgeHTML() : ''}
         <h1>${res.phase.jp}</h1>
@@ -499,7 +713,7 @@ function renderLobby(res, slot) {
       </div>`;
     
     const taskEl = document.getElementById('juku-task');
-    wirePracticeQuit();
+    wirePracticeQuit(); wireRehearsalBar(); wireUnrecordedBanner();
     // Results is a phase renderer, not a test task — routed here, never
     // through JUKU_TESTS. Dependency direction: engine → phases → tests
     //                                                          → results.
@@ -531,7 +745,7 @@ function renderLobby(res, slot) {
         
     default: // window
         
-        return `<p class="juku-paper">（Stage 3：テスト）</p>`;
+        return `<p class="juku-paper">よみこみちゅう…</p>`;
     }
   }
 
@@ -583,9 +797,11 @@ function renderLobby(res, slot) {
   function onPhaseChange(res, slot) {
     // A clock-driven section transition is a durable checkpoint for every
     // answer committed during the section that just ended.
-    if (window.BoohaSync && !res.practice) BoohaSync.checkpoint('juku');
+    if (window.BoohaSync && !res.sandbox) BoohaSync.checkpoint('juku');
     if (window.JUKU_GHOSTS) window.JUKU_GHOSTS.unmount();
-    { const q = document.getElementById('juku-quit-card'); if (q) q.remove(); }
+    ['juku-quit-card', 'juku-checkin-late'].forEach(id => {
+      const el = document.getElementById(id); if (el) el.remove();
+    });
     if (!slot)                    { renderMenu(); return; }
     
     if (res.state === 'before-day') { renderUnavailable(slot); return; }
