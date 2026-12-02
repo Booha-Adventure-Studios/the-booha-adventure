@@ -310,11 +310,14 @@
   // both have a section the one with more answers wins.
   // A week the teacher already finalized (approved or denied) is never
   // changed: the device only joins the check-in list. Otherwise, any
-  // provisional score is dropped whenever the answers change, so results
-  // recompute it from the merged evidence (results compute-if-null).
+  // provisional score is dropped whenever the answers or the content status
+  // change, so results recompute it from the merged evidence (results
+  // compute-if-null). A copy that saw the content fail must never leave an
+  // old score sitting beside that failure.
   function mergeIntoRecord(rec, copy) {
     if (!copy || rec.finalReport) return rec;
-    const evidence = () => JSON.stringify([rec.sections || {}, rec.survey || null, rec.prediction || null]);
+    const evidence = () => JSON.stringify([rec.sections || {}, rec.survey || null,
+      rec.prediction || null, rec.contentStatus || null]);
     const before = evidence();
     rec.sections = rec.sections || {};
     Object.keys(copy.sections || {}).forEach(id => {
@@ -542,10 +545,17 @@
              occurrenceKey: p.run.week.occurrenceKey, practice: true };
   }
 
+  // A real answer is anything the student did. Dictation's clock saves a
+  // blank item when time runs out (forced, nothing placed): that is not an
+  // answer, so it never turns quitting into a bail or an idle run into a finish.
+  function realAnswer(it) {
+    return !!it && !(it.forced && !String(it.ans == null ? '' : it.ans).trim());
+  }
+
   function practiceAnswered(run) {
     const secs = (run && run.week && run.week.sections) || {};
     return Object.keys(secs).reduce((n, id) =>
-      n + (((secs[id] && secs[id].items) || []).length), 0);
+      n + (((secs[id] && secs[id].items) || []).filter(realAnswer).length), 0);
   }
 
   function classLive(tk) {
@@ -710,15 +720,22 @@
   }
 
   // Results reached: count it once and keep the latest summary only.
+  // A run with no answers at all still reaches its results (and leaving
+  // them is not a bail), but it is not a finish: the counter and the
+  // latest-run board keep the student's last real run.
   function practiceFinish(summary) {
     const p = loadPractice();
     if (!p || !p.run) return null;
     if (p.run.rehearsal) return p;
     if (!p.run.finished) {
       p.run.finished = true;
-      p.finished++;
-      p.last = summary;
-      p.lastWeekId = p.run.cw.weekId;
+      if (practiceAnswered(p.run) >= 1) {
+        p.finished++;
+        p.last = summary;
+        p.lastWeekId = p.run.cw.weekId;
+      } else {
+        p.run.empty = true;
+      }
       if (!writePractice(p)) return null;
     }
     return p;

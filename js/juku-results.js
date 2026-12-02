@@ -521,7 +521,7 @@
         </div>
       </div>
       <div id="jtr-rubric-rows" ${attended === 'yes' ? '' : 'hidden'}>
-      <p class="juku-rubric-scale">0 まだ　1 たすけあり　2 だいたい　3 ひとりでできた</p>
+      <p class="juku-rubric-scale"><span>0 まだ</span><span>1 たすけあり</span><span>2 だいたい</span><span>3 ひとりでできた</span></p>
       ${READING_RUBRIC.map(row => `
         <div class="juku-rubric-row">
           <div class="juku-rubric-label">${row.jp}<span>${row.en}</span></div>
@@ -731,6 +731,7 @@
       best = scored.reduce((a, b) => pct(b) > pct(a) ? b : a);
       const low = scored.reduce((a, b) => pct(b) < pct(a) ? b : a);
       if (pct(low) < pct(best)) focus = low;
+      if (!(pct(best) > 0)) best = null;          // no "superpower" at 0%
     }
     const sections = {};
     scored.forEach(id => { sections[id] = report.sections[id].percent; });
@@ -753,7 +754,10 @@
     }
     if (!report.invalidSession) J.practiceFinish(practiceSummary(report, run));
     const board = J.practiceBoard() || {};
-    const head = practiceHeadline(report.total);
+    const empty = !!(board.run && board.run.empty);
+    const head = empty
+      ? { jp: 'あれれ？ こたえが ひとつも ないよ', en: 'No answers this time. Not counted.' }
+      : practiceHeadline(report.total);
     const sp = speedLine(report);
     const sum = practiceSummary(report, run);
     const rows = SECTION_IDS
@@ -769,9 +773,9 @@
         <p class="juku-practice-headline">${head.jp}<br><span class="en">${head.en}</span></p>
         <p class="juku-res-total">${report.total === null ? '—' : `<span class="pct">${report.total}%</span>`}</p>
         <p class="juku-practice-week">${sum.weekLabel} · ${run.length}ふん</p>
-        ${sum.best ? `<p class="juku-practice-line">こんしゅうの スーパーパワー: <b>${PRACTICE_SECTION_JP[sum.best]}</b></p>` : ''}
-        ${sum.focus ? `<p class="juku-practice-line">もうすこし: <b>${PRACTICE_SECTION_JP[sum.focus]}</b></p>` : ''}
-        <p class="juku-practice-line">${sp.jp} <span class="en">${sp.en}</span></p>
+        ${!empty && sum.best ? `<p class="juku-practice-line">こんしゅうの スーパーパワー: <b>${PRACTICE_SECTION_JP[sum.best]}</b></p>` : ''}
+        ${!empty && sum.focus ? `<p class="juku-practice-line">もうすこし: <b>${PRACTICE_SECTION_JP[sum.focus]}</b></p>` : ''}
+        ${empty ? '' : `<p class="juku-practice-line">${sp.jp} <span class="en">${sp.en}</span></p>`}
         ${guess}
         <div class="juku-res-rows">${rows}</div>
         <p class="juku-practice-counts">さいごまで ${board.finished || 0} · にげた ${board.bailed || 0}</p>

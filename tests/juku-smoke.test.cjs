@@ -166,6 +166,15 @@ J.patchWeek(w => { w.report = { total: 61, computedAt: 2 }; });
 localStorage.setItem(DEVICE, 'device-empty');
 assert.ok(J.checkIn());
 assert.strictEqual(J.weekRecord().week.report.total, 61, 'a check-in with no new answers keeps the score');
+// A late check-in that brings a content failure (and no new answers) also
+// drops the provisional score, so a failed-content record never keeps one.
+J.patchWeek(w => { w.report = { total: 62, computedAt: 3 }; delete w.contentStatus; });
+localStorage.setItem(DEVICE, 'device-content-failed');
+J.patchWeek(w => { w.contentStatus = { ready: false, error: 'sentences: HTTP 503' }; });
+assert.ok(J.checkIn());
+assert.strictEqual(J.weekRecord().week.contentStatus.ready, false, 'the merged record shows the content failure');
+assert.strictEqual(J.weekRecord().week.report, null,
+  'a merged content failure drops the old provisional score');
 // A finalized week is never changed by a later check-in elsewhere.
 J.patchWeek(w => { w.finalReport = { status: 'approved', approvedAt: 3 }; });
 const finalized = JSON.stringify({ s: J.weekRecord().week.sections, r: J.weekRecord().week.report });

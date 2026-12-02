@@ -521,9 +521,9 @@
   }
   .juku-rubric-label { font-size: 13px; font-weight: 700; color: #e8dfc8; }
   .juku-rubric-label span { display: block; font-size: 10px; font-weight: 500; color: #6f684f; }
-  .juku-rubric-opts { display: flex; gap: 5px; }
+  .juku-rubric-opts { display: flex; gap: 8px; }
   .juku-rubric-opt {
-    width: 34px; height: 34px; padding: 0; cursor: pointer; border-radius: 50%;
+    width: 44px; height: 44px; padding: 0; cursor: pointer; border-radius: 50%;
     border: 1px solid #5a4e38; background: rgba(255,255,255,.05);
     color: #b8ac8f; font: 800 13px "DM Sans", sans-serif;
   }
@@ -532,6 +532,14 @@
     background: linear-gradient(160deg,#fff3c0,#e8c46a);
   }
   .juku-rubric-done { margin: 9px 0 0; text-align: center; color: #b9d977; font-size: 12px; }
+  /* Approval starts here: "Did they read with you?" gets two wide buttons. */
+  .juku-read-q { grid-template-columns: 1fr; text-align: center; }
+  .juku-read-q .juku-rubric-opts { justify-content: center; gap: 12px; }
+  .juku-rubric-opt.juku-read-yn {
+    width: auto; min-width: 112px; height: 48px; padding: 0 22px;
+    border-radius: 999px; font-size: 16px; white-space: nowrap;
+  }
+  .juku-rubric-scale span { display: inline-block; margin: 0 6px; white-space: nowrap; }
 
   /* ── listening stone + wall-clock item guide ── */
   .juku-listening-stone {
@@ -867,6 +875,11 @@
   }
   @keyframes jkChipIn { from { transform: scale(.4) translateY(10px); opacity: 0; } }
   .juku-chip.letter { min-width: 46px; height: 50px; padding: 0 10px; font-size: 22px; }
+  .juku-chip.letter.space { min-width: 64px; }
+  .juku-chip.letter.space svg { display: block; margin: 0 auto; }
+  .juku-teacher-detail { margin-top: 14px; max-width: 100%; text-align: left; font-size: 11px; color: #8f8aa8; }
+  .juku-teacher-detail summary { cursor: pointer; text-align: center; min-height: 32px; line-height: 32px; }
+  .juku-teacher-detail ul { margin: 6px 0 0; padding-left: 18px; overflow-wrap: anywhere; word-break: break-word; }
   .juku-answer {
     min-height: 66px; border: 2px dashed color-mix(in srgb, var(--phase-accent) 45%, transparent);
     border-radius: 16px; background:

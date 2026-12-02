@@ -612,14 +612,25 @@
     return { ok, issues, manifest, packs, audio };
   }
 
+  // Students see a plain message and a retry. The technical issues (file
+  // names, URLs, HTTP codes) stay out of their way: they are saved in the
+  // week's contentStatus, logged to the console, and shown only inside a
+  // closed "for the teacher" fold.
   function renderContentFailed(taskEl, result, retry) {
-    const detail = (result.issues || []).join(' / ');
+    const issues = result.issues || [];
+    if (issues.length) console.error('[juku] Content unavailable:', issues);
+    const esc = t => String(t).replace(/[&<>"]/g, ch =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
     taskEl.innerHTML = `
       <div class="juku-done juku-commit-fail">
         <p class="juku-done-jp">⚠ 教材を よみこめません</p>
-        <p class="en">The real lesson content is unavailable. No demo test was started.</p>
-        <p class="juku-sub2">${detail || '先生を よんでください。'}</p>
+        <p class="juku-sub2">先生を よんでね。<br>
+          <span class="en">Please call the teacher.</span></p>
         <button class="juku-lock" id="jt-content-retry">もう いちど</button>
+        ${issues.length ? `<details class="juku-teacher-detail">
+          <summary>先生むけ / For the teacher</summary>
+          <ul>${issues.map(i => `<li>${esc(i)}</li>`).join('')}</ul>
+        </details>` : ''}
       </div>`;
     const b = taskEl.querySelector('#jt-content-retry');
     if (b) b.addEventListener('click', retry);
@@ -797,9 +808,15 @@
     let plays = 0, playing = false, committed = false, audio = null;
     const bank = opts.bank;
     const chipCls = opts.letter ? 'juku-chip letter' : 'juku-chip';
+    // Two-word answers ("home office") put a space in the letter bank. A
+    // bare ' ' renders as an empty key, so it gets a drawn space mark; the
+    // value stays ' ' for scoring and the saved answer.
+    const isSpace = u => opts.letter && u === ' ';
+    const chipHTML = (u, attr, extra = '') => isSpace(u)
+      ? `<button class="${chipCls}${extra} space" ${attr} aria-label="スペース / space"><svg width="26" height="12" viewBox="0 0 26 12" aria-hidden="true"><path d="M3 2v7h20V2" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`
+      : `<button class="${chipCls}${extra}" ${attr}>${u}</button>`;
 
-    const bankChips = bank.map((u, k) =>
-      `<button class="${chipCls}" data-k="${k}">${u}</button>`).join('');
+    const bankChips = bank.map((u, k) => chipHTML(u, `data-k="${k}"`)).join('');
 
     taskEl.innerHTML = `
       ${opts.demo ? '<div class="juku-demo-badge">DEMO</div>' : ''}
@@ -823,7 +840,7 @@
 
     function repaintAnswer() {
       answerEl.innerHTML = answer.map((k, pos) =>
-        `<button class="${chipCls} placed" data-pos="${pos}">${bank[k]}</button>`).join('')
+        chipHTML(bank[k], `data-pos="${pos}"`, ' placed')).join('')
         || `<span class="juku-answer-hint">${opts.letter
              ? 'もじを タップして つくろう' : 'ことばを タップして ならべよう'}</span>`;
       answerEl.querySelectorAll('.juku-chip').forEach(ch => {

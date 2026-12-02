@@ -133,9 +133,38 @@ J.start(() => {}, () => {});
 assert.strictEqual(board().run, null, 'a run left alone is over');
 assert.strictEqual(board().bailed, 2, 'and counts as a bail because it had an answer');
 
+// ── A run with no answers is not a finish ──────────────────
+J.practiceStart('pb', 15);
+const boardBeforeEmpty = JSON.stringify({ f: board().finished, last: board().last || null, lw: board().lastWeekId || null });
+J.practiceFinish({ total: 0, weekId: J.practiceRun.cw.weekId });
+assert.ok(board().run.finished && board().run.empty, 'an empty run still reaches its results');
+assert.strictEqual(JSON.stringify({ f: board().finished, last: board().last || null, lw: board().lastWeekId || null }),
+  boardBeforeEmpty, 'an empty run never counts as finished or overwrites the board');
+J.practiceQuit();
+assert.strictEqual(board().bailed, 2, 'leaving an empty run is not a bail');
+
+// Dictation's clock saves blank items when time runs out: those are not answers.
+J.practiceStart('pb', 15);
+J.patchWeek(w => { w.sections.dictation = { total: 4, items: [
+  { seg: 0, ans: '', ok: false, forced: true }, { seg: 1, ans: '', ok: false, forced: true }] }; });
+J.practiceFinish({ total: 0, weekId: J.practiceRun.cw.weekId });
+assert.ok(board().run.empty, 'clock-saved blanks alone leave the run empty');
+assert.strictEqual(board().finished, JSON.parse(boardBeforeEmpty).f, 'and it does not count as finished');
+J.practiceQuit();
+J.practiceStart('pb', 15);
+J.patchWeek(w => { w.sections.dictation = { total: 4, items: [{ seg: 0, ans: '', ok: false, forced: true }] }; });
+J.practiceQuit();
+assert.strictEqual(board().bailed, 2, 'quitting with only clock-saved blanks is not a bail');
+J.practiceStart('pb', 15);
+J.patchWeek(w => { w.sections.dictation = { total: 4, items: [{ seg: 0, ans: 'ho', ok: false, forced: true }] }; });
+J.practiceQuit();
+assert.strictEqual(board().bailed, 3, 'a partly built answer the clock saved still counts as an answer');
+{ const b = board(); b.bailed = 2; setBoard(b); }          // later checks count from 2
+
 // ── Finishing keeps only the latest summary ────────────────
 J.practiceStart('pb', 15);
 const weekId = J.practiceRun.cw.weekId;
+J.patchWeek(w => { w.sections.order = { total: 3, items: [{ n: 1, ok: true }] }; });
 J.practiceFinish({ total: 80, weekId });
 J.practiceFinish({ total: 10, weekId });
 assert.strictEqual(board().finished, 1, 'a run counts as finished once');
