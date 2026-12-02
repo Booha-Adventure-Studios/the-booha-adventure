@@ -75,8 +75,8 @@
 @keyframes jrSlam { 0% { opacity: 0; transform: scale(2.4) rotate(-10deg); }
   60% { opacity: 1; transform: scale(.92) rotate(2deg); } 100% { transform: scale(1); } }
 .jr-pending { visibility: hidden; }
-.jr-skip { position: absolute; right: -40px; bottom: -16px; font: 700 10px "DM Sans", sans-serif;
-  color: #6f684f; letter-spacing: .1em; }
+.jr-skip { position: absolute; left: 0; right: 0; bottom: -18px; text-align: center;
+  font: 700 10px "DM Sans", sans-serif; color: #6f684f; letter-spacing: .1em; pointer-events: none; }
 .jr-spark { position: absolute; left: 50%; top: 50%; border-radius: 50%; pointer-events: none;
   animation: jrSpark .9s ease-out forwards; }
 @keyframes jrSpark { to { transform: translate(var(--dx), var(--dy)) scale(.2); opacity: 0; } }

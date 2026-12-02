@@ -209,7 +209,8 @@ const CURRENT_CACHES = {
   // Juku Pass 6: juku.html loads the results reveal.
   // Juku Pass 7: profile weekly report styles (theme/profile.css).
   // Juku review fixes 4: space key, teacher-detail fold and approval button styles in juku.html.
-  pages:  'booha-pages-2026-571',
+  // Juku polish: rehearsal bar wraps on phones, room under the not-recorded pill, bigger cards on tablets.
+  pages:  'booha-pages-2026-572',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first
@@ -454,7 +455,8 @@ const CURRENT_CACHES = {
   // Juku review fixes 2: prove-it practice only; 'did they read with you?' on approval; practice away-check every tick.
   // Juku review fixes 3: late check-in recomputes merged scores, hidden tabs count as away, no-reading weeks skip Juku Scholar.
   // Juku review fixes 4: content failure merges drop old scores, labelled space key, plain content-error card, bigger approval buttons, empty practice runs not counted.
-  assets: 'booha-assets-2026-662',
+  // Juku polish: TAP TO SKIP inside the card, no emoji or em dashes in juku text, quiet empty-run results, game banner in the play area.
+  assets: 'booha-assets-2026-663',
   // Utsuroba episodes gained vocabulary (8 words per memory per level).
   decks:  'booha-decks-2026-315',
 };

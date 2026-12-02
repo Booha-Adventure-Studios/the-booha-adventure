@@ -322,7 +322,7 @@
       
         <div class="juku-res-row missing">
           <span class="juku-res-label">${label}</span>
-          <span class="juku-res-frac">0% — うけてない</span>
+          <span class="juku-res-frac">0% · うけてない</span>
         </div>`;
       
     }
@@ -330,7 +330,7 @@
     return `
       <div class="juku-res-row ${s.demo ? 'demo' : ''}">
         <span class="juku-res-label">${label}${demoBadge}</span>
-        <span class="juku-res-frac">${s.correct}/${s.total} — ${s.percent}%</span>
+        <span class="juku-res-frac">${s.correct}/${s.total} · ${s.percent}%</span>
         <div class="juku-res-bar"><div class="juku-res-fill"
              style="width:${Math.max(0, Math.min(100, s.percent))}%"></div></div>
       </div>`;
@@ -382,7 +382,7 @@
       return bits.join(' ／ ');
     }
     const exact = `${skill.correct}/${skill.total}` +
-      (skill.percent === null ? '' : ` — ${skill.percent}%`);
+      (skill.percent === null ? '' : ` · ${skill.percent}%`);
     return skill.meanAccuracy === null || typeof skill.meanAccuracy !== 'number'
       ? exact : `${exact}（もじ・語 ${skill.meanAccuracy}%）`;
   }
@@ -390,7 +390,7 @@
   function readingResultHTML(reading) {
     const observation = reading && reading.observation;
     if (!(reading && reading.complete && observation && observation.scores)) {
-      return `<p class="juku-res-reading">📖 おんどく: 先生チェック まち</p>`;
+      return `<p class="juku-res-reading">おんどく: 先生チェック まち</p>`;
     }
     const scores = observation.scores;
     const labels = [
@@ -403,7 +403,7 @@
       ? Math.round(values.reduce((sum, value) => sum + value, 0)
                    / values.length * 10) / 10
       : null;
-    return `<p class="juku-res-reading">📖 おんどく（先生チェック）:
+    return `<p class="juku-res-reading">おんどく（先生チェック）:
       ${labels.map(([id, label]) => `${label} ${scores[id]}/3`).join(' ／ ')}
       ${average === null ? '' : `<br>へいきん ${average}/3`}
     </p>`;
@@ -785,7 +785,8 @@
         </div>
         <p class="juku-sub2"><span class="en">Practice only: saved on this device, never sent anywhere.</span></p>
       </div>`;
-    revealResults(taskEl.querySelector('.juku-practice-results'), `practice|${run.id}`, report.total);
+    // An empty run gets no count-up or tier slam: a quiet, static 0%.
+    if (!empty) revealResults(taskEl.querySelector('.juku-practice-results'), `practice|${run.id}`, report.total);
     taskEl.querySelector('#jpr-back').addEventListener('click', () => J.practiceQuit());
     taskEl.querySelector('#jpr-again').addEventListener('click', () => {
       J.practiceQuit();

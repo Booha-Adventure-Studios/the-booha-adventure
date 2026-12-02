@@ -71,10 +71,10 @@
   const SURVEY_QS = [
     { key: 'mood', jp: 'きょうの ちょうしは？', en: 'How are you today?',
       opts: [
-        { v: 'genki',  jp: '😄 げんき' },
-        { v: 'futsuu', jp: '😐 ふつう' },
-        { v: 'nemui',  jp: '😴 ねむい' },
-        { v: 'chotto', jp: '😟 ちょっと…' }
+        { v: 'genki',  jp: 'げんき' },
+        { v: 'futsuu', jp: 'ふつう' },
+        { v: 'nemui',  jp: 'ねむい' },
+        { v: 'chotto', jp: 'ちょっと…' }
       ]},
     { key: 'review', jp: 'こんしゅう、れんしゅう した？', en: 'Did you review this week?',
       opts: [
@@ -589,7 +589,7 @@ function stampAttendance(slot) {
     return `
       <button class="juku-practice-card" id="juku-practice-open" type="button">
         <span class="juku-practice-card-jp">れんしゅう テスト</span>
-        <span class="en">Practice run — any time</span>
+        <span class="en">Practice run · any time</span>
       </button>`;
   }
 
@@ -699,7 +699,7 @@ function stampAttendance(slot) {
         <p class="juku-sub">${slot.label}</p>
         <div class="juku-count" id="juku-count">${fmt(res.secToStart)}</div>
         <p class="juku-sub2">まだ あいてないよ。じゅんびして まっててね。<br>
-        <span class="en">Not open yet — get ready.</span></p>
+        <span class="en">Not open yet. Get ready.</span></p>
         <button class="juku-back-btn" id="juku-slot-back">クラスを えらびなおす</button>
       </div>`;
     wireBack();
@@ -732,7 +732,7 @@ function renderLobby(res, slot) {
         <p class="juku-sub">${slot.label}</p>
         <div class="juku-count big" id="juku-count">${fmt(res.secToStart)}</div>
         <p class="juku-sub2">ノート・えんぴつ・きもちの じゅんび。<br>
-        <span class="en">Notebook, pencil, mind — ready.</span></p>
+        <span class="en">Notebook, pencil, mind: ready.</span></p>
         ${checkInCardHTML()}
         <div id="juku-preflight"></div>
         <div class="juku-survey" id="juku-survey"></div>
@@ -786,13 +786,13 @@ function renderLobby(res, slot) {
    submitBtn.addEventListener('click', () => {
       const rec = J.tryWeekRecord('Cannot read survey before submission');
       if (!rec) {
-        submitBtn.textContent = '⚠ ほぞん できなかった — せんせいを よんでね';
+        submitBtn.textContent = '⚠ ほぞん できなかった。せんせいを よんでね';
         return;
       }
       const w2 = rec.week;
       if (!allAnswered(SURVEY_QS, w2.survey)) return;
       if (J.patchWeek(w => { w.survey.submitted = true; }) === null) {
-        submitBtn.textContent = '⚠ ほぞん できなかった — もう いちど';
+        submitBtn.textContent = '⚠ ほぞん できなかった。もう いちど';
         return;
       }
       if (window.BoohaSync) BoohaSync.checkpoint('juku');

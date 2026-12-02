@@ -384,6 +384,9 @@ body.juku-game-on #juku-root { justify-content: flex-start; padding-top: 40px; }
 
   function banner(big, small) {
     const b = el('div', 'jg-banner', document.body);
+    // Centre the banner in the play area under the panel, so it never
+    // lands on the lobby card's text.
+    b.style.top = Math.round((playTop() + vh()) / 2) + 'px';
     b.innerHTML = '<strong></strong><span></span>';
     b.firstChild.textContent = big;
     b.lastChild.textContent = small || '';

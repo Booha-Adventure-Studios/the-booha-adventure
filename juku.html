@@ -824,6 +824,22 @@
     width: max-content; max-width: calc(100vw - 16px); bottom: 8px; scrollbar-width: none; }
   .juku-rbar::-webkit-scrollbar { display: none; }
   .juku-rbar-btn { flex: none; padding: 6px 10px; }
+  /* Phones: the bar wraps to two rows so おわり is always on screen, and the
+     page gets enough bottom room to scroll the last keys clear of it. */
+  @media (max-width: 560px) {
+    .juku-rbar { flex-wrap: wrap; justify-content: center; overflow: visible;
+      width: calc(100vw - 16px); }
+    body:has(#juku-rbar) #juku-root { padding-bottom: 128px; }
+  }
+  /* The not-recorded pill sits top-left: push the panel (and its ghost
+     host) below it instead of underneath it. */
+  body:has(#juku-unrecorded) #juku-root { padding-top: 86px; }
+  /* Tablets (classroom iPads): the same card, drawn about a fifth bigger,
+     so tiles, choices and text are easier to read and tap. Layout zoom,
+     not page zoom: pinch-zoom stays off. */
+  @media (min-width: 700px) and (min-height: 700px) {
+    .juku-panel { zoom: 1.18; }
+  }
 
   /* the panel breathes with the phase colour */
   .juku-panel {
