@@ -756,7 +756,7 @@
     const board = J.practiceBoard() || {};
     const empty = !!(board.run && board.run.empty);
     const head = empty
-      ? { jp: 'あれれ？ こたえが ひとつも ないよ', en: 'No answers this time. Not counted.' }
+      ? { jp: 'あれれ？<br>こたえが ひとつも ないよ', en: 'No answers this time. Not counted.' }
       : practiceHeadline(report.total);
     const sp = speedLine(report);
     const sum = practiceSummary(report, run);
@@ -768,24 +768,31 @@
           report.total === null ? '—' : report.total + '%'}${
           report.calibration.after === report.calibration.actualBand ? ' ぴったり！' : ''}</p>`
       : '';
-    taskEl.innerHTML = `
-      <div class="juku-results juku-practice-results">
-        <p class="juku-practice-headline">${head.jp}<br><span class="en">${head.en}</span></p>
-        <p class="juku-res-total">${report.total === null ? '—' : `<span class="pct">${report.total}%</span>`}</p>
-        <p class="juku-practice-week">${sum.weekLabel} · ${run.length}ふん</p>
-        ${!empty && sum.best ? `<p class="juku-practice-line">こんしゅうの スーパーパワー: <b>${PRACTICE_SECTION_JP[sum.best]}</b></p>` : ''}
-        ${!empty && sum.focus ? `<p class="juku-practice-line">もうすこし: <b>${PRACTICE_SECTION_JP[sum.focus]}</b></p>` : ''}
-        ${empty ? '' : `<p class="juku-practice-line">${sp.jp} <span class="en">${sp.en}</span></p>`}
-        ${guess}
-        <div class="juku-res-rows">${rows}</div>
-        <p class="juku-practice-counts">さいごまで ${board.finished || 0} · にげた ${board.bailed || 0}</p>
+    const actions = `
         <div class="juku-test-actions">
           <button class="juku-clear" id="jpr-back" type="button">もどる</button>
           <button class="juku-lock" id="jpr-again" type="button">もういちど！</button>
-        </div>
+        </div>`;
+    // An empty run is not a test result: no score ring, no rows, no counts.
+    taskEl.innerHTML = empty ? `
+      <div class="juku-results juku-practice-results juku-practice-empty">
+        <img class="juku-empty-ghost" src="assets/img/booha_ghost.webp" alt="">
+        <p class="juku-practice-headline">${head.jp}<br><span class="en">${head.en}</span></p>
+        ${actions}
+      </div>` : `
+      <div class="juku-results juku-practice-results">
+        <p class="juku-practice-headline">${head.jp}<br><span class="en">${head.en}</span></p>
+        <p class="juku-res-total">${report.total === null ? '—' : `<span class="pct">${report.total}%</span>`}</p>
+        <div class="juku-res-rows">${rows}</div>
+        <p class="juku-practice-week">${sum.weekLabel} · ${run.length}ふん</p>
+        ${sum.best ? `<p class="juku-practice-line">こんしゅうの スーパーパワー: <b>${PRACTICE_SECTION_JP[sum.best]}</b></p>` : ''}
+        ${sum.focus ? `<p class="juku-practice-line">もうすこし: <b>${PRACTICE_SECTION_JP[sum.focus]}</b></p>` : ''}
+        <p class="juku-practice-line">${sp.jp} <span class="en">${sp.en}</span></p>
+        ${guess}
+        <p class="juku-practice-counts">さいごまで ${board.finished || 0} · にげた ${board.bailed || 0}</p>
+        ${actions}
         <p class="juku-sub2"><span class="en">Practice only: saved on this device, never sent anywhere.</span></p>
       </div>`;
-    // An empty run gets no count-up or tier slam: a quiet, static 0%.
     if (!empty) revealResults(taskEl.querySelector('.juku-practice-results'), `practice|${run.id}`, report.total);
     taskEl.querySelector('#jpr-back').addEventListener('click', () => J.practiceQuit());
     taskEl.querySelector('#jpr-again').addEventListener('click', () => {
@@ -863,9 +870,9 @@
     taskEl.innerHTML = `
       <div class="juku-results">
         ${totalHTML}
+        <div class="juku-res-rows">${rows}</div>
         ${provisionalHTML}
         ${partialNote}
-        <div class="juku-res-rows">${rows}</div>
         ${skillsHTML}
         ${readingResultHTML({
           complete: !!(week.teacherReview && week.teacherReview.reading &&

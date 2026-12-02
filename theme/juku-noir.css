@@ -1,0 +1,458 @@
+/* ══ Juku Noir ════════════════════════════════════════════════════
+   One world with the landing: near-black, muted gold, ivory, Shippori
+   Mincho headings, Cormorant numerals. Layered over juku.html's own
+   styles (loaded after them). Every phase keeps a quiet accent of its
+   own; nothing here ever changes with right or wrong. */
+
+body {
+  --nx-ink: #0b0a0c;
+  --nx-panel: #141110;
+  --nx-panel-in: #100e0d;
+  --nx-line: #3a3022;
+  --nx-frame: #6e5a35;
+  --nx-gold: #b8955a;
+  --nx-gold-hi: #d8b56a;
+  --nx-ivory: #efe6cf;
+  --nx-text: #ece4d2;
+  --nx-soft: #b8ac8f;          /* 8.5:1 on the panel */
+  --nx-quiet: #9a8f74;         /* 6.0:1: small labels and English lines */
+  --nx-serif: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  --nx-num: "Cormorant Garamond", "Shippori Mincho", Georgia, serif;
+  --phase-accent: #d8b56a;
+  background:
+    radial-gradient(ellipse at 50% -10%, color-mix(in srgb, var(--phase-accent) 10%, transparent), transparent 34rem),
+    var(--nx-ink);
+  color: var(--nx-text);
+}
+body[data-juku-phase="dictation"], body[data-juku-phase="interval"] { --phase-accent: #8fbcc4; }
+body[data-juku-phase="reading"] { --phase-accent: #b3c98a; }
+body[data-juku-phase="order"], body[data-juku-phase="vocab"] { --phase-accent: #bba3d6; }
+body[data-juku-phase="mixed"], body[data-juku-phase="predict"],
+body[data-juku-phase="menu"], body[data-juku-phase="lobby"],
+body[data-juku-phase="results"], body[data-juku-phase="closed"] { --phase-accent: #d8b56a; }
+body::before { opacity: .22; border-color: color-mix(in srgb, var(--phase-accent) 30%, transparent); }
+body::after { opacity: .25; }
+
+/* the panel: a framed board, not a floating card. One steady frame for
+   every phase (no glow that changes per section). */
+.juku-panel {
+  background: var(--nx-panel-in);
+  border: 1px solid var(--nx-line);
+  border-radius: 4px;
+  box-shadow:
+    0 0 0 7px var(--nx-panel),
+    0 0 0 8px var(--nx-frame),
+    0 30px 70px rgba(0,0,0,.7),
+    inset 0 0 60px rgba(0,0,0,.55);
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+#juku-root { padding-left: 24px; padding-right: 24px; }
+
+h1 { font-family: var(--nx-serif); font-weight: 800; color: var(--nx-ivory); letter-spacing: .08em; }
+.juku-eyebrow { font-family: var(--nx-num); letter-spacing: .32em; color: var(--nx-quiet); }
+.juku-sub { color: var(--nx-soft); }
+.juku-sub2 { color: var(--nx-quiet); }
+.en { color: var(--nx-quiet); }
+.juku-q-jp { font-family: var(--nx-serif); color: var(--nx-ivory); }
+.juku-q-en, .juku-answer-hint, .juku-item-count, .juku-reading-wait,
+.juku-rubric-scale, .juku-rubric-label span, .juku-teacher-status { color: var(--nx-quiet); }
+.juku-count { font-family: var(--nx-num); font-weight: 600; color: var(--nx-ivory); }
+
+/* phase head */
+.juku-phase-title {
+  font-family: var(--nx-serif); font-weight: 800; letter-spacing: .1em;
+  background: none; -webkit-background-clip: border-box; background-clip: border-box;
+  color: var(--nx-ivory); filter: none;
+}
+.juku-phase-kicker {
+  background: transparent; color: var(--phase-accent); box-shadow: none;
+  border: 1px solid color-mix(in srgb, var(--phase-accent) 60%, transparent);
+  font-family: var(--nx-num); font-weight: 600; letter-spacing: .2em;
+}
+.juku-dots i { background: rgba(239,230,207,.1); border-color: rgba(239,230,207,.14); }
+.juku-dots i.done { background: color-mix(in srgb, var(--phase-accent) 75%, transparent); }
+.juku-dots i.now { background: var(--nx-ivory); border-color: var(--nx-ivory); box-shadow: 0 0 8px var(--phase-accent); }
+.jsp-cell { background: rgba(184,149,90,.14); }
+.jsp-cell.done { background: rgba(184,149,90,.5); }
+
+/* buttons: one primary (gold), one secondary (outline) */
+.juku-lock, .juku-submit, .juku-teacher-entry, .juku-teacher-approve {
+  background: var(--nx-gold); color: #14100a; border: 0;
+  border-bottom: 3px solid #6b5229; border-radius: 4px;
+  font-family: var(--nx-serif); font-weight: 800; letter-spacing: .1em;
+  box-shadow: 0 0 22px rgba(216,181,106,.16);
+}
+.juku-lock:active, .juku-submit:active { transform: translateY(2px); border-bottom-width: 1px; }
+.juku-lock.off, .juku-submit.off { opacity: .3; filter: none; }
+.juku-clear, .juku-back-btn, .juku-edit, .juku-teacher-check {
+  background: transparent; border: 1px solid var(--nx-line); color: var(--nx-soft); border-radius: 4px;
+}
+.juku-teacher-deny { border-radius: 4px; }
+.juku-x { background: transparent; border-color: var(--nx-line); color: var(--nx-quiet); }
+.juku-nav-btn, .juku-slot-btn {
+  background: transparent; border: 1px solid var(--nx-line); color: var(--nx-text); border-radius: 4px;
+}
+.juku-slot-btn.live { border-color: var(--nx-gold-hi); box-shadow: 0 0 20px rgba(216,181,106,.2); }
+.live-dot { background: #e0674f; box-shadow: 0 0 8px #e0674f; }
+
+/* survey options */
+.juku-opt { background: transparent; border-color: var(--nx-line); color: var(--nx-soft); border-radius: 4px; }
+.juku-opt.sel { background: #2a2216; color: var(--nx-ivory); border-color: var(--nx-gold-hi);
+  box-shadow: inset 0 -2px 0 var(--nx-gold-hi); }
+
+/* tiles: dark wood blocks, ivory letters; placed tiles turn to paper */
+.juku-chip {
+  background: #1c1814; color: var(--nx-ivory);
+  border: 1px solid #4a3d2a; border-bottom: 3px solid #090807; border-radius: 6px;
+  box-shadow: 0 4px 10px rgba(0,0,0,.4);
+}
+.juku-chip.placed {
+  background: #efe6cf; color: #1a140a;
+  border-color: #c9b98f; border-bottom-color: #8f7d55;
+}
+.juku-answer {
+  border: 1px dashed color-mix(in srgb, var(--phase-accent) 45%, transparent);
+  border-radius: 6px; background: rgba(0,0,0,.35);
+}
+
+/* choices: framed rows, lettered seal */
+.juku-choice {
+  background: #15120f; border: 1px solid var(--nx-line); border-bottom-width: 3px;
+  border-bottom-color: #090807; border-radius: 6px; color: var(--nx-text);
+}
+.juku-choice::before { background: transparent; color: var(--phase-accent);
+  border: 1px solid color-mix(in srgb, var(--phase-accent) 70%, transparent);
+  font-family: var(--nx-num); font-weight: 600; font-size: 16px; }
+.juku-choice.picked { background: #1f1a12; border-color: var(--nx-gold-hi);
+  box-shadow: 0 0 0 2px rgba(216,181,106,.18), 0 0 20px rgba(216,181,106,.14); }
+.juku-choice.picked::before { background: var(--nx-gold-hi); color: #14100a; box-shadow: none; }
+
+.juku-item-word { font-family: var(--nx-serif); color: var(--nx-ivory); text-shadow: none; }
+.juku-item-jp { font-family: var(--nx-serif); color: var(--nx-ivory); }
+.juku-passage, .juku-reading-passage { background: #15120f; border: 1px solid var(--nx-line); border-radius: 6px; }
+.juku-open-response { background: #0d0b0a; border-color: #4a3d2a; border-radius: 6px; color: var(--nx-ivory); }
+.juku-open-response::placeholder { color: var(--nx-quiet); }
+.juku-preflight { border-radius: 4px; }
+
+/* lock-in stamp: the same seal for every answer */
+.juku-stamp { color: var(--nx-gold-hi); border-color: var(--nx-gold-hi); font-family: var(--nx-serif);
+  background: rgba(11,10,12,.7);
+  box-shadow: 0 0 0 4px rgba(0,0,0,.35), 0 0 26px rgba(216,181,106,.35); }
+
+/* section done: a framed note with a slow ember edge, no rainbow */
+.juku-done { background: #15120f; border: 1px solid var(--nx-frame); border-radius: 6px; }
+.juku-done::before {
+  background: none; inset: -1px; border-radius: 7px; padding: 0;
+  box-shadow: 0 0 0 1px rgba(216,181,106,.35); filter: none;
+  animation: nxEmber 2.6s ease-in-out infinite;
+}
+@keyframes nxEmber { 50% { box-shadow: 0 0 0 1px rgba(216,181,106,.7), 0 0 22px rgba(216,181,106,.25); } }
+.juku-done-jp { font-family: var(--nx-serif); color: var(--nx-ivory); }
+
+/* boards, cards and teacher panels */
+.juku-pboard, .juku-teacher-final, .juku-final-status, .juku-rubric, .juku-quit-card, .juku-res-calbox {
+  border-radius: 6px; background: #15120f; border-color: var(--nx-line);
+}
+.juku-practice-card { border-radius: 4px; border: 1px solid var(--nx-gold); background: #17130e; color: var(--nx-ivory); }
+.juku-practice-card-jp, .juku-practice-badge { color: var(--nx-gold-hi); }
+.juku-practice-badge { border-color: color-mix(in srgb, var(--nx-gold-hi) 55%, transparent); border-radius: 4px; }
+.juku-pboard-total, .juku-res-total .pct { font-family: var(--nx-num); font-weight: 600; color: var(--nx-ivory); }
+.juku-rubric-opt { border-color: #4a3d2a; color: var(--nx-soft); }
+.juku-rubric-opt.sel { background: var(--nx-gold); color: #14100a; border-color: var(--nx-gold-hi); }
+.juku-teacher-pin { border-radius: 4px; border-color: #4a3d2a; background: #0d0b0a; }
+.juku-res-fill { background: linear-gradient(90deg, #8a6f3e, var(--nx-gold-hi)); }
+.juku-res-label { color: var(--nx-text); }
+.juku-res-frac { color: var(--nx-soft); }
+.juku-unrecorded { background: rgba(20,16,12,.92); border-color: rgba(216,181,106,.55); color: var(--nx-gold-hi); border-radius: 4px; }
+.juku-unrecorded-btn, .juku-rbar-btn { border-radius: 4px; }
+.juku-rbar { background: rgba(11,10,12,.94); border-radius: 6px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .juku-done::before { animation: none; }
+}
+
+/* ── results ── */
+.juku-results .juku-res-rows { margin-top: 0; }
+.juku-res-provisional { margin: 12px 0 0; color: var(--nx-soft); }
+.juku-practice-headline { font-family: var(--nx-serif); color: var(--nx-ivory); }
+.juku-practice-week, .juku-practice-counts { color: var(--nx-quiet); }
+.juku-practice-week { margin: 12px 0 4px; }
+/* empty practice run: one quiet ghost, the message, the two actions */
+.juku-practice-empty { padding: 6px 0 2px; }
+.juku-empty-ghost { display: block; width: 92px; height: 104px; margin: 0 auto 10px; object-fit: contain;
+  opacity: .9; filter: grayscale(.25) drop-shadow(0 8px 14px rgba(0,0,0,.5));
+  animation: nxDrift 3.6s ease-in-out infinite; }
+@keyframes nxDrift { 50% { transform: translateY(-6px) rotate(-3deg); } }
+.juku-practice-empty .juku-practice-headline { color: var(--nx-soft); margin-bottom: 18px; }
+@media (prefers-reduced-motion: reduce) { .juku-empty-ghost { animation: none; } }
+
+/* ── dictation: the listening stone is the play control ── */
+.juku-listen-row { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 4px 0 10px; }
+.juku-listen-row .juku-next-wrap { flex: 1 1 auto; max-width: 210px; margin: 0; }
+.juku-listening-stone {
+  appearance: none; -webkit-appearance: none; padding: 0; cursor: pointer; flex: none;
+  width: 108px; height: 108px; margin: 10px 0; color: inherit; font: inherit;
+  display: grid; place-items: center; align-content: center; gap: 6px;
+  background:
+    radial-gradient(circle at 38% 30%, rgba(255,255,255,.1), transparent 30%),
+    radial-gradient(circle, rgba(143,188,196,.16), #0d1416 70%);
+  border: 1px solid rgba(143,188,196,.55);
+  box-shadow: inset 0 0 26px rgba(143,188,196,.12), 0 0 0 6px rgba(143,188,196,.05);
+  transition: transform .12s ease, box-shadow .3s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+div.juku-listening-stone { cursor: default; }
+.juku-listening-stone::before { inset: -8px; border-color: rgba(143,188,196,.22); }
+.juku-listening-stone::after { inset: -16px; opacity: .35; }
+.juku-listening-stone:active { transform: scale(.95); }
+.juku-stone-label { font: 700 13px "Hiragino Kaku Gothic ProN", "DM Sans", sans-serif; letter-spacing: .2em;
+  color: #cfe3e6; }
+/* still when quiet; the waves move and the stone breathes only while the clip plays */
+.juku-sound-wave i { animation-play-state: paused; }
+.juku-listening-stone.is-playing .juku-sound-wave i { animation-play-state: running; }
+.juku-listening-stone.is-playing {
+  animation: nxStone 1.15s ease-in-out infinite;
+  box-shadow: inset 0 0 30px rgba(143,188,196,.22), 0 0 0 6px rgba(143,188,196,.08), 0 0 30px rgba(143,188,196,.3);
+}
+@keyframes nxStone { 50% { transform: scale(1.05); } }
+.juku-next-wrap { border-radius: 6px; background: rgba(13,20,22,.6); }
+.juku-next-label { color: #a9c4c8; }
+.juku-next-label strong { font-family: var(--nx-num); font-size: 26px; font-weight: 600; }
+.juku-next-wrap > .en { color: #8fa9ad; }
+
+/* the class clock is context, not the main event: quieter during tests */
+.juku-phase-head ~ .juku-count {
+  font-size: 20px; color: var(--nx-quiet); margin: 2px 0 4px; letter-spacing: .08em;
+}
+.juku-phase-head ~ .juku-count.soon { color: #e0a768; }
+.juku-phase-head ~ .juku-count.last { color: #e88b7b; }
+
+@media (prefers-reduced-motion: reduce) {
+  .juku-listening-stone.is-playing { animation: none; }
+}
+
+/* ── section entrances: each ghost has one short job, then the board is still ── */
+.juku-phase-host { animation: none; width: 54px; height: 54px; }
+.juku-phase-title { animation: none; }
+#juku-task > * { animation: none; }            /* no per-question motion */
+body.nx-enter .juku-phase-title { animation: nxTitle .5s ease-out .1s both; }
+@keyframes nxTitle { from { opacity: 0; letter-spacing: .3em; } }
+
+/* dictation: the blue ghost drifts down and wakes the listening stone */
+body.nx-enter[data-juku-phase="dictation"] .juku-phase-host { animation: nxDriftDown .55s cubic-bezier(.2,.8,.3,1) both; }
+body.nx-enter[data-juku-phase="dictation"] .juku-listening-stone { animation: nxWake .8s ease-out .4s both; }
+@keyframes nxDriftDown { from { opacity: 0; transform: translateY(-26px) rotate(-8deg); } }
+@keyframes nxWake {
+  0% { filter: brightness(.5) saturate(.4); }
+  45% { filter: brightness(1.5); box-shadow: 0 0 0 14px rgba(143,188,196,.16), 0 0 44px rgba(143,188,196,.55); }
+  100% { filter: none; }
+}
+/* reading: the green ghost rises and the book opens */
+body.nx-enter[data-juku-phase="reading"] .juku-phase-host { animation: nxRise .55s cubic-bezier(.2,.8,.3,1) both; }
+body.nx-enter[data-juku-phase="reading"] .juku-book-rune span:first-child { animation: nxPageL .6s ease-out .35s both; }
+body.nx-enter[data-juku-phase="reading"] .juku-book-rune span:last-child { animation: nxPageR .6s ease-out .35s both; }
+@keyframes nxRise { from { opacity: 0; transform: translateY(22px); } }
+@keyframes nxPageL { from { transform: rotateY(85deg); } }
+@keyframes nxPageR { from { transform: rotateY(-85deg); } }
+/* order: the purple ghost tumbles in and draws the answer tray */
+body.nx-enter[data-juku-phase="order"] .juku-phase-host { animation: nxTumble .6s cubic-bezier(.2,.9,.3,1.2) both; }
+body.nx-enter[data-juku-phase="order"] .juku-answer { animation: nxTray .5s ease-out .35s both; }
+@keyframes nxTumble { from { opacity: 0; transform: translateX(-60px) rotate(-200deg) scale(.6); } }
+@keyframes nxTray { from { transform: scaleX(.1); opacity: 0; } }
+/* vocab: the lime ghost hops and flips in the first word card */
+body.nx-enter[data-juku-phase="vocab"] .juku-phase-host { animation: nxHop .55s cubic-bezier(.3,1.4,.5,1) both; }
+body.nx-enter[data-juku-phase="vocab"] .juku-item-word { animation: nxFlip .55s cubic-bezier(.2,.8,.3,1) .35s both; }
+@keyframes nxHop { 0% { opacity: 0; transform: translateY(16px) scale(.7); } 60% { transform: translateY(-12px); } }
+@keyframes nxFlip { from { transform: perspective(500px) rotateX(-90deg); opacity: 0; } }
+/* mixed: the pink ghost peeks in from the side */
+body.nx-enter[data-juku-phase="mixed"] .juku-phase-host { animation: nxPeek .6s cubic-bezier(.2,.9,.3,1.3) both; }
+@keyframes nxPeek { 0% { opacity: 0; transform: translateX(70px) rotate(20deg); } }
+/* predict: the gold ghost drops in with a spin */
+body.nx-enter[data-juku-phase="predict"] .juku-phase-host { animation: nxDrop .6s cubic-bezier(.2,.9,.3,1.3) both; }
+@keyframes nxDrop { from { opacity: 0; transform: translateY(-40px) rotate(180deg) scale(.5); } }
+/* interval: the sky ghost floats down slowly, sleepy */
+body.nx-enter[data-juku-phase="interval"] .juku-phase-host { animation: nxSleepy .9s ease-out both; }
+@keyframes nxSleepy { 0% { opacity: 0; transform: translateY(-14px) rotate(-14deg); } 60% { transform: rotate(8deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  body.nx-enter .juku-phase-host, body.nx-enter .juku-phase-title, body.nx-enter .juku-listening-stone,
+  body.nx-enter .juku-answer, body.nx-enter .juku-item-word, body.nx-enter .juku-book-rune span { animation: none; }
+}
+
+/* ══ Tablets: a classroom test board, not an enlarged phone card ══════ */
+@media (min-width: 700px) and (min-height: 600px) {
+  .juku-panel { max-width: 640px; padding: 30px 28px; }
+  .juku-chip { font-size: 21px; padding: 13px 19px; }
+  .juku-chip.letter { min-width: 58px; height: 62px; font-size: 28px; }
+  .juku-chip.letter.space { min-width: 78px; }
+  .juku-bank { gap: 10px; }
+  .juku-choice { font-size: 20px; padding: 16px 18px 16px 62px; }
+  .juku-choice::before { width: 34px; height: 34px; left: 14px; font-size: 18px; }
+  .juku-item-jp { font-size: 22px; }
+  .juku-item-word { font-size: 2.4em; }
+  .juku-lock { font-size: 19px; padding: 16px 36px; }
+  .juku-clear { font-size: 16px; padding: 15px 24px; }
+  .juku-passage, .juku-reading-passage { font-size: 20px; }
+  .juku-open-response { font-size: 22px; }
+}
+
+/* landscape: a slim side column (ghost host, section, class clock) and a
+   wide work area */
+@media (min-width: 960px) and (orientation: landscape) {
+  #juku-root { justify-content: safe center; padding-top: 34px; }
+  .juku-panel:has(> .juku-phase-head) {
+    max-width: 1080px; display: grid; grid-template-columns: 210px minmax(0, 1fr);
+    column-gap: 34px; align-items: start; text-align: center; padding: 30px 34px;
+  }
+  .juku-panel:has(> .juku-phase-head) > .juku-phase-head,
+  .juku-panel:has(> .juku-phase-head) > .juku-practice-badge,
+  .juku-panel:has(> .juku-phase-head) > .juku-count { grid-column: 1; }
+  .juku-panel:has(> .juku-phase-head) > .juku-phase-head { grid-row: 1; margin: 0; padding-top: 6px; }
+  .juku-panel:has(> .juku-phase-head) > .juku-practice-badge { grid-row: 2; justify-self: center; }
+  .juku-panel:has(> .juku-phase-head) > .juku-count { grid-row: 3; font-size: 24px; }
+  .juku-panel:has(> .juku-phase-head) > #juku-task,
+  .juku-panel:has(> .juku-phase-head) > .juku-survey {
+    grid-column: 2; grid-row: 1 / span 8; margin-top: 0; padding-left: 34px;
+    border-left: 1px solid var(--nx-line); min-height: 100%; box-sizing: border-box;
+  }
+  .juku-panel:has(> .juku-phase-head) .juku-phase-host { width: 76px; height: 76px; margin: 0 auto 8px; }
+  .juku-panel:has(> .juku-phase-head) .juku-phase-title { font-size: 22px; letter-spacing: .06em; }
+  .juku-panel:has(> .juku-phase-head) .juku-choices { max-width: 640px; margin-left: auto; margin-right: auto; }
+  .juku-panel:has(> .juku-phase-head) .juku-results { width: 100%; max-width: 700px; }
+}
+
+/* portrait tablet: the same pieces as a slim band across the top */
+@media (min-width: 700px) and (orientation: portrait) {
+  .juku-panel:has(> .juku-phase-head) {
+    max-width: 720px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+    column-gap: 18px;
+  }
+  .juku-panel:has(> .juku-phase-head) > .juku-phase-head {
+    grid-column: 1; display: flex; align-items: center; gap: 14px; text-align: left; margin: 0;
+  }
+  .juku-panel:has(> .juku-phase-head) .juku-phase-host { margin: 0; width: 58px; height: 58px; }
+  .juku-panel:has(> .juku-phase-head) .juku-phase-kicker { margin: 0; }
+  .juku-panel:has(> .juku-phase-head) .juku-phase-title { margin: 0; font-size: 24px; }
+  .juku-panel:has(> .juku-phase-head) > .juku-phase-head .en { margin: 0; }
+  .juku-panel:has(> .juku-phase-head) > .juku-count { grid-column: 2; grid-row: 1; margin: 0; font-size: 22px; }
+  .juku-panel:has(> .juku-phase-head) > .juku-practice-badge { grid-column: 1 / -1; justify-self: start; margin-top: 10px; }
+  .juku-panel:has(> .juku-phase-head) > #juku-task,
+  .juku-panel:has(> .juku-phase-head) > .juku-survey {
+    grid-column: 1 / -1; margin-top: 18px; padding-top: 20px; border-top: 1px solid var(--nx-line);
+  }
+}
+
+/* ══ Landing + practice setup ═══════════════════════════════════════ */
+.nx-landing { width: 100%; max-width: 330px; margin: 0 auto; display: flex; flex-direction: column;
+  align-items: center; text-align: center; position: relative; z-index: 2; }
+.nx-eyebrow { margin: 0 0 44px; font: 500 14px var(--nx-num); letter-spacing: .32em; color: var(--nx-quiet); }
+.nx-frame-wrap { position: relative; width: 300px; }
+.nx-ghosts { position: absolute; left: 0; right: 0; top: -31px; display: flex; justify-content: center;
+  align-items: flex-end; gap: 10px; z-index: 0; pointer-events: none; }
+.nx-g { width: 40px; height: 40px; object-fit: contain; animation: nxPeekBob 5.4s ease-in-out infinite; }
+.nx-g1, .nx-g3 { width: 44px; height: 44px; animation-duration: 5s; }
+.nx-g2 { width: 54px; height: 54px; animation-duration: 6.2s; animation-delay: 2.1s; }
+.nx-g0, .nx-g4 { animation-delay: 1.2s; }
+@keyframes nxPeekBob { 50% { transform: translateY(-4px); } }
+.nx-frame { position: relative; z-index: 1; padding: 8px; background: var(--nx-panel);
+  border: 1px solid var(--nx-frame); box-shadow: 0 30px 60px rgba(0,0,0,.7); }
+.nx-frame-in { padding: 28px 20px 22px; border: 1px solid var(--nx-line); background: var(--nx-panel-in);
+  display: flex; flex-direction: column; align-items: center; overflow: hidden;
+  box-shadow: inset 0 0 50px rgba(0,0,0,.8); }
+.nx-crest { position: relative; width: 168px; height: 168px; }
+.nx-crest.small { width: 108px; height: 108px; }
+.nx-crest img { position: relative; width: 100%; height: 100%; object-fit: contain; }
+.nx-crest-glow { position: absolute; left: -35%; top: -35%; width: 170%; height: 170%; border-radius: 50%;
+  background: radial-gradient(circle, rgba(230,180,90,.42) 0%, rgba(200,140,60,.16) 38%, rgba(16,14,13,0) 68%);
+  animation: nxGlow 4.5s ease-in-out infinite; }
+@keyframes nxGlow { 0%, 100% { opacity: .55; transform: scale(.96); } 50% { opacity: .9; transform: scale(1.04); } }
+.nx-title { margin: 18px 0 0; font: 800 38px/1 var(--nx-serif); letter-spacing: .14em; color: var(--nx-ivory); }
+.nx-title.nx-slot { font-size: 28px; letter-spacing: .08em; margin-top: 8px; }
+.nx-italic { margin: 10px 0 0; font: italic 500 17px var(--nx-num); color: #a8996f; }
+.nx-open { margin: 14px 0 0; display: flex; align-items: center; gap: 8px; font-size: 12px;
+  letter-spacing: .12em; color: var(--nx-gold-hi); }
+.nx-dot { width: 7px; height: 7px; border-radius: 50%; background: #e0674f; animation: nxDot 1.4s ease-in-out infinite; }
+@keyframes nxDot { 50% { opacity: .25; } }
+.nx-small { margin: 14px 0 0; font-size: 12px; letter-spacing: .1em; color: var(--nx-quiet); }
+.nx-count { margin: 2px 0 0; font: 600 56px/1 var(--nx-num); color: var(--nx-ivory); font-variant-numeric: tabular-nums; }
+
+.nx-practice, .nx-enter, .nx-start {
+  appearance: none; cursor: pointer; width: 300px; box-sizing: border-box; margin-top: 30px;
+  padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; text-align: left;
+  font: inherit; color: var(--nx-ivory); background: #17130e; border: 1px solid var(--nx-gold);
+  border-radius: 0; transition: transform .1s ease;
+}
+.nx-practice:active, .nx-enter:active, .nx-start:active { transform: scale(.98); }
+.nx-practice svg { color: var(--nx-gold-hi); flex: none; }
+.nx-practice-text { display: flex; flex-direction: column; gap: 2px; }
+.nx-practice-jp { font: 700 22px var(--nx-serif); letter-spacing: .06em; }
+.nx-practice-en { font: 500 15px var(--nx-num); color: #a8996f; }
+.nx-enter { background: var(--nx-gold); color: #14100a; border: 0; padding: 18px 20px;
+  animation: nxEmberBtn 2.6s ease-in-out infinite; }
+.nx-enter .nx-practice-jp { font-weight: 800; font-size: 24px; letter-spacing: .1em; }
+.nx-enter .nx-practice-en { color: #3a2c14; font-weight: 600; }
+@keyframes nxEmberBtn { 0%, 100% { box-shadow: 0 0 0 1px #b8955a, 0 0 18px rgba(216,181,106,.15); }
+  50% { box-shadow: 0 0 0 1px #e2c27e, 0 0 34px rgba(216,181,106,.35); } }
+
+.nx-record { margin-top: 22px; width: 300px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid #2c261d; border-bottom: 1px solid #2c261d; }
+.nx-record > div { padding: 12px 0; display: flex; flex-direction: column; gap: 6px; }
+.nx-record > div + div { border-left: 1px solid #2c261d; }
+.nx-record b { font: 600 28px/1 var(--nx-num); color: var(--nx-ivory); }
+.nx-record b.ok { color: #c7d89a; }
+.nx-record b.bail { color: #d9927f; }
+.nx-record span { font-size: 11px; color: var(--nx-quiet); }
+.nx-next { margin: 18px 0 0; font-size: 13px; color: #a8996f; }
+.nx-next span { color: var(--nx-ivory); }
+.nx-slot-list { width: 300px; margin-top: 14px; }
+.nx-slot-list[hidden] { display: none; }
+.nx-foot { display: flex; gap: 22px; justify-content: center; margin-top: 26px; }
+.nx-link { appearance: none; background: none; border: 0; padding: 10px 4px; min-height: 44px; cursor: pointer;
+  font: 500 12px "Hiragino Kaku Gothic ProN", "DM Sans", sans-serif; color: #8f826a; text-decoration: none; margin: 0; }
+.nx-other { appearance: none; cursor: pointer; width: 300px; margin-top: 14px; padding: 12px 4px; background: none;
+  border: 0; border-top: 1px solid #2c261d; border-bottom: 1px solid #2c261d; color: var(--nx-text);
+  display: flex; justify-content: space-between; align-items: center; font: inherit; }
+.nx-other span:first-child { font: 700 16px var(--nx-serif); }
+.nx-other-when { font-size: 12px; color: var(--nx-quiet); }
+.nx-foot-note { margin: 26px 0 0; font-size: 12px; color: #8f826a; }
+
+/* practice setup */
+.nx-setup { padding-top: 22px; }
+.nx-back { position: fixed; top: 12px; left: 10px; z-index: 60; min-height: 44px; padding: 0 12px;
+  display: flex; align-items: center; gap: 6px; appearance: none; background: none; border: 0; cursor: pointer;
+  font: 500 13px "Hiragino Kaku Gothic ProN", "DM Sans", sans-serif; color: var(--nx-quiet); }
+.nx-setup-title { font-size: 32px; letter-spacing: .1em; margin-top: 30px; }
+.nx-segs { margin-top: 26px; width: 310px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  border: 1px solid var(--nx-line); }
+.nx-seg.juku-opt { border: 0; border-radius: 0; min-height: 44px; padding: 10px 6px; font-size: 14px;
+  background: transparent; color: var(--nx-quiet); box-shadow: none; }
+.nx-seg.juku-opt.sel { background: #2a2216; color: var(--nx-ivory); box-shadow: inset 0 -2px 0 var(--nx-gold-hi); }
+.nx-lens { margin-top: 22px; width: 310px; display: flex; flex-direction: column; gap: 10px; }
+.nx-len.juku-opt { position: relative; width: 100%; box-sizing: border-box; padding: 14px 16px; display: flex;
+  align-items: center; gap: 12px; border-radius: 0; background: #0f0d0c; border: 1px solid #2c261d;
+  text-align: left; box-shadow: none; }
+.nx-len.juku-opt.sel { background: #17130e; border-color: var(--nx-gold); box-shadow: 0 0 22px rgba(216,181,106,.14); }
+.nx-len-min { display: flex; align-items: baseline; gap: 4px; min-width: 84px; }
+.nx-len-min b { font: 600 40px/1 var(--nx-num); color: #8f826a; }
+.nx-len.sel .nx-len-min b { color: #f0d79a; }
+.nx-len-min span { font-size: 12px; color: var(--nx-quiet); }
+.nx-len-text { display: flex; flex-direction: column; gap: 3px; }
+.nx-len-name { font: 700 16px var(--nx-serif); color: var(--nx-ivory); }
+.nx-len-parts { font-size: 11px; line-height: 1.5; color: var(--nx-quiet); }
+.nx-len-ghost { position: absolute; right: -10px; top: -16px; width: 38px; height: 38px; object-fit: contain;
+  opacity: 0; transform: translateY(6px) scale(.8); transition: opacity .2s ease, transform .25s cubic-bezier(.3,1.4,.5,1); }
+.nx-len.sel .nx-len-ghost { opacity: 1; transform: none; }
+.nx-start { width: 310px; margin-top: 24px; background: var(--nx-gold); color: #14100a; border: 0; }
+.nx-start > span:first-child { font: 800 22px var(--nx-serif); letter-spacing: .12em; }
+.nx-start-sum { font: 600 16px var(--nx-num); color: #3a2c14; }
+.nx-private { margin: 16px 0 0; font-size: 12px; color: #8f826a; line-height: 1.6; }
+.nx-private .en { color: #8f826a; }
+
+@media (min-width: 700px) and (min-height: 600px) {
+  .nx-landing { max-width: 380px; }
+  .nx-frame-wrap, .nx-practice, .nx-enter, .nx-record, .nx-other, .nx-slot-list { width: 340px; }
+  .nx-segs, .nx-lens, .nx-start { width: 360px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nx-g, .nx-crest-glow, .nx-dot, .nx-enter { animation: none; }
+}

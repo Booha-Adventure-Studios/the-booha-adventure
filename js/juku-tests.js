@@ -743,7 +743,7 @@
       ${opts.demo ? '<div class="juku-demo-badge">DEMO</div>' : ''}
       ${itemCountHTML(opts.idx, opts.count)}
       ${opts.promptHtml}
-      ${opts.audioUrl ? audioButtonHTML() : ''}
+      ${opts.audioUrl && !opts.stone ? audioButtonHTML() : ''}
       <div class="juku-choices" id="jt-choices"></div>
       <div class="juku-test-actions">
         <button class="juku-lock off" id="jt-lock">これで OK！</button>
@@ -822,7 +822,7 @@
       ${opts.demo ? '<div class="juku-demo-badge">DEMO</div>' : ''}
       ${itemCountHTML(opts.idx, opts.count)}
       ${opts.promptHtml}
-      ${opts.audioUrl ? audioButtonHTML() : ''}
+      ${opts.audioUrl && !opts.stone ? audioButtonHTML() : ''}
       <div class="juku-answer" id="jt-answer"></div>
       
       <div class="juku-bank" id="jt-bank">${bankChips}</div>
@@ -959,7 +959,7 @@
       ${opts.demo ? '<div class="juku-demo-badge">DEMO</div>' : ''}
       ${itemCountHTML(opts.idx, opts.count)}
       ${opts.promptHtml}
-      ${opts.audioUrl ? audioButtonHTML() : ''}
+      ${opts.audioUrl && !opts.stone ? audioButtonHTML() : ''}
       ${inputHtml}
       <p class="juku-answer-hint">${opts.hint || 'こたえは あとで まとめて かくにんします。'}</p>
       <div class="juku-test-actions">
@@ -1660,17 +1660,21 @@
     }
 
     // Audio-only prompt — no Japanese, no English. Demo mode (no clip)
-    // shows the text so the flow stays testable.
+    // shows the text so the flow stays testable. The listening stone IS
+    // the play control (#jt-play): it pulses while the clip plays and is
+    // still otherwise. The question countdown sits beside it.
+    const wave = '<span class="juku-sound-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>';
+    const stone = audioUrl
+      ? `<button class="juku-listening-stone" id="jt-play" type="button" aria-label="きく / Listen">
+          ${wave}<span class="juku-stone-label">きく</span></button>`
+      : `<div class="juku-listening-stone" aria-hidden="true">${wave}</div>`;
     const prompt = `
-      <div class="juku-listening-stone" aria-hidden="true">
-        <span class="juku-sound-wave"><i></i><i></i><i></i><i></i><i></i></span>
-      </div>
+      <div class="juku-listen-row">${stone}${dictCountdownHTML(segIdx)}</div>
       ${audioUrl ? '' : `<p class="juku-item-word">${card.en}</p>`}
       <p class="juku-answer-hint">${mode === 'text'
         ? 'きいて、English を かこう'
         : (seg.tier === 'word'
-          ? 'きいて、もじで つくろう' : 'きいて、ことばで ならべよう')}</p>
-      ${dictCountdownHTML(segIdx)}`;
+          ? 'きいて、もじで つくろう' : 'きいて、ことばで ならべよう')}</p>`;
 
     const onLock = r => {
       // Broadcast phase: the clock owns the screen, so a failure here can be
@@ -1690,7 +1694,7 @@
     if (mode === 'text') {
       d.ctrl = showTextItem(taskEl, {
         count: tierSegs.length, idx: ord, demo: d.demo,
-        promptHtml: prompt, audioUrl, autoplay: true,
+        promptHtml: prompt, audioUrl, autoplay: true, stone: true,
         target: card.en,
         similarity: seg.tier === 'word' ? 'characters' : 'tokens',
         multiline: seg.tier === 'sent',
@@ -1702,7 +1706,7 @@
     } else {
       d.ctrl = showBuildItem(taskEl, {
         count: tierSegs.length, idx: ord, demo: d.demo,
-        promptHtml: prompt, audioUrl, autoplay: true,
+        promptHtml: prompt, audioUrl, autoplay: true, stone: true,
         target, bank: bankArr, letter: seg.tier === 'word'
       }, onLock);
     }

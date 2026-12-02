@@ -39,6 +39,7 @@
       J.practiceRun ? J.practiceRun.id : ''}`;
     if (key === lastCueKey) return;
     lastCueKey = key;
+    sectionEntrance(res);
     if (res.state === 'lobby') { sfx('phase'); return; }
     if (res.state !== 'phase' || !res.phase) return;
     const kind = res.phase.kind;
@@ -46,6 +47,21 @@
     else if (kind === 'interval') sfx('rest');
     else if (kind === 'results') sfx('results');
     else if (kind !== 'paper') sfx('phase');
+  }
+
+  // Each section opens with its ghost's own short entrance (under a second,
+  // CSS in theme/juku-noir.css under body.nx-enter). It never blocks input
+  // and never runs again inside the section: once a question is live the
+  // board stays still, and every answer gets the same lock-in stamp.
+  let entranceTimer = null;
+  function sectionEntrance(res) {
+    const b = document.body;
+    b.classList.remove('nx-enter');
+    clearTimeout(entranceTimer);
+    if (res.state !== 'phase' || !res.phase) return;
+    void b.offsetWidth;                       // restart the animations
+    b.classList.add('nx-enter');
+    entranceTimer = setTimeout(() => b.classList.remove('nx-enter'), 1400);
   }
 
   // Last ten seconds of a timed section (and of the lobby): soft ticks,
@@ -334,11 +350,6 @@ function stampAttendance(slot) {
 
   const REHEARSAL_SPEEDS = [1, 5, 10, 30];
 
-  function teacherToolsBtnHTML() {
-    return `<button class="juku-teacher-tools-btn" id="juku-teacher-tools" type="button">
-      先生ツール / Teacher tools</button>`;
-  }
-
   function openTeacherTools() {
     if (teacherToolsOk) { renderRehearsalSetup(); return; }
     atmosphere('menu');
@@ -540,116 +551,213 @@ function stampAttendance(slot) {
 
   // ── Screens ──────────────────────────────────────────────
 
+  // ── Landing (Noir) ───────────────────────────────────────
+  // One main action, chosen by the clock: practice on ordinary days, the
+  // open class on Saturday. The crest sits in a frame with the five Booha
+  // ghosts peeking over it; the practice record lives right here.
+  const NX_GHOSTS = ['green-boo.webp', 'blue-boo.webp', 'booha_ghost.webp', 'pink-boo.webp', 'purple-boo.webp'];
+  let menuTimer = null;
+
+  function nxGhostsHTML() {
+    return `<div class="nx-ghosts" aria-hidden="true">${NX_GHOSTS.map((g, i) =>
+      `<img class="nx-g nx-g${i}" src="assets/img/${g}" alt="">`).join('')}</div>`;
+  }
+
+  function nxNextClass(tk) {
+    const live = CFG.slots.some(s => {
+      const st = J.resolve(s, tk).state;
+      return st === 'before' || st === 'lobby' || st === 'phase';
+    });
+    const sat = CFG.slots.length ? CFG.slots[0].day : 6;
+    let days = (sat - tk.weekday + 7) % 7;
+    if (days === 0 && !live) days = 7;              // today's classes are over
+    const times = CFG.slots.map(s => s.start).join(' · ');
+    if (days === 0) {
+      const first = CFG.slots.map(s => J.resolve(s, tk)).find(r => r.state === 'before');
+      const h = first ? Math.max(1, Math.round(first.secToStart / 3600)) : 0;
+      return { when: `きょう ${times}`, left: h ? `あと ${h}じかん` : '' };
+    }
+    return { when: `土よう ${times}`, left: days === 1 ? 'あした' : `あと ${days}日` };
+  }
+
   function renderMenu() {
     atmosphere('menu');
+    clearInterval(menuTimer);
     const tk = J.tokyoNow();
-    const buttons = CFG.slots.map(s => {
+    const states = CFG.slots.map(s => ({ s, r: J.resolve(s, tk) }));
+    const live = states.filter(x => x.r.state === 'lobby' || x.r.state === 'phase');
+    if (live.length) renderMenuClass(live[0], states);
+    else renderMenuWeek(tk);
+    // Keep countdowns honest, and switch layouts when a class opens or ends.
+    const shape = live.map(x => x.s.id + x.r.state).join();
+    menuTimer = setInterval(() => {
+      if (!document.getElementById('nx-landing')) { clearInterval(menuTimer); return; }
+      const t2 = J.tokyoNow();
+      const now = CFG.slots.map(s => ({ s, r: J.resolve(s, t2) }))
+        .filter(x => x.r.state === 'lobby' || x.r.state === 'phase');
+      if (now.map(x => x.s.id + x.r.state).join() !== shape) { renderMenu(); return; }
+      const c = document.getElementById('nx-count');
+      if (c && now[0] && now[0].r.state === 'lobby') c.textContent = fmt(now[0].r.secToStart);
+    }, 1000);
+  }
+
+  function slotPickerHTML(tk) {
+    // Open by default on class day before a class (students pick their
+    // class there); folded away on ordinary days.
+    const open = CFG.slots.some(s => J.resolve(s, tk).state === 'before');
+    return `<div class="juku-slot-list nx-slot-list" id="nx-slots" ${open ? '' : 'hidden'}>${CFG.slots.map(s => {
       const r = J.resolve(s, tk);
-      const live = r.state === 'phase' || r.state === 'lobby';
-      return `<button class="juku-slot-btn ${live ? 'live' : ''}" data-slot="${s.id}">
-        ${s.label}${live ? '<span class="live-dot"></span>' : ''}
-      </button>`;
-    }).join('');
-    root.innerHTML = `
-      ${exitX()}
-      <div class="juku-panel">
-        <div class="juku-crest-wrap" aria-hidden="true">
-          <span class="juku-crest-rune"></span>
-          <img class="juku-crest" src="assets/img/juku-logo.png" alt="">
-        </div>
-        <h1>英語塾</h1>
-        <p class="en">English Juku</p>
-        <p class="juku-sub">クラスを えらんでね<br><span class="en">Choose your class</span></p>
-        <div class="juku-slot-list">${buttons}</div>
-        ${J.classLive(tk) ? '' : practiceCardHTML()}
-        ${navFooter()}
-        ${J.classLive(tk) ? '' : teacherToolsBtnHTML()}
-      </div>`;
-    root.querySelectorAll('.juku-slot-btn').forEach(b => {
+      const isLive = r.state === 'phase' || r.state === 'lobby';
+      return `<button class="juku-slot-btn ${isLive ? 'live' : ''}" data-slot="${s.id}" type="button">
+        ${s.label}${isLive ? '<span class="live-dot"></span>' : ''}</button>`;
+    }).join('')}</div>`;
+  }
+
+  function wireSlotButtons() {
+    root.querySelectorAll('[data-slot]').forEach(b => {
       b.addEventListener('click', () => {
         J.selectSlot(b.dataset.slot);
         window.dispatchEvent(new Event('juku:slotChosen'));
       });
     });
-    const pr = document.getElementById('juku-practice-open');
-    if (pr) pr.addEventListener('click', renderPracticeSetup);
-    const tt = document.getElementById('juku-teacher-tools');
-    if (tt) tt.addEventListener('click', openTeacherTools);
+  }
+
+  function renderMenuWeek(tk) {
+    const board = J.practiceBoard() || {};
+    const last = board.last;
+    const next = nxNextClass(tk);
+    root.innerHTML = `
+      ${exitX()}
+      <div class="nx-landing" id="nx-landing">
+        <p class="nx-eyebrow">ENGLISH JUKU</p>
+        <div class="nx-frame-wrap">
+          ${nxGhostsHTML()}
+          <div class="nx-frame"><div class="nx-frame-in">
+            <div class="nx-crest"><span class="nx-crest-glow" aria-hidden="true"></span>
+              <img src="assets/img/juku-logo.png" alt=""></div>
+            <h1 class="nx-title">英語塾</h1>
+            <p class="nx-italic">the door opens on Saturday</p>
+          </div></div>
+        </div>
+        <button class="nx-practice" id="juku-practice-open" type="button">
+          <span class="nx-practice-text"><span class="nx-practice-jp">れんしゅう テスト</span>
+            <span class="nx-practice-en">Practice run · 15, 30 or 45 min</span></span>
+          <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M8 4l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+        </button>
+        <div class="nx-record">
+          <div><b>${last && last.total !== null && last.total !== undefined ? last.total + '%' : '—'}</b><span>さいごの テスト</span></div>
+          <div><b class="ok">${board.finished || 0}</b><span>さいごまで</span></div>
+          <div><b class="bail">${board.bailed || 0}</b><span>にげた</span></div>
+        </div>
+        <p class="nx-next">つぎの クラス　${next.when}${next.left ? `　<span>${next.left}</span>` : ''}</p>
+        ${slotPickerHTML(tk)}
+        <div class="nx-foot">
+          <button type="button" class="nx-link" id="nx-pick">クラスを えらぶ</button>
+          <button type="button" class="nx-link juku-teacher-tools-btn" id="juku-teacher-tools">先生ツール</button>
+        </div>
+      </div>`;
+    document.getElementById('juku-practice-open').addEventListener('click', renderPracticeSetup);
+    document.getElementById('juku-teacher-tools').addEventListener('click', openTeacherTools);
+    document.getElementById('nx-pick').addEventListener('click', () => {
+      const list = document.getElementById('nx-slots');
+      list.hidden = !list.hidden;
+    });
+    wireSlotButtons();
+  }
+
+  function renderMenuClass(main, states) {
+    const lobby = main.r.state === 'lobby';
+    const others = states.filter(x => x.s.id !== main.s.id);
+    root.innerHTML = `
+      ${exitX()}
+      <div class="nx-landing" id="nx-landing">
+        <p class="nx-eyebrow">ENGLISH JUKU</p>
+        <div class="nx-frame-wrap">
+          ${nxGhostsHTML()}
+          <div class="nx-frame"><div class="nx-frame-in">
+            <div class="nx-crest small"><span class="nx-crest-glow" aria-hidden="true"></span>
+              <img src="assets/img/juku-logo.png" alt=""></div>
+            <p class="nx-open"><span class="nx-dot" aria-hidden="true"></span>${lobby ? 'ひらいています' : 'じゅぎょう ちゅう'}</p>
+            <h1 class="nx-title nx-slot">${main.s.label}</h1>
+            ${lobby ? `<p class="nx-small">はじまるまで</p>
+              <p class="nx-count" id="nx-count" role="timer">${fmt(main.r.secToStart)}</p>` : ''}
+          </div></div>
+        </div>
+        <button class="nx-enter" data-slot="${main.s.id}" type="button">
+          <span class="nx-practice-text"><span class="nx-practice-jp">はいる</span>
+            <span class="nx-practice-en">Enter the class</span></span>
+          <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M8 4l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+        </button>
+        ${others.map(x => `<button class="nx-other" data-slot="${x.s.id}" type="button">
+          <span>${x.s.label}</span><span class="nx-other-when">${
+            x.r.state === 'before' ? `あと ${Math.max(1, Math.round(x.r.secToStart / 3600))}じかん`
+            : x.r.state === 'lobby' ? 'ひらいています' : x.r.state === 'phase' ? 'じゅぎょう ちゅう' : ''}</span>
+        </button>`).join('')}
+        <p class="nx-foot-note">イヤホンを つけてね · Earbuds in</p>
+      </div>`;
+    wireSlotButtons();
   }
 
   // ── Practice runs (outside class time) ───────────────────
   // Board lives in the juku area only: the latest run (overwritten each
   // time) and two counters. Nothing here is synced or reported.
 
-  const PRACTICE_SECTION_JP = {
-    dictation: 'きいて かく', order: 'じゅんばん', vocab: 'たんご', mixed: 'ミックス'
+  const PRACTICE_LENGTH_CARDS = {
+    15: { name: 'ちょっとだけ', parts: 'きいて かく · じゅんばん · たんご · ミックス' },
+    30: { name: 'しっかり', parts: 'おなじ 4つ、もんだいが ふえる' },
+    45: { name: 'ぜんぶ', parts: '+ よむ。じゅくと おなじ ながさ' }
   };
-
-  function practiceCardHTML() {
-    return `
-      <button class="juku-practice-card" id="juku-practice-open" type="button">
-        <span class="juku-practice-card-jp">れんしゅう テスト</span>
-        <span class="en">Practice run · any time</span>
-      </button>`;
-  }
-
-  function practiceBoardHTML(board) {
-    const b = board || {};
-    const last = b.last;
-    const lastHTML = last ? `
-      <div class="juku-pboard-last">
-        <p class="juku-pboard-week">${last.weekLabel} · ${last.length}ふん</p>
-        <p class="juku-pboard-total">${last.total === null ? '—' : last.total + '%'}</p>
-        ${last.best ? `<p class="juku-pboard-line">つよい: ${PRACTICE_SECTION_JP[last.best] || last.best}</p>` : ''}
-        ${last.focus ? `<p class="juku-pboard-line">もうすこし: ${PRACTICE_SECTION_JP[last.focus] || last.focus}</p>` : ''}
-      </div>` : `<p class="juku-pboard-empty">まだ ないよ。やってみよう！<br>
-        <span class="en">No practice runs yet.</span></p>`;
-    return `
-      <div class="juku-pboard">
-        ${lastHTML}
-        <div class="juku-pboard-counts">
-          <span><b>${b.finished || 0}</b> さいごまで<br><span class="en">finished</span></span>
-          <span><b>${b.bailed || 0}</b> にげた<br><span class="en">bailed</span></span>
-        </div>
-      </div>`;
-  }
 
   function renderPracticeSetup() {
     atmosphere('menu');
+    clearInterval(menuTimer);
     const board = J.practiceBoard() || {};
     const CFGP = CFG.practice || {};
     const currs = J.practiceCurricula();
     let curr = currs.includes(board.curriculum) ? board.curriculum : currs[0];
     let length = String(board.length || '30');
-    const classBtns = currs.map(c => `<button class="juku-opt ${c === curr ? 'sel' : ''}"
-      data-pc="${c}" type="button">${(CFGP.labels || {})[c] || c}</button>`).join('');
-    const lenBtns = Object.keys(CFGP.lengths || {}).map(l =>
-      `<button class="juku-opt ${l === length ? 'sel' : ''}" data-pl="${l}" type="button">${l}ふん</button>`).join('');
+    const shortLabel = c => String((CFGP.labels || {})[c] || c).split(' / ')[0];
+    const enLabel = c => String((CFGP.labels || {})[c] || c).split(' / ')[1] || c;
+    const classBtns = currs.map(c => `<button class="juku-opt nx-seg ${c === curr ? 'sel' : ''}"
+      data-pc="${c}" type="button">${shortLabel(c)}</button>`).join('');
+    const lenBtns = Object.keys(CFGP.lengths || {}).map(l => {
+      const card = PRACTICE_LENGTH_CARDS[l] || { name: `${l}ふん`, parts: '' };
+      return `<button class="juku-opt nx-len ${l === length ? 'sel' : ''}" data-pl="${l}" type="button">
+        <span class="nx-len-min"><b>${l}</b><span>ふん</span></span>
+        <span class="nx-len-text"><span class="nx-len-name">${card.name}</span>
+          <span class="nx-len-parts">${card.parts}</span></span>
+        <img class="nx-len-ghost" src="assets/img/booha_ghost.webp" alt="" aria-hidden="true">
+      </button>`;
+    }).join('');
     root.innerHTML = `
       ${exitX()}
-      <div class="juku-panel">
-        <h1>れんしゅう テスト</h1>
-        <p class="en">Practice run · a random past week</p>
-        ${practiceBoardHTML(board)}
-        <div class="juku-survey">
-          <div class="juku-q"><p class="juku-q-jp">クラス</p>
-            <div class="juku-opts" id="jp-class">${classBtns}</div></div>
-          <div class="juku-q"><p class="juku-q-jp">じかん</p>
-            <div class="juku-opts" id="jp-len">${lenBtns}</div></div>
-        </div>
-        <button class="juku-submit" id="jp-start" type="button">スタート！</button>
-        <p class="juku-sub2" id="jp-msg"></p>
-        <button class="juku-back-btn" id="jp-back" type="button">もどる</button>
+      <div class="nx-landing nx-setup" id="nx-setup">
+        <button class="nx-back" id="jp-back" type="button">
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M9 2L4 7l5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>もどる</button>
+        <h1 class="nx-title nx-setup-title">れんしゅう テスト</h1>
+        <p class="nx-italic">a random past week, shuffled fresh</p>
+        <div class="nx-segs" id="jp-class" role="group" aria-label="クラス">${classBtns}</div>
+        <div class="nx-lens" id="jp-len" role="group" aria-label="じかん">${lenBtns}</div>
+        <button class="nx-start" id="jp-start" type="button">
+          <span>スタート</span><span class="nx-start-sum" id="jp-sum"></span></button>
+        <p class="juku-sub2" id="jp-msg" role="status"></p>
+        <p class="nx-private">この けっかは きみと この タブレットだけ。<br>
+          <span class="en">Only you see practice results.</span></p>
       </div>`;
+    const sum = () => {
+      document.getElementById('jp-sum').textContent = `${enLabel(curr)} · ${length} min`;
+    };
     const pick = (box, attr, set) => box.querySelectorAll('.juku-opt').forEach(b =>
       b.addEventListener('click', () => {
         sfx('pick');
         box.querySelectorAll('.juku-opt').forEach(x => x.classList.remove('sel'));
         b.classList.add('sel');
         set(b.dataset[attr]);
+        sum();
       }));
     pick(document.getElementById('jp-class'), 'pc', v => { curr = v; });
     pick(document.getElementById('jp-len'), 'pl', v => { length = v; });
+    sum();
     document.getElementById('jp-back').addEventListener('click', renderMenu);
     document.getElementById('jp-start').addEventListener('click', () => {
       if (!J.practiceStart(curr, Number(length))) {
@@ -838,19 +946,21 @@ function renderLobby(res, slot) {
   const PHASE_HOSTS = {
     dictation: 'blue-boo.webp', reading: 'green-boo.webp', order: 'purple-boo.webp',
     interval: 'extra-boo-sky.webp', vocab: 'extra-boo-lime.webp', mixed: 'pink-boo.webp',
-    predict: 'extra-boo-gold.webp', results: 'extra-boo-candy.webp'
+    predict: 'extra-boo-gold.webp', results: null      // Booha lights the ring instead
   };
 
   function phaseHeadHTML(res) {
     const list = J.phases();
-    const host = PHASE_HOSTS[res.phase.id] || 'blue-boo.webp';
+    const host = res.phase.id in PHASE_HOSTS ? PHASE_HOSTS[res.phase.id] : 'blue-boo.webp';
     const timed = list.filter(p => p.kind !== 'results');
     const n = timed.indexOf(res.phase) + 1;
     return `<div class="juku-phase-head">
-      <img class="juku-phase-host" src="assets/img/${host}" alt="" aria-hidden="true">
-      ${n > 0 ? `<p class="juku-phase-kicker">${n} / ${timed.length}</p>` : ''}
-      <h1 class="juku-phase-title">${res.phase.jp}</h1>
-      <p class="en">${res.phase.en}</p>
+      ${host ? `<img class="juku-phase-host" src="assets/img/${host}" alt="" aria-hidden="true">` : ''}
+      <div class="juku-phase-name">
+        ${n > 0 ? `<p class="juku-phase-kicker">${n} / ${timed.length}</p>` : ''}
+        <h1 class="juku-phase-title">${res.phase.jp}</h1>
+        <p class="en">${res.phase.en}</p>
+      </div>
     </div>`;
   }
 

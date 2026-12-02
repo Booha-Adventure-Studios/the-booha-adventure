@@ -834,12 +834,7 @@
   /* The not-recorded pill sits top-left: push the panel (and its ghost
      host) below it instead of underneath it. */
   body:has(#juku-unrecorded) #juku-root { padding-top: 86px; }
-  /* Tablets (classroom iPads): the same card, drawn about a fifth bigger,
-     so tiles, choices and text are easier to read and tap. Layout zoom,
-     not page zoom: pinch-zoom stays off. */
-  @media (min-width: 700px) and (min-height: 700px) {
-    .juku-panel { zoom: 1.18; }
-  }
+  /* Tablets get their own composition in theme/juku-noir.css. */
 
   /* the panel breathes with the phase colour */
   .juku-panel {
@@ -1001,6 +996,11 @@
     .juku-next-track > span, .juku-next-spark { transition:none; }
   }
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@700;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+<!-- Juku Noir: loads after the styles above so it can restyle them -->
+<link rel="stylesheet" href="theme/juku-noir.css">
 
 <!-- Load order (sacred): token gate → calendar.js → juku stack -->
 <script src="js/token.js"></script>

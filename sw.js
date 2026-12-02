@@ -210,7 +210,8 @@ const CURRENT_CACHES = {
   // Juku Pass 7: profile weekly report styles (theme/profile.css).
   // Juku review fixes 4: space key, teacher-detail fold and approval button styles in juku.html.
   // Juku polish: rehearsal bar wraps on phones, room under the not-recorded pill, bigger cards on tablets.
-  pages:  'booha-pages-2026-572',
+  // Juku Noir: juku.html loads the Noir fonts and theme/juku-noir.css.
+  pages:  'booha-pages-2026-573',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first
@@ -456,7 +457,8 @@ const CURRENT_CACHES = {
   // Juku review fixes 3: late check-in recomputes merged scores, hidden tabs count as away, no-reading weeks skip Juku Scholar.
   // Juku review fixes 4: content failure merges drop old scores, labelled space key, plain content-error card, bigger approval buttons, empty practice runs not counted.
   // Juku polish: TAP TO SKIP inside the card, no emoji or em dashes in juku text, quiet empty-run results, game banner in the play area.
-  assets: 'booha-assets-2026-663',
+  // Juku Noir: theme/juku-noir.css; Noir landing and practice setup; listening stone plays dictation; section ghost entrances; Booha lights the results ring; tablet layouts.
+  assets: 'booha-assets-2026-664',
   // Utsuroba episodes gained vocabulary (8 words per memory per level).
   decks:  'booha-decks-2026-315',
 };
@@ -515,6 +517,7 @@ const CORE_FILES = [
   `${BASE}/theme/hub.css`,
   `${BASE}/theme/hub-panels.css`,
   `${BASE}/theme/profile.css`,
+  `${BASE}/theme/juku-noir.css`,
   `${BASE}/theme/maze.css`,
 ];
 

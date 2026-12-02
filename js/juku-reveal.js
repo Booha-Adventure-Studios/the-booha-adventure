@@ -46,16 +46,16 @@
 
   const CSS = `
 .jr-stage { position: relative; display: grid; grid-template-columns: auto auto; align-items: center;
-  justify-content: center; gap: 6px 18px; margin: 2px auto 22px; cursor: pointer;
+  justify-content: center; gap: 2px 10px; margin: 0 auto 8px; cursor: pointer;
   -webkit-tap-highlight-color: transparent; }
-.jr-booha { grid-row: 1 / 3; width: 96px; height: 110px; object-fit: contain;
+.jr-booha { grid-row: 1; width: 92px; height: 104px; object-fit: contain;
   filter: drop-shadow(0 8px 14px rgba(0,0,0,.5)); transform-origin: 50% 90%;
   animation: jrBoohaIn .5s cubic-bezier(.2,.9,.25,1.3) both; }
 .jr-booha.jump { animation: jrJump .55s cubic-bezier(.2,.9,.25,1.4); }
 @keyframes jrBoohaIn { from { opacity: 0; transform: translateY(20px) scale(.6); } }
 @keyframes jrJump { 30% { transform: translateY(-26px) rotate(-8deg) scale(1.12); }
   60% { transform: translateY(0) rotate(6deg) scale(.96); } }
-.jr-ring { position: relative; width: 132px; height: 132px; }
+.jr-ring { position: relative; width: 124px; height: 124px; }
 .jr-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
 .jr-ring circle { fill: none; stroke-width: 11; stroke-linecap: round; }
 .jr-ring .bg { stroke: rgba(255,255,255,.1); }
@@ -66,17 +66,25 @@
   font: 900 38px "DM Sans", sans-serif; color: #fff6dc; font-variant-numeric: tabular-nums;
   text-shadow: 0 2px 0 rgba(0,0,0,.4), 0 0 16px var(--jr-c, #e8c46a); }
 .jr-num small { font-size: 18px; margin-left: 1px; }
-.jr-tier { grid-column: 1 / -1; text-align: center; min-height: 52px; }
+.jr-tier { grid-column: 1 / -1; text-align: center; min-height: 46px; position: relative; }
 .jr-tier strong { display: block; font: 900 26px "DM Sans", "Hiragino Kaku Gothic ProN", sans-serif;
   color: var(--jr-c, #e8c46a); letter-spacing: .03em;
   text-shadow: 0 3px 0 rgba(0,0,0,.45), 0 0 18px var(--jr-c, #e8c46a); }
 .jr-tier span { display: block; font: 800 12px "DM Sans", sans-serif; letter-spacing: .2em; color: #b8ac8f; }
+.jr-tier strong { font-family: "Shippori Mincho", "DM Sans", "Hiragino Kaku Gothic ProN", sans-serif; }
 .jr-tier.slam { animation: jrSlam .55s cubic-bezier(.2,.9,.25,1.4) both; }
 @keyframes jrSlam { 0% { opacity: 0; transform: scale(2.4) rotate(-10deg); }
   60% { opacity: 1; transform: scale(.92) rotate(2deg); } 100% { transform: scale(1); } }
 .jr-pending { visibility: hidden; }
-.jr-skip { position: absolute; left: 0; right: 0; bottom: -18px; text-align: center;
-  font: 700 10px "DM Sans", sans-serif; color: #6f684f; letter-spacing: .1em; pointer-events: none; }
+.jr-skip { position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; grid-column: 1 / -1;
+  font: 700 11px "DM Sans", "Hiragino Kaku Gothic ProN", sans-serif; color: #b8ac8f; letter-spacing: .08em;
+  pointer-events: none; }
+/* Booha lights the ring: one ember flies from Booha into the ring. */
+.jr-ember { position: absolute; left: 70px; top: 46px; width: 10px; height: 10px; border-radius: 50%;
+  background: #fff3c0; box-shadow: 0 0 12px 4px var(--jr-c, #e8c46a); pointer-events: none;
+  animation: jrEmber .42s cubic-bezier(.4,0,.2,1) .12s both; }
+@keyframes jrEmber { 0% { opacity: 0; transform: translate(0,0) scale(.4); }
+  20% { opacity: 1; } 100% { opacity: 0; transform: translate(96px, 6px) scale(1.4); } }
 .jr-spark { position: absolute; left: 50%; top: 50%; border-radius: 50%; pointer-events: none;
   animation: jrSpark .9s ease-out forwards; }
 @keyframes jrSpark { to { transform: translate(var(--dx), var(--dy)) scale(.2); opacity: 0; } }
@@ -87,6 +95,7 @@
 .juku-res-fill.jr-fill { transition: width .55s cubic-bezier(.2,.8,.3,1); }
 @media (prefers-reduced-motion: reduce) {
   .jr-booha, .jr-booha.jump, .jr-tier.slam { animation: none; }
+  .jr-ember { display: none; }
 }`;
 
   function ensureStyles() {
@@ -143,7 +152,7 @@
           stroke-dashoffset="${C.toFixed(1)}"></circle></svg>
         <div class="jr-num"><span>0</span><small>%</small></div></div>
       <div class="jr-tier jr-pending"><strong></strong><span></span></div>
-      ${instant ? '' : '<span class="jr-skip">TAP TO SKIP</span>'}`;
+      ${instant ? '' : '<span class="jr-ember" aria-hidden="true"></span><span class="jr-skip">タップで とばす · TAP TO SKIP</span>'}`;
     opts.totalEl.replaceWith(stage);
 
     const fg = stage.querySelector('.fg');
@@ -222,6 +231,8 @@
     // 3. tier slam + Booha
     const TIER_AT = ROWS_AT + fills.length * 330 + 250;
     at(TIER_AT, () => {
+      const sk = stage.querySelector('.jr-skip');
+      if (sk) sk.style.visibility = 'hidden';      // the tier takes its slot
       tierBox.classList.remove('jr-pending');
       tierBox.classList.add('slam');
       booha.src = IMG + tier.pose;
