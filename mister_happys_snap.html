@@ -244,6 +244,8 @@
     padding: 14px;
     text-align: center;
     transition: background .15s ease, filter .15s ease;
+    touch-action: none;            /* a slap is a tap: no pan/zoom gesture delay */
+    -webkit-touch-callout: none;
   }
 
   /* TOP half belongs to PLAYER 1 — rotate so it faces the player seated at the top edge */
@@ -396,6 +398,12 @@
   .half.announce .prompt      { display: none; }
   .half.announce .answers     { display: none; }
   .half.announce .timer-track { visibility: hidden; }
+  /* card is shown, buttons are visible but not tappable yet (stops mashing fingers answering by accident) */
+  .half.answers-locked .answers { opacity: .35; pointer-events: none; }
+  .half.answers-locked .answer-btn { transform: scale(.94); }
+  .answers { transition: opacity .18s ease; }
+  /* result screen ignores leftover mashing for a moment */
+  .screen.input-wait button { pointer-events: none; }
   @keyframes announcePulse { 0%,100%{ transform: scale(1);} 50%{ transform: scale(1.18);} }
 
   /* thin centre divider — round counter + go signal */
@@ -440,6 +448,7 @@
     background: rgba(10,10,15,.94);
     border: 3px solid var(--gold);
     box-shadow: 0 0 48px rgba(232,200,74,.25);
+    pointer-events: none;   /* never swallow a snap tap, even mid-animation */
   }
   .toast.show { display:block; animation: pop .8s ease forwards; }
   @keyframes pop { 0%{opacity:0; transform:translate(-50%,-50%) scale(.92)} 15%,85%{opacity:1; transform:translate(-50%,-50%) scale(1)} 100%{opacity:0; transform:translate(-50%,-50%) scale(1.04)} }
@@ -648,7 +657,7 @@
   <div class="arena" id="arena">
 
     <!-- PLAYER 1 (top, rotated to face the top player) -->
-    <div class="half p1" id="p1-half" onclick="playerHit(1)">
+    <div class="half p1" id="p1-half" data-player="1">
       <div class="half-head">
         <div class="half-name p1c" id="p1-name">PLAYER 1</div>
         <div class="half-score p1c" id="p1-score">0</div>
@@ -660,8 +669,8 @@
         <div class="word-hira" id="p1-hira"></div>
       </div>
       <div class="answers">
-        <button class="answer-btn yes" onclick="answer(1,true,event)">YES<span><ruby>同<rt>おな</rt></ruby>じ</span></button>
-        <button class="answer-btn no"  onclick="answer(1,false,event)">NO<span>ちがう</span></button>
+        <button class="answer-btn yes" data-player="1" data-yes="1">YES<span><ruby>同<rt>おな</rt></ruby>じ</span></button>
+        <button class="answer-btn no"  data-player="1" data-yes="0">NO<span>ちがう</span></button>
       </div>
       <div class="timer-track"><div class="timer-fill" id="p1-fill"></div></div>
     </div>
@@ -674,7 +683,7 @@
     </div>
 
     <!-- PLAYER 2 (bottom, normal orientation) -->
-    <div class="half p2" id="p2-half" onclick="playerHit(2)">
+    <div class="half p2" id="p2-half" data-player="2">
       <div class="half-head">
         <div class="half-name p2c" id="p2-name">PLAYER 2</div>
         <div class="half-score p2c" id="p2-score">0</div>
@@ -686,8 +695,8 @@
         <div class="word-hira" id="p2-hira"></div>
       </div>
       <div class="answers">
-        <button class="answer-btn yes" onclick="answer(2,true,event)">YES<span><ruby>同<rt>おな</rt></ruby>じ</span></button>
-        <button class="answer-btn no"  onclick="answer(2,false,event)">NO<span>ちがう</span></button>
+        <button class="answer-btn yes" data-player="2" data-yes="1">YES<span><ruby>同<rt>おな</rt></ruby>じ</span></button>
+        <button class="answer-btn no"  data-player="2" data-yes="0">NO<span>ちがう</span></button>
       </div>
       <div class="timer-track"><div class="timer-fill" id="p2-fill"></div></div>
     </div>
@@ -745,6 +754,10 @@ const STORE_KEY = 'booha_snap_test_records';
 const LIVE_MS   = 4000;   // how long the SNAP! window stays open before a dead round
 function answerMs() { return STATE.mode === 'vocab' ? 4500 : 6000; }  // read+answer window
 const ARM_MIN = 600, ARM_RANGE = 800;  // random anti-mash delay before SNAP!
+const SNAP_BEAT_MS   = 700;   // "SNAPPED!" moment before the card appears
+const PASS_BEAT_MS   = 800;   // "YOUR TURN" moment when the question is passed
+const ANSWER_LOCK_MS = 300;   // card shown, buttons not tappable yet
+const RESULT_WAIT_MS = 1200;  // result buttons ignore leftover mashing
 
 function escapeHTML(value) {
   return String(value ?? '').replace(/[&<>"']/g, ch => ({
@@ -781,6 +794,7 @@ const STATE = {
   phase: 'idle',        // idle | arming | live | answering | feedback | done
   activePlayer: null,
   passed: false,        // has this round already been passed once?
+  answersOpen: false,   // YES/NO accept taps only after the reveal lock
   timers: [],
 
   stats: { snaps:{1:0,2:0}, attempts:{1:0,2:0}, correct:{1:0,2:0}, tooFast:{1:0,2:0} }
@@ -794,7 +808,32 @@ function showScreen(id) {
 
 document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('snap-exit-btn').style.display = 'block';
+  bindGameInput();
 });
+
+// Touch-first input. A snap counts the moment a finger lands (not when it
+// lifts), so a slap that slides still counts, two players can touch at once,
+// and the first touch wins. Old browsers without Pointer Events fall back to
+// touchstart / mousedown.
+function onPress(el, fn) {
+  if (window.PointerEvent) {
+    el.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      fn(e);
+    });
+  } else {
+    el.addEventListener('touchstart', (e) => { e.preventDefault(); fn(e); }, { passive: false });
+    el.addEventListener('mousedown', fn);
+  }
+}
+function bindGameInput() {
+  [1, 2].forEach(p => onPress(half(p), () => playerHit(p)));
+  document.querySelectorAll('.answer-btn[data-player]').forEach(btn => {
+    const p = Number(btn.dataset.player);
+    const yes = btn.dataset.yes === '1';
+    onPress(btn, (e) => { e.stopPropagation(); answer(p, yes, null); });
+  });
+}
 
 function exitToGameRoom() {
   try { localStorage.setItem('hh_return_scene', 'game-room'); } catch (_) {}
@@ -1008,7 +1047,7 @@ function updateHud() {
 function half(p) { return document.getElementById('p' + p + '-half'); }
 function setHalfClass(p, ...classes) {
   const h = half(p);
-  h.classList.remove('locked','live','answering','waiting');
+  h.classList.remove('locked','live','answering','waiting','announce','answers-locked');
   classes.filter(Boolean).forEach(c => h.classList.add(c));
 }
 function setHint(p, en, jp) {
@@ -1029,6 +1068,7 @@ function nextRound() {
   STATE.phase = 'arming';
   STATE.activePlayer = null;
   STATE.passed = false;
+  STATE.answersOpen = false;
   STATE.pair = STATE.pairs[STATE.round];
 
   [1,2].forEach(p => {
@@ -1076,6 +1116,7 @@ function beginAnswer(player, isPass) {
   clearTimers();                 // cancel live window or previous answer timer
   STATE.phase = 'answering';
   STATE.activePlayer = player;
+  STATE.answersOpen = false;
 
   const opp = other(player);
   setPromptFor(player, STATE.pair);
@@ -1089,18 +1130,25 @@ function beginAnswer(player, isPass) {
   flashColor(player === 1 ? 'snap1' : 'snap2');
   beep('hit');
 
-  if (isPass) {
-    // brief oriented "YOUR TURN" pulse in the receiver's own half, then reveal the question
-    setHalfClass(player, 'answering', 'announce');
-    setHint(player, 'YOUR TURN', '君の番');
-    later(() => {
-      half(player).classList.remove('announce');
-      startAnswerTimer(player);
-    }, 800);
-  } else {
-    setHalfClass(player, 'answering');
+  // Short oriented beat in the player's own half before the card appears, so
+  // fingers still mashing from the race can't land on YES / NO.
+  setHalfClass(player, 'answering', 'announce');
+  if (isPass) setHint(player, 'YOUR TURN', '君の番');
+  else        setHint(player, 'SNAPPED!', 'とった！');
+  later(() => revealAnswers(player), isPass ? PASS_BEAT_MS : SNAP_BEAT_MS);
+}
+
+function revealAnswers(player) {
+  if (STATE.phase !== 'answering' || STATE.activePlayer !== player) return;
+  const h = half(player);
+  h.classList.remove('announce');
+  h.classList.add('answers-locked');
+  later(() => {
+    if (STATE.phase !== 'answering' || STATE.activePlayer !== player) return;
+    h.classList.remove('answers-locked');
+    STATE.answersOpen = true;
     startAnswerTimer(player);
-  }
+  }, ANSWER_LOCK_MS);
 }
 
 function startAnswerTimer(player) {
@@ -1142,6 +1190,8 @@ function deadRound() {
 function answer(player, saidYes, ev) {
   if (ev) ev.stopPropagation();
   if (STATE.phase !== 'answering' || player !== STATE.activePlayer) return;
+  if (!STATE.answersOpen) return;   // card still arriving: ignore leftover mashing
+  STATE.answersOpen = false;
   clearTimers();   // stop the countdown
 
   const pair = STATE.pair;
@@ -1242,6 +1292,9 @@ function finishMatch() {
   });
 
   showScreen('result');
+  const resultScreen = document.getElementById('screen-result');
+  resultScreen.classList.add('input-wait');
+  setTimeout(() => resultScreen.classList.remove('input-wait'), RESULT_WAIT_MS);
 }
 
 function saveRecord(run) {
@@ -1293,6 +1346,10 @@ function showToast(main, jp, sub, face) {
   void t.offsetWidth;
   t.classList.add('show');
 }
+document.addEventListener('DOMContentLoaded', () => {
+  const t = document.getElementById('toast');
+  t.addEventListener('animationend', () => t.classList.remove('show'));
+});
 
 function flashColor(type) {
   const f = document.getElementById('flash');

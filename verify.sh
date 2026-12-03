@@ -2164,6 +2164,13 @@ else
   bad "snap rename test failed"
 fi
 
+echo "[repo] Snap input"
+if node tests/snap-input.test.cjs >/dev/null 2>&1; then
+  ok "Mister Happy's Snap: touch-down snaps, first touch wins, answer lock, toast never blocks taps"
+else
+  bad "snap input test failed"
+fi
+
 echo "[storage] Whole-codebase storage inventory"
 if node tests/device-storage-inventory.test.cjs >/dev/null 2>&1; then
   ok "every localStorage/sessionStorage key is classified; retired keys removal-only; no clear()"
