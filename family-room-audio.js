@@ -17,6 +17,8 @@
         audio.play(buffer, level, pos)     a decoded sample, positioned
         audio.roomSound(caseId, level, pos) the room's own odd sound
         audio.burst(pos)                    flashlight whoomp and hiss
+        audio.voice(name, level, pos)       knock, step, breath, whisper,
+                                            creak or heartbeat
    pos = { pan, distance }
    ============================================================ */
 (function () {
@@ -111,6 +113,55 @@
 
     const ROOM_SOUNDS = { genkan: furin, chanoma: clock };
 
+    // Tension voices (family-room-tension.js). All positioned except the
+    // heartbeat, which sits inside Booha's head.
+    const VOICES = {
+      // Knocks from inside the walls before Pataskala enters.
+      knock(input, t) {
+        [0, .27, .61].forEach(offset => {
+          noise(input, t + offset, .7, .09, 'lowpass', 320, 0, .8);
+          tone(input, 92, t + offset, .45, .14);
+        });
+      },
+      // One dragging footstep: a soft scrape, then a low thud.
+      step(input, t) {
+        noise(input, t, .32, .2, 'bandpass', 420, 260, 1.4);
+        tone(input, 72, t + .07, .4, .12);
+      },
+      // A slow breath in and out.
+      breath(input, t) {
+        noise(input, t, .55, .55, 'bandpass', 900, 1300, .7);
+        noise(input, t + .62, .6, .75, 'bandpass', 1200, 700, .7);
+      },
+      // A whisper: airy noise whose formant wanders.
+      whisper(input, t) {
+        [[0, 1800, 2700], [.22, 2500, 1600], [.47, 2100, 3000]].forEach(([offset, from, to]) => {
+          noise(input, t + offset, .9, .3, 'bandpass', from, to, 4);
+        });
+      },
+      // A floorboard creak: a gritty tone bending upward.
+      creak(input, t) {
+        const osc = ctx.createOscillator();
+        const band = ctx.createBiquadFilter();
+        const env = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(78, t);
+        osc.frequency.linearRampToValueAtTime(118, t + .35);
+        osc.frequency.linearRampToValueAtTime(96, t + .6);
+        band.type = 'bandpass'; band.frequency.value = 760; band.Q.value = 6;
+        env.gain.setValueAtTime(.0001, t);
+        env.gain.linearRampToValueAtTime(1.1, t + .08);
+        env.gain.exponentialRampToValueAtTime(.0001, t + .65);
+        osc.connect(band); band.connect(env); env.connect(input);
+        osc.start(t); osc.stop(t + .7);
+      },
+      // Lub-dub.
+      heartbeat(input, t) {
+        tone(input, 62, t, .7, .14);
+        tone(input, 55, t + .19, .5, .12);
+      },
+    };
+
     return {
       play(buffer, level, pos) {
         if (!buffer) return;
@@ -121,6 +172,10 @@
       },
       roomSound(caseId, level, pos) {
         (ROOM_SOUNDS[caseId] || furin)(chain(level, pos), ctx.currentTime + .02);
+      },
+      voice(name, level, pos) {
+        const make = VOICES[name];
+        if (make) make(chain(level, pos), ctx.currentTime + .01);
       },
       burst(pos) {
         const input = chain(.9, pos);

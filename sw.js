@@ -216,7 +216,8 @@ const CURRENT_CACHES = {
   // family-room.html gains an always-visible Back to Utsuroba and a mid-room leave check.
   // Family Room step 1: family-room.html loads family-room-burst.js (energy burst drawing).
   // Family Room step 2: family-room.html loads family-room-audio.js (directional sound).
-  pages:  'booha-pages-2026-577',
+  // Family Room step 3: family-room.html loads family-room-rooms.js (room data) and family-room-tension.js.
+  pages:  'booha-pages-2026-578',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first
@@ -465,7 +466,8 @@ const CURRENT_CACHES = {
   // Juku Noir: theme/juku-noir.css; Noir landing and practice setup; listening stone plays dictation; section ghost entrances; Booha lights the results ring; tablet layouts.
   // Family Room step 1: fixed-size Pataskala, smoke-and-shockwave flashlight burst (family-room-burst.js precached).
   // Family Room step 2: directional hints, room sounds and burst sound (family-room-audio.js precached).
-  assets: 'booha-assets-2026-666',
+  // Family Room step 3: spooks, Pataskala sounds and gait, flicker; room data split out (both precached).
+  assets: 'booha-assets-2026-667',
   // Utsuroba episodes gained vocabulary (8 words per memory per level).
   decks:  'booha-decks-2026-315',
 };
@@ -547,8 +549,10 @@ const CORE_FILES = [
 const CORE_ASSETS = [
   `${BASE}/family-room.css`,
   `${BASE}/family-room.js`,
+  `${BASE}/family-room-rooms.js`,
   `${BASE}/family-room-burst.js`,
   `${BASE}/family-room-audio.js`,
+  `${BASE}/family-room-tension.js`,
   `${BASE}/assets/family-room/living_base.webp`,
   `${BASE}/assets/family-room/booha_idle.webp`,
   `${BASE}/assets/family-room/booha_alert.webp`,

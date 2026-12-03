@@ -7,7 +7,8 @@ const path = require('path');
 const vm = require('vm');
 
 const root = path.resolve(__dirname, '..');
-const source = fs.readFileSync(path.join(root, 'family-room.js'), 'utf8');
+// Room data moved to family-room-rooms.js; the page loads it first, so audit them together.
+const source = fs.readFileSync(path.join(root, 'family-room-rooms.js'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'family-room.js'), 'utf8');
 const markup = fs.readFileSync(path.join(root, 'family-room.html'), 'utf8');
 const styles = fs.readFileSync(path.join(root, 'family-room.css'), 'utf8');
 const serviceWorker = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
@@ -146,6 +147,11 @@ assert(markup.includes('id="back-button"') && markup.includes('BACK TO UTSUROBA'
   const spatial = fs.readFileSync(path.join(__dirname, '..', 'family-room-audio.js'), 'utf8');
   assert(spatial.includes('createStereoPanner') && spatial.includes("type = 'lowpass'") && /genkan: furin, chanoma: clock/.test(spatial), 'room sounds must be panned, muffled with distance, and each room must have its own sound-only change sound');
   assert(source.includes('function playTell') && source.includes('spatialAudio.roomSound(ACTIVE_CASE_ID') && source.includes('spatialAudio?.burst('), 'hints must come from the change position and the flashlight must have its own sound');
+  const tensionSrc = fs.readFileSync(path.join(__dirname, '..', 'family-room-tension.js'), 'utf8');
+  assert(tensionSrc.includes('function startSpook') && tensionSrc.includes('!snap.presence') && tensionSrc.includes('light * 1.7'), 'spooks must appear only in the dark and never in a round with a real Pataskala');
+  assert(tensionSrc.includes("voice('knock'") && tensionSrc.includes('SILENCE_BEFORE_MS') && tensionSrc.includes("voice('step'") && tensionSrc.includes("voice('heartbeat'"), 'Pataskala must be heard before it is seen, with silence just before it appears');
+  assert(source.includes('tension?.gait(time)') && source.includes('tension?.lightScale(time)') && source.includes('tension?.drawSpook(time)') && !/radius: lightRadius\(\) \* \(tension/.test(source), 'tension hooks must shape motion and drawing only, never the marking radius');
+  assert(markup.indexOf('family-room-tension.js') > markup.indexOf('family-room-audio.js') && markup.indexOf('family-room-tension.js') < markup.indexOf('src="family-room.js"'), 'family-room.html must load the tension module before family-room.js');
   assert(markup.indexOf('family-room-audio.js') >= 0 && markup.indexOf('family-room-audio.js') < markup.indexOf('src="family-room.js"'), 'family-room.html must load the directional sound before family-room.js');
 }
 assert(markup.includes('id="exit-button"') && markup.includes('id="exit-confirm-panel"') && markup.includes('LEAVE THIS ROOM?'), 'the room must always offer a way back to Utsuroba, confirmed only mid-room');
