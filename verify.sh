@@ -2227,6 +2227,13 @@ else
   bad "liar machine sound test failed"
 fi
 
+echo "[repo] Liar Machine hand-off and results"
+if node tests/liar-results.test.cjs >/dev/null 2>&1; then
+  ok "Liar Machine: carnival hand-off, results with a wrecked or gloating Machine, iris transitions"
+else
+  bad "liar machine results test failed"
+fi
+
 echo "[storage] Whole-codebase storage inventory"
 if node tests/device-storage-inventory.test.cjs >/dev/null 2>&1; then
   ok "every localStorage/sessionStorage key is classified; retired keys removal-only; no clear()"

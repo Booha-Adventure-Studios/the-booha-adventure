@@ -226,7 +226,8 @@ const CURRENT_CACHES = {
   // Liar Machine pass 2: carnival menu, setup, how-to and records; old styles removed.
   // Liar Machine pass 3: game screen, the kick (smoke, fairy-light orbs, sparks), faces, stamps.
   // Liar Machine pass 4: loud, funny code-made sounds; Happy House music.
-  pages:  'booha-pages-2026-587',
+  // Liar Machine pass 5: carnival hand-off and results, iris transitions.
+  pages:  'booha-pages-2026-588',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first

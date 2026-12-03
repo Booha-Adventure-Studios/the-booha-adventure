@@ -24,8 +24,8 @@ assert(!/hammer|<svg[^>]*star/i.test(html + js), 'no hammer or clip-art stars');
   assert(html.includes(`@keyframes ${k}`), `${k} animation`));
 assert(/\.lm-game \{[^}]*var\(--room\)/.test(html), 'game sits in the game room');
 assert(!/aspect-ratio/.test(html), 'no aspect-ratio (older classroom iPads)');
-const reduced = html.slice(html.lastIndexOf('@media (prefers-reduced-motion: reduce)'));
-assert(/\.lm-fx/.test(reduced), 'reduced motion hides the particles');
+const reducedBlocks = html.split('@media (prefers-reduced-motion: reduce)').slice(1).map(b => b.slice(0, b.indexOf('\n  }\n')));
+assert(reducedBlocks.some(b => /\.lm-fx[^{]*\{[^}]*display: none/.test(b)), 'reduced motion hides the particles');
 
 // ── runtime ────────────────────────────────────────────────────────────────
 function el() {

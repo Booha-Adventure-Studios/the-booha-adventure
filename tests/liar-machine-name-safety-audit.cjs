@@ -27,7 +27,9 @@ assert.strictEqual(
 
 const pass = fn('showPass');
 assert.match(pass, /const nameHTML = escapeHTML\(p1\.name\)/, 'hand-off escapes the name');
-assert.doesNotMatch(pass, /\$\{p1\.name\}/, 'hand-off innerHTML never uses the raw name');
+// innerHTML statements must not use the raw name (textContent is safe).
+const innerStatements = (src) => src.split(/;\s*\n/).filter(st => /innerHTML/.test(st));
+innerStatements(pass).forEach(st => assert.doesNotMatch(st, /\$\{p1\.name\}/, 'hand-off innerHTML never uses the raw name'));
 
 const result = fn('showResult');
 assert.match(result, /const p1DisplayName = escapeHTML\(p1\.name\)/, 'result escapes P1');

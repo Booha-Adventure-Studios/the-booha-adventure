@@ -118,11 +118,33 @@ function nowMs() { return (typeof performance !== 'undefined' && performance.now
 function elapsed() { return Math.max(0, nowMs() - STATE.startTime); }
 
 // ─── NAVIGATION ───
-function showScreen(id) {
+// Screens change behind a stained-glass iris (as in Mister Happy's Snap):
+// it closes over the old screen, the screen swaps, then it opens on the new
+// one. Skipped when the device asks for reduced motion.
+const IRIS_CLOSE_MS = 230, IRIS_OPEN_MS = 280;
+function reducedMotion() {
+  try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; }
+}
+function swapScreen(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById('screen-' + id).classList.add('active');
   document.getElementById('liar-exit-btn').style.display = id === 'title' ? 'block' : 'none';
   if (id === 'title') renderHostPill();
+}
+function openIris() {
+  const iris = document.getElementById('iris');
+  if (!iris) return;
+  iris.classList.remove('close');
+  iris.classList.add('open');
+  setTimeout(() => iris.classList.remove('open'), IRIS_OPEN_MS);
+}
+function showScreen(id) {
+  const iris = document.getElementById('iris');
+  if (!iris || reducedMotion()) { swapScreen(id); return; }
+  iris.classList.remove('open');
+  iris.classList.add('close');
+  sfx('whoosh');
+  setTimeout(() => { swapScreen(id); openIris(); }, IRIS_CLOSE_MS);
 }
 
 // The menu's HOST pill: who holds the device, their curriculum, best wreck.
@@ -401,8 +423,10 @@ function showPass() {
     ? 'TIME TO BEAT · この タイムに かて！'
     : 'HITS TO BEAT · これより おおく こわせ！';
   document.getElementById('pass-target').textContent = p1.wrecked ? fmtTime(p1) : `${p1.hits + 1}+`;
+  document.getElementById('pass-target-sub').textContent = p1.wrecked
+    ? `${p1.name}'s ghost races you on the Machine's health bar`
+    : `Break more than ${p1.hits} segments`;
   showScreen('pass');
-  sfx('whoosh');
   // ignore leftover taps from the run for a moment
   const btn = document.getElementById('pass-ready');
   btn.disabled = true;
@@ -446,6 +470,27 @@ function showResult() {
     stat('LIES CAUGHT · みやぶった', pair(p1.caught, p2.caught)) +
     stat('FOOLED · だまされた', pair(p1.fooled + p1.falseAlarms, p2.fooled + p2.falseAlarms)) +
     stat('BEST COMBO · コンボ', pair('x' + p1.bestCombo, 'x' + p2.bestCombo));
+
+  // The Machine: wrecked and moaning, or bouncing and gloating if nobody beat it.
+  const machineWon = (STATE.vsCpu && winner === 'p2') || (!p1.wrecked && !p2.wrecked);
+  const rm = document.getElementById('result-machine');
+  rm.classList.toggle('wrecked', !machineWon);
+  rm.classList.toggle('gloating', machineWon);
+  document.getElementById('result-face').dataset.face = machineWon ? 'grin' : 'hit';
+  document.getElementById('result-bubble').innerHTML = !machineWon
+    ? 'NO FAIR!!<span>ずるい〜！</span>'
+    : STATE.vsCpu ? 'HA HA HA! I WIN!<span>ぼくの かち！</span>' : 'NOBODY BEAT ME!<span>だれも かてない！</span>';
+
+  // confetti in the winner's colour (mixed for a draw, lime if the Machine won)
+  const winCol = machineWon ? ['#8cff5a', '#b6ff8a'] : winner === 'p1' ? ['#ffc93c', '#ffc93c', '#fff3c4'] : winner === 'p2' ? ['#ff4fa3', '#ff4fa3', '#ffd1e6'] : ['#ffc93c', '#ff4fa3'];
+  const cols = winCol.concat(['#2ee6d6', '#a77bff', '#ff6a3d', '#8cff5a']);
+  let bits = '';
+  for (let i = 0; i < 48; i++) {
+    const w = 8 + Math.round(Math.random() * 10);
+    const dot = Math.random() > .55;
+    bits += `<i class="${dot ? 'dot' : ''}" style="left:${(Math.random() * 100).toFixed(1)}%;width:${w}px;height:${dot ? w : Math.round(w * .45)}px;background:${cols[i % cols.length]};animation-duration:${(2.4 + Math.random() * 1.8).toFixed(2)}s;animation-delay:${(Math.random() * 1.2).toFixed(2)}s"></i>`;
+  }
+  document.getElementById('confetti').innerHTML = bits;
 
   showScreen('result');
   if (winner === 'draw') sfx('draw');
@@ -670,4 +715,14 @@ document.addEventListener('DOMContentLoaded', () => {
   onPress(document.getElementById('pass-ready'), passReady);
   enterSetup();
   renderHostPill();
+  // Entrance: cover instantly, then open on the menu. (Added from script, not
+  // markup, so a script failure can never leave the screen covered.)
+  const iris = document.getElementById('iris');
+  if (iris && !reducedMotion()) {
+    iris.style.transition = 'none';
+    iris.classList.add('close');
+    void iris.offsetWidth;
+    iris.style.transition = '';
+    setTimeout(openIris, 120);
+  }
 });

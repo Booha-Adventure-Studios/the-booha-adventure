@@ -427,34 +427,92 @@
     .lm-fx, .lm-machine.hurt::after { display: none; }
   }
 
-  .lm-pass { gap: 22px; text-align: center; }
-  .lm-pass-summary { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center; background: rgba(255,201,60,.14); border: 3px solid var(--host); border-radius: 22px; padding: 10px 22px; font-family: 'Dela Gothic One', sans-serif; color: var(--host); font-size: clamp(16px, 2.6vw, 24px); }
-  .lm-pass-summary .time { color: var(--cream); font-size: 1.4em; }
-  .lm-pass-big { font-family: 'Dela Gothic One', sans-serif; font-size: clamp(54px, 11vh, 88px); line-height: 1; color: var(--villain); text-shadow: 0 7px 0 #7d0a45, 0 0 40px rgba(255,79,163,.5); }
+  /* ═══ THE HAND-OFF ═════════════════════════════════════ */
+  .lm-pass { gap: clamp(14px, 3vh, 26px); text-align: center; }
+  .lm-pass::before { background-image: radial-gradient(rgba(255,79,163,.16) 2px, transparent 2.5px); }
+  .lm-pass-summary { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center; background: rgba(255,201,60,.14); border: 3px solid var(--host); border-radius: 24px; padding: 10px 24px; font-family: 'Dela Gothic One', sans-serif; color: var(--host); font-size: clamp(16px, 2.6vw, 26px); animation: popIn .5s cubic-bezier(.2,1.5,.4,1) backwards; }
+  .lm-pass-summary .time { color: var(--cream); font-size: 1.35em; }
+  .lm-pass-row { display: flex; align-items: center; gap: clamp(14px, 3vw, 30px); }
+  .lm-pass-arrow { width: clamp(80px, 13vw, 150px); height: auto; animation: arrowNudge .9s ease-in-out infinite; }
+  @keyframes arrowNudge { 0%,100% { transform: translateX(0); } 50% { transform: translateX(14px); } }
+  .lm-pass-big { font-family: 'Dela Gothic One', sans-serif; font-size: clamp(54px, 11vh, 88px); line-height: 1; color: var(--villain); text-shadow: 0 8px 0 #7d0a45, 0 0 40px rgba(255,79,163,.55); text-align: left; }
   .lm-pass-big span { display: block; font-family: 'Mochiy Pop One', sans-serif; font-size: .36em; color: var(--cream-dim); text-shadow: none; margin-top: 8px; }
-  .lm-pass-target { background: rgba(0,0,0,.6); border-radius: 24px; padding: 12px 40px; }
-  .lm-pass-target .lbl { font-size: 15px; color: var(--cream-dim); }
-  .lm-pass-target .val { font-family: 'Dela Gothic One', sans-serif; font-size: clamp(54px, 11vh, 90px); line-height: 1; }
-  #pass-ready:disabled { opacity: .4; }
+  .lm-pass-target { background: rgba(0,0,0,.6); border-radius: 26px; padding: 14px 48px; }
+  .lm-pass-target .lbl { font-family: 'Mochiy Pop One', sans-serif; font-size: clamp(14px, 2vw, 18px); color: var(--cream-dim); }
+  .lm-pass-target .val { font-family: 'Dela Gothic One', sans-serif; font-size: clamp(56px, 12vh, 96px); line-height: 1; text-shadow: 0 6px 0 rgba(0,0,0,.5); }
+  .lm-pass-target .sub { font-size: 15px; color: var(--cream-dim); }
+  #pass-ready { font-size: clamp(22px, 3.4vw, 30px); padding: 18px 44px; }
+  #pass-ready:disabled { opacity: .45; }
+  @media (prefers-reduced-motion: reduce) { .lm-pass-arrow, .lm-pass-summary { animation: none; } }
 
-  .lm-result { gap: 14px; text-align: center; }
-  .lm-crown { color: var(--cream-dim); letter-spacing: 3px; }
-  .lm-result-title { font-family: 'Dela Gothic One', sans-serif; font-size: clamp(40px, 8vh, 80px); line-height: 1; overflow-wrap: anywhere; }
-  .lm-result-title.win-p1 { color: var(--host); } .lm-result-title.win-p2 { color: var(--villain); } .lm-result-title.draw { color: var(--teal); }
-  .lm-result-jp { font-family: 'Mochiy Pop One', sans-serif; color: var(--cream-dim); font-size: clamp(16px, 2.6vh, 24px); }
-  .lm-result-cards { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
-  .lm-rcard { --c: var(--host); min-width: 220px; border: 3px solid var(--c); border-radius: 22px; padding: 12px 18px; background: rgba(0,0,0,.4); display: flex; flex-direction: column; gap: 4px; align-items: center; }
-  .lm-rcard.p2 { --c: var(--villain); }
-  .lm-rcard.lose { opacity: .6; }
+  /* ═══ RESULTS ══════════════════════════════════════════ */
+  .lm-result { align-items: flex-start; padding: clamp(34px, 6vh, 56px) clamp(22px, 6vw, 70px); overflow: hidden; }
+  .lm-result .confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+  .confetti i { position: absolute; top: -6%; border-radius: 3px; animation: confettiFall linear 2 both; }
+  .confetti i.dot { border-radius: 50%; }
+  @keyframes confettiFall { 0% { transform: translateY(0) rotate(0deg); } 100% { transform: translateY(115vh) rotate(720deg); } }
+  .lm-result .result-machine { position: absolute; z-index: 1; right: 6%; bottom: 3%; height: min(56vh, 460px); width: min(42vh, 345px); transform-origin: bottom center; transition: transform .3s ease; }
+  .result-machine img { width: 100%; height: 100%; filter: drop-shadow(0 18px 34px rgba(0,0,0,.75)); }
+  .result-machine.wrecked { transform: rotate(14deg); }
+  .result-machine.wrecked img { filter: grayscale(.5) brightness(.7) drop-shadow(0 18px 34px rgba(0,0,0,.75)); }
+  .result-machine.wrecked::after { content: ''; position: absolute; left: 28%; top: 2%; width: 70px; height: 70px; border-radius: 50%; background: radial-gradient(circle, rgba(200,190,180,.45), transparent 70%); filter: blur(5px); animation: idleSmoke 1.8s ease-out infinite; }
+  .result-machine.gloating { animation: lmCackle .7s ease-in-out infinite; }
+  .result-bubble { position: absolute; right: 18%; bottom: 102%; width: max-content; max-width: 240px; background: var(--cream); color: #2a1208; border-radius: 20px 20px 4px 20px; padding: 8px 16px; font-family: 'Dela Gothic One', sans-serif; font-size: clamp(16px, 2.2vw, 21px); box-shadow: 0 6px 0 #c9a46a; transform: rotate(-6deg); }
+  .result-bubble span { display: block; font-family: 'Mochiy Pop One', sans-serif; font-size: .66em; }
+  .result-wrap { position: relative; z-index: 2; width: min(700px, 100%); display: flex; flex-direction: column; align-items: flex-start; gap: clamp(10px, 2vh, 16px); }
+  .lm-crown { font-family: 'Mochiy Pop One', sans-serif; color: var(--cream-dim); letter-spacing: 2px; font-size: clamp(15px, 2vw, 20px); }
+  .lm-result-title { font-family: 'Dela Gothic One', sans-serif; font-size: clamp(38px, 7vw, 80px); line-height: 1; text-align: left; overflow-wrap: anywhere; animation: titlePop .6s cubic-bezier(.2,1.5,.4,1) both; }
+  @keyframes titlePop { 0% { opacity: 0; transform: scale(.6) rotate(-4deg); } 100% { opacity: 1; transform: none; } }
+  .lm-result-title.win-p1 { color: var(--host); text-shadow: 0 7px 0 #7a4a00, 0 0 50px rgba(255,201,60,.6); }
+  .lm-result-title.win-p2 { color: var(--villain); text-shadow: 0 7px 0 #7d0a45, 0 0 50px rgba(255,79,163,.6); }
+  .lm-result-title.draw { color: var(--teal); text-shadow: 0 7px 0 #06524b, 0 0 50px rgba(46,230,214,.5); }
+  .lm-result-jp { font-family: 'Mochiy Pop One', sans-serif; color: var(--cream-dim); font-size: clamp(16px, 2.6vw, 26px); margin-top: -4px; }
+  .lm-result-cards { display: flex; gap: 16px; flex-wrap: wrap; width: 100%; }
+  .lm-rcard { --c: var(--host); --c-rgb: 255,201,60; flex: 1 1 220px; border: 3px solid var(--c); border-radius: 24px; padding: 12px 20px; background: rgba(var(--c-rgb), .12); display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+  .lm-rcard.p2 { --c: var(--villain); --c-rgb: 255,79,163; }
+  .lm-rcard.win { box-shadow: 0 0 30px rgba(var(--c-rgb), .45); }
+  .lm-rcard.lose { opacity: .6; border-color: rgba(var(--c-rgb), .5); }
   .lm-rcard-head { display: flex; gap: 8px; align-items: center; }
   .lm-rname, .lm-rtime { font-family: 'Dela Gothic One', sans-serif; color: var(--c); }
-  .lm-rtime { font-size: clamp(36px, 7vh, 56px); line-height: 1; }
-  .lm-rnote { font-size: 13px; color: var(--cream-dim); }
-  .lm-result-stats { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
-  .lm-stat { background: rgba(0,0,0,.55); border-radius: 16px; padding: 8px 14px; display: flex; flex-direction: column; }
-  .lm-stat-label { font-size: 12px; color: var(--cream-dim); }
-  .lm-stat-val { font-family: 'Dela Gothic One', sans-serif; font-size: 22px; }
-  .lm-stat-val .p1c { color: var(--host); } .lm-stat-val .p2c { color: var(--villain); } .lm-stat-val .slash { color: #b89a6a; margin: 0 4px; }
+  .lm-rname { font-size: 19px; }
+  .lm-rtime { font-size: clamp(40px, 8vh, 60px); line-height: 1; }
+  .lm-rnote { font-size: 14px; color: var(--cream-dim); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .lm-result-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: min(620px, 100%); }
+  .lm-stat { background: rgba(0,0,0,.55); border-radius: 18px; padding: 9px 14px; display: flex; flex-direction: column; }
+  .lm-stat-label { font-size: 13px; color: var(--cream-dim); }
+  .lm-stat-val { font-family: 'Dela Gothic One', sans-serif; font-size: clamp(19px, 2.6vw, 24px); }
+  .lm-stat-val .p1c { color: var(--host); } .lm-stat-val .p2c { color: var(--villain); } .lm-stat-val .slash { color: #b89a6a; margin: 0 4px; font-size: .7em; }
+  .result-btns { justify-content: flex-start; }
+  @media (orientation: portrait) {
+    .lm-result .result-machine { height: 34vh; width: 25.5vh; right: -8%; opacity: .5; }
+    .result-bubble { display: none; }
+    .lm-result-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .confetti { display: none; }
+    .lm-result-title, .result-machine.gloating, .result-machine.wrecked::after { animation: none; }
+  }
+
+  /* ═══ STAINED-GLASS IRIS between screens (as in Mister Happy's Snap) ═══ */
+  #iris {
+    position: fixed; inset: 0; z-index: 3500;
+    pointer-events: none; visibility: hidden;
+    background:
+      radial-gradient(circle at 50% 50%, var(--wood) 0 7%, transparent 7.5%),
+      radial-gradient(circle at 50% 50%, var(--lime) 0 6%, transparent 6.5%),
+      repeating-radial-gradient(circle at 50% 50%, transparent 0 70px, var(--wood) 70px 78px),
+      repeating-conic-gradient(from 10deg at 50% 50%,
+        var(--villain) 0 28deg, var(--wood) 28deg 30deg,
+        var(--host) 30deg 58deg, var(--wood) 58deg 60deg,
+        var(--teal) 60deg 88deg, var(--wood) 88deg 90deg,
+        var(--lime) 90deg 118deg, var(--wood) 118deg 120deg),
+      var(--wood);
+    -webkit-clip-path: circle(0% at 50% 50%);
+    clip-path: circle(0% at 50% 50%);
+  }
+  #iris.close { visibility: visible; pointer-events: auto; -webkit-clip-path: circle(75% at 50% 50%); clip-path: circle(75% at 50% 50%); transition: clip-path .23s ease-in, -webkit-clip-path .23s ease-in; }
+  #iris.open { visibility: visible; transition: clip-path .28s ease-out, -webkit-clip-path .28s ease-out; }
+
   .screen.input-wait button { pointer-events: none; }
 </style>
 </head>
@@ -572,14 +630,18 @@
 </div>
 
 <!-- THE ONE HAND-OFF -->
-<div id="screen-pass" class="screen lm-pass">
+<div id="screen-pass" class="screen lm-pass room-bg">
   <div class="lm-pass-summary" id="pass-summary"></div>
-  <div class="lm-pass-big">PASS IT!<span>ともだちに わたしてね</span></div>
+  <div class="lm-pass-row">
+    <svg class="lm-pass-arrow" viewBox="0 0 150 100" aria-hidden="true"><path d="M10 50 H110 M80 16 L120 50 L80 84" stroke="#ff4fa3" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+    <div class="lm-pass-big">PASS IT!<span>ともだちに わたしてね</span></div>
+  </div>
   <div class="lm-pass-target">
     <div class="lbl" id="pass-target-label">TIME TO BEAT · この タイムに かて！</div>
     <div class="val" id="pass-target">0.0s</div>
+    <div class="sub" id="pass-target-sub"></div>
   </div>
-  <button class="big-btn" id="pass-ready">I'M READY!<br><span class="jp-line">じゅんび OK</span></button>
+  <button class="candy c-pink" id="pass-ready">I'M READY! <span class="jp">じゅんび OK</span></button>
 </div>
 
 <!-- GAME -->
@@ -628,17 +690,31 @@
 </div>
 
 <!-- RESULT -->
-<div id="screen-result" class="screen lm-result">
-  <div class="lm-crown">FINAL · けっか</div>
-  <div class="lm-result-title" id="result-title"></div>
-  <div class="lm-result-jp" id="result-jp"></div>
-  <div class="lm-result-cards" id="result-cards"></div>
-  <div class="lm-result-stats" id="result-stats"></div>
-  <div class="btn-row">
-    <button class="big-btn" onclick="startDuel()">REMATCH<br><span class="jp-line">もういっかい</span></button>
-    <button class="big-btn ghost" onclick="playAgain()">SETUP<br><span class="jp-line">せってい</span></button>
-    <button class="big-btn ghost" onclick="showScreen('title')">MENU<br><span class="jp-line">メニュー</span></button>
-    <button class="big-btn ghost" onclick="openRecords()">RECORDS<br><span class="jp-line">きろく</span></button>
+<div id="screen-result" class="screen lm-result room-bg">
+  <div class="confetti" id="confetti" aria-hidden="true"></div>
+  <div class="result-machine" id="result-machine" aria-hidden="true">
+    <img src="assets/happy_house/liar_machine.webp" alt="">
+    <div class="lm-face" id="result-face" data-face="hit">
+      <svg viewBox="0 0 90 56" fill="none" stroke-linecap="round">
+        <g class="f-smug"><path d="M14 18 L32 22"/><path d="M58 22 L76 18"/><path d="M20 36 Q45 54 70 34"/></g>
+        <g class="f-hit"><path d="M14 10 L30 26 M30 10 L14 26"/><path d="M60 10 L76 26 M76 10 L60 26"/><path d="M24 44 Q34 36 45 44 Q56 52 66 44"/></g>
+        <g class="f-grin"><path d="M14 22 Q23 12 32 22"/><path d="M58 22 Q67 12 76 22"/><path d="M16 32 Q45 60 74 32 Z"/></g>
+      </svg>
+    </div>
+    <div class="result-bubble" id="result-bubble">NO FAIR!!<span>ずるい〜！</span></div>
+  </div>
+  <div class="result-wrap">
+    <div class="lm-crown">FINAL · けっか</div>
+    <div class="lm-result-title" id="result-title"></div>
+    <div class="lm-result-jp" id="result-jp"></div>
+    <div class="lm-result-cards" id="result-cards"></div>
+    <div class="lm-result-stats" id="result-stats"></div>
+    <div class="btn-row result-btns">
+      <button class="candy c-lime" onclick="startDuel()">REMATCH <span class="jp">もういっかい</span></button>
+      <button class="candy c-teal c-small" onclick="playAgain()">SETUP <span class="jp">せってい</span></button>
+      <button class="candy c-violet c-small" onclick="showScreen('title')">MENU <span class="jp">メニュー</span></button>
+      <button class="candy c-small" onclick="openRecords()">RECORDS <span class="jp">きろく</span></button>
+    </div>
   </div>
 </div>
 
@@ -665,6 +741,7 @@
   
 <!-- FLASH OVERLAY -->
 <div id="flash-overlay"></div>
+<div id="iris" aria-hidden="true"></div>
 
 <!-- ═══════════════════════════════════ SCRIPTS ═══════════════════════════════════ -->
 <script src="js/calendar.js"></script>
