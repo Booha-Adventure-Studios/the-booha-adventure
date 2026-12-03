@@ -139,6 +139,7 @@ function renderHostPill() {
 
 function exitToGameRoom() {
   try { localStorage.setItem('hh_return_scene', 'game-room'); } catch (_) {}
+  music('off');
   const overlay = document.getElementById('flash-overlay');
   overlay.style.background = '#000';
   overlay.style.opacity = '1';
@@ -270,6 +271,8 @@ function beginTurn(player, ghostRun) {
 
   const splash = document.getElementById('turn-splash');
   splash.classList.remove('show'); void splash.offsetWidth; splash.classList.add('show');
+  music('game');
+  sfx('ready');
   setTimeout(() => {
     splash.classList.remove('show');
     STATE.startTime = nowMs();
@@ -319,6 +322,7 @@ function showCard() {
   document.getElementById('disp-jp').textContent = pair.jp;
   document.getElementById('disp-hira').textContent = pair.hira || '';
   ticket.classList.remove('print', 'stamp-lie', 'stamp-true'); void ticket.offsetWidth; ticket.classList.add('print');
+  sfx('print');
   setFace('smug');
   STATE.locked = false;   // the card on screen is the card being judged
 }
@@ -349,20 +353,26 @@ function feedback(outcome) {
   const combo = STATE.run.combo;
   if (outcome === 'caught') {
     setFace('hit'); kickMachine(false); flashOverlay('correct');
+    sfx('boot');
+    if (STATE.run.hits >= LiarRules.HITS_TO_WRECK - 4) setTimeout(() => sfx('steam'), 220);
     pop('LIE CAUGHT!', 'うそを みやぶった！', 'good');
   } else if (outcome === 'confirmed') {
     setFace('hit'); kickMachine(true); flashOverlay('correct');
+    sfx('knock');
   } else if (outcome === 'fooled') {
-    setFace('grin'); cackle(); flashOverlay('wrong'); shakeScreen(); playWrongSound();
+    setFace('grin'); cackle(); flashOverlay('wrong'); shakeScreen();
+    sfx('cackle'); setTimeout(() => sfx('heart'), 160);
     pop('FOOLED!', 'だまされた！', 'bad');
   } else if (outcome === 'falseAlarm') {
-    setFace('grin'); cackle(); flashOverlay('wrong'); shakeScreen(); playWrongSound();
+    setFace('grin'); cackle(); flashOverlay('wrong'); shakeScreen();
+    sfx('huh'); setTimeout(() => sfx('heart'), 160);
     pop('IT WAS TRUE!', 'ほんとう だった！', 'bad');
   }
   // badly damaged: it smokes from here on
   document.getElementById('machine').classList.toggle('hurt', STATE.run.hits >= LiarRules.HITS_TO_WRECK - 4);
   const c = document.getElementById('combo');
   if (combo >= 3) {
+    if (combo % 2 === 1) setTimeout(() => sfx('combo'), 200);
     c.textContent = `KICKED! x${combo} COMBO`;
     c.classList.remove('show'); void c.offsetWidth; c.classList.add('show');
   } else c.classList.remove('show');
@@ -370,8 +380,8 @@ function feedback(outcome) {
 
 function endRun() {
   const run = STATE.run;
-  if (run.wrecked) { setFace('hit'); pop('WRECKED!', 'マシンを こわした！', 'good'); }
-  else { setFace('grin'); pop('OUT OF HEARTS!', 'ハートが なくなった！', 'bad'); }
+  if (run.wrecked) { setFace('hit'); pop('WRECKED!', 'マシンを こわした！', 'good'); kickMachine(false); sfx('wrecked'); }
+  else { setFace('grin'); pop('OUT OF HEARTS!', 'ハートが なくなった！', 'bad'); cackle(); sfx('gloat'); }
   if (STATE.current === 1) STATE.runs.p1 = run; else STATE.runs.p2 = run;
 
   setTimeout(() => {
@@ -392,6 +402,7 @@ function showPass() {
     : 'HITS TO BEAT · これより おおく こわせ！';
   document.getElementById('pass-target').textContent = p1.wrecked ? fmtTime(p1) : `${p1.hits + 1}+`;
   showScreen('pass');
+  sfx('whoosh');
   // ignore leftover taps from the run for a moment
   const btn = document.getElementById('pass-ready');
   btn.disabled = true;
@@ -437,6 +448,10 @@ function showResult() {
     stat('BEST COMBO · コンボ', pair('x' + p1.bestCombo, 'x' + p2.bestCombo));
 
   showScreen('result');
+  if (winner === 'draw') sfx('draw');
+  else if (STATE.vsCpu && winner === 'p2') sfx('gloat');
+  else sfx('fanfare');
+  setTimeout(() => music('results'), 1600);
   const screen = document.getElementById('screen-result');
   screen.classList.add('input-wait');
   setTimeout(() => screen.classList.remove('input-wait'), 1200);
@@ -546,21 +561,23 @@ function shakeScreen() {
   el.classList.add('shaking');
   setTimeout(() => el.classList.remove('shaking'), 600);
 }
-let _audioCtx = null;
-function playWrongSound() {   // replaced by the sound pass
-  try {
-    if (!_audioCtx) _audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const ctx = _audioCtx;
-    const osc = ctx.createOscillator(); const gain = ctx.createGain();
-    osc.connect(gain); gain.connect(ctx.destination);
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(120, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(60, ctx.currentTime + 0.4);
-    gain.gain.setValueAtTime(0.3, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
-    osc.start(); osc.stop(ctx.currentTime + 0.5);
-  } catch (e) {}
-}
+// Sounds: js/liar-sfx.js (loud, funny, made in code). Never throws.
+function sfx(name) { try { if (window.LiarSFX) window.LiarSFX.play(name); } catch (_) {} }
+function music(level) { try { if (window.LiarSFX) window.LiarSFX.music(level); } catch (_) {} }
+
+// Button sounds on the menu side, and the menu music starts on the first
+// tap (iPad only allows audio from a tap). The answer buttons have their
+// own sounds.
+document.addEventListener('pointerdown', (e) => {
+  const t = e.target && e.target.closest ? e.target : null;
+  if (!t || t.closest('.lm-ans')) return;
+  if (t.closest('.sel-btn')) sfx('select');
+  else if (t.closest('.candy, .big-btn, #liar-exit-btn')) sfx('tap');
+  const active = document.querySelector('.screen.active');
+  const id = active ? active.id : '';
+  if (id === 'screen-result') music('results');
+  else if (id !== 'screen-game' && id !== 'screen-pass') music('menu');
+}, true);
 
 // ─── RECORDS MODAL ───
 function openRecords() {

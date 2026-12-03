@@ -225,7 +225,8 @@ const CURRENT_CACHES = {
   // Liar Machine pass 1: Smash the Liar Machine rules, one hand-off, ghost race.
   // Liar Machine pass 2: carnival menu, setup, how-to and records; old styles removed.
   // Liar Machine pass 3: game screen, the kick (smoke, fairy-light orbs, sparks), faces, stamps.
-  pages:  'booha-pages-2026-586',
+  // Liar Machine pass 4: loud, funny code-made sounds; Happy House music.
+  pages:  'booha-pages-2026-587',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first
@@ -477,7 +478,8 @@ const CURRENT_CACHES = {
   // Family Room step 3: spooks, Pataskala sounds and gait, flicker; room data split out (both precached).
   // Snap pass 3: js/snap-sfx.js joins the install-time precache.
   // Liar Machine pass 1: js/liar-rules.js + js/liar-machine.js precached.
-  assets: 'booha-assets-2026-669',
+  // Liar Machine pass 4: js/liar-sfx.js precached.
+  assets: 'booha-assets-2026-670',
   // Utsuroba episodes gained vocabulary (8 words per memory per level).
   decks:  'booha-decks-2026-315',
 };
@@ -593,6 +595,8 @@ const CORE_ASSETS = [
   // Liar Machine pass 1: rules and screen logic moved out of liar_machine.html.
   `${BASE}/js/liar-rules.js`,
   `${BASE}/js/liar-machine.js`,
+  // Liar Machine pass 4: its code-made sound kit.
+  `${BASE}/js/liar-sfx.js`,
   // Audio Pass 3: end jingle for the standalone bonus pages (Booha Blocks).
   `${BASE}/js/bonus-jingle.js`,
   // Audio Pass 6: small UI sounds for profile pages, the study deck and homework.

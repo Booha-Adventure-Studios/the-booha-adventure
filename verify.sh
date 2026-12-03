@@ -2220,6 +2220,13 @@ else
   bad "liar machine game test failed"
 fi
 
+echo "[repo] Liar Machine sounds"
+if node tests/liar-sound.test.cjs >/dev/null 2>&1; then
+  ok "Liar Machine: code-made sounds for every moment, silent until unlocked, music ducks"
+else
+  bad "liar machine sound test failed"
+fi
+
 echo "[storage] Whole-codebase storage inventory"
 if node tests/device-storage-inventory.test.cjs >/dev/null 2>&1; then
   ok "every localStorage/sessionStorage key is classified; retired keys removal-only; no clear()"
