@@ -2171,6 +2171,13 @@ else
   bad "snap input test failed"
 fi
 
+echo "[repo] Snap menu"
+if node tests/snap-menu.test.cjs >/dev/null 2>&1; then
+  ok "Mister Happy's Snap: carnival menu, HOST and CLASSMATE labels, HOW TO, student curriculum default"
+else
+  bad "snap menu test failed"
+fi
+
 echo "[storage] Whole-codebase storage inventory"
 if node tests/device-storage-inventory.test.cjs >/dev/null 2>&1; then
   ok "every localStorage/sessionStorage key is classified; retired keys removal-only; no clear()"

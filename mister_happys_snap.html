@@ -31,7 +31,7 @@
 <!-- ═══════════════════════════════════════════════════════ -->
 
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Share+Tech+Mono&family=Noto+Sans+JP:wght@400;700;900&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Mochiy+Pop+One&family=Baloo+2:wght@600;800&family=Noto+Sans+JP:wght@700;900&display=swap');
 
   :root {
     --bg:       #07070c;
@@ -47,6 +47,15 @@
     --pink:     #ff5cc8;
     --jp:       #ffd96a;
 
+    /* Happy House carnival palette (stained glass on dark wood) */
+    --host:     #ffc93c;  --host-edge:    #a8670a;  --host-ink:    #3a1a00;
+    --villain:  #ff4fa3;  --villain-edge: #9c1258;
+    --teal:     #2ee6d6;  --teal-edge:    #0d8a7f;  --teal-ink:    #05332f;
+    --violet:   #a77bff;  --violet-edge:  #5b35b5;  --violet-ink:  #1c0a40;
+    --orange:   #ff6a3d;  --lime:         #8cff5a;
+    --wood:     #1a0c08;  --cream:        #fff5e6;  --cream-dim:   #ffe6a8;
+    --room:     url('assets/happy_house/game-room.webp');
+
     /* PLAYER COLOURS — P1 (top, student) GREEN · P2 (bottom) WHITE */
     --p1:       #34e07a;
     --p2:       #ffffff;
@@ -59,18 +68,12 @@
     overflow: hidden;
     background: var(--bg);
     color: var(--text);
-    font-family: 'Share Tech Mono', monospace;
+    font-family: 'Baloo 2', sans-serif;
     user-select: none;
     -webkit-user-select: none;
   }
 
-  body::after {
-    content: '';
-    position: fixed; inset: 0;
-    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,.1) 2px, rgba(0,0,0,.1) 4px);
-    pointer-events: none;
-    z-index: 9999;
-  }
+  /* (old CRT scanline overlay removed: the carnival colours read cleaner without it) */
 
   .screen {
     position: absolute; inset: 0;
@@ -86,134 +89,265 @@
 
   .screen.active { opacity: 1; pointer-events: auto; }
 
-  #screen-title {
-    gap: 22px;
-    text-align: center;
+  /* ═══ MENU (title) ═════════════════════════════════════ */
+  .room-bg {
     background:
-      radial-gradient(circle at 20% 15%, rgba(52,224,122,.13), transparent 28%),
-      radial-gradient(circle at 80% 75%, rgba(255,255,255,.08), transparent 30%),
-      radial-gradient(ellipse at center, #1b182a 0%, #07070c 72%);
+      linear-gradient(90deg, rgba(14,6,10,.93) 0%, rgba(14,6,10,.74) 48%, rgba(14,6,10,.38) 100%),
+      var(--room) center / cover,
+      var(--wood);
+  }
+  .room-bg::before {               /* bow-tie polka dots */
+    content: '';
+    position: absolute; inset: 0;
+    background-image: radial-gradient(rgba(255,201,60,.15) 2px, transparent 2.5px);
+    background-size: 22px 22px;
+    pointer-events: none;
   }
 
-  .badge {
-    border: 2px solid var(--gold);
-    padding: 7px 18px;
-    color: var(--gold);
-    font-size: 12px;
-    letter-spacing: 4px;
+  #screen-title {
+    align-items: flex-start;
+    padding: clamp(56px, 9vh, 84px) clamp(22px, 6vw, 70px) clamp(80px, 12vh, 100px);
+    overflow: hidden;
+    color: var(--cream);
+    font-family: 'Baloo 2', sans-serif;
   }
 
-  .title-main {
-    font-family: 'Black Han Sans', sans-serif;
-    font-size: clamp(34px, 8vw, 76px);
-    color: var(--gold);
+  .bulbs {
+    position: absolute;
+    top: 18px; left: 4%; right: 4%;
+    display: flex; justify-content: space-between;
+    pointer-events: none;
+  }
+  .bulbs i {
+    width: 13px; height: 13px; border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 10px currentColor, 0 0 22px currentColor;
+    animation: bulbChase 1.2s steps(1) infinite;
+  }
+  .bulbs i:nth-child(6n+1) { color: var(--villain); }
+  .bulbs i:nth-child(6n+2) { color: var(--host); }
+  .bulbs i:nth-child(6n+3) { color: var(--teal); }
+  .bulbs i:nth-child(6n+4) { color: var(--violet); }
+  .bulbs i:nth-child(6n+5) { color: var(--orange); }
+  .bulbs i:nth-child(6n)   { color: var(--lime); }
+  .bulbs i:nth-child(3n+2) { animation-delay: .4s; }
+  .bulbs i:nth-child(3n)   { animation-delay: .8s; }
+  @keyframes bulbChase { 0% { opacity: 1; } 33% { opacity: .35; } }
+
+  .mh-figure {
+    position: absolute;
+    right: -1%; bottom: -4%;
+    height: min(93vh, 760px);
+    transform: rotate(-4deg);
+    transform-origin: bottom center;
+    filter: drop-shadow(0 20px 40px rgba(0,0,0,.7));
+    pointer-events: none;
+    animation: mhLean 4.5s ease-in-out infinite;
+  }
+  @keyframes mhLean { 0%,100% { transform: rotate(-4deg); } 50% { transform: rotate(-1.5deg) translateY(-6px); } }
+
+  .title-wrap {
+    position: relative; z-index: 2;
+    width: min(580px, 100%);
+    display: flex; flex-direction: column;
+    gap: clamp(12px, 2.6vh, 22px);
+  }
+  .title-kicker {
+    font-family: 'Dela Gothic One', sans-serif;
+    font-size: clamp(20px, 3vw, 34px);
+    letter-spacing: 3px;
+    color: var(--host);
+    text-shadow: 0 3px 0 #7a3b00;
+  }
+  .snap-word {
+    display: flex;
+    font-family: 'Dela Gothic One', sans-serif;
+    font-size: clamp(72px, 13vw, 150px);
     line-height: .95;
     letter-spacing: 2px;
-    text-shadow: 0 0 34px rgba(232,200,74,.35), 0 0 80px rgba(232,200,74,.13);
+    margin-top: -4px;
+  }
+  .snap-word span { display: inline-block; animation: letterBob 2.4s ease-in-out infinite; }
+  .snap-word .l1 { color: var(--villain); text-shadow: 0 8px 0 #7d0a45, 0 0 40px rgba(255,79,163,.6); --r: -6deg; }
+  .snap-word .l2 { color: var(--host);    text-shadow: 0 8px 0 #7a4a00, 0 0 40px rgba(255,201,60,.6); --r: 0deg;  animation-delay: .15s; }
+  .snap-word .l3 { color: var(--teal);    text-shadow: 0 8px 0 #06524b, 0 0 40px rgba(46,230,214,.6); --r: 5deg;  animation-delay: .3s; }
+  .snap-word .l4 { color: var(--violet);  text-shadow: 0 8px 0 #3e1a8a, 0 0 40px rgba(167,123,255,.6); --r: -3deg; animation-delay: .45s; }
+  .snap-word .l5 { color: var(--orange);  text-shadow: 0 8px 0 #7a2208, 0 0 40px rgba(255,106,61,.6); --r: 10deg; animation-delay: .6s; }
+  @keyframes letterBob { 0%,100% { transform: rotate(var(--r)) translateY(0); } 50% { transform: rotate(var(--r)) translateY(-8px); } }
+  .title-jp {
+    font-family: 'Mochiy Pop One', sans-serif;
+    font-size: clamp(16px, 2.4vw, 24px);
+    color: var(--cream-dim);
   }
 
-  .title-sub, .rules {
-    max-width: 520px;
-    color: var(--text);
-    font-size: clamp(14px, 3.3vw, 20px);
-    line-height: 1.5;
-    letter-spacing: 1px;
+  .menu-list { display: flex; flex-direction: column; gap: 18px; width: min(520px, 100%); margin-top: 6px; }
+  .menu-row { display: flex; gap: 16px; flex-wrap: wrap; }
+  .candy.menu-btn { justify-content: flex-start; text-align: left; padding: 14px 28px 14px 16px; gap: 18px; }
+  .menu-btn .num {
+    flex: none;
+    width: 54px; height: 54px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px;
+    background: rgba(0,0,0,.28);
+  }
+  .menu-btn .txt { display: flex; flex-direction: column; line-height: 1.15; }
+  .menu-btn .en { font-size: clamp(20px, 2.6vw, 28px); }
+  .menu-btn .jp2 { font-family: 'Mochiy Pop One', sans-serif; font-size: clamp(13px, 1.6vw, 17px); margin-top: 2px; }
+
+  .host-pill {
+    position: absolute; z-index: 2;
+    left: clamp(22px, 6vw, 70px); bottom: clamp(18px, 4vh, 34px);
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    max-width: calc(100% - 44px);
+    background: rgba(0,0,0,.6);
+    border: 2px solid var(--host);
+    border-radius: 999px;
+    padding: 7px 20px 7px 9px;
+  }
+  .host-tag {
+    background: var(--host); color: var(--host-ink);
+    border-radius: 999px; padding: 3px 12px;
+    font-family: 'Mochiy Pop One', sans-serif; font-size: 14px;
+  }
+  .host-tag rt { font-size: 8px; }
+  .host-name { font-family: 'Dela Gothic One', sans-serif; font-size: 21px; color: var(--host); }
+  .host-curr { font-size: 15px; color: var(--cream-dim); letter-spacing: 1px; }
+
+  @media (orientation: portrait) {
+    .mh-figure { height: 44vh; right: -16%; opacity: .5; }
+    .title-wrap { width: 100%; }
   }
 
   .jp {
-    font-family: 'Noto Sans JP', sans-serif;
-    color: var(--jp);
-    font-weight: 800;
+    font-family: 'Mochiy Pop One', sans-serif;
+    color: inherit;
+    font-weight: 400;
     letter-spacing: 0;
   }
 
-  .warn {
-    color: var(--red);
-    border: 1px solid var(--red);
-    padding: 10px 14px;
-    font-size: clamp(12px, 3vw, 16px);
-    letter-spacing: 1px;
-    animation: blink 1.2s step-end infinite;
-  }
+  /* entrance: buttons pop in one after another */
+  .screen.active .pop-in { animation: popIn .5s cubic-bezier(.2,1.5,.4,1) backwards; animation-delay: var(--d, 0s); }
+  @keyframes popIn { 0% { opacity: 0; transform: translateY(18px) scale(.9); } 100% { opacity: 1; transform: none; } }
 
-  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.35} }
+  @media (prefers-reduced-motion: reduce) {
+    .bulbs i, .mh-figure, .snap-word span, .screen.active .pop-in { animation: none; }
+  }
 
   .btn-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: center; }
 
   button {
-    font-family: 'Share Tech Mono', monospace;
+    font-family: 'Dela Gothic One', sans-serif;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
   }
 
-  .big-btn {
-    border: 2px solid var(--gold);
-    background: rgba(232,200,74,.08);
-    color: var(--gold);
-    padding: 16px 28px;
+  /* Candy arcade button: glossy top, thick coloured edge, sinks when pressed */
+  .candy, .big-btn {
+    --face: var(--host); --edge: var(--host-edge); --ink: var(--host-ink);
+    border: 0;
+    border-radius: 999px;
+    background: var(--face);
+    color: var(--ink);
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
     min-height: 58px;
-    font-size: clamp(15px, 3.7vw, 23px);
-    letter-spacing: 2px;
-    line-height: 1.25;
-    text-transform: uppercase;
-    box-shadow: 0 0 22px rgba(232,200,74,.16);
+    padding: 14px 28px;
+    font-size: clamp(17px, 2.3vw, 23px);
+    line-height: 1.15;
+    letter-spacing: 1px;
+    box-shadow: 0 8px 0 var(--edge), inset 0 4px 0 rgba(255,255,255,.5), 0 14px 26px rgba(0,0,0,.45);
+    transition: transform .08s ease, box-shadow .08s ease;
   }
-
-  .big-btn:active { transform: scale(.97); }
-
-  .big-btn.ghost {
-    border-color: var(--border);
-    color: var(--dim);
-    background: transparent;
-    box-shadow: none;
-    font-size: clamp(13px, 3vw, 18px);
+  .candy:active, .big-btn:active {
+    transform: translateY(6px);
+    box-shadow: 0 2px 0 var(--edge), inset 0 4px 0 rgba(255,255,255,.5), 0 6px 14px rgba(0,0,0,.45);
   }
+  .c-gold   { --face: var(--host);    --edge: var(--host-edge);    --ink: var(--host-ink); }
+  .c-pink   { --face: var(--villain); --edge: var(--villain-edge); --ink: #fff; }
+  .c-teal, .big-btn.ghost { --face: var(--teal); --edge: var(--teal-edge); --ink: var(--teal-ink); }
+  .c-violet { --face: var(--violet);  --edge: var(--violet-edge);  --ink: var(--violet-ink); }
+  .c-small, .big-btn.ghost { min-height: 50px; padding: 11px 24px; font-size: clamp(15px, 2vw, 20px); }
+  .big-btn .jp, .candy .jp { font-size: .7em; }
 
   .sep {
     width: min(460px, 92vw);
-    height: 1px;
-    background: var(--border);
+    height: 3px;
+    border-radius: 3px;
+    background: repeating-linear-gradient(90deg, var(--host) 0 10px, transparent 10px 18px);
+    opacity: .5;
   }
 
-  #screen-setup { gap: 18px; text-align: center; }
+  /* ═══ SETUP + HOW TO ═══════════════════════════════════ */
+  #screen-setup, #screen-howto { text-align: center; color: var(--cream); font-family: 'Baloo 2', sans-serif; overflow-y: auto; }
+  .panel-card {
+    position: relative; z-index: 2;
+    width: min(640px, 94vw);
+    max-height: 100%;
+    overflow-y: auto;
+    display: flex; flex-direction: column; align-items: center;
+    gap: clamp(12px, 2.4vh, 20px);
+    padding: clamp(18px, 3.5vh, 30px) clamp(16px, 4vw, 34px);
+    background: rgba(26,12,8,.86);
+    border: 3px solid var(--host);
+    border-radius: 30px;
+    box-shadow: 0 0 0 6px rgba(255,201,60,.12), 0 24px 60px rgba(0,0,0,.6);
+  }
 
   .setup-title {
-    font-family: 'Black Han Sans', sans-serif;
-    color: var(--gold);
-    font-size: clamp(24px, 6vw, 46px);
-    letter-spacing: 2px;
+    font-family: 'Dela Gothic One', sans-serif;
+    color: var(--host);
+    font-size: clamp(28px, 5vw, 44px);
+    line-height: 1;
+    text-shadow: 0 5px 0 #7a3b00;
   }
+  .setup-title .jp { display: block; font-size: .5em; color: var(--cream-dim); text-shadow: none; margin-top: 8px; }
 
   .label {
-    color: var(--dim);
-    font-size: 11px;
-    letter-spacing: 4px;
-    text-transform: uppercase;
-    margin-bottom: 8px;
+    color: var(--cream-dim);
+    font-family: 'Mochiy Pop One', sans-serif;
+    font-size: 14px;
+    letter-spacing: 1px;
+    margin-bottom: 10px;
   }
 
   .btn-group { display:flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
 
   .sel-btn {
-    border: 2px solid var(--border);
-    background: var(--panel);
-    color: var(--dim);
-    padding: 13px 18px;
+    border: 3px solid rgba(255,245,230,.22);
+    border-radius: 999px;
+    background: rgba(0,0,0,.45);
+    color: var(--cream);
+    padding: 10px 20px;
     min-width: 104px;
     min-height: 54px;
-    font-size: clamp(14px, 3.5vw, 20px);
-    letter-spacing: 2px;
-    text-transform: uppercase;
+    font-size: clamp(14px, 2vw, 18px);
+    line-height: 1.15;
+    letter-spacing: 1px;
+    transition: transform .08s ease, background .12s ease;
   }
-
+  .sel-btn .jp { font-size: .72em; }
+  .sel-btn:active { transform: scale(.95); }
   .sel-btn.active {
-    border-color: var(--gold);
-    color: var(--gold);
-    background: rgba(232,200,74,.08);
-    box-shadow: 0 0 14px rgba(232,200,74,.18);
+    border-color: #fff3c4;
+    background: var(--host);
+    color: var(--host-ink);
+    box-shadow: 0 5px 0 var(--host-edge), 0 0 18px rgba(255,201,60,.45);
   }
 
-  .rules strong { color: var(--green); }
+  .setup-note { font-size: 15px; color: var(--cream-dim); }
+
+  .howto-list { display: flex; flex-direction: column; gap: 12px; width: 100%; text-align: left; }
+  .howto-step { display: flex; align-items: center; gap: 14px; background: rgba(0,0,0,.4); border-radius: 20px; padding: 10px 16px; }
+  .howto-step .n {
+    flex: none; width: 44px; height: 44px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Dela Gothic One', sans-serif; font-size: 22px;
+  }
+  .howto-step:nth-child(1) .n { background: var(--host); color: var(--host-ink); }
+  .howto-step:nth-child(2) .n { background: var(--villain); color: #fff; }
+  .howto-step:nth-child(3) .n { background: var(--teal); color: var(--teal-ink); }
+  .howto-step:nth-child(4) .n { background: var(--violet); color: var(--violet-ink); }
+  .howto-step .en { font-size: clamp(16px, 2.2vw, 20px); font-weight: 800; line-height: 1.2; }
+  .howto-step .jp { display: block; font-size: clamp(13px, 1.8vw, 16px); color: var(--cream-dim); margin-top: 2px; }
 
   /* ═══ GAME SCREEN ═══════════════════════════════════════ */
 
@@ -290,12 +424,12 @@
     gap: 12px;
   }
   .half-name {
-    font-family: 'Black Han Sans', sans-serif;
+    font-family: 'Dela Gothic One', sans-serif;
     font-size: clamp(16px, 4vw, 26px);
     letter-spacing: 2px;
   }
   .half-score {
-    font-family: 'Black Han Sans', sans-serif;
+    font-family: 'Dela Gothic One', sans-serif;
     font-size: clamp(22px, 6vw, 40px);
   }
   .p1c { color: var(--p1); }
@@ -303,7 +437,7 @@
 
   /* the SNAP cue (only thing visible before a tap) */
   .snap-hint {
-    font-family: 'Black Han Sans', sans-serif;
+    font-family: 'Dela Gothic One', sans-serif;
     font-size: clamp(40px, 13vw, 96px);
     letter-spacing: 3px;
     line-height: 1;
@@ -325,7 +459,7 @@
   .half.answering .prompt { display: flex; }
 
   .word-en {
-    font-family:'Black Han Sans', sans-serif;
+    font-family:'Dela Gothic One', sans-serif;
     font-size: clamp(28px, 8vw, 56px);
     color: var(--blue);
     text-shadow: 0 0 24px rgba(78,202,255,.25);
@@ -356,7 +490,7 @@
     flex: 1 1 0;
     min-height: 78px;
     border: 2px solid var(--border);
-    font-family:'Black Han Sans', sans-serif;
+    font-family:'Dela Gothic One', sans-serif;
     font-size: clamp(26px, 7vw, 44px);
     line-height: 1.05;
     letter-spacing: 2px;
@@ -418,7 +552,7 @@
     border-top: 1px solid var(--border);
     border-bottom: 1px solid var(--border);
   }
-  .round-num { font-family:'Black Han Sans', sans-serif; font-size: clamp(16px, 4vw, 24px); color: var(--text); }
+  .round-num { font-family:'Dela Gothic One', sans-serif; font-size: clamp(16px, 4vw, 24px); color: var(--text); }
   .round-num small { color: var(--dim); }
   .state-dot {
     width: 14px; height: 14px;
@@ -453,7 +587,7 @@
   .toast.show { display:block; animation: pop .8s ease forwards; }
   @keyframes pop { 0%{opacity:0; transform:translate(-50%,-50%) scale(.92)} 15%,85%{opacity:1; transform:translate(-50%,-50%) scale(1)} 100%{opacity:0; transform:translate(-50%,-50%) scale(1.04)} }
   .toast-inner { transition: none; }
-  .toast-main { font-family:'Black Han Sans', sans-serif; font-size: clamp(26px, 8vw, 54px); color: var(--gold); line-height: 1; }
+  .toast-main { font-family:'Dela Gothic One', sans-serif; font-size: clamp(26px, 8vw, 54px); color: var(--gold); line-height: 1; }
   .toast-jp { font-family:'Noto Sans JP', sans-serif; font-weight:900; color:var(--jp); font-size: clamp(17px, 5vw, 28px); margin-top: 10px; }
   .toast-sub { color: var(--dim); font-size: clamp(12px, 3vw, 17px); margin-top: 10px; line-height: 1.3; }
 
@@ -485,15 +619,29 @@
     text-align:center;
     background: radial-gradient(ellipse at center, #11201a, #07070c 70%);
   }
+  #screen-records.room-bg {
+    background:
+      radial-gradient(ellipse at center, rgba(40,16,10,.7), rgba(10,4,6,.94) 72%),
+      var(--room) center / cover,
+      var(--wood);
+  }
+  .records-title {
+    position: relative; z-index: 2;
+    font-family: 'Dela Gothic One', sans-serif;
+    font-size: clamp(30px, 6vw, 54px);
+    color: var(--teal);
+    text-shadow: 0 5px 0 #06524b, 0 0 30px rgba(46,230,214,.5);
+  }
+  .records-title .jp { display: block; font-size: .45em; color: var(--cream-dim); text-shadow: none; margin-top: 6px; }
 
   .result-crown {
-    font-family:'Black Han Sans', sans-serif;
+    font-family:'Dela Gothic One', sans-serif;
     font-size: clamp(11px, 3vw, 15px);
     letter-spacing: 6px;
     color: var(--gold);
   }
   .result-title {
-    font-family:'Black Han Sans', sans-serif;
+    font-family:'Dela Gothic One', sans-serif;
     font-size: clamp(38px, 11vw, 88px);
     line-height: .96;
     text-shadow: 0 0 40px rgba(52,224,122,.35);
@@ -515,14 +663,14 @@
   .bs-side { display:flex; flex-direction:column; gap: 2px; }
   .bs-name { font-size: clamp(11px, 3vw, 15px); letter-spacing: 2px; }
   .bs-num {
-    font-family:'Black Han Sans', sans-serif;
+    font-family:'Dela Gothic One', sans-serif;
     font-size: clamp(54px, 17vw, 130px);
     line-height: .9;
     transition: all .2s;
   }
   .bs-num.win { text-shadow: 0 0 40px currentColor; }
   .bs-num.lose { opacity: .45; }
-  .bs-dash { font-family:'Black Han Sans', sans-serif; font-size: clamp(30px, 9vw, 60px); color: var(--dim); }
+  .bs-dash { font-family:'Dela Gothic One', sans-serif; font-size: clamp(30px, 9vw, 60px); color: var(--dim); }
 
   .cmp {
     display: grid;
@@ -535,18 +683,24 @@
     padding: 14px 16px;
   }
   .cmp-label { font-size: 10px; letter-spacing: 2px; color: var(--dim); text-align:center; }
-  .cmp-v1 { font-family:'Black Han Sans', sans-serif; font-size: clamp(18px, 5vw, 26px); color: var(--p1); text-align:right; }
-  .cmp-v2 { font-family:'Black Han Sans', sans-serif; font-size: clamp(18px, 5vw, 26px); color: var(--p2); text-align:left; }
+  .cmp-v1 { font-family:'Dela Gothic One', sans-serif; font-size: clamp(18px, 5vw, 26px); color: var(--p1); text-align:right; }
+  .cmp-v2 { font-family:'Dela Gothic One', sans-serif; font-size: clamp(18px, 5vw, 26px); color: var(--p2); text-align:left; }
 
   .rec-box {
-    width: min(560px, 94vw);
-    max-height: 64vh;
+    position: relative; z-index: 2;
+    width: min(600px, 94vw);
+    max-height: 58vh;
     overflow:auto;
-    border: 1px solid var(--border);
-    background: rgba(17,17,27,.82);
-    padding: 14px;
+    border: 3px solid var(--teal);
+    border-radius: 24px;
+    background: rgba(26,12,8,.88);
+    padding: 14px 18px;
     text-align:left;
+    font-family: 'Baloo 2', sans-serif;
   }
+  #screen-records .rec-row { color: var(--cream-dim); font-size: 14px; border-bottom-color: rgba(255,245,230,.1); }
+  #screen-records .rec-local { position: relative; z-index: 2; color: var(--cream-dim) !important; }
+  #screen-records .btn-row { position: relative; z-index: 2; }
   .rec-row {
     display:grid;
     grid-template-columns: 70px 1fr auto;
@@ -559,14 +713,19 @@
 
   #snap-exit-btn {
     position: fixed;
-    right: 14px; top: 12px;
+    right: 18px; top: 44px;
     z-index: 850;
-    border: none;
-    background: transparent;
-    color: var(--dim);
-    font-size: 24px;
-    padding: 4px 10px;
+    width: 52px; height: 52px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(0,0,0,.62);
+    box-shadow: inset 0 0 0 2px var(--cream);
+    color: var(--cream);
+    font-family: 'Baloo 2', sans-serif;
+    font-size: 26px;
+    line-height: 1;
   }
+  #snap-exit-btn:active { transform: scale(.92); }
 
   /* landscape fallback — portrait is the intended orientation for face-to-face play */
   @media (orientation: landscape) and (max-height: 560px) {
@@ -583,72 +742,93 @@
 <button id="snap-exit-btn" onclick="exitToGameRoom()">×</button>
 
 <!-- ═══ TITLE ════════════════════════════════════════════ -->
-<div id="screen-title" class="screen active">
-  <div class="badge">▸ MISTER HAPPY'S HOUSE ◂</div>
-  <div class="title-main">SNAP<br>TEST</div>
-  <div class="title-sub">
-    PLAY SOLO VS MISTER HAPPY, OR 2 PLAYER<br>
-    <span class="jp">1人でミスターハッピーと対戦、または2人対戦</span><br><br>
-    WAIT FOR <strong style="color:var(--green)">SNAP!</strong> — THEN TAP FAST.<br>
-    <span class="jp">「SNAP!」が出たら、はやく押す！</span><br><br>
-    FASTEST TAP ANSWERS THE QUESTION.<br>
-    <span class="jp">先に押した人が答えます。</span>
+<div id="screen-title" class="screen active room-bg">
+  <div class="bulbs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <img class="mh-figure" src="assets/happy_house/mister_happy-1.webp" alt="">
+
+  <div class="title-wrap">
+    <div class="pop-in" style="--d:0s">
+      <div class="title-kicker">MISTER HAPPY'S</div>
+      <h1 class="snap-word" aria-label="SNAP!"><span class="l1">S</span><span class="l2">N</span><span class="l3">A</span><span class="l4">P</span><span class="l5">!</span></h1>
+      <div class="title-jp">ミスター・ハッピーの スナップ！</div>
+    </div>
+
+    <div class="menu-list">
+      <button class="candy c-gold menu-btn pop-in" style="--d:.12s" onclick="enterSetup(true)">
+        <span class="num">1</span>
+        <span class="txt"><span class="en">vs MISTER HAPPY</span><span class="jp2">ひとりで たいせん</span></span>
+      </button>
+      <button class="candy c-pink menu-btn pop-in" style="--d:.22s" onclick="enterSetup(false)">
+        <span class="num">2</span>
+        <span class="txt"><span class="en">vs CLASSMATE</span><span class="jp2">ともだちと たいせん</span></span>
+      </button>
+      <div class="menu-row">
+        <button class="candy c-teal c-small pop-in" style="--d:.32s" onclick="showScreen('records'); renderRecords();">RECORDS <span class="jp">きろく</span></button>
+        <button class="candy c-violet c-small pop-in" style="--d:.4s" onclick="showScreen('howto')">HOW TO <span class="jp">あそびかた</span></button>
+      </div>
+    </div>
   </div>
-  <div class="warn">TOO FAST OR TOO SLOW = POINT TO OPPONENT<br>早すぎ・おそすぎ → 相手に1点</div>
-  <div class="btn-row">
-    <button class="big-btn" onclick="enterSetup(true)">1 PLAYER — vs MISTER HAPPY<br><span class="jp"><ruby>一人<rt>ひとり</rt></ruby>でハッピーと<ruby>対戦<rt>たいせん</rt></ruby></span></button>
-    <button class="big-btn ghost" onclick="enterSetup(false)">2 PLAYER BATTLE<br><span class="jp"><ruby>二人<rt>ふたり</rt></ruby><ruby>対戦<rt>たいせん</rt></ruby></span></button>
-    <button class="big-btn ghost" onclick="showScreen('records'); renderRecords();">RECORDS<br><span class="jp"><ruby>記録<rt>きろく</rt></ruby></span></button>
+
+  <div class="host-pill pop-in" style="--d:.5s">
+    <span class="host-tag"><ruby>持<rt>も</rt></ruby>ち<ruby>主<rt>ぬし</rt></ruby> HOST</span>
+    <span class="host-name" id="host-name">PLAYER 1</span>
+    <span class="host-curr" id="host-curr">PRE-BOO · VOCAB</span>
+  </div>
+</div>
+
+<!-- ═══ HOW TO ═══════════════════════════════════════════ -->
+<div id="screen-howto" class="screen room-bg">
+  <div class="panel-card">
+    <div class="setup-title">HOW TO PLAY<span class="jp">あそびかた</span></div>
+    <div class="howto-list">
+      <div class="howto-step"><span class="n">1</span><span><span class="en">Wait for your side to glow. Too early gives a point away!</span><span class="jp">ひかるまで まって！ はやすぎると あいてに 1てん。</span></span></div>
+      <div class="howto-step"><span class="n">2</span><span><span class="en">Tap your side first!</span><span class="jp">さきに じぶんの がわを タップ！</span></span></div>
+      <div class="howto-step"><span class="n">3</span><span><span class="en">Read the card. Same or different?</span><span class="jp">カードを よんで。 おなじ？ ちがう？</span></span></div>
+      <div class="howto-step"><span class="n">4</span><span><span class="en">Wrong answer? The point goes to your rival. Too slow? Their turn.</span><span class="jp">まちがえると あいてに 1てん。 おそいと あいての ばん。</span></span></div>
+    </div>
+    <button class="candy c-gold" onclick="showScreen('title')">GOT IT! <span class="jp">わかった！</span></button>
   </div>
 </div>
 
 <!-- ═══ SETUP ════════════════════════════════════════════ -->
-<div id="screen-setup" class="screen">
-  <div class="setup-title">CONFIGURE SNAP TEST</div>
-  <div class="sep"></div>
+<div id="screen-setup" class="screen room-bg">
+  <div class="panel-card">
+    <div class="setup-title" id="setup-title">GET READY<span class="jp">じゅんび</span></div>
 
-  <div>
-    <div class="label">Curriculum</div>
-    <div class="btn-group" id="curr-group">
-      <button class="sel-btn" onclick="selectOpt('curr','pb',this)">PB</button>
-      <button class="sel-btn active" onclick="selectOpt('curr','br',this)">BR</button>
-      <button class="sel-btn" onclick="selectOpt('curr','bc',this)">BC</button>
+    <div>
+      <div class="label">CURRICULUM · カリキュラム</div>
+      <div class="btn-group" id="curr-group">
+        <button class="sel-btn" data-val="pb" onclick="selectOpt('curr','pb',this)">PRE-BOO</button>
+        <button class="sel-btn" data-val="br" onclick="selectOpt('curr','br',this)">BOO-RICULUM</button>
+        <button class="sel-btn" data-val="bc" onclick="selectOpt('curr','bc',this)">BOO-CONTINUUM</button>
+      </div>
     </div>
-  </div>
 
-  <div>
-    <div class="label">Mode</div>
-    <div class="btn-group" id="mode-group">
-      <button class="sel-btn active" onclick="selectOpt('mode','vocab',this)">VOCAB<br><span class="jp"><ruby>単語<rt>たんご</rt></ruby></span></button>
-      <button class="sel-btn" onclick="selectOpt('mode','sentences',this)">SENTENCES<br><span class="jp"><ruby>文<rt>ぶん</rt></ruby></span></button>
-      <button class="sel-btn" onclick="selectOpt('mode','questions',this)">QUESTIONS<br><span class="jp"><ruby>質問<rt>しつもん</rt></ruby></span></button>
+    <div>
+      <div class="label">CARDS · カード</div>
+      <div class="btn-group" id="mode-group">
+        <button class="sel-btn" data-val="vocab" onclick="selectOpt('mode','vocab',this)">VOCAB<br><span class="jp"><ruby>単語<rt>たんご</rt></ruby></span></button>
+        <button class="sel-btn" data-val="sentences" onclick="selectOpt('mode','sentences',this)">SENTENCES<br><span class="jp"><ruby>文<rt>ぶん</rt></ruby></span></button>
+        <button class="sel-btn" data-val="questions" onclick="selectOpt('mode','questions',this)">QUESTIONS<br><span class="jp"><ruby>質問<rt>しつもん</rt></ruby></span></button>
+      </div>
     </div>
-  </div>
 
-  <div id="difficulty-setup-block" style="display:none;">
-    <div class="label">Mister Happy's Reflexes</div>
-    <div class="btn-group" id="difficulty-group">
-      <button class="sel-btn" onclick="selectOpt('difficulty','sleepy',this)">SLEEPY<br><span class="jp">ねむい</span></button>
-      <button class="sel-btn active" onclick="selectOpt('difficulty','alert',this)">ALERT<br><span class="jp">げんき</span></button>
-      <button class="sel-btn" onclick="selectOpt('difficulty','genius',this)">GENIUS<br><span class="jp"><ruby>天才<rt>てんさい</rt></ruby></span></button>
+    <div id="difficulty-setup-block" style="display:none;">
+      <div class="label">MISTER HAPPY IS... · ミスター・ハッピーは…</div>
+      <div class="btn-group" id="difficulty-group">
+        <button class="sel-btn" data-val="sleepy" onclick="selectOpt('difficulty','sleepy',this)">SLEEPY<br><span class="jp">ねむい</span></button>
+        <button class="sel-btn" data-val="alert" onclick="selectOpt('difficulty','alert',this)">ALERT<br><span class="jp">げんき</span></button>
+        <button class="sel-btn" data-val="genius" onclick="selectOpt('difficulty','genius',this)">GENIUS<br><span class="jp"><ruby>天才<rt>てんさい</rt></ruby></span></button>
+      </div>
     </div>
-  </div>
 
-  <div class="sep"></div>
+    <div class="sep"></div>
+    <div class="setup-note">15 ROUNDS · 15ラウンド · this week's cards</div>
 
-  <div class="rules">
-    <strong>15 ROUNDS</strong> · <span class="jp">15ラウンド</span><br><br>
-    TAP FIRST WHEN YOU SEE <strong>SNAP!</strong><br>
-    <span class="jp">「SNAP!」で先に押す</span><br><br>
-    WINNER ANSWERS <strong>YES / NO</strong> BEFORE THE TIMER<br>
-    <span class="jp">勝った人がタイマー内に YES / NO</span><br><br>
-    WRONG = POINT TO OPPONENT · TOO SLOW = OTHER PLAYER'S TURN<br>
-    <span class="jp">まちがい→相手に1点 ／ おそい→相手の番</span>
-  </div>
-
-  <div class="btn-row">
-    <button class="big-btn" onclick="startMatch()">LOAD WEEKLY CONTENT<br><span class="jp"><ruby>今週<rt>こんしゅう</rt></ruby>の<ruby>内容<rt>ないよう</rt></ruby>で<ruby>始<rt>はじ</rt></ruby>める</span></button>
-    <button class="big-btn ghost" onclick="showScreen('title')">BACK<br><span class="jp">もどる</span></button>
+    <div class="btn-row">
+      <button class="candy c-gold" onclick="startMatch()">START! <span class="jp">はじめる</span></button>
+      <button class="candy c-teal c-small" onclick="showScreen('title')">BACK <span class="jp">もどる</span></button>
+    </div>
   </div>
 </div>
 
@@ -719,13 +899,13 @@
 </div>
 
 <!-- ═══ RECORDS ══════════════════════════════════════════ -->
-<div id="screen-records" class="screen">
-  <div class="result-title" style="color:var(--gold);font-size:clamp(28px,8vw,56px)">SNAP RECORDS</div>
+<div id="screen-records" class="screen room-bg">
+  <div class="records-title">RECORDS<span class="jp">きろく</span></div>
   <!-- Records are stored on this device and shared by everyone who plays here. -->
   <div class="rec-local" style="text-align:center;color:var(--dim);font-size:12px;letter-spacing:2px;margin:0 0 12px;">RECORDS ON THIS iPAD / この端末の記録</div>
   <div class="rec-box" id="records-content"></div>
   <div class="btn-row">
-    <button class="big-btn ghost" onclick="showScreen('title')">BACK<br><span class="jp">もどる</span></button>
+    <button class="big-btn ghost" onclick="showScreen('title')">BACK <span class="jp">もどる</span></button>
   </div>
 </div>
 
@@ -770,11 +950,20 @@ function getP1Name() {
   return (raw.length > 12 ? raw.slice(0, 12) : raw).toUpperCase();
 }
 function getP2Name() { return 'PLAYER 2'; }
+
+// The student's own curriculum (the hub's choice) is the default; Pre-Boo
+// when nothing is saved on this device.
+const CURR_LABELS = { pb: 'PRE-BOO', br: 'BOO-RICULUM', bc: 'BOO-CONTINUUM' };
+function studentCurriculum() {
+  let c = null;
+  try { c = (window.BoohaCurriculum && window.BoohaCurriculum.get && window.BoohaCurriculum.get()) || localStorage.getItem('booha_last_curr'); } catch (_) {}
+  return Object.prototype.hasOwnProperty.call(CURR_LABELS, c) ? c : 'pb';
+}
 function pName(n) { return n === 1 ? STATE.p1Name : STATE.p2Name; }
 function other(p) { return p === 1 ? 2 : 1; }
 
 const STATE = {
-  curr: 'br',
+  curr: studentCurriculum(),
   mode: 'vocab',
   p1Name: getP1Name(),
   p2Name: getP2Name(),
@@ -804,11 +993,29 @@ function showScreen(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById('screen-' + id).classList.add('active');
   document.getElementById('snap-exit-btn').style.display = id === 'title' ? 'block' : 'none';
+  if (id === 'title') renderHostPill();
+}
+
+function renderHostPill() {
+  const name = document.getElementById('host-name');
+  const curr = document.getElementById('host-curr');
+  if (name) name.textContent = getP1Name();
+  if (curr) curr.textContent = `${CURR_LABELS[STATE.curr] || ''} · ${String(STATE.mode).toUpperCase()}`;
+}
+
+// Light up the saved choice in each setup group.
+function syncSetupButtons() {
+  ['curr', 'mode', 'difficulty'].forEach(group => {
+    const groupEl = document.getElementById(group + '-group');
+    if (!groupEl || !groupEl.querySelectorAll) return;
+    groupEl.querySelectorAll('.sel-btn').forEach(b => b.classList.toggle('active', b.dataset.val === STATE[group]));
+  });
 }
 
 document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('snap-exit-btn').style.display = 'block';
   bindGameInput();
+  renderHostPill();
 });
 
 // Touch-first input. A snap counts the moment a finger lands (not when it
@@ -852,6 +1059,11 @@ function enterSetup(vsCpu) {
   if (typeof vsCpu === 'boolean') STATE.vsCpu = vsCpu;
   const diffBlock = document.getElementById('difficulty-setup-block');
   if (diffBlock) diffBlock.style.display = STATE.vsCpu ? '' : 'none';
+  const title = document.getElementById('setup-title');
+  if (title) title.innerHTML = STATE.vsCpu
+    ? 'vs MISTER HAPPY<span class="jp">ひとりで たいせん</span>'
+    : 'vs CLASSMATE<span class="jp">ともだちと たいせん</span>';
+  syncSetupButtons();
   showScreen('setup');
 }
 
@@ -1326,8 +1538,8 @@ function renderRecords() {
       <div class="rec-row">
         <div>${escapeHTML(String(r.curr || '').toUpperCase())}<br>${escapeHTML(String(r.mode || '').toUpperCase())}</div>
         <div>
-          ${winner} · ${p1n} ${r.p1} — ${p2n} ${r.p2}<br>
-          <span class="jp">正解率 ${p1n} ${escapeHTML(r.acc1 || '—')} / ${p2n} ${escapeHTML(r.acc2 || '—')}</span>
+          ${winner} · ${p1n} ${r.p1} vs ${p2n} ${r.p2}<br>
+          <span class="jp">正解率 ${p1n} ${escapeHTML(String(r.acc1 || '-').replace('—', '-'))} / ${p2n} ${escapeHTML(String(r.acc2 || '-').replace('—', '-'))}</span>
         </div>
         <div>${escapeHTML(r.date)}</div>
       </div>`;
