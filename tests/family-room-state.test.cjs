@@ -142,6 +142,12 @@ assert(markup.includes('id="mark-confirm-panel"') && markup.includes('YES, MARK 
 assert(!markup.includes('id="mark-button"') && !markup.includes('MARK THIS SPOT') && !source.includes('function attemptMark') && source.includes('function boohaInteractionRadius'), 'marking must require a continuous hold on Booha instead of a separate mark button');
 assert(markup.includes('id="start-button"') && markup.includes('ENTER THE ROOM') && markup.includes('へやに はいる'), 'the start action must clearly say enter the room in both languages');
 assert(markup.includes('id="back-button"') && markup.includes('BACK TO UTSUROBA'), 'back must be reserved for leaving the game');
+{
+  const spatial = fs.readFileSync(path.join(__dirname, '..', 'family-room-audio.js'), 'utf8');
+  assert(spatial.includes('createStereoPanner') && spatial.includes("type = 'lowpass'") && /genkan: furin, chanoma: clock/.test(spatial), 'room sounds must be panned, muffled with distance, and each room must have its own sound-only change sound');
+  assert(source.includes('function playTell') && source.includes('spatialAudio.roomSound(ACTIVE_CASE_ID') && source.includes('spatialAudio?.burst('), 'hints must come from the change position and the flashlight must have its own sound');
+  assert(markup.indexOf('family-room-audio.js') >= 0 && markup.indexOf('family-room-audio.js') < markup.indexOf('src="family-room.js"'), 'family-room.html must load the directional sound before family-room.js');
+}
 assert(markup.includes('id="exit-button"') && markup.includes('id="exit-confirm-panel"') && markup.includes('LEAVE THIS ROOM?'), 'the room must always offer a way back to Utsuroba, confirmed only mid-room');
 assert(source.includes("const UTSUROBA_RETURN_HREF = 'utsuroba.html?room=room_05';") && !source.includes('window.history.back()'), 'leaving must go straight back to the Akiya door in Utsuroba');
 assert(!markup.includes('id="observation-note"') && source.includes('function cancelPendingMarkHold') && source.includes('options.start === true'), 'the transient top-center observation banner must be removed and hold marking must begin only on pointer-down');

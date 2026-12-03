@@ -321,6 +321,7 @@
   let audioEnabled = true;
   let audioContext = null;
   let audioMasterGain = null;
+  let spatialAudio = null;
   let ambientGain = null;
   let ambientOscillator = null;
   let bgmGain = null;
@@ -1235,6 +1236,7 @@
     window.clearTimeout(pataskalaMoveTimer);
     pataskalaMoveTimer = 0;
     flashlightBurst = createFlashlightBurst(booha.x, booha.y);
+    if (audioEnabled) spatialAudio?.burst({ pan: 0, distance: 0 });
     pataskalaThreat.chargesRemaining = Math.max(0, pataskalaThreat.chargesRemaining - 1);
     const pushedThreat = pataskalaThreat;
     if (pushedThreat.chargesRemaining <= 0) {
@@ -1605,7 +1607,7 @@
     schedulePataskalaThreat();
     const shouldTell = tellAvailable;
     if (!shouldTell) return;
-    droneTellTimer = window.setTimeout(() => { if (state === 'playing') { tellPresence(); playSfx('move', AUDIO_LEVELS.move); } }, 900 + Math.random() * 500);
+    droneTellTimer = window.setTimeout(() => { if (state === 'playing') { tellPresence(); playTell(); } }, 900 + Math.random() * 500);
   }
 
   function tellPresence() {
@@ -2075,6 +2077,7 @@
       audioContext = new AudioContextClass();
       audioMasterGain = audioContext.createGain(); audioMasterGain.gain.value = AUDIO_LEVELS.master; audioMasterGain.connect(audioContext.destination);
       ambientOscillator = audioContext.createOscillator(); ambientGain = audioContext.createGain(); ambientOscillator.type = 'sine'; ambientOscillator.frequency.value = 42; ambientGain.gain.value = .014; ambientOscillator.connect(ambientGain).connect(audioMasterGain); ambientOscillator.start();
+      spatialAudio = window.FamilyRoomAudio?.create(audioContext, audioMasterGain) || null;
     }
     audioMasterGain.gain.setTargetAtTime(AUDIO_LEVELS.master, audioContext.currentTime, .04);
     loadAudioBuffers();
@@ -2119,6 +2122,23 @@
     if (!audioEnabled || !audioContext || !audioBuffers[name]) return;
     const source = audioContext.createBufferSource(); const gain = audioContext.createGain();
     source.buffer = audioBuffers[name]; gain.gain.value = level; source.connect(gain).connect(audioMasterGain); source.start();
+  }
+
+  // Hints come from where the change (or false alert) is: panned around
+  // Booha and muffled with distance (family-room-audio.js). Sound-only
+  // changes play the room's own odd sound from a random spot.
+  function spatialPos(x, y) {
+    const reach = Math.max(1, Math.max(plate.w, plate.h) * .8);
+    return { pan: clamp((x - booha.x) / (plate.w * .5 || 1), -1, 1), distance: clamp(Math.hypot(x - booha.x, y - booha.y) / reach, 0, 1) };
+  }
+
+  function playTell() {
+    if (!audioEnabled || !audioContext) return;
+    if (!spatialAudio) { playSfx('move', AUDIO_LEVELS.move); return; }
+    const source = currentAnomalies[0]?.target || (falseAlertPoint && [falseAlertPoint.u, falseAlertPoint.v]) || [.15 + Math.random() * .7, .2 + Math.random() * .6];
+    const pos = spatialPos(...roomPoint(source));
+    if (currentAudioOnly) spatialAudio.roomSound(ACTIVE_CASE_ID, AUDIO_LEVELS.anomaly, pos);
+    else spatialAudio.play(audioBuffers.move, AUDIO_LEVELS.move * 1.3, pos);
   }
 
   function tone(frequency, duration, volume, type = 'sine') {
