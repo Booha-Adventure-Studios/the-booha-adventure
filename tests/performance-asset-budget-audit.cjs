@@ -142,6 +142,7 @@ const directoryBudgets = new Map([
   ['drifters', 1.8 * 1024 * 1024],
   ['grimmerglen', 12.9 * 1024 * 1024],
   ['karasuki', 3.5 * 1024 * 1024],
+  ['millersburg', 4 * 1024 * 1024],
   ['muenba', 9.2 * 1024 * 1024],
   ['utsuroba', 5.75 * 1024 * 1024],
   ['wanderers', 11.5 * 1024 * 1024],
@@ -223,9 +224,9 @@ records
 
 // Smoothness comes from the per-file, per-directory and decode ceilings above
 // plus lazy loading; the global total only bounds what a full visit of every
-// world eventually downloads. 52 MiB keeps ~1.7 MiB of headroom over today.
+// world eventually downloads. The 56 MiB total includes Millersburg's 4 MiB budget.
 const totalBytes = records.reduce((sum, record) => sum + record.bytes, 0) + rasterBytes;
-assert(totalBytes <= 52 * 1024 * 1024, `deployed image payload exceeds the 52 MiB performance budget (got ${totalBytes})`);
+assert(totalBytes <= 56 * 1024 * 1024, `deployed image payload exceeds the 56 MiB performance budget (got ${totalBytes})`);
 
 // Family Room lives outside assets/img, but its images are deployed just the
 // same. Keep the six small authored Genkan overlays lossless for crisp alpha

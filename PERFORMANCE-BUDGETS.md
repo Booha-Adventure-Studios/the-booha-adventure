@@ -9,7 +9,7 @@ These are enforceable file/cache limits or runtime targets, not claims about eve
 | Maximum deployed image file | 700 KiB (2 MiB only for explicit lossless allowlist) |
 | Maximum decoded room neighborhood cache | current room + direct exits |
 | Maximum decoded Wanderer cache | 48 MiB |
-| Maximum deployed image payload | 52 MiB (every raster under assets/img counts) |
+| Maximum deployed image payload | 56 MiB (every raster under assets/img counts) |
 | Profile medal / trophy art | 48 KiB and 256 px per file |
 | Oddity (Karasuki find) art, `assets/img/collectibles/` | 48 KiB and 320 px per file, lossy, no metadata; 0.6 MiB directory |
 | Profile, Blitz, Menu image directories | 1.6 / 1.4 / 0.5 MiB |
@@ -19,6 +19,7 @@ These are enforceable file/cache limits or runtime targets, not claims about eve
 | Grimmerglen image-directory payload | 12.9 MiB |
 | Family Room image-directory payload | 3 MiB |
 | Karasuki image-directory payload | 3.5 MiB |
+| Millersburg image-directory payload | 4 MiB |
 | Muenba image-directory payload | 9.2 MiB |
 | Utsuroba image-directory payload | 5.75 MiB |
 | Wanderer image-directory payload | 11.5 MiB |
