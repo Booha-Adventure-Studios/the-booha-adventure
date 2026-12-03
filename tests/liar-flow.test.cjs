@@ -53,7 +53,7 @@ const box = {
   localStorage: { getItem: () => null, setItem() {} },
   performance: { now: () => now },
   setTimeout: (f, ms) => { timers.push({ at: now + ms, f }); return timers.length; },
-  setInterval: () => 1, clearInterval() {}, console, alert() {}, Math, Date, JSON, String, Number, Array, Object,
+  setInterval: () => 1, clearInterval() {}, clearTimeout() {}, console, alert() {}, Math, Date, JSON, String, Number, Array, Object,
 };
 box.window = box; box.window.PointerEvent = function () {};
 vm.createContext(box);

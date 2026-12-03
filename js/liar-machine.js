@@ -264,6 +264,8 @@ function beginTurn(player, ghostRun) {
   document.getElementById('disp-jp').textContent = '';
   document.getElementById('disp-hira').textContent = '';
   setFace('smug');
+  document.getElementById('machine').classList.remove('hurt', 'kicked', 'nudged', 'cackle');
+  document.getElementById('combo').classList.remove('show');
   showScreen('game');
 
   const splash = document.getElementById('turn-splash');
@@ -298,6 +300,7 @@ function renderGhost(t) {
   const g = document.getElementById('ghost');
   if (!STATE.ghost) { g.style.display = 'none'; return; }
   g.style.display = '';
+  g.classList.toggle('cpu', STATE.vsCpu);
   const hits = LiarRules.hitsAt(STATE.ghost.events, t);
   g.style.left = (hits / LiarRules.HITS_TO_WRECK * 100) + '%';
   const finished = t >= STATE.ghost.timeMs;
@@ -315,7 +318,7 @@ function showCard() {
   document.getElementById('disp-en').textContent = pair.en;
   document.getElementById('disp-jp').textContent = pair.jp;
   document.getElementById('disp-hira').textContent = pair.hira || '';
-  ticket.classList.remove('print'); void ticket.offsetWidth; ticket.classList.add('print');
+  ticket.classList.remove('print', 'stamp-lie', 'stamp-true'); void ticket.offsetWidth; ticket.classList.add('print');
   setFace('smug');
   STATE.locked = false;   // the card on screen is the card being judged
 }
@@ -324,9 +327,12 @@ function onAnswer(saidLiar) {
   if (STATE.locked || !STATE.run || STATE.run.done) return;
   STATE.locked = true;    // one answer per card: no double taps, no answering the next card early
   const pair = STATE.deck[STATE.cardIndex];
+  const hitsBefore = STATE.run.hits;
+  const heartsBefore = STATE.run.hearts;
   const outcome = LiarRules.applyAnswer(STATE.run, pair, saidLiar, elapsed());
-  renderHp();
-  renderHearts();
+  renderHp(hitsBefore);
+  renderHearts(heartsBefore);
+  stampTicket(pair.isLiar);
   feedback(outcome);
 
   if (STATE.run.done) {
@@ -342,17 +348,19 @@ function onAnswer(saidLiar) {
 function feedback(outcome) {
   const combo = STATE.run.combo;
   if (outcome === 'caught') {
-    setFace('hit'); kickMachine(); flashOverlay('correct');
+    setFace('hit'); kickMachine(false); flashOverlay('correct');
     pop('LIE CAUGHT!', 'うそを みやぶった！', 'good');
   } else if (outcome === 'confirmed') {
     setFace('hit'); kickMachine(true); flashOverlay('correct');
   } else if (outcome === 'fooled') {
-    setFace('grin'); flashOverlay('wrong'); shakeScreen(); playWrongSound();
+    setFace('grin'); cackle(); flashOverlay('wrong'); shakeScreen(); playWrongSound();
     pop('FOOLED!', 'だまされた！', 'bad');
   } else if (outcome === 'falseAlarm') {
-    setFace('grin'); flashOverlay('wrong'); shakeScreen(); playWrongSound();
+    setFace('grin'); cackle(); flashOverlay('wrong'); shakeScreen(); playWrongSound();
     pop('IT WAS TRUE!', 'ほんとう だった！', 'bad');
   }
+  // badly damaged: it smokes from here on
+  document.getElementById('machine').classList.toggle('hurt', STATE.run.hits >= LiarRules.HITS_TO_WRECK - 4);
   const c = document.getElementById('combo');
   if (combo >= 3) {
     c.textContent = `KICKED! x${combo} COMBO`;
@@ -441,17 +449,36 @@ function heartsHTML(n) {
   for (let i = 0; i < LiarRules.HEARTS; i++) h += HEART_SVG(i < n);
   return `<span class="lm-hearts-inline">${h}</span>`;
 }
-function renderHearts() {
+// heartsBefore / hitsBefore (optional) animate what just changed.
+function renderHearts(heartsBefore) {
   const el = document.getElementById('hud-hearts');
-  el.innerHTML = heartsHTML(STATE.run ? STATE.run.hearts : LiarRules.HEARTS);
-  el.setAttribute('aria-label', `${STATE.run ? STATE.run.hearts : LiarRules.HEARTS} hearts left`);
+  const n = STATE.run ? STATE.run.hearts : LiarRules.HEARTS;
+  let h = '';
+  for (let i = 0; i < LiarRules.HEARTS; i++) {
+    const lost = heartsBefore != null && i === n && n < heartsBefore;
+    h += HEART_SVG(i < n).replace('class="lm-heart ', `class="lm-heart ${lost ? 'lost ' : ''}`);
+  }
+  el.innerHTML = h;
+  el.classList.toggle('danger', n === 1);
+  el.setAttribute('aria-label', `${n} hearts left`);
 }
-function renderHp() {
+function renderHp(hitsBefore) {
   const hits = STATE.run ? STATE.run.hits : 0;
   let html = '';
-  for (let i = 0; i < LiarRules.HITS_TO_WRECK; i++) html += `<i class="lm-seg ${i < hits ? 'broken' : ''}"></i>`;
+  for (let i = 0; i < LiarRules.HITS_TO_WRECK; i++) {
+    let cls = i < hits ? 'broken' : '';
+    if (hitsBefore != null && hits > hitsBefore && i === hits - 1) cls += ' just-broke';
+    if (hitsBefore != null && hits < hitsBefore && i === hits) cls += ' repaired';
+    html += `<i class="lm-seg ${cls}"></i>`;
+  }
   document.getElementById('hp-segs').innerHTML = html;
   document.getElementById('hp-left').textContent = `のこり ${LiarRules.HITS_TO_WRECK - hits}`;
+}
+function stampTicket(isLiar) {
+  const t = document.getElementById('ticket');
+  t.classList.remove('stamp-lie', 'stamp-true');
+  void t.offsetWidth;
+  t.classList.add(isLiar ? 'stamp-lie' : 'stamp-true');
 }
 function renderTurnHud() {
   const el = document.getElementById('hud-player');
@@ -471,10 +498,40 @@ function pop(main, jp, kind) {
   void el.offsetWidth;
   el.className = 'lm-pop show ' + kind;
 }
+// The kick: an invisible boot knocks the Machine sideways. Smoke puffs,
+// its own fairy lights burst off as glowing orbs, and a few sparks fly.
+// A true card confirmed is a smaller nudge with fewer bits.
+const ORB_COLOURS = ['#ff4fa3', '#ffc93c', '#2ee6d6', '#a77bff', '#ff6a3d', '#8cff5a'];
 function kickMachine(small) {
   const m = document.getElementById('machine');
-  m.classList.remove('kicked', 'nudged'); void m.offsetWidth;
+  m.classList.remove('kicked', 'nudged', 'cackle'); void m.offsetWidth;
   m.classList.add(small ? 'nudged' : 'kicked');
+  spawnKickFx(small ? { puffs: 2, orbs: 4, sparks: 3 } : { puffs: 5, orbs: 9, sparks: 6 });
+}
+function cackle() {
+  const m = document.getElementById('machine');
+  m.classList.remove('kicked', 'nudged', 'cackle'); void m.offsetWidth;
+  m.classList.add('cackle');
+}
+function spawnKickFx(n) {
+  const fx = document.getElementById('fx');
+  if (!fx) return;
+  try { if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (_) {}
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  let html = '';
+  for (let i = 0; i < n.puffs; i++) {
+    html += `<i class="puff" style="--x:${rnd(10, 70).toFixed(0)}%;--y:${rnd(55, 90).toFixed(0)}%;--s:${rnd(50, 110).toFixed(0)}px;--dx:${rnd(-90, 60).toFixed(0)}px;--dy:${rnd(-80, -20).toFixed(0)}px"></i>`;
+  }
+  for (let i = 0; i < n.orbs; i++) {
+    const c = ORB_COLOURS[i % ORB_COLOURS.length];
+    html += `<i class="orb" style="--c:${c};--x:${rnd(20, 80).toFixed(0)}%;--y:${rnd(15, 75).toFixed(0)}%;--s:${rnd(8, 18).toFixed(0)}px;--dx:${rnd(-170, 170).toFixed(0)}px;--dy:${rnd(-160, 60).toFixed(0)}px"></i>`;
+  }
+  for (let i = 0; i < n.sparks; i++) {
+    html += `<i class="spark" style="--x:${rnd(35, 70).toFixed(0)}%;--y:${rnd(25, 55).toFixed(0)}%;--s:${rnd(18, 44).toFixed(0)}px;--r:${rnd(-160, 20).toFixed(0)}deg"></i>`;
+  }
+  fx.innerHTML = html;   // replaces the previous burst, so bits never pile up
+  clearTimeout(spawnKickFx._t);
+  spawnKickFx._t = setTimeout(() => { fx.innerHTML = ''; }, 1000);
 }
 function flashOverlay(type) {
   const el = document.getElementById('flash-overlay');

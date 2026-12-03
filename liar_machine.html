@@ -280,71 +280,152 @@
   }
 
   /* ═══ Smash the Liar Machine (Dec 2026) ═══════════════════ */
-  .lm-game { justify-content: flex-start; padding: 16px 24px; gap: 10px; }
-  .lm-hud { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .lm-turn { display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,.6); border: 2px solid var(--host); border-radius: 999px; padding: 5px 16px 5px 7px; font-family: 'Dela Gothic One', sans-serif; font-size: clamp(14px, 2.2vw, 22px); color: var(--host); }
+  /* ═══ GAME SCREEN ═══════════════════════════════════════ */
+  .lm-game {
+    justify-content: flex-start; padding: 14px 24px 12px; gap: 8px;
+    background:
+      radial-gradient(ellipse at 32% 55%, rgba(60,24,14,.5), rgba(10,4,6,.95) 75%),
+      var(--room) center / cover, var(--wood);
+    overflow: hidden;
+  }
+  .lm-hud { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-right: 0; }
+  .lm-turn { display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,.62); border: 2px solid var(--host); border-radius: 999px; padding: 5px 18px 5px 7px; font-family: 'Dela Gothic One', sans-serif; font-size: clamp(14px, 2.2vw, 22px); color: var(--host); min-width: 0; }
+  .lm-turn-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lm-turn.p2 { border-color: var(--villain); color: var(--villain); }
-  .lm-tag { background: var(--host); color: #3a1a00; border-radius: 999px; padding: 2px 10px; font-family: 'Mochiy Pop One', sans-serif; font-size: 13px; }
+  .lm-tag { flex: none; background: var(--host); color: var(--host-ink); border-radius: 999px; padding: 2px 11px; font-family: 'Mochiy Pop One', sans-serif; font-size: 13px; }
   .p2 .lm-tag { background: var(--villain); color: #fff; }
-  .lm-tag rt { font-size: 7px; }
   .lm-hearts, .lm-hearts-inline { display: inline-flex; gap: 6px; vertical-align: middle; }
-  .lm-heart { width: clamp(26px, 4vw, 42px); height: auto; }
+  .lm-heart { width: clamp(28px, 4.2vw, 44px); height: auto; overflow: visible; }
   .lm-hearts-inline .lm-heart { width: 22px; }
   .lm-heart path { stroke-width: 1.5; }
   .lm-heart.full path { fill: #ff4f6a; stroke: var(--cream); }
   .lm-heart.empty path { fill: rgba(0,0,0,.5); stroke: #6a5a50; }
-  .lm-timer { font-family: 'Dela Gothic One', sans-serif; font-size: clamp(26px, 5vw, 44px); min-width: 120px; text-align: right; }
+  .lm-heart.lost { animation: heartCrack .7s ease; }
+  @keyframes heartCrack { 0% { transform: scale(1.5); filter: brightness(2); } 20% { transform: scale(1.3) rotate(-14deg); } 40% { transform: scale(1.2) rotate(12deg); } 100% { transform: none; } }
+  .lm-hearts.danger .lm-heart.full { animation: heartBeat .6s ease-in-out infinite; }
+  @keyframes heartBeat { 0%,100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+  .lm-timer { font-family: 'Dela Gothic One', sans-serif; font-size: clamp(26px, 5vw, 44px); min-width: 130px; text-align: right; text-shadow: 0 4px 0 rgba(0,0,0,.5); }
 
-  .lm-hp { width: 100%; display: flex; align-items: center; gap: 12px; margin-top: 18px; }
-  .lm-hp-label { font-family: 'Dela Gothic One', sans-serif; color: #b6ff8a; font-size: 15px; line-height: 1.1; width: 96px; }
-  .lm-hp-label span { display: block; font-family: 'Mochiy Pop One', sans-serif; font-size: 12px; color: var(--cream-dim); }
+  /* the Machine's health: 12 segments, broken one by one */
+  .lm-hp { width: 100%; display: flex; align-items: center; gap: 12px; margin-top: 20px; }
+  .lm-hp-label { font-family: 'Dela Gothic One', sans-serif; color: var(--crt); font-size: 15px; line-height: 1.1; width: 96px; flex: none; text-shadow: 0 0 10px rgba(140,255,90,.5); }
+  .lm-hp-label span { display: block; font-family: 'Mochiy Pop One', sans-serif; font-size: 12px; color: var(--cream-dim); text-shadow: none; }
   .lm-hp-track { flex: 1; position: relative; }
   .lm-hp-segs { display: flex; gap: 5px; }
-  .lm-seg { flex: 1; height: 24px; border-radius: 7px; background: var(--lime); box-shadow: 0 0 10px rgba(140,255,90,.5), inset 0 -5px 0 rgba(0,0,0,.25); transition: background .2s, box-shadow .2s; }
+  .lm-seg { flex: 1; height: 24px; border-radius: 7px; background: var(--lime); box-shadow: 0 0 10px rgba(140,255,90,.5), inset 0 -5px 0 rgba(0,0,0,.25); }
   .lm-seg.broken { background: #2a1a14; box-shadow: inset 0 0 0 2px #4a3428; }
-  .lm-ghost { position: absolute; top: -28px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; pointer-events: none; transition: left .3s ease; }
-  .lm-ghost span { background: var(--host); color: #3a1a00; border-radius: 999px; padding: 1px 9px; font-family: 'Dela Gothic One', sans-serif; font-size: 12px; opacity: .9; white-space: nowrap; }
-  .lm-ghost::after { content: ''; width: 3px; height: 40px; background: var(--host); opacity: .8; }
+  .lm-seg.just-broke { animation: segBreak .45s ease-out; }
+  @keyframes segBreak { 0% { background: #fff3c4; box-shadow: 0 0 26px var(--host); transform: scale(1.3) rotate(-6deg); } 60% { background: var(--host); transform: translateY(6px) rotate(8deg); } 100% { transform: none; } }
+  .lm-seg.repaired { animation: segRepair .7s ease-out; }
+  @keyframes segRepair { 0% { background: var(--villain); box-shadow: 0 0 26px var(--villain); transform: scale(1.35); } 100% { transform: none; } }
+  .lm-ghost { position: absolute; top: -30px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; pointer-events: none; transition: left .3s ease; z-index: 2; }
+  .lm-ghost span { background: rgba(255,201,60,.92); color: var(--host-ink); border-radius: 999px; padding: 1px 10px; font-family: 'Dela Gothic One', sans-serif; font-size: 12px; white-space: nowrap; box-shadow: 0 0 12px rgba(255,201,60,.6); }
+  .lm-ghost::after { content: ''; width: 3px; height: 40px; background: linear-gradient(var(--host), rgba(255,201,60,.2)); }
+  .lm-ghost.cpu span { background: rgba(182,255,138,.92); color: var(--lime-ink); box-shadow: 0 0 12px rgba(140,255,90,.6); }
+  .lm-ghost.cpu::after { background: linear-gradient(var(--crt), rgba(140,255,90,.2)); }
+  .lm-ghost.done span { background: var(--cream); }
 
-  .lm-stage { flex: 1; width: 100%; display: flex; align-items: center; justify-content: center; gap: clamp(10px, 3vw, 40px); min-height: 0; }
-  .lm-machine { position: relative; height: min(52vh, 460px); width: min(39vh, 345px); flex: none; }
+  /* stage: the Machine and its ticket */
+  .lm-stage { flex: 1; width: 100%; display: flex; align-items: center; justify-content: center; gap: clamp(10px, 3vw, 44px); min-height: 0; }
+  .lm-machine { position: relative; height: min(52vh, 460px); width: min(39vh, 345px); flex: none; transform-origin: 50% 90%; }
   .lm-machine img { width: 100%; height: 100%; display: block; filter: drop-shadow(0 16px 30px rgba(0,0,0,.75)); }
   .lm-face { position: absolute; left: 39%; top: 31%; width: 23%; height: 13%; display: flex; align-items: center; justify-content: center; }
-  .lm-face svg { width: 80%; stroke: #b6ff8a; stroke-width: 6; filter: drop-shadow(0 0 6px #8cff5a); }
+  .lm-face svg { width: 80%; stroke: var(--crt); stroke-width: 6; filter: drop-shadow(0 0 6px var(--lime)); }
   .lm-face g { display: none; }
   .lm-face[data-face="smug"] .f-smug, .lm-face[data-face="hit"] .f-hit, .lm-face[data-face="grin"] .f-grin { display: inline; }
   .lm-face .f-grin path:last-child { fill: rgba(182,255,138,.25); }
-  .lm-machine.kicked { animation: lmKick .5s cubic-bezier(.2,1.6,.4,1); }
-  .lm-machine.nudged { animation: lmNudge .3s ease; }
-  @keyframes lmKick { 0% { transform: none; } 20% { transform: translateX(-18px) rotate(-7deg); } 45% { transform: translateX(10px) rotate(4deg); } 70% { transform: translateX(-4px) rotate(-2deg); } 100% { transform: none; } }
-  @keyframes lmNudge { 0%,100% { transform: none; } 40% { transform: translateX(-6px) rotate(-2deg); } }
+  .lm-face[data-face="smug"] svg { animation: faceSmug 3s ease-in-out infinite; }
+  @keyframes faceSmug { 0%,90%,100% { transform: none; } 94% { transform: scaleY(.4); } }
+
+  /* the kick: knocked sideways, flash, smoke, fairy-light orbs, sparks */
+  .lm-machine.kicked { animation: lmKick .55s cubic-bezier(.2,1.6,.4,1); }
+  .lm-machine.kicked img { animation: lmFlash .4s ease-out; }
+  .lm-machine.nudged { animation: lmNudge .32s ease; }
+  @keyframes lmKick { 0% { transform: none; } 18% { transform: translateX(-22px) rotate(-8deg); } 40% { transform: translateX(12px) rotate(4deg); } 62% { transform: translateX(-6px) rotate(-2deg); } 80% { transform: translateX(3px) rotate(1deg); } 100% { transform: none; } }
+  @keyframes lmNudge { 0%,100% { transform: none; } 35% { transform: translateX(-8px) rotate(-3deg); } 70% { transform: translateX(3px) rotate(1deg); } }
+  @keyframes lmFlash { 0% { filter: brightness(1.7) drop-shadow(0 0 30px rgba(255,214,120,.8)); } 100% { filter: drop-shadow(0 16px 30px rgba(0,0,0,.75)); } }
+  /* fooled: it cackles, bouncing in place */
+  .lm-machine.cackle { animation: lmCackle .7s ease-in-out; }
+  @keyframes lmCackle { 0%,100% { transform: none; } 15% { transform: translateY(-14px) rotate(2deg); } 30% { transform: translateY(0) rotate(-2deg); } 45% { transform: translateY(-10px) rotate(2deg); } 60% { transform: translateY(0) rotate(-1deg); } 75% { transform: translateY(-5px); } }
+  /* badly damaged: a lean, a darker cabinet and a thread of smoke */
+  .lm-machine.hurt img { filter: brightness(.82) sepia(.25) drop-shadow(0 16px 30px rgba(0,0,0,.75)); }
+  .lm-machine.hurt::after { content: ''; position: absolute; left: 30%; top: 4%; width: 60px; height: 60px; border-radius: 50%; background: radial-gradient(circle, rgba(200,190,180,.4), transparent 70%); filter: blur(4px); animation: idleSmoke 1.8s ease-out infinite; pointer-events: none; }
+  @keyframes idleSmoke { 0% { transform: translate(0, 0) scale(.5); opacity: .9; } 100% { transform: translate(-20px, -70px) scale(1.6); opacity: 0; } }
+
+  .lm-fx { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+  .lm-fx i { position: absolute; border-radius: 50%; left: var(--x); top: var(--y); }
+  .lm-fx .puff { width: var(--s); height: var(--s); background: radial-gradient(circle, rgba(225,212,198,.6), rgba(140,120,110,.25) 55%, transparent 72%); filter: blur(5px); animation: puff .9s ease-out forwards; }
+  .lm-fx .orb { width: var(--s); height: var(--s); background: radial-gradient(circle, #fff 0 18%, var(--c) 45%, transparent 72%); box-shadow: 0 0 calc(var(--s) * 1.2) var(--c), 0 0 calc(var(--s) * 2.4) var(--c); animation: orbFly .95s cubic-bezier(.15,.7,.3,1) forwards; }
+  .lm-fx .spark { width: var(--s); height: 3px; border-radius: 3px; background: linear-gradient(90deg, transparent, #fff3c4, var(--host)); box-shadow: 0 0 8px var(--host); transform: rotate(var(--r)); animation: sparkFly .45s ease-out forwards; }
+  @keyframes puff { 0% { transform: translate(0, 0) scale(.4); opacity: .9; } 100% { transform: translate(var(--dx), var(--dy)) scale(1.8); opacity: 0; } }
+  @keyframes orbFly { 0% { transform: translate(0, 0) scale(.6); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 0; } }
+  @keyframes sparkFly { 0% { transform: rotate(var(--r)) translateX(0); opacity: 1; } 100% { transform: rotate(var(--r)) translateX(80px); opacity: 0; } }
 
   .lm-claim { display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 640px; min-width: 0; }
-  .lm-says { font-family: 'Dela Gothic One', sans-serif; color: #b6ff8a; letter-spacing: 2px; font-size: clamp(13px, 1.8vw, 18px); text-align: center; }
-  .lm-ticket { background: var(--cream); color: #2a1208; border-radius: 14px; padding: 16px clamp(20px, 5vw, 56px); box-shadow: 0 9px 0 #c9a46a, 0 22px 46px rgba(0,0,0,.6); transform: rotate(-2deg); display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: min(420px, 80vw); max-width: 100%; text-align: center; }
-  .lm-ticket.print { animation: lmPrint .28s cubic-bezier(.2,1.4,.4,1); }
-  @keyframes lmPrint { 0% { transform: translateY(-24px) rotate(-2deg) scaleY(.6); opacity: 0; } 100% { transform: rotate(-2deg); opacity: 1; } }
-  .lm-en { font-family: 'Dela Gothic One', sans-serif; font-size: clamp(28px, 6vh, 56px); line-height: 1.05; overflow-wrap: anywhere; }
+  .lm-says { font-family: 'Dela Gothic One', sans-serif; color: var(--crt); letter-spacing: 2px; font-size: clamp(13px, 1.8vw, 18px); text-align: center; text-shadow: 0 0 10px rgba(140,255,90,.5); }
+  .lm-says .jp { letter-spacing: 0; }
+  .lm-ticket {
+    position: relative;
+    background:
+      radial-gradient(circle at 0 50%, transparent 9px, var(--cream) 9.5px) left / 51% 100% no-repeat,
+      radial-gradient(circle at 100% 50%, transparent 9px, var(--cream) 9.5px) right / 51% 100% no-repeat;
+    color: #2a1208; border-radius: 14px; padding: 16px clamp(24px, 5vw, 60px);
+    box-shadow: 0 9px 0 #c9a46a, 0 22px 46px rgba(0,0,0,.6); transform: rotate(-2deg);
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    min-width: min(420px, 80vw); max-width: 100%; text-align: center;
+  }
+  .lm-ticket.print { animation: lmPrint .32s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes lmPrint { 0% { transform: translateX(-60px) rotate(-8deg) scaleX(.4); opacity: 0; } 100% { transform: rotate(-2deg); opacity: 1; } }
+  .lm-ticket.stamp-lie::after, .lm-ticket.stamp-true::after {
+    position: absolute; right: -22px; top: 22px; transform: rotate(16deg);
+    border: 6px solid; border-radius: 14px; padding: 2px 14px;
+    font-family: 'Dela Gothic One', sans-serif; font-size: clamp(26px, 5vh, 42px);
+    background: rgba(255,245,230,.86); animation: stampIn .22s cubic-bezier(.2,1.6,.4,1);
+  }
+  .lm-ticket.stamp-lie::after { content: 'LIE!'; color: #ff3b5c; border-color: #ff3b5c; }
+  .lm-ticket.stamp-true::after { content: 'TRUE'; color: #2c8a10; border-color: #2c8a10; }
+  @keyframes stampIn { 0% { transform: rotate(16deg) scale(2.2); opacity: 0; } 100% { transform: rotate(16deg) scale(1); opacity: 1; } }
+  .lm-en { font-family: 'Dela Gothic One', sans-serif; font-size: clamp(24px, min(6vh, 8vw), 56px); line-height: 1.05; overflow-wrap: break-word; }
   .lm-means { font-family: 'Dela Gothic One', sans-serif; color: var(--villain); font-size: 18px; }
   .lm-hira { font-family: 'Mochiy Pop One', sans-serif; font-size: 14px; color: #8a6a3a; min-height: 1em; }
-  .lm-jp { font-family: 'Mochiy Pop One', sans-serif; font-size: clamp(26px, 5.4vh, 50px); line-height: 1.1; }
+  .lm-jp { font-family: 'Mochiy Pop One', sans-serif; font-size: clamp(22px, min(5.4vh, 8vw), 50px); line-height: 1.15; }
   .lm-ask { color: var(--cream-dim); font-size: 15px; }
 
   .lm-answers { width: 100%; display: flex; gap: clamp(14px, 3vw, 30px); justify-content: center; padding-bottom: 8px; }
-  .lm-ans { flex: 1 1 0; max-width: 340px; min-height: clamp(84px, 14vh, 120px); border: 0; border-radius: 30px; font-family: 'Dela Gothic One', sans-serif; font-size: clamp(30px, 5vh, 46px); line-height: 1; touch-action: none; -webkit-touch-callout: none; transition: transform .08s ease, box-shadow .08s ease; }
+  .lm-ans { flex: 1 1 0; max-width: 340px; min-height: clamp(84px, 14vh, 120px); border: 0; border-radius: 30px; font-family: 'Dela Gothic One', sans-serif; font-size: clamp(30px, 5vh, 46px); line-height: 1; touch-action: none; -webkit-touch-callout: none; transition: transform .08s ease, box-shadow .08s ease, opacity .12s ease; }
   .lm-ans span { display: block; font-family: 'Mochiy Pop One', sans-serif; font-size: clamp(14px, 2.2vh, 20px); margin-top: 6px; }
-  .lm-true { background: var(--lime); color: #123a00; box-shadow: 0 10px 0 #3f9a14, inset 0 5px 0 rgba(255,255,255,.5); }
-  .lm-liar { background: var(--villain); color: #fff; box-shadow: 0 10px 0 #9c1258, inset 0 5px 0 rgba(255,255,255,.45); }
+  .lm-true { background: var(--lime); color: var(--lime-ink); box-shadow: 0 10px 0 var(--lime-edge), inset 0 5px 0 rgba(255,255,255,.5); }
+  .lm-liar { background: var(--villain); color: #fff; box-shadow: 0 10px 0 var(--villain-edge), inset 0 5px 0 rgba(255,255,255,.45); }
   .lm-ans:active { transform: translateY(7px); box-shadow: 0 3px 0 rgba(0,0,0,.35); }
 
-  .lm-pop { position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%); z-index: 2600; pointer-events: none; text-align: center; display: none; }
-  .lm-pop.show { display: block; animation: lmPop .9s ease forwards; }
-  .lm-pop .main { font-family: 'Dela Gothic One', sans-serif; font-size: clamp(42px, 9vh, 80px); line-height: 1; color: var(--host); text-shadow: 0 7px 0 #7a4a00, 0 0 40px rgba(255,201,60,.6); white-space: nowrap; }
+  .lm-pop { position: fixed; left: 50%; top: 24%; width: max-content; max-width: 94vw; transform: translate(-50%, -50%); z-index: 2600; pointer-events: none; text-align: center; display: none; }
+  .lm-pop.show { display: block; animation: lmPop .8s ease forwards; }
+  .lm-pop .main { font-family: 'Dela Gothic One', sans-serif; font-size: clamp(34px, min(8vh, 11vw), 72px); line-height: 1; color: var(--host); text-shadow: 0 7px 0 #7a4a00, 0 0 40px rgba(255,201,60,.6); }
   .lm-pop.bad .main { color: var(--villain); text-shadow: 0 7px 0 #7d0a45, 0 0 40px rgba(255,79,163,.6); }
-  .lm-pop .jp { font-family: 'Mochiy Pop One', sans-serif; font-size: clamp(18px, 3vh, 26px); color: var(--cream-dim); margin-top: 6px; }
-  @keyframes lmPop { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.5); } 18% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); } 30%, 80% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1); } }
-  .lm-combo { position: fixed; right: 24px; top: 46%; background: var(--teal); color: #05332f; border-radius: 16px; padding: 6px 16px; font-family: 'Dela Gothic One', sans-serif; font-size: 20px; transform: rotate(-4deg); display: none; pointer-events: none; }
-  .lm-combo.show { display: block; }
+  .lm-pop .jp { font-family: 'Mochiy Pop One', sans-serif; font-size: clamp(18px, 3vh, 26px); color: var(--cream); margin-top: 8px; text-shadow: 0 2px 8px rgba(0,0,0,.8); }
+  @keyframes lmPop { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.5) rotate(-6deg); } 18% { opacity: 1; transform: translate(-50%, -50%) scale(1.12) rotate(2deg); } 30%, 80% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(0); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1); } }
+  .lm-combo { position: fixed; left: 24px; top: 62%; background: var(--teal); color: var(--teal-ink); border-radius: 16px; padding: 6px 16px; font-family: 'Dela Gothic One', sans-serif; font-size: clamp(16px, 2.4vw, 22px); box-shadow: 0 5px 0 var(--teal-edge); transform: rotate(-4deg); display: none; pointer-events: none; z-index: 2500; }
+  .lm-combo.show { display: block; animation: comboPop .35s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes comboPop { 0% { transform: rotate(-4deg) scale(.4); } 100% { transform: rotate(-4deg) scale(1); } }
+
+  @media (orientation: portrait) {
+    .lm-stage { flex-direction: column; gap: 4px; }
+    .lm-machine { height: 24vh; width: 18vh; }
+    .lm-timer { min-width: 0; font-size: 28px; }
+    .lm-turn { font-size: 14px; }
+    .lm-heart { width: 26px; }
+    .lm-combo { top: auto; left: auto; bottom: 22%; right: 12px; }
+  }
+  @media (max-height: 560px) and (orientation: landscape) {
+    .lm-hp { margin-top: 12px; }
+    .lm-machine { height: 46vh; width: 34.5vh; }
+    .lm-ticket { padding: 8px 24px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lm-machine.kicked, .lm-machine.nudged, .lm-machine.cackle, .lm-machine.kicked img, .lm-ticket.print,
+    .lm-seg.just-broke, .lm-seg.repaired, .lm-heart.lost, .lm-hearts.danger .lm-heart.full, .lm-face svg { animation: none; }
+    .lm-fx, .lm-machine.hurt::after { display: none; }
+  }
 
   .lm-pass { gap: 22px; text-align: center; }
   .lm-pass-summary { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center; background: rgba(255,201,60,.14); border: 3px solid var(--host); border-radius: 22px; padding: 10px 22px; font-family: 'Dela Gothic One', sans-serif; color: var(--host); font-size: clamp(16px, 2.6vw, 24px); }
@@ -374,13 +455,6 @@
   .lm-stat-label { font-size: 12px; color: var(--cream-dim); }
   .lm-stat-val { font-family: 'Dela Gothic One', sans-serif; font-size: 22px; }
   .lm-stat-val .p1c { color: var(--host); } .lm-stat-val .p2c { color: var(--villain); } .lm-stat-val .slash { color: #b89a6a; margin: 0 4px; }
-  @media (orientation: portrait) {
-    .lm-stage { flex-direction: column; gap: 6px; }
-    .lm-machine { height: 24vh; width: 18vh; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .lm-machine.kicked, .lm-machine.nudged, .lm-ticket.print { animation: none; }
-  }
   .screen.input-wait button { pointer-events: none; }
 </style>
 </head>
@@ -525,6 +599,7 @@
   <div class="lm-stage" id="game-content">
     <div class="lm-machine" id="machine">
       <img src="assets/happy_house/liar_machine.webp" alt="The Liar Machine">
+      <div class="lm-fx" id="fx" aria-hidden="true"></div>
       <div class="lm-face" id="machine-face" data-face="smug" aria-hidden="true">
         <svg viewBox="0 0 90 56" fill="none" stroke-linecap="round">
           <g class="f-smug"><path d="M14 18 L32 22"/><path d="M58 22 L76 18"/><path d="M20 36 Q45 54 70 34"/></g>
@@ -534,7 +609,7 @@
       </div>
     </div>
     <div class="lm-claim">
-      <div class="lm-says">THE MACHINE SAYS · マシンが いう</div>
+      <div class="lm-says">THE MACHINE SAYS · <span class="jp">マシンが いう</span></div>
       <div class="lm-ticket" id="ticket">
         <div class="lm-en" id="disp-en"></div>
         <div class="lm-means">means</div>

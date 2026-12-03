@@ -224,7 +224,8 @@ const CURRENT_CACHES = {
   // Snap pass 4: iris transitions, results screen, records name the opponent (Happy House trophy too).
   // Liar Machine pass 1: Smash the Liar Machine rules, one hand-off, ghost race.
   // Liar Machine pass 2: carnival menu, setup, how-to and records; old styles removed.
-  pages:  'booha-pages-2026-585',
+  // Liar Machine pass 3: game screen, the kick (smoke, fairy-light orbs, sparks), faces, stamps.
+  pages:  'booha-pages-2026-586',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first
