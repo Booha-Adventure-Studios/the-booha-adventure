@@ -60,6 +60,8 @@
     .case-label { font-size: 10px; letter-spacing: .2em; color: var(--ecto); line-height: 1.5; }
     .back-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--ecto); color: var(--text); text-decoration: none; font-size: 13px; }
     .back-link[hidden] { display: none; }
+    .topbar-exits { display: flex; flex-wrap: wrap; gap: 6px; }
+    .topbar-exits .back-link { white-space: nowrap; }
     .jp-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 999px; cursor: pointer; border: 1.5px solid var(--line-2); background: var(--night-3); color: var(--mist-2); font-size: 12px; }
     .jp-toggle[aria-pressed="true"] { border-color: var(--ecto); color: var(--ecto); }
     .jp-toggle .dot { width: 30px; height: 18px; border-radius: 9px; background: var(--line-2); position: relative; }
@@ -288,7 +290,10 @@
 <body>
   <main class="page">
     <div class="topbar">
-      <a class="back-link" id="muenba-profile-karasuki" href="karasuki.html?room=room_13" hidden aria-label="Enter Karasuki / カラスキーへ">からすきへ →</a>
+      <div class="topbar-exits">
+        <a class="back-link" id="muenba-profile-world" hidden aria-label="Back to Muenba / むえんばへ もどる">← むえんばへ</a>
+        <a class="back-link" id="muenba-profile-karasuki" href="karasuki.html?room=room_13" hidden aria-label="Enter Karasuki / カラスキーへ">からすきへ →</a>
+      </div>
       <div class="case-label">MUENBA / GHOST LEDGER<span class="jp"><br><ruby>幽霊<rt>ゆうれい</rt></ruby>の<ruby>記録<rt>きろく</rt></ruby></span></div>
       <button type="button" class="jp-toggle" id="jp-toggle" aria-pressed="true" aria-label="Japanese help / にほんごの ヘルプ"><span class="dot" aria-hidden="true"></span>にほんご</button>
     </div>
@@ -331,6 +336,7 @@
   <script src="./js/calendar.js"></script>
   <script src="./js/core/adventure-core.js"></script>
   <script src="./js/core/save-file.js"></script>
+  <script src="./js/core/world-return.js"></script>
   <script src="./js/sync-client.js"></script>
   <script src="./js/core/game-registry.js"></script>
   <script src="./js/core/score-system.js"></script>
@@ -453,6 +459,19 @@
         document.getElementById('world-pill')?.classList.toggle('open', open);
         const karasukiLink = document.getElementById('muenba-profile-karasuki');
         if (karasukiLink) karasukiLink.hidden = !open;
+        // "Back to Muenba" only after arriving from inside the world
+        // (js/core/world-return.js); the Karasuki exit ends that round trip.
+        const worldLink = document.getElementById('muenba-profile-world');
+        let worldHref = null;
+        try { worldHref = open && window.BoohaWorldReturn ? window.BoohaWorldReturn.returnHref('muenba') : null; } catch (_) {}
+        if (worldLink) {
+          worldLink.hidden = !worldHref;
+          if (worldHref) worldLink.href = worldHref;
+        }
+        if (karasukiLink && !karasukiLink.dataset.returnBound) {
+          karasukiLink.dataset.returnBound = '1';
+          karasukiLink.addEventListener('click', () => { try { window.BoohaWorldReturn?.clear(); } catch (_) {} });
+        }
       }
 
       // ── orb jar: positions inside the glass (jar art is 300 × 420 units) ─

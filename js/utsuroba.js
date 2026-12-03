@@ -1934,6 +1934,8 @@
     utsuProfileOverlay.querySelector('[data-utsu-profile-close]').addEventListener('click', closeUtsurobaProfilePopup);
     utsuProfileOverlay.querySelector('[data-utsu-profile-open]').addEventListener('click', () => {
       saveCurrentRoom();
+      // Lets utsuroba-profile.html offer "Back to Utsuroba".
+      try { window.BoohaWorldReturn?.mark('utsuroba', state.roomId); } catch (_) {}
       window.location.href = 'utsuroba-profile.html';
     });
     utsuProfileOverlay.addEventListener('click', event => {
@@ -4096,6 +4098,8 @@
      INIT
   ═══════════════════════════════════════════ */
   function init() {
+    // Entering any world ends a profile round trip (js/core/world-return.js).
+    try { window.BoohaWorldReturn?.clear(); } catch (_) {}
     if (!worldGateOpen()) { showLockedWorld(); return; }
     applyBoohaSkin();
     injectStyles();

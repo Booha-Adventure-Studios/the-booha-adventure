@@ -15,6 +15,13 @@ assert.doesNotMatch(profile, /href=["'](?:\.\/)?utsuroba\.html(?:[?"'])/,
   'Utsuroba profile must not offer a direct gameplay shortcut');
 assert.doesNotMatch(profile, /id="utsuroba-profile-back"/,
   'obsolete direct Utsuroba profile entrance must be removed');
+// Dec 2026: the profile may lead back into the world only as the second half
+// of a round trip started inside it. The link has no static destination;
+// js/core/world-return.js fills it in when the student came from utsuroba.
+assert(profile.includes('id="utsuroba-profile-world"') && profile.includes("returnHref('utsuroba')"),
+  'the utsuroba profile return link must come only from the world round-trip marker');
+assert(!/id="utsuroba-profile-world"[^>]*href=/.test(profile),
+  'the utsuroba profile return link must not carry a static world URL');
 assert.match(profile, /<a href="utsuroba-profile\.html" aria-current="page">/,
   'the Utsuroba profile-network link must remain');
 assert.match(profile, /id="utsuroba-profile-karasuki"[^>]+href="karasuki\.html\?room=room_03"[^>]+hidden/,

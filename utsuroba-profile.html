@@ -62,6 +62,8 @@
       border: 1.5px solid var(--mist); color: var(--text); text-decoration: none; font-size: 13px;
     }
     .back-link[hidden] { display: none; }
+    .topbar-exits { display: flex; flex-wrap: wrap; gap: 6px; }
+    .topbar-exits .back-link { white-space: nowrap; }
     .back-link:focus-visible, .jp-toggle:focus-visible { outline: 3px solid var(--lamp); outline-offset: 2px; }
     .case-label { font-size: 10px; letter-spacing: .2em; color: var(--teal); line-height: 1.5; }
     .jp-toggle {
@@ -333,7 +335,10 @@
 <body>
   <main class="page">
     <div class="topbar">
-      <a class="back-link" id="utsuroba-profile-karasuki" href="karasuki.html?room=room_03" hidden aria-label="Enter Karasuki / カラスキーへ">Karasuki / カラスキーへ →</a>
+      <div class="topbar-exits">
+        <a class="back-link" id="utsuroba-profile-world" hidden aria-label="Back to Utsuroba / うつろばへ もどる">← うつろばへ</a>
+        <a class="back-link" id="utsuroba-profile-karasuki" href="karasuki.html?room=room_03" hidden aria-label="Enter Karasuki / カラスキーへ">Karasuki / カラスキーへ →</a>
+      </div>
       <div class="case-label">UTSUROBA / MEMORY ARCHIVE<span class="jp"><br><ruby>記憶<rt>きおく</rt></ruby>の<ruby>保管<rt>ほかん</rt></ruby><ruby>場所<rt>ばしょ</rt></ruby></span></div>
       <button type="button" class="jp-toggle" id="jp-toggle" aria-pressed="true" aria-label="Japanese help / にほんごの ヘルプ"><span class="dot" aria-hidden="true"></span>にほんご</button>
     </div>
@@ -379,6 +384,7 @@
   <script src="./js/calendar.js"></script>
   <script src="./js/core/adventure-core.js"></script>
   <script src="./js/core/save-file.js"></script>
+  <script src="./js/core/world-return.js"></script>
   <script src="./js/sync-client.js"></script>
   <script src="./js/core/game-registry.js"></script>
   <script src="./js/core/score-system.js"></script>
@@ -506,6 +512,19 @@
         if (dot) dot.classList.toggle('is-open', open);
         const karasukiLink = document.getElementById('utsuroba-profile-karasuki');
         if (karasukiLink) karasukiLink.hidden = !open;
+        // "Back to Utsuroba" only after arriving from inside the world
+        // (js/core/world-return.js); the Karasuki exit ends that round trip.
+        const worldLink = document.getElementById('utsuroba-profile-world');
+        let worldHref = null;
+        try { worldHref = open && window.BoohaWorldReturn ? window.BoohaWorldReturn.returnHref('utsuroba') : null; } catch (_) {}
+        if (worldLink) {
+          worldLink.hidden = !worldHref;
+          if (worldHref) worldLink.href = worldHref;
+        }
+        if (karasukiLink && !karasukiLink.dataset.returnBound) {
+          karasukiLink.dataset.returnBound = '1';
+          karasukiLink.addEventListener('click', () => { try { window.BoohaWorldReturn?.clear(); } catch (_) {} });
+        }
       }
 
       // Tier-agnostic "has this ever been restored, at any memory" — used

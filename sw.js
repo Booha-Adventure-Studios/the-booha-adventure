@@ -212,7 +212,9 @@ const CURRENT_CACHES = {
   // Juku polish: rehearsal bar wraps on phones, room under the not-recorded pill, bigger cards on tablets.
   // Juku Noir: juku.html loads the Noir fonts and theme/juku-noir.css.
   // Muenba rhythm music: muenba.html loads js/muenba-rhythm-bgm.js (synthesized round soundtrack).
-  pages:  'booha-pages-2026-574',
+  // World exits: world and world-profile pages load js/core/world-return.js (Back to <world>);
+  // family-room.html gains an always-visible Back to Utsuroba and a mid-room leave check.
+  pages:  'booha-pages-2026-575',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first

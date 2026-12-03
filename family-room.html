@@ -21,6 +21,7 @@
         </div>
       </div>
       <div class="hud-right">
+        <button id="exit-button" class="sound-toggle exit-toggle" type="button" aria-label="Back to Utsuroba / うつろばへ もどる"><span>← UTSUROBA</span><span class="jp" lang="ja">うつろばへ</span></button>
         <button id="sound-toggle" class="sound-toggle" type="button" aria-pressed="true"><span>SOUND</span><span class="jp" lang="ja">おと</span> <span id="sound-state">ON</span><span id="sound-state-jp" class="jp" lang="ja">オン</span></button>
       </div>
     </header>
@@ -55,6 +56,16 @@
       </div>
     </section>
 
+    <section id="exit-confirm-panel" class="panel mark-confirm-panel exit-confirm-panel" aria-live="polite" aria-labelledby="exit-confirm-title" hidden>
+      <p class="panel-kicker"><span>LEAVE / CONFIRM</span><span class="jp" lang="ja">でる / かくにん</span></p>
+      <h2 id="exit-confirm-title"><span>LEAVE THIS ROOM?</span><span class="jp" lang="ja">この へやを でますか？</span></h2>
+      <p class="panel-copy"><span>Your marks here will be lost. Finished rooms stay finished.</span><span class="jp" lang="ja">ここの しるしは きえます。おわった へやは そのままです。</span></p>
+      <div class="confirm-actions">
+        <button id="exit-yes-button" class="primary-button" type="button"><span>YES, BACK TO UTSUROBA</span><span class="jp" lang="ja">はい、うつろばへ もどる</span></button>
+        <button id="exit-no-button" class="secondary-button" type="button"><span>NO, STAY HERE</span><span class="jp" lang="ja">いいえ、ここに いる</span></button>
+      </div>
+    </section>
+
     <section id="start-panel" class="panel visible" aria-labelledby="start-title">
       <p class="panel-kicker"><span id="start-case-kicker-en">CASE FILE 01 / GENKAN</span><span id="start-case-kicker-jp" class="jp" lang="ja">じけんファイル 01 / げんかん</span></p>
       <h1 id="start-title"><span>DON'T BLINK.</span><span class="jp" lang="ja">めを そらさないで。</span></h1>
@@ -67,7 +78,7 @@
       </div>
       <p id="tier-note" class="tier-note" aria-live="polite"><span>All room speeds are open. Blitz can suggest a starting point.</span><span class="jp" lang="ja">すべての はやさを えらべます。ブリッツは めやすです。</span></p>
       <button id="start-button" class="primary-button" type="button"><span>ENTER THE ROOM</span><span class="jp" lang="ja">へやに はいる</span><span class="button-arrow" aria-hidden="true">→</span></button>
-      <button id="back-button" class="secondary-button" type="button"><span>BACK TO PROFILE</span><span class="jp" lang="ja">プロフィールへ もどる</span></button>
+      <button id="back-button" class="secondary-button" type="button"><span>BACK TO UTSUROBA</span><span class="jp" lang="ja">うつろばへ もどる</span></button>
       <p class="panel-foot"><span>Enter opens the study · Follow the house in order · Drag or arrows move · Hold Booha still to mark · Enter reports</span><span class="jp" lang="ja">Enterで へやを おぼえる · いえの じゅんばんに すすむ · ひっぱるか やじるしで うごかす · ブーハーを じっと させて しるし · Enterで ほうこく</span></p>
     </section>
 
@@ -76,7 +87,7 @@
       <h2 id="study-title"><span>STUDY THE ROOM.</span><span class="jp" lang="ja">へやを おぼえる。</span></h2>
       <p class="panel-copy"><span>Take as long as you need. Remember what belongs here and notice the way out. In the dark, Booha carries a closer view as you travel. Start when ready.</span><span class="jp" lang="ja">じぶんの ペースで みて、ものと でぐちを おぼえる。くらくなると、ブーハーと いっしょに ちかい けしきで うごく。じゅんびが できたら はじめる。</span></p>
       <button id="study-start-button" class="primary-button" type="button"><span>START THE CASE</span><span class="jp" lang="ja">じけんを はじめる</span><span class="button-arrow" aria-hidden="true">→</span></button>
-      <button id="study-back-button" class="secondary-button" type="button"><span>BACK TO PROFILE</span><span class="jp" lang="ja">プロフィールへ もどる</span></button>
+      <button id="study-back-button" class="secondary-button" type="button"><span>BACK TO UTSUROBA</span><span class="jp" lang="ja">うつろばへ もどる</span></button>
       <p class="panel-foot"><span>No timer. Start when ready.</span><span class="jp" lang="ja">じかんせいげんなし。じゅんびが できたら はじめる。</span></p>
     </section>
 

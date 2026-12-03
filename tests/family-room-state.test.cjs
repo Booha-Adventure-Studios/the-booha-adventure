@@ -141,7 +141,9 @@ assert(markup.includes('id="leave-button"') && markup.includes('REPORT THE ROOM'
 assert(markup.includes('id="mark-confirm-panel"') && markup.includes('YES, MARK IT') && markup.includes('NO, KEEP LOOKING') && source.includes('function confirmMark') && source.includes('function cancelMark'), 'marking must require a clear bilingual confirmation before it is recorded');
 assert(!markup.includes('id="mark-button"') && !markup.includes('MARK THIS SPOT') && !source.includes('function attemptMark') && source.includes('function boohaInteractionRadius'), 'marking must require a continuous hold on Booha instead of a separate mark button');
 assert(markup.includes('id="start-button"') && markup.includes('ENTER THE ROOM') && markup.includes('へやに はいる'), 'the start action must clearly say enter the room in both languages');
-assert(markup.includes('id="back-button"') && markup.includes('BACK TO PROFILE'), 'back must be reserved for leaving the game');
+assert(markup.includes('id="back-button"') && markup.includes('BACK TO UTSUROBA'), 'back must be reserved for leaving the game');
+assert(markup.includes('id="exit-button"') && markup.includes('id="exit-confirm-panel"') && markup.includes('LEAVE THIS ROOM?'), 'the room must always offer a way back to Utsuroba, confirmed only mid-room');
+assert(source.includes("const UTSUROBA_RETURN_HREF = 'utsuroba.html?room=room_05';") && !source.includes('window.history.back()'), 'leaving must go straight back to the Akiya door in Utsuroba');
 assert(!markup.includes('id="observation-note"') && source.includes('function cancelPendingMarkHold') && source.includes('options.start === true'), 'the transient top-center observation banner must be removed and hold marking must begin only on pointer-down');
 assert(markup.includes('id="fly-away-button"') && markup.includes('FLY AWAY') && source.includes('function flyAwayToSafeRoom') && source.includes("flyAwayButton?.addEventListener('click', flyAwayToSafeRoom)"), 'the room must always offer a safe-room escape');
 assert(markup.includes('id="flashlight-button"') && markup.includes('USE FLASHLIGHT CHARGE') && source.includes('let flashlightCharges = 0'), 'Pataskala counterplay must have a visible flashlight-charge action');
@@ -205,7 +207,7 @@ function element(id) {
   };
 }
 
-const ids = ['room-canvas', 'controls', 'start-panel', 'study-panel', 'study-title', 'study-start-button', 'study-back-button', 'message-panel', 'message-kicker', 'message-title', 'message-copy', 'message-button', 'message-kicker-en', 'message-kicker-jp', 'message-title-en', 'message-title-jp', 'message-copy-en', 'message-copy-jp', 'message-button-en', 'message-button-jp', 'transition-curtain', 'observation-note', 'observation-en', 'observation-jp', 'andon', 'clue-card', 'clue-close', 'clue-en', 'clue-jp', 'sound-toggle', 'sound-state', 'sound-state-jp', 'start-button', 'back-button', 'fly-away-button', 'leave-button', 'leave-en', 'leave-jp', 'undo-button', 'mark-confirm-panel', 'mark-confirm-title-en', 'mark-confirm-title-jp', 'mark-confirm-object-en', 'mark-confirm-object-jp', 'mark-yes-button', 'mark-no-button', 'start-case-kicker-en', 'start-case-kicker-jp', 'study-case-kicker-en', 'study-case-kicker-jp'];
+const ids = ['room-canvas', 'controls', 'start-panel', 'study-panel', 'study-title', 'study-start-button', 'study-back-button', 'message-panel', 'message-kicker', 'message-title', 'message-copy', 'message-button', 'message-kicker-en', 'message-kicker-jp', 'message-title-en', 'message-title-jp', 'message-copy-en', 'message-copy-jp', 'message-button-en', 'message-button-jp', 'transition-curtain', 'observation-note', 'observation-en', 'observation-jp', 'andon', 'clue-card', 'clue-close', 'clue-en', 'clue-jp', 'sound-toggle', 'sound-state', 'sound-state-jp', 'start-button', 'back-button', 'fly-away-button', 'leave-button', 'leave-en', 'leave-jp', 'undo-button', 'mark-confirm-panel', 'mark-confirm-title-en', 'mark-confirm-title-jp', 'mark-confirm-object-en', 'mark-confirm-object-jp', 'mark-yes-button', 'mark-no-button', 'start-case-kicker-en', 'start-case-kicker-jp', 'study-case-kicker-en', 'study-case-kicker-jp', 'exit-button', 'exit-confirm-panel', 'exit-yes-button', 'exit-no-button'];
 const nodes = Object.fromEntries(ids.map(id => [id, element(id)]));
 nodes['andon'].style.setProperty = (name, value) => { nodes['andon'].style[name] = value; };
 const listeners = {};
@@ -261,6 +263,11 @@ vm.runInContext(source, context, { filename: 'family-room.js' });
 nodes['start-button'].onclick();
 assert.strictEqual(nodes['study-panel'].hidden, false, 'entering the room must open the manual study phase');
 nodes['study-start-button'].onclick();
+nodes['exit-button'].onclick();
+assert.strictEqual(nodes['exit-confirm-panel'].hidden, false, 'leaving mid-room must ask first');
+assert.strictEqual(context.window.location.href, 'https://example.test/family-room.html', 'the leave question must not navigate by itself');
+nodes['exit-no-button'].onclick();
+assert.strictEqual(nodes['exit-confirm-panel'].hidden, true, 'staying must close the leave question');
 for (let index = 0; index < 11; index += 1) {
   nodes['leave-button'].onclick();
 }
@@ -285,7 +292,7 @@ for (let index = 0; index < 11; index += 1) {
 assert.strictEqual(events.length, 2, 'the second built case must emit one additional game-end event');
 assert(savedData.weekly.worlds.familyRoom.completedCases.chanoma, 'completing Chanoma must seal its weekly case record');
 assert.strictEqual(savedData.weekly.worlds.familyRoom.activeCaseId, 'chanoma', 'the final built room must remain the saved route pointer after the house is complete');
-assert.strictEqual(nodes['message-button-en'].textContent, 'RETURN TO THE PROFILE', 'the final built room must return to the profile');
+assert.strictEqual(nodes['message-button-en'].textContent, 'RETURN TO UTSUROBA', 'the final built room must return to Utsuroba');
 nodes['message-button'].onclick();
-assert.strictEqual(context.window.location.href, 'adventure-profile.html', 'the final route action must leave the Family Room');
-console.log('Family Room state-machine audit passed: Genkan start, sequential room routing, final profile handoff, hidden progression, lantern recovery, marking, and gameEnd contract work.');
+assert.strictEqual(context.window.location.href, 'utsuroba.html?room=room_05', 'the final route action must return to the Akiya door');
+console.log('Family Room state-machine audit passed: Genkan start, sequential room routing, final Utsuroba handoff, hidden progression, lantern recovery, marking, and gameEnd contract work.');

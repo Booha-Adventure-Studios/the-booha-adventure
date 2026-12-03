@@ -15,6 +15,13 @@ assert(!/href\s*=\s*["'][^"']*muenba\.html/i.test(profile),
   'Muenba profile must not contain a direct gameplay entrance');
 assert(!profile.includes('id="muenba-profile-back"'),
   'Muenba profile must remove the direct world-entry button');
+// Dec 2026: the profile may lead back into the world only as the second half
+// of a round trip started inside it. The link has no static destination;
+// js/core/world-return.js fills it in when the student came from muenba.
+assert(profile.includes('id="muenba-profile-world"') && profile.includes("returnHref('muenba')"),
+  'the muenba profile return link must come only from the world round-trip marker');
+assert(!/id="muenba-profile-world"[^>]*href=/.test(profile),
+  'the muenba profile return link must not carry a static world URL');
 assert(profile.includes('<a class="back-link" id="muenba-profile-karasuki" href="karasuki.html?room=room_13" hidden'),
   'Muenba profile must keep a hidden Karasuki link aimed at room_13');
 assert(profile.includes('id="muenba-profile-karasuki"'),

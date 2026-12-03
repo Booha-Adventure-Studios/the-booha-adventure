@@ -613,6 +613,8 @@
       }
       // Keep the stage click handler from turning a profile tap into a move.
       event.stopPropagation();
+      // Lets grimmerglen-profile.html offer "Back to Grimmerglen".
+      try { window.BoohaWorldReturn?.mark('grimmerglen', state.roomId); } catch (_) {}
     });
     grimmerglenProfilePortal.addEventListener('pointerdown', event => {
       if (state.celebrating) {
@@ -3182,6 +3184,8 @@
   }
 
   function init() {
+    // Entering any world ends a profile round trip (js/core/world-return.js).
+    try { window.BoohaWorldReturn?.clear(); } catch (_) {}
     if (!worldGateOpen()) {
       showLockedWorld();
       return;

@@ -64,6 +64,8 @@ button { font: inherit; }
 .sound-toggle { pointer-events: auto; display: inline-flex; align-items: baseline; gap: 5px; border: 0; border-bottom: 1px solid var(--line); padding: 4px 0 5px; color: var(--muted); background: none; font-size: 10px; letter-spacing: .16em; cursor: pointer; }
 .sound-toggle > .jp { display: inline; }
 .sound-toggle:hover, .sound-toggle:focus-visible { color: var(--ink); border-color: var(--ink); outline: none; }
+/* Always-visible way back to Utsuroba: same quiet look, phone-sized tap area. */
+.exit-toggle { min-height: 44px; align-items: center; padding: 0 2px; white-space: nowrap; flex: 0 0 auto; }
 
 .controls {
   left: 50%; bottom: max(34px, env(safe-area-inset-bottom)); transform: translateX(-50%);
@@ -179,6 +181,10 @@ kbd { border: 1px solid var(--line); padding: 3px 5px; color: var(--ink); }
 
 @media (max-width: 620px) {
   .hud { top: max(14px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); right: max(14px, env(safe-area-inset-right)); }
+  /* Phones: the light meter gives up width so Back to Utsuroba and Sound
+     stack on the right and both stay on screen. */
+  .andon { width: min(300px, calc(100vw - 180px)); }
+  .hud-right { flex-direction: column; align-items: flex-end; }
   .hud-right { gap: 10px; }
   .title { font-size: 15px; }
   .controls { left: 50%; right: auto; width: calc(100% - 20px); bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(-50%); }

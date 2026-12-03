@@ -81,7 +81,7 @@
     return Object.freeze({
       caseReset: { kicker: `CASE FILE ${ACTIVE_CASE_LABEL} / CASE RESET`, kickerJp: `じけんファイル ${ACTIVE_CASE_LABEL} / じけんを はじめから`, title: 'THE ROOM SENT YOU BACK.', titleJp: 'へやが あなたを もどした。', copy: 'A mistake sends you back to the start of this case. The study room will not return. Try again when you are ready.', copyJp: 'まちがえると、この じけんの はじめに もどる。おぼえる へやは もう でてこない。じゅんびが できたら、もういちど やってみよう。', button: 'RESTART THE CASE', buttonJp: 'じけんを やりなおす' },
       lightLostReport: { kicker: `CASE FILE ${ACTIVE_CASE_LABEL} / LIGHT LOST`, kickerJp: `じけんファイル ${ACTIVE_CASE_LABEL} / あかりが きえた`, title: 'THE ROOM KEPT YOU.', titleJp: 'へやに つかまった。', copy: 'The case is not closed. Bring the light back and try the room again.', copyJp: 'じけんは おわっていない。あかりを もどして、もういちど へやを やってみよう。', button: 'RESTART THE CASE', buttonJp: 'じけんを やりなおす' },
-      complete: { kicker: `CASE FILE ${ACTIVE_CASE_LABEL} / SEALED`, kickerJp: `じけんファイル ${ACTIVE_CASE_LABEL} / ふういん`, title: 'THE ROOM LET GO.', titleJp: 'へやが はなした。', copy: 'You kept the room in view. Your notes are filed, and the door is where you left it.', copyJp: 'へやを みつづけた。きろくを のこした。ドアは おいた ばしょに ある。', button: 'RETURN TO THE PROFILE', buttonJp: 'プロフィールへ もどる' },
+      complete: { kicker: `CASE FILE ${ACTIVE_CASE_LABEL} / SEALED`, kickerJp: `じけんファイル ${ACTIVE_CASE_LABEL} / ふういん`, title: 'THE ROOM LET GO.', titleJp: 'へやが はなした。', copy: 'You kept the room in view. Your notes are filed, and the door is where you left it.', copyJp: 'へやを みつづけた。きろくを のこした。ドアは おいた ばしょに ある。', button: 'RETURN TO UTSUROBA', buttonJp: 'うつろばへ もどる' },
     });
   }
   let UI_COPY = buildUiCopy();
@@ -242,6 +242,10 @@
   const backButton = document.getElementById('back-button');
   const studyStartButton = document.getElementById('study-start-button');
   const studyBackButton = document.getElementById('study-back-button');
+  const exitButton = document.getElementById('exit-button');
+  const exitConfirmPanel = document.getElementById('exit-confirm-panel');
+  const exitYesButton = document.getElementById('exit-yes-button');
+  const exitNoButton = document.getElementById('exit-no-button');
   const flameEls = [...document.querySelectorAll('[data-flame]')];
   const startCaseKickerEn = document.getElementById('start-case-kicker-en');
   const startCaseKickerJp = document.getElementById('start-case-kicker-jp');
@@ -281,6 +285,7 @@
   let animationFrame = 0;
   let resizeFrame = 0;
   let state = 'title';
+  let exitConfirmOpen = false;
   let selectedTier = 'patient';
   let round = 0;
   let progress = 0;
@@ -1197,6 +1202,7 @@
   }
 
   function useFlashlightCharge() {
+    if (exitConfirmOpen) return;
     if (state !== 'playing' || !pataskalaThreat || flashlightCharges < 1) return;
     flashlightCharges -= 1;
     saveFlashlightCharges();
@@ -1375,6 +1381,8 @@
   }
 
   function resumeFromVisibility() {
+    // The leave question keeps the room frozen until it is answered.
+    if (exitConfirmOpen) return;
     const resumedAt = performance.now();
     if (pauseStartedAt) {
       shiftGameplayClocks(Math.max(0, resumedAt - pauseStartedAt));
@@ -1501,6 +1509,7 @@
   }
 
   function flyAwayToSafeRoom() {
+    if (exitConfirmOpen) return;
     if (state !== 'playing' && state !== 'transition') return;
     clearRoundTimers();
     clearMarkingUi();
@@ -1612,6 +1621,7 @@
   }
 
   function handleLeave() {
+    if (exitConfirmOpen) return;
     if (state !== 'playing' || pendingMark || wrongMarkHazard || pataskalaThreat) return;
     state = 'transition'; transitionStarted = performance.now(); setControlsVisible(false); silenceDrone();
     const correct = reportIsCorrect();
@@ -1684,7 +1694,7 @@
   }
 
   function setBoohaTarget(event, options = {}) {
-    if (state !== 'playing' || pendingMark) return;
+    if (state !== 'playing' || pendingMark || exitConfirmOpen) return;
     const rect = canvas.getBoundingClientRect();
     const rawX = event.clientX - rect.left;
     const rawY = event.clientY - rect.top;
@@ -1838,6 +1848,7 @@
   }
 
   function undoLastMark() {
+    if (exitConfirmOpen) return;
     if (state !== 'playing' || pendingMark || !markedPoints.length) return;
     const removedMark = markedPoints.pop();
     undoGhost = { ...removedMark, startedAt: performance.now() };
@@ -1988,12 +1999,36 @@
     }, COMPLETION_QUIET_MS);
   }
 
+  // The house is entered from Utsuroba's Akiya door (room_05), so every exit
+  // goes straight back there. A direct URL beats history.back(): if the
+  // browser reloads Utsuroba, Booha still lands beside the door.
+  const UTSUROBA_RETURN_HREF = 'utsuroba.html?room=room_05';
+
   function exitGame() {
-    try {
-      const referrer = document.referrer ? new URL(document.referrer) : null;
-      if (referrer && referrer.origin === window.location.origin && !referrer.pathname.endsWith('/family-room.html')) { window.history.back(); return; }
-    } catch (_) {}
-    window.location.href = 'adventure-profile.html';
+    window.location.href = UTSUROBA_RETURN_HREF;
+  }
+
+  // Only a room in progress loses anything: finished rooms, the next-room
+  // pointer, the chosen speed and flashlight charges are already saved.
+  function leavingLosesProgress() {
+    return state === 'playing' || state === 'transition';
+  }
+
+  function requestExit() {
+    if (exitConfirmOpen) return;
+    if (!leavingLosesProgress()) { exitGame(); return; }
+    if (pendingMark) cancelMark();
+    exitConfirmOpen = true;
+    pauseForVisibility();
+    showPanel(exitConfirmPanel);
+    exitNoButton?.focus?.();
+  }
+
+  function cancelExit() {
+    if (!exitConfirmOpen) return;
+    exitConfirmOpen = false;
+    hidePanel(exitConfirmPanel);
+    if (!document.hidden) resumeFromVisibility();
   }
 
   function toggleSound() {
@@ -2072,6 +2107,9 @@
   studyStartButton.addEventListener('click', beginCaseFromStudy);
   studyBackButton.addEventListener('click', exitGame);
   backButton.addEventListener('click', exitGame);
+  exitButton?.addEventListener('click', requestExit);
+  exitYesButton?.addEventListener('click', exitGame);
+  exitNoButton?.addEventListener('click', cancelExit);
   document.getElementById('leave-button').addEventListener('click', handleLeave);
   undoButton.addEventListener('click', undoLastMark);
   markYesButton.addEventListener('click', confirmMark);
@@ -2092,6 +2130,10 @@
   window.addEventListener('pagehide', pauseForVisibility, { passive: true });
   window.addEventListener('pageshow', resumeFromVisibility, { passive: true });
   window.addEventListener('keydown', event => {
+    if (exitConfirmOpen) {
+      if (event.key === 'Escape' && !event.repeat) { event.preventDefault?.(); cancelExit(); }
+      return;
+    }
     if (event.key === 'Enter' && state === 'title') { event.preventDefault?.(); enterRoom(); return; }
     if (event.key === 'Enter' && state === 'study') { event.preventDefault?.(); beginCaseFromStudy(); return; }
     if (state !== 'playing') return;

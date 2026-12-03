@@ -1900,6 +1900,16 @@
     hideBtn.classList.toggle('is-disabled', locked);
   }
 
+  // Lets muenba-profile.html offer "Back to Muenba" (js/core/world-return.js).
+  function markMuenbaProfileTrip() {
+    try { window.BoohaWorldReturn?.mark('muenba', state.roomId); } catch (_) {}
+  }
+
+  function goToMuenbaProfile() {
+    markMuenbaProfileTrip();
+    window.location.href = 'muenba-profile.html';
+  }
+
   function setMuenbaProfileDisabled(disabled) {
     if (!muenbaProfileLink) return;
     const locked = !!disabled;
@@ -6189,6 +6199,9 @@
     muenbaProfileLink.setAttribute('aria-label', 'Open Muenba profile');
     muenbaProfileLink.title = 'Open Muenba profile';
     muenbaProfileLink.innerHTML = '<img src="assets/img/muenba/muenba_logo.webp" alt="Muenba profile">';
+    muenbaProfileLink.addEventListener('click', () => {
+      if (!muenbaProfileLink.classList.contains('is-disabled')) markMuenbaProfileTrip();
+    });
     document.body.appendChild(muenbaProfileLink);
     setMuenbaProfileDisabled(false);
 
@@ -7165,7 +7178,7 @@
     addMuenbaButtonSfx(lobbyOverlay.querySelector('#muenba-hunt-card-begin'))
       .addEventListener('click', () => {
       if (needsTierSelection) {
-        window.location.href = 'muenba-profile.html';
+        goToMuenbaProfile();
         return;
       }
       if (ghost && !returningEnergy && !acceptMuenbaHunt(huntTarget)) return;
@@ -7413,7 +7426,7 @@
     const accept = lobbyOverlay.querySelector('#muenba-room-nuppi-accept');
     if (accept) addMuenbaButtonSfx(accept).addEventListener('click', () => renderNuppiCaseBoard());
     const profile = lobbyOverlay.querySelector('#muenba-room-nuppi-profile');
-    if (profile) addMuenbaButtonSfx(profile).addEventListener('click', () => { window.location.href = 'muenba-profile.html'; });
+    if (profile) addMuenbaButtonSfx(profile).addEventListener('click', goToMuenbaProfile);
     addMuenbaButtonSfx(lobbyOverlay.querySelector('#muenba-room-nuppi-close'))
       .addEventListener('click', closeNuppiLobby);
     focusLobbyControl(pending ? '#muenba-room-nuppi-handoff' : canOfferHunt ? '#muenba-room-nuppi-accept' : needsTierSelection ? '#muenba-room-nuppi-profile' : '#muenba-room-nuppi-close');
@@ -7472,7 +7485,7 @@
     const find = lobbyOverlay.querySelector('#muenba-handoff-find');
     if (find) addMuenbaButtonSfx(find).addEventListener('click', () => renderNuppiCaseBoard());
     const profile = lobbyOverlay.querySelector('#muenba-handoff-profile');
-    if (profile) addMuenbaButtonSfx(profile).addEventListener('click', () => { window.location.href = 'muenba-profile.html'; });
+    if (profile) addMuenbaButtonSfx(profile).addEventListener('click', goToMuenbaProfile);
     addMuenbaButtonSfx(lobbyOverlay.querySelector('#muenba-handoff-later')).addEventListener('click', () => {
       // The player declined Nuppi's next hint. The energy is already safe,
       // but the ghosts do not calm until the next hint is accepted.
@@ -7994,6 +8007,8 @@
   }
 
   function init() {
+    // Entering any world ends a profile round trip (js/core/world-return.js).
+    try { window.BoohaWorldReturn?.clear(); } catch (_) {}
     if (!worldGateOpen()) {
       showLockedWorld();
       return;
