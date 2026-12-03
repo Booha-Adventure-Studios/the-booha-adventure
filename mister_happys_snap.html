@@ -1092,6 +1092,7 @@ const STATE = {
   phase: 'idle',        // idle | arming | live | answering | feedback | done
   activePlayer: null,
   passed: false,        // has this round already been passed once?
+  loading: false,       // a START / REMATCH load is in flight
   answersOpen: false,   // SAME/DIFFERENT accept taps only after the reveal lock
   liveAt: 0,            // when the round went live (reaction time)
   roundWinners: [],     // 1 | 2 | 0 per finished round (lights the bulbs)
@@ -1178,6 +1179,20 @@ function onPress(el, fn) {
     el.addEventListener('touchstart', (e) => { e.preventDefault(); fn(e); }, { passive: false });
     el.addEventListener('mousedown', fn);
   }
+  // Keyboard and assistive tech: Enter / Space (and screen-reader activation)
+  // arrive as a click with no touch before it. A click that follows a touch is
+  // that same tap finishing, however long the finger was held, so it is
+  // ignored (the touch already counted). A touch that slides off sends no
+  // click, so the pairing is dropped on cancel and after 10 s.
+  const down = () => { el._touchAt = Date.now(); };
+  el.addEventListener('pointerdown', down, true);
+  el.addEventListener('touchstart', down, { capture: true, passive: true });
+  el.addEventListener('mousedown', down, true);
+  el.addEventListener('pointercancel', () => { el._touchAt = 0; }, true);
+  el.addEventListener('click', (e) => {
+    if (el._touchAt && Date.now() - el._touchAt < 10000) { el._touchAt = 0; return; }
+    fn(e);
+  });
 }
 function bindGameInput() {
   // In 1-player mode Mister Happy's half is his alone: a human touch there
@@ -1294,11 +1309,36 @@ function normalizeCard(card) {
   return { en: String(en).trim(), jp: String(jp).trim(), hira: String(hira).trim() };
 }
 
-function buildPairs(items, rng) {
+// Every translation a deck knows for an English prompt. A prompt can list
+// alternatives ("plan／think"), and the same prompt can appear twice with
+// different translations ("bag" = かばん and バッグ), so each part of a
+// prompt is its own key. A decoy must never be one of these: it would be a
+// correct answer marked as a lie.
+function promptKeys(en) {
+  return String(en || '').toLowerCase().split(/[／/]/).map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+}
+function knownTranslations(cards) {
+  const map = new Map();
+  cards.forEach(c => {
+    const jp = String(c.jp || '').trim();
+    if (!jp) return;
+    promptKeys(c.en).forEach(k => { if (!map.has(k)) map.set(k, new Set()); map.get(k).add(jp); });
+  });
+  return map;
+}
+function isValidFor(known, en, jp) {
+  const j = String(jp || '').trim();
+  return promptKeys(en).some(k => known.has(k) && known.get(k).has(j));
+}
+
+// allCards: the whole week, so every known translation is respected even
+// when only some cards are dealt.
+function buildPairs(items, rng, allCards) {
+  const known = knownTranslations(allCards || items);
   return items.map((card, i) => {
     const isDifferent = rng() < 0.5;
     if (!isDifferent) return { ...card, isDifferent: false };
-    const candidates = items.filter((c, ci) => ci !== i && c.jp && c.jp !== card.jp);
+    const candidates = items.filter((c, ci) => ci !== i && c.jp && c.jp !== card.jp && !isValidFor(known, card.en, c.jp));
     if (!candidates.length) return { ...card, isDifferent: false };
     const wrong = candidates[Math.floor(rng() * candidates.length)];
     return { en: card.en, jp: wrong.jp, hira: wrong.hira, isDifferent: true };
@@ -1363,9 +1403,14 @@ function scheduleCpuAnswer(windowMs) {
   }, delayMs);
 }
 
+// One load at a time: a second START / REMATCH tap while the cards are
+// loading is ignored, so two loads can't both reset the match.
 async function startMatch() {
+  if (STATE.loading) return;
+  STATE.loading = true;
+  let rawCards;
+  try { rawCards = await loadContent(); } finally { STATE.loading = false; }
   clearTimers();
-  const rawCards = await loadContent();
   const cards = (rawCards || []).map(normalizeCard).filter(c => c.en && c.jp);
 
   if (!cards || cards.length < 15) {
@@ -1377,7 +1422,7 @@ async function startMatch() {
   STATE.seed = (Math.random() * 0xFFFFFFFF) >>> 0;  // fresh random seed every match
   STATE.cards = cards;
   STATE.items = seededShuffle(cards, mulberry32(STATE.seed)).slice(0, 15);
-  STATE.pairs = buildPairs(STATE.items, mulberry32(STATE.seed + 999));
+  STATE.pairs = buildPairs(STATE.items, mulberry32(STATE.seed + 999), cards);
 
   STATE.round = 0;
   STATE.p1 = 0;

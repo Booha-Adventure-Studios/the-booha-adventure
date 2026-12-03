@@ -112,6 +112,7 @@ const STATE = {
   startTime: 0,
   locked: true,           // answer buttons ignore taps while locked
   timerHandle: null,
+  loading: false,         // a START / REMATCH load is in flight
 };
 
 function nowMs() { return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); }
@@ -243,8 +244,13 @@ async function loadContent() {
 }
 
 // ─── DUEL ───
+// One load at a time: a second START / REMATCH tap while the cards are
+// loading is ignored, so a late load can't restart a turn already playing.
 async function startDuel() {
-  const cards = await loadContent();
+  if (STATE.loading) return;
+  STATE.loading = true;
+  let cards;
+  try { cards = await loadContent(); } finally { STATE.loading = false; }
   if (!cards || cards.length < 6) {
     alert(`Content not found for ${STATE.curr.toUpperCase()} / ${STATE.mode.toUpperCase()}.`);
     return;
@@ -706,6 +712,20 @@ function onPress(el, fn) {
     el.addEventListener('touchstart', (e) => { e.preventDefault(); fn(e); }, { passive: false });
     el.addEventListener('mousedown', fn);
   }
+  // Keyboard and assistive tech: Enter / Space (and screen-reader activation)
+  // arrive as a click with no touch before it. A click that follows a touch is
+  // that same tap finishing, however long the finger was held, so it is
+  // ignored (the touch already counted). A touch that slides off sends no
+  // click, so the pairing is dropped on cancel and after 10 s.
+  const down = () => { el._touchAt = Date.now(); };
+  el.addEventListener('pointerdown', down, true);
+  el.addEventListener('touchstart', down, { capture: true, passive: true });
+  el.addEventListener('mousedown', down, true);
+  el.addEventListener('pointercancel', () => { el._touchAt = 0; }, true);
+  el.addEventListener('click', (e) => {
+    if (el._touchAt && Date.now() - el._touchAt < 10000) { el._touchAt = 0; return; }
+    fn(e);
+  });
 }
 
 document.addEventListener('DOMContentLoaded', () => {

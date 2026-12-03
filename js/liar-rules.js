@@ -42,11 +42,34 @@
     return a;
   }
 
+  /* Every translation a deck knows for an English prompt. A prompt can list
+     alternatives ("plan／think"), and the same prompt can appear twice with
+     different translations ("bag" = かばん and バッグ), so each part of a
+     prompt is its own key. A lie must never use one of these: it would be a
+     true card marked as a lie. */
+  function promptKeys(en) {
+    return String(en || '').toLowerCase().split(/[／/]/).map(function (s) { return s.replace(/\s+/g, ' ').trim(); }).filter(Boolean);
+  }
+  function knownTranslations(cards) {
+    var map = {};
+    cards.forEach(function (c) {
+      var jp = String(c.jp || '').trim();
+      if (!jp) return;
+      promptKeys(c.en).forEach(function (k) { (map[k] = map[k] || {})[jp] = true; });
+    });
+    return map;
+  }
+  function isValidFor(known, en, jp) {
+    var j = String(jp || '').trim();
+    return promptKeys(en).some(function (k) { return !!(known[k] && known[k][j]); });
+  }
+
   /* The deck both players share. Roughly half the cards are lies: the
      English stays, the Japanese comes from a different card. Cards are
      reused only if the week has fewer than DECK_SIZE, never twice in a row. */
   function buildDeck(cards, seed) {
     var rng = mulberry32(seed >>> 0);
+    var known = knownTranslations(cards);
     var pool = shuffle(cards, rng);
     var deck = [];
     for (var i = 0; deck.length < DECK_SIZE && pool.length; i++) {
@@ -55,7 +78,7 @@
       var isLiar = rng() < 0.5;
       var pair = { en: card.en, jp: card.jp, hira: card.hira || '', isLiar: false, _src: card };
       if (isLiar) {
-        var others = cards.filter(function (c) { return c !== card && c.jp && c.jp !== card.jp; });
+        var others = cards.filter(function (c) { return c !== card && c.jp && c.jp !== card.jp && !isValidFor(known, card.en, c.jp); });
         if (others.length) {
           var fake = others[Math.floor(rng() * others.length)];
           pair.jp = fake.jp; pair.hira = fake.hira || ''; pair.isLiar = true;
@@ -147,7 +170,7 @@
 
   root.LiarRules = {
     HITS_TO_WRECK: HITS_TO_WRECK, HEARTS: HEARTS, DECK_SIZE: DECK_SIZE, CPU_PROFILES: CPU_PROFILES,
-    mulberry32: mulberry32, buildDeck: buildDeck, newRun: newRun, applyAnswer: applyAnswer,
+    mulberry32: mulberry32, buildDeck: buildDeck, knownTranslations: knownTranslations, isValidFor: isValidFor, newRun: newRun, applyAnswer: applyAnswer,
     accuracy: accuracy, hitsAt: hitsAt, simulateCpuRun: simulateCpuRun, decideWinner: decideWinner,
   };
 })(typeof window !== 'undefined' ? window : this);

@@ -2234,6 +2234,13 @@ else
   bad "liar machine results test failed"
 fi
 
+echo "[repo] Duel games fairness"
+if node tests/duel-games-fairness.test.cjs >/dev/null 2>&1; then
+  ok "Snap + Liar Machine: no valid translation as a decoy, one load at a time, keyboard activation"
+else
+  bad "duel games fairness test failed"
+fi
+
 echo "[storage] Whole-codebase storage inventory"
 if node tests/device-storage-inventory.test.cjs >/dev/null 2>&1; then
   ok "every localStorage/sessionStorage key is classified; retired keys removal-only; no clear()"
