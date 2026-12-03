@@ -43,6 +43,6 @@ assert(muenba.includes('const angerBlend = blendTarget ? blendProgress : 1 - ble
 assert(muenba.includes('setMuenbaProfileDisabled(true);'), 'Muenba profile navigation must lock during the dance');
 assert(muenba.includes('setMuenbaProfileDisabled(false);'), 'Muenba profile navigation must restore after the dance');
 assert(muenba.includes('#muenba-profile-link.is-disabled'), 'profile lock must have a visible disabled style');
-assert(muenba.includes('startDangerRhythmMusic()') && muenba.includes('stopDangerScream();'), 'rhythm entry must stop danger screams');
+assert(muenba.includes('if (danger) stopDangerScream();\n    startRhythmBgm();'), 'rhythm entry must stop danger screams before the round soundtrack starts');
 
 console.log('Muenba 28I authored-scream audit passed: per-ghost reset, louder danger gain, gentle taper, loud return-trip mode, priming, crossfade, rhythm silence, and dance profile lock are wired.');

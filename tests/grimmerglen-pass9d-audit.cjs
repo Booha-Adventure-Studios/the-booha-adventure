@@ -54,7 +54,7 @@ assert(weeklySeen.includes('readGrimmerglenWeekly().mariettaIntroSeen === true')
 
 const lifetimeSeen = section(runtime, 'function hasMariettaIntroEverBeenSeen()', 'function markMariettaIntroSeenThisWeek(');
 assert(lifetimeSeen.includes('readGrimmerglen().mariettaIntroEverSeen === true'),
-  'skip availability reads the lifetime introduction marker');
+  'the replay prompt reads the lifetime introduction marker');
 
 const markIntro = section(runtime, 'function markMariettaIntroSeenThisWeek(', 'function markGrimmerglenRoomVisited(');
 assert(markIntro.includes('const data = loadGrimmerglenSave();'),
@@ -89,13 +89,20 @@ assert(!skipIntro.includes('unlockGrimmerglenNavigation'),
 const openPanel = section(runtime, 'function openMariettaPanel()', 'function closeMariettaPanel(');
 const handoffAt = openPanel.indexOf('if (carriedObject) renderMariettaHandoff()');
 const weeklyAt = openPanel.indexOf('else if (hasMariettaIntroBeenSeenThisWeek()) renderMariettaQuestBriefing()');
-const dialogueAt = openPanel.indexOf('else renderMariettaDialogue(finishMariettaIntroduction, {');
-assert(handoffAt >= 0 && weeklyAt > handoffAt && dialogueAt > weeklyAt,
-  'Marietta click order is handoff, weekly quest, then first-time introduction');
-assert(openPanel.includes('allowSkip: hasMariettaIntroEverBeenSeen(),'),
-  'first-ever introduction is mandatory while later weeks may skip');
-assert(openPanel.includes('onSkip: skipMariettaIntroduction'),
-  'the panel wires the optional skip to the skip persistence path');
+const replayAt = openPanel.indexOf('else if (hasMariettaIntroEverBeenSeen()) renderMariettaReplayPrompt();');
+const dialogueAt = openPanel.indexOf('else renderMariettaDialogue(finishMariettaIntroduction);');
+assert(handoffAt >= 0 && weeklyAt > handoffAt && replayAt > weeklyAt && dialogueAt > replayAt,
+  'Marietta click order is handoff, weekly quest, returning-student replay prompt, then first-time introduction');
+assert(!openPanel.includes('allowSkip'),
+  'the first-ever introduction is mandatory and offers no skip');
+
+const replay = section(runtime, 'function renderMariettaReplayPrompt()', 'function renderMariettaMemoryHint(');
+assert(replay.includes('renderMariettaDialogue(finishMariettaIntroduction, {') && replay.includes('allowSkip: true,'),
+  'choosing to replay opens the introduction with a skip available');
+assert(replay.includes('onSkip: skipMariettaIntroduction'),
+  'a replay skip uses the skip persistence path');
+assert(replay.indexOf('skipMariettaIntroduction()') > replay.indexOf('id="mg-replay-no-btn"'),
+  'declining the replay records the week and opens the quest briefing');
 
 const defaults = section(saveFile, 'function _defaultWeeklyWorlds()', 'function _ensureWeeklyWorlds(');
 assert(defaults.includes('mariettaIntroSeen: false,'),

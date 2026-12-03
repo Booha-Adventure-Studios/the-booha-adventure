@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 'use strict';
 
-// Pass 9B: Marietta's introduction is mandatory the first time, then can be
-// skipped once per later weekly occurrence without becoming a lifetime skip.
+// Pass 9B: Marietta's introduction is mandatory the first time. In later
+// weekly occurrences she asks whether to replay it; either answer records
+// the week so further taps go straight to the quest briefing.
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
@@ -16,7 +17,9 @@ assert(runtime.includes('hasMariettaIntroBeenSeenThisWeek'), 'runtime must check
 assert(runtime.includes('hasMariettaIntroEverBeenSeen'), 'runtime must distinguish first-ever viewing from later weeks');
 assert(runtime.includes('mariettaIntroEverSeen'), 'lifetime introduction marker must be persisted');
 assert(runtime.includes('mariettaIntroSkipped'), 'weekly skip disposition must be persisted');
-assert(runtime.includes("allowSkip: hasMariettaIntroEverBeenSeen()"), 'skip must only be offered after the first-ever introduction');
+assert(runtime.includes('else if (hasMariettaIntroEverBeenSeen()) renderMariettaReplayPrompt();'), 'returning students must be asked before the introduction replays');
+assert(runtime.includes('id="mg-replay-yes-btn"') && runtime.includes('id="mg-replay-no-btn"'), 'replay prompt must offer both replay and continue');
+assert(runtime.includes('allowSkip: true'), 'a chosen replay may still be skipped');
 assert(runtime.includes('id="mg-dialogue-skip-btn"'), 'later-week introduction must expose a skip action');
 assert(runtime.includes('skipMariettaIntroduction'), 'skip action must advance to the quest briefing');
 assert(runtime.includes('renderMariettaDialogue(finishMariettaIntroduction'), 'first Marietta click must open the introduction before the quest briefing');
@@ -30,4 +33,4 @@ assert(saveFile.includes('mariettaIntroSkipped: false'), 'weekly Grimmerglen def
 assert(/worlds:\s+_defaultWeeklyWorlds\(\)/.test(saveFile), 'weekly reset must recreate the Grimmerglen intro state');
 assert(/assets:\s+'booha-assets-2026-\d+'/.test(serviceWorker), 'asset cache must be bumped for the Muenba canonical target update');
 
-console.log('Grimmerglen Pass 9B audit passed: first-ever intro is mandatory, later weekly intros are skippable, and weekly state resets cleanly.');
+console.log('Grimmerglen Pass 9B audit passed: first-ever intro is mandatory, later weeks ask before replaying, and weekly state resets cleanly.');

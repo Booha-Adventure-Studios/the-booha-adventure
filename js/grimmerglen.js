@@ -1335,6 +1335,8 @@
     '探し続ける': 'さがしつづける',
     '見る': 'みる',
     '踊ろう': 'おどろう',
+    '話': 'はなし',
+    '行こう': 'いこう',
   };
 
   function buildMariettaPanel() {
@@ -1494,7 +1496,7 @@
           <div id="mg-dialogue-lines"></div>
           <div id="mg-dialogue-actions" class="dp-btns" style="opacity:0;transition:opacity .3s;">
             <button class="dp-btn yes" id="mg-dialogue-close-btn">${mariettaButtonLabel('Got it!', 'わかった！')}</button>
-            ${allowSkip ? `<button class="dp-btn no" id="mg-dialogue-skip-btn">${mariettaButtonLabel("Skip this week's hello", '今週はあいさつをスキップ', { '今週': 'こんしゅう' })}</button>` : ''}
+            ${allowSkip ? `<button class="dp-btn no" id="mg-dialogue-skip-btn">${mariettaButtonLabel('Skip', 'スキップ')}</button>` : ''}
           </div>
         </div>
       </div>`;
@@ -2056,6 +2058,44 @@
     renderMariettaQuestBriefing();
   }
 
+  // Returning students: the full introduction plays once ever. After that,
+  // the first Marietta tap of each week asks whether to hear it again, and
+  // either answer records the week so later taps go straight to the quest.
+  function renderMariettaReplayPrompt() {
+    if (!mariettaPanel || !MARIETTA) return;
+    mariettaPanel.innerHTML = `
+      <span class="dp-handle"></span>
+      <div class="dp-inner">
+        <div class="dp-portrait-wrap"><span class="dp-portrait-halo"></span>
+          <div class="dp-portrait"><img src="${MARIETTA.poses[0]}" alt="Marietta"></div>
+        </div>
+        <div class="dp-body">
+          <p class="dp-name-en mg-guide-title">GRIMMERGLEN GUIDE</p>
+          <p class="dp-name-kanji mg-character-name">Marietta <span>・マリエッタ</span></p>
+          <div class="dp-divider"></div>
+          <p class="dp-line-en mg-welcome-en">Welcome back! Do you want to hear my story again?</p>
+          <p class="dp-line-jp mg-welcome-jp">${furiJP('おかえり！わたしのお話を、もう一度聞く？', MARIETTA_UI_READINGS)}</p>
+          <div class="dp-btns">
+            <button class="dp-btn yes" id="mg-replay-yes-btn" type="button">${mariettaButtonLabel('Yes, tell me again!', 'もう一度聞く')}</button>
+            <button class="dp-btn no" id="mg-replay-no-btn" type="button">${mariettaButtonLabel("No, let's go!", 'ううん、行こう！')}</button>
+          </div>
+        </div>
+      </div>`;
+    mariettaPanel.querySelector('#mg-replay-yes-btn')?.addEventListener('click', event => {
+      event.stopPropagation();
+      renderMariettaDialogue(finishMariettaIntroduction, {
+        allowSkip: true,
+        onSkip: skipMariettaIntroduction
+      });
+      mariettaPanel.scrollTop = 0;
+    });
+    mariettaPanel.querySelector('#mg-replay-no-btn')?.addEventListener('click', event => {
+      event.stopPropagation();
+      skipMariettaIntroduction();
+      mariettaPanel.scrollTop = 0;
+    });
+  }
+
   function renderMariettaMemoryHint(onConfirmed) {
     if (!mariettaPanel || !MARIETTA) return;
     const targetType = getActiveGrimmerglenTargetType();
@@ -2127,10 +2167,8 @@
     state.moving = false;
     if (carriedObject) renderMariettaHandoff();
     else if (hasMariettaIntroBeenSeenThisWeek()) renderMariettaQuestBriefing();
-    else renderMariettaDialogue(finishMariettaIntroduction, {
-      allowSkip: hasMariettaIntroEverBeenSeen(),
-      onSkip: skipMariettaIntroduction
-    });
+    else if (hasMariettaIntroEverBeenSeen()) renderMariettaReplayPrompt();
+    else renderMariettaDialogue(finishMariettaIntroduction);
     mariettaPanel.scrollTop = 0;
     mariettaPanel.classList.add('open');
   }

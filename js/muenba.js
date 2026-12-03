@@ -875,6 +875,7 @@
     rhythm.visibilityPausedAt = performance.now();
     rhythm.visibilityPausedPhase = captureSession.phase;
     captureSession.phase = 'rhythm-paused';
+    stopRhythmBgm(80);
     if (captureSession.danger) stopDangerRhythmMusic({ reset: false });
     return true;
   }
@@ -892,7 +893,7 @@
     // retries a suspended iOS context and primes any missing rhythm buffers.
     unlockRhythmAudioFromGesture();
     renderRhythmCapture();
-    if (captureSession.danger && !captureSession.practice) startDangerRhythmMusic({ reset: false });
+    startRhythmBgm({ fadeInMs: 300 });
     rhythm.rafId = window.requestAnimationFrame(tickRhythmCapture);
   }
 
@@ -962,6 +963,7 @@
     state.moving = false;
     stopDangerScream();
     stopDangerRhythmMusic();
+    stopRhythmBgm(80);
     try { music.pause(); } catch (_) {}
     fadeEl.style.transition = `opacity ${FADE_MS}ms ease-in`;
     fadeEl.style.opacity = '1';
@@ -3689,7 +3691,10 @@
     };
 
     pauseWorldMusicForCapture();
-    if (danger) startDangerRhythmMusic();
+    // Every round (practice, normal and danger) gets the synthesized track;
+    // a danger round first silences the scream that led into it.
+    if (danger) stopDangerScream();
+    startRhythmBgm();
     // Pass 27D: keep the rhythm surface explicit for portrait-specific lane
     // sizing and accessibility/QA, across countdown, play, help, and result.
     captureOverlay.dataset.surface = 'rhythm';
@@ -3708,6 +3713,7 @@
     captureSession.rhythmHelpPhase = captureSession.phase;
     captureSession.phase = 'rhythm-help';
     playUiSfx('popupOpen');
+    stopRhythmBgm(80);
     if (captureSession.danger) stopDangerRhythmMusic({ reset: false });
     renderRhythmHelp();
   }
@@ -3726,7 +3732,7 @@
     playUiSfx('popupClose');
     rhythm.helpOpenedAt = 0;
     renderRhythmCapture();
-    if (captureSession.danger && !captureSession.practice) startDangerRhythmMusic({ reset: false });
+    startRhythmBgm({ fadeInMs: 300 });
     rhythm.rafId = window.requestAnimationFrame(tickRhythmCapture);
   }
 
@@ -3756,6 +3762,42 @@
 
   function pauseWorldMusicForCapture() {
     try { music.pause(); } catch (_) {}
+  }
+
+  // Rhythm soundtrack (js/muenba-rhythm-bgm.js): synthesized on the shared
+  // rhythm AudioContext, the same one the hit and miss sounds already unlock
+  // on iPad, and timed from the round's own startAt/travelMs/noteMs. It
+  // replaces rhythm.mp3, which never played. If the script is missing (an
+  // old cached page), rounds simply stay silent as before.
+  function rhythmBgmMood() {
+    if (!captureSession) return 'normal';
+    if (captureSession.practice) return 'practice';
+    if (captureSession.danger) {
+      return captureSession.carryingEnergy === true || captureSession.dangerMode === 'carried-energy'
+        ? 'super' : 'danger';
+    }
+    return 'normal';
+  }
+
+  function startRhythmBgm({ fadeInMs } = {}) {
+    const bgm = window.MuenbaRhythmBgm;
+    const rhythm = captureSession && captureSession.rhythm;
+    if (!bgm || typeof bgm.start !== 'function' || !rhythm) return;
+    const context = getMuenbaAudioContext();
+    if (!context) return;
+    bgm.start({
+      context,
+      mood: rhythmBgmMood(),
+      startAt: rhythm.startAt,
+      travelMs: rhythm.travelMs,
+      noteMs: rhythm.noteMs,
+      fadeInMs: Number.isFinite(fadeInMs) ? fadeInMs : Math.max(250, rhythm.startAt - performance.now())
+    });
+  }
+
+  function stopRhythmBgm(fadeMs) {
+    const bgm = window.MuenbaRhythmBgm;
+    if (bgm && typeof bgm.stop === 'function') bgm.stop({ fadeMs });
   }
 
   function resumeWorldMusicAfterCapture() {
@@ -4433,6 +4475,9 @@
     rhythm.rafId = 0;
     const accuracy = rhythmAccuracy(rhythm);
     const success = accuracy >= rhythm.passAccuracy;
+    // Round over: fade the soundtrack on the result screen. Cemetery music
+    // returns on the existing close-capture paths.
+    stopRhythmBgm(500);
     if (captureSession.danger) {
       stopDangerScream();
       stopDangerRhythmMusic();
@@ -5216,6 +5261,7 @@
     const rhythm = captureSession && captureSession.rhythm;
     if (rhythm && rhythm.rafId) window.cancelAnimationFrame(rhythm.rafId);
     if (rhythm) rhythm.rafId = 0;
+    stopRhythmBgm(120);
     if (captureSession && captureSession.danger) stopDangerRhythmMusic();
     const reward = captureSession && captureSession.reward;
     if (reward && reward.revealTimer) window.clearTimeout(reward.revealTimer);

@@ -1860,9 +1860,23 @@
         gardenButton.innerHTML = `<span class="gate-ring"></span><span class="gate-core" aria-hidden="true">✦</span><span class="gate-label">${escapeHTML(gate.title)}<small>${escapeHTML(gate.titleJP)}</small></span>`;
         gardenButton.addEventListener('click', event => { event.stopPropagation(); openMemoryConvergence(); });
       }
+      keepStageFromEatingTap(gardenButton);
       echoLayer.appendChild(gardenButton);
     }
     renderEchoesTracker();
+  }
+
+  /* World-space buttons live inside the stage, whose touchend handler turns
+     every tap into a walk and calls preventDefault(). That cancels the click
+     the browser would synthesize on iPad and phones, so these buttons only
+     worked with a mouse. Stopping the button's own touchend here (the same
+     pattern as Grimmerglen's profile portal) lets the browser deliver the
+     click to the existing handlers. Mouse and keyboard are unchanged. */
+  function keepStageFromEatingTap(button) {
+    button.addEventListener('touchend', event => {
+      event.stopPropagation();
+      startMusic();
+    }, { passive: true });
   }
 
   function closeUtsurobaProfilePopup() {
@@ -1942,6 +1956,7 @@
     utsuProfilePortal.setAttribute('aria-label', 'Open Utsuroba profile / うつろばプロフィールをひらく');
     utsuProfilePortal.innerHTML = '<img src="./assets/img/utsuroba_icon.webp" alt="">';
     utsuProfilePortal.addEventListener('click', event => { event.stopPropagation(); openUtsurobaProfilePopup(); });
+    keepStageFromEatingTap(utsuProfilePortal);
     echoLayer.appendChild(utsuProfilePortal);
   }
 

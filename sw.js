@@ -211,7 +211,8 @@ const CURRENT_CACHES = {
   // Juku review fixes 4: space key, teacher-detail fold and approval button styles in juku.html.
   // Juku polish: rehearsal bar wraps on phones, room under the not-recorded pill, bigger cards on tablets.
   // Juku Noir: juku.html loads the Noir fonts and theme/juku-noir.css.
-  pages:  'booha-pages-2026-573',
+  // Muenba rhythm music: muenba.html loads js/muenba-rhythm-bgm.js (synthesized round soundtrack).
+  pages:  'booha-pages-2026-574',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first
