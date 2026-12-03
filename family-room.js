@@ -15,13 +15,21 @@
   const CLUE_DISPLAY_MS = 7600;
   const PANEL_FADE_MS = 320;
   const PATA_DISCOVERY_MS = 1500;
-  const PATASKALA_SIZE_MULTIPLIER = 2.5;
+  // Pataskala keeps one size for every pose: a bit bigger than Booha, and
+  // measured from Booha so the pair keep their proportion on any screen.
+  // Approach reads through opacity, pose, light and sound, not growth.
+  // Catching is distance-based (PATA_CATCH_DISTANCE), not art-based.
+  const PATASKALA_BOOHA_SCALE = 1.5;
   const PATA_SPEED_FAR = .075;
   const PATA_SPEED_NEAR = .14;
   const PATA_COOLDOWN_ROUNDS = 2;
   const PATA_CATCH_DISTANCE = .065;
   const PATASKALA_RECOIL_DISTANCE = .16;
   const FLASHLIGHT_BURST_MS = 560;
+  // The flash and shockwave use FLASHLIGHT_BURST_MS; smoke lingers longer.
+  const FLASHLIGHT_BURST_VISUAL_MS = 1150;
+  const PATASKALA_RECOIL_SMEAR_MS = 320;
+  const PATASKALA_BANISH_MS = 720;
   const MAX_FLASHLIGHT_CHARGES = 5;
   const COMPLETION_QUIET_MS = 2400;
   const DEBUG_ROOM_COORDINATES = false;
@@ -836,26 +844,44 @@
     list.forEach(drawAnomaly);
   }
 
-  function drawPataskalaThreat() {
-    if (!pataskalaThreat) return;
-    const pose = pataskalaThreat.pose;
+  function drawPataskalaSprite(pose, x, y, flip, alpha, scaleMul = 1) {
     const art = pataskalaArt[pose.id];
-    if (!imageReady(art)) return;
+    if (!imageReady(art) || alpha <= 0) return;
     const sourceWidth = art.naturalWidth || 512;
     const sourceHeight = art.naturalHeight || 768;
-    const maxDimension = Math.max(42, plate.w * pose.artSize * PATASKALA_SIZE_MULTIPLIER);
+    const maxDimension = boohaDrawSize() * PATASKALA_BOOHA_SCALE * scaleMul;
     const scale = maxDimension / Math.max(sourceWidth, sourceHeight);
     const drawWidth = sourceWidth * scale;
     const drawHeight = sourceHeight * scale;
     const inheritedAlpha = ctx.globalAlpha;
     ctx.save();
-    ctx.globalAlpha = inheritedAlpha * (.32 + pataskalaThreat.stage * .58);
+    ctx.globalAlpha = inheritedAlpha * alpha;
     ctx.shadowColor = 'rgba(219,230,218,.28)';
     ctx.shadowBlur = Math.max(8, maxDimension * .14);
-    ctx.translate(pataskalaThreat.x, pataskalaThreat.y);
-    ctx.scale(pataskalaThreat.flip ? -1 : 1, 1);
+    ctx.translate(x, y);
+    ctx.scale(flip ? -1 : 1, 1);
     ctx.drawImage(art, -drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
     ctx.restore();
+  }
+
+  function drawPataskalaThreat() {
+    if (!pataskalaThreat) return;
+    const threat = pataskalaThreat;
+    const alpha = .32 + threat.stage * .58;
+    // A flashlight hit leaves a brief smear along the push-back path.
+    const recoil = threat.recoilFrom;
+    if (recoil && !REDUCED_MOTION) {
+      const p = (performance.now() - recoil.at) / PATASKALA_RECOIL_SMEAR_MS;
+      if (p < 1) {
+        for (let index = 1; index <= 3; index += 1) {
+          const f = index / 4;
+          drawPataskalaSprite(threat.pose, recoil.x + (threat.x - recoil.x) * f, recoil.y + (threat.y - recoil.y) * f, threat.flip, alpha * .28 * (1 - p) * f);
+        }
+      } else {
+        threat.recoilFrom = null;
+      }
+    }
+    drawPataskalaSprite(threat.pose, threat.x, threat.y, threat.flip, alpha);
   }
 
   function imageReady(image) {
@@ -987,10 +1013,14 @@
     booha.y += (booha.targetY - booha.y) * ease;
   }
 
+  function boohaDrawSize() {
+    return clamp(Math.min(width, height) * .1, 52, 92);
+  }
+
   function drawBooha(time) {
     const image = (isBoohaAlerting() || pendingMark || markHoldOrigin) ? alertBooha : idleBooha;
     if (!imageReady(image)) return;
-    const size = clamp(Math.min(width, height) * .1, 52, 92);
+    const size = boohaDrawSize();
     const bob = REDUCED_MOTION ? 0 : Math.sin(time / 410) * 3;
     ctx.save();
     ctx.globalAlpha = .76;
@@ -1081,39 +1111,35 @@
     ctx.restore();
   }
 
+  // Flash, shockwave and smoke live in family-room-burst.js; this keeps
+  // the timing and the defeated Pataskala dissolving into the smoke.
+  function createFlashlightBurst(x, y) {
+    const burst = window.FamilyRoomBurst ? window.FamilyRoomBurst.create(x, y, REDUCED_MOTION) : { x, y, startedAt: performance.now(), wisps: [] };
+    burst.banished = null;
+    return burst;
+  }
+
   function drawFlashlightBurst(time) {
     if (!flashlightBurst) return;
-    const progress = clamp((time - flashlightBurst.startedAt) / FLASHLIGHT_BURST_MS, 0, 1);
-    if (progress >= 1) {
+    const burst = flashlightBurst;
+    const elapsed = time - burst.startedAt;
+    if (elapsed >= FLASHLIGHT_BURST_VISUAL_MS) {
       flashlightBurst = null;
       return;
     }
-    const eased = 1 - Math.pow(1 - progress, 2);
-    const radius = lightRadius() * (1.05 + eased * 2.9);
-    const alpha = (1 - progress) * .92;
-    ctx.save();
-    ctx.globalCompositeOperation = 'screen';
-    const burst = ctx.createRadialGradient(flashlightBurst.x, flashlightBurst.y, 1, flashlightBurst.x, flashlightBurst.y, radius);
-    burst.addColorStop(0, `rgba(255,255,255,${alpha})`);
-    burst.addColorStop(.18, `rgba(185,221,255,${alpha * .94})`);
-    burst.addColorStop(.62, `rgba(74,154,255,${alpha * .42})`);
-    burst.addColorStop(1, 'rgba(50,120,255,0)');
-    ctx.fillStyle = burst;
-    ctx.beginPath(); ctx.arc(flashlightBurst.x, flashlightBurst.y, radius, 0, Math.PI * 2); ctx.fill();
-    ctx.globalAlpha = alpha * .82;
-    ctx.strokeStyle = '#b9ddff';
-    ctx.lineWidth = Math.max(2, radius * .035);
-    ctx.beginPath(); ctx.arc(flashlightBurst.x, flashlightBurst.y, radius * (.52 + progress * .42), 0, Math.PI * 2); ctx.stroke();
-    for (let index = 0; index < 8; index += 1) {
-      const angle = (Math.PI * 2 * index) / 8 + progress * .18;
-      const inner = radius * .58;
-      const outer = radius * (1.05 + Math.sin(index * 1.7) * .08);
-      ctx.beginPath();
-      ctx.moveTo(flashlightBurst.x + Math.cos(angle) * inner, flashlightBurst.y + Math.sin(angle) * inner);
-      ctx.lineTo(flashlightBurst.x + Math.cos(angle) * outer, flashlightBurst.y + Math.sin(angle) * outer);
-      ctx.stroke();
+    const base = lightRadius();
+    if (burst.banished) {
+      const p = clamp(elapsed / PATASKALA_BANISH_MS, 0, 1);
+      if (p < 1) {
+        const banished = burst.banished;
+        drawPataskalaSprite(banished.pose, banished.x, banished.y - base * .3 * p, banished.flip, .85 * Math.pow(1 - p, 1.4), 1 + p * .25);
+      }
     }
-    ctx.restore();
+    window.FamilyRoomBurst?.draw(ctx, burst, elapsed, base, {
+      flashMs: FLASHLIGHT_BURST_MS,
+      visualMs: FLASHLIGHT_BURST_VISUAL_MS,
+      reducedMotion: REDUCED_MOTION,
+    });
   }
 
   function drawRoomDebug() {
@@ -1208,10 +1234,11 @@
     saveFlashlightCharges();
     window.clearTimeout(pataskalaMoveTimer);
     pataskalaMoveTimer = 0;
-    flashlightBurst = { x: booha.x, y: booha.y, startedAt: performance.now() };
+    flashlightBurst = createFlashlightBurst(booha.x, booha.y);
     pataskalaThreat.chargesRemaining = Math.max(0, pataskalaThreat.chargesRemaining - 1);
     const pushedThreat = pataskalaThreat;
     if (pushedThreat.chargesRemaining <= 0) {
+      flashlightBurst.banished = { pose: pushedThreat.pose, x: pushedThreat.x, y: pushedThreat.y, flip: pushedThreat.flip };
       clearPataskalaThreat();
       currentPresence = null;
       tellAvailable = false;
@@ -1222,6 +1249,7 @@
       const dx = pushedThreat.x - booha.x;
       const dy = pushedThreat.y - booha.y;
       const distance = Math.hypot(dx, dy) || 1;
+      pushedThreat.recoilFrom = { x: pushedThreat.x, y: pushedThreat.y, at: performance.now() };
       pushedThreat.x = clamp(pushedThreat.x + (dx / distance) * roomMinDimension() * PATASKALA_RECOIL_DISTANCE, plate.x, plate.x + plate.w);
       pushedThreat.y = clamp(pushedThreat.y + (dy / distance) * roomMinDimension() * PATASKALA_RECOIL_DISTANCE, plate.y, plate.y + plate.h);
       pushedThreat.startDistance = Math.max(pushedThreat.startDistance, Math.hypot(booha.x - pushedThreat.x, booha.y - pushedThreat.y));

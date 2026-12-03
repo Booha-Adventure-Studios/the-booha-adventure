@@ -44,7 +44,9 @@ const SESSION = {
     'booha_return_ix', 'booha_return_iy', 'booha_return_to_checkpoint', 'booha_return_to_hub',
     'booha_return_week', 'booha_scroll_to_blitz', 'grimmerglen_return_room',
     'happy_house_return_room', 'karasuki_return_room', 'karasuki_return_wrong_orb',
-    'muenba_return_room', 'utsuroba_return_room', 'uhibon-lang'],
+    'muenba_return_room', 'utsuroba_return_room', 'uhibon-lang',
+    // World -> profile -> world round trip (js/core/world-return.js).
+    'booha_world_profile_return'],
   // Sync session restore record, bound to a fingerprint of the current token.
   syncSession: ['booha_sync_session:v1'],
   // Developer switches (session-only, so they never outlive the tab).
