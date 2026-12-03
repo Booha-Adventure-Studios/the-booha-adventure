@@ -2206,6 +2206,13 @@ else
   bad "liar machine rules/flow test failed"
 fi
 
+echo "[repo] Liar Machine menu"
+if node tests/liar-menu.test.cjs >/dev/null 2>&1; then
+  ok "Liar Machine: carnival menu with the Machine, CLASSMATE, HOW TO, records"
+else
+  bad "liar machine menu test failed"
+fi
+
 echo "[storage] Whole-codebase storage inventory"
 if node tests/device-storage-inventory.test.cjs >/dev/null 2>&1; then
   ok "every localStorage/sessionStorage key is classified; retired keys removal-only; no clear()"

@@ -122,6 +122,19 @@ function showScreen(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById('screen-' + id).classList.add('active');
   document.getElementById('liar-exit-btn').style.display = id === 'title' ? 'block' : 'none';
+  if (id === 'title') renderHostPill();
+}
+
+// The menu's HOST pill: who holds the device, their curriculum, best wreck.
+const CURR_LABELS = { pb: 'PRE-BOO', br: 'BOO-RICULUM', bc: 'BOO-CONTINUUM' };
+function renderHostPill() {
+  const name = document.getElementById('host-name');
+  const curr = document.getElementById('host-curr');
+  if (name) name.textContent = getP1Name();
+  if (!curr) return;
+  const best = (loadRecords().best || {})[STATE.mode];
+  curr.textContent = `${CURR_LABELS[STATE.curr] || ''} · ${String(STATE.mode).toUpperCase()}` +
+    (best && best.timeMs ? ` · best ${(best.timeMs / 1000).toFixed(1)}s` : '');
 }
 
 function exitToGameRoom() {
@@ -153,10 +166,14 @@ function enterSetup() {
     const g = document.getElementById(group + '-group');
     if (g) g.querySelectorAll('.sel-btn').forEach(b => b.classList.toggle('active', b.dataset.val === STATE[group]));
   });
+  const title = document.getElementById('setup-title');
+  if (title) title.innerHTML = STATE.vsCpu
+    ? 'vs THE MACHINE<span class="jp">ひとりで たいせん</span>'
+    : 'vs CLASSMATE<span class="jp">ともだちと たいせん</span>';
   const turn = document.getElementById('rule-turn-order');
   const turnJp = document.getElementById('rule-turn-order-jp');
   if (turn && turnJp) {
-    if (STATE.vsCpu) { turn.textContent = 'RACE THE MACHINE'; turnJp.textContent = 'マシンと きょうそう'; }
+    if (STATE.vsCpu) { turn.textContent = "RACE THE MACHINE'S GHOST"; turnJp.textContent = 'マシンと きょうそう'; }
     else { turn.textContent = `${getP1Name()} GOES FIRST, THEN PASS IT`; turnJp.textContent = 'さきに プレイして、ともだちに わたす'; }
   }
 }
@@ -500,6 +517,13 @@ function opponentLabel(r) {
   return r.vsCpu === true ? CPU_NAME : r.vsCpu === false ? CLASSMATE_LABEL : 'P2';
 }
 
+// A wrecked run shows its time; a run that ran out of hearts shows its hits.
+function runScoreText(p) {
+  if (!p) return '-';
+  if (p.survived === false && typeof p.hits === 'number') return `${p.hits} / ${LiarRules.HITS_TO_WRECK} hits`;
+  return `${((p.timeMs || 0) / 1000).toFixed(1)}s`;
+}
+
 function renderRecords() {
   const rec = loadRecords();
   const p1Name = getP1Name();
@@ -525,7 +549,7 @@ function renderRecords() {
       recentHTML += `
         <div class="recent-run">
           <span class="rr-mode">${escapeHTML(String(r.mode || '').toUpperCase())}</span>
-          <span class="rr-time">${p1RunNameHTML}: ${(((r.p1 && r.p1.timeMs) || 0) / 1000).toFixed(1)}s vs ${p2RunNameHTML}</span>
+          <span class="rr-time">${p1RunNameHTML}: ${runScoreText(r.p1)} vs ${p2RunNameHTML}</span>
           <span class="rr-outcome ${cls}">${label}</span>
           <span class="rr-date">${escapeHTML(r.date)}</span>
         </div>`;
@@ -571,4 +595,5 @@ document.addEventListener('DOMContentLoaded', () => {
   onPress(document.getElementById('btn-liar'), () => onAnswer(true));
   onPress(document.getElementById('pass-ready'), passReady);
   enterSetup();
+  renderHostPill();
 });
