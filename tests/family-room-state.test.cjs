@@ -280,6 +280,29 @@ assert.strictEqual(nodes['exit-confirm-panel'].hidden, false, 'leaving mid-room 
 assert.strictEqual(context.window.location.href, 'https://example.test/family-room.html', 'the leave question must not navigate by itself');
 nodes['exit-no-button'].onclick();
 assert.strictEqual(nodes['exit-confirm-panel'].hidden, true, 'staying must close the leave question');
+
+// A report waiting on its timer must not advance while the leave question is open.
+{
+  const queue = [];
+  let nextId = 100;
+  const immediate = context.window.setTimeout;
+  context.window.setTimeout = (fn, delay) => { const id = nextId++; queue.push({ id, fn, delay }); return id; };
+  context.window.clearTimeout = id => { const at = queue.findIndex(entry => entry.id === id); if (at >= 0) queue.splice(at, 1); };
+  const roundBefore = savedData.weekly.worlds.familyRoom.completedCases;
+  nodes['leave-button'].onclick();
+  // The report's round timer is the longest one queued (a short chime note may sit beside it).
+  const report = queue.reduce((longest, entry) => (!longest || entry.delay > longest.delay ? entry : longest), null);
+  assert(report && report.delay >= 80, 'a report must wait on a round timer before advancing');
+  nodes['exit-button'].onclick();
+  assert.strictEqual(nodes['exit-confirm-panel'].hidden, false, 'leaving during a pending report must ask first');
+  assert(!queue.includes(report), 'the leave question must freeze the pending report timer');
+  nodes['exit-no-button'].onclick();
+  assert(queue.some(entry => entry.delay > 0 && entry.delay <= report.delay && entry !== report), 'staying must restart the report timer with the time it had left');
+  assert.strictEqual(savedData.weekly.worlds.familyRoom.completedCases, roundBefore, 'nothing may advance while the question is open');
+  context.window.setTimeout = immediate;
+  context.window.clearTimeout = () => {};
+  while (queue.length) queue.shift().fn();
+}
 for (let index = 0; index < 11; index += 1) {
   nodes['leave-button'].onclick();
 }
@@ -307,4 +330,25 @@ assert.strictEqual(savedData.weekly.worlds.familyRoom.activeCaseId, 'chanoma', '
 assert.strictEqual(nodes['message-button-en'].textContent, 'RETURN TO UTSUROBA', 'the final built room must return to Utsuroba');
 nodes['message-button'].onclick();
 assert.strictEqual(context.window.location.href, 'utsuroba.html?room=room_05', 'the final route action must return to the Akiya door');
+// Muting during the pre-entrance silence must not strand the music.
+{
+  const tensionCode = fs.readFileSync(path.join(root, 'family-room-tension.js'), 'utf8');
+  const gainLog = [];
+  const gain = name => ({ gain: { setTargetAtTime: value => gainLog.push([name, value]) } });
+  let clock = 0;
+  const sandbox = { window: {}, performance: { now: () => clock }, Math };
+  vm.createContext(sandbox);
+  vm.runInContext(tensionCode, sandbox);
+  const snap = { state: 'playing', tier: 'patient', progress: 0, round: 1, booha: { x: 0, y: 0 }, threat: null, presence: true, dueAt: 500, light: 100, paused: false, width: 100, height: 100 };
+  const t = sandbox.window.FamilyRoomTension.create({
+    snapshot: () => snap, sound: () => null,
+    gains: () => ({ ctx: { currentTime: 0 }, bgm: gain('bgm'), ambient: gain('ambient'), levels: { bgm: .07, ambient: .014 } }),
+    spatialPos: () => ({ pan: 0, distance: 0 }), roomPoint: ([u, v]) => [u, v], poses: [], reduced: true,
+  });
+  t.frame(0);
+  assert(gainLog.some(([name, value]) => name === 'bgm' && value < .01), 'the silence must duck the music even while muted');
+  snap.presence = false; clock = 2000;
+  t.frame(2000);
+  assert.strictEqual(gainLog[gainLog.length - 2][1], .07, 'the music must be restored after the silence even while muted');
+}
 console.log('Family Room state-machine audit passed: Genkan start, sequential room routing, final Utsuroba handoff, hidden progression, lantern recovery, marking, and gameEnd contract work.');

@@ -1320,9 +1320,50 @@
     }
   }
 
+  // Round timers freeze with the room (the leave question or a hidden tab):
+  // each keeps its callback and the time it had left, and restarts with it.
+  // Without this, Pataskala could arrive, or a pending report advance the
+  // round, behind the leave question.
+  const roundTimerInfo = {};
+  const ROUND_TIMER_SLOTS = {
+    tell: { get: () => droneTellTimer, set: id => { droneTellTimer = id; } },
+    transition: { get: () => transitionTimer, set: id => { transitionTimer = id; } },
+  };
+  let frozenRoundTimers = null;
+
+  function roundTimeout(name, fn, delay) {
+    const info = { fn, dueAt: performance.now() + delay };
+    roundTimerInfo[name] = info;
+    return window.setTimeout(() => { if (roundTimerInfo[name] === info) roundTimerInfo[name] = null; fn(); }, delay);
+  }
+
+  function freezeRoundTimers() {
+    if (frozenRoundTimers) return;
+    const now = performance.now();
+    frozenRoundTimers = { move: pataskalaMoveTimer ? Math.max(0, pataskalaMoveDueAt - now) : null };
+    if (pataskalaMoveTimer) { window.clearTimeout(pataskalaMoveTimer); pataskalaMoveTimer = 0; pataskalaMoveDueAt = 0; }
+    Object.entries(ROUND_TIMER_SLOTS).forEach(([name, slot]) => {
+      const info = roundTimerInfo[name];
+      if (!slot.get() || !info) return;
+      window.clearTimeout(slot.get()); slot.set(0); roundTimerInfo[name] = null;
+      frozenRoundTimers[name] = { fn: info.fn, remaining: Math.max(0, info.dueAt - now) };
+    });
+  }
+
+  function thawRoundTimers() {
+    const frozen = frozenRoundTimers;
+    frozenRoundTimers = null;
+    if (!frozen) return;
+    if (frozen.move !== null && state === 'playing' && currentPresence && !pataskalaThreat && !pendingMark) schedulePataskalaThreat(frozen.move);
+    Object.entries(ROUND_TIMER_SLOTS).forEach(([name, slot]) => {
+      if (frozen[name]) slot.set(roundTimeout(name, frozen[name].fn, frozen[name].remaining));
+    });
+  }
+
   function pauseForVisibility() {
     if (pauseStartedAt) return;
     pauseStartedAt = performance.now();
+    freezeRoundTimers();
     releaseBooha();
     stopLoop();
     if (audioContext?.state === 'running' && typeof audioContext.suspend === 'function') audioContext.suspend().catch(() => {});
@@ -1337,6 +1378,7 @@
       pauseStartedAt = 0;
     }
     if (document.hidden) return;
+    thawRoundTimers();
     if (audioContext?.state === 'suspended' && audioEnabled) audioContext.resume().catch(() => {});
     updateAndon(resumedAt);
     startLoop();
@@ -1389,6 +1431,7 @@
     hidePanel(messagePanel);
   }
   function clearRoundTimers() {
+    frozenRoundTimers = null;
     window.clearTimeout(droneTellTimer); droneTellTimer = 0;
     window.clearTimeout(pataskalaMoveTimer); pataskalaMoveTimer = 0; pataskalaMoveDueAt = 0;
     window.clearTimeout(transitionTimer); transitionTimer = 0;
@@ -1525,7 +1568,7 @@
     schedulePataskalaThreat();
     const shouldTell = tellAvailable;
     if (!shouldTell) return;
-    droneTellTimer = window.setTimeout(() => { if (state === 'playing') { tellPresence(); playTell(); } }, 900 + Math.random() * 500);
+    droneTellTimer = roundTimeout('tell', () => { if (state === 'playing') { tellPresence(); playTell(); } }, 900 + Math.random() * 500);
   }
 
   function tellPresence() {
@@ -1574,12 +1617,12 @@
     state = 'transition'; transitionStarted = performance.now(); setControlsVisible(false); silenceDrone();
     const correct = reportIsCorrect();
     const token = roundToken;
-    if (!correct) { wrongTone(); if (currentAnomalies.length || currentAudioOnly) playSfx('anomaly', AUDIO_LEVELS.anomaly); curtain.className = 'active catch'; transitionTimer = window.setTimeout(() => { if (token === roundToken) handleWrong(); }, REDUCED_MOTION ? 80 : 260); return; }
+    if (!correct) { wrongTone(); if (currentAnomalies.length || currentAudioOnly) playSfx('anomaly', AUDIO_LEVELS.anomaly); curtain.className = 'active catch'; transitionTimer = roundTimeout('transition', () => { if (token === roundToken) handleWrong(); }, REDUCED_MOTION ? 80 : 260); return; }
     correctCalls += 1; rightTone();
     if (currentAnomalies.length || currentAudioOnly) { marks += currentAnomalies.length + (currentAudioOnly ? 1 : 0); showClue(); }
     const reportClueDelay = currentAnomalies.length || currentAudioOnly ? CLUE_DISPLAY_MS + PANEL_FADE_MS : 0;
     const transitionDelay = reportClueDelay || (currentAnomalies.length ? (REDUCED_MOTION ? 500 : 1450 + (currentAnomalies.length - 1) * 350) : (currentAudioOnly ? (REDUCED_MOTION ? 300 : 900) : (REDUCED_MOTION ? 80 : 420)));
-    transitionTimer = window.setTimeout(() => { if (token === roundToken) advanceCase(); }, transitionDelay);
+    transitionTimer = roundTimeout('transition', () => { if (token === roundToken) advanceCase(); }, transitionDelay);
   }
 
   function handleBurnout(time) {

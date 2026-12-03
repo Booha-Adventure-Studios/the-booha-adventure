@@ -81,7 +81,10 @@
     function duck(on, snap) {
       on = Boolean(on);
       const g = api.gains();
-      if (!g || !g.ctx || !api.sound()) { ducked = false; return; }
+      // Muting works through the master volume, so duck and restore the
+      // music even while sound is off; otherwise a mute during the silence
+      // would leave the music down for the rest of the round.
+      if (!g || !g.ctx) { ducked = false; return; }
       if (on === ducked) return;
       ducked = on;
       const t = g.ctx.currentTime;
