@@ -64,12 +64,6 @@
       "listedAt": 2327,
       "reason": "Arcade game level data for Booha Destruction."
     },
-    "liar_machine.html": {
-      "kind": "exception",
-      "ceiling": 2319,
-      "listedAt": 2219,
-      "reason": "Mister Happy's House game page (Liar Machine): self-contained, rarely changed."
-    },
     "family-room.js": {
       "kind": "split-later",
       "ceiling": 2218,

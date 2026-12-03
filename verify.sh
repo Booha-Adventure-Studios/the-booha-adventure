@@ -2199,6 +2199,13 @@ else
   bad "snap results test failed"
 fi
 
+echo "[repo] Liar Machine rules and flow"
+if node tests/liar-rules.test.cjs >/dev/null 2>&1 && node tests/liar-flow.test.cjs >/dev/null 2>&1; then
+  ok "Liar Machine: 12 hits / 3 hearts / repairs, host first, one hand-off, ghost race, answer lock"
+else
+  bad "liar machine rules/flow test failed"
+fi
+
 echo "[storage] Whole-codebase storage inventory"
 if node tests/device-storage-inventory.test.cjs >/dev/null 2>&1; then
   ok "every localStorage/sessionStorage key is classified; retired keys removal-only; no clear()"
