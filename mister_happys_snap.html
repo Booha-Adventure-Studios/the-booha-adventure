@@ -56,9 +56,9 @@
     --wood:     #1a0c08;  --cream:        #fff5e6;  --cream-dim:   #ffe6a8;
     --room:     url('assets/happy_house/game-room.webp');
 
-    /* PLAYER COLOURS — P1 (top, student) GREEN · P2 (bottom) WHITE */
-    --p1:       #34e07a;
-    --p2:       #ffffff;
+    /* PLAYER COLOURS: P1 = device holder (HOST, bottom) gold · P2 = classmate / Mister Happy (VILLAIN, top) magenta */
+    --p1:       #ffc93c;
+    --p2:       #ff4fa3;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; touch-action: manipulation; }
@@ -354,7 +354,12 @@
   #screen-game {
     padding: 0;
     justify-content: stretch;
-    background: var(--bg);
+    background:
+      radial-gradient(ellipse at center, rgba(60,24,14,.55), rgba(10,4,6,.96) 75%),
+      var(--room) center / cover,
+      var(--wood);
+    color: var(--cream);
+    font-family: 'Baloo 2', sans-serif;
   }
 
   .arena {
@@ -362,12 +367,17 @@
     height: 100%;
     flex: 1 1 auto;
     display: grid;
-    grid-template-rows: 1fr auto 1fr;
+    grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
     min-height: 0;
   }
 
-  /* a player half — full interaction lives here, oriented to its player */
+  /* A player's half: the whole half is the tap target, oriented to its player.
+     Bottom = P1, the device holder (HOST, gold). Top = P2 (VILLAIN, magenta),
+     turned to face the far side of the table. In 1-player mode Mister Happy's
+     half faces the student instead, since nobody sits across. */
   .half {
+    --c: var(--p1);
+    --c-rgb: 255,201,60;
     position: relative;
     overflow: hidden;
     display: flex;
@@ -375,221 +385,249 @@
     align-items: center;
     justify-content: center;
     gap: 10px;
-    padding: 14px;
+    padding: 14px 18px;
     text-align: center;
-    transition: background .15s ease, filter .15s ease;
+    background-color: rgba(var(--c-rgb), .10);
+    background-image: radial-gradient(rgba(var(--c-rgb), .20) 3px, transparent 3.5px);
+    background-size: 30px 30px;
+    transition: background-color .15s ease, filter .15s ease, box-shadow .15s ease;
     touch-action: none;            /* a slap is a tap: no pan/zoom gesture delay */
     -webkit-touch-callout: none;
   }
+  .half.p2 { --c: var(--p2); --c-rgb: 255,79,163; transform: rotate(180deg); }
+  .arena.vs-cpu .half.p2 { transform: none; }
 
-  /* TOP half belongs to PLAYER 1 — rotate so it faces the player seated at the top edge */
-  .half.p1 { transform: rotate(180deg); border-bottom: 1px solid var(--border); }
-  .half.p2 { border-top: 1px solid var(--border); }
+  /* arming: dim, "WAIT..." */
+  .half.locked  { filter: saturate(.55) brightness(.62); }
+  /* live: bright and pulsing, "TAP!" */
+  .half.live    { background-color: rgba(var(--c-rgb), .18); animation: halfPulse .7s ease-in-out infinite; }
+  @keyframes halfPulse { 0%,100% { box-shadow: inset 0 0 60px rgba(var(--c-rgb), .3); } 50% { box-shadow: inset 0 0 140px rgba(var(--c-rgb), .65); } }
+  /* answering: the snapper, strong steady glow */
+  .half.answering { background-color: rgba(var(--c-rgb), .2); box-shadow: inset 0 0 140px rgba(var(--c-rgb), .6); }
+  /* waiting: the other player */
+  .half.waiting { filter: saturate(.35) brightness(.45); }
 
-  /* base (idle/arming) look */
-  .half.p1 { background: radial-gradient(circle at center, rgba(52,224,122,.05), rgba(52,224,122,.015)); }
-  .half.p2 { background: radial-gradient(circle at center, rgba(255,255,255,.04), rgba(255,255,255,.01)); }
-
-  /* armed-but-not-live: dimmed, "GET READY" */
-  .half.locked { filter: grayscale(.6) brightness(.55); }
-
-  /* live: bright, "TAP!" */
-  .half.live.p1 {
-    background: radial-gradient(circle at center, rgba(52,224,122,.22), rgba(52,224,122,.05));
-    animation: livePulseP1 .7s ease-in-out infinite;
+  /* name tag (corner) and score (other corner) */
+  .half-tag {
+    position: absolute; left: 22px; bottom: 18px; z-index: 2;
+    display: flex; align-items: center; gap: 10px;
+    max-width: 60%;
   }
-  .half.live.p2 {
-    background: radial-gradient(circle at center, rgba(255,255,255,.18), rgba(255,255,255,.04));
-    animation: livePulseP2 .7s ease-in-out infinite;
+  .tag {
+    flex: none;
+    background: var(--c); color: var(--host-ink);
+    border-radius: 999px; padding: 4px 14px;
+    font-family: 'Mochiy Pop One', sans-serif; font-size: clamp(13px, 1.7vw, 17px);
+    box-shadow: 0 4px 0 rgba(0,0,0,.35);
   }
-  @keyframes livePulseP1 { 0%,100%{ box-shadow: inset 0 0 50px rgba(52,224,122,.18);} 50%{ box-shadow: inset 0 0 110px rgba(52,224,122,.4);} }
-  @keyframes livePulseP2 { 0%,100%{ box-shadow: inset 0 0 50px rgba(255,255,255,.14);} 50%{ box-shadow: inset 0 0 110px rgba(255,255,255,.3);} }
-
-  /* answering: the winner — strong steady glow */
-  .half.answering.p1 {
-    background: radial-gradient(circle at center, rgba(52,224,122,.30), rgba(52,224,122,.07) 60%);
-    box-shadow: inset 0 0 120px rgba(52,224,122,.5);
-  }
-  .half.answering.p2 {
-    background: radial-gradient(circle at center, rgba(255,255,255,.24), rgba(255,255,255,.06) 60%);
-    box-shadow: inset 0 0 120px rgba(255,255,255,.38);
-  }
-
-  /* waiting: the loser / passed-from player */
-  .half.waiting { filter: grayscale(.7) brightness(.35); }
-
-  .half-head {
-    display: flex;
-    align-items: baseline;
-    gap: 12px;
-  }
+  .half.p2 .tag { color: #fff; }
+  .tag rt { font-size: 8px; }
   .half-name {
     font-family: 'Dela Gothic One', sans-serif;
-    font-size: clamp(16px, 4vw, 26px);
-    letter-spacing: 2px;
+    font-size: clamp(18px, 2.8vw, 30px);
+    color: var(--c);
+    text-shadow: 0 3px 0 rgba(0,0,0,.5);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .half-score {
+    position: absolute; right: 26px; bottom: 6px; z-index: 2;
     font-family: 'Dela Gothic One', sans-serif;
-    font-size: clamp(22px, 6vw, 40px);
+    font-size: clamp(46px, 8vw, 80px);
+    line-height: 1;
+    color: var(--c);
+    text-shadow: 0 6px 0 rgba(0,0,0,.45);
   }
+  .half-score.bump { animation: scoreBump .45s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes scoreBump { 0% { transform: scale(1); } 40% { transform: scale(1.45); } 100% { transform: scale(1); } }
   .p1c { color: var(--p1); }
   .p2c { color: var(--p2); }
 
-  /* the SNAP cue (only thing visible before a tap) */
+  /* the giant arcade pad (shows the cue; the whole half takes the tap) */
+  .pad {
+    width: min(270px, 34vh, 60vw);
+    height: min(270px, 34vh, 60vw);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.75), var(--c) 45%, rgba(0,0,0,.35) 110%), var(--c);
+    box-shadow: 0 12px 0 rgba(0,0,0,.45), 0 0 0 10px rgba(var(--c-rgb), .22);
+    color: var(--host-ink);
+    pointer-events: none;
+    transition: transform .1s ease;
+  }
+  .half.p2 .pad { color: #fff; }
+  .half.live .pad { animation: padPulse .7s ease-in-out infinite; box-shadow: 0 12px 0 rgba(0,0,0,.45), 0 0 0 10px rgba(var(--c-rgb), .3), 0 0 80px rgba(var(--c-rgb), .9); }
+  @keyframes padPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+  .half.locked .pad, .half.waiting .pad { background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.25), rgba(var(--c-rgb), .45) 50%, rgba(0,0,0,.5) 110%); color: var(--cream); }
+  .half.answering .pad { display: none; }
+  .half.announce .pad { display: flex; animation: padSnap .45s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes padSnap { 0% { transform: scale(.6); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+
   .snap-hint {
     font-family: 'Dela Gothic One', sans-serif;
-    font-size: clamp(40px, 13vw, 96px);
-    letter-spacing: 3px;
+    font-size: clamp(30px, 6.5vh, 64px);
     line-height: 1;
+    letter-spacing: 1px;
   }
   .snap-hint .hint-jp {
     display: block;
-    font-family: 'Noto Sans JP', sans-serif;
-    font-size: clamp(16px, 4.5vw, 28px);
-    font-weight: 900;
-    margin-top: 6px;
-    color: var(--dim);
-  }
-  .half.p1 .snap-hint { color: var(--p1); }
-  .half.p2 .snap-hint { color: var(--p2); }
-  .half.answering .snap-hint { display: none; }
-
-  /* the question (revealed only in the active answerer's half) */
-  .prompt { display: none; flex-direction: column; align-items: center; gap: 8px; }
-  .half.answering .prompt { display: flex; }
-
-  .word-en {
-    font-family:'Dela Gothic One', sans-serif;
-    font-size: clamp(28px, 8vw, 56px);
-    color: var(--blue);
-    text-shadow: 0 0 24px rgba(78,202,255,.25);
-    line-height: 1.05;
-    max-width: 92vw;
-  }
-  .word-jp {
-    font-family:'Noto Sans JP', sans-serif;
-    font-size: clamp(26px, 7.5vw, 52px);
-    color: var(--jp);
-    font-weight: 900;
-    text-shadow: 0 0 24px rgba(255,217,106,.22);
-    line-height: 1.05;
-    max-width: 92vw;
-  }
-  .word-hira {
-    font-family:'Noto Sans JP', sans-serif;
-    font-size: clamp(14px, 3.8vw, 22px);
-    color: rgba(255,217,106,.65);
-    font-weight: 600;
+    font-family: 'Mochiy Pop One', sans-serif;
+    font-size: clamp(14px, 2.6vh, 24px);
+    margin-top: 8px;
   }
 
-  /* YES / NO */
-  .answers { display: none; gap: 12px; width: min(460px, 92%); margin-top: 4px; }
-  .half.answering .answers { display: flex; }
+  /* reaction-time / streak badge */
+  .half-badge {
+    position: absolute; left: 28px; top: 20px; z-index: 3;
+    display: none;
+    border-radius: 16px; padding: 6px 16px;
+    font-family: 'Dela Gothic One', sans-serif; font-size: clamp(18px, 2.6vw, 26px);
+    --rot: -8deg;
+    transform: rotate(var(--rot));
+    pointer-events: none;
+  }
+  .half-badge.show { display: block; animation: badgePop 1.5s ease forwards; }
+  .half-badge.speed  { background: var(--teal);   color: var(--teal-ink); box-shadow: 0 5px 0 var(--teal-edge); }
+  .half-badge.streak { background: var(--orange); color: #fff;            box-shadow: 0 5px 0 #8a2a08; left: auto; right: 28px; --rot: 6deg; }
+  @keyframes badgePop { 0% { opacity: 0; transform: rotate(var(--rot)) scale(.5); } 15% { opacity: 1; transform: rotate(var(--rot)) scale(1.15); } 25%, 80% { opacity: 1; transform: rotate(var(--rot)) scale(1); } 100% { opacity: 0; transform: rotate(var(--rot)) scale(1); } }
 
+  /* Mister Happy in his half (1-player mode) */
+  .cpu-face {
+    display: none;
+    position: absolute; right: 6%; bottom: -30%;
+    height: 150%;
+    pointer-events: none;
+    filter: drop-shadow(0 10px 30px rgba(0,0,0,.7));
+    transition: filter .2s ease;
+  }
+  .arena.vs-cpu .cpu-face { display: block; }
+  .arena.vs-cpu .half.p2 .half-score { right: auto; left: 26px; top: 6px; bottom: auto; }
+  .arena.vs-cpu .half.p2 .half-tag { bottom: auto; top: 18px; left: auto; right: 22px; }
+  .arena.vs-cpu .half.p2 .half-badge.speed { top: auto; bottom: 22px; }
+  /* Mister Happy plays his own half: the student can't tap it or answer for him */
+  .arena.vs-cpu .half.p2 .answers { pointer-events: none; }
+  .arena.mh-happy .cpu-face { animation: mhHop .5s ease 2; }
+  .arena.mh-sad .cpu-face { filter: grayscale(.7) brightness(.6) drop-shadow(0 10px 30px rgba(0,0,0,.7)); transform: rotate(8deg); }
+  @keyframes mhHop { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-18px) rotate(-4deg); } }
+
+  /* the card (only in the snapper's half) */
+  .card-area { display: none; flex-direction: column; align-items: center; gap: 12px; width: min(560px, 94%); position: relative; z-index: 2; }
+  .half.answering .card-area { display: flex; }
+  .half.announce .card-area { display: none; }
+  .prompt {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    background: var(--cream); color: #2a1208;
+    border-radius: 22px;
+    padding: 12px 26px;
+    max-width: 100%;
+    box-shadow: 0 8px 0 #c9a46a, 0 18px 40px rgba(0,0,0,.5);
+    animation: cardIn .3s cubic-bezier(.2,1.5,.4,1);
+  }
+  @keyframes cardIn { 0% { transform: translateY(30px) rotate(-3deg) scale(.8); opacity: 0; } 100% { transform: rotate(-1deg); opacity: 1; } }
+  .word-en { font-family: 'Dela Gothic One', sans-serif; font-size: clamp(24px, 4.6vh, 46px); line-height: 1.1; }
+  .word-eq { font-family: 'Dela Gothic One', sans-serif; font-size: 18px; color: var(--villain); line-height: 1; }
+  .word-jp { font-family: 'Mochiy Pop One', sans-serif; font-size: clamp(22px, 4.2vh, 42px); line-height: 1.15; }
+  .word-hira { font-family: 'Mochiy Pop One', sans-serif; font-size: clamp(12px, 1.8vh, 16px); color: #8a6a3a; }
+
+  /* SAME / DIFFERENT */
+  .answers { display: flex; gap: 22px; width: 100%; justify-content: center; transition: opacity .18s ease; }
   .answer-btn {
     flex: 1 1 0;
-    min-height: 78px;
-    border: 2px solid var(--border);
-    font-family:'Dela Gothic One', sans-serif;
-    font-size: clamp(26px, 7vw, 44px);
+    max-width: 260px;
+    min-height: 84px;
+    border: 0;
+    border-radius: 26px;
+    font-family: 'Dela Gothic One', sans-serif;
+    font-size: clamp(17px, min(3.6vh, 5.4vw), 32px);
     line-height: 1.05;
-    letter-spacing: 2px;
+    padding: 0 8px;
+    transition: transform .08s ease, box-shadow .08s ease;
   }
-  .answer-btn span {
-    display:block;
-    margin-top: 4px;
-    font-family:'Noto Sans JP', sans-serif;
-    font-size: clamp(16px, 4.5vw, 26px);
-    font-weight: 900;
-    letter-spacing: 0;
-  }
-  .answer-btn:active { transform: scale(.96); }
-  .yes { color: var(--green); background: rgba(46,204,113,.14); border-color: rgba(46,204,113,.7); }
-  .no  { color: var(--red);   background: rgba(255,78,78,.14);  border-color: rgba(255,78,78,.7); }
+  .answer-btn span { display: block; margin-top: 4px; font-family: 'Mochiy Pop One', sans-serif; font-size: clamp(13px, 2vh, 17px); }
+  .yes { background: var(--lime);   color: #123a00; box-shadow: 0 9px 0 #3f9a14, inset 0 4px 0 rgba(255,255,255,.5); }
+  .no  { background: var(--violet); color: #fff;    box-shadow: 0 9px 0 var(--violet-edge), inset 0 4px 0 rgba(255,255,255,.4); }
+  .answer-btn:active { transform: translateY(6px); box-shadow: 0 3px 0 rgba(0,0,0,.35); }
 
   /* answer countdown bar */
   .timer-track {
-    visibility: hidden;
-    width: min(460px, 92%);
-    height: 12px;
-    border: 1px solid var(--border);
-    background: rgba(0,0,0,.4);
+    width: min(420px, 90%);
+    height: 14px;
+    border-radius: 999px;
+    background: rgba(0,0,0,.5);
     overflow: hidden;
-    border-radius: 8px;
-    margin-top: 2px;
   }
-  .half.answering .timer-track { visibility: visible; }
   .timer-fill {
     height: 100%;
     width: 100%;
+    border-radius: 999px;
     transform-origin: left center;
     transform: scaleX(1);
-    background: linear-gradient(90deg, var(--green), var(--gold) 60%, var(--red));
+    background: linear-gradient(90deg, var(--orange), var(--host));
   }
 
-  /* PASS announce — receiver's own half pulses YOUR TURN (oriented) before the question shows */
-  .half.announce .snap-hint   { display: block; animation: announcePulse .4s ease-in-out 2; }
-  .half.announce .prompt      { display: none; }
-  .half.announce .answers     { display: none; }
-  .half.announce .timer-track { visibility: hidden; }
-  /* card is shown, buttons are visible but not tappable yet (stops mashing fingers answering by accident) */
+  /* card is shown, buttons visible but not tappable yet (stops mashing fingers answering by accident) */
   .half.answers-locked .answers { opacity: .35; pointer-events: none; }
   .half.answers-locked .answer-btn { transform: scale(.94); }
-  .answers { transition: opacity .18s ease; }
   /* result screen ignores leftover mashing for a moment */
   .screen.input-wait button { pointer-events: none; }
-  @keyframes announcePulse { 0%,100%{ transform: scale(1);} 50%{ transform: scale(1.18);} }
 
-  /* thin centre divider — round counter + go signal */
+  /* centre strip: round number + 15 marquee bulbs (lit in the colour of who won each round) */
   .center-strip {
+    position: relative; z-index: 3;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 16px;
-    min-height: 46px;
-    padding: 4px 12px;
-    background: linear-gradient(180deg, #171727, #101018);
-    border-top: 1px solid var(--border);
-    border-bottom: 1px solid var(--border);
+    gap: clamp(8px, 1.6vw, 16px);
+    min-height: 64px;
+    padding: 6px 12px;
+    background: var(--wood);
+    border-top: 4px solid var(--host);
+    border-bottom: 4px solid var(--host);
+    box-shadow: 0 0 30px rgba(0,0,0,.8);
   }
-  .round-num { font-family:'Dela Gothic One', sans-serif; font-size: clamp(16px, 4vw, 24px); color: var(--text); }
-  .round-num small { color: var(--dim); }
-  .state-dot {
-    width: 14px; height: 14px;
-    border-radius: 50%;
-    background: var(--dim);
-    transition: background .15s, box-shadow .15s;
+  .round-num { font-family: 'Dela Gothic One', sans-serif; font-size: clamp(16px, 2.2vw, 22px); color: var(--cream-dim); min-width: 56px; text-align: right; }
+  .round-num small { color: #b89a6a; font-size: .7em; }
+  .bulb-row { display: flex; gap: clamp(4px, 1vw, 10px); }
+  .bulb { width: clamp(14px, 2.4vw, 28px); height: clamp(14px, 2.4vw, 28px); border-radius: 50%; background: #3a2418; box-shadow: inset 0 -4px 0 rgba(0,0,0,.4); }
+  .bulb.w1 { background: var(--p1); box-shadow: 0 0 12px var(--p1), 0 0 26px rgba(255,201,60,.7); }
+  .bulb.w2 { background: var(--p2); box-shadow: 0 0 12px var(--p2), 0 0 26px rgba(255,79,163,.7); }
+  .bulb.w0 { background: #5a4a40; }
+  .bulb.now { background: var(--cream); box-shadow: 0 0 0 3px var(--host), 0 0 14px #fff; }
+  .arena.go .bulb.now { animation: dotPulse .35s ease-in-out infinite; }
+  @keyframes dotPulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+  .mode-tag { font-size: 12px; letter-spacing: 1px; color: #b89a6a; min-width: 56px; }
+  @media (max-width: 600px) { .mode-tag { display: none; } .round-num { min-width: 0; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .half.live, .half.live .pad, .half.announce .pad, .prompt, .half-score.bump, .arena.mh-happy .cpu-face { animation: none; }
   }
-  .state-dot.go {
-    background: var(--gold);
-    box-shadow: 0 0 16px var(--gold);
-    animation: dotPulse .55s ease-in-out infinite;
-  }
-  @keyframes dotPulse { 0%,100%{opacity:1} 50%{opacity:.35} }
-  .mode-tag { font-size: 10px; letter-spacing: 2px; color: var(--dim); }
 
   /* ═══ FEEDBACK ══════════════════════════════════════════ */
 
   .toast {
+    --tc: var(--host);
     position: fixed;
     left: 50%; top: 50%;
     transform: translate(-50%, -50%);
     z-index: 2500;
     display:none;
-    width: min(92vw, 480px);
-    padding: 24px 18px;
+    width: min(88vw, 440px);
+    padding: 20px 18px;
     text-align:center;
-    background: rgba(10,10,15,.94);
-    border: 3px solid var(--gold);
-    box-shadow: 0 0 48px rgba(232,200,74,.25);
+    background: rgba(26,12,8,.95);
+    border: 4px solid var(--tc);
+    border-radius: 28px;
+    box-shadow: 0 10px 0 rgba(0,0,0,.4), 0 0 50px rgba(0,0,0,.6);
     pointer-events: none;   /* never swallow a snap tap, even mid-animation */
   }
+  .toast.good    { --tc: var(--lime); }
+  .toast.bad     { --tc: var(--orange); }
+  .toast.neutral { --tc: var(--host); }
   .toast.show { display:block; animation: pop .8s ease forwards; }
-  @keyframes pop { 0%{opacity:0; transform:translate(-50%,-50%) scale(.92)} 15%,85%{opacity:1; transform:translate(-50%,-50%) scale(1)} 100%{opacity:0; transform:translate(-50%,-50%) scale(1.04)} }
+  @keyframes pop { 0%{opacity:0; transform:translate(-50%,-50%) scale(.6)} 18%{opacity:1; transform:translate(-50%,-50%) scale(1.08)} 28%,85%{opacity:1; transform:translate(-50%,-50%) scale(1)} 100%{opacity:0; transform:translate(-50%,-50%) scale(1.04)} }
   .toast-inner { transition: none; }
-  .toast-main { font-family:'Dela Gothic One', sans-serif; font-size: clamp(26px, 8vw, 54px); color: var(--gold); line-height: 1; }
-  .toast-jp { font-family:'Noto Sans JP', sans-serif; font-weight:900; color:var(--jp); font-size: clamp(17px, 5vw, 28px); margin-top: 10px; }
-  .toast-sub { color: var(--dim); font-size: clamp(12px, 3vw, 17px); margin-top: 10px; line-height: 1.3; }
+  .toast-main { font-family:'Dela Gothic One', sans-serif; font-size: clamp(30px, 7vh, 54px); color: var(--tc); line-height: 1; }
+  .toast-jp { font-family:'Mochiy Pop One', sans-serif; color: var(--cream-dim); font-size: clamp(16px, 3vh, 24px); margin-top: 8px; }
+  .toast-sub { font-family:'Dela Gothic One', sans-serif; color: var(--cream); font-size: clamp(14px, 2.4vh, 19px); margin-top: 8px; line-height: 1.3; }
 
   .flash {
     position: fixed; inset: 0;
@@ -597,11 +635,11 @@
     pointer-events:none;
     opacity:0;
   }
-  .flash.correct { background: var(--green); animation: flash .28s ease-out forwards; }
-  .flash.wrong   { background: var(--red);   animation: flash .42s ease-out forwards; }
+  .flash.correct { background: var(--lime); animation: flash .28s ease-out forwards; }
+  .flash.wrong   { background: var(--orange);   animation: flash .42s ease-out forwards; }
   .flash.snap1   { background: var(--p1);    animation: flash .22s ease-out forwards; }
   .flash.snap2   { background: var(--p2);    animation: flash .22s ease-out forwards; }
-  .flash.gold    { background: var(--gold);  animation: flash .22s ease-out forwards; }
+  .flash.gold    { background: var(--host);  animation: flash .22s ease-out forwards; }
   @keyframes flash { 0%{opacity:.4} 100%{opacity:0} }
 
   @keyframes shake {
@@ -729,11 +767,12 @@
 
   /* landscape fallback — portrait is the intended orientation for face-to-face play */
   @media (orientation: landscape) and (max-height: 560px) {
-    .arena { grid-template-rows: 1fr auto 1fr; }
-    .snap-hint { font-size: clamp(34px, 9vw, 64px); }
-    .word-en { font-size: clamp(24px, 6vw, 42px); }
-    .word-jp { font-size: clamp(22px, 6vw, 40px); }
-    .answer-btn { min-height: 60px; }
+    .half { padding: 8px 14px; gap: 6px; }
+    .center-strip { min-height: 44px; }
+    .prompt { padding: 6px 18px; }
+    .answer-btn { min-height: 54px; }
+    .card-area { gap: 6px; }
+    .half-score { font-size: 40px; }
   }
 </style>
 </head>
@@ -836,49 +875,54 @@
 <div id="screen-game" class="screen">
   <div class="arena" id="arena">
 
-    <!-- PLAYER 1 (top, rotated to face the top player) -->
-    <div class="half p1" id="p1-half" data-player="1">
-      <div class="half-head">
-        <div class="half-name p1c" id="p1-name">PLAYER 1</div>
-        <div class="half-score p1c" id="p1-score">0</div>
+    <!-- PLAYER 2: classmate (悪役 VILLAIN) or Mister Happy, top half, turned to face the far side -->
+    <div class="half p2" id="p2-half" data-player="2">
+      <img class="cpu-face" src="assets/happy_house/mister_happy-1.webp" alt="">
+      <div class="half-tag"><span class="tag"><ruby>悪役<rt>あくやく</rt></ruby></span><span class="half-name" id="p2-name">VILLAIN</span></div>
+      <div class="half-score" id="p2-score">0</div>
+      <div class="half-badge" id="p2-badge"></div>
+      <div class="pad"><div class="snap-hint" id="p2-hint">…<span class="hint-jp">まって</span></div></div>
+      <div class="card-area">
+        <div class="prompt">
+          <div class="word-en" id="p2-en">-</div>
+          <div class="word-eq">= ?</div>
+          <div class="word-jp" id="p2-jp">-</div>
+          <div class="word-hira" id="p2-hira"></div>
+        </div>
+        <div class="timer-track"><div class="timer-fill" id="p2-fill"></div></div>
+        <div class="answers">
+          <button class="answer-btn yes" data-player="2" data-yes="1">SAME<span>おなじ</span></button>
+          <button class="answer-btn no"  data-player="2" data-yes="0">DIFFERENT<span>ちがう</span></button>
+        </div>
       </div>
-      <div class="snap-hint" id="p1-hint">…<span class="hint-jp">まて</span></div>
-      <div class="prompt">
-        <div class="word-en" id="p1-en">—</div>
-        <div class="word-jp" id="p1-jp">—</div>
-        <div class="word-hira" id="p1-hira"></div>
-      </div>
-      <div class="answers">
-        <button class="answer-btn yes" data-player="1" data-yes="1">YES<span><ruby>同<rt>おな</rt></ruby>じ</span></button>
-        <button class="answer-btn no"  data-player="1" data-yes="0">NO<span>ちがう</span></button>
-      </div>
-      <div class="timer-track"><div class="timer-fill" id="p1-fill"></div></div>
     </div>
 
-    <!-- CENTRE -->
+    <!-- CENTRE: round + 15 marquee bulbs -->
     <div class="center-strip">
       <div class="round-num"><span id="round-now">1</span><small>/15</small></div>
-      <div class="state-dot" id="state-dot"></div>
-      <div class="mode-tag" id="mode-tag">BR · VOCAB</div>
+      <div class="bulb-row" id="bulbs" aria-hidden="true"></div>
+      <div class="mode-tag" id="mode-tag">PB · VOCAB</div>
     </div>
 
-    <!-- PLAYER 2 (bottom, normal orientation) -->
-    <div class="half p2" id="p2-half" data-player="2">
-      <div class="half-head">
-        <div class="half-name p2c" id="p2-name">PLAYER 2</div>
-        <div class="half-score p2c" id="p2-score">0</div>
+    <!-- PLAYER 1: the device holder (持ち主 HOST), bottom half, facing them -->
+    <div class="half p1" id="p1-half" data-player="1">
+      <div class="half-tag"><span class="tag"><ruby>持<rt>も</rt></ruby>ち<ruby>主<rt>ぬし</rt></ruby></span><span class="half-name" id="p1-name">PLAYER 1</span></div>
+      <div class="half-score" id="p1-score">0</div>
+      <div class="half-badge" id="p1-badge"></div>
+      <div class="pad"><div class="snap-hint" id="p1-hint">…<span class="hint-jp">まって</span></div></div>
+      <div class="card-area">
+        <div class="prompt">
+          <div class="word-en" id="p1-en">-</div>
+          <div class="word-eq">= ?</div>
+          <div class="word-jp" id="p1-jp">-</div>
+          <div class="word-hira" id="p1-hira"></div>
+        </div>
+        <div class="timer-track"><div class="timer-fill" id="p1-fill"></div></div>
+        <div class="answers">
+          <button class="answer-btn yes" data-player="1" data-yes="1">SAME<span>おなじ</span></button>
+          <button class="answer-btn no"  data-player="1" data-yes="0">DIFFERENT<span>ちがう</span></button>
+        </div>
       </div>
-      <div class="snap-hint" id="p2-hint">…<span class="hint-jp">まて</span></div>
-      <div class="prompt">
-        <div class="word-en" id="p2-en">—</div>
-        <div class="word-jp" id="p2-jp">—</div>
-        <div class="word-hira" id="p2-hira"></div>
-      </div>
-      <div class="answers">
-        <button class="answer-btn yes" data-player="2" data-yes="1">YES<span><ruby>同<rt>おな</rt></ruby>じ</span></button>
-        <button class="answer-btn no"  data-player="2" data-yes="0">NO<span>ちがう</span></button>
-      </div>
-      <div class="timer-track"><div class="timer-fill" id="p2-fill"></div></div>
     </div>
 
   </div>
@@ -949,7 +993,7 @@ function getP1Name() {
   if (!raw) return 'PLAYER 1';
   return (raw.length > 12 ? raw.slice(0, 12) : raw).toUpperCase();
 }
-function getP2Name() { return 'PLAYER 2'; }
+function getP2Name() { return 'VILLAIN'; }
 
 // The student's own curriculum (the hub's choice) is the default; Pre-Boo
 // when nothing is saved on this device.
@@ -983,11 +1027,16 @@ const STATE = {
   phase: 'idle',        // idle | arming | live | answering | feedback | done
   activePlayer: null,
   passed: false,        // has this round already been passed once?
-  answersOpen: false,   // YES/NO accept taps only after the reveal lock
+  answersOpen: false,   // SAME/DIFFERENT accept taps only after the reveal lock
+  liveAt: 0,            // when the round went live (reaction time)
+  roundWinners: [],     // 1 | 2 | 0 per finished round (lights the bulbs)
+  streak: { p: 0, count: 0 },
   timers: [],
 
-  stats: { snaps:{1:0,2:0}, attempts:{1:0,2:0}, correct:{1:0,2:0}, tooFast:{1:0,2:0} }
+  stats: { snaps:{1:0,2:0}, attempts:{1:0,2:0}, correct:{1:0,2:0}, tooFast:{1:0,2:0}, fastest:{1:null,2:null} }
 };
+
+function nowMs() { return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); }
 
 function showScreen(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
@@ -1034,11 +1083,14 @@ function onPress(el, fn) {
   }
 }
 function bindGameInput() {
-  [1, 2].forEach(p => onPress(half(p), () => playerHit(p)));
+  // In 1-player mode Mister Happy's half is his alone: a human touch there
+  // must not snap, jump the gun, or answer for him.
+  const cpuOwns = (p) => STATE.vsCpu && p === CPU_SLOT;
+  [1, 2].forEach(p => onPress(half(p), () => { if (!cpuOwns(p)) playerHit(p); }));
   document.querySelectorAll('.answer-btn[data-player]').forEach(btn => {
     const p = Number(btn.dataset.player);
     const yes = btn.dataset.yes === '1';
-    onPress(btn, (e) => { e.stopPropagation(); answer(p, yes, null); });
+    onPress(btn, (e) => { e.stopPropagation(); if (!cpuOwns(p)) answer(p, yes, null); });
   });
 }
 
@@ -1235,16 +1287,21 @@ async function startMatch() {
   STATE.phase = 'idle';
   STATE.activePlayer = null;
   STATE.passed = false;
-  STATE.stats = { snaps:{1:0,2:0}, attempts:{1:0,2:0}, correct:{1:0,2:0}, tooFast:{1:0,2:0} };
+  STATE.stats = { snaps:{1:0,2:0}, attempts:{1:0,2:0}, correct:{1:0,2:0}, tooFast:{1:0,2:0}, fastest:{1:null,2:null} };
+  STATE.roundWinners = [];
+  STATE.streak = { p: 0, count: 0 };
   STATE.p1Name = getP1Name();
   STATE.p2Name = STATE.vsCpu ? CPU_NAME : getP2Name();
 
   document.getElementById('p1-name').textContent = STATE.p1Name;
   document.getElementById('p2-name').textContent = STATE.p2Name;
+  const arena = document.getElementById('arena');
+  arena.classList.toggle('vs-cpu', !!STATE.vsCpu);
+  arena.classList.remove('mh-happy', 'mh-sad', 'go');
 
   updateHud();
   showScreen('game');
-  showToast('GET READY', '準備して', `${STATE.p1Name} top · ${STATE.p2Name} bottom`, 0);
+  showToast('GET READY!', 'じゅんびは いい？', `${STATE.p1Name} vs ${STATE.p2Name}`, 0, 'neutral');
   later(nextRound, 1000);
 }
 
@@ -1253,6 +1310,52 @@ function updateHud() {
   document.getElementById('p2-score').textContent = STATE.p2;
   document.getElementById('round-now').textContent = Math.min(STATE.round + 1, 15);
   document.getElementById('mode-tag').textContent = `${STATE.curr.toUpperCase()} · ${STATE.mode.toUpperCase()}`;
+  renderBulbs();
+}
+
+function renderBulbs() {
+  const row = document.getElementById('bulbs');
+  if (!row) return;
+  let html = '';
+  for (let i = 0; i < 15; i++) {
+    const w = STATE.roundWinners[i];
+    const cls = w === 1 ? 'w1' : w === 2 ? 'w2' : w === 0 ? 'w0' : (i === STATE.round ? 'now' : '');
+    html += `<i class="bulb ${cls}"></i>`;
+  }
+  row.innerHTML = html;
+}
+
+// Who won this round: 1, 2 or 0 (nobody). Lights the bulb, bumps the score,
+// tracks streaks, and makes Mister Happy react in 1-player mode.
+function markRound(winner) {
+  STATE.roundWinners[STATE.round] = winner;
+  if (winner) {
+    const score = document.getElementById('p' + winner + '-score');
+    if (score && score.classList) { score.classList.remove('bump'); void score.offsetWidth; score.classList.add('bump'); }
+    if (STATE.streak.p === winner) STATE.streak.count++;
+    else STATE.streak = { p: winner, count: 1 };
+    if (STATE.streak.count >= 3) showBadge(winner, `${STATE.streak.count} IN A ROW!`, 'streak');
+  } else {
+    STATE.streak = { p: 0, count: 0 };
+  }
+  if (STATE.vsCpu) {
+    const arena = document.getElementById('arena');
+    arena.classList.remove('mh-happy', 'mh-sad');
+    if (winner === CPU_SLOT) arena.classList.add('mh-happy');
+    else if (winner) arena.classList.add('mh-sad');
+  }
+}
+
+function showBadge(p, text, kind) {
+  const b = document.getElementById('p' + p + '-badge');
+  if (!b) return;
+  b.textContent = text;
+  b.className = 'half-badge';
+  void b.offsetWidth;
+  b.className = 'half-badge show ' + kind;
+}
+function clearBadges() {
+  [1, 2].forEach(p => { const b = document.getElementById('p' + p + '-badge'); if (b) b.className = 'half-badge'; });
 }
 
 // ── half visual helpers ───────────────────────────────────────────────────────
@@ -1270,7 +1373,7 @@ function setPromptFor(p, pair) {
   document.getElementById('p' + p + '-jp').textContent = pair.jp;
   document.getElementById('p' + p + '-hira').textContent = pair.hira || '';
 }
-function setDot(go) { document.getElementById('state-dot').classList.toggle('go', !!go); }
+function setDot(go) { document.getElementById('arena').classList.toggle('go', !!go); }
 
 // ── round flow ────────────────────────────────────────────────────────────────
 function nextRound() {
@@ -1285,8 +1388,10 @@ function nextRound() {
 
   [1,2].forEach(p => {
     setHalfClass(p, 'locked');
-    setHint(p, '…', 'まて');
+    setHint(p, 'WAIT…', 'まって');
   });
+  clearBadges();
+  if (STATE.vsCpu) document.getElementById('arena').classList.remove('mh-happy', 'mh-sad');
   setDot(false);
   updateHud();
 
@@ -1299,9 +1404,10 @@ function nextRound() {
 
 function goLive() {
   STATE.phase = 'live';
+  STATE.liveAt = nowMs();
   [1,2].forEach(p => {
     setHalfClass(p, 'live');
-    setHint(p, 'TAP!', '押せ！');
+    setHint(p, 'TAP!', 'おせ！');
   });
   setDot(true);
   beep('go');
@@ -1312,7 +1418,8 @@ function noSnap() {
   if (STATE.phase !== 'live') return;
   STATE.phase = 'feedback';
   flashColor('gold');
-  showToast('NO SNAP', 'だれも押さなかった', 'No point this round.', 0);
+  showToast('NO SNAP', 'だれも おさなかった', 'No point this round', 0, 'neutral');
+  markRound(0);
   STATE.round++;
   updateHud();
   later(nextRound, 900);
@@ -1321,6 +1428,9 @@ function noSnap() {
 function playerHit(player) {
   if (STATE.phase === 'arming') { tooFast(player); return; }
   if (STATE.phase !== 'live') return;   // ignores taps once someone has won / during answering
+  const rt = Math.max(0, nowMs() - STATE.liveAt);
+  STATE.lastReaction = rt;
+  if (STATE.stats.fastest && (STATE.stats.fastest[player] == null || rt < STATE.stats.fastest[player])) STATE.stats.fastest[player] = rt;
   beginAnswer(player, false);
 }
 
@@ -1333,7 +1443,7 @@ function beginAnswer(player, isPass) {
   const opp = other(player);
   setPromptFor(player, STATE.pair);
   setHalfClass(opp, 'waiting');
-  setHint(opp, 'WAIT', 'まて');
+  setHint(opp, 'WAIT…', 'あいての ばん');
   setDot(false);
 
   STATE.stats.attempts[player]++;
@@ -1345,8 +1455,11 @@ function beginAnswer(player, isPass) {
   // Short oriented beat in the player's own half before the card appears, so
   // fingers still mashing from the race can't land on YES / NO.
   setHalfClass(player, 'answering', 'announce');
-  if (isPass) setHint(player, 'YOUR TURN', '君の番');
-  else        setHint(player, 'SNAPPED!', 'とった！');
+  if (isPass) setHint(player, 'YOUR TURN!', 'きみの ばん！');
+  else {
+    setHint(player, 'SNAPPED!', 'とった！');
+    if (STATE.lastReaction != null) showBadge(player, (STATE.lastReaction / 1000).toFixed(2) + 's!', 'speed');
+  }
   later(() => revealAnswers(player), isPass ? PASS_BEAT_MS : SNAP_BEAT_MS);
 }
 
@@ -1393,7 +1506,8 @@ function deadRound() {
   clearTimers();
   setHalfClass(1, ''); setHalfClass(2, '');
   flashColor('wrong'); shakeArena(); beep('wrong');
-  showToast('NO ANSWER', '時間切れ', 'No point this round.', 0);
+  showToast('TIME UP!', 'じかん ぎれ', 'No point this round', 0, 'bad');
+  markRound(0);
   STATE.round++;
   updateHud();
   later(nextRound, 950);
@@ -1418,11 +1532,13 @@ function answer(player, saidYes, ev) {
     addScore(player, 1);
     STATE.stats.correct[player]++;
     flashColor('correct'); beep('correct');
-    showToast('CORRECT', '正解', `${pName(player)} +1`, player);
+    showToast('CORRECT!', 'せいかい！', `${pName(player)} +1`, player, 'good');
+    markRound(player);
   } else {
     addScore(opp, 1);
     flashColor('wrong'); shakeArena(); beep('wrong');
-    showToast('WRONG', 'ちがう', `Point to ${pName(opp)}`, opp);
+    showToast('OOPS!', 'ざんねん！', `+1 ${pName(opp)}`, player, 'bad');
+    markRound(opp);
   }
 
   STATE.round++;
@@ -1438,7 +1554,8 @@ function tooFast(player) {
   STATE.stats.tooFast[player]++;
   setHalfClass(1, ''); setHalfClass(2, '');
   flashColor('wrong'); shakeArena(); beep('wrong');
-  showToast('TOO FAST', '早すぎる', `Point to ${pName(opp)}`, opp);
+  showToast('HONK! TOO FAST!', 'はやすぎ！', `+1 ${pName(opp)}`, player, 'bad');
+  markRound(opp);
   STATE.round++;
   updateHud();
   later(nextRound, 900);
@@ -1547,13 +1664,16 @@ function renderRecords() {
 }
 
 // ── fx ──────────────────────────────────────────────────────────────────────────
-function showToast(main, jp, sub, face) {
+function showToast(main, jp, sub, face, kind) {
   const t = document.getElementById('toast');
+  t.classList.remove('good', 'bad', 'neutral');
+  t.classList.add(kind || 'neutral');
   document.getElementById('toast-main').textContent = main;
   document.getElementById('toast-jp').textContent = jp;
   document.getElementById('toast-sub').textContent = sub || '';
-  // face the player the message concerns (P1 top = rotated)
-  document.getElementById('toast-inner').style.transform = (face === 1) ? 'rotate(180deg)' : 'none';
+  // face the player the message concerns (P2 sits across the table, so turn it;
+  // in 1-player mode everything faces the student)
+  document.getElementById('toast-inner').style.transform = (face === 2 && !STATE.vsCpu) ? 'rotate(180deg)' : 'none';
   t.classList.remove('show');
   void t.offsetWidth;
   t.classList.add('show');

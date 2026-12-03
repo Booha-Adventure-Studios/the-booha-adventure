@@ -2178,6 +2178,13 @@ else
   bad "snap menu test failed"
 fi
 
+echo "[repo] Snap game screen"
+if node tests/snap-game.test.cjs >/dev/null 2>&1; then
+  ok "Mister Happy's Snap: host bottom / villain top, bulbs, badges, SAME/DIFFERENT, Mister Happy's half guarded"
+else
+  bad "snap game test failed"
+fi
+
 echo "[storage] Whole-codebase storage inventory"
 if node tests/device-storage-inventory.test.cjs >/dev/null 2>&1; then
   ok "every localStorage/sessionStorage key is classified; retired keys removal-only; no clear()"

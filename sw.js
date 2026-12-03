@@ -219,7 +219,8 @@ const CURRENT_CACHES = {
   // Family Room step 3: family-room.html loads family-room-rooms.js (room data) and family-room-tension.js.
   // Snap input pass: touch-down snaps, answer lock, toast no longer blocks taps.
   // Snap pass 1: carnival menu, setup, how-to and records screens.
-  pages:  'booha-pages-2026-580',
+  // Snap pass 2: game screen (host bottom, villain top, bulbs, badges, SAME/DIFFERENT).
+  pages:  'booha-pages-2026-581',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first
