@@ -652,10 +652,9 @@
 
   /* ═══ RESULT ════════════════════════════════════════════ */
 
-  #screen-result, #screen-records {
+  #screen-records {
     gap: 16px;
     text-align:center;
-    background: radial-gradient(ellipse at center, #11201a, #07070c 70%);
   }
   #screen-records.room-bg {
     background:
@@ -672,57 +671,116 @@
   }
   .records-title .jp { display: block; font-size: .45em; color: var(--cream-dim); text-shadow: none; margin-top: 6px; }
 
-  .result-crown {
-    font-family:'Dela Gothic One', sans-serif;
-    font-size: clamp(11px, 3vw, 15px);
-    letter-spacing: 6px;
-    color: var(--gold);
+  #screen-result {
+    align-items: flex-start;
+    padding: clamp(36px, 7vh, 60px) clamp(22px, 6vw, 70px);
+    overflow: hidden;
+    color: var(--cream);
+    font-family: 'Baloo 2', sans-serif;
   }
+  #screen-result .mh-figure { height: min(78vh, 640px); right: 1%; bottom: -5%; }
+  #screen-result.mh-won .mh-figure { height: min(92vh, 760px); animation: mhHop .55s ease-in-out infinite; }
+  #screen-result.mh-lost .mh-figure { filter: grayscale(.6) brightness(.65) drop-shadow(0 20px 40px rgba(0,0,0,.7)); transform: rotate(6deg); animation: none; }
+
+  .result-wrap {
+    position: relative; z-index: 2;
+    width: min(720px, 100%);
+    display: flex; flex-direction: column; align-items: flex-start;
+    gap: clamp(10px, 2.2vh, 18px);
+  }
+  .result-crown { font-family: 'Mochiy Pop One', sans-serif; font-size: clamp(15px, 2vw, 21px); letter-spacing: 2px; color: var(--cream-dim); }
   .result-title {
-    font-family:'Dela Gothic One', sans-serif;
-    font-size: clamp(38px, 11vw, 88px);
-    line-height: .96;
-    text-shadow: 0 0 40px rgba(52,224,122,.35);
-    animation: titlePop .5s cubic-bezier(.2,1.4,.4,1) both;
+    font-family: 'Dela Gothic One', sans-serif;
+    font-size: clamp(38px, 7vw, 84px);
+    line-height: 1;
+    text-align: left;
+    overflow-wrap: anywhere;
+    animation: titlePop .6s cubic-bezier(.2,1.5,.4,1) both;
   }
-  @keyframes titlePop { 0%{opacity:0; transform:scale(.7)} 100%{opacity:1; transform:scale(1)} }
-  .result-title.win-p1 { color: var(--p1); }
-  .result-title.win-p2 { color: var(--p2); }
-  .result-title.draw   { color: var(--gold); }
-  .result-jp { font-family:'Noto Sans JP', sans-serif; font-weight:900; color: var(--jp); font-size: clamp(18px, 5vw, 30px); }
+  @keyframes titlePop { 0% { opacity: 0; transform: scale(.6) rotate(-4deg); } 100% { opacity: 1; transform: none; } }
+  .result-title.win-p1 { color: var(--p1); text-shadow: 0 7px 0 #7a4a00, 0 0 50px rgba(255,201,60,.6); }
+  .result-title.win-p2 { color: var(--p2); text-shadow: 0 7px 0 #7d0a45, 0 0 50px rgba(255,79,163,.6); }
+  .result-title.draw   { color: var(--teal); text-shadow: 0 7px 0 #06524b, 0 0 50px rgba(46,230,214,.5); }
+  .result-jp { font-family: 'Mochiy Pop One', sans-serif; font-size: clamp(18px, 2.8vw, 28px); color: var(--cream-dim); margin-top: -4px; }
 
-  .bigscore {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: clamp(14px, 5vw, 40px);
-    margin: 4px 0 6px;
+  .bigscore { display: flex; align-items: center; gap: clamp(14px, 3vw, 26px); flex-wrap: wrap; }
+  .score-card {
+    --c: var(--p1); --c-rgb: 255,201,60;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    min-width: 150px;
+    background: rgba(var(--c-rgb), .14);
+    border: 3px solid var(--c);
+    border-radius: 24px;
+    padding: 10px 26px 8px;
+    transition: opacity .2s ease;
   }
-  .bs-side { display:flex; flex-direction:column; gap: 2px; }
-  .bs-name { font-size: clamp(11px, 3vw, 15px); letter-spacing: 2px; }
-  .bs-num {
-    font-family:'Dela Gothic One', sans-serif;
-    font-size: clamp(54px, 17vw, 130px);
-    line-height: .9;
-    transition: all .2s;
-  }
-  .bs-num.win { text-shadow: 0 0 40px currentColor; }
-  .bs-num.lose { opacity: .45; }
-  .bs-dash { font-family:'Dela Gothic One', sans-serif; font-size: clamp(30px, 9vw, 60px); color: var(--dim); }
+  .score-card.p2 { --c: var(--p2); --c-rgb: 255,79,163; }
+  .score-card.lose { opacity: .55; border-color: rgba(var(--c-rgb), .5); }
+  .score-card.win { box-shadow: 0 0 30px rgba(var(--c-rgb), .5); }
+  .score-card .tag { background: var(--c); }
+  .score-card.p2 .tag { color: #fff; }
+  .sc-name { font-family: 'Dela Gothic One', sans-serif; font-size: clamp(14px, 1.8vw, 18px); color: var(--c); max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sc-num { font-family: 'Dela Gothic One', sans-serif; font-size: clamp(54px, 9vh, 84px); line-height: 1; color: var(--c); }
+  .bs-vs { font-family: 'Dela Gothic One', sans-serif; font-size: clamp(26px, 4vw, 40px); color: #b89a6a; }
 
-  .cmp {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    gap: 6px 14px;
-    width: min(480px, 94vw);
-    align-items: center;
-    background: rgba(17,17,27,.7);
-    border: 1px solid var(--border);
-    padding: 14px 16px;
+  .stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; width: min(620px, 100%); }
+  .stat { background: rgba(0,0,0,.55); border-radius: 18px; padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; }
+  .stat-label { font-size: 14px; color: var(--cream-dim); }
+  .stat-val { font-family: 'Dela Gothic One', sans-serif; font-size: clamp(20px, 2.6vw, 26px); }
+  .stat-val .slash { color: #b89a6a; font-size: .7em; margin: 0 4px; }
+  .result-btns { justify-content: flex-start; margin-top: 4px; }
+
+  /* confetti in the winner's colour */
+  .confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+  .confetti i { position: absolute; top: -6%; border-radius: 3px; animation: confettiFall linear 2 both; }
+  .confetti i.dot { border-radius: 50%; }
+  @keyframes confettiFall { 0% { transform: translateY(0) rotate(0deg); } 100% { transform: translateY(115vh) rotate(720deg); } }
+
+  #screen-result.mh-won .result-wrap { width: min(600px, 100%); }
+  @media (orientation: portrait) {
+    #screen-result .mh-figure, #screen-result.mh-won .mh-figure { height: 40vh; opacity: .4; right: -14%; }
+    .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
-  .cmp-label { font-size: 10px; letter-spacing: 2px; color: var(--dim); text-align:center; }
-  .cmp-v1 { font-family:'Dela Gothic One', sans-serif; font-size: clamp(18px, 5vw, 26px); color: var(--p1); text-align:right; }
-  .cmp-v2 { font-family:'Dela Gothic One', sans-serif; font-size: clamp(18px, 5vw, 26px); color: var(--p2); text-align:left; }
+  @media (prefers-reduced-motion: reduce) {
+    .confetti { display: none; }
+    .result-title, #screen-result.mh-won .mh-figure { animation: none; }
+  }
+
+  /* records list */
+  .rec-chip { display: inline-block; border-radius: 999px; padding: 1px 10px; font-family: 'Dela Gothic One', sans-serif; font-size: 12px; margin-right: 6px; }
+  .rec-chip.win  { background: var(--host); color: var(--host-ink); }
+  .rec-chip.loss { background: var(--villain); color: #fff; }
+  .rec-chip.draw { background: var(--teal); color: var(--teal-ink); }
+  .rec-score { font-family: 'Dela Gothic One', sans-serif; color: var(--cream); }
+
+  /* stained-glass iris between screens */
+  #iris {
+    position: fixed; inset: 0; z-index: 3000;
+    pointer-events: none;
+    visibility: hidden;
+    background:
+      radial-gradient(circle at 50% 50%, var(--wood) 0 7%, transparent 7.5%),
+      radial-gradient(circle at 50% 50%, var(--host) 0 6%, transparent 6.5%),
+      repeating-radial-gradient(circle at 50% 50%, transparent 0 70px, var(--wood) 70px 78px),
+      repeating-conic-gradient(from 10deg at 50% 50%,
+        var(--villain) 0 28deg, var(--wood) 28deg 30deg,
+        var(--host) 30deg 58deg, var(--wood) 58deg 60deg,
+        var(--teal) 60deg 88deg, var(--wood) 88deg 90deg,
+        var(--violet) 90deg 118deg, var(--wood) 118deg 120deg),
+      var(--wood);
+    -webkit-clip-path: circle(0% at 50% 50%);
+    clip-path: circle(0% at 50% 50%);
+  }
+  #iris.close {
+    visibility: visible; pointer-events: auto;
+    -webkit-clip-path: circle(75% at 50% 50%);
+    clip-path: circle(75% at 50% 50%);
+    transition: clip-path .23s ease-in, -webkit-clip-path .23s ease-in;
+  }
+  #iris.open {
+    visibility: visible;
+    transition: clip-path .28s ease-out, -webkit-clip-path .28s ease-out;
+  }
 
   .rec-box {
     position: relative; z-index: 2;
@@ -929,16 +987,20 @@
 </div>
 
 <!-- ═══ RESULT ═══════════════════════════════════════════ -->
-<div id="screen-result" class="screen">
-  <div class="result-crown">▸ FINAL ◂</div>
-  <div class="result-title" id="winner-title">PLAYER 1 WINS</div>
-  <div class="result-jp" id="winner-jp">プレイヤー1の勝ち</div>
-  <div class="bigscore" id="bigscore"></div>
-  <div class="cmp" id="cmp"></div>
-  <div class="btn-row">
-    <button class="big-btn" onclick="startMatch()">PLAY AGAIN<br><span class="jp">もう<ruby>一回<rt>いっかい</rt></ruby></span></button>
-    <button class="big-btn ghost" onclick="enterSetup(STATE.vsCpu)">SETUP<br><span class="jp"><ruby>設定<rt>せってい</rt></ruby></span></button>
-    <button class="big-btn ghost" onclick="showScreen('title')">MENU<br><span class="jp">メニュー</span></button>
+<div id="screen-result" class="screen room-bg">
+  <div class="confetti" id="confetti" aria-hidden="true"></div>
+  <img class="mh-figure" src="assets/happy_house/mister_happy-1.webp" alt="">
+  <div class="result-wrap">
+    <div class="result-crown">FINAL · けっか</div>
+    <div class="result-title" id="winner-title">HANA WINS!</div>
+    <div class="result-jp" id="winner-jp">HANA の かち！</div>
+    <div class="bigscore" id="bigscore"></div>
+    <div class="stat-grid" id="cmp"></div>
+    <div class="btn-row result-btns">
+      <button class="candy c-gold" onclick="startMatch()">REMATCH <span class="jp">もういっかい</span></button>
+      <button class="candy c-teal c-small" onclick="enterSetup(STATE.vsCpu)">SETUP <span class="jp">せってい</span></button>
+      <button class="candy c-violet c-small" onclick="showScreen('title')">MENU <span class="jp">メニュー</span></button>
+    </div>
   </div>
 </div>
 
@@ -962,6 +1024,7 @@
 </div>
 
 <div class="flash" id="flash"></div>
+<div id="iris" aria-hidden="true"></div>
 
 <script src="js/calendar.js"></script>
 <script src="./js/booha-sfx.js"></script>
@@ -1040,11 +1103,33 @@ const STATE = {
 
 function nowMs() { return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); }
 
-function showScreen(id) {
+// Screens change behind a stained-glass iris: it closes over the old
+// screen, the screen swaps, then it opens on the new one (about half a
+// second). Skipped when the device asks for reduced motion.
+const IRIS_CLOSE_MS = 230, IRIS_OPEN_MS = 280;
+function reducedMotion() {
+  try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; }
+}
+function swapScreen(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById('screen-' + id).classList.add('active');
   document.getElementById('snap-exit-btn').style.display = id === 'title' ? 'block' : 'none';
   if (id === 'title') renderHostPill();
+}
+function openIris() {
+  const iris = document.getElementById('iris');
+  if (!iris) return;
+  iris.classList.remove('close');
+  iris.classList.add('open');
+  setTimeout(() => iris.classList.remove('open'), IRIS_OPEN_MS);
+}
+function showScreen(id) {
+  const iris = document.getElementById('iris');
+  if (!iris || reducedMotion()) { swapScreen(id); return; }
+  iris.classList.remove('open');
+  iris.classList.add('close');
+  sfx('whoosh');
+  setTimeout(() => { swapScreen(id); openIris(); }, IRIS_CLOSE_MS);
 }
 
 function renderHostPill() {
@@ -1067,6 +1152,16 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('snap-exit-btn').style.display = 'block';
   bindGameInput();
   renderHostPill();
+  // Entrance: cover instantly, then open on the menu. (Added from script, not
+  // markup, so a script failure can never leave the screen covered.)
+  const iris = document.getElementById('iris');
+  if (iris && !reducedMotion()) {
+    iris.style.transition = 'none';
+    iris.classList.add('close');
+    void iris.offsetWidth;
+    iris.style.transition = '';
+    setTimeout(openIris, 120);
+  }
 });
 
 // Touch-first input. A snap counts the moment a finger lands (not when it
@@ -1591,35 +1686,57 @@ function finishMatch() {
   const title = document.getElementById('winner-title');
   const jp = document.getElementById('winner-jp');
   title.className = 'result-title ' + (winner === 'draw' ? 'draw' : 'win-' + winner);
+  const p2Jp = STATE.vsCpu ? 'ミスター・ハッピー' : 'あくやく';
 
-  if (winner === 'p1')      { title.textContent = `${STATE.p1Name} WINS!`; jp.textContent = `${STATE.p1Name} の勝ち！`; }
-  else if (winner === 'p2') { title.textContent = `${STATE.p2Name} WINS!`; jp.textContent = `${STATE.p2Name} の勝ち！`; }
-  else                      { title.textContent = 'DEAD HEAT'; jp.textContent = '引き分け'; }
+  if (winner === 'p1')      { title.textContent = `${STATE.p1Name} WINS!`; jp.textContent = `${STATE.p1Name} の かち！`; }
+  else if (winner === 'p2') { title.textContent = `${STATE.p2Name} WINS!`; jp.textContent = `${p2Jp}の かち！`; }
+  else                      { title.textContent = 'DEAD HEAT!'; jp.textContent = 'ひきわけ！'; }
 
-  // big head-to-head score
-  document.getElementById('bigscore').innerHTML = `
-    <div class="bs-side">
-      <div class="bs-name p1c">${escapeHTML(STATE.p1Name)}</div>
-      <div class="bs-num p1c ${winner==='p1'?'win':winner==='p2'?'lose':''}">${STATE.p1}</div>
-    </div>
-    <div class="bs-dash">—</div>
-    <div class="bs-side">
-      <div class="bs-name p2c">${escapeHTML(STATE.p2Name)}</div>
-      <div class="bs-num p2c ${winner==='p2'?'win':winner==='p1'?'lose':''}">${STATE.p2}</div>
+  // head-to-head score cards (same tags as the game halves)
+  const card = (p, tag, name, score) => {
+    const state = winner === 'p' + p ? 'win' : (winner === 'draw' ? '' : 'lose');
+    return `<div class="score-card p${p} ${state}">
+      <span class="tag">${tag}</span>
+      <span class="sc-name">${escapeHTML(name)}</span>
+      <span class="sc-num">${score}</span>
     </div>`;
+  };
+  document.getElementById('bigscore').innerHTML =
+    card(1, '<ruby>持<rt>も</rt></ruby>ち<ruby>主<rt>ぬし</rt></ruby>', STATE.p1Name, STATE.p1) +
+    '<div class="bs-vs">vs</div>' +
+    card(2, '<ruby>悪役<rt>あくやく</rt></ruby>', STATE.p2Name, STATE.p2);
 
   // accuracy = correct answers ÷ questions you got to answer
   const acc = p => {
     const a = STATE.stats.attempts[p];
-    return a ? Math.round(STATE.stats.correct[p] / a * 100) + '%' : '—';
+    return a ? Math.round(STATE.stats.correct[p] / a * 100) + '%' : '-';
   };
-  const row = (label, v1, v2) =>
-    `<div class="cmp-v1">${v1}</div><div class="cmp-label">${label}</div><div class="cmp-v2">${v2}</div>`;
-
+  const f = STATE.stats.fastest || {};
+  let fastP = 0;
+  if (f[1] != null && (f[2] == null || f[1] <= f[2])) fastP = 1;
+  else if (f[2] != null) fastP = 2;
+  const fastest = fastP ? `<span class="p${fastP}c">${(f[fastP] / 1000).toFixed(2)}s</span>` : '-';
+  const pair = (v1, v2) => `<span class="p1c">${v1}</span><span class="slash">/</span><span class="p2c">${v2}</span>`;
+  const stat = (label, val) => `<div class="stat"><span class="stat-label">${label}</span><span class="stat-val">${val}</span></div>`;
   document.getElementById('cmp').innerHTML =
-    row('SNAPS WON', STATE.stats.snaps[1], STATE.stats.snaps[2]) +
-    row('CORRECT',   STATE.stats.correct[1], STATE.stats.correct[2]) +
-    row('ACCURACY',  acc(1), acc(2));
+    stat('SNAPS WON · とった', pair(STATE.stats.snaps[1], STATE.stats.snaps[2])) +
+    stat('CORRECT · せいかい', pair(acc(1), acc(2))) +
+    stat('FASTEST · はやい', fastest);
+
+  // confetti in the winner's colour (mixed for a draw)
+  const winCol = winner === 'p1' ? ['#ffc93c', '#ffc93c', '#fff3c4'] : winner === 'p2' ? ['#ff4fa3', '#ff4fa3', '#ffd1e6'] : ['#ffc93c', '#ff4fa3'];
+  const cols = winCol.concat(['#2ee6d6', '#a77bff', '#ff6a3d', '#8cff5a']);
+  let bits = '';
+  for (let i = 0; i < 48; i++) {
+    const w = 8 + Math.round(Math.random() * 10);
+    const dot = Math.random() > .55;
+    bits += `<i class="${dot ? 'dot' : ''}" style="left:${(Math.random() * 100).toFixed(1)}%;width:${w}px;height:${dot ? w : Math.round(w * .45)}px;background:${cols[i % cols.length]};animation-duration:${(2.4 + Math.random() * 1.8).toFixed(2)}s;animation-delay:${(Math.random() * 1.2).toFixed(2)}s"></i>`;
+  }
+  document.getElementById('confetti').innerHTML = bits;
+
+  const resultEl = document.getElementById('screen-result');
+  resultEl.classList.remove('mh-won', 'mh-lost');
+  if (STATE.vsCpu && winner !== 'draw') resultEl.classList.add(winner === 'p' + CPU_SLOT ? 'mh-won' : 'mh-lost');
 
   saveRecord({
     date: new Date().toISOString().slice(0,10),
@@ -1631,7 +1748,9 @@ function finishMatch() {
     p2: STATE.p2,
     winner,
     snaps1: STATE.stats.snaps[1], snaps2: STATE.stats.snaps[2],
-    acc1: acc(1), acc2: acc(2)
+    acc1: acc(1), acc2: acc(2),
+    vsCpu: !!STATE.vsCpu,
+    fast1: f[1] == null ? null : Math.round(f[1]), fast2: f[2] == null ? null : Math.round(f[2])
   });
 
   showScreen('result');
@@ -1658,23 +1777,33 @@ function loadRecords() {
   return { runs: [] };
 }
 
+// Who the device holder played. The menu side never says "villain".
+// Records from before Dec 2026 don't say, so they stay "P2".
+function snapOpponentLabel(r) {
+  return r.vsCpu === true ? 'MISTER HAPPY' : r.vsCpu === false ? 'CLASSMATE' : 'P2';
+}
+
 function renderRecords() {
   const rec = loadRecords();
   const box = document.getElementById('records-content');
   if (!rec.runs.length) {
-    box.innerHTML = '<div style="text-align:center;color:var(--dim);padding:20px;">No Snap Test records yet.<br><span class="jp">まだ記録がありません。</span></div>';
+    box.innerHTML = '<div style="text-align:center;color:var(--dim);padding:20px;">No Snap records yet.<br><span class="jp">まだ きろくが ありません。</span></div>';
     return;
   }
   box.innerHTML = rec.runs.map(r => {
     const p1n = escapeHTML(r.p1Name || 'P1');
-    const p2n = 'P2';
-    const winner = r.winner === 'p1' ? `${p1n} WIN` : r.winner === 'p2' ? `${p2n} WIN` : 'DRAW';
+    const opp = snapOpponentLabel(r);
+    const chip = r.winner === 'p1' ? `<span class="rec-chip win">${p1n} WIN</span>`
+      : r.winner === 'p2' ? `<span class="rec-chip loss">${opp} WIN</span>`
+      : '<span class="rec-chip draw">DRAW</span>';
+    const a1 = escapeHTML(String(r.acc1 || '-').replace('\u2014', '-'));
+    const a2 = escapeHTML(String(r.acc2 || '-').replace('\u2014', '-'));
     return `
       <div class="rec-row">
         <div>${escapeHTML(String(r.curr || '').toUpperCase())}<br>${escapeHTML(String(r.mode || '').toUpperCase())}</div>
         <div>
-          ${winner} · ${p1n} ${r.p1} vs ${p2n} ${r.p2}<br>
-          <span class="jp">正解率 ${p1n} ${escapeHTML(String(r.acc1 || '-').replace('—', '-'))} / ${p2n} ${escapeHTML(String(r.acc2 || '-').replace('—', '-'))}</span>
+          ${chip}<span class="rec-score">${p1n} ${Number(r.p1) || 0} vs ${Number(r.p2) || 0} ${opp}</span><br>
+          <span class="jp">せいかい ${p1n} ${a1} / ${opp} ${a2}</span>
         </div>
         <div>${escapeHTML(r.date)}</div>
       </div>`;

@@ -221,7 +221,8 @@ const CURRENT_CACHES = {
   // Snap pass 1: carnival menu, setup, how-to and records screens.
   // Snap pass 2: game screen (host bottom, villain top, bulbs, badges, SAME/DIFFERENT).
   // Snap pass 3: loud, funny code-made sounds; Happy House music under the menus.
-  pages:  'booha-pages-2026-582',
+  // Snap pass 4: iris transitions, results screen, records name the opponent (Happy House trophy too).
+  pages:  'booha-pages-2026-583',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first

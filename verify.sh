@@ -2192,6 +2192,13 @@ else
   bad "snap sound test failed"
 fi
 
+echo "[repo] Snap results"
+if node tests/snap-results.test.cjs >/dev/null 2>&1; then
+  ok "Mister Happy's Snap: iris transitions, carnival results, records name the opponent"
+else
+  bad "snap results test failed"
+fi
+
 echo "[storage] Whole-codebase storage inventory"
 if node tests/device-storage-inventory.test.cjs >/dev/null 2>&1; then
   ok "every localStorage/sessionStorage key is classified; retired keys removal-only; no clear()"

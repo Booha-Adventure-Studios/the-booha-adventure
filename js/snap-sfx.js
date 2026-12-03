@@ -177,6 +177,15 @@
       [523, 659, 784, 1047].forEach(function (f) { tone(c, f, t + 0.72, 0.75, { type: 'sawtooth', gain: 0.22, filter: lp, hold: 0.5 }); });
       burst(c, t + 0.72, 0.5, { freq: 6000, gain: 0.3 });
     },
+    whoosh: function (c, t) {                                             // iris swish
+      var src = c.createBufferSource(); src.buffer = noise(c);
+      var f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.2;
+      f.frequency.setValueAtTime(400, t); f.frequency.exponentialRampToValueAtTime(3200, t + 0.22);
+      var g = c.createGain();
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5, t + 0.08); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+      src.connect(f); f.connect(g); g.connect(bus);
+      src.start(t); src.stop(t + 0.3);
+    },
     draw: function (c, t) {                                               // "huh?"
       tone(c, 440, t, 0.18, { type: 'triangle', gain: 0.45 });
       tone(c, 415, t + 0.2, 0.3, { type: 'triangle', slideTo: 560, gain: 0.45 });

@@ -1027,7 +1027,7 @@ function openLiarRecords() {
           : '<span style="color:#666680">DRAW</span>';
       return `<div style="display:flex;justify-content:space-between;font-size:11px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.04);gap:8px;flex-wrap:wrap;">
         <span style="color:#4ecaff;letter-spacing:1px;min-width:60px">${escapeHTML(String(r.mode || '').toUpperCase())}</span>
-        <span>${p1n} ${r.p1} - ${r.p2} P2</span>
+        <span>${p1n} ${r.p1} - ${r.p2} ${r.vsCpu === true ? 'MISTER HAPPY' : r.vsCpu === false ? 'CLASSMATE' : 'P2'}</span>
         ${wl}
         <span style="color:#666680;font-size:10px">${escapeHTML(r.date)}</span>
       </div>`;
