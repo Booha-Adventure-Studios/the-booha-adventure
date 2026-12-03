@@ -964,6 +964,8 @@
 <div class="flash" id="flash"></div>
 
 <script src="js/calendar.js"></script>
+<script src="./js/booha-sfx.js"></script>
+<script src="./js/snap-sfx.js"></script>
 <script>
 // ─────────────────────────────────────────────────────────────────────────────
 //  MISTER HAPPY'S SNAP TEST
@@ -1096,6 +1098,7 @@ function bindGameInput() {
 
 function exitToGameRoom() {
   try { localStorage.setItem('hh_return_scene', 'game-room'); } catch (_) {}
+  music('off');
   flashColor('gold');
   setTimeout(() => { window.location.href = 'happy_house.html'; }, 260);
 }
@@ -1301,6 +1304,8 @@ async function startMatch() {
 
   updateHud();
   showScreen('game');
+  music('game');
+  sfx('ready');
   showToast('GET READY!', 'じゅんびは いい？', `${STATE.p1Name} vs ${STATE.p2Name}`, 0, 'neutral');
   later(nextRound, 1000);
 }
@@ -1334,7 +1339,7 @@ function markRound(winner) {
     if (score && score.classList) { score.classList.remove('bump'); void score.offsetWidth; score.classList.add('bump'); }
     if (STATE.streak.p === winner) STATE.streak.count++;
     else STATE.streak = { p: winner, count: 1 };
-    if (STATE.streak.count >= 3) showBadge(winner, `${STATE.streak.count} IN A ROW!`, 'streak');
+    if (STATE.streak.count >= 3) { showBadge(winner, `${STATE.streak.count} IN A ROW!`, 'streak'); later(() => sfx('streak'), 250); }
   } else {
     STATE.streak = { p: 0, count: 0 };
   }
@@ -1398,6 +1403,7 @@ function nextRound() {
   const rng = mulberry32(STATE.seed + STATE.round * 77 + 1234);
   const armDelay = ARM_MIN + Math.floor(rng() * ARM_RANGE);
   later(goLive, armDelay);
+  sfx('roll', { ms: armDelay });
 
   if (STATE.vsCpu) scheduleCpuSnap(armDelay);
 }
@@ -1410,7 +1416,7 @@ function goLive() {
     setHint(p, 'TAP!', 'おせ！');
   });
   setDot(true);
-  beep('go');
+  sfx('go');
   later(noSnap, LIVE_MS);
 }
 
@@ -1418,6 +1424,7 @@ function noSnap() {
   if (STATE.phase !== 'live') return;
   STATE.phase = 'feedback';
   flashColor('gold');
+  sfx('noSnap');
   showToast('NO SNAP', 'だれも おさなかった', 'No point this round', 0, 'neutral');
   markRound(0);
   STATE.round++;
@@ -1450,7 +1457,8 @@ function beginAnswer(player, isPass) {
   if (!isPass) STATE.stats.snaps[player]++;
 
   flashColor(player === 1 ? 'snap1' : 'snap2');
-  beep('hit');
+  if (isPass) later(() => sfx('yourTurn'), 380);
+  else sfx('snap');
 
   // Short oriented beat in the player's own half before the card appears, so
   // fingers still mashing from the race can't land on YES / NO.
@@ -1485,6 +1493,9 @@ function startAnswerTimer(player) {
   fill.style.transition = `transform ${ms}ms linear`;
   fill.style.transform = 'scaleX(0)';
   later(() => onTimeout(player), ms);
+  for (let at = Math.max(0, ms - 2000); at < ms; at += 250) {
+    later(() => sfx(at >= ms - 1000 ? 'tickHigh' : 'tick'), at);
+  }
 
   if (STATE.vsCpu && player === CPU_SLOT) scheduleCpuAnswer(ms);
 }
@@ -1494,7 +1505,7 @@ function onTimeout(player) {
 
   if (!STATE.passed) {
     STATE.passed = true;
-    beep('wrong');
+    sfx('timeup');
     beginAnswer(other(player), true);   // give the other player one chance
   } else {
     deadRound();                        // both ran out — nobody scores
@@ -1505,7 +1516,7 @@ function deadRound() {
   STATE.phase = 'feedback';
   clearTimers();
   setHalfClass(1, ''); setHalfClass(2, '');
-  flashColor('wrong'); shakeArena(); beep('wrong');
+  flashColor('wrong'); shakeArena(); sfx('timeup');
   showToast('TIME UP!', 'じかん ぎれ', 'No point this round', 0, 'bad');
   markRound(0);
   STATE.round++;
@@ -1531,12 +1542,14 @@ function answer(player, saidYes, ev) {
   if (correct) {
     addScore(player, 1);
     STATE.stats.correct[player]++;
-    flashColor('correct'); beep('correct');
+    flashColor('correct'); sfx('correct');
+    if (STATE.vsCpu && player === CPU_SLOT) later(() => sfx('chuckle'), 420);
     showToast('CORRECT!', 'せいかい！', `${pName(player)} +1`, player, 'good');
     markRound(player);
   } else {
     addScore(opp, 1);
-    flashColor('wrong'); shakeArena(); beep('wrong');
+    flashColor('wrong'); shakeArena(); sfx('wrong');
+    if (STATE.vsCpu && opp === CPU_SLOT) later(() => sfx('chuckle'), 700);
     showToast('OOPS!', 'ざんねん！', `+1 ${pName(opp)}`, player, 'bad');
     markRound(opp);
   }
@@ -1549,11 +1562,12 @@ function answer(player, saidYes, ev) {
 function tooFast(player) {
   STATE.phase = 'feedback';
   clearTimers();
+  if (window.SnapSFX) window.SnapSFX.stopRoll();
   const opp = other(player);
   addScore(opp, 1);
   STATE.stats.tooFast[player]++;
   setHalfClass(1, ''); setHalfClass(2, '');
-  flashColor('wrong'); shakeArena(); beep('wrong');
+  flashColor('wrong'); shakeArena(); sfx('honk');
   showToast('HONK! TOO FAST!', 'はやすぎ！', `+1 ${pName(opp)}`, player, 'bad');
   markRound(opp);
   STATE.round++;
@@ -1621,6 +1635,10 @@ function finishMatch() {
   });
 
   showScreen('result');
+  if (winner === 'draw') sfx('draw');
+  else if (STATE.vsCpu && winner === 'p' + CPU_SLOT) sfx('laugh');
+  else sfx('fanfare');
+  setTimeout(() => music('results'), 1600);
   const resultScreen = document.getElementById('screen-result');
   resultScreen.classList.add('input-wait');
   setTimeout(() => resultScreen.classList.remove('input-wait'), RESULT_WAIT_MS);
@@ -1698,48 +1716,24 @@ function shakeArena() {
   setTimeout(() => a.classList.remove('shaking'), 520);
 }
 
-let _ctx = null;
-function audioCtx() {
-  if (!_ctx) _ctx = new (window.AudioContext || window.webkitAudioContext)();
-  if (_ctx.state === 'suspended') _ctx.resume();
-  return _ctx;
+// Sounds: js/snap-sfx.js (loud, funny, made in code). Never throws.
+function sfx(name, opts) {
+  try { if (window.SnapSFX) window.SnapSFX.play(name, opts); } catch (_) {}
 }
-function beep(type) {
-  try {
-    const ctx = audioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.connect(gain); gain.connect(ctx.destination);
+function music(level) {
+  try { if (window.SnapSFX) window.SnapSFX.music(level); } catch (_) {}
+}
 
-    if (type === 'correct') {
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(520, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + .14);
-      gain.gain.setValueAtTime(.22, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .22);
-      osc.start(); osc.stop(ctx.currentTime + .23);
-    } else if (type === 'go') {
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(740, ctx.currentTime);
-      gain.gain.setValueAtTime(.2, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .16);
-      osc.start(); osc.stop(ctx.currentTime + .17);
-    } else if (type === 'hit') {
-      osc.type = 'square';
-      osc.frequency.setValueAtTime(300, ctx.currentTime);
-      gain.gain.setValueAtTime(.13, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .09);
-      osc.start(); osc.stop(ctx.currentTime + .1);
-    } else {
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(130, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(58, ctx.currentTime + .32);
-      gain.gain.setValueAtTime(.25, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .38);
-      osc.start(); osc.stop(ctx.currentTime + .4);
-    }
-  } catch(e) {}
-}
+// Button sounds for every menu screen, and the menu music starts on the
+// first tap (iPad only allows audio from a tap).
+document.addEventListener('pointerdown', (e) => {
+  const t = e.target && e.target.closest ? e.target : null;
+  if (!t) return;
+  if (t.closest('.sel-btn')) sfx('select');
+  else if (t.closest('.candy, .big-btn, #snap-exit-btn')) sfx('tap');
+  const game = document.getElementById('screen-game');
+  if (!(game && game.classList.contains('active'))) music(document.getElementById('screen-result').classList.contains('active') ? 'results' : 'menu');
+}, true);
 </script>
 </body>
 </html>

@@ -220,7 +220,8 @@ const CURRENT_CACHES = {
   // Snap input pass: touch-down snaps, answer lock, toast no longer blocks taps.
   // Snap pass 1: carnival menu, setup, how-to and records screens.
   // Snap pass 2: game screen (host bottom, villain top, bulbs, badges, SAME/DIFFERENT).
-  pages:  'booha-pages-2026-581',
+  // Snap pass 3: loud, funny code-made sounds; Happy House music under the menus.
+  pages:  'booha-pages-2026-582',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first
@@ -470,7 +471,8 @@ const CURRENT_CACHES = {
   // Family Room step 1: fixed-size Pataskala, smoke-and-shockwave flashlight burst (family-room-burst.js precached).
   // Family Room step 2: directional hints, room sounds and burst sound (family-room-audio.js precached).
   // Family Room step 3: spooks, Pataskala sounds and gait, flicker; room data split out (both precached).
-  assets: 'booha-assets-2026-667',
+  // Snap pass 3: js/snap-sfx.js joins the install-time precache.
+  assets: 'booha-assets-2026-668',
   // Utsuroba episodes gained vocabulary (8 words per memory per level).
   decks:  'booha-decks-2026-315',
 };
@@ -581,6 +583,8 @@ const CORE_ASSETS = [
   `${BASE}/theme/menu.css`,
   `${BASE}/js/menu-core.js`,
   `${BASE}/js/booha-sfx.js`,
+  // Snap pass 3: Mister Happy's Snap sound kit (code-made, no audio files).
+  `${BASE}/js/snap-sfx.js`,
   // Audio Pass 3: end jingle for the standalone bonus pages (Booha Blocks).
   `${BASE}/js/bonus-jingle.js`,
   // Audio Pass 6: small UI sounds for profile pages, the study deck and homework.
