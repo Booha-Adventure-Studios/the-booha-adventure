@@ -587,6 +587,8 @@
   function hhDevClearRecords() {
     localStorage.removeItem('booha_liar_machine');
     console.log('[HH DEV] booha_liar_machine cleared');
+    localStorage.removeItem('booha_tug_o_war');
+    console.log('[HH DEV] booha_tug_o_war cleared');
   }
 
   // Keep these accessible from panel buttons (outside IIFE scope)
@@ -960,11 +962,12 @@ function init() {
 </script>
 
 
-<!-- ═══ LIAR MACHINE RECORDS ════════════════════════════ -->
+<!-- ═══ DUEL GAME RECORDS (Liar Machine, Snap Test, Tug-o-War) ═══ -->
 <script>
   
 const LIAR_STORE = 'booha_liar_machine';
 const SNAP_STORE = 'booha_snap_test_records';
+const TUG_STORE = 'booha_tug_o_war';
 
 function escapeHTML(value) {
   return String(value ?? '').replace(/[&<>"']/g, ch => ({
@@ -996,6 +999,15 @@ function loadSnapRecords() {
   } catch(e) {}
   return { runs: [] };
 }
+
+function loadTugRecords() {
+  try {
+    const raw = localStorage.getItem(TUG_STORE);
+    if (raw) return Object.assign({ totalDuels: 0, p1Wins: 0, p2Wins: 0, stings: 0, fastestWinMs: null, bestStreak: 0, recentRuns: [] }, JSON.parse(raw));
+  } catch(e) {}
+  return { totalDuels: 0, p1Wins: 0, p2Wins: 0, stings: 0, fastestWinMs: null, bestStreak: 0, recentRuns: [] };
+}
+const TUG_HOW = { pulled: 'PULLED', stung: 'STUNG', time: 'TIME', spelled: 'SPELLING BEE', sudden: 'SUDDEN DEATH' };
 
 function openLiarRecords() {
   const name = getP1Name();
@@ -1059,6 +1071,26 @@ function openLiarRecords() {
     }).join('');
   }
 
+  const tug = loadTugRecords();
+  const tugTotal = tug.totalDuels || 0;
+  const tugRate = tugTotal === 0 ? '-' : Math.round((tug.p1Wins || 0) / tugTotal * 100) + '%';
+  let tugRecent = '<div style="color:#666680;font-size:11px;padding:8px 0;">No duels yet.</div>';
+  if (tug.recentRuns.length > 0) {
+    tugRecent = tug.recentRuns.slice(0, 8).map(r => {
+      const p1n = escapeHTML((r.p1 && r.p1.name) || name);
+      const opp = r.vsCpu ? 'MISTER HAPPY' : 'CLASSMATE';
+      const wl = r.winner === 'p1'
+        ? `<span style="color:#2ecc71">${p1n} WIN</span>`
+        : '<span style="color:#e74c3c">LOSS</span>';
+      return `<div style="display:flex;justify-content:space-between;font-size:11px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.04);gap:8px;flex-wrap:wrap;">
+        <span style="color:#4ecaff;letter-spacing:1px;min-width:60px">${escapeHTML(TUG_HOW[r.reason] || '')}</span>
+        <span>${p1n} vs ${opp}</span>
+        ${wl}
+        <span style="color:#666680;font-size:10px">${escapeHTML(r.date)}</span>
+      </div>`;
+    }).join('');
+  }
+
   const statCell = (num, label, color) => `
     <div style="flex:1;text-align:center;background:rgba(255,255,255,0.03);border:1px solid #2a2a3a;padding:8px 4px;">
       <div style="font-size:22px;font-weight:900;color:${color}">${num}</div>
@@ -1108,6 +1140,30 @@ function openLiarRecords() {
     <div style="border-top:1px solid #2a2a3a;padding-top:12px;margin-top:12px;">
       ${subHead('Recent Games')}
       ${snapRecent}
+    </div>
+
+    ${sectionHead("BEATRIX'S TUG-O-WAR")}
+    <div style="border-top:1px solid #2a2a3a;padding-top:12px;">
+      ${subHead('Best')}
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;font-size:13px;border-bottom:1px solid rgba(255,255,255,0.04);">
+        <span style="color:#666680">FASTEST WIN</span>${tug.fastestWinMs ? `<span style="color:#e8c84a">${(tug.fastestWinMs / 1000).toFixed(1)}s</span>` : '<span style="color:#2a2a3a;font-size:12px">NO WINS YET</span>'}
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;font-size:13px;">
+        <span style="color:#666680">RIGHT IN A ROW</span>${tug.bestStreak ? `<span style="color:#e8c84a">${tug.bestStreak}</span>` : '<span style="color:#2a2a3a;font-size:12px">NO DUELS YET</span>'}
+      </div>
+    </div>
+    <div style="border-top:1px solid #2a2a3a;padding-top:12px;margin-top:12px;">
+      ${subHead('Win / Loss')}
+      <div style="display:flex;gap:2px;margin-bottom:8px;">
+        ${statCell(tug.p1Wins || 0, nameHtml + ' WINS', '#2ecc71')}
+        ${statCell(tug.p2Wins || 0, 'LOSSES', '#e74c3c')}
+        ${statCell(tug.stings || 0, 'STUNG', '#ff6a3d')}
+        ${statCell(tugRate, 'WIN RATE', '#f0f0f0')}
+      </div>
+    </div>
+    <div style="border-top:1px solid #2a2a3a;padding-top:12px;margin-top:12px;">
+      ${subHead('Recent Duels')}
+      ${tugRecent}
     </div>
   `;
 

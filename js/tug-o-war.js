@@ -232,7 +232,7 @@ function toast(main, jp) {
 // face the classmate. Each answer button carries the card it was drawn
 // for, so a tap that lands after the card changed is ignored.
 const CARD_GAP_MS = 280;       // after a right answer, before the next card
-const END_BUTTONS_MS = 1600;   // the win / OUT moment, then REMATCH and MENU
+const END_MOMENT_MS = 2200;    // the win / OUT moment on the halves, then the results
 const COUNT_STEP_MS = 700;
 const BEE_SRC = {
   body: 'assets/happy_house/tug-o-war/bee-body.webp',
@@ -258,6 +258,14 @@ function halfHTML(who) {
     <div class="tug-answers">
       ${[0, 1, 2, 3].map(i => `<button class="tug-ans" data-i="${i}"></button>`).join('')}
     </div>
+    <div class="tug-spell">
+      <div class="tug-spell-left">
+        <button class="tug-listen" data-el="listen">LISTEN <span class="jp">きく</span></button>
+        <div class="tug-hint" data-el="hint"></div>
+        <div class="tug-slots" data-el="slots"></div>
+      </div>
+      <div class="tug-spell-right" data-el="tiles"></div>
+    </div>
     <div class="tug-dizzy">DIZZY!<span>ふらふら</span></div>
     <div class="tug-banner"><div class="tb-main" data-el="main"></div><div class="tb-jp" data-el="bjp"></div><div class="tb-sub" data-el="sub"></div><div class="tb-btns" data-el="btns"></div></div>
     <div class="tug-hud">
@@ -276,6 +284,7 @@ function buildDuelScreen() {
     if (!h) return;
     h.innerHTML = halfHTML(who);
     h.querySelectorAll('.tug-ans').forEach(b => onPress(b, () => onAnswer(who, Number(b.dataset.i))));
+    onPress(part(who, 'listen'), playWord);
   });
   const notches = document.getElementById('tug-notches');
   if (notches) {
@@ -300,6 +309,7 @@ function resetDuelScreen() {
   ['p1', 'p2'].forEach(who => {
     const h = half(who);
     h.className = `tug-half ${who === 'p1' ? 'bottom' : 'top'}${who === 'p2' && m.mode === 'cpu' ? ' cpu' : ''}`;
+    part(who, 'tiles').innerHTML = ''; part(who, 'slots').innerHTML = '';
     part(who, 'tag').textContent = who === 'p1' ? `持ち主 ${m.p1.name}` : (m.mode === 'cpu' ? CPU_NAME : `悪役 ${VILLAIN_LABEL}`);
     part(who, 'btns').innerHTML = '';
     updatePips(who);
@@ -469,27 +479,120 @@ function tickClock() {
   const secs = Math.ceil(left / 1000);
   if (secs <= 5 && secs > 0 && secs !== GAME.lastTick) { GAME.lastTick = secs; sfx('tick'); }
   if (left > 0) return;
-  // Time up: the rope's side wins; dead centre goes to sudden death (the
-  // next right answer wins).
-  TugRules.timeUp(m, [], STATE.seed, matchMs());
+  // Time up: the rope's side wins. Dead centre: the Spelling Bee (listen,
+  // spell the word with the letter tiles, first one wins). A week with no
+  // single word to spell goes to sudden death (next right answer wins).
+  TugRules.timeUp(m, STATE.cards || [], STATE.seed, matchMs());
   if (m.over) { endMatch(); return; }
   renderClock(0);
   GAME.gap = true;
   clearTimeout(GAME.cpuTimer);
-  setSudden(true);
-  sfx('sudden');
-  GAME.gapTimer = setTimeout(() => { GAME.gap = false; setSudden(false); showCard(false); }, 1600);
+  const spelling = !m.tiebreak.sudden;
+  setSudden(true, spelling);
+  sfx(spelling ? 'spell' : 'sudden');
+  setBee('home', 'pleased');
+  GAME.gapTimer = setTimeout(() => {
+    GAME.gap = false; setSudden(false);
+    if (spelling) startSpelling(); else showCard(false);
+  }, 1800);
 }
-function setSudden(on) {
+function setSudden(on, spelling) {
   ['p1', 'p2'].forEach(who => {
     const h = half(who);
     h.classList.toggle('sudden', on);
-    if (on) {
-      part(who, 'main').textContent = 'SUDDEN DEATH!';
-      part(who, 'bjp').textContent = 'つぎに せいかいした ほうが かち！';
-      part(who, 'sub').textContent = 'Next right answer wins!';
-    }
+    if (!on) return;
+    part(who, 'main').textContent = spelling ? 'SPELLING BEE!' : 'SUDDEN DEATH!';
+    part(who, 'bjp').textContent = spelling ? 'きいて、つづろう！ さきに つづった ほうが かち' : 'つぎに せいかいした ほうが かち！';
+    part(who, 'sub').textContent = spelling ? 'Listen and spell it. First one wins!' : 'Next right answer wins!';
   });
+}
+
+// ─── SPELLING BEE ───
+// Each half gets the hint, empty letter slots and the same letter tiles.
+// A right letter fills the next slot; a wrong one is 1 s dizzy (no sting).
+function startSpelling() {
+  const t = STATE.match.tiebreak;
+  ['p1', 'p2'].forEach(who => {
+    const h = half(who);
+    h.classList.add('spelling');
+    part(who, 'hint').textContent = `ヒント：${t.jp}`;
+    part(who, 'slots').innerHTML = t.word.split('').map(() => '<span class="tug-slot"></span>').join('');
+    part(who, 'tiles').innerHTML = t.tiles.map((l, i) => `<button class="tug-tile" data-i="${i}">${escapeHTML(l.toUpperCase())}</button>`).join('');
+    h.querySelectorAll('.tug-tile').forEach(b => onPress(b, () => onTile(who, Number(b.dataset.i))));
+    markNextSlot(who);
+  });
+  playWord();
+  scheduleCpuSpell();
+}
+function markNextSlot(who) {
+  const t = STATE.match.tiebreak;
+  half(who).querySelectorAll('.tug-slot').forEach((slot, k) => {
+    slot.classList.toggle('filled', k < t.progress[who]);
+    slot.classList.toggle('next', k === t.progress[who]);
+    slot.textContent = k < t.progress[who] ? t.word.charAt(k).toUpperCase() : '';
+  });
+}
+function onTile(who, i) {
+  const m = STATE.match;
+  if (!m || !GAME.playing || GAME.gap || !m.tiebreak || m.tiebreak.sudden) return;
+  const tile = half(who).querySelectorAll('.tug-tile')[i];
+  if (!tile || tile.classList.contains('used')) return;
+  const r = TugRules.spellTap(m, who, m.tiebreak.tiles[i], matchMs());
+  if (r.result === 'right') {
+    tile.classList.add('used');
+    markNextSlot(who);
+    sfx('letter');
+    if (m.over) { endMatch(); return; }
+  } else if (r.result === 'wrong') {
+    tile.classList.remove('wrong'); void tile.offsetWidth; tile.classList.add('wrong');
+    sfx('buzz');
+    makeDizzy(who);
+  } else if (r.result === 'dizzy') {
+    sfx('dizzy');
+  }
+}
+// The word's own recording (the same file the study decks play).
+const AUDIO_FOLDER = { pb: 'pre_boo', br: 'boo_riculum', bc: 'boo_continuum' };
+const MON_CODE = { january: 'jan', february: 'feb', march: 'mar', april: 'apr', may: 'may', june: 'jun',
+  july: 'jul', august: 'aug', september: 'sep', october: 'oct', november: 'nov', december: 'dec' };
+function wordUrl(mp3) {
+  const rootUrl = window.BOOHA_MEDIA && window.BOOHA_MEDIA.audioRoot;
+  if (!rootUrl || !mp3) return '';
+  return `${rootUrl}/${MON_CODE[getMonthFolder()] || 'jan'}/${AUDIO_FOLDER[STATE.curr] || 'pre_boo'}/vocab/${mp3}`;
+}
+let wordAudio = null;
+function playWord() {
+  const t = STATE.match && STATE.match.tiebreak;
+  const url = t && wordUrl(t.mp3);
+  if (!url) return;
+  try {
+    if (wordAudio) { wordAudio.pause(); }
+    wordAudio = new Audio(url);
+    const p = wordAudio.play();
+    if (p && p.catch) p.catch(() => {});
+  } catch (_) {}
+}
+// Mister Happy spells too: a letter at a time at his speed, now and then
+// a wrong tile (then he is dizzy like anyone else).
+function scheduleCpuSpell() {
+  clearTimeout(GAME.cpuTimer);
+  const m = STATE.match;
+  if (!m || m.mode !== 'cpu' || !GAME.playing || m.over || !m.tiebreak || m.tiebreak.sudden) return;
+  const prof = TugRules.CPU_PROFILES[STATE.difficulty] || TugRules.CPU_PROFILES.alert;
+  const t = m.tiebreak;
+  const delay = Math.max(450, Math.round(prof.avgMs * 0.4 + (Math.random() - 0.5) * prof.jitterMs * 0.4));
+  GAME.cpuTimer = setTimeout(() => {
+    if (!GAME.playing || m.over) return;
+    const tiles = half('p2').querySelectorAll('.tug-tile');
+    const want = t.word.charAt(t.progress.p2);
+    const free = (ok) => t.tiles.map((l, i) => i).filter(i => !tiles[i] || !tiles[i].classList.contains('used')).filter(i => (t.tiles[i] === want) === ok);
+    const slip = Math.random() < prof.errorRate * 1.5 && free(false).length;
+    const pick = (slip ? free(false) : free(true))[0];
+    if (pick == null) return;
+    if (matchMs() < t.dizzyUntil.p2) { scheduleCpuSpell(); return; }
+    onTile('p2', pick);
+    if (!m.over) GAME.cpuTimer = setTimeout(scheduleCpuSpell, slip ? TugRules.DIZZY_MS : 0);
+  }, delay);
 }
 
 // ─── MISTER HAPPY ───
@@ -523,7 +626,10 @@ function endMatch() {
   const m = STATE.match;
   GAME.playing = false; GAME.gap = true;
   clearDuelTimers();
-  recordDuel(m, m.mode === 'cpu', STATE.curr);
+  // A new fastest win beats an earlier one (the very first win is not a record).
+  const before = loadRecords().fastestWinMs;
+  const after = recordDuel(m, m.mode === 'cpu', STATE.curr).fastestWinMs;
+  GAME.newFastest = before != null && after != null && after < before;
   const loser = m.winner === 'p1' ? 'p2' : 'p1';
   document.getElementById('screen-game').classList.remove('honey-on');
   if (m.reason === 'stung') {
@@ -538,25 +644,53 @@ function endMatch() {
   const text = END_TEXT[m.reason] || END_TEXT.pulled;
   [[m.winner, true], [loser, false]].forEach(([who, won]) => {
     const h = half(who);
-    h.classList.remove('dizzy', 'angry', 'sudden');
+    h.classList.remove('dizzy', 'angry', 'sudden', 'spelling');
     h.classList.add('ended', won ? 'won' : 'lost');
     const name = who === 'p1' ? m.p1.name : (m.mode === 'cpu' ? CPU_NAME : VILLAIN_LABEL);
     part(who, 'main').textContent = won ? `${name} ${text.win[0]}` : text.lose[0];
     part(who, 'bjp').textContent = won ? text.win[1] : text.lose[1];
     part(who, 'sub').textContent = !won && m.reason === 'stung' ? "Beatrix stung you. Answer, don't mash!" : `${m[who].right} right · ${m[who].wrong} wrong`;
   });
-  GAME.endTimer = setTimeout(showEndButtons, END_BUTTONS_MS);
+  GAME.endTimer = setTimeout(goToResults, END_MOMENT_MS);
 }
-function showEndButtons() {
+
+// ─── RESULTS (faces the device holder) ───
+const HOW_TEXT = {
+  pulled: (w, l) => [`PULLED ${l} OVER THE LINE`, 'ひっぱって かち！'],
+  stung:  (w, l) => [`BEATRIX STUNG ${l}: 3 MISSES IN A ROW`, '3かい つづけて まちがえて アウト'],
+  time:   () => ['TIME UP: THE ROPE WAS ON THEIR SIDE', 'タイムアップ！'],
+  spelled:(w, l, m) => [`SPELLED "${String(m.tiebreak && m.tiebreak.word || '').toUpperCase()}" FIRST`, 'スペリング・ビーで かち！'],
+  sudden: () => ['SUDDEN DEATH: NEXT RIGHT ANSWER', 'サドンデスで かち！'],
+};
+function sideName(m, who) { return who === 'p1' ? m.p1.name : (m.mode === 'cpu' ? CPU_NAME : VILLAIN_LABEL); }
+function renderResults() {
+  const m = STATE.match;
+  const winner = sideName(m, m.winner), loser = sideName(m, m.winner === 'p1' ? 'p2' : 'p1');
+  const title = document.getElementById('res-title');
+  title.textContent = `${winner} WINS!`;
+  title.classList.toggle('p2', m.winner === 'p2');
+  const how = (HOW_TEXT[m.reason] || HOW_TEXT.pulled)(winner, loser, m);
+  document.getElementById('res-how').innerHTML = `${escapeHTML(how[0])}<span class="jp">${escapeHTML(how[1])}</span>`;
+  document.getElementById('res-new').innerHTML = GAME.newFastest
+    ? `<span class="res-new">NEW FASTEST WIN! ${(m.endMs / 1000).toFixed(1)}s · さいそく きろく！</span>` : '';
+  ['p1', 'p2'].forEach(who => {
+    const p = m[who];
+    const card = document.getElementById('res-card-' + who);
+    card.classList.toggle('winner', m.winner === who);
+    card.innerHTML = `
+      <div class="res-name">${who === 'p1' ? '持ち主 ' : (m.mode === 'cpu' ? '' : '悪役 ')}${escapeHTML(sideName(m, who))}</div>
+      <div class="res-stats">
+        <span><b>${p.right}</b>right</span><span><b>${p.wrong}</b>wrong</span>
+        <span><b>${p.bestStreak}</b>in a row</span><span><b>${p.honey}</b>honey</span>
+      </div>
+      ${p.out ? '<div class="res-out">STUNG! OUT</div>' : ''}`;
+  });
+}
+function goToResults() {
+  renderResults();
+  showScreen('result');
   music('results');
-  const btns = part('p1', 'btns');
-  btns.innerHTML = '<button class="candy c-lime" id="tug-rematch">REMATCH <span class="jp">もういちど</span></button>' +
-    '<button class="candy c-teal c-small" id="tug-menu">MENU <span class="jp">メニュー</span></button>';
-  onPress(document.getElementById('tug-rematch'), rematch);
-  onPress(document.getElementById('tug-menu'), () => showScreen('title'));
 }
-// Rematch: same mode and week, a fresh deck.
-async function rematch() { await startDuel(); }
 
 // Leaving mid-duel takes two taps, so a bump can't end the game.
 function quitPress() {
@@ -691,6 +825,8 @@ document.addEventListener('DOMContentLoaded', () => {
   onPress($('setup-start'), startDuel);
   onPress($('setup-back'), () => showScreen('title'));
   onPress($('records-close-btn'), closeRecords);
+  onPress($('res-rematch'), startDuel);
+  onPress($('res-menu'), () => showScreen('title'));
   document.querySelectorAll('.sel-btn').forEach(b => onPress(b, () => selectOpt(b.dataset.group, b.dataset.val)));
   buildDuelScreen();
   enterSetup();

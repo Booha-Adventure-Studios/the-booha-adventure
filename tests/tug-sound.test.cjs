@@ -44,7 +44,7 @@ const kbox = { window: { BoohaSFX: { context: () => fake, setVolume: (el, v) => 
 vm.createContext(kbox);
 vm.runInContext(kit.replace('(function () {', '(function () { var window = this.window;').replace(/\}\)\(\);\s*$/, '}).call(this);'), kbox);
 const K = kbox.window.TugSFX;
-const NAMES = ['tap', 'select', 'whoosh', 'count', 'go', 'pull', 'honeyPull', 'honey', 'buzz', 'angry', 'dizzy', 'sting', 'snap', 'sudden', 'tick', 'win'];
+const NAMES = ['spell', 'letter', 'tap', 'select', 'whoosh', 'count', 'go', 'pull', 'honeyPull', 'honey', 'buzz', 'angry', 'dizzy', 'sting', 'snap', 'sudden', 'tick', 'win'];
 NAMES.forEach(n => {
   assert(K.names.includes(n), `sound ${n}`);
   const before = made; K.play(n); assert(made > before, `${n} builds audio`);
@@ -74,7 +74,7 @@ function el(extra) {
     querySelector: sel => (kids[sel] = kids[sel] || el()),
     querySelectorAll: sel => {
       if (!lists[sel]) {
-        const n = sel === '.tug-ans' ? 4 : sel === '.tug-pips i' ? 3 : sel === 'div' ? 2 : 0;
+        const n = sel === '.tug-ans' ? 4 : sel === '.tug-pips i' ? 3 : sel === 'div' ? 2 : (sel === '.tug-tile' || sel === '.tug-slot') ? 10 : 0;
         lists[sel] = Array.from({ length: n }, (_, i) => { const k = el(); k.dataset.i = String(i); return k; });
       }
       return sel === '.tug-ans.wrong' ? (lists['.tug-ans'] || []).filter(b => b.classList.contains('wrong')) : lists[sel];
@@ -102,6 +102,8 @@ const box = {
   setInterval: (f, ms) => { const id = ++tid; const rep = () => { f(); timers.push({ id, at: now + ms, f: rep }); }; timers.push({ id, at: now + ms, f: rep }); return id; },
   clearInterval: (id) => { timers = timers.filter(t => t.id !== id); },
   console, Math, Date, JSON, String, Number, Array, Object, Promise,
+  Audio: class { play() { box.wordPlays = (box.wordPlays || []).concat(this.src); return Promise.resolve(); } pause() {} constructor(u) { this.src = u; } },
+  BOOHA_MEDIA: { audioRoot: 'https://audio.example' },
 };
 box.window = box; box.window.PointerEvent = function () {};
 const played = [];
@@ -151,11 +153,12 @@ const COUNTDOWN = 300 + 4 * 700;
   clear(); tapWrong('p2'); assert(has('sting'), 'third miss: the sting');
   assert(!has('buzz') && !has('angry'), 'no buzz over the sting');
   advance(300); assert(has('snap'), 'then the rope snaps');
-  advance(1600); assert(has('music:results'), 'results music after the moment');
+  advance(2300); assert(has('music:results'), 'results music after the moment');
 
   // a pulled win gets the fanfare; the last 5 seconds tick
   await box.__api.startDuel(); await tick();
   STATE.match.deck.forEach(c => { c.honey = false; });
+  STATE.cards = [{ en: 'family dinner', jp: 'x', mp3: 'a.mp3' }];   // nothing to spell: sudden death
   advance(300 + 4 * 700);
   clear(); advance(R.ROUND_MS - 5500);
   assert(!has('tick'), 'no tick before the last 5 seconds');
@@ -163,7 +166,7 @@ const COUNTDOWN = 300 + 4 * 700;
   assert.strictEqual(played.filter(n => n === 'tick').length, 5, 'one tick a second for the last 5');
   advance(800);
   assert(has('sudden'), 'sudden death is announced');
-  advance(1700);
+  advance(1900);
   clear(); tapRight('p1'); assert(has('win'), 'the winner gets the fanfare');
 
   console.log('Tug-o-War sound test passed: code-made sounds for every moment, levelled, silent until unlocked, music ducks.');

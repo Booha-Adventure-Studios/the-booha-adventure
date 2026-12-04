@@ -443,6 +443,54 @@
     .tug-knot, .tug-bee, .tug-rope .strand { transition: none; }
   }
 
+
+  /* ═══ SPELLING BEE tiebreak (inside each half) ═══════════ */
+  .tug-spell { grid-column: 1 / 4; grid-row: 1; display: none; align-items: center; gap: clamp(10px, 2vw, 24px); min-height: 0; z-index: 2; }
+  .tug-half.spelling .tug-spell { display: flex; }
+  .tug-half.spelling .tug-prompt, .tug-half.spelling .tug-answers { visibility: hidden; }
+  .tug-spell-left { flex: 1; display: flex; flex-direction: column; align-items: center; gap: clamp(6px, 1.4vh, 12px); min-width: 0; }
+  .tug-spell-right { flex: 1; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: clamp(6px, 1.2vh, 12px); min-width: 0; }
+  .tug-listen { border: 0; border-radius: 999px; padding: 8px 22px; font-size: clamp(16px, 2.6vh, 22px);
+    background: var(--teal); color: var(--teal-ink); box-shadow: 0 6px 0 var(--teal-edge), inset 0 3px 0 rgba(255,255,255,.5); }
+  .tug-listen:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--teal-edge); }
+  .tug-hint { font-family: 'Mochiy Pop One', sans-serif; font-size: clamp(14px, 2.4vh, 20px); color: var(--cream-dim); text-align: center; }
+  .tug-slots { display: flex; gap: clamp(4px, .8vw, 10px); flex-wrap: wrap; justify-content: center; }
+  .tug-slot { width: clamp(30px, 5.6vh, 56px); height: clamp(36px, 6.6vh, 64px); border-radius: 12px; border: 3px dashed var(--cream-dim);
+    display: flex; align-items: center; justify-content: center; font-family: 'Dela Gothic One', sans-serif; font-size: clamp(20px, 4vh, 36px); }
+  .tug-slot.filled { border: 0; background: var(--host); color: var(--host-ink); box-shadow: 0 5px 0 var(--host-edge); animation: popIn .3s cubic-bezier(.2,1.5,.4,1); }
+  .tug-half.top .tug-slot.filled { background: #ffd1e6; color: #5a0530; box-shadow: 0 5px 0 #c9628f; }
+  .tug-slot.next { border-color: var(--host); box-shadow: 0 0 16px rgba(255,201,60,.6); }
+  .tug-tile { border: 0; border-radius: 16px; width: clamp(44px, 8vh, 74px); height: clamp(44px, 8vh, 74px);
+    font-size: clamp(22px, 4.4vh, 38px); background: var(--violet); color: #fff; box-shadow: 0 6px 0 var(--violet-edge), inset 0 3px 0 rgba(255,255,255,.4); }
+  .tug-tile:active { transform: translateY(4px); }
+  .tug-tile.used { opacity: .22; pointer-events: none; box-shadow: none; }
+  .tug-tile.wrong { background: #ff3b5c; animation: ansWrong .35s; }
+  .tug-half.cpu .tug-tile, .tug-half.cpu .tug-listen { pointer-events: none; }
+  .tug-half.spelling.dizzy .tug-spell-right { filter: grayscale(.8) brightness(.6); pointer-events: none; animation: dizzyWobble 1s ease-in-out; }
+  .tug-half.spelling .tug-dizzy { grid-column: 3; }
+
+  /* ═══ RESULTS ═══════════════════════════════════════════ */
+  #screen-result { overflow-y: auto; }
+  .res-wrap { width: min(860px, 96vw); display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(10px, 3vw, 34px); align-items: center; }
+  .res-bee { position: relative; width: clamp(120px, 26vh, 240px); height: clamp(120px, 26vh, 240px); animation: beeHover 3.4s ease-in-out infinite; }
+  .res-main { display: flex; flex-direction: column; gap: clamp(8px, 1.8vh, 14px); align-items: flex-start; min-width: 0; }
+  .res-title { font-family: 'Dela Gothic One', sans-serif; font-size: clamp(38px, 7.6vw, 78px); line-height: .95; color: var(--host); text-shadow: 0 7px 0 #7a4a00, 0 0 40px rgba(255,201,60,.55); transform: rotate(-3deg); transform-origin: left; overflow-wrap: anywhere; }
+  .res-title.p2 { color: var(--villain); text-shadow: 0 7px 0 #7d0a45, 0 0 40px rgba(255,79,163,.5); }
+  .res-how { font-family: 'Dela Gothic One', sans-serif; font-size: clamp(15px, 2.2vw, 22px); color: var(--cream); }
+  .res-how .jp { display: block; font-size: .72em; color: var(--cream-dim); margin-top: 2px; }
+  .res-new { display: inline-block; background: var(--lime); color: var(--lime-ink); border-radius: 999px; padding: 3px 14px; font-family: 'Dela Gothic One', sans-serif; font-size: 15px; box-shadow: 0 0 18px rgba(140,255,90,.6); }
+  .res-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: 100%; }
+  .res-card { background: rgba(0,0,0,.5); border: 3px solid var(--host); border-radius: 22px; padding: 10px 14px; }
+  .res-card.p2 { border-color: var(--villain); }
+  .res-card.winner { box-shadow: 0 0 26px rgba(255,201,60,.45); }
+  .res-name { font-family: 'Dela Gothic One', sans-serif; font-size: clamp(15px, 2vw, 20px); color: var(--host); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .res-card.p2 .res-name { color: var(--villain); }
+  .res-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; margin-top: 6px; font-size: clamp(13px, 1.7vw, 16px); color: var(--cream-dim); }
+  .res-stats b { font-family: 'Dela Gothic One', sans-serif; font-weight: 400; color: var(--cream); margin-right: 4px; }
+  .res-out { color: #ff3b5c; font-family: 'Dela Gothic One', sans-serif; }
+  @media (orientation: portrait) { .res-wrap { grid-template-columns: 1fr; justify-items: center; } .res-main { align-items: center; text-align: center; } .res-title { transform-origin: center; } }
+  @media (prefers-reduced-motion: reduce) { .res-bee, .tug-slot.filled { animation: none; } }
+
   /* ═══ STAINED-GLASS IRIS between screens (as in Mister Happy's Snap) ═══ */
   #iris {
     position: fixed; inset: 0; z-index: 3500;
@@ -597,6 +645,30 @@
   <div class="tug-count" id="tug-count" aria-hidden="true"><div></div><div></div></div>
 </div>
 
+<!-- RESULTS (faces the device holder) -->
+<div id="screen-result" class="screen room-bg">
+  <div class="bulbs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="res-wrap">
+    <div class="bee pleased res-bee" aria-hidden="true">
+      <img class="bee-wings" src="assets/happy_house/tug-o-war/bee-wings.webp" alt="">
+      <img class="bee-body" src="assets/happy_house/tug-o-war/bee-body.webp" alt="">
+    </div>
+    <div class="res-main">
+      <div class="res-title" id="res-title">HANA WINS!</div>
+      <div class="res-how" id="res-how"></div>
+      <div id="res-new"></div>
+      <div class="res-cards">
+        <div class="res-card" id="res-card-p1"></div>
+        <div class="res-card p2" id="res-card-p2"></div>
+      </div>
+      <div class="btn-row">
+        <button class="candy c-lime" id="res-rematch">REMATCH <span class="jp">もういちど</span></button>
+        <button class="candy c-teal c-small" id="res-menu">MENU <span class="jp">メニュー</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- RECORDS MODAL -->
 <div id="records-modal">
   <div class="records-box">
@@ -614,6 +686,7 @@
 
 <!-- ═══════════════════════════════════ SCRIPTS ═══════════════════════════════════ -->
 <script src="js/calendar.js"></script>
+<script src="js/core/media-config.js"></script>
 <script src="./js/booha-sfx.js"></script>
 <script src="js/tug-sfx.js"></script>
 <script src="js/tug-rules.js"></script>

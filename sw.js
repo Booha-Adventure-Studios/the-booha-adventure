@@ -231,7 +231,8 @@ const CURRENT_CACHES = {
   // Tug-o-War pass 2: tug_o_war.html (menu, setup, how-to, records); Happy House cabinet opens it.
   // Tug-o-War pass 3: the duel screen.
   // Tug-o-War pass 4: js/tug-sfx.js sound kit.
-  pages:  'booha-pages-2026-593',
+  // Tug-o-War pass 5: Spelling Bee tiebreak, results screen, Happy House records.
+  pages:  'booha-pages-2026-594',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first
@@ -488,7 +489,8 @@ const CURRENT_CACHES = {
   // (the install-time precache is at its 2 MiB budget).
   // Tug-o-War pass 3: js/tug-o-war.js gained the duel.
   // Tug-o-War pass 4: js/tug-sfx.js (cached on first play).
-  assets: 'booha-assets-2026-673',
+  // Tug-o-War pass 5: Spelling Bee and results in js/tug-o-war.js; two new sounds.
+  assets: 'booha-assets-2026-674',
   // Utsuroba episodes gained vocabulary (8 words per memory per level).
   decks:  'booha-decks-2026-315',
 };

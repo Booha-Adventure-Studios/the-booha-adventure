@@ -34,6 +34,8 @@ const CONSUMERS = {
   'js/game-core.js': /const AUDIO_ROOT = window\.BOOHA_MEDIA\.audioRoot;/,
   'js/stream-core.js': /const AUDIO_ROOT = window\.BOOHA_MEDIA\.audioRoot;/,
   'js/juku-config.js': /const AUDIO_ROOT = window\.BOOHA_MEDIA\.audioRoot;/,
+  // Tug-o-War Spelling Bee plays the word's own recording (Dec 2026).
+  'js/tug-o-war.js': /const rootUrl = window\.BOOHA_MEDIA && window\.BOOHA_MEDIA\.audioRoot;/,
 };
 for (const [file, re] of Object.entries(CONSUMERS)) assert.match(read(file), re, `${file} reads BOOHA_MEDIA.audioRoot`);
 const readers = app.filter((f) => f !== CONFIG && read(f).includes('BOOHA_MEDIA')).sort();
@@ -55,6 +57,7 @@ before('profile.html', 'js/daily-check.js');
 before('game.html', 'js/game-core.js');
 before('study-deck.html', "js/stream-core.js'");
 before('juku.html', "'js/juku-config.js'");
+before('tug_o_war.html', '<script src="js/tug-o-war.js">');
 // Daily Check reminder pages load daily-check.js too.
 for (const page of ['maze.html', 'curriculum/pb/games-index.html', 'curriculum/br/games-index.html', 'curriculum/bc/games-index.html']) {
   before(page, 'js/daily-check.js');
@@ -62,4 +65,4 @@ for (const page of ['maze.html', 'curriculum/pb/games-index.html', 'curriculum/b
 assert(/'js\/calendar\.js', 'js\/core\/media-config\.js', 'js\/juku-config\.js'/.test(read('juku.html')),
   'juku.html loads media-config.js in its sequential engine list, before juku-config.js');
 
-console.log(`Audio root single source passed: one definition (${host}), ${Object.keys(CONSUMERS).length} consumers, 5 pages load it first.`);
+console.log(`Audio root single source passed: one definition (${host}), ${Object.keys(CONSUMERS).length} consumers, 6 pages load it first.`);

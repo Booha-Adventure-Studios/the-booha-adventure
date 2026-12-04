@@ -45,7 +45,7 @@ function el(extra) {
     querySelector: sel => (kids[sel] = kids[sel] || el()),
     querySelectorAll: sel => {
       if (!lists[sel]) {
-        const n = sel === '.tug-ans' ? 4 : sel === '.tug-pips i' ? 3 : sel === 'div' ? 2 : 0;
+        const n = sel === '.tug-ans' ? 4 : sel === '.tug-pips i' ? 3 : sel === 'div' ? 2 : (sel === '.tug-tile' || sel === '.tug-slot') ? 10 : 0;
         lists[sel] = Array.from({ length: n }, (_, i) => { const k = el(); k.dataset.i = String(i); return k; });
       }
       return sel === '.tug-ans.wrong' ? (lists['.tug-ans'] || []).filter(b => b.classList.contains('wrong')) : lists[sel];
@@ -73,6 +73,8 @@ const box = {
   setInterval: (f, ms) => { const id = ++tid; const rep = () => { f(); timers.push({ id, at: now + ms, f: rep }); }; timers.push({ id, at: now + ms, f: rep }); return id; },
   clearInterval: (id) => { timers = timers.filter(t => t.id !== id); },
   console, Math, Date, JSON, String, Number, Array, Object, Promise,
+  Audio: class { play() { box.wordPlays = (box.wordPlays || []).concat(this.src); return Promise.resolve(); } pause() {} constructor(u) { this.src = u; } },
+  BOOHA_MEDIA: { audioRoot: 'https://audio.example' },
 };
 box.window = box; box.window.PointerEvent = function () {};
 vm.createContext(box);
@@ -155,8 +157,8 @@ const COUNTDOWN = 300 + 4 * 700;
   assert.strictEqual(rec.recentRuns[0].p2.name, 'CLASSMATE', 'records say CLASSMATE');
   tapRight('p1');
   assert.strictEqual(STATE.match.p1.right, 2, 'no taps after the end');
-  advance(1600);
-  assert(half('p1').querySelector('[data-el="btns"]').innerHTML.includes('tug-rematch'), 'REMATCH and MENU after the moment');
+  advance(2300);
+  assert.strictEqual(get('res-title').textContent, 'HANA WINS!', 'then the results');
 
   // ── five pulls win ──
   await start(false);
@@ -185,13 +187,14 @@ const COUNTDOWN = 300 + 4 * 700;
   advance(R.ROUND_MS);
   assert(STATE.match.over && STATE.match.reason === 'time' && STATE.match.winner === 'p1', 'time up: the rope side wins');
   await start(false);
+  STATE.cards = [{ en: 'family dinner', jp: 'x', mp3: 'a.mp3' }];   // nothing to spell: sudden death
   advance(COUNTDOWN);
   advance(R.ROUND_MS + 200);
   assert(!STATE.match.over && STATE.match.tiebreak && STATE.match.tiebreak.sudden, 'dead centre: sudden death');
   assert(half('p1').classList.contains('sudden'), 'both halves are told');
   tapRight('p2');
   assert(!STATE.match.over, 'no taps while SUDDEN DEATH is announced');
-  advance(1700);
+  advance(1900);
   tapWrong('p1');
   assert(!STATE.match.over, 'a miss does not end sudden death');
   tapRight('p2');

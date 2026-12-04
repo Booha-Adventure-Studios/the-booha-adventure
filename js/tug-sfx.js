@@ -167,6 +167,17 @@
       [0, 0.18, 0.36].forEach(function (d) { tone(c, 880, t + d, 0.12, { type: 'square', gain: 0.35 }); });
       tone(c, 220, t + 0.55, 0.5, { type: 'sawtooth', gain: 0.4, filter: { type: 'lowpass', freq: 1200 }, vibrato: { rate: 7, depth: 10 } });
     },
+    // time up at dead centre with a word to spell: Beatrix buzzes in, a
+    // rising chime
+    spell: function (c, t) {
+      bzz(c, t, 0.4, 0);
+      [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone(c, f, t + 0.3 + i * 0.07, 0.2, { type: 'triangle', gain: 0.35, hold: 0.3 }); });
+    },
+    // a right letter in the Spelling Bee: a bright pop
+    letter: function (c, t) {
+      tone(c, 700, t, 0.08, { type: 'square', slideTo: 1400, gain: 0.3, filter: { type: 'lowpass', freq: 3000 } });
+      tone(c, 1760, t + 0.05, 0.1, { type: 'triangle', gain: 0.3 });
+    },
     // the last seconds
     tick: function (c, t) { tone(c, 1500, t, 0.04, { type: 'square', gain: 0.25, hold: 0.2 }); burst(c, t, 0.02, { freq: 4000, gain: 0.2 }); },
     // a win: the rope gets hauled in and a fanfare
@@ -182,7 +193,7 @@
 
   /* Measured peaks, rendered offline: the busiest sounds are turned down so
      nothing clips (each peaks under 0.95 of full scale). */
-  var TRIM = { tap: 0.9, whoosh: 0.62, go: 0.55, pull: 0.38, honeyPull: 0.38, angry: 0.42, sting: 0.32, snap: 0.22, win: 0.5 };
+  var TRIM = { tap: 0.9, spell: 0.72, whoosh: 0.62, go: 0.55, pull: 0.38, honeyPull: 0.38, angry: 0.42, sting: 0.32, snap: 0.22, win: 0.5 };
   function play(name) {
     var fn = SOUNDS[name];
     if (!fn) return;
