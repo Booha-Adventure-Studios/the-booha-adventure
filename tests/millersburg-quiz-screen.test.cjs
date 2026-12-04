@@ -90,13 +90,11 @@ const slice = (src, from, to) => src.slice(src.indexOf(from), to ? src.indexOf(t
   }
 }
 
-// 7. Booha is drawn smaller in the fight (his touch size is unchanged).
+// 7. The fighter's touch size is unchanged (Pass 7: October replaced the
+//    drawn-smaller Booha; see tests/millersburg-fight.test.cjs).
 {
   const H = read('js/millersburg-horde.js');
-  const m = H.match(/const BOOHA_DRAW = ([\d.]+);/);
-  assert(m && Number(m[1]) < 3.2, 'drawn smaller than before');
-  assert(/const size = b\.r \* BOOHA_DRAW;/.test(H));
-  assert(/const BOOHA_R = 16;/.test(H), 'touch size unchanged');
+  assert(/const PLAYER_R = 16;/.test(H), 'touch size unchanged');
 }
 
-console.log('Millersburg quiz screen test passed: room shows through, answers locked until the question plays, spark, streak, flinch and grin, music off for the test, smaller Booha.');
+console.log('Millersburg quiz screen test passed: room shows through, answers locked until the question plays, spark, streak, flinch and grin, music off for the test.');

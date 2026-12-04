@@ -10,9 +10,12 @@
               onto an exit arrow changes rooms, and bumping into the
               wandering scarecrow starts an encounter
      quiz     10 listening questions (js/millersburg-questions.js)
-     power    how strong Booha is now (js/millersburg-encounter.js)
-     fight    the horde (js/millersburg-horde.js) on the room's arena art
-     result   caught or made it to dawn; again, or keep exploring
+     power    how strong October is now (js/millersburg-encounter.js)
+     fight    the horde (js/millersburg-horde.js) on the room's arena art:
+              October fights; the Booha meter, BOOHA button, call banner
+              and her voice lines are js/millersburg-fight.js
+     result   caught or made it to dawn (October cheers); again, or keep
+              exploring
    Overlay: October's welcome, once per student (js/millersburg-save.js).
 
    Music: assets/audio/millersburg-music.mp3 (128 kbps like the other world
@@ -38,6 +41,7 @@
   const H = window.BoohaMillersburgHorde;
   const R = window.BoohaMillersburgRooms;
   const W = window.BoohaMillersburgWalker;
+  const F = window.BoohaMillersburgFight;
   const S = window.BoohaMillersburgSave;
   const SFX = window.BoohaMillersburgSFX || {};
   const FX = window.BoohaMillersburgQuizFX || null;
@@ -50,8 +54,13 @@
   const WANDERER_H = 300;          // scarecrow height in room image pixels
   const OCTOBER_ART = {
     stand: 'assets/img/millersburg-encounters/october-stand.webp',
-    walk: 'assets/img/millersburg-encounters/october-walk.webp'
+    walk: 'assets/img/millersburg-encounters/october-walk.webp',
+    fight: 'assets/img/millersburg-encounters/october-fight.webp',
+    caught: 'assets/img/millersburg-encounters/october-caught.webp',
+    call: 'assets/img/millersburg-encounters/october-call.webp',
+    cheer: 'assets/img/millersburg-encounters/october-cheer.webp'
   };
+  const BOOHA_FALLBACK = 'assets/img/booha_ghost.webp';
   const WANDER_SPEED = 70;         // room image pixels per second
   const AREA_NAMES = { town: 'Town', farm: 'Farm', corn: 'Cornfield' };
   const EXIT_LABELS = {
@@ -79,6 +88,7 @@
   let encounter = null;
   let horde = null;
   let answering = false;
+  let devMode = false;             // the courthouse dev unlock is on (testing only)
   let choicesLocked = false;
   let lockTimer = 0;
   let streak = 0;
@@ -638,10 +648,12 @@
     show('power');
     renderPower($('mb-power-meter'), weapon.power);
     $('mb-power-score').textContent = `${weapon.power} / ${E.MAX_POWER}`;
-    $('mb-power-title').textContent = weapon.perfect ? 'Booha is fully powered!' : 'Booha is powered up!';
-    const lines = [`${weapon.shots} shot${weapon.shots > 1 ? 's' : ''} at a time`];
+    $('mb-power-title').textContent = weapon.perfect ? 'Fully powered!' : 'Powered up!';
+    const lines = [`${weapon.shots} zap${weapon.shots > 1 ? 's' : ''} at a time`];
     lines.push(weapon.fireMs <= 330 ? 'Very fast fire' : weapon.fireMs <= 450 ? 'Fast fire' : 'Steady fire');
-    if (weapon.pierce) lines.push(`Shots go through ${weapon.pierce + 1} scarecrows`);
+    if (weapon.pierce) lines.push(`Zaps go through ${weapon.pierce + 1} scarecrows`);
+    const meterStart = Math.round(Math.min(0.6, weapon.power * H.START_CHARGE_PER_POWER) * 100);
+    if (meterStart) lines.push(`Booha meter starts at ${meterStart}%`);
     $('mb-power-detail').textContent = lines.join('  /  ');
     $('mb-power-warning').hidden = kind !== 'groundskeeper';
     playSequence([sharedUrl('poweredUp')]);
@@ -658,10 +670,38 @@
   let pointer = null;
   const keys = new Set();
 
+  // Booha comes in the student's weekly skin (js/core/booha-skins.js).
+  function boohaArt() {
+    try { return (window.BoohaSkins && window.BoohaSkins.asset('karasuki')) || BOOHA_FALLBACK; }
+    catch (_) { return BOOHA_FALLBACK; }
+  }
   function fightArt() {
     const sprites = {};
-    ['booha', 'town', 'farm', 'corn', 'groundskeeper'].forEach(k => { sprites[k] = image(R.ART.horde(k)); });
+    ['town', 'farm', 'corn', 'groundskeeper'].forEach(k => { sprites[k] = image(R.ART.horde(k)); });
+    sprites.october = image(OCTOBER_ART.fight);
+    sprites.octoberCaught = image(OCTOBER_ART.caught);
+    sprites.helper = image(boohaArt());
     return { arena: image(R.ART.arena(R.areaOf(roomId))), sprites };
+  }
+
+  let fightUI = null;
+  function ensureFightUI() {
+    if (fightUI || !F) return fightUI;
+    fightUI = F.createFightUI({
+      play: url => playSequence([url]),
+      url: file => Q.sharedAudioUrl(audioRoot(), file),
+      warm: warmAudio,
+      now: () => performance.now(),
+      helperMs: H.HELPER_MS,
+      callImg: OCTOBER_ART.call,
+      els: { button: $('mb-summon'), fill: $('mb-summon-fill'), banner: $('mb-call'), bannerImg: $('mb-call-img') }
+    });
+    return fightUI;
+  }
+  function callBooha() {
+    if (!horde || horde.state.status !== 'playing' || !fightUI) return;
+    sfx('unlock');
+    fightUI.summon(horde);
   }
 
   function fitCanvas() {
@@ -703,6 +743,7 @@
     pointer = null;
     keys.clear();
     holdMusic(false);
+    if (ensureFightUI()) { fightUI.start(); fightUI.meter(horde); }
     playSequence([sharedUrl('hereTheyCome')]);
     last = 0;
     raf = requestAnimationFrame(loop);
@@ -718,8 +759,12 @@
     if (!horde) return;
     const dt = last ? now - last : 16;
     last = now;
-    horde.step(dt, pointer || keyInput());
-    horde.takeEvents().forEach(sfx);
+    // While October calls Booha the fight holds still (the banner is up).
+    const holding = fightUI ? fightUI.frame(horde) : false;
+    if (!holding) horde.step(dt, pointer || keyInput());
+    const events = horde.takeEvents();
+    events.forEach(sfx);
+    if (fightUI) fightUI.events(events);
     drawFight();
     const st = horde.state;
     $('mb-hud-time').textContent = String(Math.ceil(horde.remainingMs / 1000));
@@ -727,6 +772,7 @@
     if (st.status !== 'playing') {
       raf = 0;
       sfx(st.status === 'dawn' ? 'dawn' : 'caught');
+      if (fightUI) { fightUI.end(st.status); fightUI.meter(horde); }
       setTimeout(showResult, 750);
       return;
     }
@@ -760,6 +806,12 @@
       ? `New best: ${totals.bestKills} scarecrows!`
       : `Best: ${totals.bestKills} scarecrows  /  Dawns: ${totals.dawns}`;
     $('mb-result-best').classList.toggle('is-new', !!totals.newBest);
+    const cheer = $('mb-result-img');
+    if (cheer) {
+      cheer.hidden = !won;
+      if (won) cheer.src = OCTOBER_ART.cheer;
+    }
+    if (totals.newBest && fightUI) fightUI.best(won ? 2000 : 1700);
   }
 
   /* ── Wiring ──────────────────────────────────────────────────────────── */
@@ -781,6 +833,7 @@
       if (item) playSequence(itemAudio(item));
     });
     $('mb-power-go').addEventListener('click', startFight);
+    $('mb-summon').addEventListener('click', callBooha);
     $('mb-result-again').addEventListener('click', startEncounter);
     $('mb-result-room').addEventListener('click', () => { stopAudio(); enterRoom(roomId, true); });
     $('mb-welcome-ok').addEventListener('click', () => {
@@ -789,8 +842,8 @@
       $('mb-welcome').hidden = true;
     });
 
-    // Relative drag: Booha follows the finger's movement from wherever the
-    // finger starts, so the finger never covers him.
+    // Relative drag: October follows the finger's movement from wherever the
+    // finger starts, so the finger never covers her.
     const c = canvas();
     let drag = null;
     c.addEventListener('pointerdown', e => {
@@ -808,7 +861,10 @@
       pointer = { targetX: drag.bx + (at.targetX - drag.fx), targetY: drag.by + (at.targetY - drag.fy) };
     });
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => c.addEventListener(t, () => { drag = null; pointer = null; }));
-    window.addEventListener('keydown', e => { if (e.key.startsWith('Arrow')) { keys.add(e.key); e.preventDefault(); } });
+    window.addEventListener('keydown', e => {
+      if (e.key.startsWith('Arrow')) { keys.add(e.key); e.preventDefault(); }
+      else if ((e.key === ' ' || e.key === 'b' || e.key === 'B') && document.body.dataset.screen === 'fight') { callBooha(); e.preventDefault(); }
+    });
     window.addEventListener('keyup', e => keys.delete(e.key));
     window.addEventListener('resize', () => {
       const screen = document.body.dataset.screen;
@@ -836,6 +892,19 @@
     if (window.BoohaWorldReturn) window.BoohaWorldReturn.clear();
     const gate = gateState();
     if (!gate.open) { showClosed(gate); return; }
+    devMode = !!gate.dev;
+    // Testing only, with the dev unlock: BoohaMillersburgDev.fillMeter()
+    // in the console fills the Booha meter during a fight.
+    if (devMode) {
+      window.BoohaMillersburgDev = {
+        fillMeter() {
+          if (!horde || horde.state.helper.active) return false;
+          horde.state.helper.charge = 1;
+          horde.state.events.push('boohaReady');
+          return true;
+        }
+      };
+    }
     // The dev unlock skips the month check, so check here: no bank this
     // month means "asleep", not a failed load.
     if (!pickMonth(gate)) { showClosed({ monthReady: false }); return; }

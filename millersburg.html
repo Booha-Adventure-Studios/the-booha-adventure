@@ -74,12 +74,12 @@
   </section>
 
   <section id="mb-power" class="mb-screen mb-center mb-plain" hidden>
-    <h2 id="mb-power-title">Booha is powered up!</h2>
+    <h2 id="mb-power-title">Powered up!</h2>
     <div id="mb-power-meter" class="mb-pips mb-pips-big"></div>
     <p id="mb-power-score" class="mb-big">0 / 10</p>
     <p id="mb-power-detail" class="mb-detail"></p>
     <p id="mb-power-warning" class="mb-detail mb-warning" hidden>The groundskeeper is coming. He is big and slow. Keep moving!</p>
-    <p class="mb-detail">Drag anywhere to move Booha. He shoots by himself. Do not let a scarecrow touch him. Survive until dawn.</p>
+    <p class="mb-detail">Drag anywhere to move October. She zaps by herself. Do not let a scarecrow touch her. Zap scarecrows to fill the Booha meter, then tap BOOHA. Survive until dawn.</p>
     <button type="button" id="mb-power-go" class="mb-btn mb-go">Here they come!</button>
   </section>
 
@@ -88,10 +88,21 @@
       <span>Dawn in <b id="mb-hud-time">60</b></span>
       <span>Scarecrows <b id="mb-hud-kills">0</b></span>
     </div>
-    <div id="mb-stage" class="mb-stage"><canvas id="mb-canvas"></canvas></div>
+    <div id="mb-stage" class="mb-stage">
+      <canvas id="mb-canvas"></canvas>
+      <button type="button" id="mb-summon" class="mb-summon" aria-label="Call Booha" disabled>
+        <span id="mb-summon-fill" class="mb-summon-fill"></span>
+        <span class="mb-summon-label">BOOHA</span>
+      </button>
+      <div id="mb-call" class="mb-call" hidden>
+        <img id="mb-call-img" alt="" decoding="async">
+        <p>Booha, help me!</p>
+      </div>
+    </div>
   </section>
 
   <section id="mb-result" class="mb-screen mb-center mb-plain" hidden>
+    <img id="mb-result-img" class="mb-result-img" alt="" decoding="async" hidden>
     <h2 id="mb-result-title">Caught!</h2>
     <p id="mb-result-detail" class="mb-detail"></p>
     <p id="mb-result-best" class="mb-detail mb-best"></p>
@@ -108,7 +119,7 @@
         <h2 id="mb-welcome-title">Welcome to Millersburg!</h2>
         <p class="mb-welcome-en">I'm October. This is my town.</p>
         <p class="mb-welcome-jp">ここはオクトーバーのふるさと、ミラーズバーグ。この町では英語だけを使います。</p>
-        <p class="mb-welcome-jp">町を歩いているかかしをタップすると、英語で10問の質問をしてきます。よく聞いて答えるほど、ブーハーがパワーアップ。夜明けまで、かかしの群れから逃げきろう！</p>
+        <p class="mb-welcome-jp">町を歩いて、かかしにぶつかると、英語で10問の質問をしてきます。よく聞いて答えるほど、オクトーバーがパワーアップ。ブーハーメーターがたまったら、ブーハーを呼んで助けてもらおう。夜明けまで、かかしの群れから逃げきろう！</p>
         <button type="button" id="mb-welcome-ok" class="mb-btn mb-go">OK!</button>
       </div>
     </div>
@@ -118,6 +129,7 @@
 <script src="./js/calendar.js"></script>
 <script src="./js/core/adventure-core.js"></script>
 <script src="./js/core/save-file.js"></script>
+<script src="./js/core/booha-skins.js"></script>
 <script src="./js/core/world-return.js"></script>
 <script src="./js/sync-client.js"></script>
 <script src="./js/core/game-registry.js"></script>
@@ -134,6 +146,7 @@
 <script src="./js/millersburg-sfx.js"></script>
 <script src="./js/millersburg-encounter.js"></script>
 <script src="./js/millersburg-horde.js"></script>
+<script src="./js/millersburg-fight.js"></script>
 <script src="./js/millersburg-quiz-fx.js"></script>
 <script src="./js/millersburg.js"></script>
 </body>

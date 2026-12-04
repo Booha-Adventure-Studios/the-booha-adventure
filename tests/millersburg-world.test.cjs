@@ -122,13 +122,13 @@ assert(exists(R.ART.horde('booha')) && exists(R.ART.october), 'Booha sprite and 
   const ctx2dState = { createRadialGradient: () => ({ addColorStop() {} }) };
   const img = { complete: true, naturalWidth: 96, naturalHeight: 96 };
   const art = { arena: { complete: true, naturalWidth: 1152, naturalHeight: 768 },
-    sprites: { booha: img, town: img, farm: img, corn: img, groundskeeper: img } };
+    sprites: { october: img, town: img, farm: img, corn: img, groundskeeper: img } };
 
   const land = H.createHorde({ weapon: E.weaponFor(5), rng: () => 0.3 });
   land.spawn('farm');
   land.draw(ctx2d, art);
   assert(calls.some(([k, a]) => k === 'drawImage' && a[0] === art.arena && a[3] === 900 && a[4] === 600), 'landscape arena fills 900 x 600');
-  assert(calls.filter(([k, a]) => k === 'drawImage' && a[0] === img).length >= 2, 'scarecrow and Booha sprites drawn');
+  assert(calls.filter(([k, a]) => k === 'drawImage' && a[0] === img).length >= 2, 'scarecrow and October sprites drawn');
 
   calls.length = 0;
   const port = H.createHorde({ width: 600, height: 900, weapon: E.weaponFor(5), rng: () => 0.3 });
@@ -142,7 +142,7 @@ assert(exists(R.ART.horde('booha')) && exists(R.ART.october), 'Booha sprite and 
 
   const h = H.createHorde({ weapon: E.weaponFor(10), rng: () => 0.4 });
   const s = h.spawn('farm');
-  s.x = h.state.booha.x + 200; s.y = h.state.booha.y;
+  s.x = h.state.player.x + 200; s.y = h.state.player.y;
   for (let i = 0; i < 30; i++) h.step(50, null);
   const events = h.takeEvents();
   assert(events.includes('shot') && events.includes('down'), `fight reports shot and down (${events.join(',')})`);
@@ -178,7 +178,7 @@ assert(exists(R.ART.horde('booha')) && exists(R.ART.october), 'Booha sprite and 
   assert.match(js, /if \(result\.done\) \{ S\.saveHistory\(history\); showPower\(\); \}/, 'answers are saved after the tenth');
   assert.match(js, /const totals = S\.recordRun\(\{ kills: st\.kills, dawn: won \}\);/, 'every fight is recorded');
   assert.match(js, /enterRoom\(saved\.lastRoom \|\| R\.START, false\);/, 'a visit starts where the last one ended');
-  assert.match(js, /horde\.takeEvents\(\)\.forEach\(sfx\);/, 'fight sounds follow the fight');
+  assert.match(js, /const events = horde\.takeEvents\(\);\s*events\.forEach\(sfx\);/, 'fight sounds follow the fight');
   assert.match(js, /show\('room'\);\s*placeExits\(\);/, 'exits are measured after the room is visible');
   assert.match(js, /document\.addEventListener\('pointerdown', \(\) => \{ sfx\('unlock'\); playMillersburgMusic\(\); \}, \{ once: true, capture: true \}\);/,
     'music starts on the first tap');

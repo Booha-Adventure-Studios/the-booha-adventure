@@ -3,7 +3,8 @@
    js/millersburg-sfx.js
 
    Small code-made sounds for the horde fight and the listening test:
-   no files to download.
+   no files to download. October's voice lines are recordings, played by
+   js/millersburg-fight.js.
    Uses the shared AudioContext from js/booha-sfx.js (which handles the
    iPad audio unlock and resume), or its own if that file is missing.
    Voices (sentences, questions, shared lines) are recordings played by
@@ -72,15 +73,30 @@
   }
 
   const sounds = {
-    // Soft puff; at most one every 90 ms so fast fire does not get loud.
+    // October's zaps (Pass 7): short rising "pew-ip" sounds, each a little
+    // higher or lower than the last; at most one every 90 ms so fast fire
+    // does not get loud.
     shot() {
       const now = Date.now();
       if (now - lastShot < 90) return;
       lastShot = now;
-      tone(880, 520, 70, 'triangle', 0.05);
+      const k = 0.85 + Math.random() * 0.35;
+      tone(1100 * k, 1750 * k, 60, 'sine', 0.045);
+      tone(1650 * k, 2300 * k, 45, 'triangle', 0.018, 28);
     },
-    hit() { noise(90, 0.12, 900); },
-    down() { noise(160, 0.16, 600); tone(220, 110, 160, 'sine', 0.08); },
+    hit() { tone(900 + Math.random() * 300, 600, 50, 'square', 0.022); noise(50, 0.05, 1600); },
+    // A bright little pop when a scarecrow goes down.
+    down() {
+      const k = 0.9 + Math.random() * 0.25;
+      tone(620 * k, 1240 * k, 90, 'triangle', 0.07);
+      tone(1240 * k, 1860 * k, 70, 'sine', 0.035, 40);
+      noise(70, 0.06, 2200);
+    },
+    // Booha: the meter is full, he arrives, he smashes, he leaves.
+    boohaReady() { tone(784, 0, 160, 'triangle', 0.07); tone(1175, 0, 220, 'triangle', 0.07, 120); },
+    summon() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, f * 1.02, 160, 'triangle', 0.07, i * 55)); },
+    smash() { tone(180 + Math.random() * 60, 620, 160, 'triangle', 0.09); noise(110, 0.08, 1200); },
+    helperGone() { tone(880, 330, 380, 'sine', 0.06); },
     wave() { tone(70, 55, 700, 'sawtooth', 0.06); noise(600, 0.05, 300); },
     caught() { tone(392, 98, 700, 'square', 0.07); noise(300, 0.1, 500); },
     dawn() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0, 380, 'triangle', 0.09, i * 120)); },

@@ -71,29 +71,29 @@ assert.deepStrictEqual(H.worldFor(true), { width: 600, height: 900 });
   // One touch and the run is over, even on a long, slow frame.
   const h = H.createHorde({ weapon: E.weaponFor(0), rng: seeded(2) });
   const s = h.spawn('town');
-  s.x = h.state.booha.x + 40;
-  s.y = h.state.booha.y;
+  s.x = h.state.player.x + 40;
+  s.y = h.state.player.y;
   h.step(250, null);
   h.step(250, null);
-  assert.strictEqual(h.state.status, 'caught', 'a scarecrow reaching Booha ends the run');
+  assert.strictEqual(h.state.status, 'caught', 'a scarecrow reaching October ends the run');
   const t = h.state.timeMs;
   h.step(1000, null);
   assert.strictEqual(h.state.timeMs, t, 'nothing moves after the run ends');
 }
 {
-  // Booha shoots by himself and scarecrows fall.
+  // October shoots by herself and scarecrows fall.
   const h = H.createHorde({ weapon: E.weaponFor(5), rng: seeded(3) });
   const s = h.spawn('farm');
-  s.x = h.state.booha.x + 220;
-  s.y = h.state.booha.y;
+  s.x = h.state.player.x + 220;
+  s.y = h.state.player.y;
   for (let i = 0; i < 40 && h.state.kills === 0; i++) h.step(50, null);
   assert.strictEqual(h.state.kills, 1, 'auto-fire takes down a tough scarecrow');
 }
 {
-  // Booha stays inside the arena and follows a drag target.
+  // October stays inside the arena and follows a drag target.
   const h = H.createHorde({ weapon: E.weaponFor(0), rng: seeded(5) });
   h.step(1000, { targetX: 5000, targetY: -5000 });
-  const b = h.state.booha;
+  const b = h.state.player;
   assert(b.x <= h.state.world.width - b.r && b.y >= b.r, 'clamped to the arena');
 }
 
@@ -106,7 +106,7 @@ function survive(power, seed, dodge) {
   while (h.state.status === 'playing') {
     let input = null;
     if (dodge) {
-      const b = h.state.booha;
+      const b = h.state.player;
       let vx = (450 - b.x) / 90000;
       let vy = (300 - b.y) / 90000;
       h.state.scarecrows.forEach((s) => {

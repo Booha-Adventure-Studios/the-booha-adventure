@@ -130,6 +130,31 @@ img { -webkit-user-drag: none; }
 .mb-hud b { font-size: 20px; color: #ffd9a0; margin-left: 4px; }
 .mb-stage { flex: 1; min-height: 0; position: relative; }
 .mb-stage canvas { position: absolute; inset: 0; touch-action: none; }
+/* Booha meter and button (js/millersburg-fight.js): fills as October zaps
+   scarecrows; glows and pulses when it is ready to tap. */
+.mb-summon {
+  position: absolute; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+  width: 150px; height: 50px; padding: 0; border-radius: 999px; overflow: hidden; cursor: pointer;
+  background: rgba(14, 9, 5, .72); border: 2px solid rgba(255, 214, 140, .45); color: #fff3db;
+  font-weight: 900; letter-spacing: .14em; font-size: 17px; touch-action: manipulation;
+}
+.mb-summon:disabled { cursor: default; }
+.mb-summon-fill {
+  position: absolute; inset: 0; transform-origin: 0 50%; transform: scaleX(0);
+  background: linear-gradient(90deg, #ffb347, #ff6fb1, #c58cff); opacity: .55; transition: transform .2s linear;
+}
+.mb-summon-label { position: relative; text-shadow: 0 1px 3px rgba(0, 0, 0, .8); opacity: .55; }
+.mb-summon.is-ready { border-color: #ffe9a8; box-shadow: 0 0 22px rgba(255, 200, 90, .8); animation: mbReady .9s ease-in-out infinite; }
+.mb-summon.is-ready .mb-summon-fill { opacity: 1; }
+.mb-summon.is-ready .mb-summon-label, .mb-summon.is-active .mb-summon-label { opacity: 1; }
+.mb-summon.is-active .mb-summon-fill { background: linear-gradient(90deg, #ffe66d, #ffb347); opacity: .85; }
+/* October calls Booha: her picture and the line, over the held fight. */
+.mb-call { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; background: radial-gradient(circle, rgba(255, 200, 90, .35), rgba(14, 9, 5, .55) 70%); }
+.mb-call img { width: min(46vmin, 260px); height: auto; filter: drop-shadow(0 8px 20px rgba(0, 0, 0, .6)); }
+.mb-call p { margin: 6px 0 0; font-family: Georgia, serif; font-size: clamp(24px, 5vw, 36px); font-weight: 700; color: #fff3db; text-shadow: 0 2px 10px rgba(0, 0, 0, .9); }
+.mb-call.is-on img { animation: mbCallIn .35s cubic-bezier(.2, 1.5, .4, 1) both; }
+.mb-call.is-on p { animation: mbPop .3s .15s ease-out both; }
+.mb-result-img { width: min(40vmin, 220px); height: auto; filter: drop-shadow(0 8px 20px rgba(0, 0, 0, .6)); animation: mbRise .5s ease-out both; }
 #mb-result.is-won h2 { color: #ffe9a8; text-shadow: 0 0 24px rgba(255, 210, 120, .6); }
 
 /* October's welcome */
@@ -146,6 +171,8 @@ img { -webkit-user-drag: none; }
 @keyframes mbShake { 0%, 100% { transform: none; } 25% { transform: translateX(-6px) rotate(-4deg); } 50% { transform: translateX(5px) rotate(3deg); } 75% { transform: translateX(-3px); } }
 @keyframes mbPop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes mbDrop { from { transform: translateY(-30px) scale(.92); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes mbReady { 0%, 100% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.07); } }
+@keyframes mbCallIn { from { transform: translateY(40px) scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes mbStreakPop { from { transform: translateX(-50%) scale(.6); opacity: 0; } to { transform: translateX(-50%); opacity: 1; } }
 @keyframes mbGrin { 0% { transform: none; } 40% { transform: scale(1.16); box-shadow: 0 0 26px rgba(230, 70, 50, .9); } 100% { transform: none; } }
 @keyframes mbPipPop { 0% { transform: scale(1); } 40% { transform: scale(1.7); box-shadow: 0 0 14px rgba(255, 200, 90, 1); } 100% { transform: scale(1); } }
@@ -173,6 +200,7 @@ img { -webkit-user-drag: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mb-exit::before, .mb-welcome-card, .mb-welcome-img, .mb-best.is-new, .mb-scarecrow-face.is-hit,
-  .mb-scarecrow-face.is-grin, .mb-streak, .mb-pips i, .mb-choice, .mb-feedback.is-listen { animation: none !important; }
+  .mb-scarecrow-face.is-grin, .mb-streak, .mb-pips i, .mb-choice, .mb-feedback.is-listen,
+  .mb-summon.is-ready, .mb-call img, .mb-call p, .mb-result-img { animation: none !important; }
   .mb-flies { display: none; }
 }
