@@ -256,4 +256,13 @@ familyRoomRecords.forEach(record => {
 const familyRoomBytes = familyRoomRecords.reduce((sum, record) => sum + record.bytes, 0);
 assert(familyRoomBytes <= 3 * 1024 * 1024,
   `Family Room image payload exceeds the 3 MiB directory budget (got ${familyRoomBytes} bytes)`);
+
+const happyHouse = fs.readFileSync(path.join(root, 'happy_house.html'), 'utf8');
+for (const cabinet of ['liar_machine', 'mister_happys_snap_test', 'tug-o-war_machine']) {
+  const relative = `assets/happy_house/${cabinet}.webp`;
+  assert(happyHouse.includes(`'${relative}'`), `${relative} must be used in Mister Happy's game room`);
+  const record = inspect(path.join(root, relative));
+  assert(record.lossy && record.alpha, `${relative} must use transparent lossy WebP`);
+  assert(record.bytes <= 112 * 1024, `${relative} exceeds the 112 KiB arcade cabinet budget`);
+}
 console.log(`Asset budget audit passed: VP8L ${vp8l.length} files/${vp8l.reduce((s,r)=>s+r.bytes,0)} bytes; lossy ${lossy.length} files/${lossy.reduce((s,r)=>s+r.bytes,0)} bytes; assets/img and Family Room ceilings pass; deployed image payload ${totalBytes} bytes; Family Room ${familyRoomBytes} bytes.`);

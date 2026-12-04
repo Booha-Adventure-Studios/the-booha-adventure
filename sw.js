@@ -228,7 +228,7 @@ const CURRENT_CACHES = {
   // Liar Machine pass 4: loud, funny code-made sounds; Happy House music.
   // Liar Machine pass 5: carnival hand-off and results, iris transitions.
   // Duel games review fixes: valid translations never decoys, one load at a time, keyboard activation.
-  pages:  'booha-pages-2026-589',
+  pages:  'booha-pages-2026-590',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first
