@@ -2248,6 +2248,13 @@ else
   bad "tug-o-war menu test failed"
 fi
 
+echo "[repo] Tug-o-War duel"
+if node tests/tug-game.test.cjs >/dev/null 2>&1; then
+  ok "Tug-o-War: face-to-face halves, pulls, dizzy, Beatrix stings OUT, honey, clock, sudden death, Mister Happy"
+else
+  bad "tug-o-war game test failed"
+fi
+
 echo "[repo] Duel games fairness"
 if node tests/duel-games-fairness.test.cjs >/dev/null 2>&1; then
   ok "Snap + Liar Machine: no valid translation as a decoy, one load at a time, keyboard activation"

@@ -217,11 +217,6 @@ async function startDuel() {
   });
   beginMatch();
 }
-// The duel screen arrives in the next pass; until then START says so.
-function beginMatch() {
-  toast('BEATRIX IS WARMING UP!', 'もうすぐ あそべるよ');
-}
-
 let toastTimer = 0;
 function toast(main, jp) {
   const el = document.getElementById('tug-toast');
@@ -230,6 +225,350 @@ function toast(main, jp) {
   el.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+// ─── THE DUEL ───
+// The halves are built once from one template; the top one is turned to
+// face the classmate. Each answer button carries the card it was drawn
+// for, so a tap that lands after the card changed is ignored.
+const CARD_GAP_MS = 280;       // after a right answer, before the next card
+const END_BUTTONS_MS = 1600;   // the win / OUT moment, then REMATCH and MENU
+const COUNT_STEP_MS = 700;
+const BEE_SRC = {
+  body: 'assets/happy_house/tug-o-war/bee-body.webp',
+  angry: 'assets/happy_house/tug-o-war/bee-angry.webp',
+  sting: 'assets/happy_house/tug-o-war/bee-sting.webp',
+};
+const GAME = {
+  playing: false, gap: false, startAt: 0, shownId: -1,
+  clockTimer: 0, cpuTimer: 0, gapTimer: 0, dizzyTimers: { p1: 0, p2: 0 }, endTimer: 0, countTimers: [],
+};
+
+function nowMs() { return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); }
+function matchMs() { return Math.max(0, nowMs() - GAME.startAt); }
+
+function halfHTML(who) {
+  const quit = who === 'p1' ? '<button class="tug-quit" id="tug-quit">MENU</button>' : '';
+  return `
+    <div class="tug-prompt">
+      <div class="tug-card" data-el="card"><span class="tug-hira" data-el="hira"></span><span class="tug-jp" data-el="jp"></span></div>
+      <div class="tug-ask">In English? · えいごで なに？</div>
+      <div class="tug-honey-badge"><b>HONEY ROUND</b><i>×2</i><span>せいかいで 2マス</span></div>
+    </div>
+    <div class="tug-answers">
+      ${[0, 1, 2, 3].map(i => `<button class="tug-ans" data-i="${i}"></button>`).join('')}
+    </div>
+    <div class="tug-dizzy">DIZZY!<span>ふらふら</span></div>
+    <div class="tug-banner"><div class="tb-main" data-el="main"></div><div class="tb-jp" data-el="bjp"></div><div class="tb-sub" data-el="sub"></div><div class="tb-btns" data-el="btns"></div></div>
+    <div class="tug-hud">
+      <span class="tug-tag" data-el="tag"></span>
+      <span class="tug-pips">MISSES <i></i><i></i><i></i></span>
+      ${quit}
+      <span class="tug-clock" data-el="clock">90</span>
+    </div>`;
+}
+function half(who) { return document.getElementById('half-' + who); }
+function part(who, name) { const h = half(who); return h && h.querySelector(`[data-el="${name}"]`); }
+
+function buildDuelScreen() {
+  ['p1', 'p2'].forEach(who => {
+    const h = half(who);
+    if (!h) return;
+    h.innerHTML = halfHTML(who);
+    h.querySelectorAll('.tug-ans').forEach(b => onPress(b, () => onAnswer(who, Number(b.dataset.i))));
+  });
+  const notches = document.getElementById('tug-notches');
+  if (notches) {
+    let n = '';
+    for (let k = 1; k <= TugRules.NOTCHES_TO_WIN; k++) {
+      const end = k === TugRules.NOTCHES_TO_WIN ? ' end' : '';
+      n += `<i class="tug-notch${end} p1" data-k="${k}" style="top:calc(50% + ${k * 8.4}%)"></i>`;
+      n += `<i class="tug-notch${end} p2" data-k="${-k}" style="top:calc(50% - ${k * 8.4}%)"></i>`;
+    }
+    notches.innerHTML = n;
+  }
+  const quit = document.getElementById('tug-quit');
+  onPress(quit, quitPress);
+}
+
+function resetDuelScreen() {
+  const m = STATE.match;
+  const game = document.getElementById('screen-game');
+  game.classList.remove('honey-on');
+  game.style.setProperty('--pos', '0');
+  document.getElementById('tug-rope').classList.remove('snapped', 'honey');
+  ['p1', 'p2'].forEach(who => {
+    const h = half(who);
+    h.className = `tug-half ${who === 'p1' ? 'bottom' : 'top'}${who === 'p2' && m.mode === 'cpu' ? ' cpu' : ''}`;
+    part(who, 'tag').textContent = who === 'p1' ? `持ち主 ${m.p1.name}` : (m.mode === 'cpu' ? CPU_NAME : `悪役 ${VILLAIN_LABEL}`);
+    part(who, 'btns').innerHTML = '';
+    updatePips(who);
+  });
+  const quit = document.getElementById('tug-quit');
+  if (quit) { quit.classList.remove('armed'); quit.textContent = 'MENU'; }
+  setBee('home');
+  renderRope();
+  renderClock(TugRules.ROUND_MS);
+}
+
+function clearDuelTimers() {
+  clearInterval(GAME.clockTimer); clearTimeout(GAME.cpuTimer); clearTimeout(GAME.gapTimer); clearTimeout(GAME.endTimer);
+  clearTimeout(GAME.dizzyTimers.p1); clearTimeout(GAME.dizzyTimers.p2);
+  GAME.countTimers.forEach(t => clearTimeout(t)); GAME.countTimers = [];
+}
+
+function beginMatch() {
+  clearDuelTimers();
+  GAME.playing = false; GAME.gap = true; GAME.shownId = -1;
+  resetDuelScreen();
+  showCard(true);                 // the first card waits face up under the countdown
+  showScreen('game');
+  music('duel');
+  countdown(() => {
+    GAME.startAt = nowMs();
+    GAME.playing = true; GAME.gap = false;
+    GAME.clockTimer = setInterval(tickClock, 200);
+    scheduleCpu();
+  });
+}
+
+function countdown(done) {
+  const box = document.getElementById('tug-count');
+  const say = (text) => {
+    box.querySelectorAll('div').forEach(d => { d.textContent = text; d.classList.remove('pop'); void d.offsetWidth; d.classList.add('pop'); });
+  };
+  box.classList.add('show');
+  const steps = ['3', '2', '1', 'PULL!'];
+  steps.forEach((s, i) => GAME.countTimers.push(setTimeout(() => { say(s); sfx(i < 3 ? 'count' : 'go'); }, 300 + i * COUNT_STEP_MS)));
+  GAME.countTimers.push(setTimeout(() => { box.classList.remove('show'); done(); }, 300 + steps.length * COUNT_STEP_MS - 250));
+}
+
+// Both halves show the same card. Long text (Boo-riculum sentences) gets
+// a smaller size so it fits on the buttons.
+function showCard(first) {
+  const card = TugRules.currentCard(STATE.match);
+  GAME.shownId = card.id;
+  const hira = card.hira && card.hira !== card.jp ? card.hira : '';
+  ['p1', 'p2'].forEach(who => {
+    part(who, 'jp').textContent = card.jp;
+    part(who, 'jp').classList.toggle('long', card.jp.length > 7);
+    part(who, 'hira').textContent = hira;
+    const c = part(who, 'card'); c.classList.remove('deal'); void c.offsetWidth; c.classList.add('deal');
+    half(who).querySelectorAll('.tug-ans').forEach((b, i) => {
+      b.textContent = card.choices[i];
+      b.classList.remove('right', 'wrong');
+      b.classList.toggle('long', card.choices.some(t => t.length > 12));
+    });
+  });
+  const honey = !!card.honey;
+  document.getElementById('screen-game').classList.toggle('honey-on', honey);
+  document.getElementById('tug-rope').classList.toggle('honey', honey);
+  if (honey) { setBee('home', 'pleased'); if (!first) sfx('honey'); }
+  if (!first) scheduleCpu();
+}
+
+function onAnswer(who, i) {
+  const m = STATE.match;
+  if (!m || !GAME.playing || GAME.gap) return;
+  const card = TugRules.currentCard(m);
+  const r = m.tiebreak && m.tiebreak.sudden
+    ? TugRules.suddenAnswer(m, who, GAME.shownId, i, matchMs())
+    : TugRules.answer(m, who, GAME.shownId, i, matchMs());
+  const btn = half(who).querySelectorAll('.tug-ans')[i];
+  if (r.result === 'right') {
+    btn.classList.add('right');
+    sfx(r.honey ? 'honeyPull' : 'pull');
+    const h = half(who); h.classList.remove('pull'); void h.offsetWidth; h.classList.add('pull');
+    renderRope();
+    updatePips(who);
+    setBee(beeTarget().who, beeTarget().mood);
+    if (m.over) { endMatch(); return; }
+    GAME.gap = true;
+    clearTimeout(GAME.cpuTimer);
+    GAME.gapTimer = setTimeout(() => {
+      GAME.gap = false;
+      if (m.tiebreak && m.tiebreak.sudden) setSudden(false);
+      showCard(false);
+    }, CARD_GAP_MS);
+  } else if (r.result === 'wrong') {
+    GAME.lastMiss = who;
+    btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong');
+    updatePips(who);
+    if (r.sting) { endMatch(); return; }
+    sfx(r.misses >= 2 ? 'angry' : 'buzz');
+    makeDizzy(who);
+    const t = beeTarget(); setBee(t.who, t.mood);
+    if (who === 'p2' && m.mode === 'cpu') scheduleCpuRetry(card.id);
+  } else if (r.result === 'dizzy') {
+    sfx('dizzy');
+  }
+}
+
+function makeDizzy(who) {
+  const h = half(who);
+  h.classList.remove('dizzy'); void h.offsetWidth; h.classList.add('dizzy');
+  clearTimeout(GAME.dizzyTimers[who]);
+  GAME.dizzyTimers[who] = setTimeout(() => {
+    h.classList.remove('dizzy');
+    half(who).querySelectorAll('.tug-ans.wrong').forEach(b => b.classList.remove('wrong'));
+  }, TugRules.DIZZY_MS);
+}
+
+function updatePips(who) {
+  const p = STATE.match[who];
+  half(who).querySelectorAll('.tug-pips i').forEach((dot, k) => dot.classList.toggle('on', k < p.missStreak));
+  half(who).classList.toggle('angry', p.missStreak >= 2 && !STATE.match.over);
+}
+
+function renderRope() {
+  const m = STATE.match;
+  const pos = Math.max(-TugRules.NOTCHES_TO_WIN, Math.min(TugRules.NOTCHES_TO_WIN, m.rope));
+  document.getElementById('screen-game').style.setProperty('--pos', String(pos));
+  document.querySelectorAll('#tug-notches .tug-notch').forEach(n => {
+    const k = Number(n.dataset.k);
+    n.classList.toggle('lit', (k > 0 && pos >= k) || (k < 0 && pos <= k));
+  });
+}
+
+/* Beatrix goes to whoever has more misses in a row (one miss: she buzzes
+   over them; two: angry). No misses: she waits by the knot, glowing pink
+   on a honey card. */
+function beeTarget() {
+  const m = STATE.match;
+  const a = m.p1.missStreak, b = m.p2.missStreak;
+  if (!a && !b) return { who: 'home', mood: TugRules.currentCard(m).honey ? 'pleased' : '' };
+  const who = a > b ? 'p1' : b > a ? 'p2' : (GAME.lastMiss || 'p1');
+  return { who, mood: Math.max(a, b) >= 2 ? 'angry' : '' };
+}
+function setBee(where, mood) {
+  const bee = document.getElementById('tug-bee');
+  const body = document.getElementById('tug-bee-body');
+  if (!bee || !body) return;
+  bee.classList.remove('at-home', 'at-p1', 'at-p2', 'angry', 'pleased', 'stinging');
+  bee.classList.add('at-' + where);
+  if (mood) bee.classList.add(mood);
+  const src = mood === 'stinging' ? BEE_SRC.sting : mood === 'angry' ? BEE_SRC.angry : BEE_SRC.body;
+  if (body.getAttribute('src') !== src) body.setAttribute('src', src);
+}
+
+// ─── CLOCK ───
+function renderClock(leftMs) {
+  const secs = Math.max(0, Math.ceil(leftMs / 1000));
+  ['p1', 'p2'].forEach(who => {
+    const c = part(who, 'clock');
+    if (!c) return;
+    c.textContent = STATE.match && STATE.match.tiebreak ? '!!' : String(secs);
+    c.classList.toggle('hurry', secs <= 10 && !(STATE.match && STATE.match.tiebreak));
+  });
+}
+function tickClock() {
+  const m = STATE.match;
+  if (!GAME.playing || !m || m.over || m.tiebreak) return;
+  const left = TugRules.ROUND_MS - matchMs();
+  renderClock(left);
+  if (left > 0) return;
+  // Time up: the rope's side wins; dead centre goes to sudden death (the
+  // next right answer wins).
+  TugRules.timeUp(m, [], STATE.seed, matchMs());
+  if (m.over) { endMatch(); return; }
+  renderClock(0);
+  GAME.gap = true;
+  clearTimeout(GAME.cpuTimer);
+  setSudden(true);
+  sfx('sudden');
+  GAME.gapTimer = setTimeout(() => { GAME.gap = false; setSudden(false); showCard(false); }, 1600);
+}
+function setSudden(on) {
+  ['p1', 'p2'].forEach(who => {
+    const h = half(who);
+    h.classList.toggle('sudden', on);
+    if (on) {
+      part(who, 'main').textContent = 'SUDDEN DEATH!';
+      part(who, 'bjp').textContent = 'つぎに せいかいした ほうが かち！';
+      part(who, 'sub').textContent = 'Next right answer wins!';
+    }
+  });
+}
+
+// ─── MISTER HAPPY ───
+function scheduleCpu() {
+  clearTimeout(GAME.cpuTimer);
+  const m = STATE.match;
+  if (!m || m.mode !== 'cpu' || !GAME.playing || m.over) return;
+  const card = TugRules.currentCard(m);
+  const plan = TugRules.cpuTurn(card, STATE.difficulty, STATE.seed);
+  GAME.cpuTimer = setTimeout(() => cpuTap(card.id, plan.choice), plan.delayMs);
+}
+function scheduleCpuRetry(cardId) {
+  clearTimeout(GAME.cpuTimer);
+  const card = TugRules.currentCard(STATE.match);
+  GAME.cpuTimer = setTimeout(() => cpuTap(cardId, card.answer), TugRules.DIZZY_MS + 500);
+}
+function cpuTap(cardId, choice) {
+  if (!GAME.playing || GAME.gap || GAME.shownId !== cardId) return;
+  onAnswer('p2', choice);
+}
+
+// ─── THE END ───
+const END_TEXT = {
+  pulled: { win: ['WINS!', 'かち！'], lose: ['PULLED OVER!', 'ひっぱられた！'] },
+  stung:  { win: ['WINS!', 'あいてが さされた！'], lose: ['OUCH! OUT!', '3かい まちがえて さされた！'] },
+  time:   { win: ['WINS!', 'タイムアップ！ かち！'], lose: ['TIME UP!', 'タイムアップ！'] },
+  sudden: { win: ['WINS!', 'サドンデスで かち！'], lose: ['SO CLOSE!', 'おしい！'] },
+  spelled:{ win: ['WINS!', 'スペルで かち！'], lose: ['SO CLOSE!', 'おしい！'] },
+};
+function endMatch() {
+  const m = STATE.match;
+  GAME.playing = false; GAME.gap = true;
+  clearDuelTimers();
+  recordDuel(m, m.mode === 'cpu', STATE.curr);
+  const loser = m.winner === 'p1' ? 'p2' : 'p1';
+  document.getElementById('screen-game').classList.remove('honey-on');
+  if (m.reason === 'stung') {
+    setBee(loser, 'stinging');
+    document.getElementById('tug-rope').classList.add('snapped');
+    sfx('sting');
+    setTimeout(() => sfx('snap'), 250);
+  } else {
+    setBee('home', 'pleased');
+    sfx('win');
+  }
+  const text = END_TEXT[m.reason] || END_TEXT.pulled;
+  [[m.winner, true], [loser, false]].forEach(([who, won]) => {
+    const h = half(who);
+    h.classList.remove('dizzy', 'angry', 'sudden');
+    h.classList.add('ended', won ? 'won' : 'lost');
+    const name = who === 'p1' ? m.p1.name : (m.mode === 'cpu' ? CPU_NAME : VILLAIN_LABEL);
+    part(who, 'main').textContent = won ? `${name} ${text.win[0]}` : text.lose[0];
+    part(who, 'bjp').textContent = won ? text.win[1] : text.lose[1];
+    part(who, 'sub').textContent = !won && m.reason === 'stung' ? "Beatrix stung you. Answer, don't mash!" : `${m[who].right} right · ${m[who].wrong} wrong`;
+  });
+  GAME.endTimer = setTimeout(showEndButtons, END_BUTTONS_MS);
+}
+function showEndButtons() {
+  const btns = part('p1', 'btns');
+  btns.innerHTML = '<button class="candy c-lime" id="tug-rematch">REMATCH <span class="jp">もういちど</span></button>' +
+    '<button class="candy c-teal c-small" id="tug-menu">MENU <span class="jp">メニュー</span></button>';
+  onPress(document.getElementById('tug-rematch'), rematch);
+  onPress(document.getElementById('tug-menu'), () => showScreen('title'));
+}
+// Rematch: same mode and week, a fresh deck.
+async function rematch() { await startDuel(); }
+
+// Leaving mid-duel takes two taps, so a bump can't end the game.
+function quitPress() {
+  const q = document.getElementById('tug-quit');
+  if (!q) return;
+  if (!q.classList.contains('armed')) {
+    q.classList.add('armed'); q.textContent = 'QUIT? TAP AGAIN';
+    clearTimeout(quitPress._t);
+    quitPress._t = setTimeout(() => { q.classList.remove('armed'); q.textContent = 'MENU'; }, 2500);
+    return;
+  }
+  clearTimeout(quitPress._t);
+  GAME.playing = false; GAME.gap = true;
+  clearDuelTimers();
+  showScreen('title');
 }
 
 // Sounds: js/tug-sfx.js (made in code) joins in a later pass. Never throws.
@@ -350,6 +689,7 @@ document.addEventListener('DOMContentLoaded', () => {
   onPress($('setup-back'), () => showScreen('title'));
   onPress($('records-close-btn'), closeRecords);
   document.querySelectorAll('.sel-btn').forEach(b => onPress(b, () => selectOpt(b.dataset.group, b.dataset.val)));
+  buildDuelScreen();
   enterSetup();
   renderHostPill();
   // Entrance: cover instantly, then open on the menu. (Added from script, not

@@ -30,7 +30,7 @@ const LOCAL = {
   sharedArcade: ['booha_hiscore', 'booha_blocks_lb_v2'],
   // Shared local multiplayer records: classmates' names are intentionally
   // visible, always escaped, and labelled "RECORDS ON THIS iPAD".
-  sharedMultiplayer: ['booha_liar_machine', 'booha_snap_test_records'],
+  sharedMultiplayer: ['booha_liar_machine', 'booha_snap_test_records', 'booha_tug_o_war'],
   // Retired: removal only, never read, written or migrated.
   // booha_dev_worlds moved to sessionStorage (Nov 2026); the old copy is removed.
   retired: ['booha_dev_worlds', 'booha_blocks_name', 'booha_destruction_round_records_v1',

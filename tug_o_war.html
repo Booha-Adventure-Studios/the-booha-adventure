@@ -292,6 +292,157 @@
   #tug-toast.show { opacity: 1; transform: translateX(-50%) scale(1); }
   @media (prefers-reduced-motion: reduce) { .menu-bee, .bee .bee-wings { animation: none; } }
 
+
+  /* ═══ THE DUEL ═══════════════════════════════════════════
+     Two halves around one device. The bottom half faces the device
+     holder; the top half is turned to face the classmate (or Mister
+     Happy). The rope runs down the middle; the knot moves toward
+     whoever is winning. */
+  .tug-game { padding: 0; overflow: hidden; justify-content: stretch; align-items: stretch;
+    background: radial-gradient(ellipse at center, rgba(60,24,14,.55), rgba(10,4,6,.95) 75%), var(--room) center / cover, var(--wood); }
+  .tug-half { position: absolute; left: 0; right: 0; height: 50%;
+    display: grid; grid-template-columns: minmax(0, 1fr) clamp(76px, 11vw, 130px) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto; column-gap: 0; row-gap: 6px;
+    padding: clamp(10px, 2.4vh, 22px) clamp(12px, 2.6vw, 30px) clamp(8px, 1.6vh, 14px);
+    transition: background .3s, box-shadow .3s, filter .3s; }
+  .tug-half.bottom { top: 50%; background: rgba(255,201,60,.06); }
+  .tug-half.top { top: 0; transform: rotate(180deg); background: rgba(255,79,163,.06); }
+  .tug-prompt { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-width: 0; }
+  .tug-card { background: var(--cream); color: #2a1208; border-radius: 22px; padding: clamp(6px, 1.4vh, 12px) clamp(16px, 3vw, 36px);
+    box-shadow: 0 8px 0 #c9a46a, 0 16px 30px rgba(0,0,0,.45); display: flex; flex-direction: column; align-items: center;
+    transform: rotate(-2deg); max-width: 100%; }
+  .tug-card.deal { animation: cardDeal .32s cubic-bezier(.2,1.5,.4,1); }
+  @keyframes cardDeal { 0% { transform: rotate(-2deg) scale(.6); opacity: 0; } 100% { transform: rotate(-2deg) scale(1); opacity: 1; } }
+  .tug-hira { font-family: 'Mochiy Pop One', sans-serif; font-size: clamp(11px, 1.6vh, 15px); color: #8a6a3a; min-height: 1em; }
+  .tug-jp { font-family: 'Mochiy Pop One', sans-serif; font-size: clamp(26px, 6.4vh, 60px); line-height: 1.15; text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
+  .tug-jp.long { font-size: clamp(18px, 3.8vh, 36px); }
+  .tug-ask { font-size: clamp(12px, 1.8vh, 16px); color: var(--cream-dim); text-align: center; }
+  .tug-answers { grid-column: 3; grid-row: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: clamp(8px, 1.6vh, 16px); min-height: 0; }
+  .tug-ans { border: 0; border-radius: 22px; min-height: 0; padding: 4px 10px; line-height: 1.1;
+    font-family: 'Dela Gothic One', sans-serif; font-size: clamp(16px, 4vh, 34px); overflow-wrap: anywhere;
+    background: var(--host); color: var(--host-ink);
+    box-shadow: 0 7px 0 var(--host-edge), inset 0 4px 0 rgba(255,255,255,.5);
+    transition: transform .06s ease, box-shadow .06s ease, opacity .2s, filter .2s; }
+  .tug-ans.long { font-size: clamp(12px, 2.3vh, 20px); font-family: 'Baloo 2', sans-serif; font-weight: 800; }
+  .tug-half.top .tug-ans { background: #ffd1e6; color: #5a0530; box-shadow: 0 7px 0 #c9628f, inset 0 4px 0 rgba(255,255,255,.5); }
+  .tug-ans:active { transform: translateY(5px); }
+  .tug-ans.right { background: var(--lime) !important; color: var(--lime-ink) !important; box-shadow: 0 7px 0 var(--lime-edge), 0 0 26px rgba(140,255,90,.8) !important; transform: scale(1.06); }
+  .tug-ans.wrong { background: #ff3b5c !important; color: #fff !important; box-shadow: 0 7px 0 #8a0a22 !important; animation: ansWrong .35s; }
+  @keyframes ansWrong { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px) rotate(-3deg); } 75% { transform: translateX(8px) rotate(3deg); } }
+  .tug-half.cpu .tug-ans { pointer-events: none; }
+  .tug-hud { grid-column: 1 / 4; grid-row: 2; display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .tug-tag { flex: none; border-radius: 999px; padding: 3px 14px; font-family: 'Mochiy Pop One', sans-serif; font-size: clamp(12px, 1.8vh, 16px); background: var(--host); color: var(--host-ink); max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tug-half.top .tug-tag { background: var(--villain); color: #fff; }
+  .tug-pips { display: inline-flex; align-items: center; gap: 6px; font-family: 'Dela Gothic One', sans-serif; font-size: 12px; color: var(--cream-dim); }
+  .tug-pips i { width: 15px; height: 15px; border-radius: 50%; border: 2px solid #b89a6a; }
+  .tug-pips i.on { border-color: #ff3b5c; background: #ff3b5c; box-shadow: 0 0 10px #ff3b5c; }
+  .tug-clock { margin-left: auto; font-family: 'Dela Gothic One', sans-serif; font-size: clamp(16px, 2.6vh, 24px); color: var(--cream); min-width: 3ch; text-align: right; }
+  .tug-clock.hurry { color: #ff3b5c; animation: heartBeat .6s ease-in-out infinite; }
+  @keyframes heartBeat { 0%,100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+  .tug-quit { border: 0; border-radius: 999px; padding: 4px 14px; background: rgba(0,0,0,.55); color: var(--cream); box-shadow: inset 0 0 0 2px rgba(255,245,230,.4); font-size: 13px; }
+  .tug-quit.armed { background: #ff3b5c; box-shadow: none; }
+
+  /* dizzy: that half's buttons stop for 1 second */
+  .tug-dizzy { grid-column: 3; grid-row: 1; align-self: center; justify-self: center; z-index: 3; pointer-events: none; opacity: 0;
+    font-family: 'Dela Gothic One', sans-serif; font-size: clamp(24px, 5vh, 44px); color: #ff3b5c; text-shadow: 0 4px 0 rgba(0,0,0,.6); text-align: center; }
+  .tug-dizzy span { display: block; font-family: 'Mochiy Pop One', sans-serif; font-size: .45em; color: var(--cream); }
+  .tug-half.dizzy .tug-dizzy { opacity: 1; animation: dizzySpin 1s ease-in-out; }
+  .tug-half.dizzy .tug-answers { filter: grayscale(.8) brightness(.6); animation: dizzyWobble 1s ease-in-out; pointer-events: none; }
+  .tug-half.dizzy { background: rgba(255,59,92,.14); box-shadow: inset 0 0 90px rgba(255,59,92,.4); }
+  @keyframes dizzySpin { 0% { transform: scale(.5) rotate(-20deg); } 30% { transform: scale(1.15) rotate(8deg); } 60% { transform: rotate(-6deg); } 100% { transform: none; } }
+  @keyframes dizzyWobble { 0%,100% { transform: none; } 20% { transform: rotate(-2deg) translateX(-6px); } 50% { transform: rotate(2deg) translateX(6px); } 80% { transform: rotate(-1deg); } }
+  .tug-half.angry { background: rgba(255,59,92,.18); box-shadow: inset 0 0 120px rgba(255,59,92,.5); }
+  .tug-half.pull { animation: halfPull .3s ease-out; }
+  @keyframes halfPull { 0% { filter: brightness(1.6); } 100% { filter: none; } }
+
+  /* the rope */
+  .tug-rope { position: absolute; left: 50%; top: 0; bottom: 0; width: 0; pointer-events: none; z-index: 2; }
+  .tug-rope .strand { position: absolute; left: -19px; width: 38px; border-radius: 19px;
+    background: repeating-linear-gradient(35deg, #c8924a 0 9px, #8a5a26 9px 18px);
+    box-shadow: inset -6px 0 8px rgba(0,0,0,.35), 0 0 18px rgba(0,0,0,.6); transition: transform .5s cubic-bezier(.3,1.6,.5,1); }
+  .tug-rope .strand.up { top: 0; height: 50%; border-radius: 19px 19px 4px 4px; transform-origin: top center; }
+  .tug-rope .strand.down { bottom: 0; height: 50%; border-radius: 4px 4px 19px 19px; transform-origin: bottom center; }
+  .tug-rope.snapped .strand.up { transform: rotate(-9deg) scaleY(.82); }
+  .tug-rope.snapped .strand.down { transform: rotate(7deg) scaleY(.82); }
+  .tug-rope.honey .strand { box-shadow: 0 0 0 4px rgba(255,184,28,.55), 0 0 30px rgba(255,184,28,.8); }
+  .tug-mid { position: absolute; left: 0; right: 0; top: calc(50% - 2px); height: 4px; opacity: .45; pointer-events: none; z-index: 1;
+    background: repeating-linear-gradient(90deg, var(--cream-dim) 0 14px, transparent 14px 24px); }
+  .tug-notch { position: absolute; left: -34px; width: 68px; height: 6px; margin-top: -3px; border-radius: 3px; background: rgba(255,230,168,.35); }
+  .tug-notch.end { left: -42px; width: 84px; }
+  .tug-notch.end.p1 { background: var(--host); box-shadow: 0 0 12px var(--host); }
+  .tug-notch.end.p2 { background: var(--villain); box-shadow: 0 0 12px var(--villain); }
+  .tug-notch.lit.p1 { background: var(--host); box-shadow: 0 0 12px var(--host); }
+  .tug-notch.lit.p2 { background: var(--villain); box-shadow: 0 0 12px var(--villain); }
+  .tug-knot { position: absolute; left: -34px; width: 68px; height: 68px; margin-top: -34px; border-radius: 50%;
+    top: calc(50% + var(--pos, 0) * 8.4%);
+    background: radial-gradient(circle at 35% 30%, #fff3c4, #ffb81c 50%, #a8670a);
+    box-shadow: 0 0 0 5px #6a3a00, 0 0 30px rgba(255,184,28,.9);
+    transition: top .45s cubic-bezier(.3,1.7,.5,1); }
+  .tug-rope.snapped .tug-knot { opacity: 0; transition: opacity .2s; }
+
+  /* Beatrix in the duel */
+  .tug-bee { width: clamp(90px, 19vh, 170px); height: clamp(90px, 19vh, 170px); z-index: 5; left: 50%; top: 50%;
+    margin: calc(clamp(90px, 19vh, 170px) / -2) 0 0 calc(clamp(90px, 19vh, 170px) / -2);
+    transition: left .55s cubic-bezier(.4,1.4,.5,1), top .55s cubic-bezier(.4,1.4,.5,1), transform .4s; }
+  .tug-bee.at-home { left: calc(50% + clamp(60px, 9vw, 110px)); top: calc(50% + var(--pos, 0) * 8.4%); transform: scale(.75); }
+  .tug-bee.at-p1 { left: 30%; top: 64%; }
+  .tug-bee.at-p2 { left: 70%; top: 36%; transform: rotate(180deg); }
+  .tug-bee.angry .bee-body { filter: drop-shadow(0 0 22px rgba(255,59,92,.9)); }
+  .tug-bee.angry { animation: beeAngry .25s linear infinite; }
+  @keyframes beeAngry { 0%,100% { translate: 0 0; } 25% { translate: -4px 2px; } 75% { translate: 4px -2px; } }
+  .tug-bee.stinging .bee-wings { display: none; }
+  .tug-bee.stinging.at-p1 { left: 70%; top: 72%; transform: scale(1.7) rotate(20deg); }
+  .tug-bee.stinging.at-p2 { left: 30%; top: 28%; transform: scale(1.7) rotate(200deg); }
+  .tug-bee.stinging .bee-body { filter: drop-shadow(0 0 30px rgba(255,184,28,.8)) drop-shadow(0 12px 24px rgba(0,0,0,.7)); }
+
+  /* honey round: a badge on each player's own half, honey dripping from
+     both edges, a glowing rope */
+  .tug-honey-badge { display: none; align-items: center; gap: 10px; border-radius: 999px; padding: 3px 16px;
+    background: linear-gradient(#ffd25a, #ffb81c); box-shadow: 0 5px 0 #a8670a, 0 0 30px rgba(255,184,28,.8); color: #3a1a00; }
+  .tug-honey-badge b { font-family: 'Dela Gothic One', sans-serif; font-weight: 400; font-size: clamp(14px, 2.6vh, 24px); }
+  .tug-honey-badge i { font-style: normal; font-family: 'Dela Gothic One', sans-serif; font-size: clamp(18px, 3.4vh, 32px); color: var(--villain); text-shadow: 0 3px 0 #fff3c4; }
+  .tug-honey-badge span { font-family: 'Mochiy Pop One', sans-serif; font-size: clamp(10px, 1.5vh, 13px); }
+  .tug-game.honey-on .tug-honey-badge { display: inline-flex; animation: popIn .4s cubic-bezier(.2,1.5,.4,1); }
+  .tug-game.honey-on .tug-ask { display: none; }
+  .tug-game.honey-on::before, .tug-game.honey-on::after { content: ''; position: absolute; left: 0; right: 0; height: 18px; z-index: 3; pointer-events: none;
+    background: linear-gradient(#e89a0c, #ffd25a); }
+  .tug-game.honey-on::before { top: 0; } .tug-game.honey-on::after { bottom: 0; transform: rotate(180deg); }
+
+  /* countdown, sudden death call, end banners (inside each half, so each
+     player reads their own) */
+  .tug-count { position: absolute; inset: 0; z-index: 6; pointer-events: none; display: none; }
+  .tug-count.show { display: block; }
+  .tug-count div { position: absolute; left: 0; right: 0; height: 50%; display: flex; align-items: center; justify-content: center;
+    font-family: 'Dela Gothic One', sans-serif; font-size: clamp(60px, 16vh, 150px); color: var(--cream); text-shadow: 0 8px 0 rgba(0,0,0,.6), 0 0 40px rgba(255,201,60,.6); }
+  .tug-count div:first-child { top: 0; transform: rotate(180deg); }
+  .tug-count div:last-child { top: 50%; }
+  .tug-count .pop { animation: countPop .7s ease-out; }
+  @keyframes countPop { 0% { transform: scale(1.8); opacity: 0; } 30% { transform: scale(1); opacity: 1; } 100% { opacity: .9; } }
+  .tug-count div:first-child.pop { animation-name: countPopFlip; }
+  @keyframes countPopFlip { 0% { transform: rotate(180deg) scale(1.8); opacity: 0; } 30% { transform: rotate(180deg) scale(1); opacity: 1; } 100% { transform: rotate(180deg); opacity: .9; } }
+  .tug-banner { grid-column: 1 / 4; grid-row: 1; z-index: 4; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 4px; }
+  .tug-half.ended .tug-banner { display: flex; }
+  .tug-half.ended .tug-prompt, .tug-half.ended .tug-answers, .tug-half.ended .tug-dizzy { visibility: hidden; }
+  .tb-main { font-family: 'Dela Gothic One', sans-serif; font-size: clamp(40px, 9vh, 84px); line-height: 1; transform: rotate(-3deg); animation: popIn .5s cubic-bezier(.2,1.5,.4,1); }
+  .tb-jp { font-family: 'Mochiy Pop One', sans-serif; font-size: clamp(14px, 2.6vh, 22px); color: var(--cream-dim); }
+  .tb-sub { font-size: clamp(13px, 2vh, 17px); color: var(--cream-dim); }
+  .tb-btns { display: flex; gap: 12px; margin-top: 8px; flex-wrap: wrap; justify-content: center; }
+  .tug-half.won { background: rgba(255,201,60,.16); box-shadow: inset 0 0 140px rgba(255,201,60,.45); }
+  .tug-half.won .tb-main { color: var(--host); text-shadow: 0 7px 0 #7a4a00, 0 0 40px rgba(255,201,60,.6); }
+  .tug-half.lost { background: rgba(20,8,14,.72); filter: saturate(.6); }
+  .tug-half.lost .tb-main { color: #ff3b5c; text-shadow: 0 7px 0 #5a0516, 0 0 40px rgba(255,59,92,.6); }
+  .tug-half.sudden .tug-banner { display: flex; pointer-events: none; }
+  .tug-half.sudden .tb-main { font-size: clamp(28px, 6vh, 56px); color: #ff3b5c; }
+  .tug-half.sudden .tug-prompt, .tug-half.sudden .tug-answers { visibility: hidden; }
+  .tug-snap-word { position: absolute; left: 50%; top: 50%; z-index: 5; transform: translate(-50%, -50%) rotate(-10deg); pointer-events: none; display: none;
+    font-family: 'Dela Gothic One', sans-serif; font-size: clamp(26px, 5vh, 40px); color: var(--cream-dim); text-shadow: 0 4px 0 rgba(0,0,0,.6); }
+  .tug-rope.snapped ~ .tug-snap-word { display: block; animation: popIn .4s cubic-bezier(.2,1.5,.4,1); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tug-card.deal, .tug-half.dizzy .tug-dizzy, .tug-half.dizzy .tug-answers, .tug-bee.angry, .tug-clock.hurry, .tug-count .pop, .tb-main { animation: none; }
+    .tug-knot, .tug-bee, .tug-rope .strand { transition: none; }
+  }
+
   /* ═══ STAINED-GLASS IRIS between screens (as in Mister Happy's Snap) ═══ */
   #iris {
     position: fixed; inset: 0; z-index: 3500;
@@ -426,6 +577,24 @@
       <button class="candy c-teal c-small" id="setup-back">BACK <span class="jp">もどる</span></button>
     </div>
   </div>
+</div>
+
+<!-- THE DUEL: halves are filled in by js/tug-o-war.js -->
+<div id="screen-game" class="screen tug-game">
+  <div class="tug-mid" aria-hidden="true"></div>
+  <div class="tug-half top" id="half-p2"></div>
+  <div class="tug-half bottom" id="half-p1"></div>
+  <div class="tug-rope" id="tug-rope" aria-hidden="true">
+    <div class="strand up"></div><div class="strand down"></div>
+    <div id="tug-notches"></div>
+    <div class="tug-knot" id="tug-knot"></div>
+  </div>
+  <div class="tug-snap-word" aria-hidden="true">SNAP!</div>
+  <div class="bee tug-bee at-home" id="tug-bee" aria-hidden="true">
+    <img class="bee-wings" src="assets/happy_house/tug-o-war/bee-wings.webp" alt="">
+    <img class="bee-body" id="tug-bee-body" src="assets/happy_house/tug-o-war/bee-body.webp" alt="">
+  </div>
+  <div class="tug-count" id="tug-count" aria-hidden="true"><div></div><div></div></div>
 </div>
 
 <!-- RECORDS MODAL -->

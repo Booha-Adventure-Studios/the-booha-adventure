@@ -69,7 +69,8 @@ assert(js.includes("localStorage.setItem('hh_return_scene', 'game-room')"), 'X r
 function el() {
   const cls = new Set(); const ls = {};
   return {
-    style: {}, dataset: {}, textContent: '', innerHTML: '', offsetWidth: 1,
+    style: { setProperty() {} }, dataset: {}, textContent: '', innerHTML: '', offsetWidth: 1,
+    getAttribute: () => null, setAttribute() {}, querySelector: () => el(),
     classList: { add: (...c) => c.forEach(x => cls.add(x)), remove: (...c) => c.forEach(x => cls.delete(x)), toggle: (c, on) => (on ? cls.add(c) : cls.delete(c)), contains: c => cls.has(c) },
     addEventListener: (t, f) => { (ls[t] = ls[t] || []).push(f); },
     fire(t, extra) { const e = Object.assign({ pointerType: 'touch', button: 0, preventDefault() {}, stopPropagation() {} }, extra); (ls[t] || []).forEach(f => f(e)); },
@@ -84,7 +85,7 @@ const box = {
   document: { getElementById: get, querySelectorAll: () => [], querySelector: () => null, addEventListener: (t, f) => { if (t === 'DOMContentLoaded') box._ready = f; } },
   localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } },
   fetch: () => { fetches++; return new Promise(r => { resolveFetch = () => r({ ok: true, json: async () => vocab }); }); },
-  setTimeout: () => 1, clearTimeout() {}, console, Math, Date, JSON, String, Number, Array, Object, Promise,
+  setTimeout: () => 1, clearTimeout() {}, setInterval: () => 1, clearInterval() {}, performance: { now: () => 0 }, console, Math, Date, JSON, String, Number, Array, Object, Promise,
 };
 box.window = box; box.window.PointerEvent = function () {};
 vm.createContext(box);
