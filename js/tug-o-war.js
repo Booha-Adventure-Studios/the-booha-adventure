@@ -114,6 +114,7 @@ function openIris() {
   setTimeout(() => iris.classList.remove('open'), IRIS_OPEN_MS);
 }
 function showScreen(id) {
+  if (id !== 'game') cancelPendingStart();   // leaving: a START still loading must not open the duel
   const iris = document.getElementById('iris');
   if (!iris || reducedMotion()) { swapScreen(id); return; }
   iris.classList.remove('open');
@@ -144,6 +145,7 @@ function exitToGameRoom() {
 }
 
 function selectOpt(group, val) {
+  if (STATE[group] !== val) cancelPendingStart();   // a load in flight was for the old choice
   STATE[group] = val;
   const g = document.getElementById(group + '-group');
   if (g) g.querySelectorAll('.sel-btn').forEach(b => b.classList.toggle('active', b.dataset.val === val));
@@ -176,14 +178,23 @@ function getMonthFolder() {
   if (window.CALENDAR && window.CALENDAR.getCurrentCurriculumWeek) return window.CALENDAR.getCurrentCurriculumWeek().monthSlug;
   return ['january','february','march','april','may','june','july','august','september','october','november','december'][new Date().getMonth()];
 }
-async function loadContent() {
-  const path = `content/${STATE.curr}/${getMonthFolder()}/vocab.json`;
+// The curriculum week: each month's vocab file holds 4 weeks of 15 cards;
+// a 5th calendar week repeats Week 4 (same rule as the study games).
+const CARDS_PER_WEEK = 15;
+function getWeek() {
+  let n = 1;
+  try { if (window.CALENDAR && window.CALENDAR.getCurrentCurriculumWeek) n = Number(window.CALENDAR.getCurrentCurriculumWeek().weekNumber) || 1; } catch (_) {}
+  return { monthSlug: getMonthFolder(), weekNumber: Math.max(1, Math.min(4, n)) };
+}
+async function loadContent(curr, week) {
+  const path = `content/${curr}/${week.monthSlug}/vocab.json`;
   try {
     const res = await fetch(path);
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     const list = Array.isArray(data) ? data : (data.cards || data.items || []);
-    return list.map(c => ({
+    const start = (week.weekNumber - 1) * CARDS_PER_WEEK;
+    return list.slice(start, start + CARDS_PER_WEEK).map(c => ({
       en: String(c.en || '').trim(),
       jp: String(c.jp || c.ja || '').trim(),
       hira: String(c.hira || c.hiragana || c.kana || '').trim(),
@@ -198,11 +209,20 @@ async function loadContent() {
 // ─── START ───
 // One load at a time: a second START / REMATCH tap while the cards are
 // loading is ignored, so a late load can't restart a match already playing.
+// Each START / REMATCH is one request. It remembers the choices it was
+// made with (curriculum, opponent, speed, week), so the match is set up and
+// recorded with those, not with whatever is selected when the cards arrive.
+// Leaving the screen or changing a choice cancels it.
+let startSeq = 0;
+function cancelPendingStart() { if (STATE.loading) { startSeq++; STATE.loading = false; } }
 async function startDuel() {
   if (STATE.loading) return;
   STATE.loading = true;
+  const req = { id: ++startSeq, curr: STATE.curr, vsCpu: STATE.vsCpu, difficulty: STATE.difficulty, week: getWeek() };
   let cards;
-  try { cards = await loadContent(); } finally { STATE.loading = false; }
+  try { cards = await loadContent(req.curr, req.week); }
+  finally { if (req.id === startSeq) STATE.loading = false; }
+  if (req.id !== startSeq) return;            // cancelled while loading
   if (!cards || cards.length < TugRules.CHOICES) {
     toast("NO CARDS THIS WEEK", 'こんしゅうの カードが ないよ');
     return;
@@ -212,9 +232,12 @@ async function startDuel() {
   const deck = TugRules.buildDeck(cards, STATE.seed);
   if (!deck.length) { toast("NO CARDS THIS WEEK", 'こんしゅうの カードが ないよ'); return; }
   STATE.match = TugRules.newMatch({
-    mode: STATE.vsCpu ? 'cpu' : '2p', deck,
-    p1Name: getP1Name(), p2Name: STATE.vsCpu ? CPU_NAME : VILLAIN_LABEL,
+    mode: req.vsCpu ? 'cpu' : '2p', deck,
+    p1Name: getP1Name(), p2Name: req.vsCpu ? CPU_NAME : VILLAIN_LABEL,
   });
+  STATE.match.curr = req.curr;
+  STATE.match.difficulty = req.difficulty;
+  STATE.match.monthSlug = req.week.monthSlug;
   beginMatch();
 }
 let toastTimer = 0;
@@ -275,6 +298,16 @@ function halfHTML(who) {
       <span class="tug-clock" data-el="clock">90</span>
     </div>`;
 }
+// In 1-player the top half is Mister Happy's: no tap, click or key on it
+// counts (his moves come from his own timer, not from the buttons).
+function humanSide(who) { return !(who === 'p2' && STATE.match && STATE.match.mode === 'cpu'); }
+function lockCpuSide() {
+  const cpu = STATE.match && STATE.match.mode === 'cpu';
+  const h = half('p2');
+  if (!h) return;
+  ['.tug-ans', '.tug-tile', '.tug-listen'].forEach(sel => h.querySelectorAll(sel).forEach(b => { b.disabled = cpu; b.tabIndex = cpu ? -1 : 0; }));
+  h.setAttribute('aria-hidden', cpu ? 'true' : 'false');
+}
 function half(who) { return document.getElementById('half-' + who); }
 function part(who, name) { const h = half(who); return h && h.querySelector(`[data-el="${name}"]`); }
 
@@ -283,8 +316,8 @@ function buildDuelScreen() {
     const h = half(who);
     if (!h) return;
     h.innerHTML = halfHTML(who);
-    h.querySelectorAll('.tug-ans').forEach(b => onPress(b, () => onAnswer(who, Number(b.dataset.i))));
-    onPress(part(who, 'listen'), playWord);
+    h.querySelectorAll('.tug-ans').forEach(b => onPress(b, () => { if (humanSide(who)) onAnswer(who, Number(b.dataset.i)); }));
+    onPress(part(who, 'listen'), () => { if (humanSide(who)) playWord(); });
   });
   const notches = document.getElementById('tug-notches');
   if (notches) {
@@ -319,11 +352,13 @@ function resetDuelScreen() {
   setBee('home');
   renderRope();
   renderClock(TugRules.ROUND_MS);
+  lockCpuSide();
 }
 
 function clearDuelTimers() {
   clearInterval(GAME.clockTimer); clearTimeout(GAME.cpuTimer); clearTimeout(GAME.gapTimer); clearTimeout(GAME.endTimer);
   clearTimeout(GAME.dizzyTimers.p1); clearTimeout(GAME.dizzyTimers.p2);
+  GAME.epoch = (GAME.epoch || 0) + 1;   // any transition still pending is now stale
   GAME.countTimers.forEach(t => clearTimeout(t)); GAME.countTimers = [];
 }
 
@@ -395,9 +430,11 @@ function onAnswer(who, i) {
     if (m.over) { endMatch(); return; }
     GAME.gap = true;
     clearTimeout(GAME.cpuTimer);
+    clearTimeout(GAME.gapTimer);
+    const epoch = GAME.epoch;
     GAME.gapTimer = setTimeout(() => {
+      if (epoch !== GAME.epoch) return;      // the tiebreak (or the end) took over
       GAME.gap = false;
-      if (m.tiebreak && m.tiebreak.sudden) setSudden(false);
       showCard(false);
     }, CARD_GAP_MS);
   } else if (r.result === 'wrong') {
@@ -485,13 +522,19 @@ function tickClock() {
   TugRules.timeUp(m, STATE.cards || [], STATE.seed, matchMs());
   if (m.over) { endMatch(); return; }
   renderClock(0);
+  // The tiebreak owns the screen now: a card change still pending from a
+  // last-second pull is dropped, so it can't reopen play during the call.
   GAME.gap = true;
   clearTimeout(GAME.cpuTimer);
+  clearTimeout(GAME.gapTimer);
+  GAME.epoch = (GAME.epoch || 0) + 1;
+  const epoch = GAME.epoch;
   const spelling = !m.tiebreak.sudden;
   setSudden(true, spelling);
   sfx(spelling ? 'spell' : 'sudden');
   setBee('home', 'pleased');
   GAME.gapTimer = setTimeout(() => {
+    if (epoch !== GAME.epoch) return;
     GAME.gap = false; setSudden(false);
     if (spelling) startSpelling(); else showCard(false);
   }, 1800);
@@ -518,9 +561,10 @@ function startSpelling() {
     part(who, 'hint').textContent = `ヒント：${t.jp}`;
     part(who, 'slots').innerHTML = t.word.split('').map(() => '<span class="tug-slot"></span>').join('');
     part(who, 'tiles').innerHTML = t.tiles.map((l, i) => `<button class="tug-tile" data-i="${i}">${escapeHTML(l.toUpperCase())}</button>`).join('');
-    h.querySelectorAll('.tug-tile').forEach(b => onPress(b, () => onTile(who, Number(b.dataset.i))));
+    h.querySelectorAll('.tug-tile').forEach(b => onPress(b, () => { if (humanSide(who)) onTile(who, Number(b.dataset.i)); }));
     markNextSlot(who);
   });
+  lockCpuSide();
   playWord();
   scheduleCpuSpell();
 }
@@ -558,7 +602,8 @@ const MON_CODE = { january: 'jan', february: 'feb', march: 'mar', april: 'apr', 
 function wordUrl(mp3) {
   const rootUrl = window.BOOHA_MEDIA && window.BOOHA_MEDIA.audioRoot;
   if (!rootUrl || !mp3) return '';
-  return `${rootUrl}/${MON_CODE[getMonthFolder()] || 'jan'}/${AUDIO_FOLDER[STATE.curr] || 'pre_boo'}/vocab/${mp3}`;
+  const m = STATE.match || {};
+  return `${rootUrl}/${MON_CODE[m.monthSlug || getMonthFolder()] || 'jan'}/${AUDIO_FOLDER[m.curr || STATE.curr] || 'pre_boo'}/vocab/${mp3}`;
 }
 let wordAudio = null;
 function playWord() {
@@ -578,7 +623,7 @@ function scheduleCpuSpell() {
   clearTimeout(GAME.cpuTimer);
   const m = STATE.match;
   if (!m || m.mode !== 'cpu' || !GAME.playing || m.over || !m.tiebreak || m.tiebreak.sudden) return;
-  const prof = TugRules.CPU_PROFILES[STATE.difficulty] || TugRules.CPU_PROFILES.alert;
+  const prof = TugRules.CPU_PROFILES[m.difficulty] || TugRules.CPU_PROFILES.alert;
   const t = m.tiebreak;
   const delay = Math.max(450, Math.round(prof.avgMs * 0.4 + (Math.random() - 0.5) * prof.jitterMs * 0.4));
   GAME.cpuTimer = setTimeout(() => {
@@ -601,7 +646,7 @@ function scheduleCpu() {
   const m = STATE.match;
   if (!m || m.mode !== 'cpu' || !GAME.playing || m.over) return;
   const card = TugRules.currentCard(m);
-  const plan = TugRules.cpuTurn(card, STATE.difficulty, STATE.seed);
+  const plan = TugRules.cpuTurn(card, m.difficulty, STATE.seed);
   GAME.cpuTimer = setTimeout(() => cpuTap(card.id, plan.choice), plan.delayMs);
 }
 function scheduleCpuRetry(cardId) {
@@ -628,7 +673,7 @@ function endMatch() {
   clearDuelTimers();
   // A new fastest win beats an earlier one (the very first win is not a record).
   const before = loadRecords().fastestWinMs;
-  const after = recordDuel(m, m.mode === 'cpu', STATE.curr).fastestWinMs;
+  const after = recordDuel(m, m.mode === 'cpu', m.curr).fastestWinMs;
   GAME.newFastest = before != null && after != null && after < before;
   const loser = m.winner === 'p1' ? 'p2' : 'p1';
   document.getElementById('screen-game').classList.remove('honey-on');

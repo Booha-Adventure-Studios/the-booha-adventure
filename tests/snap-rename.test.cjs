@@ -23,7 +23,8 @@ assert(game.includes("const STORE_KEY = 'booha_snap_test_records';"),
 
 // Happy House sends players to the new path only.
 const house = read('happy_house.html');
-assert(house.includes(`window.location.href = '${NEW}';`), 'Happy House links to the renamed game');
+// The cabinet opens it through the shared cabinetButton helper (Dec 2026).
+assert(house.includes(`'${NEW}');`) && house.includes('window.location.href = page;'), 'Happy House links to the renamed game');
 assert(!house.includes(`'${OLD}'`), 'Happy House no longer links to the old path');
 assert(house.includes("const SNAP_STORE = 'booha_snap_test_records';"),
   'Happy House still reads the same records key');

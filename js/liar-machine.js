@@ -225,6 +225,15 @@ function getMonthFolder() {
   if (window.CALENDAR && window.CALENDAR.getCurrentCurriculumWeek) return window.CALENDAR.getCurrentCurriculumWeek().monthSlug;
   return ['january','february','march','april','may','june','july','august','september','october','november','december'][new Date().getMonth()];
 }
+// This curriculum week's cards: each month file holds 4 weeks of 15; a 5th
+// calendar week repeats Week 4 (the same rule as the study games).
+const CARDS_PER_WEEK = 15;
+function weekCards(list) {
+  let n = 1;
+  try { if (window.CALENDAR && window.CALENDAR.getCurrentCurriculumWeek) n = Number(window.CALENDAR.getCurrentCurriculumWeek().weekNumber) || 1; } catch (_) {}
+  const start = (Math.max(1, Math.min(4, n)) - 1) * CARDS_PER_WEEK;
+  return list.slice(start, start + CARDS_PER_WEEK);
+}
 async function loadContent() {
   const path = `content/${STATE.curr}/${getMonthFolder()}/${STATE.mode}.json`;
   try {
@@ -232,7 +241,7 @@ async function loadContent() {
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     const list = Array.isArray(data) ? data : (data.cards || data.items || []);
-    return list.map(c => ({
+    return weekCards(list).map(c => ({
       en: String(c.en || c.q || c.question || c.text || '').trim(),
       jp: String(c.jp || c.ja || c.translation || '').trim(),
       hira: String(c.hira || c.hiragana || c.kana || '').trim(),

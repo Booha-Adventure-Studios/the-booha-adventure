@@ -58,7 +58,8 @@ assert(!/—/.test(js.match(/toast\([^)]*\)/g).join('')), 'no em dashes in toast
 // ── Happy House and the service worker ──
 const hh = read('happy_house.html');
 const cab = hh.slice(hh.indexOf('if (scene.tugOWarMachine)'), hh.indexOf('hotspotLayer.appendChild(img);', hh.indexOf('if (scene.tugOWarMachine)')));
-assert(cab.includes("window.location.href = 'tug_o_war.html'"), 'the cabinet opens the Tug-o-War');
+assert(cab.includes("cabinetButton(img, \"Play Beatrix's Tug-o-War\", 'tug_o_war.html')") &&
+  /function cabinetButton\(img, label, page\)[\s\S]*?window\.location\.href = page;/.test(hh), 'the cabinet opens the Tug-o-War');
 const cabCss = hh.slice(hh.indexOf('.hh-obj.tug-o-war-machine {'), hh.indexOf('}', hh.indexOf('.hh-obj.tug-o-war-machine {')));
 assert(!/pointer-events:\s*none/.test(cabCss), 'the cabinet can be tapped');
 const sw = read('sw.js');

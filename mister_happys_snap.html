@@ -1288,6 +1288,15 @@ function getMonthFolder() {
   return months[new Date().getMonth()];
 }
 
+// This curriculum week's cards: each month file holds 4 weeks of 15; a 5th
+// calendar week repeats Week 4 (the same rule as the study games).
+const CARDS_PER_WEEK = 15;
+function weekCards(list) {
+  let n = 1;
+  try { if (window.CALENDAR && window.CALENDAR.getCurrentCurriculumWeek) n = Number(window.CALENDAR.getCurrentCurriculumWeek().weekNumber) || 1; } catch (_) {}
+  const start = (Math.max(1, Math.min(4, n)) - 1) * CARDS_PER_WEEK;
+  return list.slice(start, start + CARDS_PER_WEEK);
+}
 async function loadContent() {
   const month = getMonthFolder();
   const path = `content/${STATE.curr}/${month}/${STATE.mode}.json`;
@@ -1295,7 +1304,7 @@ async function loadContent() {
     const res = await fetch(path);
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
-    return Array.isArray(data) ? data : (data.cards || data.items || []);
+    return weekCards(Array.isArray(data) ? data : (data.cards || data.items || []));
   } catch (e) {
     console.warn('Failed to load content:', path, e);
     return null;

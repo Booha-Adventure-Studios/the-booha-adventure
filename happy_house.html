@@ -237,6 +237,9 @@
       drop-shadow(0 0 18px rgba(46, 204, 113, 0.28));
     animation: hh-glow-green 2.8s ease-in-out infinite;
   }
+  .hh-obj.liar-machine:focus-visible,
+  .hh-obj.snap-machine:focus-visible,
+  .hh-obj.tug-o-war-machine:focus-visible { outline: 4px solid #ffc93c; outline-offset: 4px; border-radius: 12px; }
   .hh-obj.tug-o-war-machine {
     /* tune width here */
     width: 12%;
@@ -846,6 +849,25 @@
       hotspotLayer.appendChild(img);
     }
 
+    // The three game cabinets open their game on a tap or click, and are
+    // buttons for keyboards and screen readers too: Tab to one, Enter or
+    // Space opens it.
+    function cabinetButton(img, label, page) {
+      img.tabIndex = 0;
+      img.setAttribute('role', 'button');
+      img.setAttribute('aria-label', label);
+      const open = (e) => {
+        e.stopPropagation();
+        startBGM();
+        try { bgm.pause(); } catch(_) {}
+        window.location.href = page;
+      };
+      img.addEventListener('click', open);
+      img.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); open(e); }
+      });
+    }
+
     // Game room: liar machine PNG
     if (scene.liarMachine) {
       const img = document.createElement('img');
@@ -853,13 +875,8 @@
       img.className = 'hh-obj liar-machine';
       img.style.left = scene.liarMachine.hotspot.x + '%';
       img.style.top  = scene.liarMachine.hotspot.y + '%';
-      
-     img.addEventListener('click', (e) => {
-        e.stopPropagation();
-        startBGM();
-        try { bgm.pause(); } catch(_) {}
-        window.location.href = 'liar_machine.html';
-      });
+      img.alt = 'The Liar Machine arcade cabinet';
+      cabinetButton(img, 'Play the Liar Machine', 'liar_machine.html');
       hotspotLayer.appendChild(img);
     }
 
@@ -870,12 +887,8 @@
       img.className = 'hh-obj snap-machine';
       img.style.left = scene.snapTest.hotspot.x + '%';
       img.style.top  = scene.snapTest.hotspot.y + '%';
-      img.addEventListener('click', (e) => {
-        e.stopPropagation();
-        startBGM();
-        try { bgm.pause(); } catch(_) {}
-        window.location.href = 'mister_happys_snap.html';
-      });
+      img.alt = "Mister Happy's Snap Test arcade cabinet";
+      cabinetButton(img, "Play Mister Happy's Snap Test", 'mister_happys_snap.html');
       hotspotLayer.appendChild(img);
     }
 
@@ -886,12 +899,7 @@
       img.className = 'hh-obj tug-o-war-machine';
       img.style.left = scene.tugOWarMachine.x + '%';
       img.style.top = scene.tugOWarMachine.y + '%';
-      img.addEventListener('click', (e) => {
-        e.stopPropagation();
-        startBGM();
-        try { bgm.pause(); } catch(_) {}
-        window.location.href = 'tug_o_war.html';
-      });
+      cabinetButton(img, "Play Beatrix's Tug-o-War", 'tug_o_war.html');
       hotspotLayer.appendChild(img);
     }
 

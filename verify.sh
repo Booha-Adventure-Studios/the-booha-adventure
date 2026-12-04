@@ -2269,6 +2269,20 @@ else
   bad "tug-o-war results test failed"
 fi
 
+echo "[repo] Tug-o-War review fixes"
+if node tests/tug-review-fixes.test.cjs >/dev/null 2>&1; then
+  ok "Tug-o-War: Mister Happy's side locked, one transition at a time, cancelled loads, this week's 15 cards, keyboard cabinet"
+else
+  bad "tug-o-war review fixes test failed"
+fi
+
+echo "[repo] Duel games use this week's cards"
+if node tests/duel-games-week-cards.test.cjs >/dev/null 2>&1; then
+  ok "Liar Machine, Snap Test, Tug-o-War: this curriculum week's 15 cards, not the whole month"
+else
+  bad "duel games week cards test failed"
+fi
+
 echo "[repo] Duel games fairness"
 if node tests/duel-games-fairness.test.cjs >/dev/null 2>&1; then
   ok "Snap + Liar Machine: no valid translation as a decoy, one load at a time, keyboard activation"

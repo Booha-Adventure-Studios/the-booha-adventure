@@ -232,7 +232,9 @@ const CURRENT_CACHES = {
   // Tug-o-War pass 3: the duel screen.
   // Tug-o-War pass 4: js/tug-sfx.js sound kit.
   // Tug-o-War pass 5: Spelling Bee tiebreak, results screen, Happy House records.
-  pages:  'booha-pages-2026-594',
+  // Tug-o-War review fixes: CPU side locked, tiebreak timing, cancelled loads, week cards, keyboard cabinet.
+  // Duel games: Liar Machine and Snap Test use this week's cards; all three cabinets work by keyboard.
+  pages:  'booha-pages-2026-596',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first
@@ -490,7 +492,9 @@ const CURRENT_CACHES = {
   // Tug-o-War pass 3: js/tug-o-war.js gained the duel.
   // Tug-o-War pass 4: js/tug-sfx.js (cached on first play).
   // Tug-o-War pass 5: Spelling Bee and results in js/tug-o-war.js; two new sounds.
-  assets: 'booha-assets-2026-674',
+  // Tug-o-War review fixes (js/tug-o-war.js).
+  // Duel games week cards: js/liar-machine.js.
+  assets: 'booha-assets-2026-676',
   // Utsuroba episodes gained vocabulary (8 words per memory per level).
   decks:  'booha-decks-2026-315',
 };
