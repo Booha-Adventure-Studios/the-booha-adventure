@@ -238,9 +238,11 @@
     animation: hh-glow-green 2.8s ease-in-out infinite;
   }
   .hh-obj.tug-o-war-machine {
+    /* tune width here */
     width: 12%;
-    pointer-events: none;
-    cursor: default;
+    filter:
+      drop-shadow(0 0 6px rgba(255, 200, 60, 0.55))
+      drop-shadow(0 0 18px rgba(255, 170, 20, 0.30));
     animation: hh-glow-gold 2.8s ease-in-out infinite;
   }
   
@@ -882,6 +884,12 @@
       img.className = 'hh-obj tug-o-war-machine';
       img.style.left = scene.tugOWarMachine.x + '%';
       img.style.top = scene.tugOWarMachine.y + '%';
+      img.addEventListener('click', (e) => {
+        e.stopPropagation();
+        startBGM();
+        try { bgm.pause(); } catch(_) {}
+        window.location.href = 'tug_o_war.html';
+      });
       hotspotLayer.appendChild(img);
     }
 

@@ -1,0 +1,452 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="icon" type="image/png" href="/the-booha-adventure/icons/icon-192.png">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>BEATRIX'S TUG-O-WAR</title>
+
+<!-- ═══ PWA ═══════════════════════════════════════════════ -->
+<link rel="manifest" href="/the-booha-adventure/manifest.json">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Booha Adventure">
+<link rel="apple-touch-icon" href="/the-booha-adventure/icons/icon-512.png">
+<!-- ═══════════════════════════════════════════════════════ -->
+
+<!-- ═══ TOKEN GATE ════════════════════════════════════════ -->
+<style>
+  html.token-checking,
+  html.token-checking body {
+    background: #000;
+    visibility: hidden;
+  }
+</style>
+<script>document.documentElement.classList.add('token-checking');</script>
+<script src="./js/token.js"></script>
+<!-- ═══════════════════════════════════════════════════════ -->
+<style>
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Mochiy+Pop+One&family=Baloo+2:wght@600;800&family=Noto+Sans+JP:wght@700;900&display=swap');
+
+  /* Happy House carnival palette (stained glass on dark wood), shared with the Snap Test and the Liar Machine */
+  :root {
+    --host: #ffc93c;    --host-edge: #a8670a;    --host-ink: #3a1a00;
+    --villain: #ff4fa3; --villain-edge: #9c1258;
+    --teal: #2ee6d6;    --teal-edge: #0d8a7f;    --teal-ink: #05332f;
+    --violet: #a77bff;  --violet-edge: #5b35b5;  --violet-ink: #1c0a40;
+    --lime: #8cff5a;    --lime-edge: #3f9a14;    --lime-ink: #123a00;
+    --orange: #ff6a3d;  --crt: #b6ff8a;
+    --wood: #1a0c08;    --cream: #fff5e6;        --cream-dim: #ffe6a8;
+    --room: url('assets/happy_house/game-room.webp');
+    /* names the script still uses inline */
+    --dim: #b89a6a; --yes: var(--lime); --accent2: var(--villain); --accent: var(--host);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; touch-action: manipulation; }
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--wood);
+    color: var(--cream);
+    font-family: 'Baloo 2', sans-serif;
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+  }
+  button { font-family: 'Dela Gothic One', sans-serif; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .jp, .jp-line { font-family: 'Mochiy Pop One', sans-serif; font-weight: 400; letter-spacing: 0; }
+  rt { font-size: .5em; }
+
+  /* ── SCREENS ── */
+  .screen {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 20px;
+    opacity: 0; pointer-events: none;
+    transition: opacity .25s;
+  }
+  .screen.active { opacity: 1; pointer-events: auto; }
+  .room-bg {
+    background:
+      radial-gradient(ellipse at center, rgba(40,16,10,.6), rgba(10,4,6,.94) 72%),
+      var(--room) center / cover,
+      var(--wood);
+  }
+  .room-bg::before {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background-image: radial-gradient(rgba(140,255,90,.12) 2px, transparent 2.5px);
+    background-size: 22px 22px;
+  }
+  .room-bg > * { position: relative; z-index: 2; }
+
+  /* ── CANDY BUTTONS ── */
+  .candy, .big-btn {
+    --face: var(--host); --edge: var(--host-edge); --ink: var(--host-ink);
+    border: 0; border-radius: 999px;
+    background: var(--face); color: var(--ink);
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    min-height: 58px; padding: 13px 28px;
+    font-size: clamp(17px, 2.3vw, 23px); line-height: 1.15; letter-spacing: 1px;
+    box-shadow: 0 8px 0 var(--edge), inset 0 4px 0 rgba(255,255,255,.5), 0 14px 26px rgba(0,0,0,.45);
+    transition: transform .08s ease, box-shadow .08s ease;
+  }
+  .candy:active, .big-btn:active { transform: translateY(6px); box-shadow: 0 2px 0 var(--edge), inset 0 4px 0 rgba(255,255,255,.5), 0 6px 14px rgba(0,0,0,.45); }
+  .big-btn br { display: none; }
+  .big-btn .jp-line, .candy .jp { font-size: .7em; }
+  .c-lime   { --face: var(--lime);    --edge: var(--lime-edge);    --ink: var(--lime-ink); }
+  .c-pink   { --face: var(--villain); --edge: var(--villain-edge); --ink: #fff; }
+  .c-teal, .big-btn.ghost { --face: var(--teal); --edge: var(--teal-edge); --ink: var(--teal-ink); }
+  .c-violet { --face: var(--violet);  --edge: var(--violet-edge);  --ink: var(--violet-ink); }
+  .c-small, .big-btn.ghost { min-height: 50px; padding: 10px 22px; font-size: clamp(15px, 2vw, 20px); }
+  .btn-row { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; justify-content: center; }
+
+  /* ── MENU ── */
+  #screen-title {
+    align-items: flex-start;
+    padding: clamp(52px, 8vh, 76px) clamp(22px, 6vw, 70px) clamp(80px, 12vh, 100px);
+    overflow: hidden;
+    background:
+      linear-gradient(90deg, rgba(14,6,10,.93) 0%, rgba(14,6,10,.74) 50%, rgba(14,6,10,.4) 100%),
+      var(--room) center / cover, var(--wood);
+  }
+  .bulbs { position: absolute; top: 18px; left: 4%; right: 4%; display: flex; justify-content: space-between; pointer-events: none; }
+  .bulbs i { width: 13px; height: 13px; border-radius: 50%; background: currentColor; box-shadow: 0 0 10px currentColor, 0 0 22px currentColor; animation: bulbChase 1.2s steps(1) infinite; }
+  .bulbs i:nth-child(6n+1) { color: var(--villain); } .bulbs i:nth-child(6n+2) { color: var(--host); }
+  .bulbs i:nth-child(6n+3) { color: var(--teal); }    .bulbs i:nth-child(6n+4) { color: var(--violet); }
+  .bulbs i:nth-child(6n+5) { color: var(--orange); }  .bulbs i:nth-child(6n)   { color: var(--lime); }
+  .bulbs i:nth-child(3n+2) { animation-delay: .4s; }  .bulbs i:nth-child(3n) { animation-delay: .8s; }
+  @keyframes bulbChase { 0% { opacity: 1; } 33% { opacity: .35; } }
+
+  .menu-cabinet {
+    position: absolute; right: 6%; bottom: 2%;
+    height: min(74vh, 600px); width: min(55.5vh, 450px);
+    pointer-events: none; z-index: 1;
+    animation: machineIdle 3.2s ease-in-out infinite;
+    transform-origin: bottom center;
+  }
+  .menu-cabinet img { width: 100%; height: 100%; filter: drop-shadow(0 20px 40px rgba(0,0,0,.7)); }
+  @keyframes machineIdle { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-1.2deg) translateY(-3px); } }
+  .menu-bubble {
+    position: absolute; left: -24%; top: 20%;
+    background: var(--cream); color: #2a1208;
+    border-radius: 20px 20px 20px 4px; padding: 9px 16px;
+    font-family: 'Dela Gothic One', sans-serif; font-size: clamp(15px, 2vw, 20px);
+    box-shadow: 0 6px 0 #c9a46a; transform: rotate(-5deg);
+    animation: bubbleBob 2.6s ease-in-out infinite;
+  }
+  .menu-bubble span { display: block; font-family: 'Mochiy Pop One', sans-serif; font-size: .66em; }
+  @keyframes bubbleBob { 0%,100% { transform: rotate(-5deg); } 50% { transform: rotate(-3deg) translateY(-5px); } }
+
+  .title-wrap { position: relative; z-index: 2; width: min(600px, 100%); display: flex; flex-direction: column; gap: clamp(12px, 2.4vh, 20px); }
+  .title-the { font-family: 'Dela Gothic One', sans-serif; font-size: clamp(22px, 3vw, 34px); letter-spacing: 3px; color: var(--lime); text-shadow: 0 3px 0 #2c6a08; }
+  .title-tug { font-family: 'Dela Gothic One', sans-serif; font-size: clamp(66px, 10vw, 104px); line-height: .92; color: var(--villain); text-shadow: 0 8px 0 #7d0a45, 0 0 40px rgba(255,79,163,.55); transform: rotate(-3deg); transform-origin: left; display: inline-block; }
+  .title-war { font-family: 'Dela Gothic One', sans-serif; font-size: clamp(50px, 7.6vw, 78px); line-height: .95; color: var(--host); text-shadow: 0 7px 0 #7a4a00, 0 0 40px rgba(255,201,60,.5); }
+  .title-jp { font-family: 'Mochiy Pop One', sans-serif; font-size: clamp(16px, 2.3vw, 22px); color: var(--cream-dim); margin-top: 6px; }
+
+  .menu-list { display: flex; flex-direction: column; gap: 16px; width: min(520px, 100%); }
+  .menu-row { display: flex; gap: 16px; flex-wrap: wrap; }
+  .candy.menu-btn { justify-content: flex-start; text-align: left; padding: 13px 26px 13px 14px; gap: 18px; }
+  .menu-btn .num { flex: none; width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 27px; background: rgba(0,0,0,.25); }
+  .menu-btn .txt { display: flex; flex-direction: column; line-height: 1.15; }
+  .menu-btn .en { font-size: clamp(20px, 2.5vw, 26px); }
+  .menu-btn .jp2 { font-family: 'Mochiy Pop One', sans-serif; font-size: clamp(13px, 1.6vw, 16px); margin-top: 2px; }
+
+  .host-pill {
+    position: absolute; z-index: 2;
+    left: clamp(22px, 6vw, 70px); bottom: clamp(18px, 4vh, 30px);
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap; max-width: calc(100% - 44px);
+    background: rgba(0,0,0,.62); border: 2px solid var(--host); border-radius: 999px; padding: 7px 20px 7px 9px;
+  }
+  .host-tag { background: var(--host); color: var(--host-ink); border-radius: 999px; padding: 3px 12px; font-family: 'Mochiy Pop One', sans-serif; font-size: 14px; }
+  .host-name { font-family: 'Dela Gothic One', sans-serif; font-size: 21px; color: var(--host); }
+  .host-curr { font-size: 15px; color: var(--cream-dim); letter-spacing: 1px; }
+
+  .screen.active .pop-in { animation: popIn .5s cubic-bezier(.2,1.5,.4,1) backwards; animation-delay: var(--d, 0s); }
+  @keyframes popIn { 0% { opacity: 0; transform: translateY(18px) scale(.9); } 100% { opacity: 1; transform: none; } }
+
+  @media (orientation: portrait) {
+    .menu-cabinet { height: 40vh; width: 30vh; right: -8%; opacity: .55; }
+    .menu-bubble { display: none; }
+  }
+
+  /* ── SETUP + HOW TO ── */
+  #screen-setup, #screen-howto { text-align: center; overflow-y: auto; }
+  .panel-card {
+    width: min(660px, 94vw); max-height: 100%; overflow-y: auto;
+    display: flex; flex-direction: column; align-items: center; gap: clamp(12px, 2.3vh, 18px);
+    padding: clamp(18px, 3.4vh, 28px) clamp(16px, 4vw, 34px);
+    background: rgba(26,12,8,.88); border: 3px solid var(--lime); border-radius: 30px;
+    box-shadow: 0 0 0 6px rgba(140,255,90,.1), 0 24px 60px rgba(0,0,0,.6);
+  }
+  .setup-title { font-family: 'Dela Gothic One', sans-serif; color: var(--host); font-size: clamp(28px, 5vw, 44px); line-height: 1; text-shadow: 0 5px 0 #7a3b00; }
+  .setup-title .jp { display: block; font-size: .5em; color: var(--cream-dim); text-shadow: none; margin-top: 8px; }
+  .setup-section-label { color: var(--cream-dim); font-family: 'Mochiy Pop One', sans-serif; font-size: 14px; letter-spacing: 1px; margin-bottom: 10px; }
+  .btn-group { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .sel-btn {
+    border: 3px solid rgba(255,245,230,.22); border-radius: 999px;
+    background: rgba(0,0,0,.45); color: var(--cream);
+    padding: 9px 20px; min-width: 104px; min-height: 54px;
+    font-size: clamp(14px, 2vw, 18px); line-height: 1.15; letter-spacing: 1px;
+    transition: transform .08s ease, background .12s ease;
+  }
+  .sel-btn .jp-line { font-size: .72em; }
+  .sel-btn:active { transform: scale(.95); }
+  .sel-btn.active { border-color: #f2ffe6; background: var(--lime); color: var(--lime-ink); box-shadow: 0 5px 0 var(--lime-edge), 0 0 18px rgba(140,255,90,.45); }
+  .setup-note { font-size: 16px; color: var(--cream-dim); line-height: 1.35; }
+  .setup-note strong { font-family: 'Dela Gothic One', sans-serif; font-weight: 400; color: var(--cream); }
+  .sep { width: min(460px, 92%); height: 3px; border-radius: 3px; background: repeating-linear-gradient(90deg, var(--lime) 0 10px, transparent 10px 18px); opacity: .45; }
+
+  .howto-list { display: flex; flex-direction: column; gap: 10px; width: 100%; text-align: left; }
+  .howto-step { display: flex; align-items: center; gap: 14px; background: rgba(0,0,0,.4); border-radius: 20px; padding: 9px 16px; }
+  .howto-step .n { flex: none; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'Dela Gothic One', sans-serif; font-size: 22px; }
+  .howto-step:nth-child(1) .n { background: var(--host); color: var(--host-ink); }
+  .howto-step:nth-child(2) .n { background: var(--lime); color: var(--lime-ink); }
+  .howto-step:nth-child(3) .n { background: var(--villain); color: #fff; }
+  .howto-step:nth-child(4) .n { background: var(--teal); color: var(--teal-ink); }
+  .howto-step:nth-child(5) .n { background: var(--violet); color: var(--violet-ink); }
+  .howto-step .en { font-size: clamp(15px, 2.1vw, 19px); font-weight: 800; line-height: 1.2; }
+  .howto-step .jp { display: block; font-size: clamp(12px, 1.7vw, 15px); color: var(--cream-dim); margin-top: 2px; }
+
+  /* ── RECORDS ── */
+  #records-modal {
+    position: fixed; inset: 0; z-index: 4000;
+    display: none; align-items: center; justify-content: center; padding: 20px;
+    background: rgba(10,4,6,.82);
+  }
+  #records-modal.open { display: flex; }
+  .records-box {
+    width: min(620px, 94vw); max-height: 92vh; overflow-y: auto;
+    background: rgba(26,12,8,.97); border: 3px solid var(--teal); border-radius: 28px;
+    padding: 20px 22px; display: flex; flex-direction: column; gap: 10px; align-items: stretch;
+    box-shadow: 0 24px 60px rgba(0,0,0,.7);
+  }
+  .records-title { font-family: 'Dela Gothic One', sans-serif; font-size: clamp(26px, 4.6vw, 40px); color: var(--teal); text-align: center; text-shadow: 0 4px 0 #06524b; }
+  .records-sub { text-align: center; font-family: 'Dela Gothic One', sans-serif; color: var(--host); }
+  .records-local { text-align: center; color: var(--cream-dim); font-size: 12px; letter-spacing: 2px; }
+  .records-section { background: rgba(0,0,0,.35); border-radius: 18px; padding: 10px 14px; }
+  .records-section-title { font-family: 'Dela Gothic One', sans-serif; color: var(--cream-dim); font-size: 14px; margin-bottom: 6px; }
+  .records-best-row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid rgba(255,245,230,.08); }
+  .records-best-label { color: var(--cream-dim); letter-spacing: 1px; }
+  .records-best-val { font-family: 'Dela Gothic One', sans-serif; color: var(--host); }
+  .records-best-val.none { font-family: 'Baloo 2', sans-serif; color: #7a6a5a; font-size: 13px; }
+  .records-stat-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .records-stat-cell { text-align: center; }
+  .records-stat-num { font-family: 'Dela Gothic One', sans-serif; font-size: 24px; }
+  .records-stat-label { font-size: 11px; color: var(--cream-dim); }
+  .recent-run { display: flex; flex-wrap: wrap; gap: 4px 10px; justify-content: space-between; font-size: 13px; padding: 6px 0; border-bottom: 1px solid rgba(255,245,230,.08); }
+  .rr-mode { color: var(--teal); letter-spacing: 1px; min-width: 64px; }
+  .rr-time { color: var(--cream); }
+  .rr-outcome { font-family: 'Dela Gothic One', sans-serif; border-radius: 999px; padding: 0 10px; font-size: 12px; background: var(--teal); color: var(--teal-ink); }
+  .rr-outcome.win { background: var(--host); color: var(--host-ink); }
+  .rr-outcome.loss { background: var(--villain); color: #fff; }
+  .rr-date { color: #9a8a7a; font-size: 11px; }
+  #records-close-btn { align-self: center; margin-top: 6px; }
+
+  /* ── FLASH + SHAKE ── */
+  #flash-overlay { position: fixed; inset: 0; pointer-events: none; z-index: 1000; opacity: 0; }
+  #flash-overlay.flash-wrong { background: var(--villain); animation: flashWrong .5s ease-out forwards; }
+  #flash-overlay.flash-correct { background: var(--lime); animation: flashCorrect .3s ease-out forwards; }
+  @keyframes flashWrong { 0% { opacity: .45; } 100% { opacity: 0; } }
+  @keyframes flashCorrect { 0% { opacity: .25; } 100% { opacity: 0; } }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 15% { transform: translateX(-12px); } 30% { transform: translateX(10px); } 45% { transform: translateX(-8px); } 60% { transform: translateX(6px); } 75% { transform: translateX(-4px); } 90% { transform: translateX(2px); } }
+  .shaking { animation: shake .5s ease-out; }
+
+  #tug-exit-btn {
+    position: fixed; right: 18px; top: 44px; z-index: 850;
+    width: 52px; height: 52px; border: 0; border-radius: 50%;
+    background: rgba(0,0,0,.62); box-shadow: inset 0 0 0 2px var(--cream);
+    color: var(--cream); font-family: 'Baloo 2', sans-serif; font-size: 26px; line-height: 1;
+  }
+  #tug-exit-btn:active { transform: scale(.92); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bulbs i, .menu-cabinet, .menu-bubble, .menu-bee, .bee-wings, .screen.active .pop-in { animation: none; }
+  }
+
+
+  /* ═══ Beatrix's Tug-o-War (Dec 2026) ═══════════════════════ */
+  /* Beatrix is the four sprites (body, wings, angry, sting), stacked: the
+     wings sit behind the body and flutter. */
+  .bee { position: absolute; pointer-events: none; }
+  .bee img { position: absolute; left: 0; width: 100%; }
+  .bee .bee-wings { top: -14%; opacity: .9; filter: blur(.6px) drop-shadow(0 0 14px rgba(255,184,28,.6)); transform-origin: 50% 60%; animation: wingBuzz .09s linear infinite alternate; }
+  .bee .bee-body { top: 0; filter: drop-shadow(0 10px 18px rgba(0,0,0,.55)); }
+  .bee.pleased .bee-body { filter: drop-shadow(0 0 18px rgba(255,79,163,.95)) drop-shadow(0 0 40px rgba(255,79,163,.6)); }
+  @keyframes wingBuzz { from { transform: scaleY(1) rotate(-2deg); } to { transform: scaleY(.86) rotate(2deg); } }
+  .menu-bee { right: calc(6% + min(55.5vh, 450px) * .3); top: 7%; width: min(24vh, 200px); height: min(24vh, 200px); z-index: 2; animation: beeHover 3.4s ease-in-out infinite; }
+  @keyframes beeHover { 0%,100% { transform: translate(0, 0) rotate(-4deg); } 30% { transform: translate(-14px, -10px) rotate(3deg); } 65% { transform: translate(10px, 6px) rotate(-1deg); } }
+  .menu-bee .menu-bubble { left: -78%; top: 58%; }
+  .title-bee { font-family: 'Dela Gothic One', sans-serif; font-size: clamp(22px, 3vw, 34px); letter-spacing: 3px; color: var(--host); text-shadow: 0 3px 0 #7a4a00; }
+  .setup-fixed { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 8px 20px; background: var(--lime); color: var(--lime-ink); font-family: 'Dela Gothic One', sans-serif; font-size: clamp(14px, 2vw, 18px); box-shadow: 0 5px 0 var(--lime-edge); }
+  .setup-fixed .jp-line { font-size: .75em; }
+  .howto-bee { position: relative; width: 84px; height: 84px; flex: none; }
+  .howto-head { display: flex; align-items: center; gap: 14px; }
+  #tug-toast { position: fixed; left: 50%; bottom: 8vh; transform: translateX(-50%) scale(.9); z-index: 3200; opacity: 0; pointer-events: none;
+    background: var(--cream); color: #2a1208; border-radius: 22px; padding: 12px 26px; box-shadow: 0 6px 0 #c9a46a, 0 18px 40px rgba(0,0,0,.5);
+    font-family: 'Dela Gothic One', sans-serif; font-size: clamp(16px, 2.4vw, 22px); text-align: center; transition: opacity .2s, transform .2s; }
+  #tug-toast span { display: block; font-family: 'Mochiy Pop One', sans-serif; font-size: .7em; }
+  #tug-toast.show { opacity: 1; transform: translateX(-50%) scale(1); }
+  @media (prefers-reduced-motion: reduce) { .menu-bee, .bee .bee-wings { animation: none; } }
+
+  /* ═══ STAINED-GLASS IRIS between screens (as in Mister Happy's Snap) ═══ */
+  #iris {
+    position: fixed; inset: 0; z-index: 3500;
+    pointer-events: none; visibility: hidden;
+    background:
+      radial-gradient(circle at 50% 50%, var(--wood) 0 7%, transparent 7.5%),
+      radial-gradient(circle at 50% 50%, var(--lime) 0 6%, transparent 6.5%),
+      repeating-radial-gradient(circle at 50% 50%, transparent 0 70px, var(--wood) 70px 78px),
+      repeating-conic-gradient(from 10deg at 50% 50%,
+        var(--villain) 0 28deg, var(--wood) 28deg 30deg,
+        var(--host) 30deg 58deg, var(--wood) 58deg 60deg,
+        var(--teal) 60deg 88deg, var(--wood) 88deg 90deg,
+        var(--lime) 90deg 118deg, var(--wood) 118deg 120deg),
+      var(--wood);
+    -webkit-clip-path: circle(0% at 50% 50%);
+    clip-path: circle(0% at 50% 50%);
+  }
+  #iris.close { visibility: visible; pointer-events: auto; -webkit-clip-path: circle(75% at 50% 50%); clip-path: circle(75% at 50% 50%); transition: clip-path .23s ease-in, -webkit-clip-path .23s ease-in; }
+  #iris.open { visibility: visible; transition: clip-path .28s ease-out, -webkit-clip-path .28s ease-out; }
+
+  .screen.input-wait button { pointer-events: none; }
+  .screen.input-wait button { pointer-events: none; }
+</style>
+</head>
+<body>
+
+<!-- EXIT TO GAME ROOM -->
+<button id="tug-exit-btn" aria-label="Back to the game room">&#10005;</button>
+
+<!-- ═══════════════════════════════════ SCREENS ═══════════════════════════════════ -->
+
+<!-- TITLE -->
+<div id="screen-title" class="screen active">
+  <div class="bulbs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+  <div class="menu-cabinet" aria-hidden="true">
+    <img src="assets/happy_house/tug-o-war_machine.webp" alt="">
+  </div>
+  <div class="bee menu-bee" aria-hidden="true">
+    <img class="bee-wings" src="assets/happy_house/tug-o-war/bee-wings.webp" alt="">
+    <img class="bee-body" src="assets/happy_house/tug-o-war/bee-body.webp" alt="">
+    <div class="menu-bubble">NO MASHING!<span>ちゃんと こたえてね</span></div>
+  </div>
+
+  <div class="title-wrap">
+    <div class="pop-in" style="--d:0s">
+      <div class="title-bee">BEATRIX'S</div>
+      <h1 class="title-tug">TUG-O</h1>
+      <div class="title-war">-WAR!</div>
+      <div class="title-jp">ベアトリクスの つなひき</div>
+    </div>
+    <div class="menu-list">
+      <button class="candy menu-btn pop-in" style="--d:.12s" id="menu-cpu">
+        <span class="num">1</span>
+        <span class="txt"><span class="en">vs MISTER HAPPY</span><span class="jp2">ひとりで たいせん</span></span>
+      </button>
+      <button class="candy c-pink menu-btn pop-in" style="--d:.22s" id="menu-2p">
+        <span class="num">2</span>
+        <span class="txt"><span class="en">vs CLASSMATE</span><span class="jp2">ともだちと たいせん</span></span>
+      </button>
+      <div class="menu-row">
+        <button class="candy c-teal c-small pop-in" style="--d:.32s" id="menu-records">RECORDS <span class="jp">きろく</span></button>
+        <button class="candy c-violet c-small pop-in" style="--d:.4s" id="menu-howto">HOW TO <span class="jp">あそびかた</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="host-pill pop-in" style="--d:.5s">
+    <span class="host-tag"><ruby>持<rt>も</rt></ruby>ち<ruby>主<rt>ぬし</rt></ruby> HOST</span>
+    <span class="host-name" id="host-name">PLAYER 1</span>
+    <span class="host-curr" id="host-curr">PRE-BOO · VOCAB</span>
+  </div>
+</div>
+
+<!-- HOW TO -->
+<div id="screen-howto" class="screen room-bg">
+  <div class="panel-card">
+    <div class="howto-head">
+      <div class="bee howto-bee" aria-hidden="true">
+        <img class="bee-wings" src="assets/happy_house/tug-o-war/bee-wings.webp" alt="">
+        <img class="bee-body" src="assets/happy_house/tug-o-war/bee-body.webp" alt="">
+      </div>
+      <div class="setup-title">HOW TO PLAY<span class="jp">あそびかた</span></div>
+    </div>
+    <div class="howto-list">
+      <div class="howto-step"><span class="n">1</span><span><span class="en">Sit face to face. Each player has their own half of the screen.</span><span class="jp">むかいあって すわる。がめんの はんぶんずつ つかう。</span></span></div>
+      <div class="howto-step"><span class="n">2</span><span><span class="en">You both see the same Japanese word. Tap the English, fast!</span><span class="jp">おなじ ことば。えいごを はやく タップ！</span></span></div>
+      <div class="howto-step"><span class="n">3</span><span><span class="en">First right answer pulls the rope. Pull it 5 steps to win!</span><span class="jp">さきに せいかいすると つなを ひく。5マスで かち！</span></span></div>
+      <div class="howto-step"><span class="n">4</span><span><span class="en">Wrong answer? Dizzy! 3 wrong in a row and Beatrix stings: OUT!</span><span class="jp">まちがえると ふらふら。3かい つづけて まちがえると ベアトリクスに さされて アウト！</span></span></div>
+      <div class="howto-step"><span class="n">5</span><span><span class="en">Honey round: a right answer pulls 2 steps!</span><span class="jp">ハチミツ ラウンド：せいかいで 2マス！</span></span></div>
+    </div>
+    <button class="candy c-lime" id="howto-ok">GOT IT! <span class="jp">わかった！</span></button>
+  </div>
+</div>
+
+<!-- SETUP -->
+<div id="screen-setup" class="screen room-bg">
+  <div class="panel-card">
+    <div class="setup-title" id="setup-title">GET READY<span class="jp">じゅんび</span></div>
+
+    <div>
+      <div class="setup-section-label">CURRICULUM · カリキュラム</div>
+      <div class="btn-group" id="curr-group">
+        <button class="sel-btn" data-group="curr" data-val="pb">PRE-BOO</button>
+        <button class="sel-btn" data-group="curr" data-val="br">BOO-RICULUM</button>
+        <button class="sel-btn" data-group="curr" data-val="bc">BOO-CONTINUUM</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="setup-section-label">CARDS · カード</div>
+      <span class="setup-fixed">THIS WEEK'S VOCAB <span class="jp-line">こんしゅうの <ruby>単語<rt>たんご</rt></ruby></span></span>
+    </div>
+
+    <div id="difficulty-setup-block" style="display:none;">
+      <div class="setup-section-label">MISTER HAPPY IS... · ミスター・ハッピーは…</div>
+      <div class="btn-group" id="difficulty-group">
+        <button class="sel-btn" data-group="difficulty" data-val="sleepy">SLEEPY<br><span class="jp-line">ねむい</span></button>
+        <button class="sel-btn" data-group="difficulty" data-val="alert">ALERT<br><span class="jp-line">げんき</span></button>
+        <button class="sel-btn" data-group="difficulty" data-val="genius">GENIUS<br><span class="jp-line"><ruby>天才<rt>てんさい</rt></ruby></span></button>
+      </div>
+    </div>
+
+    <div class="sep"></div>
+    <div class="setup-note">
+      <strong id="rule-seats">SIT FACE TO FACE</strong> · <span class="jp" id="rule-seats-jp">むかいあって すわる</span><br>
+      5 steps to win · 3 wrong in a row = OUT · <span class="jp">5マスで かち ・ 3かい つづけて まちがえると アウト</span>
+    </div>
+
+    <div class="btn-row">
+      <button class="candy c-lime" id="setup-start">START! <span class="jp">はじめる</span></button>
+      <button class="candy c-teal c-small" id="setup-back">BACK <span class="jp">もどる</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- RECORDS MODAL -->
+<div id="records-modal">
+  <div class="records-box">
+    <div class="records-title">BEATRIX'S TUG-O-WAR</div>
+    <div class="records-sub" id="records-sub">RECORDS</div>
+    <div class="records-local">RECORDS ON THIS iPAD / この端末の記録</div>
+    <div id="records-content"></div>
+    <button id="records-close-btn" class="candy c-teal c-small">CLOSE<br><span class="jp-line"><ruby>閉<rt>と</rt></ruby>じる</span></button>
+  </div>
+</div>
+
+<div id="tug-toast" role="status" aria-live="polite"></div>
+<div id="flash-overlay"></div>
+<div id="iris" aria-hidden="true"></div>
+
+<!-- ═══════════════════════════════════ SCRIPTS ═══════════════════════════════════ -->
+<script src="js/calendar.js"></script>
+<script src="./js/booha-sfx.js"></script>
+<script src="js/tug-rules.js"></script>
+<script src="js/tug-o-war.js"></script>
+</body>
+</html>

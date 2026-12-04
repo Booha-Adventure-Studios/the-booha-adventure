@@ -228,7 +228,8 @@ const CURRENT_CACHES = {
   // Liar Machine pass 4: loud, funny code-made sounds; Happy House music.
   // Liar Machine pass 5: carnival hand-off and results, iris transitions.
   // Duel games review fixes: valid translations never decoys, one load at a time, keyboard activation.
-  pages:  'booha-pages-2026-590',
+  // Tug-o-War pass 2: tug_o_war.html (menu, setup, how-to, records); Happy House cabinet opens it.
+  pages:  'booha-pages-2026-591',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first
@@ -481,7 +482,9 @@ const CURRENT_CACHES = {
   // Snap pass 3: js/snap-sfx.js joins the install-time precache.
   // Liar Machine pass 1: js/liar-rules.js + js/liar-machine.js precached.
   // Liar Machine pass 4: js/liar-sfx.js precached.
-  assets: 'booha-assets-2026-670',
+  // Tug-o-War pass 2: its scripts are cached on first play, not precached
+  // (the install-time precache is at its 2 MiB budget).
+  assets: 'booha-assets-2026-671',
   // Utsuroba episodes gained vocabulary (8 words per memory per level).
   decks:  'booha-decks-2026-315',
 };
@@ -508,6 +511,7 @@ const CORE_FILES = [
   `${BASE}/karasuki.html`,
   `${BASE}/happy_house.html`,
   `${BASE}/liar_machine.html`,
+  `${BASE}/tug_o_war.html`,
   `${BASE}/mister_happys_snap.html`,
   // Transition redirect for old bookmarks/cached links; remove after Dec 2026.
   `${BASE}/mister_happys_snap_test.html`,
