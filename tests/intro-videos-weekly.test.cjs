@@ -62,7 +62,7 @@ const maze = read('maze.html');
 // The Maze flyover follows its own earned rule (js/core/maze-arrival.js,
 // tests/maze-arrival.test.cjs), so it never uses the generic weekly flag.
 assert.doesNotMatch(maze, /introDue\('maze'\)|introSeen\('maze'\)/, 'maze flyover: not the generic weekly intro flag');
-for (const [fn, id] of [['playHomeworkVideoAndGo', 'homework'], ['playKarasukiVideoAndGo', 'karasuki']]) {
+for (const [fn, id] of [['playKarasukiVideoAndGo', 'karasuki']]) {
   const body = maze.slice(maze.indexOf(`function ${fn}(){`), maze.indexOf('\n}\n', maze.indexOf(`function ${fn}(){`)));
   assert.match(body, new RegExp(`const playIntro=introDue\\('${id}'\\);\\s*if\\(playIntro\\)\\{\\s*introSeen\\('${id}'\\);`), `${id}: checks and marks`);
   assert.match(body, /if\(!playIntro\)\{leaveNow\(\);return;\}/, `${id}: not due goes straight on`);

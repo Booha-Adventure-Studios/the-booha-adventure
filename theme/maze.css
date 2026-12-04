@@ -132,52 +132,6 @@
     #fade{ position:fixed; inset:0; background:#000; opacity:0; pointer-events:none; transition:opacity 520ms ease; z-index:200; }
     #fade.on{ opacity:1; }
 
-    /* ═══════════════════════════════════════
-       HOMEWORK PROMPT — magical redesign
-    ═══════════════════════════════════════ */
-    #hwPromptScrim{
-      position:fixed; inset:0; z-index:210;
-      background:rgba(0,0,0,0);
-      backdrop-filter:blur(0px); -webkit-backdrop-filter:blur(0px);
-      display:none;
-      transition:background 600ms ease, backdrop-filter 600ms ease, -webkit-backdrop-filter 600ms ease;
-    }
-    #hwPromptScrim.show{ display:block; }
-    #hwPromptScrim.active{
-      background:rgba(3,0,20,.78);
-      backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
-    }
-
-    #hwPrompt{
-      position:fixed; left:50%; top:50%;
-      transform:translate(-50%,-50%) scale(0.78) translateY(18px);
-      z-index:215;
-      min-width:280px; max-width:460px; width:min(90vw,460px);
-      max-height:90vh; overflow-y:auto;
-      background:
-        radial-gradient(ellipse at 50% -8%, rgba(255,215,80,.20) 0%, transparent 55%),
-        radial-gradient(ellipse at 15% 115%, rgba(255,145,55,.12) 0%, transparent 50%),
-        radial-gradient(ellipse at 85% 115%, rgba(255,110,200,.08) 0%, transparent 50%),
-        linear-gradient(155deg, rgba(20,9,48,.99) 0%, rgba(5,14,42,.99) 100%);
-      border-radius:28px;
-      padding:clamp(24px,4vw,36px) clamp(20px,4vw,32px) clamp(20px,4vw,32px);
-      backdrop-filter:blur(36px); -webkit-backdrop-filter:blur(36px);
-      text-align:center;
-      border:1px solid rgba(255,215,80,.24);
-      box-shadow:
-        0 0 0 1px rgba(255,255,255,.07),
-        0 48px 120px rgba(0,0,0,.92),
-        0 0 140px rgba(255,195,50,.14),
-        0 0 70px rgba(255,130,35,.09),
-        inset 0 1px 0 rgba(255,255,255,.14),
-        inset 0 -1px 0 rgba(255,210,60,.09);
-      display:none;
-      pointer-events:auto;
-      overflow:hidden;
-      opacity:0;
-      transition:opacity 480ms cubic-bezier(.22,1,.36,1), transform 520ms cubic-bezier(.34,1.42,.64,1);
-    }
-
     /* Weekly skin unlock — shown once after the qualifying Blitz run. */
     #seasonalUnlockScrim{ position:fixed; inset:0; z-index:230; display:none; background:rgba(8,2,16,.82); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); }
     #seasonalUnlockScrim.show{ display:block; }
@@ -211,196 +165,6 @@
     html[data-season="christmas"] #seasonalUnlockPopup .seasonalUnlock-equip{ color:#2a1206; background:linear-gradient(180deg,#ffe9a6,#f2c95c); box-shadow:0 7px 28px rgba(242,201,92,.36); }
     html[data-season="christmas"] #seasonalUnlockPopup .seasonalUnlock-equip .seasonalUnlock-jp{ color:rgba(42,18,6,.78); }
     html[data-season="christmas"] #seasonalUnlockPopup .seasonalUnlock-equip-button:focus-visible{ outline-color:#f2c95c; }
-    #hwPrompt.show{ display:block; }
-    #hwPrompt.visible{
-      opacity:1;
-      transform:translate(-50%,-50%) scale(1) translateY(0);
-    }
-
-    /* Animated shimmer top bar */
-    #hwPromptBar{
-      height:3px; border-radius:999px; margin:0 auto 18px; width:60%; opacity:1;
-      background:linear-gradient(90deg,#cc7700,#ffe566,#fff9c0,#ffe566,#ffaa22,#ffe566,#fff9c0,#cc7700);
-      background-size:300% 100%;
-      animation:hwBarShimmer 2.8s linear infinite;
-      box-shadow:0 0 20px #ffe06688, 0 0 40px #ffbb3344, 0 0 8px #fffde0;
-    }
-    @keyframes hwBarShimmer{
-      0%{ background-position:0% 0% }
-      100%{ background-position:300% 0% }
-    }
-
-    /* Floating tree image with golden glow */
-    #hwTreeEmoji{
-      width:clamp(60px,14vmin,108px);
-      height:clamp(60px,14vmin,108px);
-      object-fit:contain;
-      display:block;
-      margin:0 auto 12px;
-      animation:hwTreeFloat 3.4s ease-in-out infinite;
-      filter:
-        drop-shadow(0 0 22px rgba(255,210,60,.60))
-        drop-shadow(0 0 50px rgba(255,160,40,.30))
-        drop-shadow(0 10px 28px rgba(0,0,0,.75));
-    }
-    @keyframes hwTreeFloat{
-      0%,100%{ transform:translateY(0) rotate(-2.5deg) scale(1); }
-      45%{ transform:translateY(-11px) rotate(2.5deg) scale(1.04); }
-    }
-
-    .hw-eyebrow{
-      font-family:'Bowlby One',sans-serif;
-      font-size:clamp(9px,1.6vw,11px);
-      letter-spacing:3.5px;
-      text-transform:uppercase;
-      color:rgba(255,205,70,.60);
-      margin:0 0 8px;
-    }
-
-    #hwPromptTitle{
-      font-family:'Bowlby One',sans-serif;
-      font-size:clamp(20px,4vw,38px);
-      letter-spacing:.2px;
-      margin:0 0 6px;
-      color:#fff;
-      line-height:1.25;
-      text-shadow:
-        0 0 50px rgba(255,225,100,.28),
-        0 0 100px rgba(255,165,40,.14),
-        0 2px 12px rgba(0,0,0,.85);
-    }
-
-    #hwPromptSub{
-      font-size:clamp(12px,2vw,16px);
-      font-weight:700;
-      color:rgba(255,255,255,.48);
-      margin:0 0 16px;
-      letter-spacing:.3px;
-      line-height:1.65;
-    }
-
-    /* Pulsing dots row */
-    .hw-dots{
-      display:flex;
-      justify-content:center;
-      align-items:center;
-      gap:10px;
-      margin-bottom:20px;
-    }
-    .hw-dot{
-      border-radius:50%;
-      animation:hwDotPulse 2s ease-in-out infinite;
-    }
-    .hw-dot:nth-child(1){ width:8px;height:8px; background:#ffe566; animation-delay:0s; }
-    .hw-dot:nth-child(2){ width:6px;height:6px; background:#ffbb33; animation-delay:.25s; }
-    .hw-dot:nth-child(3){ width:10px;height:10px; background:#fff5b0; animation-delay:.5s; }
-    .hw-dot:nth-child(4){ width:6px;height:6px; background:#ffbb33; animation-delay:.75s; }
-    .hw-dot:nth-child(5){ width:8px;height:8px; background:#ffe566; animation-delay:1s; }
-    @keyframes hwDotPulse{
-      0%,100%{ transform:scale(1); opacity:.55; box-shadow:none; }
-      50%{ transform:scale(1.6); opacity:1; box-shadow:0 0 10px currentColor; }
-    }
-
-    .hw-actions{
-      display:flex;
-      justify-content:center;
-      gap:clamp(10px,3vw,16px);
-      flex-wrap:wrap;
-    }
-
-    #hwNoBtn{
-      appearance:none; border:0;
-      border-radius:999px;
-      padding:clamp(11px,2.5vw,14px) clamp(22px,5vw,32px);
-      font-size:clamp(14px,2.5vw,17px);
-      font-weight:900;
-      cursor:pointer;
-      color:rgba(255,255,255,.68);
-      background:rgba(255,255,255,.09);
-      box-shadow:
-        0 4px 18px rgba(0,0,0,.32),
-        inset 0 0 0 1px rgba(255,255,255,.13);
-      transition:transform 120ms ease, box-shadow 140ms ease, background 140ms ease, color 140ms ease;
-      letter-spacing:.3px;
-    }
-    #hwNoBtn:hover{
-      background:rgba(255,255,255,.15);
-      color:rgba(255,255,255,.88);
-      transform:translateY(-2px);
-    }
-    #hwNoBtn:active{ transform:scale(.93); }
-
-    #hwYesBtn{
-      appearance:none; border:0;
-      border-radius:999px;
-      padding:clamp(11px,2.5vw,14px) clamp(28px,6vw,42px);
-      font-size:clamp(15px,2.8vw,20px);
-      font-weight:900;
-      cursor:pointer;
-      color:#1c0b00;
-      background:linear-gradient(160deg,#fff9c0 0%,#ffe566 28%,#ffba30 65%,#ff9900 100%);
-      box-shadow:
-        0 7px 28px rgba(255,185,48,.52),
-        0 0 50px rgba(255,185,48,.24),
-        0 0 0 1px rgba(255,225,100,.32),
-        inset 0 1px 0 rgba(255,255,255,.58);
-      transition:transform 120ms ease, box-shadow 140ms ease;
-      letter-spacing:.5px;
-      position:relative;
-      overflow:hidden;
-    }
-    #hwYesBtn::after{
-      content:'';
-      position:absolute; inset:0;
-      background:linear-gradient(180deg,rgba(255,255,255,.24) 0%,transparent 55%);
-      border-radius:inherit;
-      pointer-events:none;
-    }
-    #hwYesBtn:hover{
-      transform:translateY(-2px);
-      box-shadow:0 12px 38px rgba(255,185,48,.65),0 0 70px rgba(255,185,48,.30),0 0 0 1px rgba(255,225,100,.42),inset 0 1px 0 rgba(255,255,255,.58);
-    }
-    #hwYesBtn:active{ transform:scale(.93); }
-
-    /* Sparkle crosses in corners */
-    .hw-corner{
-      position:absolute;
-      width:28px; height:28px;
-      pointer-events:none;
-    }
-    .hw-corner.tl{ top:14px; left:14px; animation:hwCornerSpin 5s linear infinite; }
-    .hw-corner.tr{ top:14px; right:14px; animation:hwCornerSpin 5s linear infinite reverse; animation-delay:.9s; }
-    @keyframes hwCornerSpin{
-      0%{ transform:rotate(0deg) scale(1); opacity:.50; }
-      50%{ transform:rotate(180deg) scale(1.25); opacity:.85; }
-      100%{ transform:rotate(360deg) scale(1); opacity:.50; }
-    }
-    .hw-corner svg{ width:100%; height:100%; }
-
-    /* ═══════════════════════════════════════
-       HOMEWORK VIDEO — simple fade
-    ═══════════════════════════════════════ */
-    #hwVideoWrap{
-      position:fixed; inset:0; z-index:220;
-      background:#000;
-      opacity:0;
-      pointer-events:none;
-      visibility:hidden;
-      transition:opacity 600ms ease, visibility 0s linear 600ms;
-    }
-    #hwVideoWrap.show{
-      opacity:1;
-      visibility:visible;
-      pointer-events:auto;
-      transition:opacity 600ms ease;
-    }
-
-    #hwTreeVideo{
-      position:absolute; inset:0;
-      width:100%; height:100%;
-      object-fit:cover; object-position:center center;
-      background:#000; display:block;
-    }
 
     /* ═══════════════════════════════════════
        KARASUKI PROMPT — dark & spooky
@@ -649,164 +413,6 @@
     }
 
     /* ═══════════════════════════════════════
-       JUKU PROMPT — warm lantern
-    ═══════════════════════════════════════ */
-    #jkPromptScrim{
-      position:fixed; inset:0; z-index:210;
-      background:rgba(0,0,0,0);
-      backdrop-filter:blur(0px); -webkit-backdrop-filter:blur(0px);
-      display:none;
-      transition:background 600ms ease, backdrop-filter 600ms ease, -webkit-backdrop-filter 600ms ease;
-    }
-    #jkPromptScrim.show{ display:block; }
-    #jkPromptScrim.active{
-      background:rgba(8,6,0,.80);
-      backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
-    }
-
-    #jkPrompt{
-      position:fixed; left:50%; top:50%;
-      transform:translate(-50%,-50%) scale(0.78) translateY(18px);
-      z-index:215;
-      min-width:280px; max-width:420px; width:min(90vw,420px);
-      max-height:90vh; overflow-y:auto;
-      background:
-        radial-gradient(ellipse at 50% -8%, rgba(214,226,154,.14) 0%, transparent 55%),
-        radial-gradient(ellipse at 50% 115%, rgba(232,196,106,.10) 0%, transparent 50%),
-        linear-gradient(155deg, rgba(26,22,16,.99) 0%, rgba(16,20,10,.99) 100%);
-      border-radius:28px;
-      padding:clamp(24px,4vw,36px) clamp(20px,4vw,32px) clamp(20px,4vw,32px);
-      backdrop-filter:blur(36px); -webkit-backdrop-filter:blur(36px);
-      text-align:center;
-      border:1px solid rgba(216,196,120,.28);
-      box-shadow:
-        0 0 0 1px rgba(255,255,255,.05),
-        0 48px 120px rgba(0,0,0,.92),
-        0 0 110px rgba(214,226,154,.10),
-        inset 0 1px 0 rgba(255,255,255,.10);
-      display:none;
-      pointer-events:auto;
-      overflow:hidden;
-      opacity:0;
-      transition:opacity 480ms cubic-bezier(.22,1,.36,1), transform 520ms cubic-bezier(.34,1.42,.64,1);
-    }
-    #jkPrompt.show{ display:block; }
-    #jkPrompt.visible{
-      opacity:1;
-      transform:translate(-50%,-50%) scale(1) translateY(0);
-    }
-
-    #jkPromptBar{
-      height:2px; border-radius:999px; margin:0 auto 18px; width:55%;
-      background:linear-gradient(90deg,#5a4a1a,#e8c46a,#fff3c0,#b9d977,#e8c46a,#5a4a1a);
-      background-size:300% 100%;
-      animation:jkBarShimmer 3.2s linear infinite;
-      box-shadow:0 0 14px rgba(232,196,106,.35);
-    }
-    @keyframes jkBarShimmer{
-      0%{ background-position:0% 0% }
-      100%{ background-position:300% 0% }
-    }
-
-    #jkTreeLogo{
-      width:clamp(64px,14vmin,100px);
-      height:clamp(64px,14vmin,100px);
-      object-fit:contain;
-      display:block;
-      margin:0 auto 14px;
-      animation:jkLogoFloat 4.6s ease-in-out infinite;
-      filter:
-        drop-shadow(0 0 16px rgba(232,196,106,.45))
-        drop-shadow(0 0 36px rgba(185,217,119,.25))
-        drop-shadow(0 10px 24px rgba(0,0,0,.85));
-    }
-    @keyframes jkLogoFloat{
-      0%,100%{ transform:translateY(0); }
-      50%{ transform:translateY(-7px); }
-    }
-
-    .jk-eyebrow{
-      font-family:'Bowlby One',sans-serif;
-      font-size:clamp(8px,1.4vw,10px);
-      letter-spacing:4px;
-      text-transform:uppercase;
-      color:rgba(232,196,106,.55);
-      margin:0 0 8px;
-    }
-
-    #jkPromptTitle{
-      font-family:'Bowlby One',sans-serif;
-      font-size:clamp(18px,3.8vw,30px);
-      letter-spacing:.2px;
-      margin:0 0 8px;
-      color:#f2ecd8;
-      line-height:1.3;
-      text-shadow:
-        0 0 40px rgba(232,196,106,.40),
-        0 2px 10px rgba(0,0,0,.95);
-    }
-
-    #jkPromptSub{
-      font-size:clamp(11px,1.9vw,15px);
-      font-weight:700;
-      color:rgba(220,210,180,.48);
-      margin:0 0 18px;
-      letter-spacing:.3px;
-      line-height:1.8;
-    }
-
-    .jk-actions{
-      display:flex;
-      justify-content:center;
-      gap:clamp(10px,3vw,16px);
-      flex-wrap:wrap;
-    }
-
-    #jkNoBtn{
-      appearance:none; border:0;
-      border-radius:999px;
-      padding:clamp(11px,2.5vw,14px) clamp(22px,5vw,32px);
-      font-size:clamp(14px,2.4vw,17px);
-      font-weight:900;
-      cursor:pointer;
-      color:rgba(230,220,190,.60);
-      background:rgba(255,255,255,.06);
-      box-shadow:
-        0 4px 18px rgba(0,0,0,.55),
-        inset 0 0 0 1px rgba(216,196,120,.22);
-      transition:transform 120ms ease;
-      letter-spacing:.3px;
-    }
-    #jkNoBtn:active{ transform:scale(.93); }
-
-    #jkYesBtn{
-      appearance:none; border:0;
-      border-radius:999px;
-      padding:clamp(11px,2.5vw,14px) clamp(28px,6vw,40px);
-      font-size:clamp(14px,2.6vw,18px);
-      font-weight:900;
-      cursor:pointer;
-      color:#2a2005;
-      background:linear-gradient(160deg,#fff3c0 0%,#e8c46a 45%,#b9d977 100%);
-      box-shadow:
-        0 6px 24px rgba(232,196,106,.40),
-        0 0 0 1px rgba(255,243,192,.35),
-        inset 0 1px 0 rgba(255,255,255,.55);
-      transition:transform 120ms ease;
-      letter-spacing:.5px;
-    }
-    #jkYesBtn:active{ transform:scale(.93); }
-
-    @media (max-height:700px),(max-width:767px){
-      #jkPrompt{ padding:14px 16px 14px; border-radius:18px; }
-      #jkTreeLogo{ width:44px; height:44px; margin-bottom:8px; }
-      #jkPromptBar{ margin-bottom:10px; }
-      #jkPromptTitle{ font-size:clamp(15px,3.5vw,22px); margin-bottom:5px; }
-      #jkPromptSub{ font-size:11px; margin-bottom:10px; }
-      #jkNoBtn,#jkYesBtn{ padding:9px 20px; font-size:13px; }
-    }
-
-    /* ═══════════════════════════════════════
        MOBILE FIXES
     ═══════════════════════════════════════ */
     @media (max-width:767px),(pointer:coarse) and (max-width:900px){
@@ -829,16 +435,11 @@
       .cp-icon-label{ font-size:8px; max-width:56px; }
       #cpCloseBtn{ padding:8px 22px; font-size:12px; }
 
-      #hwPrompt{
-        border-radius:22px;
-        padding:22px 18px 20px;
-      }
       #krPrompt{
         border-radius:22px;
         padding:22px 18px 20px;
       }
     }
-
 
     /* Karasuki popup — compact at small viewport HEIGHT */
 @media (max-height: 700px), (max-width: 767px) {
@@ -874,57 +475,20 @@
   }
 }
 
-
-/* Homework popup — compact at small viewport HEIGHT */
-@media (max-height: 700px), (max-width: 767px) {
-  #hwPrompt {
-    padding: 14px 16px 14px;
-    border-radius: 18px;
-  }
-  #hwTreeEmoji {
-    width: 44px;
-    height: 44px;
-    margin-bottom: 8px;
-  }
-  #hwPromptBar {
-    margin-bottom: 10px;
-  }
-  #hwPromptTitle {
-    font-size: clamp(15px, 3.5vw, 22px);
-    margin-bottom: 5px;
-  }
-  #hwPromptSub {
-    font-size: 11px;
-    margin-bottom: 10px;
-  }
-  .hw-dots {
-    margin-bottom: 10px;
-  }
-  #hwNoBtn, #hwYesBtn {
-    padding: 9px 20px;
-    font-size: 13px;
-  }
-}
-
     @media (prefers-reduced-motion:reduce){
       #startGhost{ animation:none; }
       .rotateIcon{ animation:none; transform:rotate(-90deg); }
       #fade{ transition:none; }
-      #hwVideoWrap{ transition:none; }
+
       #krVideoWrap{ transition:none; }
-      #hwTreeEmoji{ animation:none; }
-      #hwPrompt{ transition:none; }
+
       #krPrompt{ transition:none; }
-      .hw-dot{ animation:none; opacity:.7; }
-      #hwPromptBar{ animation:none; }
-      .hw-corner{ animation:none; opacity:.6; }
+
       #krPromptBar{ animation:none; }
       .kr-drip-bar{ animation:none; opacity:.5; }
       .kr-corner{ animation:none; }
       #krTreeLogo{ animation:none; }
-      #jkPromptBar{ animation:none; }
-      #jkTreeLogo{ animation:none; }
-      #jkPrompt{ transition:none; }
+
       .sp{ animation:none; opacity:.6; }
     }
 

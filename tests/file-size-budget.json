@@ -40,12 +40,6 @@
       "listedAt": 4138,
       "reason": "Arcade game (Booha Destruction): self-contained, rarely changed; splitting buys little."
     },
-    "maze.html": {
-      "kind": "split-later",
-      "ceiling": 2250,
-      "listedAt": 2150,
-      "reason": "Maze page; its CSS moved to theme/maze.css in Pass 1. Inline script (about 85 KB) is what remains to move."
-    },
     "js/grimmerglen.js": {
       "kind": "split-later",
       "ceiling": 3304,

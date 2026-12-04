@@ -21,9 +21,7 @@ assert(maze.includes('Math.min(el/ghostTravelMs,1)'), 'travel progress must use 
 assert(!maze.includes('GHOST_TRAVEL_MS = 3800'), 'Maze must retire the fixed 3800ms travel duration');
 
 [
-  ['startGhostTravelToHWTree', 'beginGhostTravel(HW_TREE_IX,HW_TREE_IY);'],
   ['startGhostTravelToKRTree', 'beginGhostTravel(KR_TREE_IX,KR_TREE_IY);'],
-  ['startGhostTravelToJukuTree', 'beginGhostTravel(JUKU_TREE_IX,JUKU_TREE_IY);'],
   ['startGhostTravel', 'beginGhostTravel(cp.ix,cp.iy);'],
 ].forEach(([name, call]) => {
   const start = maze.indexOf(`function ${name}(`);

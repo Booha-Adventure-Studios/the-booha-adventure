@@ -18,12 +18,12 @@ assert(maze.includes('function getActiveMazeGhostImage()') && maze.includes('con
 assert(maze.includes('function requestMazeVisuals()'), 'Maze must define a scene-art request boundary');
 assert(maze.includes('requestMazeVisuals();\n  resizeCanvas();buildWanderers();startLoop();'), 'scene art must request when Maze starts or restores');
 
-['hwTreeEmoji', 'krTreeLogo', 'jkTreeLogo'].forEach((id) => {
+['krTreeLogo'].forEach((id) => {
   assert(maze.includes(`id="${id}" data-src=`), `${id} must use data-src until its popup opens`);
   assert(maze.includes(`loadPopupImage(${id});`), `${id} must load when its popup opens`);
 });
 
-assert(!/const (homeworkImg|karasuki1Img|karasuki2Img|jukuImg)=new Image\(\);[^\n]*\.src=/.test(maze), 'tree art must not assign src at declaration');
+assert(!/const (karasuki1Img|karasuki2Img)=new Image\(\);[^\n]*\.src=/.test(maze), 'tree art must not assign src at declaration');
 assert(!/const i = new Image\(\);\s*i\.src = src;/.test(maze), 'ghost preloads must not assign src inside the map');
 assert(/pages:\s*'booha-pages-2026-\d+'/.test(sw), 'service-worker page cache must declare a year-scoped numeric version');
 assert(/assets:\s*'booha-assets-2026-\d+'/.test(sw), 'service-worker asset cache must include the current Muenba canonical target bump');

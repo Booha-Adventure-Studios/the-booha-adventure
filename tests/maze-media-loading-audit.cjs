@@ -12,7 +12,6 @@ const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 
 [
   ['toMazeVideo', 'assets/video/ttmaze.mp4'],
-  ['hwTreeVideo', 'assets/video/homework.mp4'],
   ['krVideo', 'assets/video/karasuki.mp4'],
   ['bgMusic', 'assets/audio/sneaky.mp3'],
 ].forEach(([id, src]) => {
@@ -24,7 +23,7 @@ assert(maze.includes('function loadMediaSource(media)'), 'Maze must define a def
 assert(maze.includes('media.load();'), 'deferred media loader must initialize the media element after assigning its source');
 assert(maze.includes('function playBgMusic(){'), 'BGM playback must use a centralized deferred wrapper');
 assert(!/<source\b/i.test(maze), 'Maze media must not include eager source children');
-assert(!/id="(?:toMazeVideo|hwTreeVideo|krVideo|bgMusic)"[^>]*preload="auto"/.test(maze), 'Maze media must not use eager preload');
+assert(!/id="(?:toMazeVideo|krVideo|bgMusic)"[^>]*preload="auto"/.test(maze), 'Maze media must not use eager preload');
 
 // Maze arrival (Nov 2026, js/core/maze-arrival.js): the flyover loads inside
 // startFlyover(), which only the arrival tap calls; never earlier.
@@ -36,7 +35,6 @@ assert(!/id="(?:toMazeVideo|hwTreeVideo|krVideo|bgMusic)"[^>]*preload="auto"/.te
   assert(/startFlyover\(\);/.test(tap), 'the arrival tap starts the flyover');
   assert.strictEqual((maze.match(/startFlyover\(\);/g) || []).length, 1, 'only the arrival tap starts the flyover');
 }
-assert(maze.includes('loadMediaSource(hwTreeVideo);'), 'Homework video must load from its confirmation action');
 assert(maze.includes('loadMediaSource(krVideo);'), 'Karasuki video must load from its confirmation action');
 assert(maze.includes('loadMediaSource(bgMusic);\n  return bgMusic.play();'), 'BGM must load immediately before playback');
 assert(/pages:\s*'booha-pages-2026-\d+'/.test(sw), 'service-worker page cache must declare a year-scoped numeric version');

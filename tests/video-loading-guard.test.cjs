@@ -29,7 +29,7 @@ for (const file of tracked.filter((f) => f.endsWith('.html'))) {
   }
   assert(!/<link\b[^>]*\bas\s*=\s*["']video["']/i.test(html), `${file}: must not <link rel="preload" as="video">`);
 }
-assert(tagCount >= 5, `expected the known <video> tags (index, maze x3, invaders); found ${tagCount}`);
+assert(tagCount >= 4, `expected the known <video> tags (index, maze x2, invaders); found ${tagCount}`);
 
 // 2. Videos created from JavaScript: a known inventory. Each one is built
 //    inside a portal-entry handler (a player action), so it may autoplay.
