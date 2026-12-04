@@ -51,6 +51,10 @@ const E = require(path.join(root, 'js/millersburg-encounter.js'));
   assert(exists(R.ART.wanderer(k)) && exists(R.ART.portrait(k)) && exists(R.ART.horde(k)), `${k} art`);
 });
 assert(exists(R.ART.horde('booha')) && exists(R.ART.october), 'Booha sprite and October');
+{
+  const mp3 = fs.statSync(path.join(root, 'assets/audio/millersburg-music.mp3')).size;
+  assert(mp3 > 500000 && mp3 < 3000000, `Millersburg music is a 128 kbps world track (${mp3} bytes)`);
+}
 
 // 3. Wanderers: the area's own scarecrow, sometimes the groundskeeper.
 {
@@ -175,6 +179,11 @@ assert(exists(R.ART.horde('booha')) && exists(R.ART.october), 'Booha sprite and 
   assert.match(js, /enterRoom\(saved\.lastRoom \|\| R\.START, false\);/, 'a visit starts where the last one ended');
   assert.match(js, /horde\.takeEvents\(\)\.forEach\(sfx\);/, 'fight sounds follow the fight');
   assert.match(js, /show\('room'\);\s*placeExits\(\);/, 'exits are measured after the room is visible');
+  assert.match(js, /document\.addEventListener\('pointerdown', \(\) => \{ sfx\('unlock'\); playMillersburgMusic\(\); \}, \{ once: true, capture: true \}\);/,
+    'music starts on the first tap');
+  assert.match(js, /if \(queue\.length\) duckMusic\(true\);/, 'music drops while a clip plays');
+  assert.match(js, /if \(!next\) \{ duckMusic\(false\);/, 'music comes back when the clips end');
+  assert.match(js, /if \(document\.hidden\) \{ try \{ music\.pause\(\); \} catch \(_\) \{\} \}/, 'music pauses in the background');
 
   for (const f of ['millersburg.html', 'js/millersburg.js', 'js/millersburg-rooms.js', 'js/millersburg-save.js',
     'js/millersburg-sfx.js', 'js/millersburg-horde.js', 'theme/millersburg.css']) {

@@ -13,6 +13,11 @@
      result   caught or made it to dawn; again, or keep exploring
    Overlay: October's welcome, once per student (js/millersburg-save.js).
 
+   Music: assets/audio/millersburg-music.mp3 (128 kbps like the other world
+   tracks), made and started on the first tap, never during page load. It
+   drops low while a sentence, question or answer clip plays, so the
+   listening is never covered, and pauses when the app is in the background.
+
    Millersburg is English only; the welcome and the closed screen explain
    it in Japanese for families. The gate is checked once on arrival; a run
    that is already going is never stopped by midnight or the reset.
@@ -72,6 +77,31 @@
     return img;
   }
 
+  /* ── Music ───────────────────────────────────────────────────────────── */
+  const MUSIC_VOLUME = 0.6;
+  const MUSIC_DUCKED = 0.15;
+  let music = null;
+  let musicOn = false;
+  function setTrackVolume(audio, volume) {
+    if (window.BoohaSFX && typeof window.BoohaSFX.setVolume === 'function') window.BoohaSFX.setVolume(audio, volume);
+    else audio.volume = volume;
+  }
+  function ensureMillersburgMusic() {
+    if (!music) {
+      music = new Audio('assets/audio/millersburg-music.mp3');
+      music.loop = true;
+      setTrackVolume(music, MUSIC_VOLUME);
+    }
+    return music;
+  }
+  function playMillersburgMusic() {
+    musicOn = true;
+    return ensureMillersburgMusic().play().catch(() => {});
+  }
+  function duckMusic(low) {
+    if (music) setTrackVolume(music, low ? MUSIC_DUCKED : MUSIC_VOLUME);
+  }
+
   /* ── Audio ───────────────────────────────────────────────────────────── */
   const player = new Audio();
   player.preload = 'auto';
@@ -96,7 +126,7 @@
 
   function playNext() {
     const next = queue.shift();
-    if (!next) { const done = onQueueEnd; onQueueEnd = null; if (done) done(); return; }
+    if (!next) { duckMusic(false); const done = onQueueEnd; onQueueEnd = null; if (done) done(); return; }
     const id = Date.now() + Math.random();
     playing = id;
     player.src = next;
@@ -107,6 +137,7 @@
     queue = urls.filter(Boolean);
     onQueueEnd = then || null;
     try { player.pause(); } catch (_) {}
+    if (queue.length) duckMusic(true);
     playNext();
   }
   function stopAudio() {
@@ -114,6 +145,7 @@
     onQueueEnd = null;
     playing = 0;
     try { player.pause(); } catch (_) {}
+    duckMusic(false);
   }
   // Warm the browser cache for the next question's clips.
   const warmed = new Set();
@@ -565,6 +597,12 @@
       if (horde && screen === 'fight') { fitCanvas(); drawFight(); }
     });
     document.addEventListener('visibilitychange', () => {
+      if (musicOn && music) {
+        if (document.hidden) { try { music.pause(); } catch (_) {} }
+        else music.play().catch(() => {});
+      }
+    });
+    document.addEventListener('visibilitychange', () => {
       if (document.body.dataset.screen !== 'fight' || !horde || horde.state.status !== 'playing') return;
       if (document.hidden) { stopLoop(); pointer = null; }
       else if (!raf) { last = 0; raf = requestAnimationFrame(loop); }
@@ -576,6 +614,8 @@
     if (window.BoohaWorldReturn) window.BoohaWorldReturn.clear();
     const gate = gateState();
     if (!gate.open) { showClosed(gate); return; }
+    // Music starts on the first tap anywhere (iPads only allow sound after one).
+    document.addEventListener('pointerdown', () => { sfx('unlock'); playMillersburgMusic(); }, { once: true, capture: true });
     const saved = S.read(R.isRoom);
     history = saved.history;
     show('loading');
