@@ -68,6 +68,8 @@
       get history() { return history; },
       get answers() { return answers.slice(); },
       current,
+      // The item `offset` questions ahead (1 = the next one), for preloading audio.
+      peek(offset) { const k = index + (Number(offset) || 0); return k >= 0 && k < items.length ? items[k] : null; },
       answer,
       weapon() { return weaponFor(correct); }
     };

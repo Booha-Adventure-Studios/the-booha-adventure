@@ -238,7 +238,8 @@ const CURRENT_CACHES = {
   // Millersburg: courthouse moved to (793,292), door popup scene; question generator and month banks.
   // Millersburg pass 3: gray-box town, 10-question encounter, horde fight (millersburg.html, theme/millersburg.css).
   // Millersburg testing hold: courthouse shows "Coming soon" to students; console DEV unlock.
-  pages:  'booha-pages-2026-600',
+  // Millersburg pass 4: rooms, encounter and fight art, October welcome, sounds, save section.
+  pages:  'booha-pages-2026-601',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first

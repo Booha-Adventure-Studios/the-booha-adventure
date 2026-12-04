@@ -14,7 +14,8 @@
    Waves: every 11 seconds a ring of scarecrows closes in from all sides
    (8, then 11, 14, 17, 20), so standing still is not enough.
 
-   Gray box (Pass 3): shapes and colours stand in for the art. Kinds:
+   Art (Pass 4): arena and sprites are passed to draw(); until they load,
+   gray-box shapes stand in. Kinds:
      town, farm, corn   ordinary scarecrows (corn are fast, farm are tough)
      groundskeeper      big and slow, takes many hits, from 25 seconds on
    ============================================================ */
@@ -54,13 +55,17 @@
 
   function lerp(a, b, t) { return a + (b - a) * Math.max(0, Math.min(1, t)); }
 
-  // options: { width, height, weapon, area, rng }
+  // options: { width, height, weapon, area, rng, keeperFromMs, keeperEveryMs }
+  // keeper*: when the groundskeeper starts coming and how often (a fight
+  // started from a groundskeeper wanderer brings him sooner).
   function createHorde(options) {
     const opts = options || {};
     const rng = typeof opts.rng === 'function' ? opts.rng : Math.random;
     const world = { width: opts.width || LANDSCAPE.width, height: opts.height || LANDSCAPE.height };
     const weapon = Object.assign({ fireMs: 620, shots: 1, pierce: 0, bulletSpeed: 520, power: 0 }, opts.weapon || {});
     const mix = AREA_MIX[opts.area] || AREA_MIX.town;
+    const keeperFromMs = Number.isFinite(opts.keeperFromMs) ? opts.keeperFromMs : 25000;
+    const keeperEveryMs = Number.isFinite(opts.keeperEveryMs) ? opts.keeperEveryMs : 12000;
 
     const state = {
       world,
@@ -76,6 +81,7 @@
       sinceKeeper: 0,
       sinceWave: 0,
       waves: 0,
+      events: [],
       nextId: 1
     };
 
@@ -128,6 +134,7 @@
         });
       }
       state.waves++;
+      state.events.push('wave');
     }
 
     function nearest() {
@@ -155,6 +162,7 @@
           pierce: weapon.pierce, hit: []
         });
       }
+      state.events.push('shot');
       return true;
     }
 
@@ -184,6 +192,7 @@
     // slow iPad frame cannot let a scarecrow jump through Booha.
     function step(dtMs, input) {
       if (state.status !== 'playing') return state;
+      if (state.events.length > 100) state.events.splice(0, state.events.length - 100);
       let left = Math.max(0, Math.min(250, Number(dtMs) || 0));
       while (left > 0 && state.status === 'playing') {
         const slice = Math.min(left, 20);
@@ -209,9 +218,9 @@
           state.sinceWave = 0;
           spawnRing(WAVE_BASE + WAVE_GROWTH * state.waves);
         }
-        if (state.timeMs >= 25000) {
+        if (state.timeMs >= keeperFromMs) {
           state.sinceKeeper += ms;
-          if (state.sinceKeeper >= 12000) { state.sinceKeeper = 0; spawn('groundskeeper'); }
+          if (state.sinceKeeper >= keeperEveryMs) { state.sinceKeeper = 0; spawn('groundskeeper'); }
         }
       }
 
@@ -242,7 +251,8 @@
             bl.hit.push(s.id);
             s.hp -= 1;
             s.hitFlash = 90;
-            if (s.hp <= 0) { s.dead = true; state.kills++; }
+            if (s.hp <= 0) { s.dead = true; state.kills++; state.events.push('down'); }
+            else state.events.push('hit');
             if (bl.pierce > 0) bl.pierce--;
             else { bl.dead = true; break; }
           }
@@ -260,61 +270,120 @@
       if (state.timeMs >= DURATION_MS) state.status = 'dawn';
     }
 
-    // Gray-box drawing in world units; the page sets the transform.
-    function draw(ctx) {
+    function ready(img) {
+      return !!(img && img.complete && img.naturalWidth > 0);
+    }
+
+    // Drawing in world units; the page sets the transform. art (optional):
+    // { arena: Image, sprites: { booha, town, farm, corn, groundskeeper } }.
+    // Anything not loaded yet falls back to the gray-box shapes.
+    function draw(ctx, art) {
       const w = world.width;
       const h = world.height;
+      const sprites = (art && art.sprites) || {};
       ctx.save();
       ctx.beginPath();
       ctx.rect(0, 0, w, h);
       ctx.clip(); // scarecrows stepping in from outside stay hidden until they cross the edge
-      ctx.fillStyle = '#2b2620';
-      ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = 'rgba(255,255,255,.05)';
-      ctx.lineWidth = 1;
-      for (let x = 50; x < w; x += 50) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
-      for (let y = 50; y < h; y += 50) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
-      ctx.strokeStyle = 'rgba(255,210,150,.35)';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(1.5, 1.5, w - 3, h - 3);
+      if (art && ready(art.arena)) {
+        if (h > w) {
+          // Portrait: the landscape arena art turns 90 degrees to fill the world.
+          ctx.save();
+          ctx.translate(w, 0);
+          ctx.rotate(Math.PI / 2);
+          ctx.drawImage(art.arena, 0, 0, h, w);
+          ctx.restore();
+        } else {
+          ctx.drawImage(art.arena, 0, 0, w, h);
+        }
+      } else {
+        ctx.fillStyle = '#2b2620';
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = 'rgba(255,255,255,.05)';
+        ctx.lineWidth = 1;
+        for (let x = 50; x < w; x += 50) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+        for (let y = 50; y < h; y += 50) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+        ctx.strokeStyle = 'rgba(255,210,150,.35)';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(1.5, 1.5, w - 3, h - 3);
+      }
+
+      // Shadows first, so every figure stands on the ground.
+      ctx.fillStyle = 'rgba(0,0,0,.28)';
+      state.scarecrows.forEach(s => { ctx.beginPath(); ctx.ellipse(s.x, s.y + s.r * 0.9, s.r * 0.9, s.r * 0.35, 0, 0, Math.PI * 2); ctx.fill(); });
 
       ctx.fillStyle = '#fff3c4';
+      ctx.shadowColor = 'rgba(255,220,120,.9)';
+      ctx.shadowBlur = 6;
       state.bullets.forEach(bl => { ctx.beginPath(); ctx.arc(bl.x, bl.y, bl.r, 0, Math.PI * 2); ctx.fill(); });
+      ctx.shadowBlur = 0;
 
       state.scarecrows.forEach(s => {
-        ctx.fillStyle = s.hitFlash > 0 ? '#ffffff' : KINDS[s.kind].color;
-        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#140c06';
-        ctx.lineWidth = 2;
-        const e = s.r * 0.35;
-        [-1, 1].forEach(side => {
-          const ex = s.x + side * e;
-          const ey = s.y - e * 0.4;
-          ctx.beginPath();
-          ctx.moveTo(ex - 3, ey - 3); ctx.lineTo(ex + 3, ey + 3);
-          ctx.moveTo(ex + 3, ey - 3); ctx.lineTo(ex - 3, ey + 3);
-          ctx.stroke();
-        });
+        const img = sprites[s.kind];
+        const sway = Math.sin(s.wobble) * 0.12;
+        if (ready(img)) {
+          const size = s.r * 3.2;
+          ctx.save();
+          ctx.translate(s.x, s.y);
+          ctx.rotate(sway);
+          if (s.hitFlash > 0) ctx.globalAlpha = 0.55;
+          ctx.drawImage(img, -size / 2, -size / 2, size, size);
+          ctx.restore();
+        } else {
+          ctx.fillStyle = s.hitFlash > 0 ? '#ffffff' : KINDS[s.kind].color;
+          ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#140c06';
+          ctx.lineWidth = 2;
+          const e = s.r * 0.35;
+          [-1, 1].forEach(side => {
+            const ex = s.x + side * e;
+            const ey = s.y - e * 0.4;
+            ctx.beginPath();
+            ctx.moveTo(ex - 3, ey - 3); ctx.lineTo(ex + 3, ey + 3);
+            ctx.moveTo(ex + 3, ey - 3); ctx.lineTo(ex - 3, ey + 3);
+            ctx.stroke();
+          });
+        }
         if (s.maxHp > 2) {
           ctx.fillStyle = 'rgba(0,0,0,.5)';
-          ctx.fillRect(s.x - s.r, s.y - s.r - 8, s.r * 2, 4);
+          ctx.fillRect(s.x - s.r, s.y - s.r * 1.4 - 8, s.r * 2, 4);
           ctx.fillStyle = '#ff7a59';
-          ctx.fillRect(s.x - s.r, s.y - s.r - 8, s.r * 2 * (s.hp / s.maxHp), 4);
+          ctx.fillRect(s.x - s.r, s.y - s.r * 1.4 - 8, s.r * 2 * (s.hp / s.maxHp), 4);
         }
       });
 
       const b = state.booha;
-      ctx.fillStyle = state.status === 'caught' ? '#9a8a40' : '#ffd21f';
-      ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#1a1208';
-      ctx.beginPath(); ctx.arc(b.x - 5, b.y + 3, 3, 0, Math.PI * 2); ctx.arc(b.x + 5, b.y + 3, 3, 0, Math.PI * 2); ctx.fill();
+      const boohaImg = sprites.booha;
+      ctx.save();
+      if (state.status === 'caught') ctx.globalAlpha = 0.45;
+      ctx.shadowColor = 'rgba(255,215,60,.8)';
+      ctx.shadowBlur = 14;
+      if (ready(boohaImg)) {
+        const size = b.r * 3.2;
+        ctx.drawImage(boohaImg, b.x - size / 2, b.y - size / 2, size, size);
+      } else {
+        ctx.fillStyle = '#ffd21f';
+        ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#1a1208';
+        ctx.beginPath(); ctx.arc(b.x - 5, b.y + 3, 3, 0, Math.PI * 2); ctx.arc(b.x + 5, b.y + 3, 3, 0, Math.PI * 2); ctx.fill();
+      }
       ctx.restore();
+      ctx.restore();
+    }
+
+    // Sound cues since the last call (shot, hit, down, wave), for the page.
+    function takeEvents() {
+      const out = state.events;
+      state.events = [];
+      return out;
     }
 
     return {
       state,
       step,
       draw,
+      takeEvents,
       spawn,
       get remainingMs() { return Math.max(0, DURATION_MS - state.timeMs); }
     };

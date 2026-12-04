@@ -245,6 +245,13 @@ window.BoohaSync = (() => {
         grimmerglen.tutorial?.completed === true || grimmerglen.tutorial?.skipPrompted === true) {
       return false;
     }
+
+    // Millersburg (js/millersburg-save.js): answer history and fight totals.
+    const millersburg = d.millersburg || {};
+    if (hasEntries(millersburg.history) || Number(millersburg.runs) > 0 ||
+        millersburg.welcomed === true) {
+      return false;
+    }
     if (d.unlocks && Object.keys(d.unlocks).length) return false;
     return true;
   }

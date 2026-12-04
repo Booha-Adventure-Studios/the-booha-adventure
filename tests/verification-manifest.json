@@ -419,6 +419,11 @@
       "path": "tests/millersburg-horde.test.cjs",
       "status": "verify",
       "reason": "Millersburg encounter and horde: power ladder (0 still fights, every answer helps), encounter scoring and miss history, arena turns 90 degrees in portrait, grace time, one-touch catch on long frames, auto-fire kills, seeded balance (standing still loses, full power with movement reaches dawn, more power lasts longer), page script order and gate wiring."
+    },
+    {
+      "path": "tests/millersburg-world.test.cjs",
+      "status": "verify",
+      "reason": "Millersburg rooms, art and save: 15-room map (areas by number, two-way exits, all reachable), art files on disk, wanderer and groundskeeper choice, millersburg save section (normalized, own section only, run totals and best), sync never treats Millersburg progress as empty, fight art drawn and turned in portrait, fight sound cues, page wiring (welcome once, history saved, runs recorded, last room)."
     }
   ]
 }

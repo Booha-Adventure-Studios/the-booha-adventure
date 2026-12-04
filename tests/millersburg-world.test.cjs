@@ -1,0 +1,187 @@
+#!/usr/bin/env node
+'use strict';
+
+// Millersburg Pass 4 (Dec 2026): rooms, art, October's welcome, sounds and
+// the save section. Room map, saved records, sync never treating Millersburg
+// progress as an empty device, art drawn (and turned in portrait), page wiring.
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const root = path.join(__dirname, '..');
+const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+const exists = (f) => fs.existsSync(path.join(root, f));
+const R = require(path.join(root, 'js/millersburg-rooms.js'));
+const S = require(path.join(root, 'js/millersburg-save.js'));
+const H = require(path.join(root, 'js/millersburg-horde.js'));
+const E = require(path.join(root, 'js/millersburg-encounter.js'));
+
+// 1. Room map: 15 rooms, areas by number, every exit two-way, all reachable.
+{
+  const ids = Object.keys(R.ROOMS).sort();
+  assert.deepStrictEqual(ids, Array.from({ length: 15 }, (_, i) => `room_${String(i + 1).padStart(2, '0')}`));
+  ids.forEach((id) => {
+    const n = Number(id.slice(5));
+    const area = n <= 6 ? 'town' : n <= 10 ? 'farm' : 'corn';
+    assert.strictEqual(R.areaOf(id), area, `${id} is in the ${area}`);
+    assert(exists(R.ART.room(id)), `${R.ART.room(id)} exists`);
+    const dirs = R.exitsOf(id).map((e) => e.dir);
+    assert.strictEqual(new Set(dirs).size, dirs.length, `${id}: one exit per direction`);
+    R.exitsOf(id).forEach((e) => {
+      assert(R.isRoom(e.to), `${id} -> ${e.to} is a room`);
+      const opposite = { up: 'down', down: 'up', left: 'right', right: 'left' }[e.dir];
+      assert(R.exitsOf(e.to).some((back) => back.to === id && back.dir === opposite),
+        `${id} ${e.dir} -> ${e.to} has a ${opposite} way back`);
+      assert(e.x >= 0 && e.x <= R.WORLD_W && e.y >= 0 && e.y <= R.WORLD_H, `${id}: exit inside the room`);
+    });
+  });
+  const seen = new Set([R.START]);
+  const todo = [R.START];
+  while (todo.length) R.neighbours(todo.pop()).forEach((n) => { if (!seen.has(n)) { seen.add(n); todo.push(n); } });
+  assert.strictEqual(seen.size, 15, 'every room can be reached from room_01');
+  assert.strictEqual(R.START, 'room_01', 'the welcome sign is the first room');
+  assert(R.exitsOf('room_06').some((e) => e.to === 'room_07'), 'town leads to the farm');
+  assert(R.exitsOf('room_10').some((e) => e.to === 'room_11'), 'farm leads to the corn');
+}
+
+// 2. Art on disk.
+['town', 'farm', 'corn'].forEach((a) => assert(exists(R.ART.arena(a)), `arena ${a}`));
+['town', 'farm', 'corn', 'groundskeeper'].forEach((k) => {
+  assert(exists(R.ART.wanderer(k)) && exists(R.ART.portrait(k)) && exists(R.ART.horde(k)), `${k} art`);
+});
+assert(exists(R.ART.horde('booha')) && exists(R.ART.october), 'Booha sprite and October');
+
+// 3. Wanderers: the area's own scarecrow, sometimes the groundskeeper.
+{
+  assert.strictEqual(R.wandererFor('room_08', () => 0.9), 'farm');
+  assert.strictEqual(R.wandererFor('room_12', () => 0.9), 'corn');
+  assert.strictEqual(R.wandererFor('room_03', () => 0.01), 'groundskeeper');
+}
+
+// 4. Save section: normalized, and only its own section is written.
+{
+  let store = { scores: { keep: 1 }, millersburg: { welcomed: 'yes', runs: -3, lastRoom: 'room_99',
+    history: { 'dec-mb-s01': { misses: 2, types: { comprehension: 1, bogus: -1 } }, '../evil': { misses: 9 } } } };
+  const ctx = {
+    window: {
+      BoohaSaveFile: {
+        load: () => JSON.parse(JSON.stringify(store)),
+        patch: (section, obj) => { store[section] = Object.assign(store[section] || {}, obj); return true; },
+      },
+    },
+    module: undefined,
+  };
+  vm.createContext(ctx);
+  vm.runInContext(read('js/millersburg-save.js'), ctx);
+  const save = ctx.window.BoohaMillersburgSave;
+  const now = save.read(R.isRoom);
+  assert.strictEqual(now.welcomed, false, 'only true counts as welcomed');
+  assert.strictEqual(now.runs, 0, 'bad counts become 0');
+  assert.strictEqual(now.lastRoom, null, 'unknown rooms are dropped');
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(now.history)), { 'dec-mb-s01': { misses: 2, types: { comprehension: 1 } } },
+    'history keeps question ids only, with clean counts');
+
+  save.markWelcomed();
+  save.saveRoom('room_07');
+  const first = save.recordRun({ kills: 12, dawn: false });
+  const second = save.recordRun({ kills: 9, dawn: true });
+  assert.strictEqual(first.newBest, true);
+  assert.strictEqual(second.newBest, false);
+  const after = save.read(R.isRoom);
+  assert.strictEqual(after.welcomed, true);
+  assert.strictEqual(after.lastRoom, 'room_07');
+  assert.deepStrictEqual([after.runs, after.dawns, after.bestKills], [2, 1, 12]);
+  assert.deepStrictEqual(store.scores, { keep: 1 }, 'other sections untouched');
+}
+
+// 5. Sync: Millersburg progress alone keeps a save from counting as empty.
+{
+  const src = read('js/sync-client.js');
+  const start = src.indexOf('  function isEmpty(blob, d) {');
+  const end = src.indexOf('\n  }\n', start) + 4;
+  const isEmpty = vm.runInNewContext(`(${src.slice(start, end).trim().replace(/^function isEmpty/, 'function')})`);
+  assert.strictEqual(isEmpty('adventure', {}), true, 'a blank save is still empty');
+  assert.strictEqual(isEmpty('adventure', { millersburg: { runs: 2 } }), false, 'fights count');
+  assert.strictEqual(isEmpty('adventure', { millersburg: { history: { 'dec-mb-s01': { misses: 0, types: {} } } } }), false, 'answers count');
+  assert.strictEqual(isEmpty('adventure', { millersburg: { welcomed: true } }), false, 'having been welcomed counts');
+}
+
+// 6. Fight art: arena and sprites draw; portrait turns the arena 90 degrees;
+//    sound cues come out of the fight.
+{
+  const calls = [];
+  const ctx2d = new Proxy({}, {
+    get: (_, k) => (k in ctx2dState ? ctx2dState[k] : (...args) => { calls.push([k, args]); }),
+    set: (_, k, v) => { ctx2dState[k] = v; return true; },
+  });
+  const ctx2dState = { createRadialGradient: () => ({ addColorStop() {} }) };
+  const img = { complete: true, naturalWidth: 96, naturalHeight: 96 };
+  const art = { arena: { complete: true, naturalWidth: 1152, naturalHeight: 768 },
+    sprites: { booha: img, town: img, farm: img, corn: img, groundskeeper: img } };
+
+  const land = H.createHorde({ weapon: E.weaponFor(5), rng: () => 0.3 });
+  land.spawn('farm');
+  land.draw(ctx2d, art);
+  assert(calls.some(([k, a]) => k === 'drawImage' && a[0] === art.arena && a[3] === 900 && a[4] === 600), 'landscape arena fills 900 x 600');
+  assert(calls.filter(([k, a]) => k === 'drawImage' && a[0] === img).length >= 2, 'scarecrow and Booha sprites drawn');
+
+  calls.length = 0;
+  const port = H.createHorde({ width: 600, height: 900, weapon: E.weaponFor(5), rng: () => 0.3 });
+  port.draw(ctx2d, art);
+  assert(calls.some(([k, a]) => k === 'rotate' && Math.abs(a[0] - Math.PI / 2) < 1e-9), 'portrait turns the arena');
+  assert(calls.some(([k, a]) => k === 'drawImage' && a[0] === art.arena && a[3] === 900 && a[4] === 600), 'turned arena still drawn at its own shape');
+
+  calls.length = 0;
+  H.createHorde({ weapon: E.weaponFor(0) }).draw(ctx2d, null);
+  assert(calls.some(([k]) => k === 'fillRect'), 'no art yet: gray box');
+
+  const h = H.createHorde({ weapon: E.weaponFor(10), rng: () => 0.4 });
+  const s = h.spawn('farm');
+  s.x = h.state.booha.x + 200; s.y = h.state.booha.y;
+  for (let i = 0; i < 30; i++) h.step(50, null);
+  const events = h.takeEvents();
+  assert(events.includes('shot') && events.includes('down'), `fight reports shot and down (${events.join(',')})`);
+  assert.deepStrictEqual(h.takeEvents(), [], 'events are taken once');
+
+  let r = 7;
+  const rng = () => { r = (r * 1664525 + 1013904223) >>> 0; return r / 4294967296; };
+  const keeperFight = H.createHorde({ weapon: E.weaponFor(10), keeperFromMs: 2000, keeperEveryMs: 3000, rng });
+  let keeperAt = null;
+  for (let t = 0; t < 8000 && keeperAt === null; t += 50) {
+    keeperFight.step(50, null);
+    if (keeperFight.state.scarecrows.some((x) => x.kind === 'groundskeeper')) keeperAt = keeperFight.state.timeMs;
+  }
+  assert(keeperAt !== null && keeperAt <= 5100, `a groundskeeper encounter brings him early (${keeperAt} ms; normally 37000)`);
+}
+
+// 7. Page wiring.
+{
+  const page = read('millersburg.html');
+  const order = ['js/core/media-config.js', 'js/booha-sfx.js', 'js/millersburg-questions.js', 'js/core/maze-world-entrances.js',
+    'js/millersburg-rooms.js', 'js/millersburg-save.js', 'js/millersburg-sfx.js', 'js/millersburg-encounter.js',
+    'js/millersburg-horde.js', 'js/millersburg.js'].map((f) => page.indexOf(`<script src="./${f}"></script>`));
+  assert(order.every((i) => i >= 0), 'page loads rooms, save and sounds');
+  assert.deepStrictEqual([...order].sort((a, b) => a - b), order, 'in dependency order');
+  ['mb-room', 'mb-exits', 'mb-wanderer', 'mb-welcome', 'mb-welcome-ok', 'mb-quiz-face', 'mb-result-best', 'mb-result-room']
+    .forEach((id) => assert(page.includes(`id="${id}"`), `page has #${id}`));
+  assert.match(page, /この町では英語だけを使います/, 'October explains English only in Japanese');
+
+  const js = read('js/millersburg.js');
+  assert.match(js, /if \(S\.read\(\)\.welcomed\) return;/, 'the welcome shows once');
+  assert.match(js, /S\.markWelcomed\(\);/);
+  assert.match(js, /if \(result\.done\) \{ S\.saveHistory\(history\); showPower\(\); \}/, 'answers are saved after the tenth');
+  assert.match(js, /const totals = S\.recordRun\(\{ kills: st\.kills, dawn: won \}\);/, 'every fight is recorded');
+  assert.match(js, /enterRoom\(saved\.lastRoom \|\| R\.START, false\);/, 'a visit starts where the last one ended');
+  assert.match(js, /horde\.takeEvents\(\)\.forEach\(sfx\);/, 'fight sounds follow the fight');
+  assert.match(js, /show\('room'\);\s*placeExits\(\);/, 'exits are measured after the room is visible');
+
+  for (const f of ['millersburg.html', 'js/millersburg.js', 'js/millersburg-rooms.js', 'js/millersburg-save.js',
+    'js/millersburg-sfx.js', 'js/millersburg-horde.js', 'theme/millersburg.css']) {
+    const src = read(f);
+    assert(!src.includes('—'), `${f}: no em dashes`);
+    assert(!/\p{Extended_Pictographic}/u.test(src), `${f}: no emoji`);
+  }
+}
+
+console.log('Millersburg world test passed: 15-room map, art on disk, wanderers, save section, sync emptiness, fight art and sounds, page wiring.');

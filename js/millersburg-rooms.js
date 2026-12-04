@@ -1,0 +1,93 @@
+/* ============================================================
+   Millersburg rooms
+   js/millersburg-rooms.js
+
+   The 15 rooms (assets/img/millersburg/room_XX.webp, 1536 x 1024, the
+   shared world space Karasuki, Utsuroba, Muenba and Grimmerglen use).
+   Every room is a crossroads: paths left, right and straight ahead, plus
+   the way back (down).
+
+     Town (01-06)        Farm (07-10)       Corn (11-15)
+       04 05 06            09 10              14 15
+       01 02 03            07 08              12 13
+                                                11
+   01 is the entry (the welcome sign). 06 leads out of town to the farm,
+   10 leads into the corn.
+
+   Exit points use one shared set of coordinates for now (like Grimmerglen
+   before its DEV walkthrough); the page keeps every arrow on screen, even
+   when a phone crops the sides of the room.
+   ============================================================ */
+(function (root) {
+  'use strict';
+
+  const WORLD_W = 1536;
+  const WORLD_H = 1024;
+  const START = 'room_01';
+  const EXIT_XY = {
+    up: { x: 768, y: 430 },
+    left: { x: 170, y: 610 },
+    right: { x: 1366, y: 610 },
+    down: { x: 768, y: 960 }
+  };
+  // Where a scarecrow may walk: the open road in the lower middle.
+  const WALK = { x0: 360, x1: 1176, y0: 600, y1: 900 };
+  const KEEPER_CHANCE = 1 / 6;
+
+  function exit(dir, to) {
+    return { dir, to, x: EXIT_XY[dir].x, y: EXIT_XY[dir].y };
+  }
+
+  const ROOMS = {
+    room_01: { area: 'town', exits: [exit('right', 'room_02'), exit('up', 'room_04')] },
+    room_02: { area: 'town', exits: [exit('left', 'room_01'), exit('right', 'room_03'), exit('up', 'room_05')] },
+    room_03: { area: 'town', exits: [exit('left', 'room_02'), exit('up', 'room_06')] },
+    room_04: { area: 'town', exits: [exit('down', 'room_01'), exit('right', 'room_05')] },
+    room_05: { area: 'town', exits: [exit('down', 'room_02'), exit('left', 'room_04'), exit('right', 'room_06')] },
+    room_06: { area: 'town', exits: [exit('down', 'room_03'), exit('left', 'room_05'), exit('up', 'room_07')] },
+    room_07: { area: 'farm', exits: [exit('down', 'room_06'), exit('right', 'room_08'), exit('up', 'room_09')] },
+    room_08: { area: 'farm', exits: [exit('left', 'room_07'), exit('up', 'room_10')] },
+    room_09: { area: 'farm', exits: [exit('down', 'room_07'), exit('right', 'room_10')] },
+    room_10: { area: 'farm', exits: [exit('down', 'room_08'), exit('left', 'room_09'), exit('up', 'room_11')] },
+    room_11: { area: 'corn', exits: [exit('down', 'room_10'), exit('left', 'room_12'), exit('right', 'room_13')] },
+    room_12: { area: 'corn', exits: [exit('right', 'room_11'), exit('up', 'room_14')] },
+    room_13: { area: 'corn', exits: [exit('left', 'room_11'), exit('up', 'room_15')] },
+    room_14: { area: 'corn', exits: [exit('down', 'room_12'), exit('right', 'room_15')] },
+    room_15: { area: 'corn', exits: [exit('down', 'room_13'), exit('left', 'room_14')] }
+  };
+
+  const ART = {
+    room: id => `assets/img/millersburg/${id}.webp`,
+    arena: area => `assets/img/millersburg-encounters/arena-${area}.webp`,
+    wanderer: kind => `assets/img/millersburg-encounters/wanderer-${kind}.webp`,
+    portrait: kind => `assets/img/millersburg-encounters/portrait-${kind}.webp`,
+    horde: kind => `assets/img/millersburg-encounters/horde-${kind}.webp`,
+    october: 'assets/img/millersburg-encounters/october-welcome.webp'
+  };
+
+  function isRoom(id) {
+    return Object.prototype.hasOwnProperty.call(ROOMS, id);
+  }
+  function areaOf(id) {
+    return isRoom(id) ? ROOMS[id].area : 'town';
+  }
+  function exitsOf(id) {
+    return isRoom(id) ? ROOMS[id].exits.slice() : [];
+  }
+  // Which scarecrow walks this room: the area's own, or now and then the
+  // groundskeeper, who can turn up anywhere.
+  function wandererFor(id, rng) {
+    const r = typeof rng === 'function' ? rng() : Math.random();
+    return r < KEEPER_CHANCE ? 'groundskeeper' : areaOf(id);
+  }
+  function neighbours(id) {
+    return exitsOf(id).map(e => e.to);
+  }
+
+  const api = {
+    WORLD_W, WORLD_H, START, EXIT_XY, WALK, KEEPER_CHANCE, ROOMS, ART,
+    isRoom, areaOf, exitsOf, wandererFor, neighbours
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (root) root.BoohaMillersburgRooms = api;
+})(typeof window !== 'undefined' ? window : null);

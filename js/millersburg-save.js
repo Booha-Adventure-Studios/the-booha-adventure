@@ -1,0 +1,96 @@
+/* ============================================================
+   Millersburg save
+   js/millersburg-save.js
+
+   The student's Millersburg records, in the save file's permanent
+   "millersburg" section (synced with the rest of the save; sync-client.js
+   counts it as progress so it is never mistaken for an empty device):
+
+     welcomed   October's first-arrival welcome has been shown
+     history    { [questionId]: { misses, types } } from the question
+                generator; question ids carry their month (dec-mb-s01)
+     runs       horde fights played
+     dawns      fights survived until dawn
+     bestKills  most scarecrows in one fight
+     lastRoom   where the student was, so the next visit starts there
+
+   Nothing here is shown to teachers or parents.
+   ============================================================ */
+(function (root) {
+  'use strict';
+
+  const SECTION = 'millersburg';
+  const MAX_HISTORY = 400;
+
+  function count(v) {
+    const n = Math.floor(Number(v));
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  }
+
+  function normalizeHistory(raw) {
+    const out = {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+    Object.keys(raw).slice(-MAX_HISTORY).forEach(id => {
+      const entry = raw[id];
+      if (!/^[a-z]{3}-mb-s\d{2}$/.test(id) || !entry || typeof entry !== 'object') return;
+      const types = {};
+      if (entry.types && typeof entry.types === 'object' && !Array.isArray(entry.types)) {
+        Object.keys(entry.types).forEach(t => { const n = count(entry.types[t]); if (n) types[t] = n; });
+      }
+      out[id] = { misses: count(entry.misses), types };
+    });
+    return out;
+  }
+
+  function normalize(raw, isRoom) {
+    const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    const room = typeof src.lastRoom === 'string' && (!isRoom || isRoom(src.lastRoom)) ? src.lastRoom : null;
+    return {
+      welcomed: src.welcomed === true,
+      history: normalizeHistory(src.history),
+      runs: count(src.runs),
+      dawns: count(src.dawns),
+      bestKills: count(src.bestKills),
+      lastRoom: room
+    };
+  }
+
+  function store() {
+    return root && root.BoohaSaveFile;
+  }
+
+  function read(isRoom) {
+    const sf = store();
+    if (!sf) return normalize(null, isRoom);
+    try { return normalize(sf.load()[SECTION], isRoom); }
+    catch (_) { return normalize(null, isRoom); }
+  }
+
+  function write(patchObj) {
+    const sf = store();
+    if (!sf) return false;
+    try { return sf.patch(SECTION, patchObj); }
+    catch (_) { return false; }
+  }
+
+  function markWelcomed() { return write({ welcomed: true }); }
+  function saveHistory(history) { return write({ history: normalizeHistory(history) }); }
+  function saveRoom(roomId) { return write({ lastRoom: String(roomId) }); }
+
+  // One finished fight. Returns the updated totals and whether it is a new best.
+  function recordRun(result) {
+    const now = read();
+    const kills = count(result && result.kills);
+    const next = {
+      runs: now.runs + 1,
+      dawns: now.dawns + (result && result.dawn ? 1 : 0),
+      bestKills: Math.max(now.bestKills, kills)
+    };
+    write(next);
+    return Object.assign({ newBest: kills > now.bestKills && kills > 0 }, next);
+  }
+
+  const api = { SECTION, normalize, normalizeHistory, read, markWelcomed, saveHistory, saveRoom, recordRun };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (root) root.BoohaMillersburgSave = api;
+})(typeof window !== 'undefined' ? window : null);
