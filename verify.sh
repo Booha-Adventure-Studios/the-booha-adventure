@@ -2255,6 +2255,13 @@ else
   bad "tug-o-war game test failed"
 fi
 
+echo "[repo] Tug-o-War sounds"
+if node tests/tug-sound.test.cjs >/dev/null 2>&1; then
+  ok "Tug-o-War: code-made sounds for every moment (creak, buzz, sting, snap, honey), levelled, music ducks"
+else
+  bad "tug-o-war sound test failed"
+fi
+
 echo "[repo] Duel games fairness"
 if node tests/duel-games-fairness.test.cjs >/dev/null 2>&1; then
   ok "Snap + Liar Machine: no valid translation as a decoy, one load at a time, keyboard activation"

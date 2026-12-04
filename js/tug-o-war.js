@@ -319,7 +319,7 @@ function clearDuelTimers() {
 
 function beginMatch() {
   clearDuelTimers();
-  GAME.playing = false; GAME.gap = true; GAME.shownId = -1;
+  GAME.playing = false; GAME.gap = true; GAME.shownId = -1; GAME.lastTick = 0; GAME.lastMiss = '';
   resetDuelScreen();
   showCard(true);                 // the first card waits face up under the countdown
   showScreen('game');
@@ -466,6 +466,8 @@ function tickClock() {
   if (!GAME.playing || !m || m.over || m.tiebreak) return;
   const left = TugRules.ROUND_MS - matchMs();
   renderClock(left);
+  const secs = Math.ceil(left / 1000);
+  if (secs <= 5 && secs > 0 && secs !== GAME.lastTick) { GAME.lastTick = secs; sfx('tick'); }
   if (left > 0) return;
   // Time up: the rope's side wins; dead centre goes to sudden death (the
   // next right answer wins).
@@ -546,6 +548,7 @@ function endMatch() {
   GAME.endTimer = setTimeout(showEndButtons, END_BUTTONS_MS);
 }
 function showEndButtons() {
+  music('results');
   const btns = part('p1', 'btns');
   btns.innerHTML = '<button class="candy c-lime" id="tug-rematch">REMATCH <span class="jp">もういちど</span></button>' +
     '<button class="candy c-teal c-small" id="tug-menu">MENU <span class="jp">メニュー</span></button>';
@@ -571,7 +574,7 @@ function quitPress() {
   showScreen('title');
 }
 
-// Sounds: js/tug-sfx.js (made in code) joins in a later pass. Never throws.
+// Sounds: js/tug-sfx.js (loud, funny, made in code). Never throws.
 function sfx(name) { try { if (window.TugSFX) window.TugSFX.play(name); } catch (_) {} }
 function music(level) { try { if (window.TugSFX) window.TugSFX.music(level); } catch (_) {} }
 
