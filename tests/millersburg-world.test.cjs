@@ -162,10 +162,11 @@ assert(exists(R.ART.horde('booha')) && exists(R.ART.october), 'Booha sprite and 
 // 7. Page wiring.
 {
   const page = read('millersburg.html');
-  const order = ['js/core/media-config.js', 'js/booha-sfx.js', 'js/millersburg-questions.js', 'js/core/maze-world-entrances.js',
+  const order = ['js/core/adventure-core.js', 'js/core/game-registry.js', 'js/core/score-system.js', 'js/core/unlock-system.js',
+    'js/core/media-config.js', 'js/booha-sfx.js', 'js/millersburg-questions.js', 'js/core/maze-world-entrances.js',
     'js/millersburg-rooms.js', 'js/millersburg-save.js', 'js/millersburg-sfx.js', 'js/millersburg-encounter.js',
     'js/millersburg-horde.js', 'js/millersburg.js'].map((f) => page.indexOf(`<script src="./${f}"></script>`));
-  assert(order.every((i) => i >= 0), 'page loads rooms, save and sounds');
+  assert(order.every((i) => i >= 0), 'page loads Adventure and Millersburg dependencies');
   assert.deepStrictEqual([...order].sort((a, b) => a - b), order, 'in dependency order');
   ['mb-room', 'mb-exits', 'mb-wanderer', 'mb-welcome', 'mb-welcome-ok', 'mb-quiz-face', 'mb-result-best', 'mb-result-room']
     .forEach((id) => assert(page.includes(`id="${id}"`), `page has #${id}`));
