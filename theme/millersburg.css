@@ -165,7 +165,9 @@ img { -webkit-user-drag: none; }
 .mb-welcome-body h2 { margin: 0; font-family: Georgia, serif; color: #ffd9a0; font-size: clamp(20px, 4vw, 28px); }
 .mb-welcome-en { margin: 6px 0 10px; font-family: Georgia, serif; font-style: italic; font-size: 18px; }
 .mb-welcome-jp { margin: 0 0 8px; font-size: 14px; line-height: 1.65; opacity: .9; }
+.mb-welcome-note { margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255, 200, 130, .2); font-size: 12.5px; opacity: .7; }
 .mb-welcome-body .mb-btn { margin-top: 8px; }
+.mb-nowrap { white-space: nowrap; }
 
 @keyframes mbExitGlow { 0%, 100% { transform: scale(.9); opacity: .7; } 50% { transform: scale(1.1); opacity: 1; } }
 @keyframes mbShake { 0%, 100% { transform: none; } 25% { transform: translateX(-6px) rotate(-4deg); } 50% { transform: translateX(5px) rotate(3deg); } 75% { transform: translateX(-3px); } }
@@ -187,6 +189,8 @@ img { -webkit-user-drag: none; }
   .mb-choices { gap: 6px; }
   .mb-scarecrow-face { width: 48px; height: 48px; }
   .mb-welcome-jp { font-size: 12.5px; line-height: 1.5; }
+  /* Taller text than card: start at the top so the card scrolls from the title. */
+  .mb-welcome-card { align-items: flex-start; }
 }
 @media (max-width: 520px) {
   .mb-quiz-top { gap: 10px; padding: 6px 10px; }
@@ -195,7 +199,7 @@ img { -webkit-user-drag: none; }
   .mb-quiz-top .mb-pips i { width: 11px; height: 7px; }
   .mb-listen { font-size: 14px; padding: 8px 12px; white-space: nowrap; }
   .mb-welcome-card { flex-direction: column; align-items: center; }
-  .mb-welcome-img { width: 46%; }
+  .mb-welcome-img { width: 46%; align-self: center; }
   .mb-welcome-body { padding: 4px 18px 18px; text-align: center; }
 }
 @media (prefers-reduced-motion: reduce) {

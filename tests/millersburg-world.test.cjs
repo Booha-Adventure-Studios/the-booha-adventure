@@ -170,7 +170,7 @@ assert(exists(R.ART.horde('booha')) && exists(R.ART.october), 'Booha sprite and 
   assert.deepStrictEqual([...order].sort((a, b) => a - b), order, 'in dependency order');
   ['mb-room', 'mb-exits', 'mb-wanderer', 'mb-welcome', 'mb-welcome-ok', 'mb-quiz-face', 'mb-result-best', 'mb-result-room']
     .forEach((id) => assert(page.includes(`id="${id}"`), `page has #${id}`));
-  assert.match(page, /この町では英語だけを使います/, 'October explains English only in Japanese');
+  assert.match(page, /ここからは英語オンリーで。<span class="mb-nowrap">Let's go!!<\/span>/, 'October explains English only in Japanese');
 
   const js = read('js/millersburg.js');
   assert.match(js, /if \(S\.read\(\)\.welcomed\) return;/, 'the welcome shows once');
