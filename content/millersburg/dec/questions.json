@@ -1,0 +1,735 @@
+{
+  "title": "December conversations",
+  "voice": "sage",
+  "model": "gpt-4o-mini-tts",
+  "questions": [
+    {
+      "id": "dec-mb-s01",
+      "audio": "mb_s01.mp3",
+      "transcript": "I put on a scarf before I went outside.",
+      "question": "What did I put on?",
+      "choices": [
+        "A coat",
+        "A scarf",
+        "A hat"
+      ],
+      "answer_index": 1,
+      "question_audio": "mb_q01.mp3",
+      "choice_audio": [
+        "mb_q01_a.mp3",
+        "mb_q01_b.mp3",
+        "mb_q01_c.mp3"
+      ]
+    },
+    {
+      "id": "dec-mb-s02",
+      "audio": "mb_s02.mp3",
+      "transcript": "The grocery store is next to the bank.",
+      "question": "Where is the grocery store?",
+      "choices": [
+        "Next to the bank",
+        "Behind the station",
+        "Across from the park"
+      ],
+      "answer_index": 0,
+      "question_audio": "mb_q02.mp3",
+      "choice_audio": [
+        "mb_q02_a.mp3",
+        "mb_q02_b.mp3",
+        "mb_q02_c.mp3"
+      ]
+    },
+    {
+      "id": "dec-mb-s03",
+      "audio": "mb_s03.mp3",
+      "transcript": "I bought six oranges for the weekend.",
+      "question": "How many oranges did I buy?",
+      "choices": [
+        "Four",
+        "Eight",
+        "Six"
+      ],
+      "answer_index": 2,
+      "question_audio": "mb_q03.mp3",
+      "choice_audio": [
+        "mb_q03_a.mp3",
+        "mb_q03_b.mp3",
+        "mb_q03_c.mp3"
+      ]
+    },
+    {
+      "id": "dec-mb-s04",
+      "audio": "mb_s04.mp3",
+      "transcript": "The bus arrived at half past seven.",
+      "question": "What time did the bus arrive?",
+      "choices": [
+        "Seven thirty",
+        "Seven fifteen",
+        "Eight thirty"
+      ],
+      "answer_index": 0,
+      "question_audio": "mb_q04.mp3",
+      "choice_audio": [
+        "mb_q04_a.mp3",
+        "mb_q04_b.mp3",
+        "mb_q04_c.mp3"
+      ]
+    },
+    {
+      "id": "dec-mb-s05",
+      "audio": "mb_s05.mp3",
+      "transcript": "I filled the kettle so I could make some tea.",
+      "question": "Why did I fill the kettle?",
+      "choices": [
+        "To wash a cup",
+        "To make tea",
+        "To water a plant"
+      ],
+      "answer_index": 1,
+      "question_audio": "mb_q05.mp3",
+      "choice_audio": [
+        "mb_q05_a.mp3",
+        "mb_q05_b.mp3",
+        "mb_q05_c.mp3"
+      ]
+    },
+    {
+      "id": "dec-mb-s06",
+      "audio": "mb_s06.mp3",
+      "transcript": "My gloves are in the bottom drawer.",
+      "question": "Where are my gloves?",
+      "choices": [
+        "In my coat",
+        "On the shelf",
+        "In the bottom drawer"
+      ],
+      "answer_index": 2,
+      "question_audio": "mb_q06.mp3",
+      "choice_audio": [
+        "mb_q06_a.mp3",
+        "mb_q06_b.mp3",
+        "mb_q06_c.mp3"
+      ]
+    },
+    {
+      "id": "dec-mb-s07",
+      "audio": "mb_s07.mp3",
+      "transcript": "The sidewalk was icy, so we walked slowly.",
+      "question": "Why did we walk slowly?",
+      "choices": [
+        "The sidewalk was icy",
+        "We were carrying bags",
+        "It was getting dark"
+      ],
+      "answer_index": 0,
+      "question_audio": "mb_q07.mp3",
+      "choice_audio": [
+        "mb_q07_a.mp3",
+        "mb_q07_b.mp3",
+        "mb_q07_c.mp3"
+      ]
+    },
+    {
+      "id": "dec-mb-s08",
+      "audio": "mb_s08.mp3",
+      "transcript": "The small caf\u00e9 on the corner has soup today.",
+      "question": "What does the caf\u00e9 have today?",
+      "choices": [
+        "Sandwiches",
+        "Soup",
+        "Fresh juice"
+      ],
+      "answer_index": 1,
+      "question_audio": "mb_q08.mp3",
+      "choice_audio": [
+        "mb_q08_a.mp3",
+        "mb_q08_b.mp3",
+        "mb_q08_c.mp3"
+      ]
+    },
+    {
+      "id": "dec-mb-s09",
+      "audio": "mb_s09.mp3",
+      "transcript": "I called my friend after I got home.",
+      "question": "When did I call my friend?",
+      "choices": [
+        "Before I left",
+        "While I was on the bus",
+        "After I got home"
+      ],
+      "answer_index": 2,
+      "question_audio": "mb_q09.mp3",
+      "choice_audio": [
+        "mb_q09_a.mp3",
+        "mb_q09_b.mp3",
+        "mb_q09_c.mp3"
+      ]
+    },
+    {
+      "id": "dec-mb-s10",
+      "audio": "mb_s10.mp3",
+      "transcript": "The red bag is mine, and the black bag is yours.",
+      "question": "Which bag is mine?",
+      "choices": [
+        "The red one",
+        "The black one",
+        "The blue one"
+      ],
+      "answer_index": 0,
+      "question_audio": "mb_q10.mp3",
+      "choice_audio": [
+        "mb_q10_a.mp3",
+        "mb_q10_b.mp3",
+        "mb_q10_c.mp3"
+      ]
+    },
+    {
+      "id": "dec-mb-s11",
+      "audio": "mb_s11.mp3",
+      "transcript": "We can meet inside the station if it's cold.",
+      "question": "Where can we meet if it's cold?",
+      "choices": [
+        "Outside the station",
+        "Inside the station",
+        "At the bus stop"
+      ],
+      "answer_index": 1,
+      "question_audio": "mb_q11.mp3",
+      "choice_audio": [
+        "mb_q11_a.mp3",
+        "mb_q11_b.mp3",
+        "mb_q11_c.mp3"
+      ]
+    },
+    {
+      "id": "dec-mb-s12",
+      "audio": "mb_s12.mp3",
+      "transcript": "I brought some bread to go with the stew.",
+      "question": "What did I bring?",
+      "choices": [
+        "Rice",
+        "Crackers",
+        "Bread"
+      ],
+      "answer_index": 2,
+      "question_audio": "mb_q12.mp3",
+      "choice_audio": [
+        "mb_q12_a.mp3",
+        "mb_q12_b.mp3",
+        "mb_q12_c.mp3"
+      ]
+    },
+    {
+      "id": "dec-mb-s13",
+      "audio": "mb_s13.mp3",
+      "transcript": "The ground looked white when I opened the curtains.",
+      "question": "When did I see the white ground?",
+      "choices": [
+        "When I opened the curtains",
+        "When I closed the door",
+        "When I went shopping"
+      ],
+      "answer_index": 0,
+      "question_audio": "mb_q13.mp3",
+      "choice_audio": [
+        "mb_q13_a.mp3",
+        "mb_q13_b.mp3",
+        "mb_q13_c.mp3"
+      ]
+    },
+    {
+      "id": "dec-mb-s14",
+      "audio": "mb_s14.mp3",
+      "transcript": "The film begins at six, so let's get there ten minutes early.",
+      "question": "How early should we get there?",
+      "choices": [
+        "Five minutes",
+        "Ten minutes",
+        "Twenty minutes"
+      ],
+      "answer_index": 1,
+      "question_audio": "mb_q14.mp3",
+      "choice_audio": [
+        "mb_q14_a.mp3",
+        "mb_q14_b.mp3",
+        "mb_q14_c.mp3"
+      ]
+    },
+    {
+      "id": "dec-mb-s15",
+      "audio": "mb_s15.mp3",
+      "transcript": "I put the soup back on the stove to warm it up.",
+      "question": "Where did I put the soup?",
+      "choices": [
+        "In the fridge",
+        "On the table",
+        "On the stove"
+      ],
+      "answer_index": 2,
+      "question_audio": "mb_q15.mp3",
+      "choice_audio": [
+        "mb_q15_a.mp3",
+        "mb_q15_b.mp3",
+        "mb_q15_c.mp3"
+      ]
+    },
+    {
+      "id": "dec-mb-s16",
+      "audio": "mb_s16.mp3",
+      "transcript": "My phone was on the sofa under a cushion.",
+      "question": "Where was my phone?",
+      "choices": [
+        "Under a cushion",
+        "In a drawer",
+        "Behind the TV"
+      ],
+      "answer_index": 0,
+      "question_audio": "mb_q16.mp3",
+      "choice_audio": [
+        "mb_q16_a.mp3",
+        "mb_q16_b.mp3",
+        "mb_q16_c.mp3"
+      ]
+    },
+    {
+      "id": "dec-mb-s17",
+      "audio": "mb_s17.mp3",
+      "transcript": "We shared a large pizza because neither of us wanted a whole one.",
+      "question": "What did we share?",
+      "choices": [
+        "A sandwich",
+        "A pizza",
+        "A salad"
+      ],
+      "answer_index": 1,
+      "question_audio": "mb_q17.mp3",
+      "choice_audio": [
+        "mb_q17_a.mp3",
+        "mb_q17_b.mp3",
+        "mb_q17_c.mp3"
+      ]
+    },
+    {
+      "id": "dec-mb-s18",
+      "audio": "mb_s18.mp3",
+      "transcript": "I chose the window seat so I could see the mountains.",
+      "question": "What did I want to see?",
+      "choices": [
+        "The river",
+        "The sea",
+        "The mountains"
+      ],
+      "answer_index": 2,
+      "question_audio": "mb_q18.mp3",
+      "choice_audio": [
+        "mb_q18_a.mp3",
+        "mb_q18_b.mp3",
+        "mb_q18_c.mp3"
+      ]
+    },
+    {
+      "id": "dec-mb-s19",
+      "audio": "mb_s19.mp3",
+      "transcript": "The shop closes early this evening.",
+      "question": "When does the shop close early?",
+      "choices": [
+        "This evening",
+        "Tomorrow morning",
+        "Next week"
+      ],
+      "answer_index": 0,
+      "question_audio": "mb_q19.mp3",
+      "choice_audio": [
+        "mb_q19_a.mp3",
+        "mb_q19_b.mp3",
+        "mb_q19_c.mp3"
+      ]
+    },
+    {
+      "id": "dec-mb-s20",
+      "audio": "mb_s20.mp3",
+      "transcript": "I need to buy some milk on my way home.",
+      "question": "What do I need to buy?",
+      "choices": [
+        "Eggs",
+        "Milk",
+        "Butter"
+      ],
+      "answer_index": 1,
+      "question_audio": "mb_q20.mp3",
+      "choice_audio": [
+        "mb_q20_a.mp3",
+        "mb_q20_b.mp3",
+        "mb_q20_c.mp3"
+      ]
+    },
+    {
+      "id": "dec-mb-s21",
+      "audio": "mb_s21.mp3",
+      "transcript": "We heard music coming from the square.",
+      "question": "Where was the music coming from?",
+      "choices": [
+        "The theatre",
+        "The station",
+        "The square"
+      ],
+      "answer_index": 2,
+      "question_audio": "mb_q21.mp3",
+      "choice_audio": [
+        "mb_q21_a.mp3",
+        "mb_q21_b.mp3",
+        "mb_q21_c.mp3"
+      ]
+    },
+    {
+      "id": "dec-mb-s22",
+      "audio": "mb_s22.mp3",
+      "transcript": "The soup is a little salty, but I like it.",
+      "question": "How does the soup taste?",
+      "choices": [
+        "A little salty",
+        "A little sweet",
+        "A little sour"
+      ],
+      "answer_index": 0,
+      "question_audio": "mb_q22.mp3",
+      "choice_audio": [
+        "mb_q22_a.mp3",
+        "mb_q22_b.mp3",
+        "mb_q22_c.mp3"
+      ]
+    },
+    {
+      "id": "dec-mb-s23",
+      "audio": "mb_s23.mp3",
+      "transcript": "I found a seat near the back of the bus.",
+      "question": "Where did I sit?",
+      "choices": [
+        "Near the front",
+        "Near the back",
+        "In the middle"
+      ],
+      "answer_index": 1,
+      "question_audio": "mb_q23.mp3",
+      "choice_audio": [
+        "mb_q23_a.mp3",
+        "mb_q23_b.mp3",
+        "mb_q23_c.mp3"
+      ]
+    },
+    {
+      "id": "dec-mb-s24",
+      "audio": "mb_s24.mp3",
+      "transcript": "My friend couldn't come today, so we're meeting tomorrow.",
+      "question": "When are we meeting?",
+      "choices": [
+        "Today",
+        "This evening",
+        "Tomorrow"
+      ],
+      "answer_index": 2,
+      "question_audio": "mb_q24.mp3",
+      "choice_audio": [
+        "mb_q24_a.mp3",
+        "mb_q19_a.mp3",
+        "mb_q24_c.mp3"
+      ]
+    },
+    {
+      "id": "dec-mb-s25",
+      "audio": "mb_s25.mp3",
+      "transcript": "It started to snow while I was cooking dinner.",
+      "question": "What was I doing when it started to snow?",
+      "choices": [
+        "Cooking dinner",
+        "Reading a book",
+        "Taking a walk"
+      ],
+      "answer_index": 0,
+      "question_audio": "mb_q25.mp3",
+      "choice_audio": [
+        "mb_q25_a.mp3",
+        "mb_q25_b.mp3",
+        "mb_q25_c.mp3"
+      ]
+    },
+    {
+      "id": "dec-mb-s26",
+      "audio": "mb_s26.mp3",
+      "transcript": "The parcel was too big to fit in my bag.",
+      "question": "Why couldn't I put the parcel in my bag?",
+      "choices": [
+        "My bag was wet",
+        "The parcel was too big",
+        "I forgot my bag"
+      ],
+      "answer_index": 1,
+      "question_audio": "mb_q26.mp3",
+      "choice_audio": [
+        "mb_q26_a.mp3",
+        "mb_q26_b.mp3",
+        "mb_q26_c.mp3"
+      ]
+    },
+    {
+      "id": "dec-mb-s27",
+      "audio": "mb_s27.mp3",
+      "transcript": "I usually take the bus, but today I went by train.",
+      "question": "How did I travel today?",
+      "choices": [
+        "By bus",
+        "By taxi",
+        "By train"
+      ],
+      "answer_index": 2,
+      "question_audio": "mb_q27.mp3",
+      "choice_audio": [
+        "mb_q27_a.mp3",
+        "mb_q27_b.mp3",
+        "mb_q27_c.mp3"
+      ]
+    },
+    {
+      "id": "dec-mb-s28",
+      "audio": "mb_s28.mp3",
+      "transcript": "The black umbrella by the door belongs to my neighbor.",
+      "question": "Who owns the black umbrella?",
+      "choices": [
+        "My neighbor",
+        "My cousin",
+        "My friend"
+      ],
+      "answer_index": 0,
+      "question_audio": "mb_q28.mp3",
+      "choice_audio": [
+        "mb_q28_a.mp3",
+        "mb_q28_b.mp3",
+        "mb_q28_c.mp3"
+      ]
+    },
+    {
+      "id": "dec-mb-s29",
+      "audio": "mb_s29.mp3",
+      "transcript": "I turned on the lamp because the room was getting dark.",
+      "question": "Why did I turn on the lamp?",
+      "choices": [
+        "I wanted to see outside",
+        "The room was getting dark",
+        "The room was too cold"
+      ],
+      "answer_index": 1,
+      "question_audio": "mb_q29.mp3",
+      "choice_audio": [
+        "mb_q29_a.mp3",
+        "mb_q29_b.mp3",
+        "mb_q29_c.mp3"
+      ]
+    },
+    {
+      "id": "dec-mb-s30",
+      "audio": "mb_s30.mp3",
+      "transcript": "We walked past the bakery and turned right at the pharmacy.",
+      "question": "Where did we turn right?",
+      "choices": [
+        "At the bakery",
+        "At the library",
+        "At the pharmacy"
+      ],
+      "answer_index": 2,
+      "question_audio": "mb_q30.mp3",
+      "choice_audio": [
+        "mb_q30_a.mp3",
+        "mb_q30_b.mp3",
+        "mb_q30_c.mp3"
+      ]
+    },
+    {
+      "id": "dec-mb-s31",
+      "audio": "mb_s31.mp3",
+      "transcript": "I took a picture of the lights across the river.",
+      "question": "What did I take a picture of?",
+      "choices": [
+        "The lights",
+        "The boats",
+        "The clouds"
+      ],
+      "answer_index": 0,
+      "question_audio": "mb_q31.mp3",
+      "choice_audio": [
+        "mb_q31_a.mp3",
+        "mb_q31_b.mp3",
+        "mb_q31_c.mp3"
+      ]
+    },
+    {
+      "id": "dec-mb-s32",
+      "audio": "mb_s32.mp3",
+      "transcript": "My boots were wet, so I left them by the door.",
+      "question": "Where did I leave my boots?",
+      "choices": [
+        "By the window",
+        "By the door",
+        "In the closet"
+      ],
+      "answer_index": 1,
+      "question_audio": "mb_q32.mp3",
+      "choice_audio": [
+        "mb_q32_a.mp3",
+        "mb_q32_b.mp3",
+        "mb_q32_c.mp3"
+      ]
+    },
+    {
+      "id": "dec-mb-s33",
+      "audio": "mb_s33.mp3",
+      "transcript": "There was only one slice of pie left, so we cut it in half.",
+      "question": "What did we cut in half?",
+      "choices": [
+        "A loaf of bread",
+        "A sandwich",
+        "A slice of pie"
+      ],
+      "answer_index": 2,
+      "question_audio": "mb_q33.mp3",
+      "choice_audio": [
+        "mb_q33_a.mp3",
+        "mb_q17_a.mp3",
+        "mb_q33_c.mp3"
+      ]
+    },
+    {
+      "id": "dec-mb-s34",
+      "audio": "mb_s34.mp3",
+      "transcript": "The bus was full, so I waited for the next one.",
+      "question": "Why did I wait for the next bus?",
+      "choices": [
+        "The first bus was full",
+        "The stop was too far away",
+        "I was waiting for a friend"
+      ],
+      "answer_index": 0,
+      "question_audio": "mb_q34.mp3",
+      "choice_audio": [
+        "mb_q34_a.mp3",
+        "mb_q34_b.mp3",
+        "mb_q34_c.mp3"
+      ]
+    },
+    {
+      "id": "dec-mb-s35",
+      "audio": "mb_s35.mp3",
+      "transcript": "I bought a small gift and wrapped it in blue paper.",
+      "question": "What color was the paper?",
+      "choices": [
+        "Green",
+        "Blue",
+        "Red"
+      ],
+      "answer_index": 1,
+      "question_audio": "mb_q35.mp3",
+      "choice_audio": [
+        "mb_q35_a.mp3",
+        "mb_q35_b.mp3",
+        "mb_q35_c.mp3"
+      ]
+    },
+    {
+      "id": "dec-mb-s36",
+      "audio": "mb_s36.mp3",
+      "transcript": "We finished dinner and went out to see the lights.",
+      "question": "What did we do after dinner?",
+      "choices": [
+        "We went to bed",
+        "We watched TV",
+        "We went out to see the lights"
+      ],
+      "answer_index": 2,
+      "question_audio": "mb_q36.mp3",
+      "choice_audio": [
+        "mb_q36_a.mp3",
+        "mb_q36_b.mp3",
+        "mb_q36_c.mp3"
+      ]
+    },
+    {
+      "id": "dec-mb-s37",
+      "audio": "mb_s37.mp3",
+      "transcript": "The wind was strong, but the sun felt warm.",
+      "question": "What felt warm?",
+      "choices": [
+        "The sun",
+        "The wind",
+        "The ground"
+      ],
+      "answer_index": 0,
+      "question_audio": "mb_q37.mp3",
+      "choice_audio": [
+        "mb_q37_a.mp3",
+        "mb_q37_b.mp3",
+        "mb_q37_c.mp3"
+      ]
+    },
+    {
+      "id": "dec-mb-s38",
+      "audio": "mb_s38.mp3",
+      "transcript": "I wanted to make pancakes, but we didn't have any eggs.",
+      "question": "What were we missing?",
+      "choices": [
+        "Milk",
+        "Eggs",
+        "Flour"
+      ],
+      "answer_index": 1,
+      "question_audio": "mb_q38.mp3",
+      "choice_audio": [
+        "mb_q20_b.mp3",
+        "mb_q20_a.mp3",
+        "mb_q38_c.mp3"
+      ]
+    },
+    {
+      "id": "dec-mb-s39",
+      "audio": "mb_s39.mp3",
+      "transcript": "The shopkeeper said the fresh rolls would be ready in ten minutes.",
+      "question": "When would the fresh rolls be ready?",
+      "choices": [
+        "In five minutes",
+        "In fifteen minutes",
+        "In ten minutes"
+      ],
+      "answer_index": 2,
+      "question_audio": "mb_q39.mp3",
+      "choice_audio": [
+        "mb_q39_a.mp3",
+        "mb_q39_b.mp3",
+        "mb_q39_c.mp3"
+      ]
+    },
+    {
+      "id": "dec-mb-s40",
+      "audio": "mb_s40.mp3",
+      "transcript": "I planned to walk by the river, but I stayed home because it was too cold.",
+      "question": "Why did I stay home?",
+      "choices": [
+        "It was too cold",
+        "It was too late",
+        "I forgot my keys"
+      ],
+      "answer_index": 0,
+      "question_audio": "mb_q40.mp3",
+      "choice_audio": [
+        "mb_q40_a.mp3",
+        "mb_q40_b.mp3",
+        "mb_q40_c.mp3"
+      ]
+    }
+  ],
+  "shared_audio": {
+    "listen": "audio-2027/shared/millersburg/listen.mp3",
+    "which_sentence": "audio-2027/shared/millersburg/which-sentence.mp3",
+    "correct": "audio-2027/shared/millersburg/correct.mp3",
+    "not_quite": "audio-2027/shared/millersburg/not-quite.mp3",
+    "booha_powered_up": "audio-2027/shared/millersburg/booha-powered-up.mp3",
+    "here_they_come": "audio-2027/shared/millersburg/here-they-come.mp3"
+  }
+}

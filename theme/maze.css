@@ -656,15 +656,93 @@
       #overlay2 .arrivalName{ font-size:clamp(17px,4vw,26px); }
     }
 
-    /* World entrance "not yet" message (js/core/maze-world-entrances.js) */
-    .mz-entrance-msg{ position:fixed; inset:0; z-index:216; display:none; align-items:center; justify-content:center; padding:24px; background:rgba(0,0,0,.52); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); }
-    .mz-entrance-msg.show{ display:flex; }
-    .mz-entrance-card{ width:min(90vw,380px); padding:22px 22px 18px; border-radius:22px; text-align:center; color:#f3e6cf; background:linear-gradient(160deg,rgba(30,20,10,.97),rgba(14,9,5,.98)); border:1px solid rgba(243,200,140,.22); box-shadow:0 30px 80px rgba(0,0,0,.8),0 0 60px rgba(232,144,46,.14); }
-    .mz-entrance-title{ font-family:'Bowlby One',sans-serif; font-size:clamp(18px,4vw,24px); letter-spacing:2px; color:#ffd9a0; }
-    .mz-entrance-en{ margin-top:6px; font-family:Georgia,serif; font-size:clamp(16px,3.4vw,20px); }
-    .mz-entrance-jp{ margin-top:10px; font-size:14px; line-height:1.6; opacity:.86; }
-    .mz-entrance-checks{ list-style:none; margin:14px 0 0; padding:0; text-align:left; }
-    .mz-entrance-checks li{ display:flex; justify-content:space-between; gap:12px; padding:8px 12px; margin-top:6px; border-radius:12px; background:rgba(255,255,255,.06); font-size:14px; }
-    .mz-entrance-checks li.is-done .mz-entrance-mark{ color:#9fe08a; }
-    .mz-entrance-checks li.is-todo .mz-entrance-mark{ color:#ffb36b; }
-    .mz-entrance-ok{ margin-top:16px; min-width:120px; padding:11px 26px; border-radius:999px; border:1px solid rgba(243,200,140,.45); background:rgba(232,144,46,.18); color:#fff3db; font-size:16px; font-weight:700; cursor:pointer; }
+    /* World entrance door popup (js/core/maze-world-entrances.js).
+       Night scene, locked or open. Transform and opacity animations only. */
+    .mz-door{ position:fixed; inset:0; z-index:216; display:none; align-items:center; justify-content:center; padding:16px; background:rgba(4,2,8,.62); }
+    .mz-door.show{ display:flex; animation:mzDoorFade .25s ease-out both; }
+    .mz-door-card{ position:relative; width:min(92vw,400px); max-height:92vh; overflow:auto; border-radius:24px; color:#f3e6cf; background:linear-gradient(170deg,#1d140b 0%,#0e0905 100%); border:1px solid rgba(243,190,120,.28); box-shadow:0 30px 90px rgba(0,0,0,.85),0 0 70px rgba(232,144,46,.16); animation:mzDoorDrop .62s cubic-bezier(.2,1.5,.4,1) both; }
+    .mz-door.is-locked .mz-door-card{ animation:mzDoorDrop .62s cubic-bezier(.2,1.5,.4,1) both, mzDoorRattle .5s ease-in-out 1.15s both; }
+    .mz-door.is-open .mz-door-card{ border-color:rgba(255,214,140,.6); animation:mzDoorDrop .62s cubic-bezier(.2,1.5,.4,1) both, mzDoorGlow 2.4s ease-in-out .7s infinite; }
+
+    .mz-door-scene{ position:relative; height:clamp(150px,30vh,200px); overflow:hidden; border-radius:23px 23px 0 0; }
+    .mz-door-sky{ position:absolute; inset:0; background:linear-gradient(180deg,#070a18 0%,#1a1424 55%,#3a2412 100%); }
+    .mz-door.is-open .mz-door-sky{ background:linear-gradient(180deg,#0d0a1c 0%,#3b2216 60%,#7a4214 100%); }
+    .mz-door-moon{ position:absolute; top:12%; right:14%; width:34px; height:34px; border-radius:50%; background:radial-gradient(circle at 40% 40%,#fff8e2,#e9d6a8 60%,#b89a62); box-shadow:0 0 26px 8px rgba(255,236,190,.28); opacity:.9; }
+    .mz-door-flash{ position:absolute; inset:0; background:#dfe6ff; opacity:0; pointer-events:none; }
+    .mz-door.is-locked .mz-door-flash{ animation:mzDoorFlash 5.2s linear .55s infinite; }
+    .mz-door-house{ position:absolute; left:50%; bottom:4%; height:80%; transform:translateX(-50%); filter:brightness(.62) saturate(.75) drop-shadow(0 8px 14px rgba(0,0,0,.7)); animation:mzDoorRise .7s ease-out .1s both; }
+    .mz-door.is-open .mz-door-house{ filter:brightness(1.02) drop-shadow(0 0 18px rgba(255,190,90,.45)); }
+    .mz-door-light{ position:absolute; left:50%; bottom:0; width:70%; height:55%; transform:translateX(-50%); background:radial-gradient(ellipse at 50% 100%,rgba(255,206,120,.7),rgba(255,150,40,.18) 45%,transparent 70%); opacity:0; pointer-events:none; }
+    .mz-door.is-open .mz-door-light{ animation:mzDoorBeam 2.4s ease-in-out .5s infinite; }
+    .mz-door-lurker{ position:absolute; right:3%; bottom:-8%; height:92%; transform:translateX(130%); filter:brightness(.5) contrast(1.1) drop-shadow(0 6px 10px rgba(0,0,0,.8)); transform-origin:50% 100%; animation:mzDoorLurk 1s cubic-bezier(.3,1.2,.5,1) 1.1s both, mzDoorSway 3.4s ease-in-out 2.1s infinite; }
+    .mz-door.is-open .mz-door-lurker{ right:auto; left:3%; transform:translateX(-130%); animation:mzDoorLurkLeft 1s cubic-bezier(.3,1.2,.5,1) 1.3s both, mzDoorSway 3.4s ease-in-out 2.3s infinite; }
+    .mz-door-fog{ position:absolute; left:0; bottom:-10%; width:200%; height:48%; pointer-events:none; background:radial-gradient(ellipse 22% 60% at 15% 70%,rgba(220,220,235,.16),transparent 70%),radial-gradient(ellipse 26% 55% at 48% 75%,rgba(220,220,235,.12),transparent 70%),radial-gradient(ellipse 22% 60% at 82% 70%,rgba(220,220,235,.15),transparent 70%); }
+    .mz-door-fog-a{ animation:mzDoorFog 18s linear infinite; }
+    .mz-door-fog-b{ bottom:-18%; opacity:.8; animation:mzDoorFog 27s linear infinite reverse; }
+    .mz-door-leaves{ position:absolute; inset:0; pointer-events:none; }
+    .mz-door-leaves i{ position:absolute; top:-12px; width:10px; height:7px; border-radius:0 70% 0 70%; background:#d8662a; opacity:0; animation:mzDoorLeaf 5.5s linear infinite; }
+    .mz-door-leaves i:nth-child(1){ left:8%; animation-delay:.2s; }
+    .mz-door-leaves i:nth-child(2){ left:22%; background:#b33a1e; animation-duration:6.5s; animation-delay:1.4s; }
+    .mz-door-leaves i:nth-child(3){ left:36%; background:#e9a43a; animation-duration:4.8s; animation-delay:2.6s; }
+    .mz-door-leaves i:nth-child(4){ left:51%; animation-duration:7s; animation-delay:.9s; }
+    .mz-door-leaves i:nth-child(5){ left:63%; background:#9c3018; animation-delay:3.3s; }
+    .mz-door-leaves i:nth-child(6){ left:74%; background:#e9a43a; animation-duration:6s; animation-delay:2s; }
+    .mz-door-leaves i:nth-child(7){ left:86%; animation-duration:5s; animation-delay:4s; }
+    .mz-door-leaves i:nth-child(8){ left:94%; background:#b33a1e; animation-duration:6.8s; animation-delay:.6s; }
+
+    .mz-door-body{ padding:16px 20px 18px; text-align:center; }
+    .mz-door-title{ font-family:'Bowlby One',sans-serif; font-size:clamp(22px,5vw,30px); letter-spacing:4px; color:#ffd9a0; text-shadow:0 0 18px rgba(255,150,60,.55),0 2px 0 #3a1c06; animation:mzDoorFlicker 4s steps(1,end) 1s infinite; }
+    .mz-door-en{ margin-top:4px; font-family:Georgia,serif; font-size:clamp(18px,4vw,22px); font-style:italic; }
+    .mz-door.is-open .mz-door-en{ color:#ffe2a6; text-shadow:0 0 14px rgba(255,190,90,.5); }
+    .mz-door-jp{ margin-top:8px; font-size:13.5px; line-height:1.6; opacity:.84; }
+    .mz-door-steps{ list-style:none; margin:14px 0 0; padding:0; text-align:left; }
+    .mz-door-steps li{ display:grid; grid-template-columns:1fr auto; align-items:center; gap:6px 12px; padding:9px 12px; margin-top:7px; border-radius:14px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.07); font-size:14px; animation:mzDoorRise .4s ease-out .3s both; }
+    .mz-door-steps li + li{ animation-delay:.42s; }
+    .mz-door-steps li.is-done{ background:rgba(140,210,120,.08); border-color:rgba(140,210,120,.25); }
+    .mz-door-pips{ grid-column:1 / -1; grid-row:2; display:flex; gap:5px; }
+    .mz-door-pips i{ flex:1; height:8px; border-radius:4px; background:rgba(255,255,255,.12); }
+    .mz-door-pips i.on{ background:linear-gradient(90deg,#ffb347,#ffd98a); box-shadow:0 0 8px rgba(255,180,70,.6); animation:mzDoorPip .35s cubic-bezier(.3,1.6,.5,1) both; }
+    .mz-door-stamp{ font-weight:800; font-size:13px; padding:3px 10px; border-radius:999px; color:#ffb36b; background:rgba(255,160,70,.12); border:1px solid rgba(255,160,70,.35); }
+    .mz-door-steps li.is-done .mz-door-stamp{ color:#d9342b; background:transparent; border:2px solid #d9342b; border-radius:50%; width:30px; height:30px; padding:0; display:grid; place-items:center; font-size:15px; transform:rotate(-14deg); animation:mzDoorStamp .45s cubic-bezier(.2,1.6,.4,1) .7s both; }
+    .mz-door-actions{ display:flex; justify-content:center; gap:10px; margin-top:16px; }
+    .mz-door-btn{ min-width:118px; padding:11px 24px; border-radius:999px; font-size:16px; font-weight:800; cursor:pointer; border:1px solid rgba(243,200,140,.45); background:rgba(232,144,46,.16); color:#fff3db; }
+    .mz-door-btn[hidden]{ display:none; }
+    .mz-door.is-open .mz-door-primary{ font-family:'Bowlby One',sans-serif; letter-spacing:3px; font-size:18px; color:#2a1404; border:none; background:linear-gradient(180deg,#ffe3a0,#f0a13c); box-shadow:0 0 0 2px rgba(255,220,150,.4),0 6px 20px rgba(240,150,50,.5); animation:mzDoorPulse 1.4s ease-in-out .9s infinite; }
+    .mz-door-secondary{ background:transparent; border-color:rgba(243,200,140,.25); font-weight:600; }
+
+    @media (max-height:520px){
+      .mz-door-card{ display:grid; grid-template-columns:42% 1fr; width:min(94vw,660px); }
+      .mz-door-scene{ height:auto; min-height:220px; border-radius:23px 0 0 23px; }
+      .mz-door-house{ height:58%; bottom:8%; }
+      .mz-door-lurker{ height:56%; right:-3%; bottom:-4%; }
+      .mz-door.is-open .mz-door-lurker{ left:-3%; }
+      .mz-door-body{ padding:12px 16px 14px; align-self:center; }
+      .mz-door-jp{ font-size:12.5px; margin-top:4px; }
+      .mz-door-steps{ margin-top:8px; }
+      .mz-door-steps li{ padding:6px 10px; margin-top:5px; }
+      .mz-door-actions{ margin-top:10px; }
+    }
+
+    @keyframes mzDoorFade{ from{ opacity:0; } to{ opacity:1; } }
+    @keyframes mzDoorDrop{ 0%{ opacity:0; transform:translateY(-40px) scale(.86); } 100%{ opacity:1; transform:none; } }
+    @keyframes mzDoorRattle{ 0%,100%{ transform:none; } 20%{ transform:translateX(-7px) rotate(-.6deg); } 40%{ transform:translateX(6px) rotate(.5deg); } 60%{ transform:translateX(-4px); } 80%{ transform:translateX(2px); } }
+    @keyframes mzDoorGlow{ 0%,100%{ box-shadow:0 30px 90px rgba(0,0,0,.85),0 0 50px rgba(255,170,70,.18); } 50%{ box-shadow:0 30px 90px rgba(0,0,0,.85),0 0 90px rgba(255,170,70,.42); } }
+    @keyframes mzDoorFlash{ 0%,100%{ opacity:0; } 1.5%{ opacity:.55; } 3%{ opacity:.05; } 4.5%{ opacity:.35; } 7%{ opacity:0; } }
+    @keyframes mzDoorRise{ from{ opacity:0; transform:translate(var(--mz-x,0),14px); } to{ opacity:1; transform:translate(var(--mz-x,0),0); } }
+    .mz-door-house{ --mz-x:-50%; }
+    @keyframes mzDoorBeam{ 0%,100%{ opacity:.55; } 50%{ opacity:1; } }
+    @keyframes mzDoorLurk{ from{ transform:translateX(130%); } to{ transform:translateX(0); } }
+    @keyframes mzDoorLurkLeft{ from{ transform:translateX(-130%); } to{ transform:translateX(0); } }
+    @keyframes mzDoorSway{ 0%,100%{ transform:rotate(-2deg); } 50%{ transform:rotate(2.5deg); } }
+    @keyframes mzDoorFog{ from{ transform:translateX(0); } to{ transform:translateX(-50%); } }
+    @keyframes mzDoorLeaf{ 0%{ opacity:0; transform:translate(0,0) rotate(0); } 8%{ opacity:.95; } 50%{ transform:translate(-18px,110px) rotate(200deg); } 90%{ opacity:.9; } 100%{ opacity:0; transform:translate(10px,230px) rotate(420deg); } }
+    @keyframes mzDoorFlicker{ 0%,100%{ opacity:1; } 91%{ opacity:.55; } 92%{ opacity:1; } 95%{ opacity:.7; } 96%{ opacity:1; } }
+    @keyframes mzDoorPip{ from{ transform:scaleY(.2); opacity:0; } to{ transform:none; opacity:1; } }
+    @keyframes mzDoorStamp{ 0%{ opacity:0; transform:rotate(-14deg) scale(2.4); } 100%{ opacity:1; transform:rotate(-14deg) scale(1); } }
+    @keyframes mzDoorPulse{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.07); } }
+
+    @media (prefers-reduced-motion: reduce){
+      .mz-door *, .mz-door.show, .mz-door-card{ animation:none !important; }
+      .mz-door-lurker{ transform:none; }
+      .mz-door-leaves, .mz-door-flash{ display:none; }
+    }

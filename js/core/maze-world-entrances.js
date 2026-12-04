@@ -3,23 +3,48 @@
    js/core/maze-world-entrances.js
 
    Buildings and trees on the maze that lead into a world. Each entrance
-   owns its spot, art, tap target, gate and destination. maze.html keeps
-   the ghost travel, the fade and the return spot, and asks this file
-   what to draw, what was tapped and whether the way is open.
+   owns its spot, art, tap target, gate, destination and door popup.
+   maze.html keeps the ghost travel, the fade and the return spot, and
+   asks this file what to draw, what was tapped and whether the way is open.
 
-   Millersburg (the courthouse at 757,305) is open when both are true:
+   Millersburg (the courthouse at 793,292, between the Week 19 and Week 22
+   checkpoints) is open when all are true:
+   - this month has a Millersburg question bank (js/millersburg-questions.js)
    - today's Daily Check is done (a "Skip today" does not count)
    - nine maze games are done this week in one curriculum
    The weekly part closes again at the weekly reset; the daily part closes
    at midnight. A run already inside Millersburg is not interrupted.
 
-   To add an entrance: add an entry to ENTRANCES and, if its spot was in
-   maze.html's RETIRED_TREE_SPOTS, remove it there.
+   Arriving at the courthouse opens its door popup: a locked door with the
+   steps still to do, or an open door with ENTER.
+
+   To add an entrance: add an entry to ENTRANCES. If it reuses a spot in
+   maze.html's RETIRED_TREE_SPOTS, remove that spot there.
    ============================================================ */
 (function () {
   'use strict';
 
   const GATE_CACHE_MS = 1000;
+  const GAMES_NEEDED = 9;
+  const CURRICULA = ['pb', 'br', 'bc'];
+
+  function weeklyGamesDone() {
+    const scores = window.BoohaAdventure && window.BoohaAdventure.scores;
+    if (!scores || typeof scores.weeklyCompletedFor !== 'function') return 0;
+    let best = 0;
+    CURRICULA.forEach(c => {
+      try { best = Math.max(best, Number(scores.weeklyCompletedFor(c)) || 0); } catch (_) {}
+    });
+    return Math.min(GAMES_NEEDED, best);
+  }
+
+  function monthReady() {
+    const questions = window.BoohaMillersburgQuestions;
+    const cal = window.CALENDAR;
+    if (!questions || !cal || typeof cal.getCurrentCurriculumWeek !== 'function') return false;
+    try { return questions.isMonthReady(cal.getCurrentCurriculumWeek().monthSlug); }
+    catch (_) { return false; }
+  }
 
   function millersburgGate() {
     const dc = window.BoohaDailyCheck;
@@ -27,29 +52,42 @@
     const dailyDone = !!(dc && typeof dc.isDoneToday === 'function' && dc.isDoneToday());
     const weeklyDone = !!(unlock && typeof unlock.isWeeklyWorldGateOpen === 'function' &&
       unlock.isWeeklyWorldGateOpen());
+    const ready = monthReady();
     const dev = window.__devMillersburg === true || window.__devWorldsSwitch === true;
-    return { open: dev || (dailyDone && weeklyDone), dailyDone, weeklyDone };
+    return {
+      open: dev || (ready && dailyDone && weeklyDone),
+      monthReady: ready,
+      dailyDone,
+      weeklyDone,
+      gamesDone: weeklyDone ? GAMES_NEEDED : weeklyGamesDone()
+    };
   }
 
   const ENTRANCES = [
     {
       id: 'millersburg',
-      ix: 757,
-      iy: 305,
+      ix: 793,
+      iy: 292,
       iw: 84,
       hitR: 48,
       dormantSrc: 'assets/img/millersburg-encounters/portal-dormant.webp',
       openSrc: 'assets/img/millersburg-encounters/portal-open.webp',
+      lurkerSrc: 'assets/img/millersburg-encounters/wanderer-town.webp',
       href: 'millersburg.html?from=maze',
       gate: millersburgGate,
-      closed: {
+      door: {
         title: 'MILLERSBURG',
-        en: 'Not yet.',
-        jp: 'ミラーズバーグは、今日のデイリーチェックと今週の9ゲームが終わると開きます。',
-        checks: [
-          { key: 'dailyDone', label: '今日のデイリーチェック' },
-          { key: 'weeklyDone', label: '今週の9ゲーム' }
-        ]
+        lockedEn: 'The door is locked.',
+        lockedJp: 'この扉は、今日のデイリーチェックと今週の9ゲームが終わると開きます。',
+        notThisMonthEn: 'The town is asleep this month.',
+        notThisMonthJp: '今月のミラーズバーグはまだ準備中です。',
+        openEn: 'The door is open!',
+        openJp: 'ここから先は英語だけの町。かかしに気をつけて。',
+        dailyLabel: '今日のデイリーチェック',
+        gamesLabel: '今週の9ゲーム',
+        enter: 'ENTER',
+        later: 'あとで',
+        ok: 'OK'
       }
     }
   ];
@@ -58,7 +96,8 @@
   let ensureImage = null;
   const images = new Map();
   const gateCache = new Map();
-  let messageEl = null;
+  let popup = null;
+  let onEnterFn = null;
 
   function init(options) {
     makeImage = options && options.makeImage;
@@ -154,66 +193,141 @@
     });
   }
 
-  function buildMessage() {
-    const el = document.createElement('div');
-    el.id = 'mzEntranceMsg';
-    el.className = 'mz-entrance-msg';
-    el.setAttribute('role', 'dialog');
-    el.setAttribute('aria-modal', 'true');
-    el.innerHTML =
-      '<div class="mz-entrance-card">' +
-      '<div class="mz-entrance-title"></div>' +
-      '<div class="mz-entrance-en"></div>' +
-      '<div class="mz-entrance-jp"></div>' +
-      '<ul class="mz-entrance-checks"></ul>' +
-      '<button type="button" class="mz-entrance-ok">OK</button>' +
-      '</div>';
-    el.addEventListener('click', closeMessage);
-    document.body.appendChild(el);
-    return el;
+  /* ── Door popup ──────────────────────────────────────────────────────────
+     A small night scene: the courthouse under a stormy sky, fog, falling
+     leaves and a scarecrow that slides in to watch. Styles in theme/maze.css
+     (.mz-door). Animations use transform and opacity only, and stop for
+     prefers-reduced-motion. */
+  function el(tag, cls, parent) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (parent) parent.appendChild(node);
+    return node;
   }
 
-  function showClosed(entrance) {
-    if (!messageEl) messageEl = buildMessage();
-    const state = gateState(entrance, true);
-    const copy = entrance.closed;
-    messageEl.querySelector('.mz-entrance-title').textContent = copy.title;
-    messageEl.querySelector('.mz-entrance-en').textContent = copy.en;
-    messageEl.querySelector('.mz-entrance-jp').textContent = copy.jp;
-    const list = messageEl.querySelector('.mz-entrance-checks');
-    list.textContent = '';
-    copy.checks.forEach(check => {
-      const li = document.createElement('li');
-      const done = !!state[check.key];
-      li.className = done ? 'is-done' : 'is-todo';
-      const label = document.createElement('span');
-      label.textContent = check.label;
-      const mark = document.createElement('span');
-      mark.className = 'mz-entrance-mark';
-      mark.textContent = done ? '済' : 'まだ';
-      li.append(label, mark);
-      list.appendChild(li);
+  function buildPopup() {
+    const root = el('div', 'mz-door');
+    root.id = 'mzDoor';
+    root.setAttribute('role', 'dialog');
+    root.setAttribute('aria-modal', 'true');
+    root.setAttribute('aria-labelledby', 'mzDoorTitle');
+    const card = el('div', 'mz-door-card', root);
+
+    const scene = el('div', 'mz-door-scene', card);
+    el('div', 'mz-door-sky', scene);
+    el('div', 'mz-door-moon', scene);
+    el('div', 'mz-door-flash', scene);
+    const house = el('img', 'mz-door-house', scene);
+    house.alt = '';
+    house.decoding = 'async';
+    el('div', 'mz-door-light', scene);
+    const lurker = el('img', 'mz-door-lurker', scene);
+    lurker.alt = '';
+    lurker.decoding = 'async';
+    el('div', 'mz-door-fog mz-door-fog-a', scene);
+    el('div', 'mz-door-fog mz-door-fog-b', scene);
+    const leaves = el('div', 'mz-door-leaves', scene);
+    for (let i = 0; i < 8; i++) el('i', '', leaves);
+
+    const body = el('div', 'mz-door-body', card);
+    const title = el('div', 'mz-door-title', body);
+    title.id = 'mzDoorTitle';
+    el('div', 'mz-door-en', body);
+    el('div', 'mz-door-jp', body);
+    el('ul', 'mz-door-steps', body);
+    const actions = el('div', 'mz-door-actions', body);
+    const primary = el('button', 'mz-door-btn mz-door-primary', actions);
+    primary.type = 'button';
+    const secondary = el('button', 'mz-door-btn mz-door-secondary', actions);
+    secondary.type = 'button';
+
+    root.addEventListener('click', e => { if (e.target === root) closeMessage(); });
+    secondary.addEventListener('click', closeMessage);
+    primary.addEventListener('click', () => {
+      if (!root.classList.contains('is-open')) { closeMessage(); return; }
+      const go = onEnterFn;
+      closeMessage();
+      if (go) go();
     });
-    messageEl.classList.add('show');
+    document.body.appendChild(root);
+    return root;
+  }
+
+  function stepRow(list, label, done, detail, pips) {
+    const li = el('li', done ? 'is-done' : 'is-todo', list);
+    const text = el('span', 'mz-door-step-label', li);
+    text.textContent = label;
+    if (pips) {
+      const row = el('span', 'mz-door-pips', li);
+      for (let i = 0; i < pips.total; i++) {
+        const pip = el('i', i < pips.done ? 'on' : '', row);
+        pip.style.animationDelay = `${0.35 + i * 0.06}s`;
+      }
+    }
+    const mark = el('span', 'mz-door-stamp', li);
+    mark.textContent = detail;
+    return li;
+  }
+
+  // Opens the door popup for an entrance. onEnter runs when ENTER is tapped
+  // on an open door (after the gate is checked once more).
+  function showDoor(entrance, onEnter) {
+    if (!popup) popup = buildPopup();
+    const state = gateState(entrance, true);
+    const copy = entrance.door;
+    const open = !!state.open;
+    const asleep = !open && state.monthReady === false;
+    onEnterFn = open ? () => { if (isOpen(entrance, true) && onEnter) onEnter(); } : null;
+
+    popup.classList.remove('show', 'is-open', 'is-locked');
+    popup.classList.add(open ? 'is-open' : 'is-locked');
+    popup.querySelector('.mz-door-house').src = open ? entrance.openSrc : entrance.dormantSrc;
+    popup.querySelector('.mz-door-lurker').src = entrance.lurkerSrc;
+    popup.querySelector('.mz-door-title').textContent = copy.title;
+    popup.querySelector('.mz-door-en').textContent =
+      open ? copy.openEn : asleep ? copy.notThisMonthEn : copy.lockedEn;
+    popup.querySelector('.mz-door-jp').textContent =
+      open ? copy.openJp : asleep ? copy.notThisMonthJp : copy.lockedJp;
+
+    const steps = popup.querySelector('.mz-door-steps');
+    steps.textContent = '';
+    if (!open && !asleep) {
+      stepRow(steps, copy.dailyLabel, state.dailyDone, state.dailyDone ? '済' : 'まだ');
+      const games = Math.max(0, Math.min(GAMES_NEEDED, Number(state.gamesDone) || 0));
+      stepRow(steps, copy.gamesLabel, state.weeklyDone, state.weeklyDone ? '済' : `${games} / ${GAMES_NEEDED}`,
+        { done: games, total: GAMES_NEEDED });
+    }
+    steps.hidden = open || asleep;
+
+    const primary = popup.querySelector('.mz-door-primary');
+    const secondary = popup.querySelector('.mz-door-secondary');
+    primary.textContent = open ? copy.enter : copy.ok;
+    secondary.textContent = copy.later;
+    secondary.hidden = !open;
+
+    void popup.offsetWidth; // restart the entrance animations
+    popup.classList.add('show');
   }
 
   function closeMessage() {
-    if (messageEl) messageEl.classList.remove('show');
+    if (popup) popup.classList.remove('show');
+    onEnterFn = null;
   }
 
   function isMessageOpen() {
-    return !!(messageEl && messageEl.classList.contains('show'));
+    return !!(popup && popup.classList.contains('show'));
   }
 
   window.BoohaMazeEntrances = {
     ENTRANCES,
+    GAMES_NEEDED,
     init,
     requestVisuals,
     draw,
     hitAt,
     isOpen,
     gateState,
-    showClosed,
+    showDoor,
     closeMessage,
     isMessageOpen
   };

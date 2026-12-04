@@ -221,6 +221,7 @@
 <script src="./js/core/media-config.js"></script>
 <script src="./js/daily-check.js"></script>
 <script src="./js/ui/daily-check-reminder.js"></script>
+<script src="./js/millersburg-questions.js"></script>
 <script src="./js/core/maze-world-entrances.js"></script>
 <script src="./js/core/maze-arrival.js"></script>
 <script src="./js/core/adventure-performance.js"></script>
@@ -791,11 +792,10 @@ function restoreMazeFromCheckpoint(){
   else activeWeek=CURRENT_WEEK;
   const cp=CHECKPOINTS.find(c=>c.w===activeWeek)||startCP;
   // Use stored exact position (tree coords) if available, otherwise fall back to week CP.
-  // A tab that left through the retired Homework (979,305) tree lands on its
-  // week checkpoint instead. Remove a spot from this list before a new tree
-  // reuses it, or returns from that tree will land on the checkpoint too.
-  // (757,305), the old Juku tree, is now the Millersburg courthouse.
-  const RETIRED_TREE_SPOTS=[[979,305]];
+  // A tab that left through the retired Homework (979,305) or Juku (757,305) tree
+  // lands on its week checkpoint instead. Remove a spot from this list before a
+  // new tree reuses it, or returns from that tree will land on the checkpoint too.
+  const RETIRED_TREE_SPOTS=[[979,305],[757,305]];
   const fromRetiredTree=RETIRED_TREE_SPOTS.some(([x,y])=>returnIX===x&&returnIY===y);
   const spawnIX=(!fromRetiredTree&&Number.isInteger(returnIX)&&returnIX>0)?returnIX:cp.ix;
   const spawnIY=(!fromRetiredTree&&Number.isInteger(returnIY)&&returnIY>0)?returnIY:cp.iy;
@@ -1510,9 +1510,12 @@ function startGhostTravelToEntrance(ent){
   pendingEntrance=ent;
   beginGhostTravel(ent.ix,ent.iy);
 }
-// Open: leave for the world and come back to this spot. Closed: say what is missing.
+// Arrival opens the door popup: locked (steps still to do) or open (ENTER).
 function arriveAtEntrance(ent){
-  if(!mazeEntrances.isOpen(ent,true)){mazeEntrances.showClosed(ent);return;}
+  mazeEntrances.showDoor(ent,()=>leaveForEntrance(ent));
+}
+// Leave for the world; the return lands back at this entrance.
+function leaveForEntrance(ent){
   try{bgMusic.pause();bgMusic.currentTime=0;}catch(e){}
   sessionStorage.setItem('booha_return_to_checkpoint','1');
   sessionStorage.setItem('booha_return_week',String(activeWeek));

@@ -409,6 +409,11 @@
       "path": "tests/millersburg-entrance.test.cjs",
       "status": "verify",
       "reason": "Millersburg courthouse at the old Juku spot (757,305): opens only with today's Daily Check done (skips excluded) and nine maze games this week in one curriculum, using the real daily-check, score and unlock code; hit target, deferred art, maze wiring and return spot."
+    },
+    {
+      "path": "tests/millersburg-questions.test.cjs",
+      "status": "verify",
+      "reason": "Millersburg question generator: dec/jan/feb banks valid; rounds for every week (10 questions, no repeats, 6 this week + 4 earlier from week 2), comprehension / which-sentence / missing-word items, choices keep their own recordings after shuffling, type rotation, missed sentences return more often, month in every audio URL."
     }
   ]
 }
