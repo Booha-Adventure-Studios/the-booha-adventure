@@ -1,0 +1,177 @@
+#!/usr/bin/env node
+'use strict';
+
+// Millersburg Pass 3 (Dec 2026): the encounter (10 questions -> power) and the
+// horde fight, run headless with a seeded random source, plus the page wiring.
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+
+const root = path.join(__dirname, '..');
+const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+const Q = require(path.join(root, 'js/millersburg-questions.js'));
+const E = require(path.join(root, 'js/millersburg-encounter.js'));
+const H = require(path.join(root, 'js/millersburg-horde.js'));
+
+function seeded(seed) {
+  let s = seed >>> 0;
+  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+}
+
+// 1. Power: every right answer helps, and zero still fights.
+{
+  let prev = null;
+  for (let p = 0; p <= E.MAX_POWER; p++) {
+    const w = E.weaponFor(p);
+    assert(w.shots >= 1 && w.fireMs > 0, `power ${p} can still fight`);
+    if (prev) {
+      assert(w.fireMs < prev.fireMs, `power ${p} fires faster than ${p - 1}`);
+      assert(w.shots >= prev.shots && w.pierce >= prev.pierce && w.bulletSpeed > prev.bulletSpeed, `power ${p} is never weaker`);
+    }
+    prev = w;
+  }
+  assert.strictEqual(E.weaponFor(99).power, 10, 'power is capped at 10');
+  assert.strictEqual(E.weaponFor(-3).power, 0);
+  assert.strictEqual(E.weaponFor(10).perfect, true);
+}
+
+// 2. Encounter: ten answers, power = right answers, history recorded.
+{
+  const bank = JSON.parse(read('content/millersburg/dec/questions.json'));
+  const round = Q.buildRound({ bank, week: 2, rng: seeded(4) });
+  const enc = E.createEncounter(round, { recordAnswer: Q.recordAnswer });
+  assert.strictEqual(enc.total, 10);
+  let last = null;
+  for (let i = 0; i < 10; i++) {
+    const item = enc.current();
+    const pick = i < 7 ? item.answerIndex : (item.answerIndex + 1) % item.choices.length;
+    last = enc.answer(pick);
+    assert.strictEqual(last.correct, i < 7, `answer ${i + 1} graded`);
+  }
+  assert(last.done && enc.done && enc.current() === null);
+  assert.strictEqual(enc.correct, 7);
+  assert.strictEqual(enc.weapon().power, 7);
+  assert.strictEqual(enc.answer(0), null, 'no answers after the tenth');
+  const missed = round.slice(7).map((it) => it.id);
+  missed.forEach((id) => assert.strictEqual(enc.history[id].misses, 1, `${id} miss recorded`));
+}
+
+// 3. The arena turns instead of cropping.
+assert.deepStrictEqual(H.worldFor(false), { width: 900, height: 600 });
+assert.deepStrictEqual(H.worldFor(true), { width: 600, height: 900 });
+
+// 4. Fight rules.
+{
+  // Grace: nothing spawns in the first moment.
+  const h = H.createHorde({ weapon: E.weaponFor(0), rng: seeded(1) });
+  h.step(H.GRACE_MS - 50, null);
+  assert.strictEqual(h.state.scarecrows.length, 0, 'no scarecrows during the grace time');
+}
+{
+  // One touch and the run is over, even on a long, slow frame.
+  const h = H.createHorde({ weapon: E.weaponFor(0), rng: seeded(2) });
+  const s = h.spawn('town');
+  s.x = h.state.booha.x + 40;
+  s.y = h.state.booha.y;
+  h.step(250, null);
+  h.step(250, null);
+  assert.strictEqual(h.state.status, 'caught', 'a scarecrow reaching Booha ends the run');
+  const t = h.state.timeMs;
+  h.step(1000, null);
+  assert.strictEqual(h.state.timeMs, t, 'nothing moves after the run ends');
+}
+{
+  // Booha shoots by himself and scarecrows fall.
+  const h = H.createHorde({ weapon: E.weaponFor(5), rng: seeded(3) });
+  const s = h.spawn('farm');
+  s.x = h.state.booha.x + 220;
+  s.y = h.state.booha.y;
+  for (let i = 0; i < 40 && h.state.kills === 0; i++) h.step(50, null);
+  assert.strictEqual(h.state.kills, 1, 'auto-fire takes down a tough scarecrow');
+}
+{
+  // Booha stays inside the arena and follows a drag target.
+  const h = H.createHorde({ weapon: E.weaponFor(0), rng: seeded(5) });
+  h.step(1000, { targetX: 5000, targetY: -5000 });
+  const b = h.state.booha;
+  assert(b.x <= h.state.world.width - b.r && b.y >= b.r, 'clamped to the arena');
+}
+
+// 5. Balance (seeded): standing still is not enough; moving with full power
+//    usually reaches dawn; more power always lasts longer on average.
+function survive(power, seed, dodge) {
+  const h = H.createHorde({ weapon: E.weaponFor(power), rng: seeded(seed) });
+  let maxSeen = 0;
+  let keeper = false;
+  while (h.state.status === 'playing') {
+    let input = null;
+    if (dodge) {
+      const b = h.state.booha;
+      let vx = (450 - b.x) / 90000;
+      let vy = (300 - b.y) / 90000;
+      h.state.scarecrows.forEach((s) => {
+        const d = Math.hypot(s.x - b.x, s.y - b.y);
+        if (d < 160) { vx += (b.x - s.x) / (d * d); vy += (b.y - s.y) / (d * d); }
+      });
+      input = { dx: vx, dy: vy };
+    }
+    h.step(50, input);
+    maxSeen = Math.max(maxSeen, h.state.scarecrows.length);
+    if (h.state.scarecrows.some((s) => s.kind === 'groundskeeper')) keeper = true;
+    assert(h.state.bullets.length <= H.MAX_BULLETS);
+  }
+  return { status: h.state.status, ms: h.state.timeMs, maxSeen, keeper };
+}
+{
+  const avg = (power, dodge) => {
+    let total = 0;
+    for (let seed = 1; seed <= 12; seed++) total += survive(power, seed, dodge).ms;
+    return total / 12;
+  };
+  for (let seed = 1; seed <= 12; seed++) {
+    const r = survive(0, seed, false);
+    assert.strictEqual(r.status, 'caught', `seed ${seed}: power 0 standing still is caught`);
+    assert(r.maxSeen <= H.MAX_SCARECROWS, 'scarecrow cap holds');
+  }
+  let wins = 0;
+  let keeperSeen = false;
+  for (let seed = 1; seed <= 12; seed++) {
+    const r = survive(10, seed, true);
+    if (r.status === 'dawn') wins++;
+    if (r.keeper) keeperSeen = true;
+  }
+  assert(wins >= 10, `full power and moving reaches dawn most of the time (${wins}/12)`);
+  assert(keeperSeen, 'the groundskeeper shows up in a long run');
+  const a0 = avg(0, true);
+  const a5 = avg(5, true);
+  const a10 = avg(10, true);
+  assert(a0 < a5 && a5 < a10, `more power lasts longer (${a0 | 0} < ${a5 | 0} < ${a10 | 0} ms)`);
+}
+
+// 6. Page wiring.
+{
+  const page = read('millersburg.html');
+  const order = ['js/calendar.js', 'js/core/adventure-core.js', 'js/core/save-file.js', 'js/core/score-system.js',
+    'js/core/unlock-system.js', 'js/core/media-config.js', 'js/daily-check.js', 'js/millersburg-questions.js',
+    'js/core/maze-world-entrances.js', 'js/millersburg-encounter.js', 'js/millersburg-horde.js', 'js/millersburg.js']
+    .map((f) => page.indexOf(`<script src="./${f}"></script>`));
+  assert(order.every((i) => i >= 0), 'page loads the whole stack');
+  assert.deepStrictEqual([...order].sort((a, b) => a - b), order, 'page loads it in dependency order');
+  assert(page.includes('<script src="./js/token.js"></script>'), 'page is behind the Booha Gate token check');
+  assert(page.includes('href="maze.html"'), 'a way back to the maze');
+
+  const js = read('js/millersburg.js');
+  assert.match(js, /if \(window\.BOOHA_READY\) init\(\);\s*else document\.addEventListener\('booha:ready', init, \{ once: true \}\);/,
+    'waits for the save before checking the gate');
+  assert.match(js, /if \(!gate\.open\) \{ showClosed\(gate\); return; \}/, 'a closed gate shows the closed screen');
+  assert.match(js, /H\.worldFor\(portrait\)/, 'portrait screens get the turned arena');
+  assert.match(js, /document\.hidden\) \{ stopLoop\(\);/, 'the fight pauses when the app is hidden');
+
+  for (const f of ['millersburg.html', 'js/millersburg.js', 'js/millersburg-encounter.js', 'js/millersburg-horde.js', 'theme/millersburg.css']) {
+    const src = read(f);
+    assert(!src.includes('—'), `${f}: no em dashes`);
+    assert(!/\p{Extended_Pictographic}/u.test(src), `${f}: no emoji`);
+  }
+}
+
+console.log('Millersburg horde test passed: power ladder, encounter scoring, turned arena, touch/shoot rules, seeded balance, page wiring.');

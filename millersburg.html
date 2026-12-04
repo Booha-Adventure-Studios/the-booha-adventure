@@ -12,66 +12,105 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Booha Adventure">
 <link rel="apple-touch-icon" href="/the-booha-adventure/icons/icon-512.png">
+<link rel="stylesheet" href="theme/millersburg.css">
 <title>Millersburg</title>
-<!-- Placeholder for Millersburg (Pass 1). The maze courthouse leads here
-     while the town, the scarecrow encounters and the arena are built. -->
+<!-- Millersburg Pass 3 gray box: town scarecrow, 10 listening questions,
+     power, horde fight, result. Art and the welcome popup come next. -->
 <style>
   html.token-checking,
   html.token-checking body {
     background: #000;
     visibility: hidden;
   }
-  html, body {
-    margin: 0;
-    height: 100%;
-    background: #120d08;
-    color: #f3e6cf;
-    font-family: Georgia, 'Times New Roman', serif;
-    -webkit-user-select: none;
-    user-select: none;
-    -webkit-touch-callout: none;
-    touch-action: manipulation;
-  }
-  main {
-    min-height: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 18px;
-    padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
-    box-sizing: border-box;
-    background: radial-gradient(circle at 50% 40%, rgba(232, 144, 46, 0.18), transparent 60%);
-    text-align: center;
-  }
-  h1 {
-    margin: 0;
-    font-size: clamp(30px, 7vw, 56px);
-    letter-spacing: 0.12em;
-  }
-  p {
-    margin: 0;
-    font-size: clamp(16px, 3.6vw, 22px);
-    opacity: 0.8;
-  }
-  a.back {
-    margin-top: 12px;
-    padding: 14px 32px;
-    border-radius: 999px;
-    border: 1px solid rgba(243, 230, 207, 0.5);
-    color: inherit;
-    text-decoration: none;
-    font-size: 18px;
-  }
 </style>
 <script>document.documentElement.classList.add('token-checking');</script>
 <script src="./js/token.js"></script>
 </head>
-<body>
+<body data-screen="loading">
+
+<header class="mb-top">
+  <a class="mb-back" href="maze.html">Back</a>
+  <span class="mb-name">MILLERSBURG</span>
+</header>
+
 <main>
-  <h1>MILLERSBURG</h1>
-  <p>Coming soon.</p>
-  <a class="back" href="maze.html">Back</a>
+  <section id="mb-closed" class="mb-screen mb-center" hidden>
+    <h1>MILLERSBURG</h1>
+    <p id="mb-closed-en" class="mb-big">The door is locked.</p>
+    <p id="mb-closed-jp" class="mb-jp">今日のデイリーチェックと今週の9ゲームが終わると開きます。</p>
+    <a class="mb-btn" href="maze.html">Back to the maze</a>
+  </section>
+
+  <section id="mb-loading" class="mb-screen mb-center">
+    <p class="mb-big">Walking into town...</p>
+  </section>
+
+  <section id="mb-town" class="mb-screen" hidden>
+    <div class="mb-areas" role="group" aria-label="Area">
+      <button type="button" data-area="town">Town</button>
+      <button type="button" data-area="farm">Farm</button>
+      <button type="button" data-area="corn">Corn</button>
+    </div>
+    <div id="mb-town-field" class="mb-field">
+      <p class="mb-hint">A scarecrow is walking around. Tap it.</p>
+      <button type="button" id="mb-wanderer" class="mb-wanderer" aria-label="Scarecrow"><span></span></button>
+    </div>
+  </section>
+
+  <section id="mb-quiz" class="mb-screen" hidden>
+    <div class="mb-quiz-top">
+      <div class="mb-scarecrow-face" aria-hidden="true"></div>
+      <div>
+        <div id="mb-quiz-count" class="mb-count">1 / 10</div>
+        <div id="mb-quiz-power" class="mb-pips" aria-label="Power"></div>
+      </div>
+      <button type="button" id="mb-quiz-listen" class="mb-btn mb-listen">Listen again</button>
+    </div>
+    <p id="mb-quiz-prompt" class="mb-prompt"></p>
+    <div id="mb-quiz-choices" class="mb-choices"></div>
+    <p id="mb-quiz-feedback" class="mb-feedback" aria-live="polite"></p>
+  </section>
+
+  <section id="mb-power" class="mb-screen mb-center" hidden>
+    <h2 id="mb-power-title">Booha is powered up!</h2>
+    <div id="mb-power-meter" class="mb-pips mb-pips-big"></div>
+    <p id="mb-power-score" class="mb-big">0 / 10</p>
+    <p id="mb-power-detail" class="mb-detail"></p>
+    <p class="mb-detail">Drag anywhere to move Booha. He shoots by himself. Do not let a scarecrow touch him. Survive until dawn.</p>
+    <button type="button" id="mb-power-go" class="mb-btn mb-go">Here they come!</button>
+  </section>
+
+  <section id="mb-fight" class="mb-screen" hidden>
+    <div class="mb-hud">
+      <span>Dawn in <b id="mb-hud-time">60</b></span>
+      <span>Scarecrows <b id="mb-hud-kills">0</b></span>
+    </div>
+    <div id="mb-stage" class="mb-stage"><canvas id="mb-canvas"></canvas></div>
+  </section>
+
+  <section id="mb-result" class="mb-screen mb-center" hidden>
+    <h2 id="mb-result-title">Caught!</h2>
+    <p id="mb-result-detail" class="mb-detail"></p>
+    <div class="mb-row">
+      <button type="button" id="mb-result-again" class="mb-btn mb-go">Again</button>
+      <button type="button" id="mb-result-town" class="mb-btn">Town</button>
+    </div>
+  </section>
 </main>
+
+<script src="./js/calendar.js"></script>
+<script src="./js/core/adventure-core.js"></script>
+<script src="./js/core/save-file.js"></script>
+<script src="./js/core/world-return.js"></script>
+<script src="./js/sync-client.js"></script>
+<script src="./js/core/score-system.js"></script>
+<script src="./js/core/unlock-system.js"></script>
+<script src="./js/core/media-config.js"></script>
+<script src="./js/daily-check.js"></script>
+<script src="./js/millersburg-questions.js"></script>
+<script src="./js/core/maze-world-entrances.js"></script>
+<script src="./js/millersburg-encounter.js"></script>
+<script src="./js/millersburg-horde.js"></script>
+<script src="./js/millersburg.js"></script>
 </body>
 </html>

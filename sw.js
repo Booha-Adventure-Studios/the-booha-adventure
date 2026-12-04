@@ -236,7 +236,8 @@ const CURRENT_CACHES = {
   // Duel games: Liar Machine and Snap Test use this week's cards; all three cabinets work by keyboard.
   // Millersburg pass 1: maze courthouse entrance (maze.html, theme/maze.css), millersburg.html placeholder.
   // Millersburg: courthouse moved to (793,292), door popup scene; question generator and month banks.
-  pages:  'booha-pages-2026-598',
+  // Millersburg pass 3: gray-box town, 10-question encounter, horde fight (millersburg.html, theme/millersburg.css).
+  pages:  'booha-pages-2026-599',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first

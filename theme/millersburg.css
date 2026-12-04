@@ -1,0 +1,92 @@
+/* Millersburg (millersburg.html) - Pass 3 gray box.
+   Art, fonts and the town rooms replace these plain shapes in a later pass. */
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #120d08;
+  color: #f3e6cf;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+  overflow: hidden;
+}
+body { display: flex; flex-direction: column; }
+main { flex: 1; position: relative; min-height: 0; }
+[hidden] { display: none !important; }
+
+.mb-top {
+  display: flex; align-items: center; gap: 14px;
+  padding: max(8px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 8px max(14px, env(safe-area-inset-left));
+  background: rgba(0, 0, 0, .35);
+}
+.mb-back { color: inherit; text-decoration: none; padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(243, 230, 207, .35); font-size: 14px; }
+.mb-name { font-family: Georgia, serif; letter-spacing: .2em; opacity: .7; font-size: 14px; }
+
+.mb-screen { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 12px max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); box-sizing: border-box; }
+.mb-center { align-items: center; justify-content: center; text-align: center; gap: 10px; }
+.mb-screen h1, .mb-screen h2 { margin: 0; font-family: Georgia, serif; letter-spacing: .06em; }
+.mb-screen h1 { font-size: clamp(28px, 6vw, 48px); letter-spacing: .14em; }
+.mb-screen h2 { font-size: clamp(22px, 4.5vw, 34px); color: #ffd9a0; }
+.mb-big { margin: 0; font-size: clamp(18px, 3.6vw, 24px); }
+.mb-jp { margin: 0; font-size: 14px; opacity: .8; }
+.mb-detail { margin: 0; font-size: 15px; opacity: .85; max-width: 520px; line-height: 1.5; }
+.mb-row { display: flex; gap: 12px; margin-top: 8px; }
+
+.mb-btn {
+  display: inline-block; padding: 12px 26px; border-radius: 999px; font-size: 17px; font-weight: 700;
+  color: #fff3db; background: rgba(232, 144, 46, .16); border: 1px solid rgba(243, 200, 140, .45);
+  text-decoration: none; cursor: pointer;
+}
+.mb-go { color: #2a1404; background: linear-gradient(180deg, #ffe3a0, #f0a13c); border: none; }
+
+/* Town */
+.mb-areas { display: flex; gap: 8px; justify-content: center; }
+.mb-areas button { padding: 7px 16px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .2); background: transparent; color: inherit; font-size: 14px; }
+.mb-areas button.on { background: rgba(255, 210, 150, .18); border-color: rgba(255, 210, 150, .6); }
+.mb-field { position: relative; flex: 1; margin-top: 10px; border-radius: 18px; overflow: hidden; background: repeating-linear-gradient(0deg, #231c14 0 49px, #2a2218 49px 50px), #231c14; border: 1px dashed rgba(255, 255, 255, .12); }
+.mb-hint { position: absolute; top: 10px; left: 0; right: 0; margin: 0; text-align: center; opacity: .6; font-size: 14px; }
+.mb-wanderer { position: absolute; left: 0; top: 0; width: 80px; height: 120px; padding: 0; border: none; background: transparent; cursor: pointer; will-change: transform; }
+.mb-wanderer span { position: absolute; left: 20px; top: 0; width: 40px; height: 40px; border-radius: 50%; background: #c9a640; box-shadow: 0 44px 0 -6px #6b5a2c, 0 74px 0 -10px #4c3f1f; }
+.mb-wanderer[data-kind="farm"] span { background: #5b78a8; }
+.mb-wanderer[data-kind="corn"] span { background: #b8743a; }
+.mb-wanderer::after { content: ''; position: absolute; left: 4px; top: 48px; width: 72px; height: 8px; border-radius: 4px; background: #6b5a2c; }
+
+/* Quiz */
+.mb-quiz-top { display: flex; align-items: center; gap: 14px; }
+.mb-scarecrow-face { width: 64px; height: 64px; border-radius: 50%; background: #c9a640; flex: none; position: relative; }
+.mb-scarecrow-face::before { content: 'x  x'; position: absolute; inset: 0; display: grid; place-items: center; color: #140c06; font-weight: 900; letter-spacing: 2px; }
+.mb-count { font-size: 14px; opacity: .75; margin-bottom: 4px; }
+.mb-listen { margin-left: auto; font-size: 15px; padding: 10px 18px; }
+.mb-pips { display: flex; gap: 4px; }
+.mb-pips i { width: 16px; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .14); }
+.mb-pips i.on { background: linear-gradient(90deg, #ffb347, #ffd98a); }
+.mb-pips-big i { width: 26px; height: 14px; border-radius: 7px; }
+.mb-prompt { margin: 18px 0 12px; font-size: clamp(20px, 4vw, 28px); font-family: Georgia, serif; line-height: 1.35; }
+.mb-prompt.is-cloze { letter-spacing: .02em; }
+.mb-choices { display: flex; flex-direction: column; gap: 10px; }
+.mb-choice-row { display: flex; gap: 8px; }
+.mb-choice { flex: 1; text-align: left; padding: 14px 18px; border-radius: 14px; font-size: clamp(16px, 3.2vw, 20px); color: inherit; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .14); cursor: pointer; }
+.mb-choice.is-right { background: rgba(120, 200, 110, .25); border-color: #8fd07e; }
+.mb-choice.is-wrong { background: rgba(220, 80, 60, .22); border-color: #e0705c; }
+.mb-choice-ear { flex: none; width: 64px; border-radius: 14px; color: inherit; background: rgba(255, 210, 150, .1); border: 1px solid rgba(255, 210, 150, .3); font-size: 13px; cursor: pointer; }
+.mb-feedback { min-height: 28px; margin: 12px 0 0; font-size: 20px; font-weight: 800; }
+.mb-feedback.is-right { color: #9fe08a; }
+.mb-feedback.is-wrong { color: #ffab8a; }
+
+/* Fight */
+#mb-fight { padding-top: 6px; }
+.mb-hud { display: flex; justify-content: space-between; font-size: 15px; padding: 0 4px 6px; }
+.mb-hud b { font-size: 20px; color: #ffd9a0; margin-left: 4px; }
+.mb-stage { flex: 1; min-height: 0; position: relative; }
+.mb-stage canvas { position: absolute; inset: 0; touch-action: none; }
+
+#mb-result.is-won h2 { color: #ffe9a8; }
+
+@media (max-height: 500px) {
+  .mb-prompt { margin: 8px 0 8px; }
+  .mb-choice { padding: 9px 14px; }
+  .mb-choices { gap: 6px; }
+  .mb-scarecrow-face { width: 44px; height: 44px; }
+}
