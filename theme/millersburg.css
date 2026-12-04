@@ -75,8 +75,14 @@ img { -webkit-user-drag: none; }
 
 /* Quiz */
 /* js/millersburg.js sets the room behind the questions as background-image. */
-.mb-quiz { background-color: #120d08; background-position: center; background-size: cover; background-repeat: no-repeat; }
-.mb-quiz-top { display: flex; align-items: center; gap: 14px; }
+.mb-quiz { background-color: #120d08; background-position: center; background-size: cover; background-repeat: no-repeat; overflow: hidden; }
+.mb-quiz > :not(.mb-flies) { position: relative; z-index: 1; }
+.mb-quiz-top { display: flex; align-items: center; gap: 14px; padding: 8px 12px; border-radius: 18px; background: rgba(18, 12, 7, .62); border: 1px solid rgba(255, 210, 150, .22); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.mb-scarecrow-face.is-grin { animation: mbGrin .5s ease-out; }
+.mb-quiz-top > div { min-width: 0; }
+/* Floats on the top card's edge so it never pushes the buttons around. */
+.mb-streak { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); padding: 5px 12px; border-radius: 999px; font-weight: 800; font-size: 15px; color: #1b1206; background: linear-gradient(90deg, #ffb347, #ffd98a); box-shadow: 0 0 14px rgba(255, 180, 70, .55); white-space: nowrap; }
+.mb-streak.is-pop { animation: mbStreakPop .3s ease-out; }
 .mb-scarecrow-face { width: 76px; height: 76px; border-radius: 50%; object-fit: cover; flex: none; border: 2px solid rgba(255, 210, 150, .45); box-shadow: 0 0 18px rgba(0, 0, 0, .6); background: #2a2016; }
 .mb-scarecrow-face.is-hit { animation: mbShake .4s ease-in-out; }
 .mb-count { font-size: 14px; opacity: .75; margin-bottom: 4px; }
@@ -84,16 +90,32 @@ img { -webkit-user-drag: none; }
 .mb-pips { display: flex; gap: 4px; }
 .mb-pips i { width: 16px; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .14); }
 .mb-pips i.on { background: linear-gradient(90deg, #ffb347, #ffd98a); box-shadow: 0 0 6px rgba(255, 180, 70, .5); }
+.mb-pips i.is-pop { animation: mbPipPop .45s ease-out; }
 .mb-pips-big i { width: 26px; height: 14px; border-radius: 7px; }
-.mb-prompt { margin: 18px 0 12px; font-size: clamp(20px, 4vw, 28px); font-family: Georgia, serif; line-height: 1.35; }
+.mb-prompt { margin: 14px 0 12px; padding: 12px 16px; border-radius: 16px; background: rgba(18, 12, 7, .66); border-left: 4px solid #ffb347; font-size: clamp(20px, 4vw, 28px); font-family: Georgia, serif; line-height: 1.35; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
 .mb-prompt.is-cloze { letter-spacing: .02em; }
+/* The question block sits in the middle of the space under the top card. */
+.mb-quiz .mb-prompt { margin-top: auto; }
+.mb-quiz .mb-feedback { margin-bottom: auto; }
 .mb-choices { display: flex; flex-direction: column; gap: 10px; }
 .mb-choice-row { display: flex; gap: 8px; }
-.mb-choice { flex: 1; text-align: left; padding: 14px 18px; border-radius: 14px; font-size: clamp(16px, 3.2vw, 20px); color: inherit; background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .16); cursor: pointer; }
-.mb-choice.is-right { background: rgba(120, 200, 110, .28); border-color: #8fd07e; }
-.mb-choice.is-wrong { background: rgba(220, 80, 60, .24); border-color: #e0705c; }
-.mb-choice-ear { flex: none; width: 64px; border-radius: 14px; color: inherit; background: rgba(255, 210, 150, .1); border: 1px solid rgba(255, 210, 150, .3); font-size: 13px; cursor: pointer; }
-.mb-feedback { min-height: 28px; margin: 12px 0 0; font-size: 20px; font-weight: 800; }
+/* Each answer has its own lantern color (--accent, --accent-soft and
+   --accent-edge, set by js/millersburg.js; no color-mix() for older iPads). */
+.mb-choice-row { --accent: #ffb347; --accent-soft: rgba(255, 179, 71, .24); --accent-edge: rgba(255, 179, 71, .5); }
+.mb-choice { flex: 1; text-align: left; padding: 14px 18px; border-radius: 14px; font-size: clamp(16px, 3.2vw, 20px); color: inherit; background-color: rgba(18, 12, 7, .8); background-image: linear-gradient(90deg, var(--accent-soft), transparent); border: 1px solid var(--accent-edge); border-left: 6px solid var(--accent); cursor: pointer; transition: transform .12s ease, opacity .25s ease, box-shadow .2s ease; }
+.mb-choice:not(:disabled):active { transform: scale(.97); }
+.mb-choice.is-right { background: rgba(80, 170, 80, .55); border-color: #8fd07e; box-shadow: 0 0 22px rgba(143, 208, 126, .6); animation: mbPop .3s ease-out; }
+.mb-choice.is-wrong { background: rgba(190, 60, 45, .5); border-color: #e0705c; animation: mbShake .35s ease-in-out; }
+.mb-choices.is-waiting .mb-choice, .mb-choices.is-waiting .mb-choice-ear { opacity: .45; }
+.mb-choice:disabled, .mb-choice-ear:disabled { cursor: default; }
+.mb-choice-ear { flex: none; width: 64px; border-radius: 14px; color: inherit; background: rgba(18, 12, 7, .72); border: 1px solid var(--accent-edge); font-size: 13px; cursor: pointer; }
+.mb-feedback { min-height: 28px; margin: 12px 0 0; font-size: 20px; font-weight: 800; text-shadow: 0 1px 3px rgba(0, 0, 0, .8); }
+.mb-feedback.is-listen { color: #ffd98a; font-weight: 600; animation: mbBreathe 1.4s ease-in-out infinite; }
+/* Fireflies behind the questions, and the sparks (js/millersburg-quiz-fx.js). */
+.mb-flies { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+.mb-flies i { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--fly-color); box-shadow: 0 0 10px 3px var(--fly-color); opacity: 0; animation: mbFly 8s ease-in-out infinite; }
+.mb-spark { position: fixed; z-index: 50; pointer-events: none; border-radius: 50%; transform: translate(-50%, -50%); background: radial-gradient(circle, #fff 0%, var(--spark-color) 45%, transparent 72%); box-shadow: 0 0 12px var(--spark-color); }
+.mb-bolt { box-shadow: 0 0 18px 6px rgba(255, 200, 90, .85); }
 .mb-feedback.is-right { color: #9fe08a; }
 .mb-feedback.is-wrong { color: #ffab8a; }
 
@@ -119,20 +141,33 @@ img { -webkit-user-drag: none; }
 @keyframes mbShake { 0%, 100% { transform: none; } 25% { transform: translateX(-6px) rotate(-4deg); } 50% { transform: translateX(5px) rotate(3deg); } 75% { transform: translateX(-3px); } }
 @keyframes mbPop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes mbDrop { from { transform: translateY(-30px) scale(.92); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes mbStreakPop { from { transform: translateX(-50%) scale(.6); opacity: 0; } to { transform: translateX(-50%); opacity: 1; } }
+@keyframes mbGrin { 0% { transform: none; } 40% { transform: scale(1.16); box-shadow: 0 0 26px rgba(230, 70, 50, .9); } 100% { transform: none; } }
+@keyframes mbPipPop { 0% { transform: scale(1); } 40% { transform: scale(1.7); box-shadow: 0 0 14px rgba(255, 200, 90, 1); } 100% { transform: scale(1); } }
+@keyframes mbBreathe { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+@keyframes mbFly { 0% { opacity: 0; transform: translate(0, 0); } 20% { opacity: .85; } 80% { opacity: .6; } 100% { opacity: 0; transform: translate(var(--fly-x), var(--fly-y)); } }
 @keyframes mbRise { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
 
 @media (max-height: 500px) {
-  .mb-prompt { margin: 8px 0 8px; }
+  .mb-prompt { margin: 8px 0 8px; padding: 8px 12px; }
+  .mb-quiz-top { padding: 4px 10px; }
   .mb-choice { padding: 9px 14px; }
   .mb-choices { gap: 6px; }
   .mb-scarecrow-face { width: 48px; height: 48px; }
   .mb-welcome-jp { font-size: 12.5px; line-height: 1.5; }
 }
 @media (max-width: 520px) {
+  .mb-quiz-top { gap: 10px; padding: 6px 10px; }
+  .mb-quiz-top .mb-scarecrow-face { width: 54px; height: 54px; }
+  .mb-quiz-top .mb-pips { gap: 3px; }
+  .mb-quiz-top .mb-pips i { width: 11px; height: 7px; }
+  .mb-listen { font-size: 14px; padding: 8px 12px; white-space: nowrap; }
   .mb-welcome-card { flex-direction: column; align-items: center; }
   .mb-welcome-img { width: 46%; }
   .mb-welcome-body { padding: 4px 18px 18px; text-align: center; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mb-exit::before, .mb-welcome-card, .mb-welcome-img, .mb-best.is-new, .mb-scarecrow-face.is-hit { animation: none !important; }
+  .mb-exit::before, .mb-welcome-card, .mb-welcome-img, .mb-best.is-new, .mb-scarecrow-face.is-hit,
+  .mb-scarecrow-face.is-grin, .mb-streak, .mb-pips i, .mb-choice, .mb-feedback.is-listen { animation: none !important; }
+  .mb-flies { display: none; }
 }

@@ -15,8 +15,14 @@
 
    Music: assets/audio/millersburg-music.mp3 (128 kbps like the other world
    tracks), made and started on the first tap, never during page load. It
-   drops low while a sentence, question or answer clip plays, so the
-   listening is never covered, and pauses when the app is in the background.
+   is off for the whole listening test and the power screen, and comes back
+   with "Here they come!" when the fight starts. In rooms and fights it
+   drops low while a voice clip plays, and it pauses in the background.
+
+   Questions: the answers stay locked until the question audio has played
+   once (Listen again keeps working). A right answer sends a spark to the
+   power meter, makes the scarecrow flinch and builds a streak; a wrong one
+   makes it grin. Effects: js/millersburg-quiz-fx.js.
 
    Millersburg is English only; the welcome and the closed screen explain
    it in Japanese for families. The gate is checked once on arrival; a run
@@ -31,9 +37,12 @@
   const R = window.BoohaMillersburgRooms;
   const S = window.BoohaMillersburgSave;
   const SFX = window.BoohaMillersburgSFX || {};
+  const FX = window.BoohaMillersburgQuizFX || null;
   const sfx = name => { try { if (SFX[name]) SFX[name](); } catch (_) {} };
 
   const FEEDBACK_MS = 1100;
+  const LOCK_MAX_MS = 15000;       // answers unlock by then even if audio stalls
+  const FIREFLIES = 14;
   const FADE_MS = 220;
   const WANDERER_H = 300;          // scarecrow height in room image pixels
   const WANDER_SPEED = 70;         // room image pixels per second
@@ -42,6 +51,14 @@
     'town>farm': 'To the farm', 'farm>town': 'Back to town',
     'farm>corn': 'To the cornfield', 'corn>farm': 'Back to the farm'
   };
+
+  // Lantern colors for the answers: the stripe, a soft tint and the edge.
+  const CHOICE_COLORS = [
+    ['#ffb347', 'rgba(255,179,71,.24)', 'rgba(255,179,71,.5)'],
+    ['#4fd1c5', 'rgba(79,209,197,.22)', 'rgba(79,209,197,.5)'],
+    ['#c58cff', 'rgba(197,140,255,.22)', 'rgba(197,140,255,.5)'],
+    ['#9be36b', 'rgba(155,227,107,.2)', 'rgba(155,227,107,.5)']
+  ];
 
   const $ = id => document.getElementById(id);
   const screens = ['closed', 'loading', 'room', 'quiz', 'power', 'fight', 'result'];
@@ -55,6 +72,9 @@
   let encounter = null;
   let horde = null;
   let answering = false;
+  let choicesLocked = false;
+  let lockTimer = 0;
+  let streak = 0;
 
   /* ── Screens ─────────────────────────────────────────────────────────── */
   function show(name) {
@@ -82,6 +102,7 @@
   const MUSIC_DUCKED = 0.15;
   let music = null;
   let musicOn = false;
+  let musicHeld = false;           // true from the first question to the fight
   function setTrackVolume(audio, volume) {
     if (window.BoohaSFX && typeof window.BoohaSFX.setVolume === 'function') window.BoohaSFX.setVolume(audio, volume);
     else audio.volume = volume;
@@ -96,7 +117,15 @@
   }
   function playMillersburgMusic() {
     musicOn = true;
+    if (musicHeld) return Promise.resolve();
     return ensureMillersburgMusic().play().catch(() => {});
+  }
+  // Off for the listening test; back on (from a tap) when the fight starts.
+  function holdMusic(on) {
+    musicHeld = on;
+    if (!music) return;
+    if (on) { try { music.pause(); } catch (_) {} }
+    else if (musicOn) music.play().catch(() => {});
   }
   function duckMusic(low) {
     if (music) setTrackVolume(music, low ? MUSIC_DUCKED : MUSIC_VOLUME);
@@ -126,7 +155,7 @@
 
   function playNext() {
     const next = queue.shift();
-    if (!next) { duckMusic(false); const done = onQueueEnd; onQueueEnd = null; if (done) done(); return; }
+    if (!next) { duckMusic(false); releaseChoices(); const done = onQueueEnd; onQueueEnd = null; if (done) done(); return; }
     const id = Date.now() + Math.random();
     playing = id;
     player.src = next;
@@ -353,9 +382,14 @@
     stopAudio();
     const round = Q.buildRound({ bank, week, history });
     encounter = E.createEncounter(round, { history, recordAnswer: Q.recordAnswer });
+    holdMusic(true);
+    streak = 0;
+    renderStreak();
     $('mb-quiz-face').src = R.ART.portrait(kind);
+    // Light enough that the room shows through; the cards keep text readable.
     $('mb-quiz').style.backgroundImage =
-      `linear-gradient(rgba(14,9,5,.84), rgba(14,9,5,.92)), url("${R.ART.room(roomId)}")`;
+      `linear-gradient(rgba(14,9,5,.30), rgba(14,9,5,.62)), url("${R.ART.room(roomId)}")`;
+    if (FX) FX.fireflies($('mb-quiz'), FIREFLIES);
     show('quiz');
     renderPower($('mb-quiz-power'), 0);
     renderQuestion(true);
@@ -381,6 +415,10 @@
     item.choices.forEach((choice, i) => {
       const row = document.createElement('div');
       row.className = 'mb-choice-row';
+      const [accent, soft, edge] = CHOICE_COLORS[i % CHOICE_COLORS.length];
+      row.style.setProperty('--accent', accent);
+      row.style.setProperty('--accent-soft', soft);
+      row.style.setProperty('--accent-edge', edge);
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'mb-choice';
@@ -398,13 +436,46 @@
       }
       list.appendChild(row);
     });
-    if (autoplay) playSequence(itemAudio(item));
+    if (autoplay) { lockChoices(); playSequence(itemAudio(item)); }
     const upcoming = encounter.peek(1);
     if (upcoming) warmAudio(itemAudio(upcoming).concat(upcoming.choices.map(c => c.audio && monthUrl(c.audio))));
   }
 
+  // Answers wait for the question audio (released by playNext when the
+  // clips end, or by the timer if the audio never arrives).
+  function lockChoices() {
+    choicesLocked = true;
+    clearTimeout(lockTimer);
+    lockTimer = setTimeout(releaseChoices, LOCK_MAX_MS);
+    $('mb-quiz-choices').classList.add('is-waiting');
+    document.querySelectorAll('#mb-quiz-choices button').forEach(b => { b.disabled = true; });
+    const fb = $('mb-quiz-feedback');
+    fb.textContent = 'Listen...';
+    fb.className = 'mb-feedback is-listen';
+  }
+  function releaseChoices() {
+    if (!choicesLocked) return;
+    choicesLocked = false;
+    clearTimeout(lockTimer);
+    $('mb-quiz-choices').classList.remove('is-waiting');
+    document.querySelectorAll('#mb-quiz-choices button').forEach(b => { b.disabled = false; });
+    const fb = $('mb-quiz-feedback');
+    if (fb.classList.contains('is-listen')) { fb.textContent = ''; fb.className = 'mb-feedback'; }
+  }
+
+  function renderStreak() {
+    const el = $('mb-quiz-streak');
+    if (!el) return;
+    el.hidden = streak < 2;
+    if (streak < 2) return;
+    el.textContent = `${streak} in a row!`;
+    el.classList.remove('is-pop');
+    void el.offsetWidth;
+    el.classList.add('is-pop');
+  }
+
   function choose(i) {
-    if (answering || !encounter || encounter.done) return;
+    if (answering || choicesLocked || !encounter || encounter.done) return;
     answering = true;
     const result = encounter.answer(i);
     history = encounter.history;
@@ -414,24 +485,41 @@
       if (j === result.answerIndex) b.classList.add('is-right');
       else if (j === i) b.classList.add('is-wrong');
     });
+    document.querySelectorAll('#mb-quiz-choices .mb-choice-ear').forEach(b => { b.disabled = true; });
     const fb = $('mb-quiz-feedback');
     fb.textContent = result.correct ? 'Correct!' : 'Not quite.';
     fb.className = `mb-feedback ${result.correct ? 'is-right' : 'is-wrong'}`;
-    renderPower($('mb-quiz-power'), result.power);
-    $('mb-quiz-face').classList.toggle('is-hit', result.correct);
+    streak = result.correct ? streak + 1 : 0;
+    renderStreak();
+    const face = $('mb-quiz-face');
+    face.classList.remove('is-hit', 'is-grin');
+    void face.offsetWidth;
+    face.classList.add(result.correct ? 'is-hit' : 'is-grin');
+    if (result.correct) {
+      // The spark carries the new power level to the meter.
+      const pips = $('mb-quiz-power').children;
+      const target = pips[result.power - 1] || $('mb-quiz-power');
+      if (FX) FX.burst(buttons[i], 10);
+      sfx('zap');
+      const land = () => { renderPower($('mb-quiz-power'), result.power, true); sfx('charge'); };
+      if (FX) FX.bolt(buttons[i], target, land); else land();
+    } else {
+      sfx('miss');
+    }
     playSequence([sharedUrl(result.correct ? 'correct' : 'notQuite')]);
     setTimeout(() => {
-      $('mb-quiz-face').classList.remove('is-hit');
+      face.classList.remove('is-hit', 'is-grin');
       if (result.done) { S.saveHistory(history); showPower(); }
       else renderQuestion(true);
     }, FEEDBACK_MS);
   }
 
-  function renderPower(el, power) {
+  // pop: the newest lit pip pops (a spark just landed on it).
+  function renderPower(el, power, pop) {
     el.textContent = '';
     for (let i = 0; i < E.MAX_POWER; i++) {
       const pip = document.createElement('i');
-      if (i < power) pip.className = 'on';
+      if (i < power) pip.className = pop && i === power - 1 ? 'on is-pop' : 'on';
       el.appendChild(pip);
     }
   }
@@ -506,6 +594,7 @@
     fitCanvas();
     pointer = null;
     keys.clear();
+    holdMusic(false);
     playSequence([sharedUrl('hereTheyCome')]);
     last = 0;
     raf = requestAnimationFrame(loop);
@@ -610,7 +699,7 @@
     document.addEventListener('visibilitychange', () => {
       if (musicOn && music) {
         if (document.hidden) { try { music.pause(); } catch (_) {} }
-        else music.play().catch(() => {});
+        else if (!musicHeld) music.play().catch(() => {});
       }
     });
     document.addEventListener('visibilitychange', () => {

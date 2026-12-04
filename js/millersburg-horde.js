@@ -29,6 +29,7 @@
   const MAX_SCARECROWS = 70;
   const MAX_BULLETS = 120;
   const BOOHA_R = 16;
+  const BOOHA_DRAW = 2.3;         // drawn size = BOOHA_R x this (was 3.2: looked bigger than he is)
   const BOOHA_SPEED = 260;
   const BULLET_R = 4;
   const SPREAD = 0.2;
@@ -359,7 +360,7 @@
       ctx.shadowColor = 'rgba(255,215,60,.8)';
       ctx.shadowBlur = 14;
       if (ready(boohaImg)) {
-        const size = b.r * 3.2;
+        const size = b.r * BOOHA_DRAW;
         ctx.drawImage(boohaImg, b.x - size / 2, b.y - size / 2, size, size);
       } else {
         ctx.fillStyle = '#ffd21f';

@@ -20,6 +20,9 @@ const between = (a, b) => { const i = html.indexOf(a); assert(i >= 0, `missing $
 // ── Page ──
 assert(html.includes('<script src="./js/token.js"></script>'), 'token gate');
 assert(html.includes('href="/the-booha-adventure/manifest.json"'), 'PWA manifest');
+for (const [, css] of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) {
+  assert(!/<style\b/i.test(css), 'a nested style tag breaks CSS parsing and can swallow the palette');
+}
 assert(html.includes('family=Dela+Gothic+One') && html.includes('family=Mochiy+Pop+One') && html.includes('family=Baloo+2'), 'pop fonts');
 const iRules = html.indexOf('<script src="js/tug-rules.js"></script>');
 const iGame = html.indexOf('<script src="js/tug-o-war.js"></script>');

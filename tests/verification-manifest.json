@@ -421,6 +421,11 @@
       "reason": "Millersburg month pick: Dec 1-5 2026 is November in the curriculum calendar, so a month with no bank shows the asleep message instead of a load error; students always get the calendar month; with the dev unlock ?month= and ?week= pick any month that has a bank."
     },
     {
+      "path": "tests/millersburg-quiz-screen.test.cjs",
+      "status": "verify",
+      "reason": "Millersburg Pass 5: listening test shows the room through a lighter layer, lantern-colored answers without color-mix(), answers locked until the question audio plays (with a timeout), spark to the power meter, streak, flinch and grin, quiz sounds, music off from the first question until the fight, reduced motion, smaller Booha drawing."
+    },
+    {
       "path": "tests/millersburg-horde.test.cjs",
       "status": "verify",
       "reason": "Millersburg encounter and horde: power ladder (0 still fights, every answer helps), encounter scoring and miss history, arena turns 90 degrees in portrait, grace time, one-touch catch on long frames, auto-fire kills, seeded balance (standing still loses, full power with movement reaches dawn, more power lasts longer), page script order and gate wiring."

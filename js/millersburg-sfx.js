@@ -2,7 +2,8 @@
    Millersburg sounds
    js/millersburg-sfx.js
 
-   Small code-made sounds for the horde fight: no files to download.
+   Small code-made sounds for the horde fight and the listening test:
+   no files to download.
    Uses the shared AudioContext from js/booha-sfx.js (which handles the
    iPad audio unlock and resume), or its own if that file is missing.
    Voices (sentences, questions, shared lines) are recordings played by
@@ -84,6 +85,11 @@
     caught() { tone(392, 98, 700, 'square', 0.07); noise(300, 0.1, 500); },
     dawn() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0, 380, 'triangle', 0.09, i * 120)); },
     step() { tone(300, 240, 60, 'sine', 0.04); },
+    // Listening test: a right answer zaps, its spark charges the meter;
+    // a wrong one is a soft low bump (never harsh).
+    zap() { tone(660, 1320, 120, 'triangle', 0.06); tone(990, 1980, 90, 'sine', 0.03, 40); },
+    charge() { [784, 988, 1319].forEach((f, i) => tone(f, 0, 140, 'sine', 0.05, i * 55)); },
+    miss() { tone(196, 147, 220, 'sine', 0.07); },
     // Call from a tap so iPads let sound start.
     unlock() { ready(); }
   };
