@@ -20,11 +20,11 @@
 
   const FLOOR = { x0: 120, x1: 1416, y0: 420, y1: 990 };
   const SPEED = 330;              // room pixels per second, at full size
-  const OCTOBER_H = 270;          // her height in room pixels at full size
+  const OCTOBER_H = 230;          // her height in room pixels at full size (was 270)
   const EXIT_R = 70;              // how close her feet must come to an arrow
   const ARM_DISTANCE = 60;        // walk this far after arriving before exits work
   const ENTRY_INSET = 170;        // how far inside the room she appears
-  const BUMP_R = 78;              // feet apart that counts as a bump (full size)
+  const BUMP_R = 66;              // feet apart that counts as a bump (full size; shrunk with her)
   const BUMP_GRACE = 1.2;         // seconds after arriving before a bump counts
   const STEP_FRAME = 0.17;        // seconds per walking frame
   const OPPOSITE = { up: 'down', down: 'up', left: 'right', right: 'left' };

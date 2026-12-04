@@ -48,10 +48,11 @@
   const sfx = name => { try { if (SFX[name]) SFX[name](); } catch (_) {} };
 
   const FEEDBACK_MS = 1100;
-  const LOCK_MAX_MS = 15000;       // answers unlock by then even if audio stalls
+  const LOCK_MAX_MS = 8000;        // answers appear by then even if audio stalls
+  const CHOICE_IN_GAP_MS = 140;    // between answers bouncing in
   const FIREFLIES = 14;
   const FADE_MS = 220;
-  const WANDERER_H = 300;          // scarecrow height in room image pixels
+  const WANDERER_H = 255;          // scarecrow height in room image pixels
   const OCTOBER_ART = {
     stand: 'assets/img/millersburg-encounters/october-stand.webp',
     walk: 'assets/img/millersburg-encounters/october-walk.webp',
@@ -543,12 +544,15 @@
       btn.textContent = choice.text;
       btn.addEventListener('click', () => choose(i));
       row.appendChild(btn);
-      if (choice.audio) {
+      // Which-sentence: the right answer's clip is the question clip, so a
+      // Play button there would let students match sounds without listening.
+      if (choice.audio && item.type !== 'which-sentence') {
         const ear = document.createElement('button');
         ear.type = 'button';
         ear.className = 'mb-choice-ear';
         ear.setAttribute('aria-label', 'Listen');
-        ear.textContent = 'Play';
+        ear.textContent = '';
+        btn.classList.add('has-ear');
         ear.addEventListener('click', () => playSequence([monthUrl(choice.audio)]));
         row.appendChild(ear);
       }
@@ -577,6 +581,11 @@
     clearTimeout(lockTimer);
     $('mb-quiz-choices').classList.remove('is-waiting');
     document.querySelectorAll('#mb-quiz-choices button').forEach(b => { b.disabled = false; });
+    // The answers bounce in one at a time once the question has been heard.
+    document.querySelectorAll('#mb-quiz-choices .mb-choice-row').forEach((row, i) => {
+      row.style.setProperty('--in-delay', `${i * CHOICE_IN_GAP_MS}ms`);
+      row.classList.add('is-in');
+    });
     const fb = $('mb-quiz-feedback');
     if (fb.classList.contains('is-listen')) { fb.textContent = ''; fb.className = 'mb-feedback'; }
   }

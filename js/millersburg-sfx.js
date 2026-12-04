@@ -91,11 +91,14 @@
       tone(620 * k, 1240 * k, 90, 'triangle', 0.07);
       tone(1240 * k, 1860 * k, 70, 'sine', 0.035, 40);
       noise(70, 0.06, 2200);
+      // the takedown thump and straw crunch under the sparkle
+      tone(170 * k, 55, 170, 'sine', 0.09);
+      noise(150, 0.07, 900);
     },
     // Booha: the meter is full, he arrives, he smashes, he leaves.
     boohaReady() { tone(784, 0, 160, 'triangle', 0.07); tone(1175, 0, 220, 'triangle', 0.07, 120); },
     summon() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, f * 1.02, 160, 'triangle', 0.07, i * 55)); },
-    smash() { tone(180 + Math.random() * 60, 620, 160, 'triangle', 0.09); noise(110, 0.08, 1200); },
+    smash() { tone(180 + Math.random() * 60, 620, 160, 'triangle', 0.09); noise(110, 0.08, 1200); tone(150, 50, 180, 'sine', 0.09); },
     helperGone() { tone(880, 330, 380, 'sine', 0.06); },
     wave() { tone(70, 55, 700, 'sawtooth', 0.06); noise(600, 0.05, 300); },
     caught() { tone(392, 98, 700, 'square', 0.07); noise(300, 0.1, 500); },

@@ -103,7 +103,15 @@ img { -webkit-user-drag: none; }
 .mb-quiz .mb-prompt { margin-top: auto; }
 .mb-quiz .mb-feedback { margin-bottom: auto; }
 .mb-choices { display: flex; flex-direction: column; gap: 10px; }
-.mb-choice-row { display: flex; gap: 8px; }
+.mb-choice-row { display: flex; position: relative; }
+/* The question, answers and feedback share one centered column, so the
+   answers never stretch across a wide screen. */
+.mb-quiz .mb-prompt, .mb-quiz .mb-choices, .mb-quiz .mb-feedback { width: 100%; max-width: 680px; margin-left: auto; margin-right: auto; box-sizing: border-box; }
+/* Answers stay out of sight while the question plays (they keep their space,
+   so nothing jumps), then bounce in one at a time (--in-delay from the page). */
+.mb-choices.is-waiting .mb-choice-row { visibility: hidden; }
+.mb-choice-row.is-in { animation: mbChoiceIn .48s cubic-bezier(.34, 1.56, .64, 1) var(--in-delay, 0ms) both; }
+@keyframes mbChoiceIn { 0% { opacity: 0; transform: translateY(18px) scale(.82); } 60% { opacity: 1; transform: translateY(-4px) scale(1.04); } 100% { opacity: 1; transform: none; } }
 /* Each answer has its own lantern color (--accent, --accent-soft and
    --accent-edge, set by js/millersburg.js; no color-mix() for older iPads). */
 .mb-choice-row { --accent: #ffb347; --accent-soft: rgba(255, 179, 71, .24); --accent-edge: rgba(255, 179, 71, .5); }
@@ -111,9 +119,12 @@ img { -webkit-user-drag: none; }
 .mb-choice:not(:disabled):active { transform: scale(.97); }
 .mb-choice.is-right { background: rgba(80, 170, 80, .55); border-color: #8fd07e; box-shadow: 0 0 22px rgba(143, 208, 126, .6); animation: mbPop .3s ease-out; }
 .mb-choice.is-wrong { background: rgba(190, 60, 45, .5); border-color: #e0705c; animation: mbShake .35s ease-in-out; }
-.mb-choices.is-waiting .mb-choice, .mb-choices.is-waiting .mb-choice-ear { opacity: .45; }
 .mb-choice:disabled, .mb-choice-ear:disabled { cursor: default; }
-.mb-choice-ear { flex: none; width: 64px; border-radius: 14px; color: inherit; background: rgba(18, 12, 7, .72); border: 1px solid var(--accent-edge); font-size: 13px; cursor: pointer; }
+.mb-choice.has-ear { padding-right: 60px; }
+/* Play sits inside the answer card, on the right, as a round button. */
+.mb-choice-ear { position: absolute; right: 10px; top: 50%; width: 38px; height: 38px; margin-top: -19px; padding: 0; border-radius: 50%; background: var(--accent-soft); border: 1px solid var(--accent-edge); cursor: pointer; }
+.mb-choice-ear::before { content: ''; position: absolute; left: 14px; top: 11px; border-style: solid; border-width: 8px 0 8px 13px; border-color: transparent transparent transparent var(--accent); }
+.mb-choice-ear:not(:disabled):active { transform: scale(.9); }
 .mb-feedback { min-height: 28px; margin: 12px 0 0; font-size: 20px; font-weight: 800; text-shadow: 0 1px 3px rgba(0, 0, 0, .8); }
 .mb-feedback.is-listen { color: #ffd98a; font-weight: 600; animation: mbBreathe 1.4s ease-in-out infinite; }
 /* Fireflies behind the questions, and the sparks (js/millersburg-quiz-fx.js). */
@@ -204,7 +215,7 @@ img { -webkit-user-drag: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mb-exit::before, .mb-welcome-card, .mb-welcome-img, .mb-best.is-new, .mb-scarecrow-face.is-hit,
-  .mb-scarecrow-face.is-grin, .mb-streak, .mb-pips i, .mb-choice, .mb-feedback.is-listen,
+  .mb-scarecrow-face.is-grin, .mb-streak, .mb-pips i, .mb-choice, .mb-choice-row.is-in, .mb-feedback.is-listen,
   .mb-summon.is-ready, .mb-call img, .mb-call p, .mb-result-img { animation: none !important; }
   .mb-flies { display: none; }
 }

@@ -13,8 +13,11 @@
    weekly skin, flying round the arena for 5 seconds, smashing every
    scarecrow he touches. Then the meter fills again.
 
-   Zaps: each shot has its own color, size and wiggle, with a short trail,
-   and hits pop. These are looks only: the wiggle is drawn, not simulated,
+   Zaps: each shot has its own color (the colors take turns), size and
+   wiggle, with a short trail, and hits pop. A takedown is a show: a flash
+   and shock ring, the scarecrow spins up and away, straw bursts out and
+   falls, sparks in the zap's color, and a small shake (none with reduced
+   motion; bigger for a groundskeeper). These are looks only: the wiggle is drawn, not simulated,
    and uses Math.random, so the seeded fight (tests/millersburg-horde) plays
    the same as before.
 
@@ -45,12 +48,16 @@
   const HELPER_MS = 5000;         // how long Booha stays
   const HELPER_SPEED = 560;
   const HELPER_R = 30;            // Booha's smashing reach
-  const HELPER_DRAW = 2.6;        // Booha drawn at HELPER_R x this
+  const HELPER_DRAW = 1.9;        // Booha drawn at HELPER_R x this (reach stays HELPER_R)
   const CHARGE_KILLS = 14;        // takedowns from empty to a full meter
   const START_CHARGE_PER_POWER = 0.04;
   const CLOSE_GAP = 46;           // a scarecrow this near is a "watch out"
   const ZAP_COLORS = ['#ffb347', '#ff6fb1', '#4fd1c5', '#c58cff', '#9be36b', '#ffe66d'];
   const MAX_POPS = 60;
+  const MAX_DOWNS = 30;           // takedowns still on show
+  const MAX_STRAW = 320;          // straw bits and sparks in the air
+  const DOWN_MS = 650;
+  const STRAW_COLORS = ['#f6dc7a', '#e8bd52', '#d39a3e', '#fff4c2', '#b9853a'];
   const BULLET_R = 4;
   const SPREAD = 0.2;
   const TOUCH_LENIENCY = 5;
@@ -100,6 +107,11 @@
         active: false, msLeft: 0, x: 0, y: 0, face: 1, trail: []
       },
       pops: [],
+      downs: [],
+      straw: [],
+      shakeMs: 0,
+      shakeAmp: 0,
+      zapN: 0,
       wasClose: false,
       scarecrows: [],
       bullets: [],
@@ -188,8 +200,8 @@
           vx: Math.cos(angle) * weapon.bulletSpeed, vy: Math.sin(angle) * weapon.bulletSpeed,
           pierce: weapon.pierce, hit: [],
           // Looks only (see the note at the top).
-          color: ZAP_COLORS[Math.floor(Math.random() * ZAP_COLORS.length)],
-          size: 0.8 + Math.random() * 0.7,
+          color: ZAP_COLORS[state.zapN++ % ZAP_COLORS.length],
+          size: 0.8 + Math.random() * 0.3,
           wiggle: 2 + Math.random() * 5,
           phase: Math.random() * Math.PI * 2,
           age: 0
@@ -285,7 +297,7 @@
             s.hp -= 1;
             s.hitFlash = 90;
             pop(s.x, s.y, bl.color, s.hp <= 0);
-            if (s.hp <= 0) { s.dead = true; state.kills++; state.events.push('down'); charge(); }
+            if (s.hp <= 0) { s.dead = true; knockDown(s, bl.color, bl.vx, bl.vy); state.kills++; state.events.push('down'); charge(); }
             else state.events.push('hit');
             if (bl.pierce > 0) bl.pierce--;
             else { bl.dead = true; break; }
@@ -299,6 +311,7 @@
       helperTick(ms, dt);
       state.pops.forEach(pp => { pp.age += ms; });
       state.pops = state.pops.filter(pp => pp.age < pp.life);
+      tickShow(ms, dt);
 
       // "Watch out": once each time a scarecrow comes close.
       const close = state.scarecrows.some(s => Math.hypot(s.x - b.x, s.y - b.y) - s.r - b.r < CLOSE_GAP);
@@ -316,6 +329,75 @@
       if (state.pops.length >= MAX_POPS) state.pops.shift();
       state.pops.push({ x, y, color: color || ZAP_COLORS[0], age: 0, life: big ? 420 : 260, big: !!big,
         spin: Math.random() * Math.PI * 2 });
+    }
+
+    function reducedMotion() {
+      const m = root && root.BoohaMotion;
+      return !!(m && m.reduced && m.reduced());
+    }
+
+    // A takedown, for the eyes only (Math.random, never the fight's rng).
+    // dirX/dirY: the way the hit came from, so the body is knocked onward.
+    function knockDown(s, color, dirX, dirY) {
+      const big = s.kind === 'groundskeeper';
+      const d = Math.hypot(dirX || 0, dirY || 0) || 1;
+      const ux = (dirX || 0) / d;
+      const uy = (dirY || 0) / d;
+      if (state.downs.length >= MAX_DOWNS) state.downs.shift();
+      state.downs.push({
+        x: s.x, y: s.y, x0: s.x, y0: s.y, r: s.r, kind: s.kind, color: color || ZAP_COLORS[0], age: 0,
+        life: big ? DOWN_MS * 1.5 : DOWN_MS,
+        vx: ux * 90 + (Math.random() - 0.5) * 60, vy: uy * 90 - 150,
+        spin: (Math.random() < 0.5 ? -1 : 1) * (7 + Math.random() * 5)
+      });
+      const bits = big ? 34 : 18;
+      for (let i = 0; i < bits; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = (big ? 140 : 100) + Math.random() * (big ? 260 : 190);
+        addStraw({
+          x: s.x + (Math.random() - 0.5) * s.r, y: s.y + (Math.random() - 0.5) * s.r,
+          vx: Math.cos(a) * sp + ux * 60, vy: Math.sin(a) * sp - 90,
+          len: 4 + Math.random() * 7, angle: a, spin: (Math.random() - 0.5) * 18,
+          color: STRAW_COLORS[Math.floor(Math.random() * STRAW_COLORS.length)],
+          life: 520 + Math.random() * 420, spark: false
+        });
+      }
+      const sparks = big ? 14 : 8;
+      for (let i = 0; i < sparks; i++) {
+        const a = (i / sparks) * Math.PI * 2 + Math.random() * 0.4;
+        const sp = 220 + Math.random() * 160;
+        addStraw({
+          x: s.x, y: s.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+          len: 0, angle: 0, spin: 0, color: i % 2 ? color || ZAP_COLORS[0] : '#fffdf3',
+          life: 300 + Math.random() * 180, spark: true
+        });
+      }
+      if (!reducedMotion()) {
+        state.shakeMs = Math.max(state.shakeMs, big ? 260 : 140);
+        state.shakeAmp = Math.max(state.shakeAmp, big ? 6 : 2.5);
+      }
+    }
+
+    function addStraw(p) {
+      if (state.straw.length >= MAX_STRAW) state.straw.shift();
+      p.age = 0;
+      state.straw.push(p);
+    }
+
+    function tickShow(ms, dt) {
+      state.downs.forEach(dn => { dn.age += ms; dn.x += dn.vx * dt; dn.y += dn.vy * dt; dn.vy += 420 * dt; });
+      state.downs = state.downs.filter(dn => dn.age < dn.life);
+      state.straw.forEach(p => {
+        p.age += ms;
+        p.x += p.vx * dt; p.y += p.vy * dt;
+        const drag = p.spark ? 0.9 : 0.94;
+        p.vx *= Math.pow(drag, dt * 60); p.vy *= Math.pow(drag, dt * 60);
+        if (!p.spark) p.vy += 380 * dt;
+        p.angle += p.spin * dt;
+      });
+      state.straw = state.straw.filter(p => p.age < p.life);
+      if (state.shakeMs > 0) state.shakeMs = Math.max(0, state.shakeMs - ms);
+      if (state.shakeMs === 0) state.shakeAmp = 0;
     }
 
     // A takedown by October fills the Booha meter (not while he is out).
@@ -368,7 +450,7 @@
         sc.smashCd = 200;
         sc.hitFlash = 90;
         pop(sc.x, sc.y, ZAP_COLORS[Math.floor(Math.random() * ZAP_COLORS.length)], sc.hp <= 0);
-        if (sc.hp <= 0) { sc.dead = true; state.kills++; state.events.push('smash'); }
+        if (sc.hp <= 0) { sc.dead = true; knockDown(sc, ZAP_COLORS[state.zapN++ % ZAP_COLORS.length], sc.x - hp.x, sc.y - hp.y); state.kills++; state.events.push('smash'); }
       });
       state.scarecrows = state.scarecrows.filter(sc => !sc.dead);
       if (hp.msLeft <= 0) {
@@ -394,6 +476,10 @@
       ctx.beginPath();
       ctx.rect(0, 0, w, h);
       ctx.clip(); // scarecrows stepping in from outside stay hidden until they cross the edge
+      if (state.shakeMs > 0 && state.shakeAmp > 0) {
+        const k = state.shakeAmp * Math.min(1, state.shakeMs / 120);
+        ctx.translate((Math.random() - 0.5) * 2 * k, (Math.random() - 0.5) * 2 * k);
+      }
       if (art && ready(art.arena)) {
         if (h > w) {
           // Portrait: the landscape arena art turns 90 degrees to fill the world.
@@ -457,7 +543,9 @@
         }
       });
 
+      drawDowns(ctx, sprites);
       drawPops(ctx);
+      drawStraw(ctx);
       drawPlayer(ctx, sprites);
       drawHelper(ctx, sprites);
       ctx.restore();
@@ -478,15 +566,77 @@
           const y = bl.y - bl.vy * back + ny * wig;
           ctx.globalAlpha = k === 0 ? 1 : 0.32 - k * 0.07;
           ctx.fillStyle = bl.color || '#fff3c4';
-          ctx.beginPath(); ctx.arc(x, y, r * (k === 0 ? 1.9 : 1.3 - k * 0.2), 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(x, y, r * (k === 0 ? 1.5 : 1.2 - k * 0.2), 0, Math.PI * 2); ctx.fill();
           if (k === 0) {
             ctx.globalAlpha = 0.95;
             ctx.fillStyle = '#fffdf3';
             ctx.beginPath(); ctx.arc(x, y, r * 0.75, 0, Math.PI * 2); ctx.fill();
-            ctx.globalAlpha = 0.4;
+            ctx.globalAlpha = 0.35;
             ctx.fillStyle = bl.color || '#fff3c4';
-            ctx.beginPath(); ctx.arc(x, y, r * 2.6, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(x, y, r * 1.5, 0, Math.PI * 2); ctx.fill();
           }
+        }
+      });
+      ctx.globalAlpha = 1;
+    }
+
+    // Takedowns: a white flash and a shock ring in the zap's color, and the
+    // scarecrow itself, lit up, spinning up and away and shrinking out.
+    function drawDowns(ctx, sprites) {
+      state.downs.forEach(dn => {
+        const t = dn.age / dn.life;
+        const big = dn.kind === 'groundskeeper';
+        // flash and shock ring stay where it was hit
+        if (t < 0.35) {
+          const f = t / 0.35;
+          ctx.globalAlpha = (1 - f) * 0.85;
+          ctx.fillStyle = '#fffdf3';
+          ctx.beginPath(); ctx.arc(dn.x0, dn.y0, dn.r * (1 + f * 1.6), 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = Math.max(0, 1 - t);
+        ctx.strokeStyle = dn.color;
+        ctx.lineWidth = (big ? 6 : 4) * (1 - t) + 1;
+        ctx.beginPath(); ctx.arc(dn.x0, dn.y0, dn.r * (1.2 + t * (big ? 4.5 : 3.2)), 0, Math.PI * 2); ctx.stroke();
+        // the body
+        const img = sprites[dn.kind];
+        const pop = t < 0.15 ? 1 + (t / 0.15) * 0.35 : 1.35 - (t - 0.15) / 0.85 * 1.05;
+        const size = dn.r * 3.2 * Math.max(0.2, pop);
+        ctx.save();
+        ctx.translate(dn.x, dn.y);
+        ctx.rotate(dn.spin * t);
+        ctx.globalAlpha = Math.max(0, 1 - t * t);
+        if (ready(img)) {
+          ctx.drawImage(img, -size / 2, -size / 2, size, size);
+          if (t < 0.4) {
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = (1 - t / 0.4) * 0.8;
+            ctx.drawImage(img, -size / 2, -size / 2, size, size);
+          }
+        } else {
+          ctx.fillStyle = KINDS[dn.kind] ? KINDS[dn.kind].color : '#c9a640';
+          ctx.beginPath(); ctx.arc(0, 0, size / 3.2, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      });
+      ctx.globalAlpha = 1;
+    }
+
+    // Straw bits (short strokes that tumble and fall) and sparks (bright
+    // dots that fly straight out and fade).
+    function drawStraw(ctx) {
+      ctx.lineCap = 'round';
+      state.straw.forEach(p => {
+        const t = p.age / p.life;
+        ctx.globalAlpha = Math.max(0, 1 - t * t);
+        if (p.spark) {
+          ctx.fillStyle = p.color;
+          ctx.beginPath(); ctx.arc(p.x, p.y, 3.2 * (1 - t) + 0.8, 0, Math.PI * 2); ctx.fill();
+        } else {
+          const cx = Math.cos(p.angle) * p.len / 2;
+          const cy = Math.sin(p.angle) * p.len / 2;
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.moveTo(p.x - cx, p.y - cy); ctx.lineTo(p.x + cx, p.y + cy); ctx.stroke();
         }
       });
       ctx.globalAlpha = 1;
@@ -496,7 +646,7 @@
     function drawPops(ctx) {
       state.pops.forEach(pp => {
         const t = pp.age / pp.life;
-        const reach = (pp.big ? 30 : 16) * (0.3 + t);
+        const reach = (pp.big ? 18 : 10) * (0.3 + t);
         ctx.globalAlpha = Math.max(0, 1 - t);
         ctx.strokeStyle = pp.color;
         ctx.lineWidth = pp.big ? 3 : 2;
@@ -545,7 +695,7 @@
       ctx.globalAlpha = fading;
       ctx.fillStyle = ZAP_COLORS[Math.floor(state.timeMs / 120) % ZAP_COLORS.length];
       ctx.globalAlpha = 0.28 * fading;
-      ctx.beginPath(); ctx.arc(hp.x, hp.y + bob, HELPER_R * 1.4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(hp.x, hp.y + bob, HELPER_R * 1.0, 0, Math.PI * 2); ctx.fill();
       ctx.globalAlpha = fading;
       ctx.translate(hp.x, hp.y + bob);
       ctx.scale(hp.face, 1);

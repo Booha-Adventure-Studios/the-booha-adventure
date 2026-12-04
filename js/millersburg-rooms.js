@@ -4,15 +4,18 @@
 
    The 15 rooms (assets/img/millersburg/room_XX.webp, 1536 x 1024, the
    shared world space Karasuki, Utsuroba, Muenba and Grimmerglen use).
-   Every room is a crossroads: paths left, right and straight ahead, plus
-   the way back (down).
+   Each room has two or three exits, every one with a way back. Laid out
+   as one map (checked Dec 2026):
 
-     Town (01-06)        Farm (07-10)       Corn (11-15)
-       04 05 06            09 10              14 15
-       01 02 03            07 08              12 13
-                                                11
-   01 is the entry (the welcome sign). 06 leads out of town to the farm,
-   10 leads into the corn.
+                 14  .  15        corn (the corn is a ring: right from 14
+                 12 11  13         lands in 15, there is no room above 11)
+                 09 10            farm
+                 07 08
+         04 05 06                 town
+         01 02 03
+
+   01 is the entry (the welcome sign). 06 leads up out of town to the farm,
+   10 leads up into the corn. 15 is the farthest room (nine moves).
 
    Exit points use one shared set of coordinates for now (like Grimmerglen
    before its DEV walkthrough); the page keeps every arrow on screen, even
