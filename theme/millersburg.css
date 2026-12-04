@@ -48,9 +48,11 @@ img { -webkit-user-drag: none; }
 .mb-go { color: #2a1404; background: linear-gradient(180deg, #ffe3a0, #f0a13c); border: none; box-shadow: 0 6px 18px rgba(240, 150, 50, .35); }
 
 /* Room */
-.mb-room { padding: 0; overflow: hidden; background: #000; }
+/* Its own stacking layer: October and the scarecrow sort by their feet
+   (z-index = room y) without covering the top bar or the welcome. */
+.mb-room { padding: 0; overflow: hidden; background: #000; z-index: 0; isolation: isolate; cursor: pointer; touch-action: none; }
 .mb-room-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; pointer-events: none; }
-.mb-exits { position: absolute; inset: 0; pointer-events: none; }
+.mb-exits { position: absolute; inset: 0; pointer-events: none; z-index: 1500; }
 .mb-exit {
   position: absolute; left: 0; top: 0; width: 64px; height: 64px; margin: -32px 0 0 -32px; padding: 0;
   border: none; background: transparent; cursor: pointer; pointer-events: auto;
@@ -70,7 +72,10 @@ img { -webkit-user-drag: none; }
 .mb-wanderer { position: absolute; left: 0; top: 0; padding: 0; border: none; background: transparent; cursor: pointer; will-change: transform; transform-origin: 50% 100%; }
 .mb-wanderer img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 10px 12px rgba(0, 0, 0, .55)) brightness(.92); pointer-events: none; }
 .mb-wanderer::after { content: ''; position: absolute; left: 18%; right: 18%; bottom: -4px; height: 10%; border-radius: 50%; background: rgba(0, 0, 0, .35); z-index: -1; }
-.mb-fade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .22s ease; }
+.mb-october { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; }
+.mb-october img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 10px 12px rgba(0, 0, 0, .55)); }
+.mb-october::after { content: ''; position: absolute; left: 22%; right: 22%; bottom: -4px; height: 9%; border-radius: 50%; background: rgba(0, 0, 0, .35); z-index: -1; }
+.mb-fade { position: absolute; inset: 0; z-index: 2000; background: #000; opacity: 0; pointer-events: none; transition: opacity .22s ease; }
 .mb-fade.on { opacity: 1; }
 
 /* Quiz */

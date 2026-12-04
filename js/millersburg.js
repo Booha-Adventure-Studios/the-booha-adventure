@@ -5,8 +5,10 @@
    Screens:
      closed   the gate is shut (held for testing, a new day, no month bank)
      loading  fetching this month's questions
-     room     one of the 15 rooms (js/millersburg-rooms.js): exit arrows
-              and a wandering scarecrow; tap it to start an encounter
+     room     one of the 15 rooms (js/millersburg-rooms.js): October walks
+              where the student taps (js/millersburg-walker.js); walking
+              onto an exit arrow changes rooms, and bumping into the
+              wandering scarecrow starts an encounter
      quiz     10 listening questions (js/millersburg-questions.js)
      power    how strong Booha is now (js/millersburg-encounter.js)
      fight    the horde (js/millersburg-horde.js) on the room's arena art
@@ -35,6 +37,7 @@
   const E = window.BoohaMillersburgEncounter;
   const H = window.BoohaMillersburgHorde;
   const R = window.BoohaMillersburgRooms;
+  const W = window.BoohaMillersburgWalker;
   const S = window.BoohaMillersburgSave;
   const SFX = window.BoohaMillersburgSFX || {};
   const FX = window.BoohaMillersburgQuizFX || null;
@@ -45,6 +48,10 @@
   const FIREFLIES = 14;
   const FADE_MS = 220;
   const WANDERER_H = 300;          // scarecrow height in room image pixels
+  const OCTOBER_ART = {
+    stand: 'assets/img/millersburg-encounters/october-stand.webp',
+    walk: 'assets/img/millersburg-encounters/october-walk.webp'
+  };
   const WANDER_SPEED = 70;         // room image pixels per second
   const AREA_NAMES = { town: 'Town', farm: 'Farm', corn: 'Cornfield' };
   const EXIT_LABELS = {
@@ -238,9 +245,13 @@
     return { w, h, scale, ox: (R.WORLD_W * scale - w) / 2, oy: (R.WORLD_H * scale - h) / 2 };
   }
 
-  function enterRoom(id, fade) {
+  // cameFrom: the exit direction she left the last room by (null: she
+  // stays where she is in this room, or starts in the middle).
+  function enterRoom(id, fade, cameFrom) {
     const next = R.isRoom(id) ? id : R.START;
+    leaving = true;
     const swap = () => {
+      const sameRoom = next === roomId && !cameFrom;
       roomId = next;
       $('mb-room-bg').src = R.ART.room(roomId);
       $('mb-area-name').textContent = AREA_NAMES[R.areaOf(roomId)] || '';
@@ -249,7 +260,14 @@
       // Show first: exits and the walk area are measured from the visible room.
       show('room');
       placeExits();
+      const view = viewBounds();
+      if (!walker) walker = W.createWalker();
+      W.arrive(walker, sameRoom && placed
+        ? clampToFloor(walker.x, walker.y)
+        : W.spawnPoint(cameFrom, exitPoints(), view));
+      placed = true;
       rollWanderer();
+      leaving = false;
       startWander();
     };
     if (!fade) { swap(); return; }
@@ -278,7 +296,10 @@
         tag.textContent = label;
         btn.appendChild(tag);
       }
-      btn.addEventListener('click', () => { sfx('unlock'); sfx('step'); enterRoom(ex.to, true); });
+      btn.dataset.dir = ex.dir;
+      btn.dataset.to = ex.to;
+      // Tapping an arrow sends October to it; the room changes when she arrives.
+      btn.addEventListener('click', () => { sfx('unlock'); walkTo(exitPointOf(btn)); });
       box.appendChild(btn);
     });
     layoutExits();
@@ -292,13 +313,35 @@
       const x = Math.max(m, Math.min(c.w - m, Number(btn.dataset.x) * c.scale - c.ox));
       const y = Math.max(m, Math.min(c.h - m, Number(btn.dataset.y) * c.scale - c.oy));
       btn.style.transform = `translate(${x}px,${y}px)`;
+      // Where the arrow is on screen, in room pixels: what October walks onto.
+      btn.dataset.wx = String((x + c.ox) / c.scale);
+      btn.dataset.wy = String((y + c.oy) / c.scale);
     });
   }
+  function exitPointOf(btn) {
+    return { dir: btn.dataset.dir, to: btn.dataset.to, x: Number(btn.dataset.wx), y: Number(btn.dataset.wy) };
+  }
+  function exitPoints() {
+    return [...document.querySelectorAll('#mb-exits .mb-exit')].map(exitPointOf);
+  }
+  // What the screen shows of the room, in room pixels.
+  function viewBounds() {
+    const c = cover();
+    return { x0: c.ox / c.scale, x1: (c.ox + c.w) / c.scale, y0: c.oy / c.scale, y1: (c.oy + c.h) / c.scale };
+  }
+  function clampToFloor(x, y) {
+    const f = W.floorFor(viewBounds());
+    return { x: Math.max(f.x0, Math.min(f.x1, x)), y: Math.max(f.y0, Math.min(f.y1, y)) };
+  }
 
-  /* ── Wandering scarecrow ─────────────────────────────────────────────── */
+  /* ── October and the wandering scarecrow ─────────────────────────────── */
   const wander = { x: 768, y: 760, tx: 768, ty: 760, pause: 0, face: 1, t: 0 };
   let wanderRaf = 0;
   let wanderLast = 0;
+  let walker = null;
+  let placed = false;              // October has a spot in the current room
+  let leaving = false;             // a room change or an encounter is starting
+  let chasing = false;             // walking to the scarecrow (it keeps moving)
 
   function walkBounds() {
     const c = cover();
@@ -320,9 +363,12 @@
     $('mb-wanderer-img').src = R.ART.wanderer(kind);
     $('mb-wanderer').setAttribute('aria-label', kind === 'groundskeeper' ? 'The groundskeeper' : 'A scarecrow');
     const b = walkBounds();
-    wander.x = Math.random() < 0.5 ? b.x0 : b.x1;
+    // Start on the side away from October, so she has room to look around.
+    const farLeft = walker ? walker.x > (b.x0 + b.x1) / 2 : Math.random() < 0.5;
+    wander.x = farLeft ? b.x0 : b.x1;
     wander.y = b.y0 + Math.random() * (b.y1 - b.y0);
     wander.pause = 0.4;
+    chasing = false;
     pickTarget();
   }
   function startWander() {
@@ -334,27 +380,40 @@
     if (wanderRaf) cancelAnimationFrame(wanderRaf);
     wanderRaf = 0;
   }
-  function wanderFrame(now) {
-    const dt = wanderLast ? Math.min(0.1, (now - wanderLast) / 1000) : 0;
-    wanderLast = now;
-    wander.t += dt;
+
+  function walkTo(point) {
+    if (!walker || leaving || !$('mb-welcome').hidden) return;
+    chasing = false;
+    W.setTarget(walker, point, W.floorFor(viewBounds()));
+  }
+  function chaseScarecrow() {
+    if (!walker || leaving || !$('mb-welcome').hidden) return;
+    sfx('unlock');
+    chasing = true;
+  }
+  function roomPoint(clientX, clientY) {
+    const c = cover();
+    const rect = $('mb-room').getBoundingClientRect();
+    return { x: (clientX - rect.left + c.ox) / c.scale, y: (clientY - rect.top + c.oy) / c.scale };
+  }
+
+  function stepScarecrow(dt) {
     if (wander.pause > 0) {
       wander.pause -= dt;
-    } else {
-      const dx = wander.tx - wander.x;
-      const dy = wander.ty - wander.y;
-      const d = Math.hypot(dx, dy);
-      if (d < 4) { wander.pause = 0.6 + Math.random(); pickTarget(); }
-      else {
-        const step = Math.min(d, WANDER_SPEED * dt);
-        wander.x += (dx / d) * step;
-        wander.y += (dy / d) * step;
-        if (Math.abs(dx) > 2) wander.face = dx < 0 ? -1 : 1;
-      }
+      return;
     }
-    const c = cover();
-    // Farther up the road looks smaller.
-    const depth = 0.75 + 0.25 * ((wander.y - R.WALK.y0) / (R.WALK.y1 - R.WALK.y0));
+    const dx = wander.tx - wander.x;
+    const dy = wander.ty - wander.y;
+    const d = Math.hypot(dx, dy);
+    if (d < 4) { wander.pause = 0.6 + Math.random(); pickTarget(); return; }
+    const step = Math.min(d, WANDER_SPEED * dt);
+    wander.x += (dx / d) * step;
+    wander.y += (dy / d) * step;
+    if (Math.abs(dx) > 2) wander.face = dx < 0 ? -1 : 1;
+  }
+
+  function drawScarecrow(c) {
+    const depth = W.depth(wander.y);
     const hPx = WANDERER_H * c.scale * depth;
     const wPx = hPx * (280 / 420);
     const x = wander.x * c.scale - c.ox - wPx / 2;
@@ -364,8 +423,57 @@
     const el = $('mb-wanderer');
     el.style.width = `${wPx}px`;
     el.style.height = `${hPx}px`;
+    el.style.zIndex = String(Math.round(wander.y));
     el.style.transform = `translate(${x}px,${y}px) rotate(${tilt}deg)`;
     $('mb-wanderer-img').style.transform = `scaleX(${wander.face})`;
+  }
+
+  function drawOctober(c) {
+    const depth = W.depth(walker.y);
+    const hPx = W.OCTOBER_H * c.scale * depth;
+    const wPx = hPx * (280 / 420);
+    const bob = walker.walking ? Math.abs(Math.sin(walker.t * 11)) * -4 * depth : 0;
+    const x = walker.x * c.scale - c.ox - wPx / 2;
+    const y = walker.y * c.scale - c.oy - hPx + bob;
+    const el = $('mb-october');
+    el.style.width = `${wPx}px`;
+    el.style.height = `${hPx}px`;
+    el.style.zIndex = String(Math.round(walker.y));
+    el.style.transform = `translate(${x}px,${y}px)`;
+    const img = $('mb-october-img');
+    const src = walker.walking && walker.frame === 1 ? OCTOBER_ART.walk : OCTOBER_ART.stand;
+    if (img.dataset.src !== src) { img.src = src; img.dataset.src = src; }
+    img.style.transform = `scaleX(${walker.face})`;
+  }
+
+  function wanderFrame(now) {
+    const dt = wanderLast ? Math.min(0.1, (now - wanderLast) / 1000) : 0;
+    wanderLast = now;
+    wander.t += dt;
+    stepScarecrow(dt);
+    const c = cover();
+    if (walker && !leaving) {
+      const welcomeOpen = !$('mb-welcome').hidden;
+      W.step(walker, dt, W.floorFor(viewBounds()), welcomeOpen ? null : {
+        keys: keyInput(),
+        chase: chasing ? { x: wander.x, y: wander.y } : null
+      });
+      if (!welcomeOpen && W.bumped(walker, wander)) {
+        leaving = true;
+        drawOctober(c);
+        drawScarecrow(c);
+        stopWander();
+        startEncounter();
+        return;
+      }
+      const ex = welcomeOpen ? null : W.exitAt(walker, exitPoints());
+      if (ex) {
+        sfx('step');
+        enterRoom(ex.to, true, ex.dir);
+      }
+    }
+    if (walker) drawOctober(c);
+    drawScarecrow(c);
     wanderRaf = requestAnimationFrame(wanderFrame);
   }
 
@@ -656,7 +764,18 @@
 
   /* ── Wiring ──────────────────────────────────────────────────────────── */
   function wire() {
-    $('mb-wanderer').addEventListener('click', startEncounter);
+    // Rooms: tap or drag to walk; the scarecrow and the arrows are walked to.
+    $('mb-wanderer').addEventListener('click', chaseScarecrow);
+    const room = $('mb-room');
+    let walkDrag = false;
+    room.addEventListener('pointerdown', e => {
+      if (e.target.closest('.mb-exit, .mb-wanderer')) return;
+      sfx('unlock');
+      walkDrag = true;
+      walkTo(roomPoint(e.clientX, e.clientY));
+    });
+    room.addEventListener('pointermove', e => { if (walkDrag) walkTo(roomPoint(e.clientX, e.clientY)); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => room.addEventListener(t, () => { walkDrag = false; }));
     $('mb-quiz-listen').addEventListener('click', () => {
       const item = encounter && encounter.current();
       if (item) playSequence(itemAudio(item));
@@ -693,7 +812,10 @@
     window.addEventListener('keyup', e => keys.delete(e.key));
     window.addEventListener('resize', () => {
       const screen = document.body.dataset.screen;
-      if (screen === 'room') layoutExits();
+      if (screen === 'room') {
+        layoutExits();
+        if (walker) { const p = clampToFloor(walker.x, walker.y); W.arrive(walker, p); }
+      }
       if (horde && screen === 'fight') { fitCanvas(); drawFight(); }
     });
     document.addEventListener('visibilitychange', () => {

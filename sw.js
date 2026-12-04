@@ -241,7 +241,8 @@ const CURRENT_CACHES = {
   // Millersburg pass 4: rooms, encounter and fight art, October welcome, sounds, save section.
   // Millersburg music: assets/audio/millersburg-music.mp3 on first tap, lowered under voice clips.
   // Millersburg pass 5: brighter, livelier listening test (js/millersburg-quiz-fx.js), music off during it.
-  pages:  'booha-pages-2026-604',
+  // Millersburg pass 6: October walks the rooms (js/millersburg-walker.js); exits and scarecrows by touch.
+  pages:  'booha-pages-2026-605',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first
