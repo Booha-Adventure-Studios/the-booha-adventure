@@ -404,6 +404,11 @@
       "path": "tests/palette-pop-audit.cjs",
       "status": "verify",
       "reason": "Palette Pop: palettes avoid verdict hues and read at 4.5:1, selected/placed palette states win against the skin and lose to verdicts, flash cap keeps wrong feedback, effect caps, combo roll and single screen-reader line."
+    },
+    {
+      "path": "tests/millersburg-entrance.test.cjs",
+      "status": "verify",
+      "reason": "Millersburg courthouse at the old Juku spot (757,305): opens only with today's Daily Check done (skips excluded) and nine maze games this week in one curriculum, using the real daily-check, score and unlock code; hit target, deferred art, maze wiring and return spot."
     }
   ]
 }

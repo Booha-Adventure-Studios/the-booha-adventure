@@ -2,7 +2,7 @@
    World -> profile -> world return marker
    js/core/world-return.js
 
-   When a student opens Muenba, Grimmerglen or Utsuroba's profile from
+   When a student opens Muenba, Grimmerglen, Utsuroba or Millersburg's profile from
    inside that world, the world records where they were for this browser
    session. The profile then offers "Back to <world>" alongside the
    Karasuki exit. Opened any other way (the main profile menu), the
@@ -17,7 +17,12 @@
 
   const KEY = 'booha_world_profile_return';
   const MAX_AGE_MS = 3 * 60 * 60 * 1000;
-  const WORLDS = { muenba: 'muenba.html', grimmerglen: 'grimmerglen.html', utsuroba: 'utsuroba.html' };
+  const WORLDS = {
+    muenba: 'muenba.html',
+    grimmerglen: 'grimmerglen.html',
+    utsuroba: 'utsuroba.html',
+    millersburg: 'millersburg.html'
+  };
 
   function read() {
     try { return JSON.parse(window.sessionStorage.getItem(KEY) || 'null'); }

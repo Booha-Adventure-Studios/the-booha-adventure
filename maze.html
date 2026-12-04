@@ -214,10 +214,14 @@
 <script src="./js/core/booha-skins.js"></script>
 <script src="./js/core/seasonal-visuals.js"></script>
 <script src="./js/sync-client.js"></script>
+<!-- Weekly world gate for the Millersburg courthouse (nine games this week). -->
+<script src="./js/core/score-system.js"></script>
+<script src="./js/core/unlock-system.js"></script>
 <!-- Daily Check reminder: shown until today's check is done; opens the check here. -->
 <script src="./js/core/media-config.js"></script>
 <script src="./js/daily-check.js"></script>
 <script src="./js/ui/daily-check-reminder.js"></script>
+<script src="./js/core/maze-world-entrances.js"></script>
 <script src="./js/core/maze-arrival.js"></script>
 <script src="./js/core/adventure-performance.js"></script>
 <script src="./js/maze-seasonal-unlock.js"></script>
@@ -709,11 +713,15 @@ function getWandererImage(w) {
 // Tree images
 const karasuki1Img=makeDeferredImage('assets/img/karasuki1-tree.webp');
 const karasuki2Img=makeDeferredImage('assets/img/karasuki2-tree.webp');
+// World entrances (Millersburg courthouse): js/core/maze-world-entrances.js
+const mazeEntrances=window.BoohaMazeEntrances||null;
+if(mazeEntrances)mazeEntrances.init({makeImage:makeDeferredImage,ensureImage:ensureDeferredImage});
 let mazeVisualsRequested=false;
 function requestMazeVisuals(){
   if(mazeVisualsRequested)return;
   mazeVisualsRequested=true;
   [karasuki1Img,karasuki2Img].forEach(ensureDeferredImage);
+  if(mazeEntrances)mazeEntrances.requestVisuals();
 }
 
 // Karasuki state machine
@@ -753,6 +761,8 @@ let ghostT=1,ghostAnimStart=0,ghostTravelMs=GHOST_TRAVEL_MAX_MS,pendingPopupCP=n
 
 // pendingKarasuki: ghost travelling to Karasuki tree
 let pendingKarasuki=false;
+// pendingEntrance: ghost travelling to a world entrance (Millersburg courthouse)
+let pendingEntrance=null;
 
 let trail=[];
 
@@ -781,16 +791,17 @@ function restoreMazeFromCheckpoint(){
   else activeWeek=CURRENT_WEEK;
   const cp=CHECKPOINTS.find(c=>c.w===activeWeek)||startCP;
   // Use stored exact position (tree coords) if available, otherwise fall back to week CP.
-  // A tab that left through the retired Homework (979,305) or Juku (757,305) tree
-  // lands on its week checkpoint instead. Remove a spot from this list before a
-  // new tree reuses it, or returns from that tree will land on the checkpoint too.
-  const RETIRED_TREE_SPOTS=[[979,305],[757,305]];
+  // A tab that left through the retired Homework (979,305) tree lands on its
+  // week checkpoint instead. Remove a spot from this list before a new tree
+  // reuses it, or returns from that tree will land on the checkpoint too.
+  // (757,305), the old Juku tree, is now the Millersburg courthouse.
+  const RETIRED_TREE_SPOTS=[[979,305]];
   const fromRetiredTree=RETIRED_TREE_SPOTS.some(([x,y])=>returnIX===x&&returnIY===y);
   const spawnIX=(!fromRetiredTree&&Number.isInteger(returnIX)&&returnIX>0)?returnIX:cp.ix;
   const spawnIY=(!fromRetiredTree&&Number.isInteger(returnIY)&&returnIY>0)?returnIY:cp.iy;
   mazeStarted=true;mazeLaunched=true;videoPlayed=true;o2shown=true;
   introPhase='done';ghostVisible=true;
-  ghostIX=spawnIX;ghostIY=spawnIY;ghostSrcIX=spawnIX;ghostSrcIY=spawnIY;ghostDstIX=spawnIX;ghostDstIY=spawnIY;ghostT=1;pendingPopupCP=null;pendingKarasuki=false;
+  ghostIX=spawnIX;ghostIY=spawnIY;ghostSrcIX=spawnIX;ghostSrcIY=spawnIY;ghostDstIX=spawnIX;ghostDstIY=spawnIY;ghostT=1;pendingPopupCP=null;pendingKarasuki=false;pendingEntrance=null;
   overlay1.classList.add('hidden','gone');overlay2.classList.remove('show');overlay2.classList.add('hidden','gone');
   videoWrap.classList.remove('show');cpPopup.classList.remove('show');cpScrim.classList.remove('show');
   krPrompt.classList.remove('show','visible');krPromptScrim.classList.remove('show','active');
@@ -1149,7 +1160,8 @@ const pulseG = .5 + .5 * Math.sin(sec * 2.1 + colorKey * .8);
 // Returns true if any modal/popup is currently visible
 function popupOpen(){
   return cpPopup.classList.contains('show')
-    || krPrompt.classList.contains('show');
+    || krPrompt.classList.contains('show')
+    || !!(mazeEntrances&&mazeEntrances.isMessageOpen());
 }
 
 function setTravelLock(on){
@@ -1240,6 +1252,9 @@ function drawTrees(now){
     for(const p of karasukiPuffParticles){drawGlow(p.x,p.y,p.size*2,p.color,p.life*.7);ctx.globalAlpha=p.life*.9;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(p.x,p.y,p.size*.3,0,Math.PI*2);ctx.fill();}
     ctx.globalAlpha=1;ctx.restore();
   }
+
+  // World entrances (Millersburg courthouse)
+  if(mazeEntrances)mazeEntrances.draw(ctx,now,imgToCSS,cvScale);
 }
 
 function drawFrame(now){
@@ -1286,6 +1301,9 @@ function drawFrame(now){
           if(pendingKarasuki){
             pendingKarasuki=false;
             openKarasukiPrompt();
+          } else if(pendingEntrance){
+            const ent=pendingEntrance;pendingEntrance=null;
+            arriveAtEntrance(ent);
           } else if(pendingPopupCP){
             showPopupAtCP(pendingPopupCP);pendingPopupCP=null;
           }
@@ -1470,8 +1488,40 @@ function startGhostTravelToKRTree(){
   if(ghostLocked)return;
   closePopup();
   pendingPopupCP=null;
+  pendingEntrance=null;
   pendingKarasuki=true;
   beginGhostTravel(KR_TREE_IX,KR_TREE_IY);
+}
+
+// World entrance under a tap, unless a week checkpoint is closer to it.
+function entranceAt(clientX,clientY,cp){
+  if(!mazeEntrances)return null;
+  const rect=canvas.getBoundingClientRect();const{ix,iy}=cssToImg(clientX-rect.left,clientY-rect.top);
+  const ent=mazeEntrances.hitAt(ix,iy);
+  if(!ent)return null;
+  if(cp&&Math.hypot(cp.ix-ix,cp.iy-iy)<Math.hypot(ent.ix-ix,ent.iy-iy))return null;
+  return ent;
+}
+function startGhostTravelToEntrance(ent){
+  if(ghostLocked)return;
+  closePopup();
+  pendingPopupCP=null;
+  pendingKarasuki=false;
+  pendingEntrance=ent;
+  beginGhostTravel(ent.ix,ent.iy);
+}
+// Open: leave for the world and come back to this spot. Closed: say what is missing.
+function arriveAtEntrance(ent){
+  if(!mazeEntrances.isOpen(ent,true)){mazeEntrances.showClosed(ent);return;}
+  try{bgMusic.pause();bgMusic.currentTime=0;}catch(e){}
+  sessionStorage.setItem('booha_return_to_checkpoint','1');
+  sessionStorage.setItem('booha_return_week',String(activeWeek));
+  sessionStorage.setItem('booha_return_ghost',String(activeGhostIdx));
+  sessionStorage.setItem('booha_return_ix',String(ent.ix));
+  sessionStorage.setItem('booha_return_iy',String(ent.iy));
+  setTravelLock(true);
+  fade.classList.add('on');
+  setTimeout(()=>{window.location.href=ent.href;},FADE_MS+100);
 }
 
 canvas.addEventListener('click',e=>{
@@ -1481,7 +1531,10 @@ canvas.addEventListener('click',e=>{
   
   if(hitKarasukiTree(e.clientX,e.clientY)){ startGhostTravelToKRTree(); return; }
   
-  const cp=hitTest(e.clientX,e.clientY);if(cp)startGhostTravel(cp);
+  const cp=hitTest(e.clientX,e.clientY);
+  const ent=entranceAt(e.clientX,e.clientY,cp);
+  if(ent){startGhostTravelToEntrance(ent);return;}
+  if(cp)startGhostTravel(cp);
 });
 canvas.addEventListener('touchend',e=>{
   if(!mazeStarted)return;
@@ -1492,11 +1545,14 @@ canvas.addEventListener('touchend',e=>{
   
   if(hitKarasukiTree(t0.clientX,t0.clientY)){startGhostTravelToKRTree();e.preventDefault();return;}
   
-  const cp=hitTest(t0.clientX,t0.clientY);if(cp){startGhostTravel(cp);e.preventDefault();}
+  const cp=hitTest(t0.clientX,t0.clientY);
+  const ent=entranceAt(t0.clientX,t0.clientY,cp);
+  if(ent){startGhostTravelToEntrance(ent);e.preventDefault();return;}
+  if(cp){startGhostTravel(cp);e.preventDefault();}
 },{passive:false});
 function startGhostTravel(cp){
   if(ghostLocked)return;closePopup();
-  pendingKarasuki=false;
+  pendingKarasuki=false;pendingEntrance=null;
   activeWeek=cp.w;pendingPopupCP=cp;beginGhostTravel(cp.ix,cp.iy);
 }
 
@@ -1878,6 +1934,7 @@ window.addEventListener('pageshow',(e)=>{
   krPrompt.classList.remove('show','visible');
   krPromptScrim.classList.remove('show','active');
   krVideoWrap.classList.remove('show');
+  if(mazeEntrances)mazeEntrances.closeMessage();
 });
 
 </script>

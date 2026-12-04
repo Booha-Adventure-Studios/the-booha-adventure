@@ -234,7 +234,8 @@ const CURRENT_CACHES = {
   // Tug-o-War pass 5: Spelling Bee tiebreak, results screen, Happy House records.
   // Tug-o-War review fixes: CPU side locked, tiebreak timing, cancelled loads, week cards, keyboard cabinet.
   // Duel games: Liar Machine and Snap Test use this week's cards; all three cabinets work by keyboard.
-  pages:  'booha-pages-2026-596',
+  // Millersburg pass 1: maze courthouse entrance (maze.html, theme/maze.css), millersburg.html placeholder.
+  pages:  'booha-pages-2026-597',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first

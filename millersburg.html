@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en" translate="no">
+<head>
+<link rel="icon" type="image/png" href="/the-booha-adventure/icons/icon-192.png">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="google" content="notranslate">
+<link rel="manifest" href="/the-booha-adventure/manifest.json">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Booha Adventure">
+<link rel="apple-touch-icon" href="/the-booha-adventure/icons/icon-512.png">
+<title>Millersburg</title>
+<!-- Placeholder for Millersburg (Pass 1). The maze courthouse leads here
+     while the town, the scarecrow encounters and the arena are built. -->
+<style>
+  html.token-checking,
+  html.token-checking body {
+    background: #000;
+    visibility: hidden;
+  }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: #120d08;
+    color: #f3e6cf;
+    font-family: Georgia, 'Times New Roman', serif;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+  }
+  main {
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+    box-sizing: border-box;
+    background: radial-gradient(circle at 50% 40%, rgba(232, 144, 46, 0.18), transparent 60%);
+    text-align: center;
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(30px, 7vw, 56px);
+    letter-spacing: 0.12em;
+  }
+  p {
+    margin: 0;
+    font-size: clamp(16px, 3.6vw, 22px);
+    opacity: 0.8;
+  }
+  a.back {
+    margin-top: 12px;
+    padding: 14px 32px;
+    border-radius: 999px;
+    border: 1px solid rgba(243, 230, 207, 0.5);
+    color: inherit;
+    text-decoration: none;
+    font-size: 18px;
+  }
+</style>
+<script>document.documentElement.classList.add('token-checking');</script>
+<script src="./js/token.js"></script>
+</head>
+<body>
+<main>
+  <h1>MILLERSBURG</h1>
+  <p>Coming soon.</p>
+  <a class="back" href="maze.html">Back</a>
+</main>
+</body>
+</html>
