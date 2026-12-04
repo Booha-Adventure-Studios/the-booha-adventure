@@ -164,6 +164,8 @@ function survive(power, seed, dodge) {
   assert.match(js, /if \(window\.BOOHA_READY\) init\(\);\s*else document\.addEventListener\('booha:ready', init, \{ once: true \}\);/,
     'waits for the save before checking the gate');
   assert.match(js, /if \(!gate\.open\) \{ showClosed\(gate\); return; \}/, 'a closed gate shows the closed screen');
+  assert.match(js, /state\.released === false\) \{\s*\$\('mb-closed-en'\)\.textContent = 'Coming soon\.';/,
+    'opening the page directly while held shows coming soon');
   assert.match(js, /H\.worldFor\(portrait\)/, 'portrait screens get the turned arena');
   assert.match(js, /document\.hidden\) \{ stopLoop\(\);/, 'the fight pauses when the app is hidden');
 

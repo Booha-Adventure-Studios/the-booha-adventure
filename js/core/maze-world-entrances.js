@@ -18,6 +18,14 @@
    Arriving at the courthouse opens its door popup: a locked door with the
    steps still to do, or an open door with ENTER.
 
+   Testing hold (Dec 2026): MILLERSBURG_RELEASED is false, so students see
+   the courthouse and a "coming soon" door but cannot enter, even with every
+   step done. To test, in the browser console (this tab only, cleared when
+   the tab closes):
+     BoohaMazeEntrances.devUnlock()   open Millersburg, skipping every step
+     BoohaMazeEntrances.devLock()     back to the student view
+   Set MILLERSBURG_RELEASED to true to open it to students.
+
    To add an entrance: add an entry to ENTRANCES. If it reuses a spot in
    maze.html's RETIRED_TREE_SPOTS, remove that spot there.
    ============================================================ */
@@ -25,6 +33,13 @@
   'use strict';
 
   const GATE_CACHE_MS = 1000;
+  const MILLERSBURG_RELEASED = false;
+  const DEV_KEY = 'booha_dev_millersburg';
+
+  function devUnlocked() {
+    if (window.__devMillersburg === true || window.__devWorldsSwitch === true) return true;
+    try { return window.sessionStorage.getItem(DEV_KEY) === '1'; } catch (_) { return false; }
+  }
   const GAMES_NEEDED = 9;
   const CURRICULA = ['pb', 'br', 'bc'];
 
@@ -53,9 +68,11 @@
     const weeklyDone = !!(unlock && typeof unlock.isWeeklyWorldGateOpen === 'function' &&
       unlock.isWeeklyWorldGateOpen());
     const ready = monthReady();
-    const dev = window.__devMillersburg === true || window.__devWorldsSwitch === true;
+    const dev = devUnlocked();
     return {
-      open: dev || (ready && dailyDone && weeklyDone),
+      open: dev || (MILLERSBURG_RELEASED && ready && dailyDone && weeklyDone),
+      released: MILLERSBURG_RELEASED,
+      dev,
       monthReady: ready,
       dailyDone,
       weeklyDone,
@@ -81,6 +98,8 @@
         lockedJp: 'この扉は、今日のデイリーチェックと今週の9ゲームが終わると開きます。',
         notThisMonthEn: 'The town is asleep this month.',
         notThisMonthJp: '今月のミラーズバーグはまだ準備中です。',
+        soonEn: 'Coming soon.',
+        soonJp: 'ミラーズバーグはもうすぐ開きます。お楽しみに。',
         openEn: 'The door is open!',
         openJp: 'ここから先は英語だけの町。かかしに気をつけて。',
         dailyLabel: '今日のデイリーチェック',
@@ -276,7 +295,8 @@
     const state = gateState(entrance, true);
     const copy = entrance.door;
     const open = !!state.open;
-    const asleep = !open && state.monthReady === false;
+    const soon = !open && state.released === false;
+    const asleep = !open && (soon || state.monthReady === false);
     onEnterFn = open ? () => { if (isOpen(entrance, true) && onEnter) onEnter(); } : null;
 
     popup.classList.remove('show', 'is-open', 'is-locked');
@@ -285,9 +305,9 @@
     popup.querySelector('.mz-door-lurker').src = entrance.lurkerSrc;
     popup.querySelector('.mz-door-title').textContent = copy.title;
     popup.querySelector('.mz-door-en').textContent =
-      open ? copy.openEn : asleep ? copy.notThisMonthEn : copy.lockedEn;
+      open ? copy.openEn : soon ? copy.soonEn : asleep ? copy.notThisMonthEn : copy.lockedEn;
     popup.querySelector('.mz-door-jp').textContent =
-      open ? copy.openJp : asleep ? copy.notThisMonthJp : copy.lockedJp;
+      open ? copy.openJp : soon ? copy.soonJp : asleep ? copy.notThisMonthJp : copy.lockedJp;
 
     const steps = popup.querySelector('.mz-door-steps');
     steps.textContent = '';
@@ -309,6 +329,18 @@
     popup.classList.add('show');
   }
 
+  // Console helpers for testing (this tab only).
+  function devUnlock() {
+    try { window.sessionStorage.setItem(DEV_KEY, '1'); } catch (_) {}
+    gateCache.clear();
+    return 'Millersburg DEV unlock on for this tab. Tap the courthouse.';
+  }
+  function devLock() {
+    try { window.sessionStorage.removeItem(DEV_KEY); } catch (_) {}
+    gateCache.clear();
+    return 'Millersburg DEV unlock off.';
+  }
+
   function closeMessage() {
     if (popup) popup.classList.remove('show');
     onEnterFn = null;
@@ -328,6 +360,8 @@
     isOpen,
     gateState,
     showDoor,
+    devUnlock,
+    devLock,
     closeMessage,
     isMessageOpen
   };

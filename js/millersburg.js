@@ -94,7 +94,10 @@
     return mb ? entrances.gateState(mb, true) : { open: false };
   }
   function showClosed(state) {
-    if (state && state.monthReady === false) {
+    if (state && state.released === false) {
+      $('mb-closed-en').textContent = 'Coming soon.';
+      $('mb-closed-jp').textContent = 'ミラーズバーグはもうすぐ開きます。お楽しみに。';
+    } else if (state && state.monthReady === false) {
       $('mb-closed-en').textContent = 'The town is asleep this month.';
       $('mb-closed-jp').textContent = '今月のミラーズバーグはまだ準備中です。';
     }

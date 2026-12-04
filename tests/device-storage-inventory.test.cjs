@@ -50,7 +50,8 @@ const SESSION = {
   // Sync session restore record, bound to a fingerprint of the current token.
   syncSession: ['booha_sync_session:v1'],
   // Developer switches (session-only, so they never outlive the tab).
-  dev: ['booha_dev_session', 'booha_dev_worlds'],
+  // booha_dev_millersburg: console DEV unlock while Millersburg is held for testing.
+  dev: ['booha_dev_session', 'booha_dev_worlds', 'booha_dev_millersburg'],
 };
 
 // Keys built at runtime: (file, argument up to the first ')') → category. Each one is scoped to

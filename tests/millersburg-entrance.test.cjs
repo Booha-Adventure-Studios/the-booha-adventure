@@ -25,7 +25,15 @@ function weeklyCompleted(counts) {
   return completedGames;
 }
 
-function world({ checkIn, events, counts, devSession, monthSlug }) {
+// held: run the file as shipped (MILLERSBURG_RELEASED = false). Otherwise the
+// gate rules are tested as they will run once Millersburg is released.
+function world({ checkIn, events, counts, devSession, monthSlug, held }) {
+  const store = new Map(devSession ? [['booha_dev_worlds', '1']] : []);
+  const sessionStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+  };
   const save = {
     meta: { checkIn: checkIn || {}, events: events || {} },
     weekly: { completedGames: weeklyCompleted(counts || {}) },
@@ -43,6 +51,7 @@ function world({ checkIn, events, counts, devSession, monthSlug }) {
     BoohaAdventure,
     BoohaSaveFile: { load: () => save },
     BOOHA_MEDIA: { audioRoot: 'https://example.test/audio-2027' },
+    sessionStorage,
     CALENDAR: { getTodayKey: () => TODAY, getCurrentCurriculumWeek: () => ({ monthSlug: monthSlug || 'december', weekNumber: 1 }) },
     setInterval() { return 0; },
   };
@@ -55,12 +64,17 @@ function world({ checkIn, events, counts, devSession, monthSlug }) {
   const ctx = {
     window, document, BoohaAdventure, CALENDAR: window.CALENDAR, console, Date, Math, JSON,
     localStorage: { getItem: () => null, setItem() {} },
-    sessionStorage: { getItem: (k) => (devSession && k === 'booha_dev_worlds' ? '1' : null), setItem() {} },
+    sessionStorage,
     CustomEvent: function CustomEvent() {},
   };
   vm.createContext(ctx);
   for (const file of ['js/daily-check.js', 'js/core/score-system.js', 'js/core/unlock-system.js', 'js/millersburg-questions.js', 'js/core/maze-world-entrances.js']) {
-    vm.runInContext(read(file), ctx, { filename: file });
+    let src = read(file);
+    if (file === 'js/core/maze-world-entrances.js' && !held) {
+      assert(src.includes('const MILLERSBURG_RELEASED = false;'), 'release switch is present');
+      src = src.replace('const MILLERSBURG_RELEASED = false;', 'const MILLERSBURG_RELEASED = true;');
+    }
+    vm.runInContext(src, ctx, { filename: file });
   }
   // const declarations do not land on the window object inside vm.
   window.BoohaUnlockSystem = vm.runInContext('BoohaUnlockSystem', ctx);
@@ -139,6 +153,33 @@ for (const c of cases) {
 {
   const { entrances, millersburg } = world({ checkIn: {}, counts: { pb: 4, br: 6, bc: 2 } });
   assert.strictEqual(entrances.gateState(millersburg, true).gamesDone, 6);
+}
+
+// 2d. Testing hold (as shipped): students see the courthouse and a "coming
+//     soon" door but cannot enter, even with every step done. The console
+//     DEV unlock opens it for this tab only; devLock closes it again.
+{
+  const { entrances, millersburg, document } = world({ checkIn: done, counts: { pb: 9 }, held: true });
+  const state = entrances.gateState(millersburg, true);
+  assert.strictEqual(state.released, false, 'Millersburg ships held for testing');
+  assert.strictEqual(state.open, false, 'held: closed to students with every step done');
+  entrances.showDoor(millersburg, () => assert.fail('a held door never leaves'));
+  const door = document.body.children.find((n) => n.className.includes('mz-door'));
+  assert(door.classList.contains('is-locked'));
+  assert.strictEqual(door.querySelector('.mz-door-en').textContent, 'Coming soon.');
+  assert.strictEqual(door.querySelector('.mz-door-steps').hidden, true, 'no steps while held');
+  entrances.closeMessage();
+
+  assert.match(entrances.devUnlock(), /DEV unlock on/);
+  assert.strictEqual(entrances.isOpen(millersburg), true, 'devUnlock opens it at once');
+  assert.strictEqual(entrances.gateState(millersburg).dev, true);
+  assert.match(entrances.devLock(), /DEV unlock off/);
+  assert.strictEqual(entrances.isOpen(millersburg), false, 'devLock closes it again');
+}
+{
+  const { entrances, millersburg } = world({ checkIn: {}, counts: {}, held: true });
+  entrances.devUnlock();
+  assert.strictEqual(entrances.isOpen(millersburg, true), true, 'DEV unlock skips the Daily Check and games too');
 }
 
 // 3. The dev worlds switch (sessionStorage booha_dev_worlds=1) opens it for
