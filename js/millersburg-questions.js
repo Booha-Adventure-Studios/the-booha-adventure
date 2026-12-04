@@ -27,6 +27,10 @@
 
    To add a month: put its questions.json in content/millersburg/<folder>/,
    upload its audio, and add the month to MONTH_FOLDERS.
+
+   Testing another month (dev unlock only, ignored for students):
+     millersburg.html?month=dec           December, week 1
+     millersburg.html?month=jan&week=3    January, week 3
    ============================================================ */
 (function (root) {
   'use strict';
@@ -62,6 +66,25 @@
   function isMonthReady(monthSlug) {
     return !!monthFolder(monthSlug);
   }
+  // Which bank and week to load. Students always get the calendar's month
+  // (folder null when that month has no bank). With the dev unlock, ?month=
+  // (dec or december) and ?week= (1-4) pick any month that has a bank.
+  function resolveMonth(opts) {
+    const o = opts || {};
+    const calendarFolder = monthFolder(o.monthSlug);
+    const calendarWeek = Math.min(4, Math.max(1, Math.floor(Number(o.weekNumber)) || 1));
+    let params = null;
+    if (o.dev) { try { params = new URLSearchParams(o.search || ''); } catch (_) { params = null; } }
+    const asked = params && String(params.get('month') || '').toLowerCase();
+    const folders = Object.keys(MONTH_FOLDERS).map(k => MONTH_FOLDERS[k]);
+    const devFolder = asked ? (folders.includes(asked) ? asked : monthFolder(asked)) : null;
+    if (!devFolder) return { folder: calendarFolder, week: calendarWeek, override: false };
+    const askedWeek = Math.floor(Number(params.get('week')));
+    const week = askedWeek >= 1 && askedWeek <= 4 ? askedWeek
+      : devFolder === calendarFolder ? calendarWeek : 1;
+    return { folder: devFolder, week, override: true };
+  }
+
   function bankUrl(folder) {
     return `content/millersburg/${folder}/questions.json`;
   }
@@ -317,7 +340,7 @@
 
   const api = {
     MONTH_FOLDERS, PER_WEEK, ROUND_SIZE, TYPES, SHARED_LINES, WHICH_SENTENCE_PROMPT, BLANK,
-    monthFolder, isMonthReady, bankUrl, audioUrl, sharedAudioUrl,
+    monthFolder, isMonthReady, resolveMonth, bankUrl, audioUrl, sharedAudioUrl,
     validateBank, buildRound, isCorrect, recordAnswer, canBlank
   };
 

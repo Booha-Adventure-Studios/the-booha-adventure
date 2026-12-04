@@ -416,6 +416,11 @@
       "reason": "Millersburg question generator: dec/jan/feb banks valid; rounds for every week (10 questions, no repeats, 6 this week + 4 earlier from week 2), comprehension / which-sentence / missing-word items, choices keep their own recordings after shuffling, type rotation, missed sentences return more often, month in every audio URL."
     },
     {
+      "path": "tests/millersburg-dev-month.test.cjs",
+      "status": "verify",
+      "reason": "Millersburg month pick: Dec 1-5 2026 is November in the curriculum calendar, so a month with no bank shows the asleep message instead of a load error; students always get the calendar month; with the dev unlock ?month= and ?week= pick any month that has a bank."
+    },
+    {
       "path": "tests/millersburg-horde.test.cjs",
       "status": "verify",
       "reason": "Millersburg encounter and horde: power ladder (0 still fights, every answer helps), encounter scoring and miss history, arena turns 90 degrees in portrait, grace time, one-touch catch on long frames, auto-fire kills, seeded balance (standing still loses, full power with movement reaches dawn, more power lasts longer), page script order and gate wiring."

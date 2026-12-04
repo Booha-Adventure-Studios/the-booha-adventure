@@ -176,10 +176,21 @@
     show('closed');
   }
 
-  function loadBank() {
+  // Month and week to load. With the dev unlock, ?month= and ?week= can pick
+  // another month (see js/millersburg-questions.js).
+  function pickMonth(gate) {
     const cw = window.CALENDAR.getCurrentCurriculumWeek();
-    folder = Q.monthFolder(cw.monthSlug);
-    week = cw.weekNumber;
+    const pick = Q.resolveMonth({
+      monthSlug: cw.monthSlug, weekNumber: cw.weekNumber,
+      dev: !!(gate && gate.dev), search: window.location.search
+    });
+    folder = pick.folder;
+    week = pick.week;
+    if (pick.override) console.info(`[Millersburg] DEV month: ${folder}, week ${week}`);
+    return !!folder;
+  }
+
+  function loadBank() {
     return fetch(Q.bankUrl(folder), { cache: 'no-cache' })
       .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
       .then(data => {
@@ -614,6 +625,9 @@
     if (window.BoohaWorldReturn) window.BoohaWorldReturn.clear();
     const gate = gateState();
     if (!gate.open) { showClosed(gate); return; }
+    // The dev unlock skips the month check, so check here: no bank this
+    // month means "asleep", not a failed load.
+    if (!pickMonth(gate)) { showClosed({ monthReady: false }); return; }
     // Music starts on the first tap anywhere (iPads only allow sound after one).
     document.addEventListener('pointerdown', () => { sfx('unlock'); playMillersburgMusic(); }, { once: true, capture: true });
     const saved = S.read(R.isRoom);
