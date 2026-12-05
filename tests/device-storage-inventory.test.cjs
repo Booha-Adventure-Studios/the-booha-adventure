@@ -71,6 +71,7 @@ const DYNAMIC = new Map(Object.entries({
   'js/destruction_1.js|key': 'local:retired (removal of the listed retired keys)',
   'js/core/homework-store.js|key': 'local:retired (clearLegacy removes legacy homework prefixes)',
   'js/daily-check.js|mirrorKey(day': 'session:studentScoped (booha_dc_events:<userid>:<day>)',
+  'js/core/talk-time-store.js|k': 'local:studentScoped (booha_talk_time:v1:<userid>, Talk Time news and practice days on this device; nothing stored without a userid)',
   'js/game-angry.js|key': 'local:studentScoped (booha-angry-bails:<userid>, booha-angry-log:<userid>; nothing stored without a userid)',
   'js/daily-check.js|mirrorKey(ev.day': 'session:studentScoped (booha_dc_events:<userid>:<day>)',
   'js/karasuki.js|key': 'session:navigation (return-room keys listed above)',
@@ -83,6 +84,7 @@ const DYNAMIC = new Map(Object.entries({
 const ALIASES = new Map([
   ['js/core/homework-store.js|ls', 'localStorage'],
   ['js/maze-seasonal-unlock.js|storage', 'localStorage'],
+  ['js/core/talk-time-store.js|ls', 'localStorage'],
 ]);
 // Only this file may enumerate storage keys, and only to remove legacy keys.
 const ENUMERATORS = new Set(['js/core/homework-store.js']);

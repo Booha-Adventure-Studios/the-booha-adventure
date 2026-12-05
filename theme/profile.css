@@ -866,6 +866,16 @@
     .dc-today-action:focus-visible,
     .juku-log-head:focus-visible { outline: 3px solid #b8892f; outline-offset: 2px; }
 
+    /* ── Talk Time (positive weekly lines, js/ui/talk-time-profile.js) ── */
+    #talk-time-section[hidden] { display:none; }
+    #talk-time-summary { display:grid; gap:8px; }
+    .tt-prof-line {
+      display:flex; flex-direction:column; gap:2px; padding:12px 16px; border-radius:16px;
+      background:linear-gradient(135deg,#2a1f16,#17110c 75%); border:1px solid rgba(201,168,106,.55);
+    }
+    .tt-prof-jp { color:#f3e6cc; font-size:16px; font-weight:800; line-height:1.4; }
+    .tt-prof-en { color:#c9a86a; font-size:12px; font-style:italic; letter-spacing:.02em; }
+
     /* ── Juku weekly reports (record book) ── */
     .juku-log-empty {
       padding:14px; border-radius:16px; background:#1b1626; border:1px dashed #4a3a58;

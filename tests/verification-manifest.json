@@ -448,7 +448,7 @@
     {
       "path": "tests/talk-time.test.cjs",
       "status": "verify",
-      "reason": "Talk Time: talk_time/ audio URL derived from BOOHA_MEDIA.audioRoot (beside audio-2027/, never under it), furigana markup to ruby, news.json shape (paths, ids, groups, prompts, overrides, example, prep note, no em dashes or emoji), tile and entry art on disk, entry button and script order in index.html, drawer screen; pass 2 building steps (one main, one or two details, one feeling), plans' own prompts and lines, quiet-week example, Back, and notebook playback order."
+      "reason": "Talk Time: talk_time/ audio URL derived from BOOHA_MEDIA.audioRoot (beside audio-2027/, never under it), furigana markup to ruby, news.json shape (paths, ids, groups, prompts, overrides, example, prep note, no em dashes or emoji), tile and entry art on disk, entry button and script order in index.html, drawer screen; pass 2 building steps (one main, one or two details, one feeling), plans' own prompts and lines, quiet-week example, Back, and notebook playback order. Pass 3: optional feeling, clashing lines never offered together (conflicts, group hide lists, later picks pruned), device store per student (Tokyo days, Sunday-Saturday week, trimming, no user means no save, nothing sent), practice counted only from listens the student chose that finished and from picks, Done saves once, drawer brain record and reopening saved news, positive-only profile line hidden when empty, and script order on index and profile."
     }
   ]
 }

@@ -7,6 +7,9 @@
 // index.html, and the drawer screen on a small fake DOM.
 // Pass 2: the building steps (main, one or two details, feeling), plans'
 // own prompts and lines, the quiet-week example, and the notebook playback.
+// Pass 3: optional feeling, lines that clash are never offered together,
+// the device store (saved news, practice days counted only from what the
+// student chose), Done saving, the brain record, and the profile line.
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
@@ -16,6 +19,8 @@ const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 const exists = (f) => fs.existsSync(path.join(root, f));
 const SRC = read('js/talk-time.js');
+const STORE_SRC = read('js/core/talk-time-store.js');
+const PROFILE_SRC = read('js/ui/talk-time-profile.js');
 const GROUPS = ['went', 'played', 'watched', 'ate', 'got', 'funny', 'tough', 'plans', 'nothing'];
 
 /* ── Fake DOM, just enough for open() and the drawer render ── */
@@ -40,14 +45,30 @@ function fakeEl(tag) {
   return el;
 }
 
-function load({ audioRoot, news, fetchFails } = {}) {
+function fakeStorage(map) {
+  return {
+    getItem: (k) => (map.has(k) ? map.get(k) : null),
+    setItem: (k, v) => map.set(k, String(v)),
+    removeItem: (k) => map.delete(k),
+  };
+}
+
+function load({ audioRoot, news, fetchFails, store, userId } = {}) {
   const docListeners = {};
   const head = fakeEl('head');
   const body = fakeEl('body');
   const entry = fakeEl('button');
   const fetched = [];
   const timers = [];
-  const runTimers = () => { while (timers.length) timers.shift()(); };
+  // Runs short timers (cues, gaps between lines, the stamp); the 9 s
+  // safety timer on each clip stands in for real time and never fires here.
+  const runTimers = () => {
+    let guard = 0;
+    while (timers.some((t) => t.ms < 5000) && guard++ < 200) {
+      const i = timers.findIndex((t) => t.ms < 5000);
+      timers.splice(i, 1)[0].fn();
+    }
+  };
   const played = [];
   class FakeAudio {
     constructor() { this.src = ''; FakeAudio.last = this; }
@@ -63,16 +84,22 @@ function load({ audioRoot, news, fetchFails } = {}) {
     removeEventListener() {},
     dispatchEvent() { return true; },
   };
+  const saved = new Map(userId === null ? [] : [['booha_userid', userId || 'student-1']]);
+  const events = [];
+  document.dispatchEvent = (e) => { events.push(e && e.type); return true; };
   const window = {
     BOOHA_MEDIA: { audioRoot: audioRoot === undefined ? 'https://example.test/audio-2027' : audioRoot },
     Audio: FakeAudio,
+    localStorage: fakeStorage(saved),
+    document,
+    CustomEvent: function CustomEvent(type, init) { this.type = type; this.detail = init && init.detail; },
   };
   const sandbox = {
     window, document, URL, console,
     Audio: FakeAudio,
     CustomEvent: function CustomEvent(type, init) { this.type = type; this.detail = init && init.detail; },
     requestAnimationFrame: (fn) => fn(),
-    setTimeout: (fn) => { timers.push(fn); return timers.length; },
+    setTimeout: (fn, ms) => { timers.push({ fn, ms: ms || 0 }); return timers.length; },
     clearTimeout: () => {},
     fetch: (url) => {
       fetched.push(url);
@@ -80,8 +107,10 @@ function load({ audioRoot, news, fetchFails } = {}) {
       return Promise.resolve({ ok: true, json: () => Promise.resolve(news) });
     },
   };
-  vm.runInNewContext(SRC, sandbox, { filename: 'js/talk-time.js' });
-  return { api: window.BoohaTalkTime, document, body, entry, fetched, timers, runTimers, played, FakeAudio };
+  vm.createContext(sandbox);
+  if (store) vm.runInContext(STORE_SRC, sandbox, { filename: 'js/core/talk-time-store.js' });
+  vm.runInContext(SRC, sandbox, { filename: 'js/talk-time.js' });
+  return { api: window.BoohaTalkTime, store: window.BoohaTalkTimeStore, saved, events, window, document, body, entry, fetched, timers, runTimers, played, FakeAudio };
 }
 
 (async () => {
@@ -187,7 +216,7 @@ function load({ audioRoot, news, fetchFails } = {}) {
   assert(html.includes('<ruby>今週<rt>こんしゅう</rt></ruby>'), 'title with furigana');
   assert(html.includes('<ruby>一週間<rt>いっしゅうかん</rt></ruby>'), 'quiet-week tag with furigana');
   assert(html.includes('tt-note'), 'prep note shown');
-  env.timers.forEach((fn) => fn());
+  env.runTimers();
   assert(env.played.includes('https://example.test/talk_time/news/prompts/prompts-prompt-whats-your-news-this-week.mp3'),
     'opening prompt plays from talk_time/');
 
@@ -215,7 +244,7 @@ function load({ audioRoot, news, fetchFails } = {}) {
   const group = (id) => news.groups.find((g) => g.id === id);
   const went = F.stepsFor(news, group('went'));
   eq(went.map((s) => s.key), ['main', 'detail', 'feeling']);
-  eq(went.map((s) => [s.min, s.max]), [[1, 1], [1, 2], [1, 1]], 'one main, one or two details, one feeling');
+  eq(went.map((s) => [s.min, s.max]), [[1, 1], [1, 2], [0, 1]], 'one main, one or two details, an optional feeling');
   assert.strictEqual(went[0].prompt.id, 'prompts-prompt-pick-one-thing-that-happened');
   assert.strictEqual(went[0].options.length, 5);
   assert.strictEqual(went[1].options.length, 2 + news.shared.when.length + news.shared.who.length, 'own details, then when, then who');
@@ -241,7 +270,8 @@ function load({ audioRoot, news, fetchFails } = {}) {
 
   /* 7. Pass 2: the screen. */
   const S = env.api._screen;
-  const screenHtml = () => html0();
+  // Slips render into their own container (.tt-slips), refreshed on each pick.
+  const screenHtml = () => html0() + ((overlay._q['.tt-body']._q['.tt-slips'] || {}).innerHTML || '');
   S.pick('went');
   assert.strictEqual(S.state().view, 'step');
   assert.strictEqual((screenHtml().match(/class="tt-slip"/g) || []).length, 5, 'five main slips');
@@ -293,9 +323,178 @@ function load({ audioRoot, news, fetchFails } = {}) {
   S.back();
   S.pick('nothing');
   assert.strictEqual(S.state().view, 'news');
-  assert.strictEqual(S.state().example, true);
+  assert.strictEqual(S.state().mode, 'example');
   assert(screenHtml().includes('I stayed home all weekend.') && screenHtml().includes('tt-make'), 'quiet-week example with Make my own');
   assert(!screenHtml().includes('tt-done'), 'the example is not something to finish');
 
-  console.log('Talk Time passed: audio root, furigana, 94-clip news bank, art, entry button, drawer, building steps, plans, quiet week, playback.');
+  /* 8. Pass 3: lines that clash, and the optional feeling. */
+  const allIds = new Set();
+  news.prompts.forEach((p) => allIds.add(p.id));
+  Object.values(news.shared).forEach((l) => l.forEach((o) => allIds.add(o.id)));
+  news.groups.forEach((g) => [...g.main, ...g.detail, ...(g.feeling || [])].forEach((o) => allIds.add(o.id)));
+  assert(Array.isArray(news.conflicts) && news.conflicts.length > 0, 'conflicts listed');
+  news.conflicts.forEach((pair) => {
+    assert(Array.isArray(pair) && pair.length === 2 && pair[0] !== pair[1], `conflict pair ${pair}`);
+    pair.forEach((id) => assert(allIds.has(id), `conflict id ${id} exists`));
+  });
+  const sharedIds = new Set(Object.values(news.shared).flat().map((o) => o.id));
+  news.groups.forEach((g) => (g.hide || []).forEach((id) => assert(sharedIds.has(id), `${g.id} hides only shared lines (${id})`)));
+  const tough = F.stepsFor(news, group('tough'));
+  ['shared-feeling-it-was-really-fun', 'shared-feeling-it-was-so-funny', 'shared-feeling-i-want-to-do-it-again', 'shared-feeling-i-was-really-happy']
+    .forEach((id) => assert(!tough[2].options.some((o) => o.id === id), `something hard never offers ${id}`));
+  assert(!F.stepsFor(news, group('funny'))[2].options.some((o) => o.id === 'shared-feeling-i-was-a-little-sad'), 'funny never offers sad');
+  assert(!F.stepsFor(news, group('nothing'))[1].options.some((o) => /^shared-when-/.test(o.id)), 'a quiet week offers no when lines');
+  const got = F.stepsFor(news, group('got'));
+  const grandpa = { main: ['got-main-i-got-a-present-from-my-grandpa'], detail: [], feeling: [] };
+  assert(!F.availableOptions(news, got, 1, grandpa).some((o) => o.id === 'got-detail-i-bought-it-with-my-own-money'),
+    'a present is not bought with your own money');
+  assert(F.availableOptions(news, got, 1, grandpa).some((o) => o.id === 'got-detail-i-wanted-it-for-a-long-time'));
+  const wentAlone = { main: ['went-main-i-went-to-the-park'], detail: ['shared-who-i-was-by-myself'], feeling: [] };
+  const wentDetails = F.availableOptions(news, went, 1, wentAlone).map((o) => o.id);
+  assert(wentDetails.includes('shared-who-i-was-by-myself'), 'a picked slip stays');
+  assert(!wentDetails.includes('went-detail-we-got-ice-cream-after'), 'by myself rules out "we"');
+  assert(F.availableOptions(news, got, 0, { main: [], detail: ['got-detail-i-bought-it-with-my-own-money'], feeling: [] })
+    .some((o) => o.id === 'got-main-i-got-a-present-from-my-grandpa'), 'a later pick never hides an earlier step');
+  eq(F.prunePicks(news, got, { main: ['got-main-i-got-a-present-from-my-grandpa'], detail: ['got-detail-i-bought-it-with-my-own-money', 'got-detail-i-wanted-it-for-a-long-time'], feeling: [] }),
+    { main: ['got-main-i-got-a-present-from-my-grandpa'], detail: ['got-detail-i-wanted-it-for-a-long-time'], feeling: [] },
+    'changing the main line drops a detail that no longer fits');
+
+  /* 9. Pass 3: the device store. */
+  const T = (iso) => new Date(iso);
+  const sEnv = load({ news, store: true });
+  const ST = sEnv.store;
+  const KEY = 'booha_talk_time:v1:student-1';
+  assert.strictEqual(ST.key(), KEY, 'one record per student');
+  assert.strictEqual(ST.today(T('2026-12-05T16:30:00Z')), '2026-12-06', 'days are Tokyo days');
+  eq(ST.week(T('2026-12-05T03:00:00Z')), { start: '2026-11-29', end: '2026-12-05' }, 'Sunday to Saturday');
+  eq(ST.weekSummary(T('2026-12-05T03:00:00Z')), { weekStart: '2026-11-29', weekEnd: '2026-12-05', prepared: false, savedThisWeek: 0, practiceDays: 0, latest: null });
+  ST.recordListen('went-main-i-went-to-the-park', T('2026-12-01T03:00:00Z'));
+  ST.recordListen('went-main-i-went-to-the-park', T('2026-12-01T04:00:00Z'));
+  ST.recordEdit(T('2026-12-03T03:00:00Z'));
+  ST.recordListen('ate-main-i-ate-ramen', T('2026-11-28T03:00:00Z'));   // last week
+  let wk = ST.weekSummary(T('2026-12-05T03:00:00Z'));
+  assert.strictEqual(wk.practiceDays, 2, 'distinct days with a listen or an edit, this week only');
+  assert.strictEqual(wk.prepared, false, 'practice is not the same as saved news');
+  const rec = JSON.parse(sEnv.saved.get(KEY));
+  eq(rec.days['2026-12-01'], { listens: 2, edits: 0, saves: 0, clips: ['went-main-i-went-to-the-park'] }, 'heard lines kept once per day');
+  const item = ST.saveNews({ group: 'went', lines: [{ id: 'went-main-i-went-to-the-park', text: 'I went to the park.', audio: 'x' }] }, T('2026-12-04T03:00:00Z'));
+  assert(item && item.day === '2026-12-04' && item.lines[0].audio === undefined, 'saved news keeps ids and text only');
+  wk = ST.weekSummary(T('2026-12-05T03:00:00Z'));
+  assert.strictEqual(wk.prepared, true);
+  assert.strictEqual(wk.practiceDays, 2, 'a save alone is not a practice day');
+  assert.strictEqual(ST.weekSummary(T('2026-12-07T03:00:00Z')).prepared, false, 'a new week starts empty');
+  assert.strictEqual(ST.saveNews({ group: 'went', lines: [] }), null, 'nothing to save');
+  assert(sEnv.events.includes('booha:talkTimeSaved'), 'saving tells the profile');
+  sEnv.saved.set(KEY, '{broken');
+  eq(ST.load(), { v: 1, news: [], days: {} }, 'an unreadable record starts fresh');
+  for (let i = 0; i < 140; i++) ST.recordEdit(new Date(Date.UTC(2026, 0, 1) + i * 86400000));
+  assert.strictEqual(Object.keys(JSON.parse(sEnv.saved.get(KEY)).days).length, 120, 'old days are trimmed');
+  const noUser = load({ news, store: true, userId: null });
+  assert.strictEqual(noUser.store.recordEdit(), false);
+  assert.strictEqual(noUser.store.saveNews({ group: 'went', lines: [{ id: 'a', text: 'a' }] }), null, 'no student, nothing saved');
+  assert.strictEqual(noUser.saved.size, 0);
+
+  /* 10. Pass 3: the screen records only what the student chose, and Done saves. */
+  const app = load({ news, store: true });
+  const settle = async () => { await new Promise((r) => setImmediate(r)); await new Promise((r) => setImmediate(r)); };
+  app.entry.listeners.click[0]();
+  await settle();
+  const A = app.api._screen;
+  const appKey = 'booha_talk_time:v1:student-1';
+  const day = () => { const r = JSON.parse(app.saved.get(appKey) || '{"days":{}}'); return Object.values(r.days)[0] || null; };
+  const finishLast = () => { const a = app.FakeAudio.last; if (a && a.onended) a.onended(); };
+  app.runTimers(); finishLast();   // the drawer greeting plays to the end
+  assert.strictEqual(day(), null, 'the automatic greeting is not practice');
+  A.pick('got');
+  app.runTimers(); finishLast();   // the step cue
+  assert.strictEqual(day(), null, 'a step cue is not practice');
+  A.choose('got-main-i-got-a-present-from-my-grandpa');
+  assert.strictEqual(day().edits, 1, 'picking a slip is an edit');
+  assert.strictEqual(day().listens, 0, 'a listen counts only once it plays to the end');
+  finishLast();
+  assert.strictEqual(day().listens, 1);
+  eq(day().clips, ['got-main-i-got-a-present-from-my-grandpa']);
+  A.next();
+  A.choose('got-detail-i-bought-it-with-my-own-money');
+  assert.deepStrictEqual(A.state().picks.detail.length, 0, 'a slip that clashes cannot be picked');
+  A.choose('got-detail-i-wanted-it-for-a-long-time');
+  A.next();
+  assert.strictEqual(A.state().step, 2);
+  A.next();
+  assert.strictEqual(A.state().view, 'news', 'the feeling can be skipped');
+  eq(A.state().lines.map((o) => o.id), ['got-main-i-got-a-present-from-my-grandpa', 'got-detail-i-wanted-it-for-a-long-time']);
+  const before = day().listens;
+  app.timers.length = 0;
+  app.runTimers();
+  for (let i = 0; i < 4; i++) { app.runTimers(); finishLast(); }
+  assert.strictEqual(day().listens, before, 'the page reading itself aloud is not practice');
+  A.listen();
+  for (let i = 0; i < 4; i++) { finishLast(); app.runTimers(); }
+  assert.strictEqual(day().listens, before + 2, 'Listen to it all counts each line heard to the end');
+  A.done();
+  const rec2 = JSON.parse(app.saved.get(appKey));
+  assert.strictEqual(rec2.news.length, 1, 'Done saves');
+  eq(rec2.news[0].lines.map((l) => l.text), ['I got a present from my grandpa.', 'I wanted it for a long time.']);
+  assert.strictEqual(rec2.news[0].group, 'got');
+  A.done();
+  assert.strictEqual(JSON.parse(app.saved.get(appKey)).news.length, 1, 'a double tap saves once');
+  app.runTimers();
+  assert.strictEqual(A.state().view, 'drawer', 'back to the drawer after the stamp');
+  const appOverlay = app.body.children.find((c) => c.className === 'tt-root');
+  const appHtml = () => appOverlay._q['.tt-body'].innerHTML;
+  assert(appHtml().includes('tt-brain'), 'the brain button in the drawer');
+  assert(appHtml().includes('<ruby>今週<rt>こんしゅう</rt></ruby>のニュースはほぞんずみ'), 'the drawer says this week is saved');
+  A.ledger();
+  assert.strictEqual(A.state().view, 'ledger');
+  assert(appHtml().includes('<ruby>準備<rt>じゅんび</rt></ruby>しました'), 'record shows the saved week');
+  assert(appHtml().includes('<ruby>練習<rt>れんしゅう</rt></ruby>：1<ruby>日<rt>にち</rt></ruby>'), 'record shows practice days');
+  assert(appHtml().includes('I got a present from my grandpa. I wanted it for a long time.'), 'saved news listed');
+  assert(appHtml().includes('I got a present from my grandpa.</li>'), 'the day lists the lines heard');
+  A.openSaved(0);
+  assert.strictEqual(A.state().view, 'news');
+  assert.strictEqual(A.state().mode, 'saved');
+  assert(!appHtml().includes('tt-done'), 'a saved news is not saved again');
+  A.back();
+  assert.strictEqual(A.state().view, 'ledger', 'Back from a saved news returns to the record');
+  A.back();
+  assert.strictEqual(A.state().view, 'drawer');
+
+  /* 11. Pass 3: the profile line, positive only. */
+  function profileFor(storeEnv) {
+    const nodes = {
+      'talk-time-section': fakeEl('section'),
+      'talk-time-summary': fakeEl('div'),
+    };
+    nodes['talk-time-section'].hidden = true;
+    Object.defineProperty(nodes['talk-time-summary'], 'textContent', { set() { this.children = []; }, get() { return ''; } });
+    const doc = {
+      getElementById: (id) => nodes[id] || null,
+      createElement: (t) => { const e = fakeEl(t); Object.defineProperty(e, 'textContent', { value: '', writable: true }); return e; },
+      addEventListener() {},
+    };
+    const win = { BOOHA_READY: true, BoohaTalkTimeStore: storeEnv.store };
+    vm.runInNewContext(PROFILE_SRC, { window: win, document: doc, console });
+    return { section: nodes['talk-time-section'], rows: nodes['talk-time-summary'].children, api: win.TALK_TIME_PROFILE };
+  }
+  const emptyProfile = profileFor(load({ news, store: true }));
+  assert.strictEqual(emptyProfile.section.hidden, true, 'nothing this week: the section stays hidden');
+  assert.strictEqual(emptyProfile.rows.length, 0);
+  const fullProfile = profileFor(app);
+  assert.strictEqual(fullProfile.section.hidden, false);
+  eq(fullProfile.rows.map((r) => r.children[0].textContent), ['今週のニュースを準備しました', '今週の練習：1日']);
+  eq(fullProfile.api.linesFor({ prepared: false, practiceDays: 3 }).map((l) => l[0]), ['今週の練習：3日'], 'practice without a save');
+  eq(fullProfile.api.linesFor({ prepared: true, practiceDays: 0 }).map((l) => l[0]), ['今週のニュースを準備しました'], 'a save without practice');
+
+  /* 12. Pass 3 wiring. */
+  assert(index.indexOf('<script src="js/core/talk-time-store.js">') < index.indexOf('<script src="js/talk-time.js">'), 'store loads before Talk Time');
+  const profile = read('profile.html');
+  assert(profile.indexOf('id="talk-time-section"') > -1 && profile.indexOf('id="talk-time-section"') < profile.indexOf('id="juku-report-section"'),
+    'Talk Time sits just before Juku Reports');
+  assert(/<section class="rb-sec" id="talk-time-section" hidden>/.test(profile), 'hidden until there is something to show');
+  const tag = (f) => profile.indexOf(`<script src="./${f}"></script>`);
+  assert(tag('js/core/talk-time-store.js') > -1 && tag('js/core/talk-time-store.js') < tag('js/ui/talk-time-profile.js'), 'profile loads the store first');
+  assert(tag('js/calendar.js') > -1 && tag('js/calendar.js') < tag('js/core/talk-time-store.js'), 'calendar before the store');
+  assert(!/sync|fetch\(|XMLHttpRequest/.test(STORE_SRC.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')), 'the store never sends anything');
+
+  console.log('Talk Time passed: audio root, furigana, 94-clip news bank, art, entry button, drawer, building steps, plans, quiet week, playback, clashes, optional feeling, device store, Done, record, profile line.');
 })().catch((e) => { console.error(e); process.exit(1); });

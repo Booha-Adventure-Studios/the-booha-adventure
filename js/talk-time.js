@@ -10,8 +10,13 @@
  * Pass 2: picking a tile opens the building steps (one main line, one or
  * two details, one feeling, each a paper slip that plays when tapped), then
  * "your news" on a notebook page, played back line by line. The quiet week
- * opens straight on its example with a way to make your own. Saving, the
- * activity record and the profile line come in pass 3.
+ * opens straight on its example with a way to make your own.
+ * Pass 3: the feeling is optional, and lines that do not make sense together
+ * (news.json "conflicts", and a group's "hide" list) are never offered
+ * together. Done saves the news on this device (js/core/talk-time-store.js).
+ * A practice day is a Tokyo date with a listen the student chose that played
+ * to the end, or a slip picked; automatic cues never count. The brain button
+ * in the drawer opens the student's record and their saved news.
  *
  * Content: content/talk_time/news.json. Audio lives in R2 at talk_time/,
  * a sibling of the curriculum audio folder, so its URL is derived from
@@ -100,15 +105,62 @@
     return (group.uses_shared || []).includes(slot) ? ((data.shared || {})[slot] || []) : [];
   }
   // Three steps: one main line, then one or two details (the group's own
-  // first, then when and who), then one feeling.
+  // first, then when and who), then an optional feeling. A group's "hide"
+  // list removes shared lines that never fit it (no "It was so funny" after
+  // something hard).
   function stepsFor(data, group) {
+    const hidden = new Set(group.hide || []);
+    const keep = (list) => list.filter((o) => !hidden.has(o.id));
     return [
-      { key: 'main', prompt: promptFor(data, group, 'pick'), options: (group.main || []).slice(), min: 1, max: 1 },
+      { key: 'main', prompt: promptFor(data, group, 'pick'), options: keep(group.main || []), min: 1, max: 1 },
       { key: 'detail', prompt: promptFor(data, group, 'detail'),
-        options: [...(group.detail || []), ...sharedFor(data, group, 'when'), ...sharedFor(data, group, 'who')], min: 1, max: 2 },
+        options: keep([...(group.detail || []), ...sharedFor(data, group, 'when'), ...sharedFor(data, group, 'who')]), min: 1, max: 2 },
       { key: 'feeling', prompt: promptFor(data, group, 'feeling'),
-        options: [...(group.feeling || []), ...sharedFor(data, group, 'feeling')], min: 1, max: 1 },
+        options: keep([...(group.feeling || []), ...sharedFor(data, group, 'feeling')]), min: 0, max: 1 },
     ];
+  }
+  // Lines that do not make sense together, both ways round.
+  function conflictMap(data) {
+    const map = new Map();
+    (data.conflicts || []).forEach(([a, b]) => {
+      if (!map.has(a)) map.set(a, new Set());
+      if (!map.has(b)) map.set(b, new Set());
+      map.get(a).add(b);
+      map.get(b).add(a);
+    });
+    return map;
+  }
+  // The slips step i offers, given the picks on this step and the steps
+  // before it: a slip that clashes with one of those is left out (a picked
+  // slip always stays). Later steps never hide earlier slips; going back
+  // and changing a pick prunes later picks instead (prunePicks).
+  function availableOptions(data, steps, i, picks) {
+    const clash = conflictMap(data);
+    const step = steps[i];
+    const mine = picks[step.key] || [];
+    const before = [];
+    steps.slice(0, i + 1).forEach((st) => before.push(...(picks[st.key] || [])));
+    return step.options.filter((o) => {
+      if (mine.includes(o.id)) return true;
+      const c = clash.get(o.id);
+      return !(c && before.some((id) => c.has(id)));
+    });
+  }
+  // After a change, drop any later pick that now clashes with an earlier
+  // one (a new main line can rule out a detail picked before).
+  function prunePicks(data, steps, picks) {
+    const clash = conflictMap(data);
+    const out = { main: [], detail: [], feeling: [] };
+    const kept = [];
+    steps.forEach((st) => {
+      (picks[st.key] || []).forEach((id) => {
+        const c = clash.get(id);
+        if (c && kept.some((k) => c.has(k))) return;
+        out[st.key].push(id);
+        kept.push(id);
+      });
+    });
+    return out;
   }
   // Single-choice steps swap; two-choice steps add, and a third pick
   // replaces the oldest.
@@ -134,7 +186,7 @@
     return (group.example || []).map((id) => pool.find((o) => o.id === id)).filter(Boolean);
   }
 
-  /* ── Sounds (made in code: drawer, paper, close) ────────── */
+  /* ── Sounds (made in code: drawer, paper, close, stamp) ──── */
   let ctx = null;
   function audioCtx() {
     const AC = root.AudioContext || root.webkitAudioContext;
@@ -194,6 +246,27 @@
         g.gain.exponentialRampToValueAtTime(0.0001, t + len);
         n.connect(f); f.connect(g); g.connect(c.destination);
         n.start(t); n.stop(t + len);
+      } else if (name === 'stamp') {
+        // An ink stamp: a soft thud with a little paper slap on top.
+        const o = c.createOscillator();
+        const og = c.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(140, t);
+        o.frequency.exponentialRampToValueAtTime(48, t + 0.18);
+        og.gain.setValueAtTime(0.0001, t);
+        og.gain.linearRampToValueAtTime(0.45, t + 0.008);
+        og.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+        o.connect(og); og.connect(c.destination);
+        o.start(t); o.stop(t + 0.25);
+        const n = noise(c, 0.07);
+        const f = c.createBiquadFilter();
+        f.type = 'lowpass';
+        f.frequency.value = 1800;
+        const g = c.createGain();
+        g.gain.setValueAtTime(0.18, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+        n.connect(f); f.connect(g); g.connect(c.destination);
+        n.start(t); n.stop(t + 0.07);
       }
     } catch (e) {}
   }
@@ -201,30 +274,37 @@
   /* ── Voice clips ────────────────────────────────────────── */
   let voice = null;
   let seqToken = 0;
-  // onEnd fires once: on the real end, on an error, or after a safety
-  // timer, so a played-back sequence can never stall on one bad clip.
+  // onEnd(finished) fires once: finished is true only when the clip really
+  // played to its end. An error or the safety timer also ends it (false),
+  // so a played-back sequence can never stall on one bad clip.
   function playClip(clip, onEnd) {
-    if (!clip) { if (onEnd) onEnd(); return; }
+    if (!clip) { if (onEnd) onEnd(false); return; }
     let done = false;
-    const finish = () => { if (done) return; done = true; if (onEnd) onEnd(); };
+    const finish = (finished) => { if (done) return; done = true; if (onEnd) onEnd(finished === true); };
     try {
       if (!voice) { voice = new Audio(); voice.preload = 'auto'; }
       voice.pause();
-      voice.onended = finish;
-      voice.onerror = finish;
+      voice.onended = () => finish(true);
+      voice.onerror = () => finish(false);
       voice.src = clipUrl(clip);
       const p = voice.play();
-      if (p && p.catch) p.catch(finish);
-      if (onEnd) setTimeout(finish, 9000);
-    } catch (e) { finish(); }
+      if (p && p.catch) p.catch(() => finish(false));
+      if (onEnd) setTimeout(() => finish(false), 9000);
+    } catch (e) { finish(false); }
   }
   // A tap always wins: it cancels any playback sequence and pending cue.
-  function playNow(clip) { cancelPlayback(); playClip(clip); }
+  // A line the student chose to hear counts as practice once it plays to
+  // the end; a cue replay (prompts) does not.
+  function playNow(clip, practice) {
+    cancelPlayback();
+    playClip(clip, practice ? (finished) => { if (finished) recordListen(clip); } : null);
+  }
   function stopClip() { try { if (voice) { voice.onended = null; voice.onerror = null; voice.pause(); } } catch (e) {} }
   function cancelPlayback() { seqToken++; clearPending(); stopClip(); }
   // Plays items in order with a short breath between them; onIndex(i) marks
-  // the line being spoken, and onIndex(-1) the end.
-  function playSequence(items, onIndex) {
+  // the line being spoken, and onIndex(-1) the end. onFinished(item) runs
+  // for each item that played to its end.
+  function playSequence(items, onIndex, onFinished) {
     cancelPlayback();
     const token = seqToken;
     let i = 0;
@@ -233,10 +313,18 @@
       if (i >= items.length) { if (onIndex) onIndex(-1); return; }
       const at = i++;
       if (onIndex) onIndex(at);
-      playClip(items[at], () => { if (token === seqToken) later(next, 280); });
+      playClip(items[at], (finished) => {
+        if (finished && onFinished && token === seqToken) onFinished(items[at]);
+        if (token === seqToken) later(next, 280);
+      });
     };
     next();
   }
+
+  /* ── Practice record (device only, js/core/talk-time-store.js) ── */
+  function store() { return root.BoohaTalkTimeStore || null; }
+  function recordListen(clip) { const s = store(); if (s && clip && !/^prompts-/.test(clip.id)) s.recordListen(clip.id); }
+  function recordEdit() { const s = store(); if (s) s.recordEdit(); }
   let pending = [];
   function later(fn, ms) { pending.push(setTimeout(fn, ms)); }
   function clearPending() { pending.forEach((t) => { try { clearTimeout(t); } catch (e) {} }); pending = []; }
@@ -346,7 +434,8 @@
     .tt-root .tt-btn small{font-family:Georgia,serif;font-style:italic;font-weight:400;font-size:.72rem;color:#c9a86a;}
     .tt-root .tt-btn rt{font-size:.5em;}
     .tt-root .tt-btn:active{transform:translateY(1px);}
-    .tt-root .tt-btn[disabled]{opacity:.35;cursor:default;}
+    .tt-root .tt-btn[disabled]{cursor:default;color:rgba(243,230,204,.38);border-color:rgba(201,168,106,.28);background:#1c120a;box-shadow:none;}
+    .tt-root .tt-btn[disabled] small{color:rgba(201,168,106,.38);}
     .tt-root .tt-btn.quiet{background:rgba(18,10,6,.55);border-color:rgba(234,220,194,.35);}
     .tt-page{position:relative;width:min(92vw,560px);margin:8px 0 6px;padding:22px 20px 26px 58px;border-radius:2px;background-color:#efe4cb;
       background-image:linear-gradient(90deg,transparent 44px,rgba(170,60,50,.45) 44px,rgba(170,60,50,.45) 46px,transparent 46px),
@@ -357,6 +446,45 @@
     .tt-line.speaking{background:rgba(201,168,106,.35);}
     .tt-page-hint{display:block;margin-top:4px;font-family:Georgia,serif;font-style:italic;font-size:.82rem;color:#d9c6a2;}
     .tt-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:16px 0 8px;}
+    .tt-root .tt-brain{position:absolute;top:calc(10px + var(--safe-top,0px));left:12px;width:44px;height:44px;border-radius:50%;
+      border:1px solid rgba(201,168,106,.55);background:rgba(18,10,6,.55);color:#c9a86a;cursor:pointer;display:grid;place-items:center;padding:0;}
+    .tt-root .tt-brain svg{width:26px;height:26px;}
+    .tt-saved-note{display:block;margin-top:8px;font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;font-size:.82rem;color:#c9a86a;}
+    .tt-saved-note rt{font-size:.5em;}
+    .tt-saved-note em{font-family:Georgia,serif;font-size:.74rem;color:#b9a27c;}
+    .tt-stamp{position:absolute;right:-10px;top:-26px;width:84px;height:84px;background:rgba(239,228,203,.55);border-radius:50%;border:3px solid rgba(160,40,32,.85);
+      color:rgba(160,40,32,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;transform:rotate(-14deg) scale(1.6);
+      opacity:0;pointer-events:none;font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;font-weight:700;font-size:1.05rem;
+      box-shadow:inset 0 0 0 2px rgba(160,40,32,.25);}
+    .tt-stamp small{font-family:'Cinzel',Georgia,serif;font-size:.6rem;letter-spacing:.18em;}
+    .tt-page.stamped .tt-stamp{opacity:1;transform:rotate(-14deg) scale(1);transition:transform .16s cubic-bezier(.3,1.6,.5,1),opacity .1s;}
+    .tt-save-msg{margin:4px 0 0;padding:8px 14px;border-radius:3px;background:#e9dcc0;color:#6b1d16;font-family:Georgia,serif;font-size:.85rem;text-align:center;}
+    .tt-save-msg[hidden]{display:none;}
+    .tt-ledger-head{margin-top:clamp(18px,5svh,48px);}
+    .tt-ledger{width:min(92vw,560px);display:flex;flex-direction:column;gap:10px;margin-bottom:24px;}
+    .tt-ledger h4{margin:14px 0 2px;font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;font-size:1rem;color:#f3e6cc;font-weight:600;}
+    .tt-ledger h4 small,.tt-week small,.tt-empty small{font-family:Georgia,serif;font-style:italic;font-weight:400;font-size:.76rem;color:#c9a86a;margin-left:6px;}
+    .tt-ledger rt{font-size:.5em;}
+    .tt-week{list-style:none;margin:0;padding:12px 16px;border-radius:2px;background:#e9dcc0;color:#2b1c10;box-shadow:0 4px 12px rgba(0,0,0,.55);
+      font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;font-size:1.02rem;line-height:1.9;}
+    .tt-week small{color:#6b5436;}
+    .tt-saved{display:flex;flex-direction:column;gap:8px;}
+    .tt-root .tt-saved-item{display:flex;flex-direction:column;gap:3px;text-align:left;padding:10px 14px;border:0;border-radius:2px;cursor:pointer;
+      background:#efe4cb;color:#2b1c10;box-shadow:0 3px 8px rgba(0,0,0,.5);font-family:Georgia,serif;}
+    .tt-saved-day{font-size:.78rem;color:#6b5436;font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;}
+    .tt-saved-day .nw{white-space:nowrap;}
+    .tt-saved-text{font-size:1rem;line-height:1.4;}
+    .tt-days{display:flex;flex-direction:column;gap:6px;}
+    .tt-day{border-radius:2px;background:rgba(233,220,192,.92);color:#2b1c10;box-shadow:0 2px 6px rgba(0,0,0,.45);}
+    .tt-day summary{display:flex;justify-content:space-between;gap:10px;padding:9px 14px;cursor:pointer;list-style:none;font-family:Georgia,serif;}
+    .tt-day summary::-webkit-details-marker{display:none;}
+    .tt-day-date{font-weight:700;font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;}
+    .tt-day-stats{font-size:.85rem;color:#4a3826;font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;}
+    .tt-day-stats i{font-style:normal;margin:0 6px;color:#9a7a48;}
+    .tt-day ul{margin:0;padding:0 14px 10px 32px;font-family:Georgia,serif;font-size:.92rem;line-height:1.5;}
+    .tt-day .tt-empty{padding:0 14px 10px;margin:0;}
+    .tt-empty{margin:0;font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;color:#d9c6a2;font-size:.9rem;}
+    @media (prefers-reduced-motion:reduce){.tt-page.stamped .tt-stamp{transition:none;}}
     @media (orientation:landscape){.tt-head{margin-bottom:10px;}.tt-root .tt-say{margin-top:6px;}.tt-obj{margin-top:4px;}}
     @media (prefers-reduced-motion:reduce){.tt-root{transition:none;}.tt-tile{transition:none;}}
     `;
@@ -388,6 +516,7 @@
         <div class="tt-cue-ja" lang="ja">${st.prompt ? ruby(st.prompt.ja) : ''}</div>
         ${st.prompt ? `<button class="tt-say" type="button">${SPEAKER_SVG}<span>${escapeHtml(st.prompt.text)}</span></button>` : ''}
         ${st.max > 1 ? `<span class="tt-hint" lang="ja">${ruby('一[ひと]つか二[ふた]つえらんでね')} <em>Pick one or two</em></span>` : ''}
+        ${st.min === 0 ? `<span class="tt-hint" lang="ja">えらばなくてもいいよ <em>You can skip this one</em></span>` : ''}
       </div>`;
   }
   function objectHtml(group) {
@@ -399,23 +528,48 @@
   }
   const BACK = `<button class="tt-back" type="button">&lsaquo; <span lang="ja">もどる</span><small>Back</small></button>`;
 
+  // Every line in the bank by id, for saved news and the record.
+  function lineIndex(data) {
+    const map = new Map();
+    const add = (o) => { if (o && o.id) map.set(o.id, o); };
+    (data.prompts || []).forEach(add);
+    Object.values(data.shared || {}).forEach((list) => list.forEach(add));
+    (data.groups || []).forEach((g) => [...(g.main || []), ...(g.detail || []), ...(g.feeling || [])].forEach(add));
+    return map;
+  }
+  function groupById(data, id) { return (data.groups || []).find((g) => g.id === id) || null; }
+  function prettyDay(dayKey) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dayKey || '');
+    if (!m) return escapeHtml(dayKey || '');
+    const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    const wd = ['日', '月', '火', '水', '木', '金', '土'][d.getUTCDay()];
+    return `${+m[2]}/${+m[3]} (${wd})`;
+  }
+
+  const BRAIN_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3.5a3 3 0 0 0-3 2.6A3 3 0 0 0 3.6 9a3 3 0 0 0 .3 4.8A3 3 0 0 0 6 18.5 3 3 0 0 0 11 19.6V4.6A3 3 0 0 0 9 3.5zm6 0a3 3 0 0 1 3 2.6A3 3 0 0 1 20.4 9a3 3 0 0 1-.3 4.8 3 3 0 0 1-2.1 4.7 3 3 0 0 1-5 1.1V4.6a3 3 0 0 1 2-1.1z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M7.5 9.5c1 0 1.8.6 2 1.5M16.5 9.5c-1 0-1.8.6-2 1.5M7.8 14.5c.9-.2 1.8.2 2.2 1M16.2 14.5c-.9-.2-1.8.2-2.2 1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>';
+
   function renderDrawer(data, quiet) {
     if (!rootEl) return;
     cancelPlayback();
     state = { data, view: 'drawer' };
     const prompt = openingPrompt(data);
     const note = data.prep_note;
+    const st = store();
+    const week = st ? st.weekSummary() : null;
     const body = rootEl.querySelector('.tt-body');
     body.innerHTML = `
+      <button class="tt-brain" type="button" aria-label="My record">${BRAIN_SVG}</button>
       <header class="tt-head">
         <div class="tt-title" lang="ja">${prompt ? ruby(prompt.ja) : ''}</div>
         <div class="tt-title-en">This week's news</div>
         ${prompt ? `<button class="tt-say" type="button">${SPEAKER_SVG}<span>${escapeHtml(prompt.text)}</span></button>` : ''}
+        ${week && week.prepared ? `<span class="tt-saved-note" lang="ja">${ruby('今週[こんしゅう]のニュースはほぞんずみ')} <em>Saved this week</em></span>` : ''}
       </header>
       <div class="tt-drawer">${orderedGroups(data).map(tileHtml).join('')}</div>
       ${note ? `<p class="tt-note"><span class="tt-note-ja" lang="ja">${splitAfter(note.ja, '。').map((l) => `<span class="ln">${ruby(l)}</span>`).join('')}</span><span class="tt-note-en">${escapeHtml(note.text)}</span></p>` : ''}`;
     const say = body.querySelector('.tt-say');
     if (say) say.addEventListener('click', () => playNow(prompt));
+    body.querySelector('.tt-brain').addEventListener('click', () => { sfx('paper'); renderLedger(); });
     body.querySelectorAll('.tt-tile').forEach((btn) => {
       btn.addEventListener('click', () => pick(btn.dataset.group));
     });
@@ -434,24 +588,30 @@
       <div class="tt-bar">${BACK}${dotsHtml(state.step)}</div>
       ${objectHtml(state.group)}
       ${stepCue(st)}
-      <div class="tt-slips">${st.options.map((o) => `<button class="tt-slip" type="button" data-id="${escapeHtml(o.id)}">${SPEAKER_SVG}<span>${escapeHtml(o.text)}</span></button>`).join('')}</div>
+      <div class="tt-slips"></div>
       <div class="tt-foot"><div class="tt-sofar"></div>
         <button class="tt-btn tt-next" type="button" disabled><span lang="ja">つぎへ</span><small>Next</small></button></div>`;
     b.querySelector('.tt-back').addEventListener('click', back);
     const say = b.querySelector('.tt-say');
     if (say) say.addEventListener('click', () => playNow(st.prompt));
-    b.querySelectorAll('.tt-slip').forEach((el) => el.addEventListener('click', () => choose(el.dataset.id)));
     b.querySelector('.tt-next').addEventListener('click', next);
     refreshStep();
     scrollTop();
     later(() => playClip(st.prompt), 350);
   }
+  // Redraws the slips (a pick can rule others out), the news so far, and
+  // whether Next is ready.
   function refreshStep() {
     const b = body();
     if (!b || !state || state.view !== 'step') return;
     const st = state.steps[state.step];
     const picked = state.picks[st.key];
-    b.querySelectorAll('.tt-slip').forEach((el) => el.classList.toggle('on', picked.includes(el.dataset.id)));
+    const slips = b.querySelector('.tt-slips');
+    if (slips) {
+      slips.innerHTML = availableOptions(state.data, state.steps, state.step, state.picks)
+        .map((o) => `<button class="tt-slip${picked.includes(o.id) ? ' on' : ''}" type="button" data-id="${escapeHtml(o.id)}">${SPEAKER_SVG}<span>${escapeHtml(o.text)}</span></button>`).join('');
+      slips.querySelectorAll('.tt-slip').forEach((el) => el.addEventListener('click', () => choose(el.dataset.id)));
+    }
     const sofar = b.querySelector('.tt-sofar');
     if (sofar) sofar.textContent = newsLines(state.steps, state.picks).map((o) => o.text).join(' ');
     const nx = b.querySelector('.tt-next');
@@ -460,11 +620,14 @@
   function choose(id) {
     if (!state || state.view !== 'step') return;
     const st = state.steps[state.step];
+    if (!availableOptions(state.data, state.steps, state.step, state.picks).some((o) => o.id === id)) return;
     const item = st.options.find((o) => o.id === id);
     const was = state.picks[st.key].includes(id);
     state.picks[st.key] = toggleChoice(state.picks[st.key], id, st.max);
+    state.picks = prunePicks(state.data, state.steps, state.picks);
     sfx('paper');
-    if (!was && item) playNow(item);
+    recordEdit();
+    if (!was && item) playNow(item, true);
     refreshStep();
   }
   function next() {
@@ -473,54 +636,66 @@
     if (state.picks[st.key].length < st.min) return;
     sfx('paper');
     if (state.step < state.steps.length - 1) { state.step++; renderStep(); }
-    else renderNews(newsLines(state.steps, state.picks), false);
+    else renderNews(newsLines(state.steps, state.picks), 'draft');
   }
   function back() {
     if (!state) return;
     sfx('paper');
-    if (state.view === 'news' && !state.example) { state.step = state.steps.length - 1; renderStep(); return; }
+    if (state.view === 'news' && state.mode === 'draft') { state.step = state.steps.length - 1; renderStep(); return; }
+    if (state.view === 'news' && state.mode === 'saved') { renderLedger(); return; }
     if (state.view === 'step' && state.step > 0) { state.step--; renderStep(); return; }
     renderDrawer(state.data, true);
   }
 
-  // The notebook page: the finished news (or the quiet-week example),
-  // played back line by line with the line being spoken marked.
-  function renderNews(lines, example) {
+  // The notebook page, in three modes:
+  //   draft   the student's finished news: Listen, Start over, Done (saves)
+  //   example the quiet-week example: Listen, Make my own
+  //   saved   a saved news reopened from the record: Listen
+  // The page plays itself once on arrival (draft: with the "say it all
+  // together" cue); that automatic playback is not practice.
+  function renderNews(lines, mode) {
     const b = body();
     if (!b || !state) return;
     cancelPlayback();
     state.view = 'news';
-    state.example = example;
+    state.mode = mode;
     state.lines = lines;
     const together = promptFor(state.data, state.group, 'together');
-    const head = example
+    const head = mode === 'example'
       ? `<div class="tt-cue"><div class="tt-cue-ja" lang="ja">${ruby('こんなふうに言[い]えるよ')}</div><span class="tt-page-hint">You could say it like this.</span></div>`
-      : `<div class="tt-cue"><div class="tt-cue-ja" lang="ja">${together ? ruby(together.ja) : ''}</div><span class="tt-page-hint">${together ? escapeHtml(together.text) : ''}</span></div>`;
+      : mode === 'saved'
+        ? `<div class="tt-cue"><div class="tt-cue-ja" lang="ja">${ruby('ほぞんしたニュース')}</div><span class="tt-page-hint">${prettyDay(state.savedDay)} &middot; Saved news</span></div>`
+        : `<div class="tt-cue"><div class="tt-cue-ja" lang="ja">${together ? ruby(together.ja) : ''}</div><span class="tt-page-hint">${together ? escapeHtml(together.text) : ''}</span></div>`;
+    const actions = mode === 'example'
+      ? `<button class="tt-btn tt-make" type="button"><span lang="ja">${ruby('自分[じぶん]のを作[つく]る')}</span><small>Make my own</small></button>`
+      : mode === 'draft'
+        ? `<button class="tt-btn quiet tt-redo" type="button"><span lang="ja">やりなおす</span><small>Start over</small></button>
+           <button class="tt-btn tt-done" type="button"><span lang="ja">できた</span><small>Done</small></button>`
+        : '';
     b.innerHTML = `
-      <div class="tt-bar">${BACK}${example ? '' : dotsHtml(3)}</div>
-      ${objectHtml(state.group)}
+      <div class="tt-bar">${BACK}${mode === 'draft' ? dotsHtml(3) : ''}</div>
+      ${state.group ? objectHtml(state.group) : ''}
       ${head}
-      <div class="tt-page">${lines.map((o, i) => `<p class="tt-line" data-i="${i}">${escapeHtml(o.text)}</p>`).join('')}</div>
+      <div class="tt-page">${lines.map((o, i) => `<p class="tt-line" data-i="${i}">${escapeHtml(o.text)}</p>`).join('')}<div class="tt-stamp" aria-hidden="true"><span lang="ja">ほぞん</span><small>SAVED</small></div></div>
+      <p class="tt-save-msg" role="status" hidden></p>
       <div class="tt-actions">
         <button class="tt-btn tt-play" type="button"><span lang="ja">${ruby('ぜんぶ聞[き]く')}</span><small>Listen to it all</small></button>
-        ${example
-          ? `<button class="tt-btn tt-make" type="button"><span lang="ja">${ruby('自分[じぶん]のを作[つく]る')}</span><small>Make my own</small></button>`
-          : `<button class="tt-btn quiet tt-redo" type="button"><span lang="ja">やりなおす</span><small>Start over</small></button>
-             <button class="tt-btn tt-done" type="button"><span lang="ja">できた</span><small>Done</small></button>`}
+        ${actions}
       </div>`;
     b.querySelector('.tt-back').addEventListener('click', back);
-    b.querySelector('.tt-play').addEventListener('click', () => playNews(false));
+    b.querySelector('.tt-play').addEventListener('click', () => playNews(false, true));
     const make = b.querySelector('.tt-make');
     if (make) make.addEventListener('click', () => { sfx('paper'); startBuild(state.group); });
     const redo = b.querySelector('.tt-redo');
     if (redo) redo.addEventListener('click', () => { sfx('paper'); renderDrawer(state.data, true); });
-    // Pass 3 saves the news here; for now Done closes Talk Time.
     const done = b.querySelector('.tt-done');
-    if (done) done.addEventListener('click', close);
+    if (done) done.addEventListener('click', saveDraft);
     scrollTop();
-    later(() => playNews(!example), 400);
+    if (mode !== 'saved') later(() => playNews(mode === 'draft', false), 400);
   }
-  function playNews(withCue) {
+  // practice: true when the student pressed Listen (counts each line that
+  // plays to its end); false for the automatic first playback.
+  function playNews(withCue, practice) {
     if (!state || state.view !== 'news') return;
     const together = promptFor(state.data, state.group, 'together');
     const items = (withCue && together ? [together] : []).concat(state.lines);
@@ -529,7 +704,83 @@
       const b = body();
       if (!b) return;
       b.querySelectorAll('.tt-line').forEach((el) => el.classList.toggle('speaking', Number(el.dataset.i) === i - offset));
-    });
+    }, practice ? recordListen : null);
+  }
+  // Done: save on this device, stamp the page, then back to the drawer.
+  function saveDraft() {
+    if (!state || state.view !== 'news' || state.mode !== 'draft' || state.saving) return;
+    const st = store();
+    const saved = st ? st.saveNews({ group: state.group.id, lines: state.lines }) : null;
+    const b = body();
+    if (!saved) {
+      const msg = b && b.querySelector('.tt-save-msg');
+      if (msg) {
+        msg.hidden = false;
+        msg.innerHTML = `<span lang="ja">${ruby('ほぞんできませんでした。もう一度[いちど]ためしてね。')}</span> Could not save. Please try again.`;
+      }
+      return;
+    }
+    state.saving = true;
+    cancelPlayback();
+    sfx('stamp');
+    if (b) {
+      const page = b.querySelector('.tt-page');
+      if (page) page.classList.add('stamped');
+      b.querySelectorAll('.tt-actions .tt-btn, .tt-back').forEach((el) => { el.disabled = true; });
+    }
+    const data = state.data;
+    later(() => { if (state && state.data === data) renderDrawer(data, true); }, 1400);
+  }
+
+  // The brain: this week's two signals, saved news to reopen, and a dated
+  // record of practice (which lines they heard, how many slips they picked).
+  function renderLedger() {
+    const b = body();
+    if (!b || !state) return;
+    cancelPlayback();
+    const data = state.data;
+    state = { data, view: 'ledger' };
+    const st = store();
+    const week = st ? st.weekSummary() : { prepared: false, practiceDays: 0 };
+    const rec = st ? st.ledger() : { news: [], days: [] };
+    const index = lineIndex(data);
+    const days = rec.days.filter((d) => st && st.isPracticeDay(d) || d.saves > 0).slice(0, 21);
+    const weekLines = [
+      week.prepared ? `<li lang="ja">${ruby('今週[こんしゅう]のニュースを準備[じゅんび]しました')}<small>News saved this week</small></li>` : '',
+      week.practiceDays > 0 ? `<li lang="ja">${ruby(`今週[こんしゅう]の練習[れんしゅう]：${week.practiceDays}日[にち]`)}<small>Practice this week: ${week.practiceDays} ${week.practiceDays === 1 ? 'day' : 'days'}</small></li>` : '',
+    ].join('');
+    b.innerHTML = `
+      <div class="tt-bar">${BACK}</div>
+      <header class="tt-head tt-ledger-head">
+        <div class="tt-title" lang="ja">${ruby('わたしのきろく')}</div>
+        <div class="tt-title-en">My record</div>
+      </header>
+      <div class="tt-ledger">
+        ${weekLines ? `<ul class="tt-week">${weekLines}</ul>` : ''}
+        <h4 lang="ja">${ruby('ほぞんしたニュース')} <small>Saved news</small></h4>
+        ${rec.news.length ? `<div class="tt-saved">${rec.news.slice(0, 10).map((n, i) => {
+          const g = groupById(data, n.group);
+          return `<button class="tt-saved-item" type="button" data-i="${i}"><span class="tt-saved-day">${prettyDay(n.day)}${g ? ` &middot; <span lang="ja">${phrases(g.label_ja)}</span>` : ''}</span><span class="tt-saved-text">${escapeHtml(n.lines.map((l) => l.text).join(' '))}</span></button>`;
+        }).join('')}</div>` : `<p class="tt-empty" lang="ja">${ruby('まだありません')} <small>Nothing yet</small></p>`}
+        <h4 lang="ja">${ruby('れんしゅうした日[ひ]')} <small>Practice days</small></h4>
+        ${days.length ? `<div class="tt-days">${days.map((d) => `<details class="tt-day"><summary><span class="tt-day-date">${prettyDay(d.day)}</span>
+            <span class="tt-day-stats"><span lang="ja">${ruby('聞[き]いた')}</span> ${d.listens}<i>&middot;</i><span lang="ja">えらんだ</span> ${d.edits}${d.saves ? `<i>&middot;</i><span lang="ja">ほぞん</span> ${d.saves}` : ''}</span></summary>
+            ${d.clips.length ? `<ul>${d.clips.map((id) => `<li>${escapeHtml((index.get(id) || { text: id }).text)}</li>`).join('')}</ul>` : `<p class="tt-empty"><small>No lines heard to the end</small></p>`}</details>`).join('')}</div>`
+          : `<p class="tt-empty" lang="ja">${ruby('まだありません')} <small>Nothing yet</small></p>`}
+      </div>`;
+    b.querySelector('.tt-back').addEventListener('click', back);
+    b.querySelectorAll('.tt-saved-item').forEach((el) => el.addEventListener('click', () => {
+      const n = rec.news[Number(el.dataset.i)];
+      if (n) openSaved(n);
+    }));
+    scrollTop();
+  }
+  function openSaved(n) {
+    if (!state) return;
+    sfx('paper');
+    const index = lineIndex(state.data);
+    state = { data: state.data, group: groupById(state.data, n.group), savedDay: n.day };
+    renderNews(n.lines.map((l) => index.get(l.id) || { id: l.id, text: l.text }), 'saved');
   }
 
   function startBuild(group) {
@@ -546,12 +797,12 @@
   // A tile opens its building steps; the quiet week opens on its example.
   function pick(groupId) {
     if (!rootEl || !state) return;
-    const group = (state.data.groups || []).find((g) => g.id === groupId);
+    const group = groupById(state.data, groupId);
     if (!group) return;
     sfx('paper');
     if (groupId === 'nothing' && exampleLines(group).length) {
       state = { data: state.data, group, steps: stepsFor(state.data, group), step: 0, picks: { main: [], detail: [], feeling: [] } };
-      renderNews(exampleLines(group), true);
+      renderNews(exampleLines(group), 'example');
     } else {
       startBuild(group);
     }
@@ -607,7 +858,12 @@
   root.BoohaTalkTime = Object.freeze({
     open, close, loadContent, talkTimeRoot, clipUrl, ruby, GROUP_ORDER: GROUP_ORDER.slice(),
     // Pure flow helpers and screen actions, exposed for tests.
-    _flow: Object.freeze({ promptFor, stepsFor, toggleChoice, newsLines, exampleLines }),
-    _screen: Object.freeze({ pick: (id) => pick(id), choose: (id) => choose(id), next: () => next(), back: () => back(), state: () => state }),
+    _flow: Object.freeze({ promptFor, stepsFor, toggleChoice, newsLines, exampleLines, availableOptions, prunePicks }),
+    _screen: Object.freeze({
+      pick: (id) => pick(id), choose: (id) => choose(id), next: () => next(), back: () => back(),
+      done: () => saveDraft(), listen: () => playNews(false, true), ledger: () => renderLedger(),
+      openSaved: (i) => { const st = store(); const n = st && st.ledger().news[i]; if (n) openSaved(n); },
+      state: () => state,
+    }),
   });
 })(typeof window !== 'undefined' ? window : globalThis);

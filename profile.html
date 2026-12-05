@@ -134,6 +134,13 @@
       <div id="curr-cards" role="region" aria-label="Game records for this curriculum"></div>
     </section>
 
+    <!-- Talk Time (Dec 2026): positive only, hidden when there is nothing
+         to report (js/ui/talk-time-profile.js). -->
+    <section class="rb-sec" id="talk-time-section" hidden>
+      <div class="rb-sec-head"><h3>トークタイム</h3><span class="rb-en">TALK TIME</span></div>
+      <div id="talk-time-summary" role="region" aria-label="Talk Time" aria-live="polite"></div>
+    </section>
+
     <section class="rb-sec" id="juku-report-section">
       <div class="rb-sec-head"><h3>じゅくレポート</h3><span class="rb-en">JUKU REPORTS</span></div>
       <div id="juku-report-log" role="region" aria-label="Juku reports"></div>
@@ -179,6 +186,8 @@
 <script src="./js/ui/adventure-log.js"></script>
 <script src="./js/ui/profile-progress.js"></script>
 <script src="./js/ui/juku-report-log.js"></script>
+<script src="./js/core/talk-time-store.js"></script>
+<script src="./js/ui/talk-time-profile.js"></script>
 <!-- daily-check.js before profile-game.js: the summary card reads today's
      Daily Check state on its first render (it may run immediately when the
      save is already ready). -->

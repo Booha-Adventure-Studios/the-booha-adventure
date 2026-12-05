@@ -182,6 +182,105 @@
       }
     ]
   },
+  "conflicts_note": "Pairs of lines that do not make sense together. Once one is picked, the other is not offered.",
+  "conflicts": [
+    [
+      "got-main-i-got-a-present-from-my-grandpa",
+      "got-detail-i-bought-it-with-my-own-money"
+    ],
+    [
+      "ate-main-i-had-pizza-for-dinner",
+      "ate-detail-i-had-two-bowls"
+    ],
+    [
+      "ate-main-i-ate-sushi-at-a-restaurant",
+      "ate-detail-i-had-two-bowls"
+    ],
+    [
+      "ate-main-i-made-pancakes",
+      "ate-detail-i-had-two-bowls"
+    ],
+    [
+      "ate-main-i-had-pizza-for-dinner",
+      "shared-when-it-was-on-sunday-morning"
+    ],
+    [
+      "plans-main-im-going-to-play-soccer-on-sunday",
+      "plans-detail-its-this-saturday"
+    ],
+    [
+      "plans-main-im-going-to-clean-my-room",
+      "plans-detail-were-going-by-train"
+    ],
+    [
+      "shared-who-i-was-by-myself",
+      "went-detail-we-walked-around-for-a-long-time"
+    ],
+    [
+      "shared-who-i-was-by-myself",
+      "went-detail-we-got-ice-cream-after"
+    ],
+    [
+      "shared-who-i-was-by-myself",
+      "played-main-i-played-tag-with-my-friends"
+    ],
+    [
+      "shared-who-i-was-by-myself",
+      "funny-detail-everyone-laughed"
+    ],
+    [
+      "shared-who-i-was-by-myself",
+      "funny-main-my-dad-sang-in-the-car"
+    ],
+    [
+      "shared-who-i-was-by-myself",
+      "funny-main-my-little-brother-fell-asleep-at-dinner"
+    ],
+    [
+      "funny-main-my-little-brother-fell-asleep-at-dinner",
+      "shared-when-it-was-on-sunday-morning"
+    ],
+    [
+      "funny-main-my-little-brother-fell-asleep-at-dinner",
+      "shared-when-it-was-after-school"
+    ],
+    [
+      "tough-main-i-had-a-big-test",
+      "tough-detail-i-stayed-in-bed-all-day"
+    ],
+    [
+      "tough-main-i-lost-my-umbrella",
+      "tough-detail-i-stayed-in-bed-all-day"
+    ],
+    [
+      "tough-main-i-lost-my-umbrella",
+      "tough-detail-im-better-now"
+    ],
+    [
+      "tough-main-i-had-a-lot-of-homework",
+      "tough-detail-im-better-now"
+    ],
+    [
+      "tough-main-it-rained-all-weekend",
+      "shared-when-it-was-on-saturday"
+    ],
+    [
+      "tough-main-it-rained-all-weekend",
+      "shared-when-it-was-on-sunday-morning"
+    ],
+    [
+      "tough-main-it-rained-all-weekend",
+      "shared-when-it-was-after-school"
+    ],
+    [
+      "tough-main-it-rained-all-weekend",
+      "shared-when-it-was-last-night"
+    ],
+    [
+      "tough-main-it-rained-all-weekend",
+      "shared-when-it-was-on-friday-evening"
+    ]
+  ],
   "groups": [
     {
       "id": "went",
@@ -437,6 +536,9 @@
         "who",
         "feeling"
       ],
+      "hide": [
+        "shared-feeling-i-was-a-little-sad"
+      ],
       "main": [
         {
           "id": "funny-main-my-dog-stole-my-sock",
@@ -485,6 +587,12 @@
         "when",
         "who",
         "feeling"
+      ],
+      "hide": [
+        "shared-feeling-it-was-really-fun",
+        "shared-feeling-i-want-to-do-it-again",
+        "shared-feeling-it-was-so-funny",
+        "shared-feeling-i-was-really-happy"
       ],
       "main": [
         {
@@ -595,6 +703,14 @@
         "when",
         "who",
         "feeling"
+      ],
+      "hide": [
+        "shared-when-it-was-on-saturday",
+        "shared-when-it-was-on-sunday-morning",
+        "shared-when-it-was-after-school",
+        "shared-when-it-was-last-night",
+        "shared-when-it-was-on-friday-evening",
+        "shared-when-it-was-all-weekend"
       ],
       "main": [
         {
