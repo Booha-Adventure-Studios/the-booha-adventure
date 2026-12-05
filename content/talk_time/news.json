@@ -7,6 +7,10 @@
   },
   "audio_folder": "talk_time",
   "ruby": "Japanese text marks readings as 漢字[よみ]: the reading in brackets goes over the kanji run just before it.",
+  "prep_note": {
+    "text": "Get ready at home. You can write it in your notebook. During talk time, put your device away and just talk.",
+    "ja": "準備[じゅんび]は家[いえ]で。ノートに書[か]いておいてもいいよ。話[はな]す時間[じかん]は、デバイスを使[つか]わずに話[はな]そう。"
+  },
   "prompts": [
     {
       "id": "prompts-prompt-whats-your-news-this-week",
@@ -182,7 +186,7 @@
     {
       "id": "went",
       "label": "I went somewhere",
-      "label_ja": "どこかに行[い]った",
+      "label_ja": "行[い]ったこと",
       "uses_shared": [
         "when",
         "who",
@@ -230,8 +234,8 @@
     },
     {
       "id": "played",
-      "label": "I played",
-      "label_ja": "遊[あそ]んだ",
+      "label": "I played something",
+      "label_ja": "遊[あそ]んだこと",
       "uses_shared": [
         "when",
         "who",
@@ -279,8 +283,8 @@
     },
     {
       "id": "watched",
-      "label": "I watched",
-      "label_ja": "何[なに]かを見[み]た",
+      "label": "I watched something",
+      "label_ja": "見[み]たこと",
       "uses_shared": [
         "when",
         "who",
@@ -328,8 +332,8 @@
     },
     {
       "id": "ate",
-      "label": "I ate",
-      "label_ja": "食[た]べた",
+      "label": "I ate something",
+      "label_ja": "食[た]べたこと",
       "uses_shared": [
         "when",
         "who",
@@ -378,7 +382,7 @@
     {
       "id": "got",
       "label": "I got something",
-      "label_ja": "買[か]った・もらった",
+      "label_ja": "買[か]ったもの・もらったもの",
       "uses_shared": [
         "when",
         "who",
@@ -427,7 +431,7 @@
     {
       "id": "funny",
       "label": "Something funny",
-      "label_ja": "おもしろいことがあった",
+      "label_ja": "おもしろかったこと",
       "uses_shared": [
         "when",
         "who",
@@ -476,7 +480,7 @@
     {
       "id": "tough",
       "label": "Something hard",
-      "label_ja": "たいへんだった",
+      "label_ja": "たいへんだったこと",
       "uses_shared": [
         "when",
         "who",
@@ -585,8 +589,8 @@
     },
     {
       "id": "nothing",
-      "label": "Nothing special",
-      "label_ja": "とくに何[なに]もなかった",
+      "label": "A quiet week",
+      "label_ja": "いつもどおりの一週間[いっしゅうかん]",
       "uses_shared": [
         "when",
         "who",
@@ -630,6 +634,11 @@
           "text": "I played a little, too.",
           "audio": "news/nothing/nothing-detail-i-played-a-little-too.mp3"
         }
+      ],
+      "example": [
+        "nothing-main-i-stayed-home-all-weekend",
+        "nothing-main-i-just-watched-the-rain",
+        "nothing-detail-i-didnt-do-much-but-it-was-relaxing"
       ]
     }
   ]
