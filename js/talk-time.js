@@ -434,10 +434,19 @@
     .tt-obj{display:flex;align-items:center;gap:12px;margin:clamp(18px,5svh,52px) 0 10px;}
     .tt-obj img{width:84px;height:84px;border-radius:3px;object-fit:cover;box-shadow:0 0 0 1px rgba(0,0,0,.6),0 6px 14px rgba(0,0,0,.6);}
     .tt-obj .tt-tag{flex:0 0 auto;margin:0;padding:10px 14px 8px;--tile:150px;}
-    .tt-cue{text-align:center;margin:4px 0 12px;}
+    .tt-cue{text-align:center;margin:4px 0 12px;display:flex;flex-direction:column;align-items:center;}
     .tt-cue-ja{font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;font-size:1.3rem;font-weight:600;
       color:#f3e6cc;text-shadow:0 2px 10px rgba(0,0,0,.8);line-height:1.7;}
     .tt-cue-ja rt{font-size:.45em;color:#d9c6a2;}
+    /* Headings sit under the lamp's glow: a soft dark plate and a tight
+       shadow keep the cream text readable on the bright shade and its light. */
+    .tt-title,.tt-cue-ja{display:inline-block;padding:2px 18px 4px;border-radius:40px;
+      background:radial-gradient(ellipse at center,rgba(12,7,3,.8) 0%,rgba(12,7,3,.62) 50%,rgba(12,7,3,0) 78%);
+      text-shadow:0 0 1px #000,0 1px 2px #000,0 2px 10px rgba(0,0,0,.95);}
+    .tt-title rt,.tt-cue-ja rt{color:#efe0c2;text-shadow:0 0 1px #000,0 1px 3px #000;}
+    .tt-title-en{color:#ecd49c;text-shadow:0 0 1px #000,0 1px 3px #000,0 0 10px rgba(0,0,0,.9);}
+    .tt-page-hint,.tt-hint{color:#f0dfba;text-shadow:0 0 1px #000,0 1px 3px #000,0 0 8px rgba(0,0,0,.85);}
+    .tt-hint em,.tt-page-hint em{color:#e2c88f;}
     .tt-hint{display:block;font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;font-size:.85rem;color:#c9a86a;margin-top:6px;}
     .tt-hint rt{font-size:.5em;}
     .tt-slips{width:min(94vw,560px);display:grid;grid-template-columns:1fr;gap:10px;}
