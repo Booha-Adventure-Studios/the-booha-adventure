@@ -25,8 +25,9 @@ function weeklyCompleted(counts) {
   return completedGames;
 }
 
-// held: run the file as shipped (MILLERSBURG_RELEASED = false). Otherwise the
-// gate rules are tested as they will run once Millersburg is released.
+// held: true runs the file with MILLERSBURG_RELEASED = false (the testing
+// hold); otherwise with it true (released). The switch is set explicitly
+// either way, so these tests do not depend on what the file ships with.
 function world({ checkIn, events, counts, devSession, monthSlug, held }) {
   const store = new Map(devSession ? [['booha_dev_worlds', '1']] : []);
   const sessionStorage = {
@@ -70,9 +71,10 @@ function world({ checkIn, events, counts, devSession, monthSlug, held }) {
   vm.createContext(ctx);
   for (const file of ['js/daily-check.js', 'js/core/score-system.js', 'js/core/unlock-system.js', 'js/millersburg-questions.js', 'js/core/maze-world-entrances.js']) {
     let src = read(file);
-    if (file === 'js/core/maze-world-entrances.js' && !held) {
-      assert(src.includes('const MILLERSBURG_RELEASED = false;'), 'release switch is present');
-      src = src.replace('const MILLERSBURG_RELEASED = false;', 'const MILLERSBURG_RELEASED = true;');
+    if (file === 'js/core/maze-world-entrances.js') {
+      const SWITCH = /const MILLERSBURG_RELEASED = (true|false);/;
+      assert(SWITCH.test(src), 'release switch is present');
+      src = src.replace(SWITCH, `const MILLERSBURG_RELEASED = ${held ? 'false' : 'true'};`);
     }
     vm.runInContext(src, ctx, { filename: file });
   }
@@ -155,13 +157,13 @@ for (const c of cases) {
   assert.strictEqual(entrances.gateState(millersburg, true).gamesDone, 6);
 }
 
-// 2d. Testing hold (as shipped): students see the courthouse and a "coming
+// 2d. Testing hold (switch off): students see the courthouse and a "coming
 //     soon" door but cannot enter, even with every step done. The console
 //     DEV unlock opens it for this tab only; devLock closes it again.
 {
   const { entrances, millersburg, document } = world({ checkIn: done, counts: { pb: 9 }, held: true });
   const state = entrances.gateState(millersburg, true);
-  assert.strictEqual(state.released, false, 'Millersburg ships held for testing');
+  assert.strictEqual(state.released, false, 'the hold switch is off');
   assert.strictEqual(state.open, false, 'held: closed to students with every step done');
   entrances.showDoor(millersburg, () => assert.fail('a held door never leaves'));
   const door = document.body.children.find((n) => n.className.includes('mz-door'));

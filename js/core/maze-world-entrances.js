@@ -18,13 +18,13 @@
    Arriving at the courthouse opens its door popup: a locked door with the
    steps still to do, or an open door with ENTER.
 
-   Testing hold (Dec 2026): MILLERSBURG_RELEASED is false, so students see
-   the courthouse and a "coming soon" door but cannot enter, even with every
-   step done. To test, in the browser console (this tab only, cleared when
-   the tab closes):
+   Released (Dec 2026): MILLERSBURG_RELEASED is true, so the door opens for
+   students who meet every step. Set it to false to hold it again: students
+   then see the courthouse and a "coming soon" door but cannot enter, even
+   with every step done. To test either way, in the browser console (this
+   tab only, cleared when the tab closes):
      BoohaMazeEntrances.devUnlock()   open Millersburg, skipping every step
      BoohaMazeEntrances.devLock()     back to the student view
-   Set MILLERSBURG_RELEASED to true to open it to students.
 
    To add an entrance: add an entry to ENTRANCES. If it reuses a spot in
    maze.html's RETIRED_TREE_SPOTS, remove that spot there.
@@ -33,7 +33,7 @@
   'use strict';
 
   const GATE_CACHE_MS = 1000;
-  const MILLERSBURG_RELEASED = false;
+  const MILLERSBURG_RELEASED = true;
   const DEV_KEY = 'booha_dev_millersburg';
 
   function devUnlocked() {
