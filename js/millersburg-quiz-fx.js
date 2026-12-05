@@ -4,7 +4,7 @@
 
    Small moving touches for the listening questions, all made in code
    (no image files):
-     fireflies(box, count)    drifting lights behind the questions
+     leaves(box, count)       autumn leaves drifting down behind the questions
      bolt(fromEl, toEl, done) a spark flies from the answer to the power
                               meter; done() runs when it lands
      burst(el, count)         sparks pop out of a right answer
@@ -29,21 +29,26 @@
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   }
 
-  function fireflies(box, count) {
-    if (!box || box.querySelector('.mb-flies')) return;
+  // Autumn leaves drifting down past the questions, made in CSS (a leaf is
+  // a rounded square with two sharp corners). Each one has its own color,
+  // size, speed, sway and start point in its fall.
+  const LEAF_COLORS = ['#d9622b', '#e8a33d', '#b83a24', '#c98a2e', '#a4521f', '#f2c14e'];
+  function leaves(box, count) {
+    if (!box || box.querySelector('.mb-leaves')) return;
     const layer = document.createElement('div');
-    layer.className = 'mb-flies';
+    layer.className = 'mb-leaves';
     layer.setAttribute('aria-hidden', 'true');
     for (let i = 0; i < count; i++) {
-      const fly = document.createElement('i');
-      fly.style.left = `${Math.round(Math.random() * 100)}%`;
-      fly.style.top = `${Math.round(20 + Math.random() * 75)}%`;
-      fly.style.setProperty('--fly-color', pick(COLORS));
-      fly.style.setProperty('--fly-x', `${Math.round(Math.random() * 80 - 40)}px`);
-      fly.style.setProperty('--fly-y', `${Math.round(-30 - Math.random() * 60)}px`);
-      fly.style.animationDuration = `${(5 + Math.random() * 6).toFixed(1)}s`;
-      fly.style.animationDelay = `${(-Math.random() * 8).toFixed(1)}s`;
-      layer.appendChild(fly);
+      const leaf = document.createElement('i');
+      const size = 9 + Math.round(Math.random() * 7);
+      leaf.style.left = `${Math.round(Math.random() * 96)}%`;
+      leaf.style.width = `${size}px`;
+      leaf.style.height = `${size}px`;
+      leaf.style.setProperty('--leaf-color', pick(LEAF_COLORS));
+      leaf.style.setProperty('--sway', `${Math.round(20 + Math.random() * 40) * (Math.random() < 0.5 ? -1 : 1)}px`);
+      leaf.style.animationDuration = `${(9 + Math.random() * 7).toFixed(1)}s`;
+      leaf.style.animationDelay = `${(-Math.random() * 16).toFixed(1)}s`;
+      layer.appendChild(leaf);
     }
     box.insertBefore(layer, box.firstChild);
   }
@@ -96,7 +101,7 @@
     }
   }
 
-  const api = { COLORS, BOLT_MS, fireflies, bolt, burst };
+  const api = { COLORS, LEAF_COLORS, BOLT_MS, leaves, bolt, burst };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.BoohaMillersburgQuizFX = api;
 })(typeof window !== 'undefined' ? window : null);

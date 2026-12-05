@@ -107,6 +107,8 @@
     // Listening test: a right answer zaps, its spark charges the meter;
     // a wrong one is a soft low bump (never harsh).
     zap() { tone(660, 1320, 120, 'triangle', 0.06); tone(990, 1980, 90, 'sine', 0.03, 40); },
+    // One power pip lighting (n from 0): a note a step higher each time.
+    pip(n) { const f = 523.25 * Math.pow(2, (2 * (n || 0)) / 12); tone(f, f * 1.01, 110, 'triangle', 0.06); },
     charge() { [784, 988, 1319].forEach((f, i) => tone(f, 0, 140, 'sine', 0.05, i * 55)); },
     miss() { tone(196, 147, 220, 'sine', 0.07); },
     // Call from a tap so iPads let sound start.

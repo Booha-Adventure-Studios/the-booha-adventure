@@ -81,7 +81,7 @@ img { -webkit-user-drag: none; }
 /* Quiz */
 /* js/millersburg.js sets the room behind the questions as background-image. */
 .mb-quiz { background-color: #120d08; background-position: center; background-size: cover; background-repeat: no-repeat; overflow: hidden; }
-.mb-quiz > :not(.mb-flies) { position: relative; z-index: 1; }
+.mb-quiz > :not(.mb-leaves) { position: relative; z-index: 1; }
 .mb-quiz-top { display: flex; align-items: center; gap: 14px; padding: 8px 12px; border-radius: 18px; background: rgba(18, 12, 7, .62); border: 1px solid rgba(255, 210, 150, .22); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 .mb-scarecrow-face.is-grin { animation: mbGrin .5s ease-out; }
 .mb-quiz-top > div { min-width: 0; }
@@ -127,9 +127,16 @@ img { -webkit-user-drag: none; }
 .mb-choice-ear:not(:disabled):active { transform: scale(.9); }
 .mb-feedback { min-height: 28px; margin: 12px 0 0; font-size: 20px; font-weight: 800; text-shadow: 0 1px 3px rgba(0, 0, 0, .8); }
 .mb-feedback.is-listen { color: #ffd98a; font-weight: 600; animation: mbBreathe 1.4s ease-in-out infinite; }
-/* Fireflies behind the questions, and the sparks (js/millersburg-quiz-fx.js). */
-.mb-flies { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
-.mb-flies i { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--fly-color); box-shadow: 0 0 10px 3px var(--fly-color); opacity: 0; animation: mbFly 8s ease-in-out infinite; }
+/* Leaves falling behind the questions, and the sparks (js/millersburg-quiz-fx.js). */
+.mb-leaves { position: absolute; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+.mb-leaves i { position: absolute; top: -24px; border-radius: 0 80% 0 80%; background: linear-gradient(135deg, var(--leaf-color) 46%, rgba(60, 25, 8, .55) 50%, var(--leaf-color) 54%); opacity: .85; animation: mbLeafFall 12s linear infinite; }
+@keyframes mbLeafFall {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  25% { transform: translate(var(--sway), 28vh) rotate(100deg); }
+  50% { transform: translate(0, 56vh) rotate(190deg); }
+  75% { transform: translate(calc(var(--sway) * -1), 84vh) rotate(280deg); }
+  100% { transform: translate(0, 112vh) rotate(370deg); }
+}
 .mb-spark { position: fixed; z-index: 50; pointer-events: none; border-radius: 50%; transform: translate(-50%, -50%); background: radial-gradient(circle, #fff 0%, var(--spark-color) 45%, transparent 72%); box-shadow: 0 0 12px var(--spark-color); }
 .mb-bolt { box-shadow: 0 0 18px 6px rgba(255, 200, 90, .85); }
 .mb-feedback.is-right { color: #9fe08a; }
@@ -165,6 +172,11 @@ img { -webkit-user-drag: none; }
 .mb-call p { margin: 6px 0 0; font-family: Georgia, serif; font-size: clamp(24px, 5vw, 36px); font-weight: 700; color: #fff3db; text-shadow: 0 2px 10px rgba(0, 0, 0, .9); }
 .mb-call.is-on img { animation: mbCallIn .35s cubic-bezier(.2, 1.5, .4, 1) both; }
 .mb-call.is-on p { animation: mbPop .3s .15s ease-out both; }
+#mb-power { background-size: cover; background-position: center; }
+.mb-power-img { width: min(34vmin, 200px); height: auto; filter: drop-shadow(0 8px 20px rgba(0, 0, 0, .6)); animation: mbRise .5s ease-out both; }
+.mb-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 560px; }
+.mb-chip { padding: 6px 14px; border-radius: 999px; font-size: 14px; font-weight: 700; color: #ffe3a0; background: rgba(255, 210, 150, .12); border: 1px solid rgba(255, 210, 150, .32); animation: mbChoiceIn .45s cubic-bezier(.34, 1.56, .64, 1) var(--in-delay, 0ms) both; }
+#mb-power h2 { text-shadow: 0 2px 12px rgba(255, 170, 60, .55); }
 .mb-result-img { width: min(40vmin, 220px); height: auto; filter: drop-shadow(0 8px 20px rgba(0, 0, 0, .6)); animation: mbRise .5s ease-out both; }
 #mb-result.is-won h2 { color: #ffe9a8; text-shadow: 0 0 24px rgba(255, 210, 120, .6); }
 
@@ -190,7 +202,6 @@ img { -webkit-user-drag: none; }
 @keyframes mbGrin { 0% { transform: none; } 40% { transform: scale(1.16); box-shadow: 0 0 26px rgba(230, 70, 50, .9); } 100% { transform: none; } }
 @keyframes mbPipPop { 0% { transform: scale(1); } 40% { transform: scale(1.7); box-shadow: 0 0 14px rgba(255, 200, 90, 1); } 100% { transform: scale(1); } }
 @keyframes mbBreathe { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
-@keyframes mbFly { 0% { opacity: 0; transform: translate(0, 0); } 20% { opacity: .85; } 80% { opacity: .6; } 100% { opacity: 0; transform: translate(var(--fly-x), var(--fly-y)); } }
 @keyframes mbRise { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
 
 @media (max-height: 500px) {
@@ -216,6 +227,6 @@ img { -webkit-user-drag: none; }
 @media (prefers-reduced-motion: reduce) {
   .mb-exit::before, .mb-welcome-card, .mb-welcome-img, .mb-best.is-new, .mb-scarecrow-face.is-hit,
   .mb-scarecrow-face.is-grin, .mb-streak, .mb-pips i, .mb-choice, .mb-choice-row.is-in, .mb-feedback.is-listen,
-  .mb-summon.is-ready, .mb-call img, .mb-call p, .mb-result-img { animation: none !important; }
-  .mb-flies { display: none; }
+  .mb-summon.is-ready, .mb-call img, .mb-call p, .mb-result-img, .mb-power-img, .mb-chip { animation: none !important; }
+  .mb-leaves { display: none; }
 }

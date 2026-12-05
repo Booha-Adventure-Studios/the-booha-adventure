@@ -50,7 +50,8 @@
   const FEEDBACK_MS = 1100;
   const LOCK_MAX_MS = 8000;        // answers appear by then even if audio stalls
   const CHOICE_IN_GAP_MS = 140;    // between answers bouncing in
-  const FIREFLIES = 14;
+  const LEAVES = 10;
+  const POWER_PIP_MS = 110;        // between pips lighting on the power screen
   const FADE_MS = 220;
   const WANDERER_H = 255;          // scarecrow height in room image pixels
   const OCTOBER_ART = {
@@ -508,7 +509,7 @@
     // Light enough that the room shows through; the cards keep text readable.
     $('mb-quiz').style.backgroundImage =
       `linear-gradient(rgba(14,9,5,.30), rgba(14,9,5,.62)), url("${R.ART.room(roomId)}")`;
-    if (FX) FX.fireflies($('mb-quiz'), FIREFLIES);
+    if (FX) FX.leaves($('mb-quiz'), LEAVES);
     show('quiz');
     renderPower($('mb-quiz-power'), 0);
     renderQuestion(true);
@@ -655,19 +656,61 @@
   function showPower() {
     const weapon = encounter.weapon();
     show('power');
-    renderPower($('mb-power-meter'), weapon.power);
-    $('mb-power-score').textContent = `${weapon.power} / ${E.MAX_POWER}`;
+    // October, hands in pockets and unimpressed, over the room (darkened),
+    // so this screen is part of the town like the quiz and the result.
+    // (october-fight.webp is a 96 px sprite, too small for here.)
+    $('mb-power').style.backgroundImage =
+      `linear-gradient(rgba(14,9,5,.62), rgba(14,9,5,.86)), url("${R.ART.room(roomId)}")`;
+    $('mb-power-img').src = R.ART.october;
+    $('mb-power-score').textContent = `0 / ${E.MAX_POWER}`;
     $('mb-power-title').textContent = weapon.perfect ? 'Fully powered!' : 'Powered up!';
+    fillPower(weapon.power, weapon.perfect);
     const lines = [`${weapon.shots} zap${weapon.shots > 1 ? 's' : ''} at a time`];
     lines.push(weapon.fireMs <= 330 ? 'Very fast fire' : weapon.fireMs <= 450 ? 'Fast fire' : 'Steady fire');
     if (weapon.pierce) lines.push(`Zaps go through ${weapon.pierce + 1} scarecrows`);
     const meterStart = Math.round(Math.min(0.6, weapon.power * H.START_CHARGE_PER_POWER) * 100);
     if (meterStart) lines.push(`Booha meter starts at ${meterStart}%`);
-    $('mb-power-detail').textContent = lines.join('  /  ');
+    const chips = $('mb-power-detail');
+    chips.textContent = '';
+    lines.forEach((text, i) => {
+      const chip = document.createElement('span');
+      chip.className = 'mb-chip';
+      chip.style.setProperty('--in-delay', `${300 + i * 90}ms`);
+      chip.textContent = text;
+      chips.appendChild(chip);
+    });
     $('mb-power-warning').hidden = kind !== 'groundskeeper';
-    playSequence([sharedUrl('poweredUp')]);
+    // How to play, only before the student's first fight.
+    $('mb-power-help').hidden = S.read(R.isRoom).runs > 0;
     // Start loading the fight art while the student reads.
     fightArt();
+  }
+
+  // The pips light one at a time, each with a rising note; a full meter
+  // ends on the charge chime. Reduced motion: all at once, one chime.
+  let powerTimers = [];
+  function fillPower(power, perfect) {
+    powerTimers.forEach(clearTimeout);
+    powerTimers = [];
+    const meter = $('mb-power-meter');
+    const score = $('mb-power-score');
+    const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (still || !power) {
+      renderPower(meter, power);
+      score.textContent = `${power} / ${E.MAX_POWER}`;
+      if (power) sfx('charge');
+      return;
+    }
+    renderPower(meter, 0);
+    for (let n = 1; n <= power; n++) {
+      powerTimers.push(setTimeout(() => {
+        if (document.body.dataset.screen !== 'power') return;
+        renderPower(meter, n, true);
+        score.textContent = `${n} / ${E.MAX_POWER}`;
+        try { if (SFX.pip) SFX.pip(n - 1); } catch (_) {}
+        if (n === power && perfect) sfx('charge');
+      }, 250 + (n - 1) * POWER_PIP_MS));
+    }
   }
 
   /* ── Fight ───────────────────────────────────────────────────────────── */
@@ -802,13 +845,35 @@
     raf = 0;
   }
 
+  // October's win cheers: a little smug, simple English. Never the same
+  // one twice in a row.
+  const CHEERS = [
+    'You’re awesome!',
+    'Too easy.',
+    'Is that all they’ve got?',
+    'Scarecrows? Please.',
+    'Not even close.',
+    'Was that supposed to be scary?',
+    'Nailed it.',
+    'Didn’t even break a sweat.',
+    'Millersburg owes us one.',
+    'Call that a horde?'
+  ];
+  let lastCheer = -1;
+  function pickCheer() {
+    let i = Math.floor(Math.random() * CHEERS.length);
+    if (i === lastCheer) i = (i + 1) % CHEERS.length;
+    lastCheer = i;
+    return CHEERS[i];
+  }
+
   function showResult() {
     const st = horde.state;
     const won = st.status === 'dawn';
     const totals = S.recordRun({ kills: st.kills, dawn: won });
     show('result');
     $('mb-result').classList.toggle('is-won', won);
-    $('mb-result-title').textContent = won ? 'You made it to dawn!' : 'Caught!';
+    $('mb-result-title').textContent = won ? pickCheer() : 'Caught!';
     $('mb-result-detail').textContent =
       `${st.kills} scarecrow${st.kills === 1 ? '' : 's'}  /  ${Math.floor(st.timeMs / 1000)} seconds  /  power ${st.weapon.power}`;
     $('mb-result-best').textContent = totals.newBest

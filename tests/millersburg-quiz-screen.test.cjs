@@ -22,13 +22,13 @@ const slice = (src, from, to) => src.slice(src.indexOf(from), to ? src.indexOf(t
 //    reports that it landed (so the power meter is never left behind).
 {
   const FX = require(path.join(root, 'js/millersburg-quiz-fx.js'));
-  ['fireflies', 'bolt', 'burst'].forEach((k) => assert.strictEqual(typeof FX[k], 'function', `FX.${k}`));
+  ['leaves', 'bolt', 'burst'].forEach((k) => assert.strictEqual(typeof FX[k], 'function', `FX.${k}`));
   assert(FX.COLORS.length >= 4, 'lantern colors');
   let landed = 0;
   FX.bolt(null, null, () => { landed++; });
   assert.strictEqual(landed, 1, 'bolt without elements calls done at once');
   FX.burst(null, 5);
-  FX.fireflies(null, 5);
+  FX.leaves(null, 5);
 }
 
 // 2. Page loads the effects before the page script, and has the streak badge.
@@ -81,7 +81,7 @@ const slice = (src, from, to) => src.slice(src.indexOf(from), to ? src.indexOf(t
   assert(!/color-mix\(/.test(code), 'no color-mix() (older iPads drop the whole rule)');
   assert(/row\.style\.setProperty\('--accent-soft', soft\);/.test(js), 'answer tints set as plain colors');
   const still = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
-  ['.mb-scarecrow-face.is-grin', '.mb-streak', '.mb-pips i', '.mb-choice', '.mb-feedback.is-listen', '.mb-flies']
+  ['.mb-scarecrow-face.is-grin', '.mb-streak', '.mb-pips i', '.mb-choice', '.mb-feedback.is-listen', '.mb-leaves']
     .forEach((sel) => assert(still.includes(sel), `reduced motion covers ${sel}`));
   for (const f of ['js/millersburg-quiz-fx.js', 'js/millersburg.js', 'theme/millersburg.css']) {
     const src = read(f);

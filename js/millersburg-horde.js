@@ -48,7 +48,7 @@
   const HELPER_MS = 5000;         // how long Booha stays
   const HELPER_SPEED = 560;
   const HELPER_R = 30;            // Booha's smashing reach
-  const HELPER_DRAW = 1.9;        // Booha drawn at HELPER_R x this (reach stays HELPER_R)
+  const HELPER_DRAW = 1.4;        // Booha drawn at HELPER_R x this (reach stays HELPER_R)
   const CHARGE_KILLS = 14;        // takedowns from empty to a full meter
   const START_CHARGE_PER_POWER = 0.04;
   const CLOSE_GAP = 46;           // a scarecrow this near is a "watch out"
@@ -679,7 +679,9 @@
       ctx.restore();
     }
 
-    // Booha while he is out: fading copies behind him, a bob and a glow.
+    // Booha while he is out: fading copies behind him, a bob, and an angry
+    // ring round him that pulses fast and changes color (he flies, so no
+    // shadow on the ground).
     function drawHelper(ctx, sprites) {
       const hp = state.helper;
       if (!hp.active) return;
@@ -692,10 +694,15 @@
         ctx.globalAlpha = (i / hp.trail.length) * 0.25 * fading;
         if (ready(img)) ctx.drawImage(img, t.x - size / 2, t.y - size / 2, size, size);
       });
-      ctx.globalAlpha = fading;
-      ctx.fillStyle = ZAP_COLORS[Math.floor(state.timeMs / 120) % ZAP_COLORS.length];
-      ctx.globalAlpha = 0.28 * fading;
-      ctx.beginPath(); ctx.arc(hp.x, hp.y + bob, HELPER_R * 1.0, 0, Math.PI * 2); ctx.fill();
+      const pulse = 0.5 + 0.5 * Math.sin(state.timeMs / 55);
+      const ringR = size * 0.62 * (1 + 0.14 * pulse);
+      ctx.strokeStyle = ZAP_COLORS[Math.floor(state.timeMs / 120) % ZAP_COLORS.length];
+      ctx.globalAlpha = 0.9 * fading;
+      ctx.lineWidth = 2.5 + 2.5 * pulse;
+      ctx.beginPath(); ctx.arc(hp.x, hp.y + bob, ringR, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 0.3 * fading * (1 - pulse);
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(hp.x, hp.y + bob, ringR * (1.2 + 0.25 * pulse), 0, Math.PI * 2); ctx.stroke();
       ctx.globalAlpha = fading;
       ctx.translate(hp.x, hp.y + bob);
       ctx.scale(hp.face, 1);
