@@ -1,0 +1,615 @@
+{
+  "title": "Talk Time: my news",
+  "model": "gpt-4o-mini-tts",
+  "voices": {
+    "prompt": "sage",
+    "kid": "shimmer"
+  },
+  "audio_folder": "talk_time",
+  "prompts": [
+    {
+      "id": "prompts-prompt-whats-your-news-this-week",
+      "step": "news",
+      "text": "What's your news this week?",
+      "ja": "今週のニュースは？",
+      "audio": "news/prompts/prompts-prompt-whats-your-news-this-week.mp3"
+    },
+    {
+      "id": "prompts-prompt-pick-one-thing-that-happened",
+      "step": "pick",
+      "text": "Pick one thing that happened.",
+      "ja": "あったことを一つえらぼう。",
+      "audio": "news/prompts/prompts-prompt-pick-one-thing-that-happened.mp3"
+    },
+    {
+      "id": "prompts-prompt-add-one-more-detail",
+      "step": "detail",
+      "text": "Add one more detail.",
+      "ja": "もう一つくわしく言ってみよう。",
+      "audio": "news/prompts/prompts-prompt-add-one-more-detail.mp3"
+    },
+    {
+      "id": "prompts-prompt-how-did-you-feel-about-it",
+      "step": "feeling",
+      "text": "How did you feel about it?",
+      "ja": "どう思った？",
+      "audio": "news/prompts/prompts-prompt-how-did-you-feel-about-it.mp3"
+    },
+    {
+      "id": "prompts-prompt-now-say-it-all-together",
+      "step": "together",
+      "text": "Now say it all together.",
+      "ja": "ぜんぶつなげて言ってみよう。",
+      "audio": "news/prompts/prompts-prompt-now-say-it-all-together.mp3"
+    }
+  ],
+  "shared": {
+    "when": [
+      {
+        "id": "shared-when-it-was-on-saturday",
+        "text": "It was on Saturday.",
+        "audio": "news/shared/shared-when-it-was-on-saturday.mp3"
+      },
+      {
+        "id": "shared-when-it-was-on-sunday-morning",
+        "text": "It was on Sunday morning.",
+        "audio": "news/shared/shared-when-it-was-on-sunday-morning.mp3"
+      },
+      {
+        "id": "shared-when-it-was-after-school",
+        "text": "It was after school.",
+        "audio": "news/shared/shared-when-it-was-after-school.mp3"
+      },
+      {
+        "id": "shared-when-it-was-last-night",
+        "text": "It was last night.",
+        "audio": "news/shared/shared-when-it-was-last-night.mp3"
+      },
+      {
+        "id": "shared-when-it-was-on-friday-evening",
+        "text": "It was on Friday evening.",
+        "audio": "news/shared/shared-when-it-was-on-friday-evening.mp3"
+      },
+      {
+        "id": "shared-when-it-was-all-weekend",
+        "text": "It was all weekend.",
+        "audio": "news/shared/shared-when-it-was-all-weekend.mp3"
+      }
+    ],
+    "who": [
+      {
+        "id": "shared-who-i-was-with-my-mom",
+        "text": "I was with my mom.",
+        "audio": "news/shared/shared-who-i-was-with-my-mom.mp3"
+      },
+      {
+        "id": "shared-who-i-was-with-my-dad",
+        "text": "I was with my dad.",
+        "audio": "news/shared/shared-who-i-was-with-my-dad.mp3"
+      },
+      {
+        "id": "shared-who-i-was-with-my-friends",
+        "text": "I was with my friends.",
+        "audio": "news/shared/shared-who-i-was-with-my-friends.mp3"
+      },
+      {
+        "id": "shared-who-i-was-with-my-little-brother",
+        "text": "I was with my little brother.",
+        "audio": "news/shared/shared-who-i-was-with-my-little-brother.mp3"
+      },
+      {
+        "id": "shared-who-i-was-with-my-grandma",
+        "text": "I was with my grandma.",
+        "audio": "news/shared/shared-who-i-was-with-my-grandma.mp3"
+      },
+      {
+        "id": "shared-who-i-was-by-myself",
+        "text": "I was by myself.",
+        "audio": "news/shared/shared-who-i-was-by-myself.mp3"
+      }
+    ],
+    "feeling": [
+      {
+        "id": "shared-feeling-it-was-really-fun",
+        "text": "It was really fun.",
+        "audio": "news/shared/shared-feeling-it-was-really-fun.mp3"
+      },
+      {
+        "id": "shared-feeling-it-was-okay",
+        "text": "It was okay.",
+        "audio": "news/shared/shared-feeling-it-was-okay.mp3"
+      },
+      {
+        "id": "shared-feeling-it-was-boring-but-thats-okay",
+        "text": "It was boring, but that's okay.",
+        "audio": "news/shared/shared-feeling-it-was-boring-but-thats-okay.mp3"
+      },
+      {
+        "id": "shared-feeling-i-was-so-tired-after-that",
+        "text": "I was so tired after that.",
+        "audio": "news/shared/shared-feeling-i-was-so-tired-after-that.mp3"
+      },
+      {
+        "id": "shared-feeling-i-want-to-do-it-again",
+        "text": "I want to do it again.",
+        "audio": "news/shared/shared-feeling-i-want-to-do-it-again.mp3"
+      },
+      {
+        "id": "shared-feeling-it-was-a-little-scary",
+        "text": "It was a little scary.",
+        "audio": "news/shared/shared-feeling-it-was-a-little-scary.mp3"
+      },
+      {
+        "id": "shared-feeling-i-was-really-happy",
+        "text": "I was really happy.",
+        "audio": "news/shared/shared-feeling-i-was-really-happy.mp3"
+      },
+      {
+        "id": "shared-feeling-it-was-so-funny",
+        "text": "It was so funny.",
+        "audio": "news/shared/shared-feeling-it-was-so-funny.mp3"
+      },
+      {
+        "id": "shared-feeling-i-was-a-little-sad",
+        "text": "I was a little sad.",
+        "audio": "news/shared/shared-feeling-i-was-a-little-sad.mp3"
+      },
+      {
+        "id": "shared-feeling-it-was-better-than-i-thought",
+        "text": "It was better than I thought.",
+        "audio": "news/shared/shared-feeling-it-was-better-than-i-thought.mp3"
+      }
+    ]
+  },
+  "groups": [
+    {
+      "id": "went",
+      "label": "I went somewhere",
+      "label_ja": "どこかに行った",
+      "uses_shared": [
+        "when",
+        "who",
+        "feeling"
+      ],
+      "main": [
+        {
+          "id": "went-main-i-went-to-the-park",
+          "text": "I went to the park.",
+          "audio": "news/went/went-main-i-went-to-the-park.mp3"
+        },
+        {
+          "id": "went-main-i-went-to-my-grandmas-house",
+          "text": "I went to my grandma's house.",
+          "audio": "news/went/went-main-i-went-to-my-grandmas-house.mp3"
+        },
+        {
+          "id": "went-main-i-went-to-the-mall",
+          "text": "I went to the mall.",
+          "audio": "news/went/went-main-i-went-to-the-mall.mp3"
+        },
+        {
+          "id": "went-main-i-went-to-a-hot-spring",
+          "text": "I went to a hot spring.",
+          "audio": "news/went/went-main-i-went-to-a-hot-spring.mp3"
+        },
+        {
+          "id": "went-main-i-went-to-the-library",
+          "text": "I went to the library.",
+          "audio": "news/went/went-main-i-went-to-the-library.mp3"
+        }
+      ],
+      "detail": [
+        {
+          "id": "went-detail-we-walked-around-for-a-long-time",
+          "text": "We walked around for a long time.",
+          "audio": "news/went/went-detail-we-walked-around-for-a-long-time.mp3"
+        },
+        {
+          "id": "went-detail-we-got-ice-cream-after",
+          "text": "We got ice cream after.",
+          "audio": "news/went/went-detail-we-got-ice-cream-after.mp3"
+        }
+      ]
+    },
+    {
+      "id": "played",
+      "label": "I played",
+      "label_ja": "遊んだ",
+      "uses_shared": [
+        "when",
+        "who",
+        "feeling"
+      ],
+      "main": [
+        {
+          "id": "played-main-i-played-minecraft",
+          "text": "I played Minecraft.",
+          "audio": "news/played/played-main-i-played-minecraft.mp3"
+        },
+        {
+          "id": "played-main-i-played-soccer",
+          "text": "I played soccer.",
+          "audio": "news/played/played-main-i-played-soccer.mp3"
+        },
+        {
+          "id": "played-main-i-played-tag-with-my-friends",
+          "text": "I played tag with my friends.",
+          "audio": "news/played/played-main-i-played-tag-with-my-friends.mp3"
+        },
+        {
+          "id": "played-main-i-played-card-games",
+          "text": "I played card games.",
+          "audio": "news/played/played-main-i-played-card-games.mp3"
+        },
+        {
+          "id": "played-main-i-played-on-my-switch",
+          "text": "I played on my Switch.",
+          "audio": "news/played/played-main-i-played-on-my-switch.mp3"
+        }
+      ],
+      "detail": [
+        {
+          "id": "played-detail-i-played-for-two-hours",
+          "text": "I played for two hours.",
+          "audio": "news/played/played-detail-i-played-for-two-hours.mp3"
+        },
+        {
+          "id": "played-detail-i-won-three-times",
+          "text": "I won three times.",
+          "audio": "news/played/played-detail-i-won-three-times.mp3"
+        }
+      ]
+    },
+    {
+      "id": "watched",
+      "label": "I watched",
+      "label_ja": "見た",
+      "uses_shared": [
+        "when",
+        "who",
+        "feeling"
+      ],
+      "main": [
+        {
+          "id": "watched-main-i-watched-a-movie-at-home",
+          "text": "I watched a movie at home.",
+          "audio": "news/watched/watched-main-i-watched-a-movie-at-home.mp3"
+        },
+        {
+          "id": "watched-main-i-watched-youtube-videos",
+          "text": "I watched YouTube videos.",
+          "audio": "news/watched/watched-main-i-watched-youtube-videos.mp3"
+        },
+        {
+          "id": "watched-main-i-watched-an-anime",
+          "text": "I watched an anime.",
+          "audio": "news/watched/watched-main-i-watched-an-anime.mp3"
+        },
+        {
+          "id": "watched-main-i-watched-a-baseball-game",
+          "text": "I watched a baseball game.",
+          "audio": "news/watched/watched-main-i-watched-a-baseball-game.mp3"
+        },
+        {
+          "id": "watched-main-i-watched-a-scary-movie",
+          "text": "I watched a scary movie.",
+          "audio": "news/watched/watched-main-i-watched-a-scary-movie.mp3"
+        }
+      ],
+      "detail": [
+        {
+          "id": "watched-detail-i-watched-it-twice",
+          "text": "I watched it twice.",
+          "audio": "news/watched/watched-detail-i-watched-it-twice.mp3"
+        },
+        {
+          "id": "watched-detail-i-watched-it-before-bed",
+          "text": "I watched it before bed.",
+          "audio": "news/watched/watched-detail-i-watched-it-before-bed.mp3"
+        }
+      ]
+    },
+    {
+      "id": "ate",
+      "label": "I ate",
+      "label_ja": "食べた",
+      "uses_shared": [
+        "when",
+        "who",
+        "feeling"
+      ],
+      "main": [
+        {
+          "id": "ate-main-i-ate-ramen",
+          "text": "I ate ramen.",
+          "audio": "news/ate/ate-main-i-ate-ramen.mp3"
+        },
+        {
+          "id": "ate-main-my-mom-made-curry",
+          "text": "My mom made curry.",
+          "audio": "news/ate/ate-main-my-mom-made-curry.mp3"
+        },
+        {
+          "id": "ate-main-i-ate-sushi-at-a-restaurant",
+          "text": "I ate sushi at a restaurant.",
+          "audio": "news/ate/ate-main-i-ate-sushi-at-a-restaurant.mp3"
+        },
+        {
+          "id": "ate-main-i-had-pizza-for-dinner",
+          "text": "I had pizza for dinner.",
+          "audio": "news/ate/ate-main-i-had-pizza-for-dinner.mp3"
+        },
+        {
+          "id": "ate-main-i-made-pancakes",
+          "text": "I made pancakes.",
+          "audio": "news/ate/ate-main-i-made-pancakes.mp3"
+        }
+      ],
+      "detail": [
+        {
+          "id": "ate-detail-i-had-two-bowls",
+          "text": "I had two bowls.",
+          "audio": "news/ate/ate-detail-i-had-two-bowls.mp3"
+        },
+        {
+          "id": "ate-detail-i-ate-too-much",
+          "text": "I ate too much.",
+          "audio": "news/ate/ate-detail-i-ate-too-much.mp3"
+        }
+      ]
+    },
+    {
+      "id": "got",
+      "label": "I got something",
+      "label_ja": "買った・もらった",
+      "uses_shared": [
+        "when",
+        "who",
+        "feeling"
+      ],
+      "main": [
+        {
+          "id": "got-main-i-got-a-new-game",
+          "text": "I got a new game.",
+          "audio": "news/got/got-main-i-got-a-new-game.mp3"
+        },
+        {
+          "id": "got-main-i-bought-a-new-pencil-case",
+          "text": "I bought a new pencil case.",
+          "audio": "news/got/got-main-i-bought-a-new-pencil-case.mp3"
+        },
+        {
+          "id": "got-main-i-got-a-present-from-my-grandpa",
+          "text": "I got a present from my grandpa.",
+          "audio": "news/got/got-main-i-got-a-present-from-my-grandpa.mp3"
+        },
+        {
+          "id": "got-main-i-got-a-new-book",
+          "text": "I got a new book.",
+          "audio": "news/got/got-main-i-got-a-new-book.mp3"
+        },
+        {
+          "id": "got-main-i-bought-snacks-at-the-convenience-store",
+          "text": "I bought snacks at the convenience store.",
+          "audio": "news/got/got-main-i-bought-snacks-at-the-convenience-store.mp3"
+        }
+      ],
+      "detail": [
+        {
+          "id": "got-detail-i-bought-it-with-my-own-money",
+          "text": "I bought it with my own money.",
+          "audio": "news/got/got-detail-i-bought-it-with-my-own-money.mp3"
+        },
+        {
+          "id": "got-detail-i-wanted-it-for-a-long-time",
+          "text": "I wanted it for a long time.",
+          "audio": "news/got/got-detail-i-wanted-it-for-a-long-time.mp3"
+        }
+      ]
+    },
+    {
+      "id": "funny",
+      "label": "Something funny",
+      "label_ja": "おもしろいことがあった",
+      "uses_shared": [
+        "when",
+        "who",
+        "feeling"
+      ],
+      "main": [
+        {
+          "id": "funny-main-my-dog-stole-my-sock",
+          "text": "My dog stole my sock.",
+          "audio": "news/funny/funny-main-my-dog-stole-my-sock.mp3"
+        },
+        {
+          "id": "funny-main-my-little-brother-fell-asleep-at-dinner",
+          "text": "My little brother fell asleep at dinner.",
+          "audio": "news/funny/funny-main-my-little-brother-fell-asleep-at-dinner.mp3"
+        },
+        {
+          "id": "funny-main-my-dad-sang-in-the-car",
+          "text": "My dad sang in the car.",
+          "audio": "news/funny/funny-main-my-dad-sang-in-the-car.mp3"
+        },
+        {
+          "id": "funny-main-i-wore-my-shirt-backwards-all-day",
+          "text": "I wore my shirt backwards all day.",
+          "audio": "news/funny/funny-main-i-wore-my-shirt-backwards-all-day.mp3"
+        },
+        {
+          "id": "funny-main-my-cat-jumped-into-a-tiny-box",
+          "text": "My cat jumped into a tiny box.",
+          "audio": "news/funny/funny-main-my-cat-jumped-into-a-tiny-box.mp3"
+        }
+      ],
+      "detail": [
+        {
+          "id": "funny-detail-everyone-laughed",
+          "text": "Everyone laughed.",
+          "audio": "news/funny/funny-detail-everyone-laughed.mp3"
+        },
+        {
+          "id": "funny-detail-i-couldnt-stop-laughing",
+          "text": "I couldn't stop laughing.",
+          "audio": "news/funny/funny-detail-i-couldnt-stop-laughing.mp3"
+        }
+      ]
+    },
+    {
+      "id": "tough",
+      "label": "Something hard",
+      "label_ja": "大変だった",
+      "uses_shared": [
+        "when",
+        "who",
+        "feeling"
+      ],
+      "main": [
+        {
+          "id": "tough-main-i-had-a-cold",
+          "text": "I had a cold.",
+          "audio": "news/tough/tough-main-i-had-a-cold.mp3"
+        },
+        {
+          "id": "tough-main-i-had-a-big-test",
+          "text": "I had a big test.",
+          "audio": "news/tough/tough-main-i-had-a-big-test.mp3"
+        },
+        {
+          "id": "tough-main-i-lost-my-umbrella",
+          "text": "I lost my umbrella.",
+          "audio": "news/tough/tough-main-i-lost-my-umbrella.mp3"
+        },
+        {
+          "id": "tough-main-it-rained-all-weekend",
+          "text": "It rained all weekend.",
+          "audio": "news/tough/tough-main-it-rained-all-weekend.mp3"
+        },
+        {
+          "id": "tough-main-i-had-a-lot-of-homework",
+          "text": "I had a lot of homework.",
+          "audio": "news/tough/tough-main-i-had-a-lot-of-homework.mp3"
+        }
+      ],
+      "detail": [
+        {
+          "id": "tough-detail-i-stayed-in-bed-all-day",
+          "text": "I stayed in bed all day.",
+          "audio": "news/tough/tough-detail-i-stayed-in-bed-all-day.mp3"
+        },
+        {
+          "id": "tough-detail-im-better-now",
+          "text": "I'm better now.",
+          "audio": "news/tough/tough-detail-im-better-now.mp3"
+        }
+      ]
+    },
+    {
+      "id": "plans",
+      "label": "My plans",
+      "label_ja": "これからの予定",
+      "uses_shared": [],
+      "main": [
+        {
+          "id": "plans-main-im-going-to-visit-my-cousins",
+          "text": "I'm going to visit my cousins.",
+          "audio": "news/plans/plans-main-im-going-to-visit-my-cousins.mp3"
+        },
+        {
+          "id": "plans-main-im-going-to-play-soccer-on-sunday",
+          "text": "I'm going to play soccer on Sunday.",
+          "audio": "news/plans/plans-main-im-going-to-play-soccer-on-sunday.mp3"
+        },
+        {
+          "id": "plans-main-im-going-to-see-a-movie",
+          "text": "I'm going to see a movie.",
+          "audio": "news/plans/plans-main-im-going-to-see-a-movie.mp3"
+        },
+        {
+          "id": "plans-main-im-going-to-clean-my-room",
+          "text": "I'm going to clean my room.",
+          "audio": "news/plans/plans-main-im-going-to-clean-my-room.mp3"
+        },
+        {
+          "id": "plans-main-were-going-to-have-a-party",
+          "text": "We're going to have a party.",
+          "audio": "news/plans/plans-main-were-going-to-have-a-party.mp3"
+        }
+      ],
+      "detail": [
+        {
+          "id": "plans-detail-its-this-saturday",
+          "text": "It's this Saturday.",
+          "audio": "news/plans/plans-detail-its-this-saturday.mp3"
+        },
+        {
+          "id": "plans-detail-were-going-by-train",
+          "text": "We're going by train.",
+          "audio": "news/plans/plans-detail-were-going-by-train.mp3"
+        }
+      ],
+      "feeling": [
+        {
+          "id": "plans-feeling-i-cant-wait",
+          "text": "I can't wait.",
+          "audio": "news/plans/plans-feeling-i-cant-wait.mp3"
+        },
+        {
+          "id": "plans-feeling-im-a-little-nervous",
+          "text": "I'm a little nervous.",
+          "audio": "news/plans/plans-feeling-im-a-little-nervous.mp3"
+        }
+      ]
+    },
+    {
+      "id": "nothing",
+      "label": "Nothing special",
+      "label_ja": "とくに何もなかった",
+      "uses_shared": [
+        "when",
+        "who",
+        "feeling"
+      ],
+      "main": [
+        {
+          "id": "nothing-main-i-stayed-home-all-weekend",
+          "text": "I stayed home all weekend.",
+          "audio": "news/nothing/nothing-main-i-stayed-home-all-weekend.mp3"
+        },
+        {
+          "id": "nothing-main-i-was-tired-all-week",
+          "text": "I was tired all week.",
+          "audio": "news/nothing/nothing-main-i-was-tired-all-week.mp3"
+        },
+        {
+          "id": "nothing-main-i-just-watched-the-rain",
+          "text": "I just watched the rain.",
+          "audio": "news/nothing/nothing-main-i-just-watched-the-rain.mp3"
+        },
+        {
+          "id": "nothing-main-i-slept-a-lot",
+          "text": "I slept a lot.",
+          "audio": "news/nothing/nothing-main-i-slept-a-lot.mp3"
+        },
+        {
+          "id": "nothing-main-i-didnt-go-anywhere-but-i-helped-my-mom",
+          "text": "I didn't go anywhere, but I helped my mom.",
+          "audio": "news/nothing/nothing-main-i-didnt-go-anywhere-but-i-helped-my-mom.mp3"
+        }
+      ],
+      "detail": [
+        {
+          "id": "nothing-detail-i-didnt-do-much-but-it-was-relaxing",
+          "text": "I didn't do much, but it was relaxing.",
+          "audio": "news/nothing/nothing-detail-i-didnt-do-much-but-it-was-relaxing.mp3"
+        },
+        {
+          "id": "nothing-detail-i-played-a-little-too",
+          "text": "I played a little, too.",
+          "audio": "news/nothing/nothing-detail-i-played-a-little-too.mp3"
+        }
+      ]
+    }
+  ]
+}
