@@ -10,6 +10,8 @@
 // Pass 3: optional feeling, lines that clash are never offered together,
 // the device store (saved news, practice days counted only from what the
 // student chose), Done saving, the brain record, and the profile line.
+// Pass 4: Japanese meanings on every slip, coaching at each step, the
+// follow-up question the news has not answered yet, and "How about you?".
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
@@ -148,10 +150,10 @@ function load({ audioRoot, news, fetchFails, store, userId } = {}) {
   };
   news.prompts.forEach((p) => {
     add(p, 'prompt');
-    assert(['news', 'pick', 'detail', 'feeling', 'together'].includes(p.step), `prompt step ${p.step}`);
+    assert(['news', 'pick', 'detail', 'feeling', 'together', 'askback'].includes(p.step), `prompt step ${p.step}`);
     assert(p.ja, `${p.id} has Japanese`);
   });
-  ['news', 'pick', 'detail', 'feeling', 'together'].forEach((step) => {
+  ['news', 'pick', 'detail', 'feeling', 'together', 'askback'].forEach((step) => {
     assert.strictEqual(news.prompts.filter((p) => p.step === step && !p.override_only).length, 1, `one default ${step} prompt`);
   });
   Object.entries(news.shared).forEach(([slot, items]) => {
@@ -178,12 +180,16 @@ function load({ audioRoot, news, fetchFails, store, userId } = {}) {
   const quiet = news.groups.find((g) => g.id === 'nothing');
   quiet.example.forEach((id) => assert(quiet.main.concat(quiet.detail).some((i) => i.id === id), `quiet-week example ${id} exists`));
   assert(news.prep_note && news.prep_note.ja && news.prep_note.text, 'prep note in both languages');
-  assert.strictEqual(all.length, 94, '94 clips');
+  assert.strictEqual(all.length, 95, '95 clips in the bank (94 + "How about you?")');
   const text = JSON.stringify(news);
   assert(!/—/.test(text), 'no em dashes in Talk Time content');
   assert(!/[\u{1F300}-\u{1FAFF}☀-➿]/u.test(text), 'no emoji in Talk Time content');
   // Readings are kana only, and every bracket follows kanji.
-  const jaStrings = [...news.prompts.map((p) => p.ja), ...news.groups.map((g) => g.label_ja), news.prep_note.ja];
+  const lineJa = all.filter((o) => !/^prompts-/.test(o.id)).map((o) => o.ja);
+  assert.strictEqual(lineJa.filter(Boolean).length, 87, 'every slip has a Japanese meaning');
+  const fus = news.groups.flatMap((g) => g.main.flatMap((m) => m.followups || []));
+  const coachJa = [...Object.values(news.coaching).map((c) => c.ja), ...news.groups.map((g) => g.coach_detail.ja)];
+  const jaStrings = [...news.prompts.map((p) => p.ja), ...news.groups.map((g) => g.label_ja), news.prep_note.ja, ...lineJa, ...coachJa, ...fus.map((q) => q.ja)];
   jaStrings.forEach((s) => {
     (s.match(/\[[^\]]*\]/g) || []).forEach((r) => assert(/^\[[ぁ-ゟー]+\]$/.test(r), `reading ${r} in "${s}" is hiragana`));
     assert(!/[^々一-鿿]\[/.test(s) && !/^\[/.test(s), `every reading in "${s}" follows kanji`);
@@ -507,5 +513,84 @@ function load({ audioRoot, news, fetchFails, store, userId } = {}) {
   assert(tag('js/calendar.js') > -1 && tag('js/calendar.js') < tag('js/core/talk-time-store.js'), 'calendar before the store');
   assert(!/sync|fetch\(|XMLHttpRequest/.test(STORE_SRC.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')), 'the store never sends anything');
 
-  console.log('Talk Time passed: audio root, furigana, 94-clip news bank, art, entry button, drawer, building steps, plans, quiet week, playback, clashes, optional feeling, device store, Done, record, profile line.');
+  /* 13. Pass 4: Japanese, coaching, follow-ups. */
+  ['topic', 'main', 'detail', 'feeling', 'rehearse', 'question', 'askback']
+    .forEach((k) => assert(news.coaching[k] && news.coaching[k].ja && news.coaching[k].text, `coaching ${k} in both languages`));
+  news.groups.forEach((g) => assert(g.coach_detail && g.coach_detail.ja && g.coach_detail.text, `${g.id} has its own detail tip`));
+  const fuIds = new Set();
+  news.groups.forEach((g) => g.main.forEach((m) => {
+    assert.strictEqual((m.followups || []).length, 2, `${m.id} has two follow-ups`);
+    m.followups.forEach((q) => {
+      assert(q.id && q.text && q.ja && !fuIds.has(q.id), `${q.id}: id, text, Japanese`);
+      fuIds.add(q.id);
+      assert(/^news\/followups\/followup-[a-z0-9-]+-[ab]\.mp3$/.test(q.audio) && q.audio === `news/followups/${q.id}.mp3`, `${q.id} audio path`);
+      (q.skip || []).forEach((id) => assert(allIds.has(id), `${q.id} skips a real line (${id})`));
+      (q.skip_shared || []).forEach((k) => assert(k === 'who', `${q.id} skip kind ${k}`));
+    });
+  }));
+  assert.strictEqual(fuIds.size, 90, '90 follow-ups');
+  const ask = news.prompts.find((p) => p.step === 'askback');
+  assert.strictEqual(ask.text, 'How about you?');
+  // Choosing the follow-up: the first question nothing in the news answers.
+  const byId = (id) => { for (const g of news.groups) for (const k of ['main', 'detail', 'feeling']) for (const o of (g[k] || [])) if (o.id === id) return o;
+    for (const l of Object.values(news.shared)) for (const o of l) if (o.id === id) return o; throw new Error(id); };
+  const fq = (...ids) => { const q = F.followupFor(ids.map(byId)); return q ? q.id : null; };
+  assert.strictEqual(fq('went-main-i-went-to-the-park'), 'followup-i-went-to-the-park-a');
+  assert.strictEqual(fq('went-main-i-went-to-the-park', 'went-detail-we-got-ice-cream-after'), 'followup-i-went-to-the-park-b', 'an activity answers "What did you do there?"');
+  assert.strictEqual(fq('went-main-i-went-to-the-park', 'went-detail-we-walked-around-for-a-long-time', 'shared-who-i-was-with-my-mom'), null,
+    'both answered: no follow-up');
+  assert.strictEqual(fq('played-main-i-played-minecraft', 'shared-who-i-was-with-my-friends'), 'followup-i-played-minecraft-a');
+  assert.strictEqual(fq('nothing-main-i-didnt-go-anywhere-but-i-helped-my-mom', 'nothing-detail-i-played-a-little-too', 'shared-feeling-it-was-really-fun'),
+    'followup-i-didnt-go-anywhere-but-i-helped-my-mom-a');
+  assert.strictEqual(fq('watched-main-i-watched-a-scary-movie', 'watched-detail-i-watched-it-twice', 'shared-feeling-it-was-a-little-scary'),
+    'followup-i-watched-a-scary-movie-a', 'the optional feeling counts too');
+  assert.strictEqual(F.followupFor([]), null);
+  // The tip for each step; details use the topic's own tip.
+  assert.strictEqual(F.stepCoach(news, group('played'), { key: 'detail' }), group('played').coach_detail);
+  assert.strictEqual(F.stepCoach(news, group('played'), { key: 'main' }), news.coaching.main);
+
+  // The screen: meanings, coaching, follow-up and ask-back.
+  const p4 = load({ news, store: true });
+  p4.entry.listeners.click[0]();
+  await settle();
+  const P = p4.api._screen;
+  const p4Overlay = p4.body.children.find((c) => c.className === 'tt-root');
+  const p4Body = () => p4Overlay._q['.tt-body'].innerHTML;
+  const p4Slips = () => (p4Overlay._q['.tt-body']._q['.tt-slips'] || {}).innerHTML || '';
+  assert(p4Body().includes('tt-coach-topic') && p4Body().includes('<ruby>特別<rt>とくべつ</rt></ruby>'), 'topic tip in the drawer');
+  P.pick('played');
+  assert(p4Body().includes('<ruby>合<rt>あ</rt></ruby>う<ruby>文<rt>ぶん</rt></ruby>をえらぼう'), 'main-line tip');
+  assert(p4Slips().includes('class="tt-mean"') && /class="tt-slip-ja" lang="ja" hidden><ruby>/.test(p4Slips()) || p4Slips().includes('tt-slip-ja" lang="ja" hidden>マインクラフト'),
+    'each slip carries its hidden meaning');
+  P.meaning('played-main-i-played-minecraft');
+  assert(p4Slips().includes('<div class="tt-slip-ja" lang="ja">マインクラフトをした。</div>'), 'tapping あ shows the meaning');
+  const dayRec = () => Object.values(JSON.parse(p4.saved.get('booha_talk_time:v1:student-1') || '{"days":{}}').days)[0] || null;
+  assert.strictEqual(dayRec(), null, 'opening a meaning is not practice');
+  P.meaning('played-main-i-played-minecraft');
+  assert(p4Slips().includes('tt-slip-ja" lang="ja" hidden>マインクラフト'), 'tapping again hides it');
+  P.choose('played-main-i-played-minecraft');
+  P.next();
+  assert(p4Body().includes('「ゲーム」だけだと'), 'played has its own detail tip');
+  P.choose('shared-who-i-was-with-my-friends');
+  P.next(); P.next();
+  assert(p4Body().includes('tt-follow') && p4Body().includes('What did you build?'), 'the follow-up nobody answered yet');
+  assert(p4Body().includes('tt-askback') && p4Body().includes('How about you?'), 'ask back');
+  assert(p4Body().includes('class="tt-line-ja" lang="ja" hidden>マインクラフトをした。'), 'page lines carry their meanings');
+  assert.strictEqual(P.state().follow.id, 'followup-i-played-minecraft-a');
+  // Hearing the follow-up is practice; the ask-back cue is not a line.
+  const before4 = dayRec().listens;
+  p4.timers.length = 0;
+  p4.window.BoohaTalkTime._screen.state();   // no-op read
+  const playFollow = () => { const fsayNode = p4Overlay._q['.tt-body']._q['.tt-follow-say']; fsayNode.listeners.click[0](); };
+  playFollow();
+  p4.FakeAudio.last.onended();
+  assert.strictEqual(dayRec().listens, before4 + 1, 'a follow-up heard to the end counts');
+  assert(dayRec().clips.includes('followup-i-played-minecraft-a'));
+  const askNode = p4Overlay._q['.tt-body']._q['.tt-askback-say'];
+  askNode.listeners.click[0]();
+  p4.FakeAudio.last.onended();
+  assert.strictEqual(dayRec().listens, before4 + 1, '"How about you?" is a cue, not practice');
+  assert(p4.played.some((u) => u.endsWith('talk_time/news/followups/followup-i-played-minecraft-a.mp3')), 'follow-up audio from talk_time/');
+
+  console.log('Talk Time passed: audio root, furigana, 95-clip news bank, art, entry button, drawer, building steps, plans, quiet week, playback, clashes, optional feeling, device store, Done, record, profile line, meanings, coaching, follow-ups, ask back.');
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -17,6 +17,11 @@
  * A practice day is a Tokyo date with a listen the student chose that played
  * to the end, or a slip picked; automatic cues never count. The brain button
  * in the drawer opens the student's record and their saved news.
+ * Pass 4: Japanese coaching at the point it helps (topic, each step, the
+ * notebook page), a tap-to-reveal Japanese meaning on every slip and line,
+ * and on the notebook page one follow-up question the news has not answered
+ * yet (two candidates per main line; none when both are answered) plus
+ * "How about you?" to ask back.
  *
  * Content: content/talk_time/news.json. Audio lives in R2 at talk_time/,
  * a sibling of the curriculum audio folder, so its URL is derived from
@@ -189,6 +194,19 @@
       });
     });
     return out;
+  }
+  // The follow-up for a news: the first of its main line's two questions
+  // that nothing in the news already answers. A question is answered by a
+  // line in its "skip" list, or by any shared line of a kind in
+  // "skip_shared" (who: any "I was with..." or "by myself"). Every line
+  // counts, the optional feeling too. Null when both are answered.
+  function followupFor(lines) {
+    const main = (lines || []).find((o) => Array.isArray(o.followups) && o.followups.length);
+    if (!main) return null;
+    const ids = (lines || []).map((o) => o.id);
+    const answered = (q) => (q.skip || []).some((id) => ids.includes(id))
+      || (q.skip_shared || []).some((kind) => ids.some((id) => String(id).indexOf(`shared-${kind}-`) === 0));
+    return main.followups.find((q) => !answered(q)) || null;
   }
   function exampleLines(group) {
     const pool = [...(group.main || []), ...(group.detail || []), ...(group.feeling || [])];
@@ -493,6 +511,37 @@
     .tt-day ul{margin:0;padding:0 14px 10px 32px;font-family:Georgia,serif;font-size:.92rem;line-height:1.5;}
     .tt-day .tt-empty{padding:0 14px 10px;margin:0;}
     .tt-empty{margin:0;font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;color:#d9c6a2;font-size:.9rem;}
+    .tt-coach{max-width:min(92vw,560px);margin:10px auto 0;padding:8px 14px;border-left:3px solid #c9a86a;background:rgba(18,10,6,.62);
+      border-radius:2px;text-align:left;}
+    .tt-coach-ja{display:block;font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;font-size:.9rem;color:#efe2c6;line-height:1.9;}
+    .tt-coach-ja rt{font-size:.55em;color:#c9b38c;}
+    .tt-coach-en{display:block;font-family:Georgia,serif;font-style:italic;font-size:.76rem;color:#b9a27c;}
+    .tt-coach-topic{margin-top:14px;}
+    .tt-slip-row{position:relative;display:flex;flex-direction:column;}
+    .tt-root .tt-slip-row .tt-slip{padding-right:56px;}
+    .tt-root .tt-mean{position:absolute;right:8px;top:8px;width:36px;height:36px;border-radius:50%;border:1px solid #b58f4a;
+      background:#f3e7cc;color:#6b4a1e;font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;font-size:.95rem;
+      font-weight:700;cursor:pointer;display:grid;place-items:center;padding:0;box-shadow:0 1px 3px rgba(0,0,0,.35);}
+    .tt-root .tt-mean.on{background:#c9a86a;color:#2b1c10;}
+    .tt-slip-ja{margin:-2px 6px 0;padding:8px 12px;background:rgba(24,14,8,.85);border-radius:0 0 3px 3px;color:#efe2c6;
+      font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;font-size:.92rem;line-height:1.9;}
+    .tt-slip-ja[hidden],.tt-line-ja[hidden]{display:none;}
+    .tt-slip-ja rt,.tt-line-ja rt,.tt-card-ja rt{font-size:.55em;}
+    .tt-line-ja{display:block;margin:-6px 0 4px;font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;font-size:.86rem;
+      line-height:1.8;color:#5a4630;}
+    .tt-root .tt-root-link{background:none;border:0;cursor:pointer;color:#e2d2b2;text-decoration:underline;text-underline-offset:3px;
+      font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;font-size:.86rem;padding:6px 10px;margin-top:2px;}
+    .tt-root .tt-root-link small{font-family:Georgia,serif;font-style:italic;color:#b9a27c;}
+    .tt-root .tt-root-link rt{font-size:.5em;}
+    .tt-card{width:min(92vw,560px);margin:12px 0 0;padding:4px 14px 14px;border-radius:2px;background:#e9dcc0;color:#2b1c10;
+      box-shadow:0 4px 12px rgba(0,0,0,.55);display:flex;flex-direction:column;align-items:flex-start;gap:8px;}
+    .tt-card .tt-coach{margin:8px 0 0;padding:0 0 0 10px;background:none;border-left-color:#9a7432;max-width:none;}
+    .tt-card .tt-coach-ja{color:#2b1c10;}
+    .tt-card .tt-coach-ja rt{color:#6b5436;}
+    .tt-card .tt-coach-en{color:#6b5436;}
+    .tt-root .tt-card .tt-say{margin-top:0;background:#2b1c10;color:#f3e6cc;}
+    .tt-card-ja{font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;font-size:.9rem;color:#4a3826;padding-left:4px;}
+    .tt-askback{margin-bottom:24px;}
     @media (prefers-reduced-motion:reduce){.tt-page.stamped .tt-stamp{transition:none;}}
     @media (orientation:landscape){.tt-head{margin-bottom:10px;}.tt-root .tt-say{margin-top:6px;}.tt-obj{margin-top:4px;}}
     @media (prefers-reduced-motion:reduce){.tt-root{transition:none;}.tt-tile{transition:none;}}
@@ -520,12 +569,26 @@
   let state = null;
   function body() { return rootEl && rootEl.querySelector('.tt-body'); }
   function scrollTop() { try { rootEl.scrollTop = 0; } catch (e) {} }
+  function coachHtml(c, cls) {
+    if (!c || !c.ja) return '';
+    return `<p class="tt-coach${cls ? ` ${cls}` : ''}"><span class="tt-coach-ja" lang="ja">${ruby(c.ja)}</span><span class="tt-coach-en">${escapeHtml(c.text || '')}</span></p>`;
+  }
+  // The tip for a building step: the group's own tip for details.
+  function stepCoach(data, group, st) {
+    const c = data.coaching || {};
+    if (st.key === 'main') return c.main;
+    if (st.key === 'detail') return (group && group.coach_detail) || c.detail;
+    if (st.key === 'feeling') return c.feeling;
+    return null;
+  }
+  const MEAN_BTN = (open) => `<button class="tt-mean${open ? ' on' : ''}" type="button" aria-label="日本語" aria-pressed="${open ? 'true' : 'false'}" lang="ja">あ</button>`;
   function stepCue(st) {
     return `<div class="tt-cue">
         <div class="tt-cue-ja" lang="ja">${st.prompt ? ruby(st.prompt.ja) : ''}</div>
         ${st.prompt ? `<button class="tt-say" type="button">${SPEAKER_SVG}<span>${escapeHtml(st.prompt.text)}</span></button>` : ''}
         ${st.max > 1 ? `<span class="tt-hint" lang="ja">${ruby('一[ひと]つか二[ふた]つえらんでね')} <em>Pick one or two</em></span>` : ''}
         ${st.min === 0 ? `<span class="tt-hint" lang="ja">えらばなくてもいいよ <em>You can skip this one</em></span>` : ''}
+        ${state && state.data ? coachHtml(stepCoach(state.data, state.group, st)) : ''}
       </div>`;
   }
   function objectHtml(group) {
@@ -575,6 +638,7 @@
         ${week && week.prepared ? `<span class="tt-saved-note" lang="ja">${ruby('今週[こんしゅう]のニュースはほぞんずみ')} <em>Saved this week</em></span>` : ''}
       </header>
       <div class="tt-drawer">${orderedGroups(data).map(tileHtml).join('')}</div>
+      ${coachHtml((data.coaching || {}).topic, 'tt-coach-topic')}
       ${note ? `<p class="tt-note"><span class="tt-note-ja" lang="ja">${splitAfter(note.ja, '。').map((l) => `<span class="ln">${ruby(l)}</span>`).join('')}</span><span class="tt-note-en">${escapeHtml(note.text)}</span></p>` : ''}`;
     const say = body.querySelector('.tt-say');
     if (say) say.addEventListener('click', () => playNow(prompt));
@@ -617,14 +681,27 @@
     const picked = state.picks[st.key];
     const slips = b.querySelector('.tt-slips');
     if (slips) {
+      const open = state.meanings || (state.meanings = []);
       slips.innerHTML = availableOptions(state.data, state.steps, state.step, state.picks)
-        .map((o) => `<button class="tt-slip${picked.includes(o.id) ? ' on' : ''}" type="button" data-id="${escapeHtml(o.id)}">${SPEAKER_SVG}<span>${escapeHtml(o.text)}</span></button>`).join('');
+        .map((o) => `<div class="tt-slip-row" data-id="${escapeHtml(o.id)}"><button class="tt-slip${picked.includes(o.id) ? ' on' : ''}" type="button" data-id="${escapeHtml(o.id)}">${SPEAKER_SVG}<span>${escapeHtml(o.text)}</span></button>${o.ja ? `${MEAN_BTN(open.includes(o.id))}<div class="tt-slip-ja" lang="ja"${open.includes(o.id) ? '' : ' hidden'}>${ruby(o.ja)}</div>` : ''}</div>`).join('');
       slips.querySelectorAll('.tt-slip').forEach((el) => el.addEventListener('click', () => choose(el.dataset.id)));
+      slips.querySelectorAll('.tt-slip-row').forEach((row) => {
+        const btn = row.querySelector('.tt-mean');
+        if (btn) btn.addEventListener('click', () => toggleMeaning(row.dataset.id));
+      });
     }
     const sofar = b.querySelector('.tt-sofar');
     if (sofar) sofar.textContent = newsLines(state.steps, state.picks).map((o) => o.text).join(' ');
     const nx = b.querySelector('.tt-next');
     if (nx) nx.disabled = picked.length < st.min;
+  }
+  // Shows or hides one slip's Japanese meaning (not practice, not an edit).
+  function toggleMeaning(id) {
+    if (!state || state.view !== 'step') return;
+    const open = state.meanings || (state.meanings = []);
+    state.meanings = open.includes(id) ? open.filter((x) => x !== id) : open.concat(id);
+    sfx('paper');
+    refreshStep();
   }
   function choose(id) {
     if (!state || state.view !== 'step') return;
@@ -670,6 +747,10 @@
     state.mode = mode;
     state.lines = lines;
     const together = promptFor(state.data, state.group, 'together');
+    const coaching = state.data.coaching || {};
+    const follow = followupFor(lines);
+    const askback = (state.data.prompts || []).find((p) => p.step === 'askback') || null;
+    state.follow = follow;
     const head = mode === 'example'
       ? `<div class="tt-cue"><div class="tt-cue-ja" lang="ja">${ruby('こんなふうに言[い]えるよ')}</div><span class="tt-page-hint">You could say it like this.</span></div>`
       : mode === 'saved'
@@ -685,12 +766,24 @@
       <div class="tt-bar">${BACK}${mode === 'draft' ? dotsHtml(3) : ''}</div>
       ${state.group ? objectHtml(state.group) : ''}
       ${head}
-      <div class="tt-page">${lines.map((o, i) => `<p class="tt-line" data-i="${i}">${escapeHtml(o.text)}</p>`).join('')}<div class="tt-stamp" aria-hidden="true"><span lang="ja">ほぞん</span><small>SAVED</small></div></div>
+      <div class="tt-page">${lines.map((o, i) => `<p class="tt-line" data-i="${i}">${escapeHtml(o.text)}${o.ja ? `<span class="tt-line-ja" lang="ja" hidden>${ruby(o.ja)}</span>` : ''}</p>`).join('')}<div class="tt-stamp" aria-hidden="true"><span lang="ja">ほぞん</span><small>SAVED</small></div></div>
       <p class="tt-save-msg" role="status" hidden></p>
       <div class="tt-actions">
         <button class="tt-btn tt-play" type="button"><span lang="ja">${ruby('ぜんぶ聞[き]く')}</span><small>Listen to it all</small></button>
         ${actions}
-      </div>`;
+      </div>
+      ${lines.some((o) => o.ja) ? `<button class="tt-root-link tt-page-mean" type="button" aria-pressed="false"><span lang="ja">${ruby('日本語[にほんご]を見[み]る')}</span> <small>Show the Japanese</small></button>` : ''}
+      ${coachHtml(coaching.rehearse)}
+      ${follow ? `<div class="tt-card tt-follow">
+          ${coachHtml(coaching.question, 'tt-card-head')}
+          <button class="tt-say tt-follow-say" type="button">${SPEAKER_SVG}<span>${escapeHtml(follow.text)}</span></button>
+          <span class="tt-card-ja" lang="ja">${ruby(follow.ja)}</span>
+        </div>` : ''}
+      ${mode !== 'example' && askback ? `<div class="tt-card tt-askback">
+          ${coachHtml(coaching.askback, 'tt-card-head')}
+          <button class="tt-say tt-askback-say" type="button">${SPEAKER_SVG}<span>${escapeHtml(askback.text)}</span></button>
+          <span class="tt-card-ja" lang="ja">${ruby(askback.ja)}</span>
+        </div>` : ''}`;
     b.querySelector('.tt-back').addEventListener('click', back);
     b.querySelector('.tt-play').addEventListener('click', () => playNews(false, true));
     const make = b.querySelector('.tt-make');
@@ -699,6 +792,18 @@
     if (redo) redo.addEventListener('click', () => { sfx('paper'); renderDrawer(state.data, true); });
     const done = b.querySelector('.tt-done');
     if (done) done.addEventListener('click', saveDraft);
+    const mean = b.querySelector('.tt-page-mean');
+    if (mean) mean.addEventListener('click', () => {
+      const on = mean.getAttribute('aria-pressed') !== 'true';
+      mean.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.querySelectorAll('.tt-line-ja').forEach((el) => { el.hidden = !on; });
+      sfx('paper');
+    });
+    // A follow-up the student chose to hear is practice; the ask-back cue is not.
+    const fsay = b.querySelector('.tt-follow-say');
+    if (fsay && follow) fsay.addEventListener('click', () => playNow(follow, true));
+    const asay = b.querySelector('.tt-askback-say');
+    if (asay && askback) asay.addEventListener('click', () => playNow(askback));
     scrollTop();
     if (mode !== 'saved') later(() => playNews(mode === 'draft', false), 400);
   }
@@ -867,10 +972,11 @@
   root.BoohaTalkTime = Object.freeze({
     open, close, loadContent, talkTimeRoot, clipUrl, ruby, GROUP_ORDER: GROUP_ORDER.slice(),
     // Pure flow helpers and screen actions, exposed for tests.
-    _flow: Object.freeze({ promptFor, stepsFor, toggleChoice, newsLines, exampleLines, availableOptions, prunePicks }),
+    _flow: Object.freeze({ promptFor, stepsFor, toggleChoice, newsLines, exampleLines, availableOptions, prunePicks, followupFor, stepCoach }),
     _screen: Object.freeze({
       pick: (id) => pick(id), choose: (id) => choose(id), next: () => next(), back: () => back(),
       done: () => saveDraft(), listen: () => playNews(false, true), ledger: () => renderLedger(),
+      meaning: (id) => toggleMeaning(id),
       openSaved: (i) => { const st = store(); const n = st && st.ledger().news[i]; if (n) openSaved(n); },
       state: () => state,
     }),
