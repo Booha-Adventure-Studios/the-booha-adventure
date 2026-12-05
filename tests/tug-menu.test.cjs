@@ -38,7 +38,7 @@ const title = between('<div id="screen-title"', '<!-- HOW TO -->');
 assert(title.includes('assets/happy_house/tug-o-war_machine.webp'), 'the cabinet is on the menu');
 assert(title.includes('tug-o-war/bee-body.webp') && title.includes('tug-o-war/bee-wings.webp'), 'Beatrix (body and wings) is on the menu');
 assert(title.includes('NO MASHING!') && title.includes('ちゃんと こたえてね'), "Beatrix's warning");
-assert(title.includes("BEATRIX'S") && title.includes('TUG-O') && title.includes('-WAR!') && title.includes('ベアトリクスの つなひき'), 'title');
+assert(title.includes("BEATRIX'S") && title.includes('TUG‑O</span><span class="title-war">‑WAR!') && title.includes('ベアトリクスの つなひき'), 'title with non-breaking hyphens');
 assert(title.includes('vs MISTER HAPPY') && title.includes('id="menu-cpu"'), '1-player button');
 assert(title.includes('vs CLASSMATE') && title.includes('id="menu-2p"'), '2-player button says CLASSMATE');
 assert(!/VILLAIN|悪役/.test(title), 'the menu never says villain');

@@ -141,8 +141,9 @@
 
   .title-wrap { position: relative; z-index: 2; width: min(600px, 100%); display: flex; flex-direction: column; gap: clamp(12px, 2.4vh, 20px); }
   .title-the { font-family: 'Dela Gothic One', sans-serif; font-size: clamp(22px, 3vw, 34px); letter-spacing: 3px; color: var(--lime); text-shadow: 0 3px 0 #2c6a08; }
-  .title-tug { font-family: 'Dela Gothic One', sans-serif; font-size: clamp(66px, 10vw, 104px); line-height: .92; color: var(--villain); text-shadow: 0 8px 0 #7d0a45, 0 0 40px rgba(255,79,163,.55); transform: rotate(-3deg); transform-origin: left; display: inline-block; }
-  .title-war { font-family: 'Dela Gothic One', sans-serif; font-size: clamp(50px, 7.6vw, 78px); line-height: .95; color: var(--host); text-shadow: 0 7px 0 #7a4a00, 0 0 40px rgba(255,201,60,.5); }
+  .title-tug { font-family: 'Dela Gothic One', sans-serif; font-size: clamp(66px, 10vw, 104px); line-height: .92; color: var(--villain); text-shadow: 0 8px 0 #7d0a45, 0 0 40px rgba(255,79,163,.55); }
+  .title-tug-start { transform: rotate(-3deg); transform-origin: left; display: inline-block; }
+  .title-war { display: block; font-size: clamp(50px, 7.6vw, 78px); line-height: .95; color: var(--host); text-shadow: 0 7px 0 #7a4a00, 0 0 40px rgba(255,201,60,.5); }
   .title-jp { font-family: 'Mochiy Pop One', sans-serif; font-size: clamp(16px, 2.3vw, 22px); color: var(--cream-dim); margin-top: 6px; }
 
   .menu-list { display: flex; flex-direction: column; gap: 16px; width: min(520px, 100%); }
@@ -169,6 +170,12 @@
   @media (orientation: portrait) {
     .menu-cabinet { height: 40vh; width: 30vh; right: -8%; opacity: .55; }
     .menu-bubble { display: none; }
+  }
+
+  @media (max-width: 600px) {
+    .title-tug { font-size: min(9vw, 50px); white-space: nowrap; }
+    .title-tug-start, .title-war { display: inline; }
+    .title-war { font-size: inherit; }
   }
 
   /* ── SETUP + HOW TO ── */
@@ -536,8 +543,7 @@
   <div class="title-wrap">
     <div class="pop-in" style="--d:0s">
       <div class="title-bee">BEATRIX'S</div>
-      <h1 class="title-tug">TUG-O</h1>
-      <div class="title-war">-WAR!</div>
+      <h1 class="title-tug"><span class="title-tug-start">TUG‑O</span><span class="title-war">‑WAR!</span></h1>
       <div class="title-jp">ベアトリクスの つなひき</div>
     </div>
     <div class="menu-list">
