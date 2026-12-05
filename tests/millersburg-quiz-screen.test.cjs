@@ -10,6 +10,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
+const loadClassicScript = require('./helpers/load-classic-script.cjs');
 
 const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
@@ -21,7 +22,7 @@ const slice = (src, from, to) => src.slice(src.indexOf(from), to ? src.indexOf(t
 // 1. Effects module: loads without a DOM, and a spark that cannot fly still
 //    reports that it landed (so the power meter is never left behind).
 {
-  const FX = require(path.join(root, 'js/millersburg-quiz-fx.js'));
+  const FX = loadClassicScript(path.join(root, 'js/millersburg-quiz-fx.js'));
   ['leaves', 'bolt', 'burst'].forEach((k) => assert.strictEqual(typeof FX[k], 'function', `FX.${k}`));
   assert(FX.COLORS.length >= 4, 'lantern colors');
   let landed = 0;

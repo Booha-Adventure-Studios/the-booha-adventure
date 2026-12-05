@@ -8,11 +8,12 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
+const loadClassicScript = require('./helpers/load-classic-script.cjs');
 
 const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
-const W = require(path.join(root, 'js/millersburg-walker.js'));
-const R = require(path.join(root, 'js/millersburg-rooms.js'));
+const W = loadClassicScript(path.join(root, 'js/millersburg-walker.js'));
+const R = loadClassicScript(path.join(root, 'js/millersburg-rooms.js'));
 
 const exitsOf = (id) => R.exitsOf(id).map((e) => ({ dir: e.dir, to: e.to, x: e.x, y: e.y }));
 const walkUntil = (w, floor, max, input, stop) => {

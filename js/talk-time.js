@@ -570,10 +570,14 @@
     rootEl.innerHTML = '<button class="tt-close" type="button" aria-label="Close">×</button><div class="tt-body"></div>';
     rootEl.querySelector('.tt-close').addEventListener('click', close);
     document.body.appendChild(rootEl);
-    requestAnimationFrame(() => { if (rootEl) rootEl.classList.add('show'); });
+    const dialog = rootEl;
+    requestAnimationFrame(() => { if (rootEl === dialog) dialog.classList.add('show'); });
     onKey = (e) => { if (e.key === 'Escape') close(); };
     document.addEventListener('keydown', onKey);
-    loadContent().then(renderDrawer, renderError);
+    loadContent().then(
+      (data) => { if (rootEl === dialog) renderDrawer(data); },
+      () => { if (rootEl === dialog) renderError(); }
+    );
   }
 
   function close() {

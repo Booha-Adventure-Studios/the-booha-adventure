@@ -9,9 +9,10 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
+const loadClassicScript = require('./helpers/load-classic-script.cjs');
 
 const root = path.join(__dirname, '..');
-const Q = require(path.join(root, 'js/millersburg-questions.js'));
+const Q = loadClassicScript(path.join(root, 'js/millersburg-questions.js'));
 
 function seeded(seed) {
   let s = seed >>> 0;

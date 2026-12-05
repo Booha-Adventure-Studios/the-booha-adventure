@@ -748,6 +748,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Talk Time should pick up updated prompts and slips while online.
+  if (path === `${BASE}/content/talk_time/news.json`) {
+    event.respondWith(networkFirst(request, DECK_CACHE));
+    return;
+  }
+
   // ── Study decks / JSON → Cache-first, then network ───────
   if (DECK_PATTERNS.some((pattern) => pattern.test(path))) {
     event.respondWith(cacheFirst(request, DECK_CACHE));

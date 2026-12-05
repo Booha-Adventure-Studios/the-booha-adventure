@@ -36,9 +36,16 @@ let currentWeek = {
   weekNumber: 4, weekId: 'november-w4', weekStart: '2026-11-22'
 };
 
+// Keep real-clock behavior deterministic when the class override is cleared.
+const outsideClass = Date.parse('2026-11-25T01:00:00Z'); // Wednesday, 10:00 Tokyo
+class TestDate extends Date {
+  constructor(...args) { super(...(args.length ? args : [outsideClass])); }
+  static now() { return outsideClass; }
+}
+
 const context = {
   window: {}, document, localStorage, sessionStorage, console,
-  Date, Intl, Math, JSON,
+  Date: TestDate, Intl, Math, JSON,
   Event: class Event { constructor(type) { this.type = type; } },
   CustomEvent: class CustomEvent {
     constructor(type, init) { this.type = type; this.detail = init && init.detail; }
@@ -127,7 +134,7 @@ const freshId = board().run.id;
 J.start(() => {}, () => {});
 assert.strictEqual(board().run && board().run.id, freshId, 'a quick refresh resumes the run');
 const stale = board();
-stale.run.seenAt = Date.now() - 4 * 60 * 1000;
+stale.run.seenAt = TestDate.now() - 4 * 60 * 1000;
 setBoard(stale);
 J.start(() => {}, () => {});
 assert.strictEqual(board().run, null, 'a run left alone is over');
@@ -192,26 +199,26 @@ silence(() => context.window.b_1730_off());
 J.practiceStart('pb', 15);
 J.patchWeek(w => { w.sections.order = { total: 3, items: [{ ok: true }] }; });
 let bailedNow = board().bailed;
-let away = board(); away.run.seenAt = Date.now() - 4 * 60 * 1000; setBoard(away);
+let away = board(); away.run.seenAt = TestDate.now() - 4 * 60 * 1000; setBoard(away);
 silence(() => context.window.b_1730('10:00', 3));            // an ordinary tick
 assert.strictEqual(board().run, null, 'returning to a tab after 3+ minutes away ends the run');
 assert.strictEqual(board().bailed, bailedNow + 1, 'and counts the bail, same as a reload');
 
 J.practiceStart('pb', 15);
 J.practiceFinish({ total: 50, weekId: J.practiceRun.cw.weekId });
-away = board(); away.run.seenAt = Date.now() - 10 * 60 * 1000; setBoard(away);
+away = board(); away.run.seenAt = TestDate.now() - 10 * 60 * 1000; setBoard(away);
 silence(() => context.window.b_1730('10:00', 3));
 assert.ok(board().run && board().run.finished, 'results stay on screen however long they sit');
 J.practiceQuit();
 
 // A hidden tab whose timers keep firing must not refresh "here".
 J.practiceStart('pb', 15);
-const seenBefore = Date.now() - 20 * 1000;
+const seenBefore = TestDate.now() - 20 * 1000;
 away = board(); away.run.seenAt = seenBefore; setBoard(away);
 context.document.visibilityState = 'hidden';
 silence(() => context.window.b_1730('10:00', 3));
 assert.strictEqual(board().run.seenAt, seenBefore, 'a hidden page never counts as present');
-away = board(); away.run.seenAt = Date.now() - 200 * 1000; setBoard(away);
+away = board(); away.run.seenAt = TestDate.now() - 200 * 1000; setBoard(away);
 silence(() => context.window.b_1730('10:00', 3));
 assert.strictEqual(board().run, null, '3+ minutes hidden ends the run even while timers fire');
 context.document.visibilityState = 'visible';
@@ -220,7 +227,7 @@ context.document.visibilityState = 'visible';
 J.practiceStart('pb', 15);
 J.patchWeek(w => { w.sections.order = { total: 3, items: [{ ok: true }] }; });
 bailedNow = board().bailed;
-away = board(); away.run.seenAt = Date.now() - 10 * 60 * 1000; setBoard(away);
+away = board(); away.run.seenAt = TestDate.now() - 10 * 60 * 1000; setBoard(away);
 silence(() => context.window.b_1730('17:05', 6));
 assert.strictEqual(board().run, null);
 assert.strictEqual(board().bailed, bailedNow, 'a class takeover is never a bail, even after time away');
@@ -250,11 +257,11 @@ const vocabOffset = CFG.phases.slice(0, CFG.phases.findIndex(p => p.id === 'voca
   .reduce((a, p) => a + p.min * 60, 0);
 assert.strictEqual(r.skipSec, vocabOffset, 'rehearsal can start at any phase');
 assert.strictEqual(r.speed, 10);
-r.startedAt = Date.now() - 6000;           // 6 real seconds at 10× = 60 class seconds
+r.startedAt = TestDate.now() - 6000;           // 6 real seconds at 10× = 60 class seconds
 setBoard(Object.assign(board(), { run: r }));
 J.start(() => {}, () => {});
 const sped = board().run;
-const el = (Date.now() - sped.startedAt) / 1000 * sped.speed + sped.skipSec;
+const el = (TestDate.now() - sped.startedAt) / 1000 * sped.speed + sped.skipSec;
 assert.ok(el >= vocabOffset + 59 && el < vocabOffset + 62, 'speed multiplies the clock');
 assert.ok(J.rehearsalSpeed(1));
 const slowed = board().run;

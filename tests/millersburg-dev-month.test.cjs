@@ -10,11 +10,12 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
+const loadClassicScript = require('./helpers/load-classic-script.cjs');
 const vm = require('vm');
 
 const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
-const Q = require(path.join(root, 'js/millersburg-questions.js'));
+const Q = loadClassicScript(path.join(root, 'js/millersburg-questions.js'));
 
 // 1. The real calendar: Dec 4 2026 is November week 4 (no bank); Dec 6 is
 //    December week 1.

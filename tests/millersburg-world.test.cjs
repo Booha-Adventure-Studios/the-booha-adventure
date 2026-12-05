@@ -7,15 +7,16 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
+const loadClassicScript = require('./helpers/load-classic-script.cjs');
 const vm = require('vm');
 
 const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 const exists = (f) => fs.existsSync(path.join(root, f));
-const R = require(path.join(root, 'js/millersburg-rooms.js'));
-const S = require(path.join(root, 'js/millersburg-save.js'));
-const H = require(path.join(root, 'js/millersburg-horde.js'));
-const E = require(path.join(root, 'js/millersburg-encounter.js'));
+const R = loadClassicScript(path.join(root, 'js/millersburg-rooms.js'));
+const S = loadClassicScript(path.join(root, 'js/millersburg-save.js'));
+const H = loadClassicScript(path.join(root, 'js/millersburg-horde.js'));
+const E = loadClassicScript(path.join(root, 'js/millersburg-encounter.js'));
 
 // 1. Room map: 15 rooms, areas by number, every exit two-way, all reachable.
 {

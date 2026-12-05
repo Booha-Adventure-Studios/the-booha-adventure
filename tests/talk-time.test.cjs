@@ -199,6 +199,15 @@ function load({ audioRoot, news, fetchFails } = {}) {
   const badOverlay = bad.body.children.find((c) => c.className === 'tt-root');
   assert(badOverlay._q['.tt-body'].innerHTML.includes('tt-msg'), 'load failure message');
 
+  const reopened = load({ news });
+  reopened.api.open();
+  reopened.api.close();
+  reopened.api.open();
+  await new Promise((r) => setImmediate(r));
+  reopened.runTimers();
+  assert.strictEqual(reopened.fetched.length, 1, 'reopening shares the in-flight content request');
+  assert.strictEqual(reopened.played.length, 1, 'only the current drawer plays its opening prompt');
+
   // Arrays made inside the vm sandbox have another realm's prototype.
   const eq = (a, b, m) => assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(b)), m);
   /* 6. Pass 2: the building flow (pure helpers). */
