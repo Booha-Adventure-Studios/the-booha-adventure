@@ -164,10 +164,19 @@
   }
   // Single-choice steps swap; two-choice steps add, and a third pick
   // replaces the oldest.
+  // A shared "when" or "who" line swaps out another of the same kind, so
+  // the two detail slots never hold two times ("Saturday" and "Sunday
+  // morning") or two companies ("with my mom" and "by myself"); a group's
+  // own detail can still sit beside either.
+  function sharedSlot(id) {
+    const m = /^shared-(when|who)-/.exec(String(id));
+    return m ? m[1] : null;
+  }
   function toggleChoice(picked, id, max) {
     if (picked.includes(id)) return picked.filter((x) => x !== id);
     if (max === 1) return [id];
-    const next = picked.concat(id);
+    const slot = sharedSlot(id);
+    const next = (slot ? picked.filter((x) => sharedSlot(x) !== slot) : picked).concat(id);
     return next.length > max ? next.slice(next.length - max) : next;
   }
   // The finished news, in speaking order: main, details, feeling.

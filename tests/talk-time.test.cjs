@@ -286,13 +286,14 @@ function load({ audioRoot, news, fetchFails, store, userId } = {}) {
   assert.strictEqual(S.state().step, 1);
   assert(screenHtml().includes('Pick one or two'), 'detail step says one or two');
   const d = S.state().steps[1].options;
-  S.choose(d[0].id); S.choose(d[3].id); S.choose(d[5].id);
-  eq(S.state().picks.detail, [d[3].id, d[5].id], 'a third detail replaces the oldest');
+  // d: the group's two details, then the when lines, then the who lines.
+  S.choose(d[0].id); S.choose(d[1].id); S.choose(d[3].id);
+  eq(S.state().picks.detail, [d[1].id, d[3].id], 'a third detail replaces the oldest');
   S.next();
   S.choose(S.state().steps[2].options[0].id);
   S.back();
   assert.strictEqual(S.state().step, 1, 'Back goes to the previous step');
-  eq(S.state().picks.detail, [d[3].id, d[5].id], 'Back keeps earlier picks');
+  eq(S.state().picks.detail, [d[1].id, d[3].id], 'Back keeps earlier picks');
   S.next();
   env.timers.length = 0;   // drop earlier cues; the fake clearTimeout keeps them
   S.next();
@@ -307,7 +308,7 @@ function load({ audioRoot, news, fetchFails, store, userId } = {}) {
     if (a && a.onended) a.onended();
   }
   const order = env.played.map((u) => u.split('/').pop().replace('.mp3', ''));
-  eq(order.slice(0, 5), ['prompts-prompt-now-say-it-all-together', mainId, d[3].id, d[5].id, S.state().lines[3].id],
+  eq(order.slice(0, 5), ['prompts-prompt-now-say-it-all-together', mainId, d[1].id, d[3].id, S.state().lines[3].id],
     'cue, then main, details and feeling in order');
   S.back();
   assert.strictEqual(S.state().view, 'step');
@@ -358,6 +359,16 @@ function load({ audioRoot, news, fetchFails, store, userId } = {}) {
   eq(F.prunePicks(news, got, { main: ['got-main-i-got-a-present-from-my-grandpa'], detail: ['got-detail-i-bought-it-with-my-own-money', 'got-detail-i-wanted-it-for-a-long-time'], feeling: [] }),
     { main: ['got-main-i-got-a-present-from-my-grandpa'], detail: ['got-detail-i-wanted-it-for-a-long-time'], feeling: [] },
     'changing the main line drops a detail that no longer fits');
+
+  // At most one shared time and one shared company line among the details.
+  eq(F.toggleChoice(['shared-when-it-was-on-saturday'], 'shared-when-it-was-on-sunday-morning', 2), ['shared-when-it-was-on-sunday-morning'],
+    'a second time line swaps out the first');
+  eq(F.toggleChoice(['shared-who-i-was-with-my-mom'], 'shared-who-i-was-by-myself', 2), ['shared-who-i-was-by-myself'],
+    'a second company line swaps out the first');
+  eq(F.toggleChoice(['shared-when-it-was-on-saturday'], 'shared-who-i-was-with-my-mom', 2), ['shared-when-it-was-on-saturday', 'shared-who-i-was-with-my-mom'],
+    'one time and one company together');
+  eq(F.toggleChoice(['went-detail-we-got-ice-cream-after', 'shared-when-it-was-on-saturday'], 'shared-when-it-was-last-night', 2),
+    ['went-detail-we-got-ice-cream-after', 'shared-when-it-was-last-night'], 'a group detail stays beside a swapped time');
 
   /* 9. Pass 3: the device store. */
   const T = (iso) => new Date(iso);

@@ -249,7 +249,8 @@ const CURRENT_CACHES = {
   // Talk Time pass 2: building steps (main, details, feeling) and the notebook page (js/talk-time.js).
   // Talk Time pass 3: saved news and practice days on the device (js/core/talk-time-store.js),
   // brain record in the drawer, positive profile line (js/ui/talk-time-profile.js, theme/profile.css).
-  pages:  'booha-pages-2026-613',
+  // Talk Time: details hold at most one shared time and one shared company line.
+  pages:  'booha-pages-2026-614',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first
