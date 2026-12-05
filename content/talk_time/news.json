@@ -6,41 +6,58 @@
     "kid": "shimmer"
   },
   "audio_folder": "talk_time",
+  "ruby": "Japanese text marks readings as 漢字[よみ]: the reading in brackets goes over the kanji run just before it.",
   "prompts": [
     {
       "id": "prompts-prompt-whats-your-news-this-week",
       "step": "news",
       "text": "What's your news this week?",
-      "ja": "今週のニュースは？",
+      "ja": "今週[こんしゅう]のニュースは？",
       "audio": "news/prompts/prompts-prompt-whats-your-news-this-week.mp3"
     },
     {
       "id": "prompts-prompt-pick-one-thing-that-happened",
       "step": "pick",
       "text": "Pick one thing that happened.",
-      "ja": "あったことを一つえらぼう。",
+      "ja": "あったことを一[ひと]つえらぼう。",
       "audio": "news/prompts/prompts-prompt-pick-one-thing-that-happened.mp3"
     },
     {
       "id": "prompts-prompt-add-one-more-detail",
       "step": "detail",
       "text": "Add one more detail.",
-      "ja": "もう一つくわしく言ってみよう。",
+      "ja": "もう一[ひと]つくわしく言[い]ってみよう。",
       "audio": "news/prompts/prompts-prompt-add-one-more-detail.mp3"
     },
     {
       "id": "prompts-prompt-how-did-you-feel-about-it",
       "step": "feeling",
       "text": "How did you feel about it?",
-      "ja": "どう思った？",
+      "ja": "どんな気持[きも]ちだった？",
       "audio": "news/prompts/prompts-prompt-how-did-you-feel-about-it.mp3"
     },
     {
       "id": "prompts-prompt-now-say-it-all-together",
       "step": "together",
       "text": "Now say it all together.",
-      "ja": "ぜんぶつなげて言ってみよう。",
+      "ja": "ぜんぶつなげて言[い]ってみよう。",
       "audio": "news/prompts/prompts-prompt-now-say-it-all-together.mp3"
+    },
+    {
+      "id": "prompts-prompt-pick-something-youre-going-to-do",
+      "step": "pick",
+      "text": "Pick something you're going to do.",
+      "ja": "これからすることを一[ひと]つえらぼう。",
+      "audio": "news/prompts/prompts-prompt-pick-something-youre-going-to-do.mp3",
+      "override_only": true
+    },
+    {
+      "id": "prompts-prompt-how-do-you-feel-about-it",
+      "step": "feeling",
+      "text": "How do you feel about it?",
+      "ja": "どんな気持[きも]ち？",
+      "audio": "news/prompts/prompts-prompt-how-do-you-feel-about-it.mp3",
+      "override_only": true
     }
   ],
   "shared": {
@@ -165,7 +182,7 @@
     {
       "id": "went",
       "label": "I went somewhere",
-      "label_ja": "どこかに行った",
+      "label_ja": "どこかに行[い]った",
       "uses_shared": [
         "when",
         "who",
@@ -214,7 +231,7 @@
     {
       "id": "played",
       "label": "I played",
-      "label_ja": "遊んだ",
+      "label_ja": "遊[あそ]んだ",
       "uses_shared": [
         "when",
         "who",
@@ -263,7 +280,7 @@
     {
       "id": "watched",
       "label": "I watched",
-      "label_ja": "見た",
+      "label_ja": "何[なに]かを見[み]た",
       "uses_shared": [
         "when",
         "who",
@@ -312,7 +329,7 @@
     {
       "id": "ate",
       "label": "I ate",
-      "label_ja": "食べた",
+      "label_ja": "食[た]べた",
       "uses_shared": [
         "when",
         "who",
@@ -361,7 +378,7 @@
     {
       "id": "got",
       "label": "I got something",
-      "label_ja": "買った・もらった",
+      "label_ja": "買[か]った・もらった",
       "uses_shared": [
         "when",
         "who",
@@ -459,7 +476,7 @@
     {
       "id": "tough",
       "label": "Something hard",
-      "label_ja": "大変だった",
+      "label_ja": "たいへんだった",
       "uses_shared": [
         "when",
         "who",
@@ -508,8 +525,12 @@
     {
       "id": "plans",
       "label": "My plans",
-      "label_ja": "これからの予定",
+      "label_ja": "これからすること",
       "uses_shared": [],
+      "prompt_overrides": {
+        "pick": "prompts-prompt-pick-something-youre-going-to-do",
+        "feeling": "prompts-prompt-how-do-you-feel-about-it"
+      },
       "main": [
         {
           "id": "plans-main-im-going-to-visit-my-cousins",
@@ -565,7 +586,7 @@
     {
       "id": "nothing",
       "label": "Nothing special",
-      "label_ja": "とくに何もなかった",
+      "label_ja": "とくに何[なに]もなかった",
       "uses_shared": [
         "when",
         "who",
