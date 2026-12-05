@@ -483,8 +483,8 @@
         }
       ],
       "coach_detail": {
-        "ja": "「公園[こうえん]」だけより、だれと行[い]ったか、そこで何[なに]をしたかを足[た]すと話[はな]しやすいよ。",
-        "text": "Say who you went with, or what you did there."
+        "ja": "どこに行[い]ったか言[い]えたら、だれと行[い]ったか、そこで何[なに]をしたかも足[た]してみよう。",
+        "text": "Once you've said where you went, add who you went with or what you did there."
       }
     },
     {
