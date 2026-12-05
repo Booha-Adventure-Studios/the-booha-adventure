@@ -38,6 +38,8 @@ const CONSUMERS = {
   'js/tug-o-war.js': /const rootUrl = window\.BOOHA_MEDIA && window\.BOOHA_MEDIA\.audioRoot;/,
   // Millersburg plays sentence, question and choice clips by month (Dec 2026).
   'js/millersburg.js': /return \(window\.BOOHA_MEDIA && window\.BOOHA_MEDIA\.audioRoot\) \|\| '';/,
+  // Talk Time derives its sibling talk_time/ folder from the same root (Dec 2026).
+  'js/talk-time.js': /\(root\.BOOHA_MEDIA && root\.BOOHA_MEDIA\.audioRoot\) \|\| ''/,
 };
 for (const [file, re] of Object.entries(CONSUMERS)) assert.match(read(file), re, `${file} reads BOOHA_MEDIA.audioRoot`);
 const readers = app.filter((f) => f !== CONFIG && read(f).includes('BOOHA_MEDIA')).sort();
@@ -61,6 +63,7 @@ before('study-deck.html', "js/stream-core.js'");
 before('juku.html', "'js/juku-config.js'");
 before('tug_o_war.html', '<script src="js/tug-o-war.js">');
 before('millersburg.html', '<script src="./js/millersburg.js">');
+before('index.html', '<script src="js/talk-time.js">');
 // Daily Check reminder pages load daily-check.js too.
 for (const page of ['maze.html', 'curriculum/pb/games-index.html', 'curriculum/br/games-index.html', 'curriculum/bc/games-index.html']) {
   before(page, 'js/daily-check.js');

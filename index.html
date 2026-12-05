@@ -139,6 +139,9 @@
         <button id="startBtn" class="btn btnGold" type="button">つづける</button>
       </div>
       <button id="dcSideLink" class="dcSideLink" type="button" hidden></button>
+      <!-- Talk Time (Dec 2026): optional home prep for the opening talk of
+           class; js/talk-time.js opens it. -->
+      <button id="talkTimeBtn" class="talkTimeBtn" type="button" aria-label="Talk Time"><img src="assets/talk_time/entry-microphone.webp" alt="" width="56" height="56" decoding="async" draggable="false"><span class="ttbText"><span class="ttbJp" lang="ja">トークタイム</span><span class="ttbEn">Talk Time</span></span></button>
     </div>
     <div id="dcSkipConfirm" class="dcConfirm" role="dialog" aria-modal="true" aria-labelledby="dcSkipConfirmTitle" hidden>
       <div class="dcConfirmCard">
@@ -2281,6 +2284,7 @@ window.addEventListener('pageshow', ev => {
 <script src="js/sync-client.js"></script>
 <script src="js/core/day-record.js"></script>
 <script src="js/daily-check.js"></script>
+<script src="js/talk-time.js"></script>
 <script src="js/core/visit-days.js"></script>
 <script src="js/core/homework-store.js"></script>
 <script src="js/core/postcards.js"></script>

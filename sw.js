@@ -245,7 +245,8 @@ const CURRENT_CACHES = {
   // Millersburg pass 7: October fights; Booha meter and summon in the student's skin (js/millersburg-fight.js).
   // Millersburg: October's new welcome greeting (millersburg.html).
   // Millersburg release: courthouse door opens for students; welcome uses かかし.
-  pages:  'booha-pages-2026-610',
+  // Talk Time pass 1: entry button under Daily Check (theme/hub.css), js/talk-time.js drawer screen.
+  pages:  'booha-pages-2026-611',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first

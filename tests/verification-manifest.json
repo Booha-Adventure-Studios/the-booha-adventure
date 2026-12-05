@@ -444,6 +444,11 @@
       "path": "tests/millersburg-world.test.cjs",
       "status": "verify",
       "reason": "Millersburg rooms, art and save: 15-room map (areas by number, two-way exits, all reachable), art files on disk, wanderer and groundskeeper choice, millersburg save section (normalized, own section only, run totals and best), sync never treats Millersburg progress as empty, fight art drawn and turned in portrait, fight sound cues, page wiring (welcome once, history saved, runs recorded, last room)."
+    },
+    {
+      "path": "tests/talk-time.test.cjs",
+      "status": "verify",
+      "reason": "Talk Time pass 1: talk_time/ audio URL derived from BOOHA_MEDIA.audioRoot (beside audio-2027/, never under it), furigana markup to ruby, news.json shape (paths, ids, groups, prompts, overrides, example, prep note, no em dashes or emoji), tile and entry art on disk, entry button and script order in index.html, drawer screen renders nine tiles and the opening prompt."
     }
   ]
 }

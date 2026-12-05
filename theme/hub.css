@@ -1491,3 +1491,15 @@
       z-index: 40;
     }
     #fade.on { opacity: 1; pointer-events: all; }
+
+/* Talk Time entry (Dec 2026): a quiet desk-object button under Daily Check,
+   deliberately calmer than the gold buttons because Talk Time is optional. */
+.talkTimeBtn{appearance:none;display:inline-flex;align-items:center;gap:10px;margin-top:-6px;padding:6px 16px 6px 6px;
+  border-radius:12px;border:1px solid rgba(201,168,106,.45);background:rgba(24,14,8,.72);color:#eadcc2;cursor:pointer;
+  font:inherit;text-align:left;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;user-select:none;box-shadow:0 6px 16px rgba(0,0,0,.45);transition:transform .12s ease;}
+.talkTimeBtn:active{transform:translateY(1px) scale(.98);}
+.talkTimeBtn img{width:56px;height:56px;border-radius:8px;object-fit:cover;pointer-events:none;}
+.ttbText{display:flex;flex-direction:column;line-height:1.2;}
+.ttbJp{font-weight:800;font-size:.95rem;letter-spacing:.04em;}
+.ttbEn{font-family:Georgia,serif;font-style:italic;font-size:.74rem;color:#c9a86a;letter-spacing:.04em;}
