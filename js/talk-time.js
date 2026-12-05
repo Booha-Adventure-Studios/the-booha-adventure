@@ -6,8 +6,12 @@
  *
  * Pass 1: the entry button beside Daily Check opens the drawer screen
  * (nine news tiles on the writing desk, museum tags, prep note) and plays
- * "What's your news this week?". Picking a tile only marks it for now;
- * building the news, saving and the profile line come in later passes.
+ * "What's your news this week?".
+ * Pass 2: picking a tile opens the building steps (one main line, one or
+ * two details, one feeling, each a paper slip that plays when tapped), then
+ * "your news" on a notebook page, played back line by line. The quiet week
+ * opens straight on its example with a way to make your own. Saving, the
+ * activity record and the profile line come in pass 3.
  *
  * Content: content/talk_time/news.json. Audio lives in R2 at talk_time/,
  * a sibling of the curriculum audio folder, so its URL is derived from
@@ -84,6 +88,52 @@
     return (data.prompts || []).find((p) => p.step === 'news' && !p.override_only) || null;
   }
 
+  /* ── Building flow (pure, tested in tests/talk-time.test.cjs) ── */
+  // The prompt for a step: the group's own override (plans asks about what
+  // you are going to do) or the default for that step.
+  function promptFor(data, group, step) {
+    const id = group && group.prompt_overrides && group.prompt_overrides[step];
+    const prompts = data.prompts || [];
+    return (id && prompts.find((p) => p.id === id)) || prompts.find((p) => p.step === step && !p.override_only) || null;
+  }
+  function sharedFor(data, group, slot) {
+    return (group.uses_shared || []).includes(slot) ? ((data.shared || {})[slot] || []) : [];
+  }
+  // Three steps: one main line, then one or two details (the group's own
+  // first, then when and who), then one feeling.
+  function stepsFor(data, group) {
+    return [
+      { key: 'main', prompt: promptFor(data, group, 'pick'), options: (group.main || []).slice(), min: 1, max: 1 },
+      { key: 'detail', prompt: promptFor(data, group, 'detail'),
+        options: [...(group.detail || []), ...sharedFor(data, group, 'when'), ...sharedFor(data, group, 'who')], min: 1, max: 2 },
+      { key: 'feeling', prompt: promptFor(data, group, 'feeling'),
+        options: [...(group.feeling || []), ...sharedFor(data, group, 'feeling')], min: 1, max: 1 },
+    ];
+  }
+  // Single-choice steps swap; two-choice steps add, and a third pick
+  // replaces the oldest.
+  function toggleChoice(picked, id, max) {
+    if (picked.includes(id)) return picked.filter((x) => x !== id);
+    if (max === 1) return [id];
+    const next = picked.concat(id);
+    return next.length > max ? next.slice(next.length - max) : next;
+  }
+  // The finished news, in speaking order: main, details, feeling.
+  function newsLines(steps, picks) {
+    const out = [];
+    steps.forEach((st) => {
+      (picks[st.key] || []).forEach((id) => {
+        const item = st.options.find((o) => o.id === id);
+        if (item) out.push(item);
+      });
+    });
+    return out;
+  }
+  function exampleLines(group) {
+    const pool = [...(group.main || []), ...(group.detail || []), ...(group.feeling || [])];
+    return (group.example || []).map((id) => pool.find((o) => o.id === id)).filter(Boolean);
+  }
+
   /* ── Sounds (made in code: drawer, paper, close) ────────── */
   let ctx = null;
   function audioCtx() {
@@ -150,17 +200,46 @@
 
   /* ── Voice clips ────────────────────────────────────────── */
   let voice = null;
-  function playClip(clip) {
-    if (!clip) return;
+  let seqToken = 0;
+  // onEnd fires once: on the real end, on an error, or after a safety
+  // timer, so a played-back sequence can never stall on one bad clip.
+  function playClip(clip, onEnd) {
+    if (!clip) { if (onEnd) onEnd(); return; }
+    let done = false;
+    const finish = () => { if (done) return; done = true; if (onEnd) onEnd(); };
     try {
       if (!voice) { voice = new Audio(); voice.preload = 'auto'; }
       voice.pause();
+      voice.onended = finish;
+      voice.onerror = finish;
       voice.src = clipUrl(clip);
       const p = voice.play();
-      if (p && p.catch) p.catch(() => {});
-    } catch (e) {}
+      if (p && p.catch) p.catch(finish);
+      if (onEnd) setTimeout(finish, 9000);
+    } catch (e) { finish(); }
   }
-  function stopClip() { try { if (voice) voice.pause(); } catch (e) {} }
+  // A tap always wins: it cancels any playback sequence and pending cue.
+  function playNow(clip) { cancelPlayback(); playClip(clip); }
+  function stopClip() { try { if (voice) { voice.onended = null; voice.onerror = null; voice.pause(); } } catch (e) {} }
+  function cancelPlayback() { seqToken++; clearPending(); stopClip(); }
+  // Plays items in order with a short breath between them; onIndex(i) marks
+  // the line being spoken, and onIndex(-1) the end.
+  function playSequence(items, onIndex) {
+    cancelPlayback();
+    const token = seqToken;
+    let i = 0;
+    const next = () => {
+      if (token !== seqToken) return;
+      if (i >= items.length) { if (onIndex) onIndex(-1); return; }
+      const at = i++;
+      if (onIndex) onIndex(at);
+      playClip(items[at], () => { if (token === seqToken) later(next, 280); });
+    };
+    next();
+  }
+  let pending = [];
+  function later(fn, ms) { pending.push(setTimeout(fn, ms)); }
+  function clearPending() { pending.forEach((t) => { try { clearTimeout(t); } catch (e) {} }); pending = []; }
 
   /* ── Styles ─────────────────────────────────────────────── */
   let styled = false;
@@ -184,8 +263,9 @@
       opacity:0;transition:opacity .35s ease;}
     .tt-root.show{opacity:1;}
     .tt-root *{box-sizing:border-box;}
+    /* Talk Time button classes are written .tt-root .x so they win over this base rule. */
     .tt-root button{touch-action:manipulation;-webkit-user-select:none;user-select:none;font:inherit;color:inherit;}
-    .tt-close{position:absolute;top:calc(10px + var(--safe-top,0px));right:12px;width:44px;height:44px;
+    .tt-root .tt-close{position:absolute;top:calc(10px + var(--safe-top,0px));right:12px;width:44px;height:44px;
       border-radius:50%;border:1px solid rgba(234,220,194,.35);background:rgba(18,10,6,.55);
       font-size:1.5rem;line-height:1;cursor:pointer;}
     .tt-head{display:flex;flex-direction:column;align-items:center;margin:clamp(72px,13svh,112px) 0 14px;text-align:center;}
@@ -194,11 +274,11 @@
     .tt-title rt{font-size:.42em;letter-spacing:0;color:#d9c6a2;}
     .tt-title-en{font-family:'Cinzel',Georgia,serif;font-size:.82rem;letter-spacing:.24em;text-transform:uppercase;
       color:#c9a86a;margin-top:4px;}
-    .tt-say{margin-top:10px;display:inline-flex;align-items:center;gap:8px;padding:7px 14px 7px 10px;border-radius:999px;
+    .tt-root .tt-say{margin-top:10px;display:inline-flex;align-items:center;gap:8px;padding:7px 14px 7px 10px;border-radius:999px;
       border:1px solid rgba(201,168,106,.55);background:rgba(18,10,6,.6);font-family:Georgia,serif;font-size:.88rem;
       cursor:pointer;color:#eadcc2;}
-    .tt-say svg{width:20px;height:20px;fill:#c9a86a;}
-    .tt-say.playing{border-color:#c9a86a;}
+    .tt-root .tt-say svg{width:20px;height:20px;fill:#c9a86a;}
+    .tt-root .tt-say.playing{border-color:#c9a86a;}
     .tt-body{display:flex;flex-direction:column;align-items:center;width:100%;}
     .tt-drawer{width:max-content;display:grid;grid-template-columns:repeat(3,var(--tile));gap:12px;padding:14px;border-radius:6px;
       background:linear-gradient(#2b1a0f,#1d1209);border:1px solid #4a3220;
@@ -228,7 +308,56 @@
     .tt-note-en{display:block;font-family:Georgia,serif;font-style:italic;font-size:.76rem;color:#b9a27c;margin-top:2px;}
     .tt-msg{margin-top:40px;padding:16px 18px;max-width:min(90vw,420px);border-radius:4px;background:#e9dcc0;color:#2b1c10;
       text-align:center;font-family:Georgia,serif;line-height:1.6;}
-    @media (orientation:landscape){.tt-head{margin-bottom:10px;}.tt-say{margin-top:6px;}}
+    .tt-bar{position:relative;width:min(94vw,720px);min-height:44px;display:flex;align-items:center;justify-content:center;margin-bottom:6px;}
+    .tt-root .tt-back{position:absolute;left:0;top:0;height:44px;padding:0 14px;border-radius:999px;border:1px solid rgba(234,220,194,.35);
+      background:rgba(18,10,6,.55);cursor:pointer;font-family:Georgia,serif;font-size:.9rem;display:inline-flex;align-items:center;gap:6px;}
+    .tt-root .tt-back small{font-style:italic;color:#c9a86a;font-size:.72rem;}
+    .tt-dots{display:flex;gap:8px;}
+    .tt-dot{width:9px;height:9px;border-radius:50%;background:rgba(234,220,194,.22);}
+    .tt-dot.on{background:#c9a86a;box-shadow:0 0 10px rgba(201,168,106,.7);}
+    .tt-dot.done{background:#8d7447;}
+    .tt-obj{display:flex;align-items:center;gap:12px;margin:clamp(18px,5svh,52px) 0 10px;}
+    .tt-obj img{width:84px;height:84px;border-radius:3px;object-fit:cover;box-shadow:0 0 0 1px rgba(0,0,0,.6),0 6px 14px rgba(0,0,0,.6);}
+    .tt-obj .tt-tag{flex:0 0 auto;margin:0;padding:10px 14px 8px;--tile:150px;}
+    .tt-cue{text-align:center;margin:4px 0 12px;}
+    .tt-cue-ja{font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;font-size:1.3rem;font-weight:600;
+      color:#f3e6cc;text-shadow:0 2px 10px rgba(0,0,0,.8);line-height:1.7;}
+    .tt-cue-ja rt{font-size:.45em;color:#d9c6a2;}
+    .tt-hint{display:block;font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;font-size:.85rem;color:#c9a86a;margin-top:6px;}
+    .tt-hint rt{font-size:.5em;}
+    .tt-slips{width:min(94vw,560px);display:grid;grid-template-columns:1fr;gap:10px;}
+    @media (min-width:760px){.tt-slips{width:min(94vw,760px);grid-template-columns:1fr 1fr;}}
+    .tt-root .tt-slip{position:relative;display:flex;align-items:center;gap:10px;min-height:52px;padding:10px 14px 10px 40px;border:0;border-radius:2px;
+      background:#e9dcc0;color:#2b1c10;text-align:left;cursor:pointer;font-family:Georgia,serif;font-size:1.06rem;line-height:1.3;
+      box-shadow:0 3px 8px rgba(0,0,0,.55);transform:rotate(-.35deg);transition:transform .15s ease,background .2s,box-shadow .2s;}
+    .tt-root .tt-slip:nth-child(2n){transform:rotate(.3deg);}
+    .tt-root .tt-slip svg{position:absolute;left:12px;top:50%;width:18px;height:18px;margin-top:-9px;fill:#9a7a48;opacity:.75;}
+    .tt-root .tt-slip.on{background:#f6ecd4;transform:translateX(6px) rotate(0);box-shadow:0 0 0 2px #c9a86a,0 5px 12px rgba(0,0,0,.6);}
+    .tt-root .tt-slip.on::after{content:'';position:absolute;left:-7px;top:-6px;width:16px;height:30px;border-radius:5px;
+      border:3px solid #b58f4a;border-bottom-width:4px;box-shadow:0 1px 3px rgba(0,0,0,.6);}
+    .tt-root .tt-slip.speaking{background:#fff4dc;}
+    .tt-foot{position:sticky;bottom:calc(-16px - var(--safe-bottom,0px));width:calc(100% + 28px);margin-left:-14px;margin-right:-14px;display:flex;flex-direction:column;align-items:center;gap:8px;
+      margin-top:14px;padding:16px 0 calc(16px + var(--safe-bottom,0px));background:linear-gradient(rgba(18,10,6,0),rgba(18,10,6,.88) 55%);}
+    .tt-sofar{max-width:min(92vw,560px);text-align:center;font-family:Georgia,serif;font-style:italic;font-size:.88rem;color:#d9c6a2;min-height:1.2em;}
+    .tt-root .tt-btn{min-width:170px;padding:12px 26px;border-radius:999px;border:1px solid #c9a86a;cursor:pointer;
+      background:linear-gradient(#3a2716,#24170c);color:#f3e6cc;font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;
+      font-size:1.02rem;font-weight:600;display:inline-flex;flex-direction:column;align-items:center;line-height:1.25;
+      box-shadow:0 6px 16px rgba(0,0,0,.55);transition:opacity .2s,transform .12s;}
+    .tt-root .tt-btn small{font-family:Georgia,serif;font-style:italic;font-weight:400;font-size:.72rem;color:#c9a86a;}
+    .tt-root .tt-btn rt{font-size:.5em;}
+    .tt-root .tt-btn:active{transform:translateY(1px);}
+    .tt-root .tt-btn[disabled]{opacity:.35;cursor:default;}
+    .tt-root .tt-btn.quiet{background:rgba(18,10,6,.55);border-color:rgba(234,220,194,.35);}
+    .tt-page{position:relative;width:min(92vw,560px);margin:8px 0 6px;padding:22px 20px 26px 58px;border-radius:2px;background-color:#efe4cb;
+      background-image:linear-gradient(90deg,transparent 44px,rgba(170,60,50,.45) 44px,rgba(170,60,50,.45) 46px,transparent 46px),
+        repeating-linear-gradient(transparent 0,transparent 37px,rgba(70,90,130,.28) 37px,rgba(70,90,130,.28) 38px);
+      background-position:0 0,0 22px;box-shadow:0 10px 28px rgba(0,0,0,.65);transform:rotate(-.4deg);color:#2b1c10;}
+    .tt-line{margin:0;min-height:38px;padding:2px 6px;font-family:Georgia,serif;font-size:1.22rem;line-height:38px;border-radius:2px;
+      transition:background .2s,color .2s;}
+    .tt-line.speaking{background:rgba(201,168,106,.35);}
+    .tt-page-hint{display:block;margin-top:4px;font-family:Georgia,serif;font-style:italic;font-size:.82rem;color:#d9c6a2;}
+    .tt-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:16px 0 8px;}
+    @media (orientation:landscape){.tt-head{margin-bottom:10px;}.tt-root .tt-say{margin-top:6px;}.tt-obj{margin-top:4px;}}
     @media (prefers-reduced-motion:reduce){.tt-root{transition:none;}.tt-tile{transition:none;}}
     `;
     const style = document.createElement('style');
@@ -250,8 +379,30 @@
       </button>`;
   }
 
-  function renderDrawer(data) {
+  // state for the open screen; reset on open and on Start over.
+  let state = null;
+  function body() { return rootEl && rootEl.querySelector('.tt-body'); }
+  function scrollTop() { try { rootEl.scrollTop = 0; } catch (e) {} }
+  function stepCue(st) {
+    return `<div class="tt-cue">
+        <div class="tt-cue-ja" lang="ja">${st.prompt ? ruby(st.prompt.ja) : ''}</div>
+        ${st.prompt ? `<button class="tt-say" type="button">${SPEAKER_SVG}<span>${escapeHtml(st.prompt.text)}</span></button>` : ''}
+        ${st.max > 1 ? `<span class="tt-hint" lang="ja">${ruby('一[ひと]つか二[ふた]つえらんでね')} <em>Pick one or two</em></span>` : ''}
+      </div>`;
+  }
+  function objectHtml(group) {
+    return `<div class="tt-obj"><img src="${ART}news/${escapeHtml(group.id)}.webp" alt="" width="512" height="512" decoding="async" draggable="false">
+        <span class="tt-tag"><span class="tt-ja" lang="ja">${phrases(group.label_ja)}</span><span class="tt-en">${escapeHtml(group.label)}</span></span></div>`;
+  }
+  function dotsHtml(index) {
+    return `<div class="tt-dots" aria-hidden="true">${[0, 1, 2, 3].map((i) => `<span class="tt-dot${i === index ? ' on' : i < index ? ' done' : ''}"></span>`).join('')}</div>`;
+  }
+  const BACK = `<button class="tt-back" type="button">&lsaquo; <span lang="ja">もどる</span><small>Back</small></button>`;
+
+  function renderDrawer(data, quiet) {
     if (!rootEl) return;
+    cancelPlayback();
+    state = { data, view: 'drawer' };
     const prompt = openingPrompt(data);
     const note = data.prep_note;
     const body = rootEl.querySelector('.tt-body');
@@ -264,11 +415,126 @@
       <div class="tt-drawer">${orderedGroups(data).map(tileHtml).join('')}</div>
       ${note ? `<p class="tt-note"><span class="tt-note-ja" lang="ja">${splitAfter(note.ja, '。').map((l) => `<span class="ln">${ruby(l)}</span>`).join('')}</span><span class="tt-note-en">${escapeHtml(note.text)}</span></p>` : ''}`;
     const say = body.querySelector('.tt-say');
-    if (say) say.addEventListener('click', () => playClip(prompt));
+    if (say) say.addEventListener('click', () => playNow(prompt));
     body.querySelectorAll('.tt-tile').forEach((btn) => {
       btn.addEventListener('click', () => pick(btn.dataset.group));
     });
-    setTimeout(() => playClip(prompt), 450);
+    scrollTop();
+    if (!quiet) later(() => playClip(prompt), 450);
+  }
+
+  // One building step: the object, the cue, the slips, and Next.
+  function renderStep() {
+    const b = body();
+    if (!b || !state) return;
+    cancelPlayback();
+    const st = state.steps[state.step];
+    state.view = 'step';
+    b.innerHTML = `
+      <div class="tt-bar">${BACK}${dotsHtml(state.step)}</div>
+      ${objectHtml(state.group)}
+      ${stepCue(st)}
+      <div class="tt-slips">${st.options.map((o) => `<button class="tt-slip" type="button" data-id="${escapeHtml(o.id)}">${SPEAKER_SVG}<span>${escapeHtml(o.text)}</span></button>`).join('')}</div>
+      <div class="tt-foot"><div class="tt-sofar"></div>
+        <button class="tt-btn tt-next" type="button" disabled><span lang="ja">つぎへ</span><small>Next</small></button></div>`;
+    b.querySelector('.tt-back').addEventListener('click', back);
+    const say = b.querySelector('.tt-say');
+    if (say) say.addEventListener('click', () => playNow(st.prompt));
+    b.querySelectorAll('.tt-slip').forEach((el) => el.addEventListener('click', () => choose(el.dataset.id)));
+    b.querySelector('.tt-next').addEventListener('click', next);
+    refreshStep();
+    scrollTop();
+    later(() => playClip(st.prompt), 350);
+  }
+  function refreshStep() {
+    const b = body();
+    if (!b || !state || state.view !== 'step') return;
+    const st = state.steps[state.step];
+    const picked = state.picks[st.key];
+    b.querySelectorAll('.tt-slip').forEach((el) => el.classList.toggle('on', picked.includes(el.dataset.id)));
+    const sofar = b.querySelector('.tt-sofar');
+    if (sofar) sofar.textContent = newsLines(state.steps, state.picks).map((o) => o.text).join(' ');
+    const nx = b.querySelector('.tt-next');
+    if (nx) nx.disabled = picked.length < st.min;
+  }
+  function choose(id) {
+    if (!state || state.view !== 'step') return;
+    const st = state.steps[state.step];
+    const item = st.options.find((o) => o.id === id);
+    const was = state.picks[st.key].includes(id);
+    state.picks[st.key] = toggleChoice(state.picks[st.key], id, st.max);
+    sfx('paper');
+    if (!was && item) playNow(item);
+    refreshStep();
+  }
+  function next() {
+    if (!state || state.view !== 'step') return;
+    const st = state.steps[state.step];
+    if (state.picks[st.key].length < st.min) return;
+    sfx('paper');
+    if (state.step < state.steps.length - 1) { state.step++; renderStep(); }
+    else renderNews(newsLines(state.steps, state.picks), false);
+  }
+  function back() {
+    if (!state) return;
+    sfx('paper');
+    if (state.view === 'news' && !state.example) { state.step = state.steps.length - 1; renderStep(); return; }
+    if (state.view === 'step' && state.step > 0) { state.step--; renderStep(); return; }
+    renderDrawer(state.data, true);
+  }
+
+  // The notebook page: the finished news (or the quiet-week example),
+  // played back line by line with the line being spoken marked.
+  function renderNews(lines, example) {
+    const b = body();
+    if (!b || !state) return;
+    cancelPlayback();
+    state.view = 'news';
+    state.example = example;
+    state.lines = lines;
+    const together = promptFor(state.data, state.group, 'together');
+    const head = example
+      ? `<div class="tt-cue"><div class="tt-cue-ja" lang="ja">${ruby('こんなふうに言[い]えるよ')}</div><span class="tt-page-hint">You could say it like this.</span></div>`
+      : `<div class="tt-cue"><div class="tt-cue-ja" lang="ja">${together ? ruby(together.ja) : ''}</div><span class="tt-page-hint">${together ? escapeHtml(together.text) : ''}</span></div>`;
+    b.innerHTML = `
+      <div class="tt-bar">${BACK}${example ? '' : dotsHtml(3)}</div>
+      ${objectHtml(state.group)}
+      ${head}
+      <div class="tt-page">${lines.map((o, i) => `<p class="tt-line" data-i="${i}">${escapeHtml(o.text)}</p>`).join('')}</div>
+      <div class="tt-actions">
+        <button class="tt-btn tt-play" type="button"><span lang="ja">${ruby('ぜんぶ聞[き]く')}</span><small>Listen to it all</small></button>
+        ${example
+          ? `<button class="tt-btn tt-make" type="button"><span lang="ja">${ruby('自分[じぶん]のを作[つく]る')}</span><small>Make my own</small></button>`
+          : `<button class="tt-btn quiet tt-redo" type="button"><span lang="ja">やりなおす</span><small>Start over</small></button>
+             <button class="tt-btn tt-done" type="button"><span lang="ja">できた</span><small>Done</small></button>`}
+      </div>`;
+    b.querySelector('.tt-back').addEventListener('click', back);
+    b.querySelector('.tt-play').addEventListener('click', () => playNews(false));
+    const make = b.querySelector('.tt-make');
+    if (make) make.addEventListener('click', () => { sfx('paper'); startBuild(state.group); });
+    const redo = b.querySelector('.tt-redo');
+    if (redo) redo.addEventListener('click', () => { sfx('paper'); renderDrawer(state.data, true); });
+    // Pass 3 saves the news here; for now Done closes Talk Time.
+    const done = b.querySelector('.tt-done');
+    if (done) done.addEventListener('click', close);
+    scrollTop();
+    later(() => playNews(!example), 400);
+  }
+  function playNews(withCue) {
+    if (!state || state.view !== 'news') return;
+    const together = promptFor(state.data, state.group, 'together');
+    const items = (withCue && together ? [together] : []).concat(state.lines);
+    const offset = items.length - state.lines.length;
+    playSequence(items, (i) => {
+      const b = body();
+      if (!b) return;
+      b.querySelectorAll('.tt-line').forEach((el) => el.classList.toggle('speaking', Number(el.dataset.i) === i - offset));
+    });
+  }
+
+  function startBuild(group) {
+    state = { data: state.data, group, steps: stepsFor(state.data, group), step: 0, picks: { main: [], detail: [], feeling: [] }, view: 'step' };
+    renderStep();
   }
 
   function renderError() {
@@ -277,12 +543,18 @@
     body.innerHTML = `<p class="tt-msg"><span lang="ja">${ruby('読[よ]み込[こ]めませんでした。もう一度[いちど]ためしてね。')}</span><br>Talk Time could not load. Please try again.</p>`;
   }
 
-  // Pass 1: marks the tile. The building screen (pass 2) listens for this.
+  // A tile opens its building steps; the quiet week opens on its example.
   function pick(groupId) {
-    if (!rootEl) return;
+    if (!rootEl || !state) return;
+    const group = (state.data.groups || []).find((g) => g.id === groupId);
+    if (!group) return;
     sfx('paper');
-    rootEl.querySelectorAll('.tt-tile').forEach((b) => b.classList.toggle('picked', b.dataset.group === groupId));
-    try { document.dispatchEvent(new CustomEvent('booha:talkTimePick', { detail: { group: groupId } })); } catch (e) {}
+    if (groupId === 'nothing' && exampleLines(group).length) {
+      state = { data: state.data, group, steps: stepsFor(state.data, group), step: 0, picks: { main: [], detail: [], feeling: [] } };
+      renderNews(exampleLines(group), true);
+    } else {
+      startBuild(group);
+    }
   }
 
   function open() {
@@ -306,7 +578,8 @@
 
   function close() {
     if (!rootEl) return;
-    stopClip();
+    cancelPlayback();
+    state = null;
     sfx('close');
     document.removeEventListener('keydown', onKey);
     const el = rootEl;
@@ -329,5 +602,8 @@
 
   root.BoohaTalkTime = Object.freeze({
     open, close, loadContent, talkTimeRoot, clipUrl, ruby, GROUP_ORDER: GROUP_ORDER.slice(),
+    // Pure flow helpers and screen actions, exposed for tests.
+    _flow: Object.freeze({ promptFor, stepsFor, toggleChoice, newsLines, exampleLines }),
+    _screen: Object.freeze({ pick: (id) => pick(id), choose: (id) => choose(id), next: () => next(), back: () => back(), state: () => state }),
   });
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -448,7 +448,7 @@
     {
       "path": "tests/talk-time.test.cjs",
       "status": "verify",
-      "reason": "Talk Time pass 1: talk_time/ audio URL derived from BOOHA_MEDIA.audioRoot (beside audio-2027/, never under it), furigana markup to ruby, news.json shape (paths, ids, groups, prompts, overrides, example, prep note, no em dashes or emoji), tile and entry art on disk, entry button and script order in index.html, drawer screen renders nine tiles and the opening prompt."
+      "reason": "Talk Time: talk_time/ audio URL derived from BOOHA_MEDIA.audioRoot (beside audio-2027/, never under it), furigana markup to ruby, news.json shape (paths, ids, groups, prompts, overrides, example, prep note, no em dashes or emoji), tile and entry art on disk, entry button and script order in index.html, drawer screen; pass 2 building steps (one main, one or two details, one feeling), plans' own prompts and lines, quiet-week example, Back, and notebook playback order."
     }
   ]
 }

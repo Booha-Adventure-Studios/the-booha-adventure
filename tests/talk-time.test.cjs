@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 'use strict';
 
-// Talk Time pass 1 (Dec 2026): optional home prep for the opening talk of
-// class. Checks the talk_time/ audio URL helper, furigana markup, the news
-// bank in content/talk_time/news.json, the art on disk, the entry button in
-// index.html, and that the drawer screen renders nine tiles and the opening
-// prompt on a small fake DOM.
+// Talk Time (Dec 2026): optional home prep for the opening talk of class.
+// Pass 1: the talk_time/ audio URL helper, furigana markup, the news bank in
+// content/talk_time/news.json, the art on disk, the entry button in
+// index.html, and the drawer screen on a small fake DOM.
+// Pass 2: the building steps (main, one or two details, feeling), plans'
+// own prompts and lines, the quiet-week example, and the notebook playback.
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
@@ -31,11 +32,8 @@ function fakeEl(tag) {
     addEventListener(t, fn) { (this.listeners[t] = this.listeners[t] || []).push(fn); },
     appendChild(c) { this.children.push(c); return c; },
     remove() { this.removed = true; },
-    querySelector(sel) {
-      if (sel === '.tt-body') return el._body || (el._body = fakeEl('div'));
-      if (sel === '.tt-close') return el._close || (el._close = fakeEl('button'));
-      return null;
-    },
+    _q: {},
+    querySelector(sel) { return el._q[sel] || (el._q[sel] = fakeEl('stub')); },
     querySelectorAll() { return []; },
   };
   Object.defineProperty(el, 'innerHTML', { get() { return el._html; }, set(v) { el._html = String(v); } });
@@ -49,8 +47,13 @@ function load({ audioRoot, news, fetchFails } = {}) {
   const entry = fakeEl('button');
   const fetched = [];
   const timers = [];
+  const runTimers = () => { while (timers.length) timers.shift()(); };
   const played = [];
-  class FakeAudio { constructor() { this.src = ''; } pause() {} play() { played.push(this.src); return Promise.resolve(); } }
+  class FakeAudio {
+    constructor() { this.src = ''; FakeAudio.last = this; }
+    pause() {}
+    play() { played.push(this.src); return Promise.resolve(); }
+  }
   const document = {
     readyState: 'complete', head, body,
     createElement: (t) => fakeEl(t),
@@ -70,6 +73,7 @@ function load({ audioRoot, news, fetchFails } = {}) {
     CustomEvent: function CustomEvent(type, init) { this.type = type; this.detail = init && init.detail; },
     requestAnimationFrame: (fn) => fn(),
     setTimeout: (fn) => { timers.push(fn); return timers.length; },
+    clearTimeout: () => {},
     fetch: (url) => {
       fetched.push(url);
       if (fetchFails) return Promise.resolve({ ok: false, status: 404 });
@@ -77,7 +81,7 @@ function load({ audioRoot, news, fetchFails } = {}) {
     },
   };
   vm.runInNewContext(SRC, sandbox, { filename: 'js/talk-time.js' });
-  return { api: window.BoohaTalkTime, document, body, entry, fetched, timers, played };
+  return { api: window.BoohaTalkTime, document, body, entry, fetched, timers, runTimers, played, FakeAudio };
 }
 
 (async () => {
@@ -171,11 +175,12 @@ function load({ audioRoot, news, fetchFails } = {}) {
   await new Promise((r) => setImmediate(r));
   await new Promise((r) => setImmediate(r));
   const overlay = env.body.children.find((c) => c.className === 'tt-root');
+  const html0 = () => overlay._q['.tt-body'].innerHTML;
   assert(overlay, 'overlay added to the page');
   assert(overlay.classList.contains('show'), 'overlay fades in');
   assert.strictEqual(overlay.attrs.translate, 'no', 'no automatic translation');
   assert.deepStrictEqual(env.fetched, ['content/talk_time/news.json']);
-  const html = overlay._body.innerHTML;
+  const html = html0();
   assert.strictEqual((html.match(/class="tt-tile"/g) || []).length, 9, 'nine tiles');
   GROUPS.forEach((g) => assert(html.includes(`assets/talk_time/news/${g}.webp`), `tile ${g}`));
   assert(html.indexOf('data-group="went"') < html.indexOf('data-group="nothing"'), 'quiet week last, in the drawer order');
@@ -192,7 +197,96 @@ function load({ audioRoot, news, fetchFails } = {}) {
   await new Promise((r) => setImmediate(r));
   await new Promise((r) => setImmediate(r));
   const badOverlay = bad.body.children.find((c) => c.className === 'tt-root');
-  assert(badOverlay._body.innerHTML.includes('tt-msg'), 'load failure message');
+  assert(badOverlay._q['.tt-body'].innerHTML.includes('tt-msg'), 'load failure message');
 
-  console.log('Talk Time pass 1 passed: audio root, furigana, 94-clip news bank, art, entry button, drawer screen.');
+  // Arrays made inside the vm sandbox have another realm's prototype.
+  const eq = (a, b, m) => assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(b)), m);
+  /* 6. Pass 2: the building flow (pure helpers). */
+  const F = api._flow;
+  const group = (id) => news.groups.find((g) => g.id === id);
+  const went = F.stepsFor(news, group('went'));
+  eq(went.map((s) => s.key), ['main', 'detail', 'feeling']);
+  eq(went.map((s) => [s.min, s.max]), [[1, 1], [1, 2], [1, 1]], 'one main, one or two details, one feeling');
+  assert.strictEqual(went[0].prompt.id, 'prompts-prompt-pick-one-thing-that-happened');
+  assert.strictEqual(went[0].options.length, 5);
+  assert.strictEqual(went[1].options.length, 2 + news.shared.when.length + news.shared.who.length, 'own details, then when, then who');
+  assert.strictEqual(went[1].options[0].id, group('went').detail[0].id, 'the group\'s own details come first');
+  assert.strictEqual(went[2].options.length, news.shared.feeling.length);
+  assert.strictEqual(went[2].prompt.id, 'prompts-prompt-how-did-you-feel-about-it');
+  const planSteps = F.stepsFor(news, group('plans'));
+  assert.strictEqual(planSteps[0].prompt.id, 'prompts-prompt-pick-something-youre-going-to-do', 'plans asks what you are going to do');
+  assert.strictEqual(planSteps[2].prompt.id, 'prompts-prompt-how-do-you-feel-about-it', 'plans asks how you feel now');
+  assert.strictEqual(planSteps[1].options.length, 2, 'plans hides the past-tense when/who lines');
+  eq(planSteps[2].options.map((o) => o.id), group('plans').feeling.map((o) => o.id), 'plans uses its own feelings only');
+  planSteps.forEach((st) => st.options.forEach((o) => assert(!/^(It was|I was)\b/.test(o.text), `plans offers no past-tense shared line: ${o.text}`)));
+  // Choices: single steps swap, two-choice steps keep the latest two.
+  eq(F.toggleChoice([], 'a', 1), ['a']);
+  eq(F.toggleChoice(['a'], 'b', 1), ['b']);
+  eq(F.toggleChoice(['a'], 'a', 1), [], 'tapping a picked slip unpicks it');
+  eq(F.toggleChoice(['a', 'b'], 'c', 2), ['b', 'c']);
+  // Speaking order: main, details, feeling.
+  const picks = { main: [went[0].options[0].id], detail: [went[1].options[2].id, went[1].options[0].id], feeling: [went[2].options[0].id] };
+  eq(F.newsLines(went, picks).map((o) => o.id),
+    [picks.main[0], picks.detail[0], picks.detail[1], picks.feeling[0]]);
+  eq(F.exampleLines(group('nothing')).map((o) => o.id), group('nothing').example);
+
+  /* 7. Pass 2: the screen. */
+  const S = env.api._screen;
+  const screenHtml = () => html0();
+  S.pick('went');
+  assert.strictEqual(S.state().view, 'step');
+  assert.strictEqual((screenHtml().match(/class="tt-slip"/g) || []).length, 5, 'five main slips');
+  assert(screenHtml().includes('<ruby>一<rt>ひと</rt></ruby>つえらぼう'), 'step cue with furigana');
+  env.played.length = 0;
+  S.next();
+  assert.strictEqual(S.state().step, 0, 'Next does nothing until a slip is picked');
+  const mainId = S.state().steps[0].options[1].id;
+  S.choose(mainId);
+  assert(env.played.some((u) => u.endsWith(`news/went/${mainId}.mp3`)), 'a picked slip plays its line');
+  S.next();
+  assert.strictEqual(S.state().step, 1);
+  assert(screenHtml().includes('Pick one or two'), 'detail step says one or two');
+  const d = S.state().steps[1].options;
+  S.choose(d[0].id); S.choose(d[3].id); S.choose(d[5].id);
+  eq(S.state().picks.detail, [d[3].id, d[5].id], 'a third detail replaces the oldest');
+  S.next();
+  S.choose(S.state().steps[2].options[0].id);
+  S.back();
+  assert.strictEqual(S.state().step, 1, 'Back goes to the previous step');
+  eq(S.state().picks.detail, [d[3].id, d[5].id], 'Back keeps earlier picks');
+  S.next();
+  env.timers.length = 0;   // drop earlier cues; the fake clearTimeout keeps them
+  S.next();
+  assert.strictEqual(S.state().view, 'news', 'the notebook page');
+  assert.strictEqual((screenHtml().match(/class="tt-line"/g) || []).length, 4, 'four lines on the page');
+  assert(screenHtml().includes('tt-done') && screenHtml().includes('tt-redo'), 'Done and Start over');
+  // Playback: the "say it all together" cue, then each line in order.
+  env.played.length = 0;
+  for (let i = 0; i < 6; i++) {
+    env.runTimers();
+    const a = env.FakeAudio.last;
+    if (a && a.onended) a.onended();
+  }
+  const order = env.played.map((u) => u.split('/').pop().replace('.mp3', ''));
+  eq(order.slice(0, 5), ['prompts-prompt-now-say-it-all-together', mainId, d[3].id, d[5].id, S.state().lines[3].id],
+    'cue, then main, details and feeling in order');
+  S.back();
+  assert.strictEqual(S.state().view, 'step');
+  assert.strictEqual(S.state().step, 2, 'Back from the page returns to the feeling step');
+
+  // Plans: its own pick cue on the first step.
+  S.back(); S.back(); S.back();
+  assert.strictEqual(S.state().view, 'drawer', 'Back from the first step returns to the drawer');
+  S.pick('plans');
+  assert(screenHtml().includes("Pick something you&#39;re going to do."), 'plans pick cue');
+
+  // The quiet week opens on its example, with Make my own.
+  S.back();
+  S.pick('nothing');
+  assert.strictEqual(S.state().view, 'news');
+  assert.strictEqual(S.state().example, true);
+  assert(screenHtml().includes('I stayed home all weekend.') && screenHtml().includes('tt-make'), 'quiet-week example with Make my own');
+  assert(!screenHtml().includes('tt-done'), 'the example is not something to finish');
+
+  console.log('Talk Time passed: audio root, furigana, 94-clip news bank, art, entry button, drawer, building steps, plans, quiet week, playback.');
 })().catch((e) => { console.error(e); process.exit(1); });
