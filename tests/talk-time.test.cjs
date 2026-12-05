@@ -560,6 +560,14 @@ function load({ audioRoot, news, fetchFails, store, userId } = {}) {
   assert(p4Body().includes('tt-coach-topic') && p4Body().includes('<ruby>特別<rt>とくべつ</rt></ruby>'), 'topic tip in the drawer');
   P.pick('played');
   assert(p4Body().includes('<ruby>合<rt>あ</rt></ruby>う<ruby>文<rt>ぶん</rt></ruby>をえらぼう'), 'main-line tip');
+  assert(p4Body().includes('class="tt-hint-btn" type="button" aria-expanded="false"') && p4Body().includes('tt-step-coach'), 'the tip can fold behind ヒント ?');
+  const hintBtn = p4Overlay._q['.tt-body']._q['.tt-hint-btn'];
+  hintBtn.getAttribute = function (k) { return (this.attrs || {})[k]; };
+  hintBtn.listeners.click[hintBtn.listeners.click.length - 1]();
+  assert.strictEqual(hintBtn.attrs['aria-expanded'], 'true', 'ヒント opens the tip');
+  assert(p4Overlay._q['.tt-body']._q['.tt-cue'].classList.contains('tip-open'));
+  assert(/@media \(max-height:740px\) and \(orientation:portrait\)\{[^}]*\.tt-hint-btn\{display:inline-block;\}[\s\S]*?\.tt-cue\.tip-open \.tt-step-coach\{display:block;\}/.test(SRC),
+    'folded only on compact portrait screens');
   assert(p4Slips().includes('class="tt-mean"') && /class="tt-slip-ja" lang="ja" hidden><ruby>/.test(p4Slips()) || p4Slips().includes('tt-slip-ja" lang="ja" hidden>マインクラフト'),
     'each slip carries its hidden meaning');
   P.meaning('played-main-i-played-minecraft');

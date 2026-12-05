@@ -251,7 +251,8 @@ const CURRENT_CACHES = {
   // brain record in the drawer, positive profile line (js/ui/talk-time-profile.js, theme/profile.css).
   // Talk Time: details hold at most one shared time and one shared company line.
   // Talk Time pass 4: Japanese meanings, coaching, follow-up question and ask-back (js/talk-time.js, news.json).
-  pages:  'booha-pages-2026-615',
+  // Talk Time: step tips fold behind ヒント ? on compact phones.
+  pages:  'booha-pages-2026-616',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first

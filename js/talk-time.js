@@ -517,6 +517,16 @@
     .tt-coach-ja rt{font-size:.55em;color:#c9b38c;}
     .tt-coach-en{display:block;font-family:Georgia,serif;font-style:italic;font-size:.76rem;color:#b9a27c;}
     .tt-coach-topic{margin-top:14px;}
+    /* Compact phones (about 667 px tall or less): the step tip folds behind
+       ヒント ? so the slips stay in view. Taller screens show it open. */
+    .tt-root .tt-hint-btn{display:none;margin:8px auto 0;padding:4px 12px;border-radius:999px;border:1px solid rgba(201,168,106,.55);
+      background:rgba(18,10,6,.6);color:#e2d2b2;font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;font-size:.82rem;cursor:pointer;}
+    .tt-root .tt-hint-btn[aria-expanded="true"]{background:#c9a86a;color:#2b1c10;}
+    @media (max-height:740px) and (orientation:portrait){
+      .tt-root .tt-hint-btn{display:inline-block;}
+      .tt-cue .tt-step-coach{display:none;}
+      .tt-cue.tip-open .tt-step-coach{display:block;}
+    }
     .tt-slip-row{position:relative;display:flex;flex-direction:column;}
     .tt-root .tt-slip-row .tt-slip{padding-right:56px;}
     .tt-root .tt-mean{position:absolute;right:8px;top:8px;width:36px;height:36px;border-radius:50%;border:1px solid #b58f4a;
@@ -588,7 +598,9 @@
         ${st.prompt ? `<button class="tt-say" type="button">${SPEAKER_SVG}<span>${escapeHtml(st.prompt.text)}</span></button>` : ''}
         ${st.max > 1 ? `<span class="tt-hint" lang="ja">${ruby('一[ひと]つか二[ふた]つえらんでね')} <em>Pick one or two</em></span>` : ''}
         ${st.min === 0 ? `<span class="tt-hint" lang="ja">えらばなくてもいいよ <em>You can skip this one</em></span>` : ''}
-        ${state && state.data ? coachHtml(stepCoach(state.data, state.group, st)) : ''}
+        ${state && state.data && stepCoach(state.data, state.group, st)
+          ? `<button class="tt-hint-btn" type="button" aria-expanded="false"><span lang="ja">ヒント</span> ?</button>${coachHtml(stepCoach(state.data, state.group, st), 'tt-step-coach')}`
+          : ''}
       </div>`;
   }
   function objectHtml(group) {
@@ -668,6 +680,15 @@
     const say = b.querySelector('.tt-say');
     if (say) say.addEventListener('click', () => playNow(st.prompt));
     b.querySelector('.tt-next').addEventListener('click', next);
+    // On a compact phone the step tip folds behind ヒント ? (CSS below).
+    const hint = b.querySelector('.tt-hint-btn');
+    if (hint) hint.addEventListener('click', () => {
+      const open = hint.getAttribute('aria-expanded') !== 'true';
+      hint.setAttribute('aria-expanded', open ? 'true' : 'false');
+      const cue = b.querySelector('.tt-cue');
+      if (cue) cue.classList.toggle('tip-open', open);
+      sfx('paper');
+    });
     refreshStep();
     scrollTop();
     later(() => playClip(st.prompt), 350);
