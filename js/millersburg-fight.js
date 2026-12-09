@@ -11,12 +11,18 @@
    and the small ones wait between turns so they stay special:
      ready  "Booha is ready!"            the meter is full
      call   "Booha, help me!"            the student tapped BOOHA
-     go     "Go, Booha, go!"             as he flies in
+     go     "Go, Booha, go!"             when the call ends, if Booha is still
+                                         out in the same fight
      nice   "Got one!" / "Nice!" / "Yes!" now and then on takedowns
      watch  "Watch out!"                 a scarecrow came close
      caught "Oh no! They got me!"
      dawn   "We made it! The sun is up!"
      best   "New best!"                  after dawn or caught, on a record
+
+   Timing: a line holds the voice until its clip ends (LINE_MS if the end is
+   never reported). Lines that wait for something (go, best) belong to one
+   fight: ending the fight, starting a new one, or leaving the screens
+   (cancel) drops them, so they can never play somewhere else.
    ============================================================ */
 (function (root) {
   'use strict';
@@ -33,12 +39,11 @@
   };
   // Higher wins; equal or lower waits for the line playing now to end.
   const PRIORITY = { nice: 1, watch: 2, ready: 3, go: 3, call: 4, best: 4, caught: 5, dawn: 5 };
-  const LINE_MS = 1700;            // how long a line is treated as playing
+  const LINE_MS = 1700;            // longest a line holds the voice if its end is never reported
   const NICE_EVERY = 5;            // takedowns between "nice" lines
   const NICE_GAP_MS = 4000;
   const WATCH_GAP_MS = 6000;
   const CALL_MS = 1300;            // the fight holds still while October calls
-  const GO_AFTER_MS = 1500;
 
   function allFiles() {
     const out = [];
@@ -46,40 +51,52 @@
     return out;
   }
 
-  // deps: { play(url), url(file), warm(urls), now(), helperMs, callImg,
-  //         els: { button, fill, banner, bannerImg } }
+  // deps: { play(url, then), url(file), warm(urls), now(), helperMs, callImg,
+  //         setTimeout, clearTimeout, els: { button, fill, banner, bannerImg } }
+  // play calls then({ failed }) when the clip ends; never if it was cut off.
   function createFightUI(deps) {
     const now = () => (deps.now ? deps.now() : Date.now());
+    const later = deps.setTimeout || setTimeout;
+    const cancelTimer = deps.clearTimeout || clearTimeout;
     let voiceUntil = 0;
     let voicePriority = 0;
     let lastNice = -Infinity;
     let lastWatch = -Infinity;
     let downs = 0;
     let holdUntil = 0;
-    let goAt = 0;
     let bannerTimer = 0;
+    let bestTimer = 0;
+    let voiceTurn = 0;
+    let fightId = 0;               // changes when a fight starts, ends or is left
     let wasReady = false;
 
-    function say(key) {
+    // after({ failed }): runs when this line's clip ends (not if cut off).
+    function say(key, after) {
       const t = now();
       const pri = PRIORITY[key] || 1;
       if (t < voiceUntil && pri <= voicePriority) return false;
       const list = [].concat(LINES[key]);
       const file = list[Math.floor(Math.random() * list.length)];
+      const turn = ++voiceTurn;
       voiceUntil = t + LINE_MS;
       voicePriority = pri;
-      deps.play(deps.url(file));
+      deps.play(deps.url(file), r => {
+        if (turn === voiceTurn) { voiceUntil = 0; voicePriority = 0; }
+        if (after) after(r || {});
+      });
       return true;
     }
 
     function start() {
+      fightId++;
+      cancelTimer(bestTimer);
+      bestTimer = 0;
       voiceUntil = 0;
       voicePriority = 0;
       lastNice = -Infinity;
       lastWatch = -Infinity;
       downs = 0;
       holdUntil = 0;
-      goAt = 0;
       wasReady = false;
       hideBanner();
       if (deps.warm) deps.warm(allFiles().map(deps.url));
@@ -116,24 +133,29 @@
     }
 
     // The student tapped BOOHA. Returns true when Booha is on his way.
+    // "Go, Booha, go!" follows the call only if the call played through and
+    // the same fight is still on with Booha still out.
     function summon(horde) {
       if (!horde || !horde.summon()) return false;
       const t = now();
       holdUntil = t + CALL_MS;
-      goAt = t + GO_AFTER_MS;
-      say('call');
+      const fight = fightId;
+      say('call', r => {
+        if (r.failed || fight !== fightId) return;
+        const hp = horde.state && horde.state.helper;
+        if (horde.state.status !== 'playing' || !hp || !hp.active) return;
+        say('go');
+      });
       showBanner();
       meter(horde);
       return true;
     }
 
-    // Every frame: the meter, the delayed "Go, Booha, go!", and whether
-    // the fight should hold still (true while the banner is up).
+    // Every frame: the meter, and whether the fight should hold still
+    // (true while the banner is up).
     function frame(horde) {
-      const t = now();
-      if (goAt && t >= goAt) { goAt = 0; say('go'); }
       meter(horde);
-      return t < holdUntil;
+      return now() < holdUntil;
     }
 
     function meter(horde) {
@@ -152,18 +174,35 @@
 
     // The fight is over. newBest is known once the run is recorded.
     function end(status) {
+      fightId++;
       holdUntil = 0;
-      goAt = 0;
       hideBanner();
       voiceUntil = 0;
       voicePriority = 0;
       say(status === 'dawn' ? 'dawn' : 'caught');
     }
+    // Once per result screen; cancel() (leaving it) drops it.
     function best(delayMs) {
-      setTimeout(() => { voiceUntil = 0; say('best'); }, delayMs || 0);
+      cancelTimer(bestTimer);
+      const fight = fightId;
+      bestTimer = later(() => {
+        bestTimer = 0;
+        if (fight !== fightId) return;
+        voiceUntil = 0;
+        say('best');
+      }, delayMs || 0);
     }
 
-    return { say, start, events, summon, frame, meter, end, best, isReady: () => wasReady };
+    // The student left the fight and result screens: drop every waiting line.
+    function cancel() {
+      fightId++;
+      cancelTimer(bestTimer);
+      bestTimer = 0;
+      holdUntil = 0;
+      hideBanner();
+    }
+
+    return { say, start, events, summon, frame, meter, end, best, cancel, isReady: () => wasReady };
   }
 
   const api = { LINES, PRIORITY, NICE_EVERY, CALL_MS, allFiles, createFightUI };

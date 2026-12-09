@@ -100,6 +100,8 @@
     document.body.dataset.screen = name;
     if (name !== 'fight') stopLoop();
     if (name !== 'room') stopWander();
+    // One cleanup point for October's waiting lines (go, New best).
+    if (fightUI && name !== 'fight' && name !== 'result') fightUI.cancel();
   }
 
   /* ── Images ──────────────────────────────────────────────────────────── */
@@ -732,7 +734,7 @@
   function ensureFightUI() {
     if (fightUI || !F) return fightUI;
     fightUI = F.createFightUI({
-      play: url => playSequence([url]),
+      play: (url, then) => playSequence([url], { then }),
       url: file => Q.sharedAudioUrl(audioRoot(), file),
       warm: warmAudio,
       now: () => performance.now(),

@@ -101,9 +101,10 @@ function seeded(seed) {
 {
   let t = 0;
   const played = [];
+  const ends = [];
   const el = () => ({ hidden: true, disabled: true, style: {}, classList: { add() {}, remove() {}, toggle() {} }, offsetWidth: 1 });
   const ui = F.createFightUI({
-    play: (url) => played.push(url), url: (f) => `R2/${f}`, now: () => t, helperMs: H.HELPER_MS,
+    play: (url, then) => { played.push(url); ends.push(then); }, url: (f) => `R2/${f}`, now: () => t, helperMs: H.HELPER_MS,
     els: { button: el(), fill: el(), banner: el(), bannerImg: el() }
   });
   ui.start();
@@ -139,9 +140,8 @@ function seeded(seed) {
   assert.strictEqual(ui.frame(horde), true, 'the fight holds while October calls');
   t += F.CALL_MS + 10;
   assert.strictEqual(ui.frame(horde), false, 'then goes on');
-  t += 400;
-  ui.frame(horde);
-  assert(/october-go\.mp3$/.test(played[played.length - 1]));
+  ends[ends.length - 1]({ failed: false });
+  assert(/october-go\.mp3$/.test(played[played.length - 1]), 'go when the call ends (pass 2: not on a clock)');
   assert.strictEqual(ui.summon({ summon: () => false, state: horde.state }), false, 'a refused summon says nothing');
 
   // The end: caught or dawn always speaks.

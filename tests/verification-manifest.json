@@ -461,6 +461,11 @@
       "reason": "Millersburg audio pass 1: one audio queue (js/millersburg-audio.js). Only the question's own sequence (sentence then spoken prompt) unlocks its answers; automatic lines are dropped during a question; replaced sequences never report; Listen and answer clips are taps; errors, refused play() and stalls move on and mark the sequence failed; each clip has its own stall timer (length plus slack once known); stop() is silent; an answer to an unheard question powers Booha but stays out of the miss history; page wiring."
     },
     {
+      "path": "tests/millersburg-fight-voice.test.cjs",
+      "status": "verify",
+      "reason": "Millersburg audio pass 2: \"Go, Booha, go!\" plays when the call clip ends, only if it played through and the same fight is on with Booha still out (no clock); a line frees the voice when its clip ends; a cut-off line never reports; \"New best!\" is dropped by cancel() or a new fight; the page cancels waiting lines on every screen change except fight and result."
+    },
+    {
       "path": "tests/millersburg-world.test.cjs",
       "status": "verify",
       "reason": "Millersburg rooms, art and save: 15-room map (areas by number, two-way exits, all reachable), art files on disk, wanderer and groundskeeper choice, millersburg save section (normalized, own section only, run totals and best), sync never treats Millersburg progress as empty, fight art drawn and turned in portrait, fight sound cues, page wiring (welcome once, history saved, runs recorded, last room)."
