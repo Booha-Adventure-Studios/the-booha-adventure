@@ -44,13 +44,16 @@
     }
 
     // Answer the current question. Returns what the page needs to show.
-    function answer(choiceIndex) {
+    // how.heard === false: the question's sound never played, so the answer
+    // still counts for power but stays out of the miss history.
+    function answer(choiceIndex, how) {
+      const heard = !(how && how.heard === false);
       const item = current();
       if (!item) return null;
       const right = !!(item.choices[choiceIndex] && item.choices[choiceIndex].correct);
       if (right) correct++;
-      answers.push({ id: item.id, type: item.type, choice: choiceIndex, correct: right });
-      if (typeof opts.recordAnswer === 'function') history = opts.recordAnswer(history, item, right);
+      answers.push({ id: item.id, type: item.type, choice: choiceIndex, correct: right, heard });
+      if (heard && typeof opts.recordAnswer === 'function') history = opts.recordAnswer(history, item, right);
       index++;
       return {
         correct: right,

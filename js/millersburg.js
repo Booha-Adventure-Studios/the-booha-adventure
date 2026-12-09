@@ -48,7 +48,6 @@
   const sfx = name => { try { if (SFX[name]) SFX[name](); } catch (_) {} };
 
   const FEEDBACK_MS = 1100;
-  const LOCK_MAX_MS = 8000;        // answers appear by then even if audio stalls
   const CHOICE_IN_GAP_MS = 140;    // between answers bouncing in
   const LEAVES = 10;
   const POWER_PIP_MS = 110;        // between pips lighting on the power screen
@@ -92,7 +91,7 @@
   let answering = false;
   let devMode = false;             // the courthouse dev unlock is on (testing only)
   let choicesLocked = false;
-  let lockTimer = 0;
+  let heard = false;               // the current question played through at least once
   let streak = 0;
 
   /* ── Screens ─────────────────────────────────────────────────────────── */
@@ -151,20 +150,12 @@
   }
 
   /* ── Audio ───────────────────────────────────────────────────────────── */
-  const player = new Audio();
-  player.preload = 'auto';
-  let queue = [];
-  let onQueueEnd = null;
-  let playing = 0;
-  // A failed clip can report through 'error' and through play() at once;
-  // only the first report for a clip moves the queue on.
-  function advance(id) {
-    if (id !== playing) return;
-    playing = 0;
-    playNext();
-  }
-  player.addEventListener('ended', () => advance(playing));
-  player.addEventListener('error', () => advance(playing));
+  // One queue for every clip (js/millersburg-audio.js). Only a question's
+  // own sequence unlocks its answers.
+  const AQ = window.BoohaMillersburgAudio.createAudioQueue({
+    player: Object.assign(new Audio(), { preload: 'auto' }),
+    onBusy: duckMusic
+  });
 
   function audioRoot() {
     return (window.BOOHA_MEDIA && window.BOOHA_MEDIA.audioRoot) || '';
@@ -172,29 +163,8 @@
   function monthUrl(file) { return Q.audioUrl(audioRoot(), folder, file); }
   function sharedUrl(key) { return Q.sharedAudioUrl(audioRoot(), key); }
 
-  function playNext() {
-    const next = queue.shift();
-    if (!next) { duckMusic(false); releaseChoices(); const done = onQueueEnd; onQueueEnd = null; if (done) done(); return; }
-    const id = Date.now() + Math.random();
-    playing = id;
-    player.src = next;
-    const p = player.play();
-    if (p && p.catch) p.catch(() => advance(id));
-  }
-  function playSequence(urls, then) {
-    queue = urls.filter(Boolean);
-    onQueueEnd = then || null;
-    try { player.pause(); } catch (_) {}
-    if (queue.length) duckMusic(true);
-    playNext();
-  }
-  function stopAudio() {
-    queue = [];
-    onQueueEnd = null;
-    playing = 0;
-    try { player.pause(); } catch (_) {}
-    duckMusic(false);
-  }
+  function playSequence(urls, opts) { return AQ.play(urls, opts); }
+  function stopAudio() { AQ.stop(); }
   // Warm the browser cache for the next question's clips.
   const warmed = new Set();
   function warmAudio(urls) {
@@ -554,22 +524,43 @@
         ear.setAttribute('aria-label', 'Listen');
         ear.textContent = '';
         btn.classList.add('has-ear');
-        ear.addEventListener('click', () => playSequence([monthUrl(choice.audio)]));
+        ear.addEventListener('click', () => playSequence([monthUrl(choice.audio)], { kind: 'tap' }));
         row.appendChild(ear);
       }
       list.appendChild(row);
     });
-    if (autoplay) { lockChoices(); playSequence(itemAudio(item)); }
+    heard = false;
+    if (autoplay) { lockChoices(); playQuestion(item); }
     const upcoming = encounter.peek(1);
     if (upcoming) warmAudio(itemAudio(upcoming).concat(upcoming.choices.map(c => c.audio && monthUrl(c.audio))));
   }
 
-  // Answers wait for the question audio (released by playNext when the
-  // clips end, or by the timer if the audio never arrives).
+  // The question's own clips: when they end (or fail, or stall) the
+  // answers unlock. Nothing else can unlock them. If the sound failed, the
+  // answer still powers Booha but is kept out of the miss history.
+  function playQuestion(item) {
+    playSequence(itemAudio(item), {
+      kind: 'question',
+      then: r => {
+        if (!encounter || encounter.current() !== item) return;
+        if (!r.failed) heard = true;
+        const wasLocked = choicesLocked;
+        releaseChoices();
+        const fb = $('mb-quiz-feedback');
+        if (wasLocked && !heard) {
+          fb.textContent = 'No sound? Tap Listen to try again.';
+          fb.className = 'mb-feedback is-listen';
+        } else if (heard && !answering && fb.classList.contains('is-listen')) {
+          fb.textContent = '';
+          fb.className = 'mb-feedback';
+        }
+      }
+    });
+  }
+
+  // Answers wait for the question audio (released by playQuestion).
   function lockChoices() {
     choicesLocked = true;
-    clearTimeout(lockTimer);
-    lockTimer = setTimeout(releaseChoices, LOCK_MAX_MS);
     $('mb-quiz-choices').classList.add('is-waiting');
     document.querySelectorAll('#mb-quiz-choices button').forEach(b => { b.disabled = true; });
     const fb = $('mb-quiz-feedback');
@@ -579,7 +570,6 @@
   function releaseChoices() {
     if (!choicesLocked) return;
     choicesLocked = false;
-    clearTimeout(lockTimer);
     $('mb-quiz-choices').classList.remove('is-waiting');
     document.querySelectorAll('#mb-quiz-choices button').forEach(b => { b.disabled = false; });
     // The answers bounce in one at a time once the question has been heard.
@@ -605,7 +595,7 @@
   function choose(i) {
     if (answering || choicesLocked || !encounter || encounter.done) return;
     answering = true;
-    const result = encounter.answer(i);
+    const result = encounter.answer(i, { heard });
     history = encounter.history;
     const buttons = [...document.querySelectorAll('#mb-quiz-choices .mb-choice')];
     buttons.forEach((b, j) => {
@@ -634,6 +624,8 @@
     } else {
       sfx('miss');
     }
+    // The question is answered, so a Listen replay may stop for the verdict.
+    stopAudio();
     playSequence([sharedUrl(result.correct ? 'correct' : 'notQuite')]);
     setTimeout(() => {
       face.classList.remove('is-hit', 'is-grin');
@@ -904,7 +896,7 @@
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => room.addEventListener(t, () => { walkDrag = false; }));
     $('mb-quiz-listen').addEventListener('click', () => {
       const item = encounter && encounter.current();
-      if (item) playSequence(itemAudio(item));
+      if (item) playQuestion(item);
     });
     $('mb-power-go').addEventListener('click', startFight);
     $('mb-summon').addEventListener('click', callBooha);

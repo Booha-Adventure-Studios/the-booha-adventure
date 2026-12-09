@@ -438,7 +438,7 @@
     {
       "path": "tests/millersburg-quiz-screen.test.cjs",
       "status": "verify",
-      "reason": "Millersburg Pass 5: listening test shows the room through a lighter layer, lantern-colored answers without color-mix(), answers locked until the question audio plays (with a timeout), spark to the power meter, streak, flinch and grin, quiz sounds, music off from the first question until the fight, reduced motion, smaller Booha drawing."
+      "reason": "Millersburg Pass 5: listening test shows the room through a lighter layer, lantern-colored answers without color-mix(), answers locked until the question's own audio sequence ends (per-clip stall timers since the audio pass), spark to the power meter, streak, flinch and grin, quiz sounds, music off from the first question until the fight, reduced motion, smaller Booha drawing."
     },
     {
       "path": "tests/millersburg-walker.test.cjs",
@@ -454,6 +454,11 @@
       "path": "tests/millersburg-horde.test.cjs",
       "status": "verify",
       "reason": "Millersburg encounter and horde: power ladder (0 still fights, every answer helps), encounter scoring and miss history, arena turns 90 degrees in portrait, grace time, one-touch catch on long frames, auto-fire kills, seeded balance (standing still loses, full power with movement reaches dawn, more power lasts longer), page script order and gate wiring."
+    },
+    {
+      "path": "tests/millersburg-audio.test.cjs",
+      "status": "verify",
+      "reason": "Millersburg audio pass 1: one audio queue (js/millersburg-audio.js). Only the question's own sequence (sentence then spoken prompt) unlocks its answers; automatic lines are dropped during a question; replaced sequences never report; Listen and answer clips are taps; errors, refused play() and stalls move on and mark the sequence failed; each clip has its own stall timer (length plus slack once known); stop() is silent; an answer to an unheard question powers Booha but stays out of the miss history; page wiring."
     },
     {
       "path": "tests/millersburg-world.test.cjs",

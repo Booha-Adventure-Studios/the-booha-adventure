@@ -39,13 +39,14 @@ const slice = (src, from, to) => src.slice(src.indexOf(from), to ? src.indexOf(t
   assert(page.includes('id="mb-quiz-streak"'), 'streak badge');
 }
 
-// 3. Answers wait for the question audio.
+// 3. Answers wait for the question audio. Since the audio pass (Dec 2026)
+//    only the question's own sequence unlocks them; the queue and its stall
+//    timers live in js/millersburg-audio.js (tests/millersburg-audio.test.cjs).
 {
-  const render = slice(js, 'function renderQuestion(', 'function lockChoices(');
-  assert(/if \(autoplay\) \{ lockChoices\(\); playSequence\(itemAudio\(item\)\); \}/.test(render), 'lock, then play the question');
-  assert(/if \(!next\) \{ duckMusic\(false\); releaseChoices\(\);/.test(js), 'the end of the clips unlocks');
-  assert(/lockTimer = setTimeout\(releaseChoices, LOCK_MAX_MS\);/.test(js), 'a stalled clip cannot lock the test for good');
-  assert(/const LOCK_MAX_MS = \d+;/.test(js));
+  const render = slice(js, 'function renderQuestion(', 'function playQuestion(');
+  assert(/if \(autoplay\) \{ lockChoices\(\); playQuestion\(item\); \}/.test(render), 'lock, then play the question');
+  const pq = slice(js, 'function playQuestion(', 'function lockChoices(');
+  assert(/kind: 'question'/.test(pq) && /releaseChoices\(\);/.test(pq), 'the question sequence unlocks');
   assert(/if \(answering \|\| choicesLocked \|\| !encounter \|\| encounter\.done\) return;/.test(js), 'no answer while locked');
   const release = slice(js, 'function releaseChoices()', 'function renderStreak()');
   assert(/if \(!choicesLocked\) return;/.test(release), 'release does nothing after an answer (buttons stay disabled)');

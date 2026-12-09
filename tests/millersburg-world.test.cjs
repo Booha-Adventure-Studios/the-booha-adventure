@@ -183,8 +183,9 @@ assert(exists(R.ART.horde('booha')) && exists(R.ART.october), 'Booha sprite and 
   assert.match(js, /show\('room'\);\s*placeExits\(\);/, 'exits are measured after the room is visible');
   assert.match(js, /document\.addEventListener\('pointerdown', \(\) => \{ sfx\('unlock'\); playMillersburgMusic\(\); \}, \{ once: true, capture: true \}\);/,
     'music starts on the first tap');
-  assert.match(js, /if \(queue\.length\) duckMusic\(true\);/, 'music drops while a clip plays');
-  assert.match(js, /if \(!next\) \{ duckMusic\(false\);/, 'music comes back when the clips end');
+  // Since the audio pass the queue lives in js/millersburg-audio.js and
+  // ducks through onBusy (tests/millersburg-audio.test.cjs checks the timing).
+  assert.match(js, /onBusy: duckMusic/, 'music drops while a clip plays and comes back after');
   assert.match(js, /if \(document\.hidden\) \{ try \{ music\.pause\(\); \} catch \(_\) \{\} \}/, 'music pauses in the background');
 
   for (const f of ['millersburg.html', 'js/millersburg.js', 'js/millersburg-rooms.js', 'js/millersburg-save.js',
