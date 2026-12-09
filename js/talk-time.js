@@ -31,6 +31,15 @@
  * while its own clip is still playing, and only the first pick of each slip
  * in a build counts toward the practice record. The ✕ always works.
  *
+ * Pass 2 look (Dec 2026): Andika for English (made for early readers: the
+ * a and g kids write) and Klee One for Japanese (school textbook shapes,
+ * clear under furigana); nothing in italics. Every sentence and label stays
+ * on one line: fitText() shrinks a line that is too wide (down to 62%; tile
+ * labels 80%, then a long label breaks at its ・), and
+ * only a line that still cannot fit is allowed to wrap. Object pictures are
+ * shown whole. Wide landscape screens (iPad) put the drawer's title beside
+ * the tiles, and a step's object and cue side by side.
+ *
  * Content: content/talk_time/news.json. Audio lives in R2 at talk_time/,
  * a sibling of the curriculum audio folder, so its URL is derived from
  * window.BOOHA_MEDIA.audioRoot (js/core/media-config.js), never copied.
@@ -41,7 +50,7 @@
 
   const CONTENT_URL = 'content/talk_time/news.json';
   const ART = 'assets/talk_time/';
-  const FONT_URL = 'https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&display=swap';
+  const FONT_URL = 'https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Klee+One:wght@400;600&display=swap';
   const GROUP_ORDER = ['went', 'played', 'watched', 'ate', 'got', 'funny', 'tough', 'plans', 'nothing'];
 
   /* ── Audio URLs ─────────────────────────────────────────── */
@@ -84,6 +93,25 @@
     if (cur) out.push(cur);
     return out;
   }
+  // "One. Two?" → ["One.", "Two?"] (no regex lookbehind for old iPads).
+  function sentences(text) {
+    const out = [];
+    let cur = '';
+    const s = String(text || '');
+    for (let i = 0; i < s.length; i++) {
+      cur += s[i];
+      if (!'.?!'.includes(s[i])) continue;
+      // A closing quote stays with its sentence: …"How about you?" If…
+      // (only when a new sentence starts after it, with a capital letter).
+      if ('"”'.includes(s[i + 1]) && s[i + 2] === ' ' && /[A-Z]/.test(s[i + 3] || '')) { cur += s[i + 1]; out.push(cur.trim()); cur = ''; i += 2; continue; }
+      if (s[i + 1] === ' ') { out.push(cur.trim()); cur = ''; i++; }
+    }
+    if (cur.trim()) out.push(cur.trim());
+    return out;
+  }
+  // One sentence per line: Japanese breaks after 。, English after . ? !
+  function jaLines(ja) { return splitAfter(ja, '。').map((l) => `<span class="ln">${ruby(l)}</span>`).join(''); }
+  function enLines(en) { return sentences(en).map((l) => `<span class="ln">${escapeHtml(l)}</span>`).join(''); }
   function phrases(text) {
     return splitAfter(text, '・の').map((p) => `<span class="nw">${ruby(p)}</span>`).join('<wbr>');
   }
@@ -407,6 +435,38 @@
       else if (r === 'mash') calmDown();
     };
   }
+  /* ── One line each (fitText) ───────────────────────────── */
+  const FIT = ['.tt-title', '.tt-title-en', '.tt-say > span', '.tt-cue-ja', '.tt-hint', '.tt-page-hint', '.tt-ja', '.tt-en',
+    '.tt-slip > span', '.tt-slip-ja', '.tt-line-text', '.tt-line-ja', '.tt-note-ja .ln', '.tt-note-en .ln', '.tt-coach-ja .ln',
+    '.tt-coach-en .ln', '.tt-card-ja', '.tt-btn > span', '.tt-btn > small', '.tt-back > span', '.tt-saved-note', '.tt-sofar',
+    '.tt-saved-text', '.tt-calm-en', '.tt-root-link'].join(',');
+  // Shrinks each line that is wider than its box, down to 62% of its size;
+  // a line that still cannot fit may wrap (better than cut off).
+  function fitText() {
+    if (!rootEl || typeof getComputedStyle !== 'function') return;
+    rootEl.querySelectorAll(FIT).forEach((el) => {
+      el.style.fontSize = '';
+      el.classList.remove('tt-wrap');
+      const box = el.clientWidth;
+      if (!box || el.scrollWidth <= box + 1) return;
+      const base = parseFloat(getComputedStyle(el).fontSize) || 16;
+      // Tile labels stop at 80%: a label too long for a phone tile breaks at ・ instead.
+      const min = base * (el.matches('.tt-ja,.tt-en') ? 0.8 : 0.62);
+      let size = Math.max(min, Math.floor(base * box / el.scrollWidth * 2) / 2);
+      el.style.fontSize = `${size}px`;
+      while (el.scrollWidth > el.clientWidth + 1 && size > min) { size -= 0.5; el.style.fontSize = `${size}px`; }
+      if (el.scrollWidth > el.clientWidth + 1) { el.style.fontSize = ''; el.classList.add('tt-wrap'); }
+    });
+  }
+  let fitFrame = 0;
+  function scheduleFit() {
+    if (typeof requestAnimationFrame !== 'function') return;
+    cancelAnimationFrameSafe(fitFrame);
+    fitFrame = requestAnimationFrame(() => { fitFrame = 0; fitText(); });
+  }
+  function cancelAnimationFrameSafe(id) { try { if (id && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(id); } catch (e) {} }
+  // Which screen the body shows (the landscape layouts key off it).
+  function setView(b, view) { if (b) b.className = `tt-body tt-v-${view}`; }
   let calmTimer = 0;
   function calmDown() {
     if (!rootEl) return;
@@ -443,8 +503,11 @@
       background:#120a06 url('${ART}desk.webp') center top/cover no-repeat;color:#eadcc2;
       overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
       touch-action:pan-y;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;
-      --tile:max(84px,min(27vw,170px,calc((100svh - 460px) / 3)));
+      --tile:max(84px,min(calc((100vw - 52px) / 3),170px,calc((100svh - 460px) / 3)));
+      --tt-ja:'Klee One','Hiragino Maru Gothic ProN','Hiragino Sans','Yu Gothic',sans-serif;
+      --tt-en:'Andika','Avenir Next','Helvetica Neue',Arial,sans-serif;font-family:var(--tt-en);
       opacity:0;transition:opacity .35s ease;}
+    .tt-root em,.tt-root i,.tt-root small{font-style:normal;}
     .tt-root.show{opacity:1;}
     .tt-root *{box-sizing:border-box;}
     /* Talk Time button classes are written .tt-root .x so they win over this base rule. */
@@ -453,13 +516,13 @@
       border-radius:50%;border:1px solid rgba(234,220,194,.35);background:rgba(18,10,6,.55);
       font-size:1.5rem;line-height:1;cursor:pointer;}
     .tt-head{display:flex;flex-direction:column;align-items:center;margin:clamp(72px,13svh,112px) 0 14px;text-align:center;}
-    .tt-title{font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;font-size:1.55rem;
+    .tt-title{font-family:var(--tt-ja);font-size:1.75rem;
       font-weight:600;letter-spacing:.08em;color:#f3e6cc;text-shadow:0 2px 10px rgba(0,0,0,.8);}
     .tt-title rt{font-size:.42em;letter-spacing:0;color:#d9c6a2;}
-    .tt-title-en{font-family:'Cinzel',Georgia,serif;font-size:.82rem;letter-spacing:.24em;text-transform:uppercase;
+    .tt-title-en{font-family:var(--tt-en);font-size:1rem;letter-spacing:.06em;
       color:#c9a86a;margin-top:4px;}
     .tt-root .tt-say{margin-top:10px;display:inline-flex;align-items:center;gap:8px;padding:7px 14px 7px 10px;border-radius:999px;
-      border:1px solid rgba(201,168,106,.55);background:rgba(18,10,6,.6);font-family:Georgia,serif;font-size:.88rem;
+      border:1px solid rgba(201,168,106,.55);background:rgba(18,10,6,.6);font-family:var(--tt-en);font-size:1.05rem;max-width:100%;
       cursor:pointer;color:#eadcc2;}
     .tt-root .tt-say svg{width:20px;height:20px;fill:#c9a86a;}
     .tt-root .tt-say.playing{border-color:#c9a86a;}
@@ -472,39 +535,39 @@
     .tt-tile:active{transform:translateY(1px) scale(.985);}
     .tt-pic{display:block;width:var(--tile);height:var(--tile);border-radius:3px;overflow:hidden;
       box-shadow:inset 0 0 0 1px rgba(0,0,0,.6),0 4px 10px rgba(0,0,0,.6);background:#1a0f08;}
-    .tt-pic img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-user-drag:none;}
-    .tt-tag{position:relative;flex:1;display:flex;flex-direction:column;justify-content:center;margin:-14px 2px 0;padding:9px 3px 6px;border-radius:2px;background:#e9dcc0;color:#2b1c10;
+    .tt-pic img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-user-drag:none;}
+    .tt-tag{position:relative;flex:1;display:flex;flex-direction:column;justify-content:center;margin:6px 0 0;padding:11px 4px 7px;border-radius:2px;background:#e9dcc0;color:#2b1c10;
       box-shadow:0 3px 8px rgba(0,0,0,.55);text-align:center;line-height:1.25;transition:box-shadow .2s,background .2s;}
     .tt-tag::before{content:'';position:absolute;top:4px;left:50%;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;
       background:radial-gradient(circle at 35% 35%,#f2d58f,#9a7432 70%);box-shadow:0 1px 2px rgba(0,0,0,.5);}
-    .tt-ja{display:block;margin-top:5px;font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;
-      font-size:min(.86rem,calc(var(--tile) * .093));font-weight:600;}
+    .tt-ja{display:block;margin-top:5px;font-family:var(--tt-ja);
+      font-size:min(1rem,max(12px,calc(var(--tile) * .1)));font-weight:600;}
     .tt-ja .nw{white-space:nowrap;}
     .tt-ja rt{font-size:.55em;font-weight:400;}
-    .tt-en{display:block;font-family:Georgia,serif;font-style:italic;font-size:min(.72rem,calc(var(--tile) * .078));color:#5a4630;}
+    .tt-en{display:block;font-family:var(--tt-en);font-size:min(.9rem,max(11px,calc(var(--tile) * .088)));color:#5a4630;}
     .tt-tile.picked .tt-tag{background:#f6ecd4;box-shadow:0 0 0 2px #c9a86a,0 3px 10px rgba(0,0,0,.6);}
     .tt-tile.picked .tt-pic{box-shadow:0 0 0 2px #c9a86a,0 6px 16px rgba(0,0,0,.7);}
     .tt-note{max-width:min(92vw,560px);margin:16px 0 4px;padding:0 6px;text-align:center;}
     .tt-note-ja{display:block;}
-    .tt-note-ja .ln{display:block;font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;font-size:.86rem;
+    .tt-note-ja .ln{display:block;font-family:var(--tt-ja);font-size:.86rem;
       color:#e2d2b2;line-height:1.9;}
     .tt-note-ja rt{font-size:.55em;color:#bfa984;}
-    .tt-note-en{display:block;font-family:Georgia,serif;font-style:italic;font-size:.76rem;color:#b9a27c;margin-top:2px;}
+    .tt-note-en{display:block;margin-top:4px;font-family:var(--tt-en);font-size:.88rem;color:#b9a27c;margin-top:2px;}
     .tt-msg{margin-top:40px;padding:16px 18px;max-width:min(90vw,420px);border-radius:4px;background:#e9dcc0;color:#2b1c10;
-      text-align:center;font-family:Georgia,serif;line-height:1.6;}
+      text-align:center;font-family:var(--tt-en);line-height:1.6;}
     .tt-bar{position:relative;width:min(94vw,720px);min-height:44px;display:flex;align-items:center;justify-content:center;margin-bottom:6px;}
     .tt-root .tt-back{position:absolute;left:0;top:0;height:44px;padding:0 14px;border-radius:999px;border:1px solid rgba(234,220,194,.35);
-      background:rgba(18,10,6,.55);cursor:pointer;font-family:Georgia,serif;font-size:.9rem;display:inline-flex;align-items:center;gap:6px;}
-    .tt-root .tt-back small{font-style:italic;color:#c9a86a;font-size:.72rem;}
+      background:rgba(18,10,6,.55);cursor:pointer;font-family:var(--tt-en);font-size:.9rem;display:inline-flex;align-items:center;gap:6px;}
+    .tt-root .tt-back small{color:#c9a86a;font-size:.85rem;}
     .tt-dots{display:flex;gap:8px;}
     .tt-dot{width:9px;height:9px;border-radius:50%;background:rgba(234,220,194,.22);}
     .tt-dot.on{background:#c9a86a;box-shadow:0 0 10px rgba(201,168,106,.7);}
     .tt-dot.done{background:#8d7447;}
     .tt-obj{display:flex;align-items:center;gap:12px;margin:clamp(18px,5svh,52px) 0 10px;}
-    .tt-obj img{width:84px;height:84px;border-radius:3px;object-fit:cover;box-shadow:0 0 0 1px rgba(0,0,0,.6),0 6px 14px rgba(0,0,0,.6);}
+    .tt-obj img{width:84px;height:84px;border-radius:3px;object-fit:contain;background:#1a0f08;box-shadow:0 0 0 1px rgba(0,0,0,.6),0 6px 14px rgba(0,0,0,.6);}
     .tt-obj .tt-tag{flex:0 0 auto;margin:0;padding:10px 14px 8px;--tile:150px;}
     .tt-cue{text-align:center;margin:4px 0 12px;display:flex;flex-direction:column;align-items:center;}
-    .tt-cue-ja{font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;font-size:1.3rem;font-weight:600;
+    .tt-cue-ja{font-family:var(--tt-ja);font-size:1.5rem;font-weight:600;
       color:#f3e6cc;text-shadow:0 2px 10px rgba(0,0,0,.8);line-height:1.7;}
     .tt-cue-ja rt{font-size:.45em;color:#d9c6a2;}
     /* Headings sit under the lamp's glow: a soft dark plate and a tight
@@ -516,12 +579,12 @@
     .tt-title-en{color:#ecd49c;text-shadow:0 0 1px #000,0 1px 3px #000,0 0 10px rgba(0,0,0,.9);}
     .tt-page-hint,.tt-hint{color:#f0dfba;text-shadow:0 0 1px #000,0 1px 3px #000,0 0 8px rgba(0,0,0,.85);}
     .tt-hint em,.tt-page-hint em{color:#e2c88f;}
-    .tt-hint{display:block;font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;font-size:.85rem;color:#c9a86a;margin-top:6px;}
+    .tt-hint{display:block;font-family:var(--tt-ja);font-size:.85rem;color:#c9a86a;margin-top:6px;}
     .tt-hint rt{font-size:.5em;}
     .tt-slips{width:min(94vw,560px);display:grid;grid-template-columns:1fr;gap:10px;}
     @media (min-width:760px){.tt-slips{width:min(94vw,760px);grid-template-columns:1fr 1fr;}}
     .tt-root .tt-slip{position:relative;display:flex;align-items:center;gap:10px;min-height:52px;padding:10px 14px 10px 40px;border:0;border-radius:2px;
-      background:#e9dcc0;color:#2b1c10;text-align:left;cursor:pointer;font-family:Georgia,serif;font-size:1.06rem;line-height:1.3;
+      background:#e9dcc0;color:#2b1c10;text-align:left;cursor:pointer;font-family:var(--tt-en);font-size:1.18rem;line-height:1.3;
       box-shadow:0 3px 8px rgba(0,0,0,.55);transform:rotate(-.35deg);transition:transform .15s ease,background .2s,box-shadow .2s;}
     .tt-root .tt-slip:nth-child(2n){transform:rotate(.3deg);}
     .tt-root .tt-slip svg{position:absolute;left:12px;top:50%;width:18px;height:18px;margin-top:-9px;fill:#9a7a48;opacity:.75;}
@@ -539,18 +602,18 @@
       background:#2b1c10;border:2px solid #e9cf95;box-shadow:0 0 40px rgba(233,207,149,.35),0 12px 30px rgba(0,0,0,.7);
       display:none;flex-direction:column;align-items:center;gap:8px;text-align:center;transform:translate(-50%,-50%);}
     .tt-root.tt-calm .tt-calm-toast{display:flex;}
-    .tt-calm-ja{font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;font-size:1.5rem;font-weight:600;color:#f6ebd6;}
-    .tt-calm-en{font-family:Georgia,serif;font-size:1rem;color:#e9dcc4;white-space:nowrap;}
+    .tt-calm-ja{font-family:var(--tt-ja);font-size:1.5rem;font-weight:600;color:#f6ebd6;}
+    .tt-calm-en{font-family:var(--tt-en);font-size:1rem;color:#e9dcc4;white-space:nowrap;}
     .tt-calm-bar{align-self:stretch;height:8px;border-radius:4px;background:rgba(246,235,214,.15);overflow:hidden;margin-top:6px;}
     .tt-calm-bar i{display:block;height:100%;width:100%;background:#e9cf95;transform-origin:left;}
     .tt-root.tt-calm .tt-calm-bar i{animation:ttCalm 3s linear forwards;}
     @keyframes ttCalm{from{transform:scaleX(1)}to{transform:scaleX(0)}}
-    .tt-sofar{max-width:min(92vw,560px);text-align:center;font-family:Georgia,serif;font-style:italic;font-size:.88rem;color:#d9c6a2;min-height:1.2em;}
+    .tt-sofar{max-width:min(92vw,560px);text-align:center;font-family:var(--tt-en);font-size:1rem;color:#d9c6a2;min-height:1.2em;}
     .tt-root .tt-btn{min-width:170px;padding:12px 26px;border-radius:999px;border:1px solid #c9a86a;cursor:pointer;
-      background:linear-gradient(#3a2716,#24170c);color:#f3e6cc;font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;
+      background:linear-gradient(#3a2716,#24170c);color:#f3e6cc;font-family:var(--tt-ja);
       font-size:1.02rem;font-weight:600;display:inline-flex;flex-direction:column;align-items:center;line-height:1.25;
       box-shadow:0 6px 16px rgba(0,0,0,.55);transition:opacity .2s,transform .12s;}
-    .tt-root .tt-btn small{font-family:Georgia,serif;font-style:italic;font-weight:400;font-size:.72rem;color:#c9a86a;}
+    .tt-root .tt-btn small{font-family:var(--tt-en);font-weight:400;font-size:.85rem;color:#c9a86a;}
     .tt-root .tt-btn rt{font-size:.5em;}
     .tt-root .tt-btn:active{transform:translateY(1px);}
     .tt-root .tt-btn[disabled]{cursor:default;color:rgba(243,230,204,.38);border-color:rgba(201,168,106,.28);background:#1c120a;box-shadow:none;}
@@ -560,59 +623,59 @@
       background-image:linear-gradient(90deg,transparent 44px,rgba(170,60,50,.45) 44px,rgba(170,60,50,.45) 46px,transparent 46px),
         repeating-linear-gradient(transparent 0,transparent 37px,rgba(70,90,130,.28) 37px,rgba(70,90,130,.28) 38px);
       background-position:0 0,0 22px;box-shadow:0 10px 28px rgba(0,0,0,.65);transform:rotate(-.4deg);color:#2b1c10;}
-    .tt-line{margin:0;min-height:38px;padding:2px 6px;font-family:Georgia,serif;font-size:1.22rem;line-height:38px;border-radius:2px;
+    .tt-line{margin:0;min-height:38px;padding:2px 6px;font-family:var(--tt-en);font-size:1.32rem;line-height:38px;border-radius:2px;
       transition:background .2s,color .2s;}
     .tt-line.speaking{background:rgba(201,168,106,.35);}
-    .tt-page-hint{display:block;margin-top:4px;font-family:Georgia,serif;font-style:italic;font-size:.82rem;color:#d9c6a2;}
+    .tt-page-hint{display:block;margin-top:4px;font-family:var(--tt-en);font-size:.98rem;color:#d9c6a2;}
     .tt-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:16px 0 8px;}
     .tt-root .tt-brain{position:absolute;top:calc(10px + var(--safe-top,0px));left:12px;width:44px;height:44px;border-radius:50%;
       border:1px solid rgba(201,168,106,.55);background:rgba(18,10,6,.55);color:#c9a86a;cursor:pointer;display:grid;place-items:center;padding:0;}
     .tt-root .tt-brain svg{width:26px;height:26px;}
-    .tt-saved-note{display:block;margin-top:8px;font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;font-size:.82rem;color:#c9a86a;}
+    .tt-saved-note{display:block;margin-top:8px;font-family:var(--tt-ja);font-size:.82rem;color:#c9a86a;}
     .tt-saved-note rt{font-size:.5em;}
-    .tt-saved-note em{font-family:Georgia,serif;font-size:.74rem;color:#b9a27c;}
+    .tt-saved-note em{font-family:var(--tt-en);font-size:.74rem;color:#b9a27c;}
     .tt-stamp{position:absolute;right:-10px;top:-26px;width:84px;height:84px;background:rgba(239,228,203,.55);border-radius:50%;border:3px solid rgba(160,40,32,.85);
       color:rgba(160,40,32,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;transform:rotate(-14deg) scale(1.6);
-      opacity:0;pointer-events:none;font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;font-weight:700;font-size:1.05rem;
+      opacity:0;pointer-events:none;font-family:var(--tt-ja);font-weight:700;font-size:1.05rem;
       box-shadow:inset 0 0 0 2px rgba(160,40,32,.25);}
-    .tt-stamp small{font-family:'Cinzel',Georgia,serif;font-size:.6rem;letter-spacing:.18em;}
+    .tt-stamp small{font-family:var(--tt-en);font-size:.6rem;letter-spacing:.18em;}
     .tt-page.stamped .tt-stamp{opacity:1;transform:rotate(-14deg) scale(1);transition:transform .16s cubic-bezier(.3,1.6,.5,1),opacity .1s;}
-    .tt-save-msg{margin:4px 0 0;padding:8px 14px;border-radius:3px;background:#e9dcc0;color:#6b1d16;font-family:Georgia,serif;font-size:.85rem;text-align:center;}
+    .tt-save-msg{margin:4px 0 0;padding:8px 14px;border-radius:3px;background:#e9dcc0;color:#6b1d16;font-family:var(--tt-en);font-size:.85rem;text-align:center;}
     .tt-save-msg[hidden]{display:none;}
     .tt-ledger-head{margin-top:clamp(18px,5svh,48px);}
     .tt-ledger{width:min(92vw,560px);display:flex;flex-direction:column;gap:10px;margin-bottom:24px;}
-    .tt-ledger h4{margin:14px 0 2px;font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;font-size:1rem;color:#f3e6cc;font-weight:600;}
-    .tt-ledger h4 small,.tt-week small,.tt-empty small{font-family:Georgia,serif;font-style:italic;font-weight:400;font-size:.76rem;color:#c9a86a;margin-left:6px;}
+    .tt-ledger h4{margin:14px 0 2px;font-family:var(--tt-ja);font-size:1rem;color:#f3e6cc;font-weight:600;}
+    .tt-ledger h4 small,.tt-week small,.tt-empty small{font-family:var(--tt-en);font-weight:400;font-size:.76rem;color:#c9a86a;margin-left:6px;}
     .tt-ledger rt{font-size:.5em;}
     .tt-week{list-style:none;margin:0;padding:12px 16px;border-radius:2px;background:#e9dcc0;color:#2b1c10;box-shadow:0 4px 12px rgba(0,0,0,.55);
-      font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;font-size:1.02rem;line-height:1.9;}
+      font-family:var(--tt-ja);font-size:1.02rem;line-height:1.9;}
     .tt-week small{color:#6b5436;}
     .tt-saved{display:flex;flex-direction:column;gap:8px;}
     .tt-root .tt-saved-item{display:flex;flex-direction:column;gap:3px;text-align:left;padding:10px 14px;border:0;border-radius:2px;cursor:pointer;
-      background:#efe4cb;color:#2b1c10;box-shadow:0 3px 8px rgba(0,0,0,.5);font-family:Georgia,serif;}
-    .tt-saved-day{font-size:.78rem;color:#6b5436;font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;}
+      background:#efe4cb;color:#2b1c10;box-shadow:0 3px 8px rgba(0,0,0,.5);font-family:var(--tt-en);}
+    .tt-saved-day{font-size:.78rem;color:#6b5436;font-family:var(--tt-ja);}
     .tt-saved-day .nw{white-space:nowrap;}
     .tt-saved-text{font-size:1rem;line-height:1.4;}
     .tt-days{display:flex;flex-direction:column;gap:6px;}
     .tt-day{border-radius:2px;background:rgba(233,220,192,.92);color:#2b1c10;box-shadow:0 2px 6px rgba(0,0,0,.45);}
-    .tt-day summary{display:flex;justify-content:space-between;gap:10px;padding:9px 14px;cursor:pointer;list-style:none;font-family:Georgia,serif;}
+    .tt-day summary{display:flex;justify-content:space-between;gap:10px;padding:9px 14px;cursor:pointer;list-style:none;font-family:var(--tt-en);}
     .tt-day summary::-webkit-details-marker{display:none;}
-    .tt-day-date{font-weight:700;font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;}
-    .tt-day-stats{font-size:.85rem;color:#4a3826;font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;}
+    .tt-day-date{font-weight:700;font-family:var(--tt-ja);}
+    .tt-day-stats{font-size:.85rem;color:#4a3826;font-family:var(--tt-ja);}
     .tt-day-stats i{font-style:normal;margin:0 6px;color:#9a7a48;}
-    .tt-day ul{margin:0;padding:0 14px 10px 32px;font-family:Georgia,serif;font-size:.92rem;line-height:1.5;}
+    .tt-day ul{margin:0;padding:0 14px 10px 32px;font-family:var(--tt-en);font-size:.92rem;line-height:1.5;}
     .tt-day .tt-empty{padding:0 14px 10px;margin:0;}
-    .tt-empty{margin:0;font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;color:#d9c6a2;font-size:.9rem;}
+    .tt-empty{margin:0;font-family:var(--tt-ja);color:#d9c6a2;font-size:.9rem;}
     .tt-coach{max-width:min(92vw,560px);margin:10px auto 0;padding:8px 14px;border-left:3px solid #c9a86a;background:rgba(18,10,6,.62);
       border-radius:2px;text-align:left;}
-    .tt-coach-ja{display:block;font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;font-size:.9rem;color:#efe2c6;line-height:1.9;}
+    .tt-coach-ja{display:block;font-family:var(--tt-ja);font-size:.9rem;color:#efe2c6;line-height:1.9;}
     .tt-coach-ja rt{font-size:.55em;color:#c9b38c;}
-    .tt-coach-en{display:block;font-family:Georgia,serif;font-style:italic;font-size:.76rem;color:#b9a27c;}
+    .tt-coach-en{display:block;font-family:var(--tt-en);font-size:.88rem;color:#b9a27c;}
     .tt-coach-topic{margin-top:14px;}
     /* Compact phones (about 667 px tall or less): the step tip folds behind
        ヒント ? so the slips stay in view. Taller screens show it open. */
     .tt-root .tt-hint-btn{display:none;margin:8px auto 0;padding:4px 12px;border-radius:999px;border:1px solid rgba(201,168,106,.55);
-      background:rgba(18,10,6,.6);color:#e2d2b2;font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;font-size:.82rem;cursor:pointer;}
+      background:rgba(18,10,6,.6);color:#e2d2b2;font-family:var(--tt-ja);font-size:.82rem;cursor:pointer;}
     .tt-root .tt-hint-btn[aria-expanded="true"]{background:#c9a86a;color:#2b1c10;}
     @media (max-height:740px) and (orientation:portrait){
       .tt-root .tt-hint-btn{display:inline-block;}
@@ -622,18 +685,18 @@
     .tt-slip-row{position:relative;display:flex;flex-direction:column;}
     .tt-root .tt-slip-row .tt-slip{padding-right:56px;}
     .tt-root .tt-mean{position:absolute;right:8px;top:8px;width:36px;height:36px;border-radius:50%;border:1px solid #b58f4a;
-      background:#f3e7cc;color:#6b4a1e;font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;font-size:.95rem;
+      background:#f3e7cc;color:#6b4a1e;font-family:var(--tt-ja);font-size:.95rem;
       font-weight:700;cursor:pointer;display:grid;place-items:center;padding:0;box-shadow:0 1px 3px rgba(0,0,0,.35);}
     .tt-root .tt-mean.on{background:#c9a86a;color:#2b1c10;}
     .tt-slip-ja{margin:-2px 6px 0;padding:8px 12px;background:rgba(24,14,8,.85);border-radius:0 0 3px 3px;color:#efe2c6;
-      font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;font-size:.92rem;line-height:1.9;}
+      font-family:var(--tt-ja);font-size:.92rem;line-height:1.9;}
     .tt-slip-ja[hidden],.tt-line-ja[hidden]{display:none;}
     .tt-slip-ja rt,.tt-line-ja rt,.tt-card-ja rt{font-size:.55em;}
-    .tt-line-ja{display:block;margin:-6px 0 4px;font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;font-size:.86rem;
+    .tt-line-ja{display:block;margin:-6px 0 4px;font-family:var(--tt-ja);font-size:.86rem;
       line-height:1.8;color:#5a4630;}
     .tt-root .tt-root-link{background:none;border:0;cursor:pointer;color:#e2d2b2;text-decoration:underline;text-underline-offset:3px;
-      font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;font-size:.86rem;padding:6px 10px;margin-top:2px;}
-    .tt-root .tt-root-link small{font-family:Georgia,serif;font-style:italic;color:#b9a27c;}
+      font-family:var(--tt-ja);font-size:.86rem;padding:6px 10px;margin-top:2px;}
+    .tt-root .tt-root-link small{font-family:var(--tt-en);color:#b9a27c;}
     .tt-root .tt-root-link rt{font-size:.5em;}
     .tt-card{width:min(92vw,560px);margin:12px 0 0;padding:4px 14px 14px;border-radius:2px;background:#e9dcc0;color:#2b1c10;
       box-shadow:0 4px 12px rgba(0,0,0,.55);display:flex;flex-direction:column;align-items:flex-start;gap:8px;}
@@ -642,11 +705,39 @@
     .tt-card .tt-coach-ja rt{color:#6b5436;}
     .tt-card .tt-coach-en{color:#6b5436;}
     .tt-root .tt-card .tt-say{margin-top:0;background:#2b1c10;color:#f3e6cc;}
-    .tt-card-ja{font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;font-size:.9rem;color:#4a3826;padding-left:4px;}
+    .tt-card-ja{display:block;max-width:100%;font-family:var(--tt-ja);font-size:.9rem;color:#4a3826;padding-left:4px;}
     .tt-askback{margin-bottom:24px;}
     @media (prefers-reduced-motion:reduce){.tt-page.stamped .tt-stamp{transition:none;}}
     @media (orientation:landscape){.tt-head{margin-bottom:10px;}.tt-root .tt-say{margin-top:6px;}.tt-obj{margin-top:4px;}}
     @media (prefers-reduced-motion:reduce){.tt-root{transition:none;}.tt-tile{transition:none;}.tt-root.tt-calm .tt-calm-bar i{animation:none;}}
+    /* One line each: fitText() shrinks what is too wide; .tt-wrap is the last resort. */
+    .tt-title,.tt-title-en,.tt-say > span,.tt-cue-ja,.tt-hint,.tt-page-hint,.tt-ja,.tt-en,.tt-slip > span,.tt-slip-ja,.tt-line-text,.tt-line-ja,
+    .tt-note-ja .ln,.tt-note-en .ln,.tt-coach-ja .ln,.tt-coach-en .ln,.tt-card-ja,.tt-btn > span,.tt-btn > small,.tt-back > span,.tt-saved-note,
+    .tt-sofar,.tt-saved-text,.tt-calm-en,.tt-root-link{white-space:nowrap;max-width:100%;min-width:0;}
+    .tt-root .tt-wrap{white-space:normal;}
+    .tt-ja .nw{white-space:nowrap;}
+    .tt-slip > span{flex:1 1 auto;}
+    .tt-line-text{display:block;}
+    .tt-coach-en .ln,.tt-note-en .ln,.tt-coach-ja .ln{display:block;}
+    .tt-card .tt-coach{max-width:100%;align-self:stretch;}
+    .tt-title,.tt-cue-ja{max-width:100%;}
+    .tt-top{display:flex;flex-direction:column;align-items:center;width:100%;}
+    /* Phones: a tighter drawer frame gives the tiles (and their labels) more room. */
+    @media (max-width:480px){.tt-root{padding-left:8px;padding-right:8px;}.tt-drawer{padding:8px;gap:8px;}
+      .tt-foot{width:calc(100% + 16px);margin-left:-8px;margin-right:-8px;}}
+    /* Wide landscape (iPad): title beside the tiles; object beside the cue. */
+    @media (orientation:landscape) and (min-width:900px){
+      .tt-body.tt-v-drawer{display:grid;grid-template-columns:minmax(300px,420px) auto;grid-template-areas:"head drawer" "coach drawer" "note drawer";
+        justify-content:center;align-content:center;align-items:center;column-gap:clamp(28px,4vw,64px);row-gap:8px;}
+      .tt-v-drawer .tt-head{grid-area:head;margin:0;align-self:end;}
+      .tt-v-drawer .tt-drawer{grid-area:drawer;--tile:max(110px,min(190px,calc((100svh - 140px) / 3 - 64px)));}
+      .tt-v-drawer .tt-coach-topic{grid-area:coach;margin:6px 0 0;align-self:start;}
+      .tt-v-drawer .tt-note{grid-area:note;margin:4px 0 0;align-self:start;}
+      .tt-top{flex-direction:row;justify-content:center;gap:28px;width:min(94vw,1100px);margin-top:clamp(8px,3svh,32px);}
+      .tt-top .tt-obj{margin:0;flex:none;}
+      .tt-top .tt-cue{margin:0;align-items:flex-start;text-align:left;min-width:0;flex:0 1 auto;}
+      .tt-top .tt-coach{margin-left:0;}
+    }
     `;
     const style = document.createElement('style');
     style.id = 'tt-styles';
@@ -673,7 +764,7 @@
   function scrollTop() { try { rootEl.scrollTop = 0; } catch (e) {} }
   function coachHtml(c, cls) {
     if (!c || !c.ja) return '';
-    return `<p class="tt-coach${cls ? ` ${cls}` : ''}"><span class="tt-coach-ja" lang="ja">${ruby(c.ja)}</span><span class="tt-coach-en">${escapeHtml(c.text || '')}</span></p>`;
+    return `<p class="tt-coach${cls ? ` ${cls}` : ''}"><span class="tt-coach-ja" lang="ja">${jaLines(c.ja)}</span><span class="tt-coach-en">${enLines(c.text || '')}</span></p>`;
   }
   // The tip for a building step: the group's own tip for details.
   function stepCoach(data, group, st) {
@@ -733,6 +824,7 @@
     const st = store();
     const week = st ? st.weekSummary() : null;
     const body = rootEl.querySelector('.tt-body');
+    setView(body, 'drawer');
     body.innerHTML = `
       <button class="tt-brain" type="button" aria-label="My record">${BRAIN_SVG}</button>
       <header class="tt-head">
@@ -743,7 +835,7 @@
       </header>
       <div class="tt-drawer">${orderedGroups(data).map(tileHtml).join('')}</div>
       ${coachHtml((data.coaching || {}).topic, 'tt-coach-topic')}
-      ${note ? `<p class="tt-note"><span class="tt-note-ja" lang="ja">${splitAfter(note.ja, '。').map((l) => `<span class="ln">${ruby(l)}</span>`).join('')}</span><span class="tt-note-en">${escapeHtml(note.text)}</span></p>` : ''}`;
+      ${note ? `<p class="tt-note"><span class="tt-note-ja" lang="ja">${jaLines(note.ja)}</span><span class="tt-note-en">${enLines(note.text)}</span></p>` : ''}`;
     const say = body.querySelector('.tt-say');
     if (say) say.addEventListener('click', guarded('say', 0, () => playNow(prompt)));
     body.querySelector('.tt-brain').addEventListener('click', guarded('nav', TAP.navMs, () => { sfx('paper'); renderLedger(); }));
@@ -751,6 +843,7 @@
       btn.addEventListener('click', guarded('nav', TAP.navMs, () => pick(btn.dataset.group)));
     });
     scrollTop();
+    scheduleFit();
     if (!quiet) later(() => playClip(prompt), 450);
   }
 
@@ -761,10 +854,10 @@
     cancelPlayback();
     const st = state.steps[state.step];
     state.view = 'step';
+    setView(b, 'step');
     b.innerHTML = `
       <div class="tt-bar">${BACK}${dotsHtml(state.step)}</div>
-      ${objectHtml(state.group)}
-      ${stepCue(st)}
+      <div class="tt-top">${objectHtml(state.group)}${stepCue(st)}</div>
       <div class="tt-slips"></div>
       <div class="tt-foot"><div class="tt-sofar"></div>
         <button class="tt-btn tt-next" type="button" disabled><span lang="ja">つぎへ</span><small>Next</small></button></div>`;
@@ -807,6 +900,7 @@
     if (sofar) sofar.textContent = newsLines(state.steps, state.picks).map((o) => o.text).join(' ');
     const nx = b.querySelector('.tt-next');
     if (nx) nx.disabled = picked.length < st.min;
+    scheduleFit();
   }
   // Shows or hides one slip's Japanese meaning (not practice, not an edit).
   function toggleMeaning(id) {
@@ -878,11 +972,11 @@
         ? `<button class="tt-btn quiet tt-redo" type="button"><span lang="ja">やりなおす</span><small>Start over</small></button>
            <button class="tt-btn tt-done" type="button"><span lang="ja">できた</span><small>Done</small></button>`
         : '';
+    setView(b, 'news');
     b.innerHTML = `
       <div class="tt-bar">${BACK}${mode === 'draft' ? dotsHtml(3) : ''}</div>
-      ${state.group ? objectHtml(state.group) : ''}
-      ${head}
-      <div class="tt-page">${lines.map((o, i) => `<p class="tt-line" data-i="${i}">${escapeHtml(o.text)}${o.ja ? `<span class="tt-line-ja" lang="ja" hidden>${ruby(o.ja)}</span>` : ''}</p>`).join('')}<div class="tt-stamp" aria-hidden="true"><span lang="ja">ほぞん</span><small>SAVED</small></div></div>
+      <div class="tt-top">${state.group ? objectHtml(state.group) : ''}${head}</div>
+      <div class="tt-page">${lines.map((o, i) => `<p class="tt-line" data-i="${i}"><span class="tt-line-text">${escapeHtml(o.text)}</span>${o.ja ? `<span class="tt-line-ja" lang="ja" hidden>${ruby(o.ja)}</span>` : ''}</p>`).join('')}<div class="tt-stamp" aria-hidden="true"><span lang="ja">ほぞん</span><small>SAVED</small></div></div>
       <p class="tt-save-msg" role="status" hidden></p>
       <div class="tt-actions">
         <button class="tt-btn tt-play" type="button"><span lang="ja">${ruby('ぜんぶ聞[き]く')}</span><small>Listen to it all</small></button>
@@ -914,6 +1008,7 @@
       const on = mean.getAttribute('aria-pressed') !== 'true';
       mean.setAttribute('aria-pressed', on ? 'true' : 'false');
       b.querySelectorAll('.tt-line-ja').forEach((el) => { el.hidden = !on; });
+      scheduleFit();
       sfx('paper');
     }));
     // A follow-up the student chose to hear is practice; the ask-back cue is not.
@@ -922,6 +1017,7 @@
     const asay = b.querySelector('.tt-askback-say');
     if (asay && askback) asay.addEventListener('click', guarded('say', 0, () => playNow(askback)));
     scrollTop();
+    scheduleFit();
     if (mode !== 'saved') later(() => playNews(mode === 'draft', false), 400);
   }
   // practice: true when the student pressed Listen (counts each line that
@@ -969,6 +1065,7 @@
     const b = body();
     if (!b || !state) return;
     cancelPlayback();
+    setView(b, 'ledger');
     const data = state.data;
     state = { data, view: 'ledger' };
     const st = store();
@@ -1005,6 +1102,7 @@
       if (n) openSaved(n);
     })));
     scrollTop();
+    scheduleFit();
   }
   function openSaved(n) {
     if (!state) return;
@@ -1057,6 +1155,8 @@
     requestAnimationFrame(() => { if (rootEl === dialog) dialog.classList.add('show'); });
     onKey = (e) => { if (e.key === 'Escape') close(); };
     document.addEventListener('keydown', onKey);
+    if (typeof root.addEventListener === 'function') root.addEventListener('resize', scheduleFit);
+    try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(scheduleFit); } catch (e) {}
     loadContent().then(
       (data) => { if (rootEl === dialog) renderDrawer(data); },
       () => { if (rootEl === dialog) renderError(); }
@@ -1069,6 +1169,7 @@
     state = null;
     sfx('close');
     document.removeEventListener('keydown', onKey);
+    if (typeof root.removeEventListener === 'function') root.removeEventListener('resize', scheduleFit);
     const el = rootEl;
     rootEl = null;
     el.classList.remove('show');
@@ -1092,6 +1193,7 @@
     // Pure flow helpers and screen actions, exposed for tests.
     _flow: Object.freeze({ promptFor, stepsFor, toggleChoice, newsLines, exampleLines, availableOptions, prunePicks, followupFor, stepCoach }),
     _guard: Object.freeze({ makeTapGuard, TAP: Object.freeze(Object.assign({}, TAP)) }),
+    _look: Object.freeze({ sentences, FIT }),
     _screen: Object.freeze({
       pick: (id) => pick(id), choose: (id) => choose(id), next: () => next(), back: () => back(),
       done: () => saveDraft(), listen: () => playNews(false, true), ledger: () => renderLedger(),

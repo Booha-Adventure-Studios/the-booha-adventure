@@ -341,6 +341,11 @@
       "reason": "Talk Time mash guard (it is outside game.html, so Booha is angry never sees it): 8 taps in 2 s starts a 3 s pause, slips wait 0.5 s, screen changes lock 0.45 s, playing clips ignore re-taps, only the first pick of a slip is practice, the close button always works; the step footer's fade sits at the screen's bottom edge."
     },
     {
+      "path": "tests/talk-time-look.test.cjs",
+      "status": "verify",
+      "reason": "Talk Time Pass 2 look: Andika and Klee One, nothing in italics, every sentence and label on one line (shrink to fit, wrap only as a last resort), tips one sentence per line, object pictures shown whole, wide landscape layouts for the drawer and steps."
+    },
+    {
       "path": "tests/oddities-moment.test.cjs",
       "status": "verify",
       "reason": "Oddities feel like a find: Ambrose on the Karasuki clue, the earn notice and the cabinet; picking one up opens a reveal popup (not a timed toast); every cabinet oddity opens big with all its text; arriving from Karasuki scrolls to the newest find."
