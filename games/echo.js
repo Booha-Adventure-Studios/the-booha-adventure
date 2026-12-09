@@ -134,6 +134,7 @@ const STYLE = `
 .ec-card{width:100%;border-radius:24px;padding:1.3rem 1.1rem;box-sizing:border-box;text-align:center;background:var(--game-surface);border:2px solid var(--game-border);
   box-shadow:0 6px 26px rgba(0,0,0,.22);display:flex;flex-direction:column;align-items:center;gap:.8rem}
 .ec-card.shake{animation:ecShake .38s ease}
+.ec-input.is-full{animation:ecShake .3s ease}
 @keyframes ecShake{20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-3px)}}
 .ec-audio{display:flex;gap:12px;align-items:center;justify-content:center}
 .ec-play{width:84px;height:84px;border-radius:50%;border:none;cursor:pointer;display:grid;place-items:center;font-size:30px;color:#2b1a05;
@@ -192,8 +193,8 @@ const STYLE = `
 .ec-pulse{position:absolute;left:-7px;top:-7px;right:-7px;bottom:-7px;border-radius:50%;border:3px solid var(--game-primary);pointer-events:none;opacity:0}
 .ec-play.is-waiting .ec-pulse{animation:ecPulse 1.4s ease-out infinite}
 @keyframes ecPulse{from{opacity:.9;transform:scale(.92)}to{opacity:0;transform:scale(1.35)}}
-@media (prefers-reduced-motion:reduce){.ec-tile,.ec-tile::before,.ec-slot,.ec-play .ec-pulse,.ec-input.is-drop .ec-tile{animation:none !important}.ec-input.is-right .ec-tile::before{opacity:1}.ec-input.is-drop .ec-tile{opacity:.35}}
-html[data-motion="reduced"] .ec-tile,html[data-motion="reduced"] .ec-tile::before,html[data-motion="reduced"] .ec-slot,html[data-motion="reduced"] .ec-play .ec-pulse{animation:none !important}
+@media (prefers-reduced-motion:reduce){.ec-tile,.ec-tile::before,.ec-slot,.ec-play .ec-pulse,.ec-input.is-drop .ec-tile,.ec-input.is-full{animation:none !important}.ec-input.is-right .ec-tile::before{opacity:1}.ec-input.is-drop .ec-tile{opacity:.35}}
+html[data-motion="reduced"] .ec-tile,html[data-motion="reduced"] .ec-tile::before,html[data-motion="reduced"] .ec-slot,html[data-motion="reduced"] .ec-play .ec-pulse,html[data-motion="reduced"] .ec-input.is-full{animation:none !important}
 html[data-motion="reduced"] .ec-input.is-right .ec-tile::before{opacity:1}
 html[data-motion="reduced"] .ec-input.is-drop .ec-tile{opacity:.35}
 #ec-keys-dock .bk-key.is-ok{background:linear-gradient(135deg,var(--game-primary),var(--game-secondary))}
@@ -264,6 +265,37 @@ const dotState = [];
 
 /* ── On-screen keys (Pass E1) ──────────────────────────────────────────── */
 const MAX_TYPED = 60;
+// Button-mash guard. game-angry.js never counts Booha's keyboard, so Echo
+// keeps its own limits: the box holds the answer plus 2 slips, and 8 letters
+// inside 1 s (or a held-down key) is mashing.
+const ROOM_EXTRA = 2;
+const KEY_MASH = { keys: 8, windowMs: 1000 };
+const keyTimes = [];
+function roomFor() {
+  const card = order[idx];
+  return Math.min(MAX_TYPED, String((card && card.en) || '').trim().length + ROOM_EXTRA);
+}
+function noteKey() {
+  const now = Date.now();
+  keyTimes.push(now);
+  while (keyTimes.length && now - keyTimes[0] > KEY_MASH.windowMs) keyTimes.shift();
+  if (keyTimes.length >= KEY_MASH.keys && window.BoohaAngry) window.BoohaAngry.trip('mashing');
+}
+// The box is full: a dull buzz and a small shake, no letter.
+function fullBuzz() {
+  input.classList.remove('is-full'); void input.offsetWidth; input.classList.add('is-full');
+  try {
+    const c = window.BoohaSFX && window.BoohaSFX.context && window.BoohaSFX.context();
+    if (!c || c.state !== 'running') return;
+    const o = c.createOscillator(), g = c.createGain(), t = c.currentTime;
+    o.type = 'square';
+    o.frequency.setValueAtTime(140, t);
+    g.gain.setValueAtTime(0.04, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+    o.connect(g); g.connect(c.destination);
+    o.start(t); o.stop(t + 0.13);
+  } catch (_) {}
+}
 let dock = null, keys = null;
 function stillMotion() {
   const m = window.BoohaMotion;
@@ -329,8 +361,10 @@ function onKey(k) {
   let added = false;
   if (k === 'back') { restartWord = false; typed = typed.slice(0, -1); }
   else {
+    noteKey();
     if (restartWord) { typed = ''; restartWord = false; }
-    if (typed.length < MAX_TYPED) { typed += k; added = k !== ' '; }
+    if (typed.length < roomFor()) { typed += k; added = k !== ' '; }
+    else { fullBuzz(); return true; }
   }
   showTyped(added && !stillMotion());
   return true;
@@ -384,6 +418,8 @@ document.addEventListener('keydown', e => {
   const k = keys.keyFromEvent(e);
   if (k === null) return;
   e.preventDefault();                 // never scroll or press a focused button
+  // A held-down key types once; its repeats only count toward mashing.
+  if (e.repeat && k !== 'back') { if (k !== 'ok') noteKey(); return; }
   keys.tap(k);
 });
 

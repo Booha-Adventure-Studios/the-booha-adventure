@@ -558,7 +558,7 @@ POP.init({ pill: '#vp-score' });
 const PLAY_HTML = playBtn.innerHTML;
 
 let idx = 0, score = 0, perfectRun = 0, heardAny = false;
-let slot = 0, tries = 0, unread = 0, slotTries = [], cardMissed = false, busy = false, done = false;
+let slot = 0, tries = 0, unread = 0, scribbles = 0, slotTries = [], cardMissed = false, busy = false, done = false;
 let missedItems = [];
 const dotState = [];
 const tileKey = i => `vp${idx}-s${i}`;
@@ -587,6 +587,13 @@ function tick(step) {
 
 /* ── The drawing pad ──────────────────────────────────────────────────── */
 let strokes = [], drawing = null, autoTimer = 0, pendingNext = 0;
+// Button-mash guard. game-angry.js never counts taps on the pad, so the pad
+// keeps its own limit: one letter's worth of strokes and ink. Going past it
+// is a scribble: the ink stops and the pad is cleared. Scribbles never bring
+// the vowel buttons, and a second scribble on a card is a miss.
+const MAX_STROKES = 4;        // the most any vowel template uses (a printed e)
+const INK_PER_WIDTH = 3.5;    // a full-height vowel needs under 3 pad heights of ink
+let ink = 0;
 const ctx2d = pad.getContext('2d');
 function padSize() {
   const r = pad.getBoundingClientRect();
@@ -629,7 +636,7 @@ function padPoint(e) {
 }
 function clearPad() {
   clearTimeout(autoTimer);
-  strokes = []; drawing = null;
+  strokes = []; drawing = null; ink = 0;
   redraw();
   okBtn.disabled = true;
 }
@@ -639,6 +646,7 @@ pad.addEventListener('pointerdown', e => {
   if (pendingNext) { clearTimeout(pendingNext); pendingNext = 0; nextSlot(); }
   if (!canDraw()) return;
   e.preventDefault();
+  if (strokes.length >= MAX_STROKES) { scribble(); return; }
   clearTimeout(autoTimer);
   try { pad.setPointerCapture(e.pointerId); } catch (_) {}
   drawing = [padPoint(e)];
@@ -651,8 +659,13 @@ pad.addEventListener('pointermove', e => {
   if (!drawing) return;
   e.preventDefault();
   const list = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [e];
-  (list.length ? list : [e]).forEach(ev => drawing.push(padPoint(ev)));
+  (list.length ? list : [e]).forEach(ev => {
+    const p = padPoint(ev), last = drawing[drawing.length - 1];
+    ink += Math.hypot(p.x - last.x, p.y - last.y);
+    drawing.push(p);
+  });
   redraw();
+  if (ink > INK_PER_WIDTH * pad.getBoundingClientRect().width) scribble();
 });
 function endStroke() {
   if (!drawing) return;
@@ -665,6 +678,39 @@ pad.addEventListener('pointerup', endStroke);
 pad.addEventListener('pointercancel', endStroke);
 pad.addEventListener('touchmove', e => e.preventDefault(), { passive: false });   // never scroll or zoom while writing
 window.addEventListener('resize', () => { strokes = []; redraw(); }, { passive: true });
+
+// Too many strokes or too much ink: not a letter. The first scribble on a
+// card is a warning (no try used); the second is a miss.
+function scribble() {
+  drawing = null;
+  clearTimeout(autoTimer);
+  if (!canDraw()) return;
+  scribbles++;
+  padWrap.classList.remove('wobble'); void padWrap.offsetWidth; padWrap.classList.add('wobble');
+  if (scribbles >= 2) { scribbleMiss(); return; }
+  busy = true;
+  fb.className = 'vp-feedback near';
+  fb.textContent = 'One letter only! · 1もじだけ かいてね';
+  later(() => { busy = false; clearPad(); }, 600);
+}
+function scribbleMiss() {
+  busy = true;
+  clearPad();
+  const { round } = rounds[idx];
+  const want = round.slots[slot].letter;
+  const el = slotEl(slot);
+  U.playSFX('fart');
+  POP.wrong(el);
+  cardEl.classList.remove('shake'); void cardEl.offsetWidth; cardEl.classList.add('shake');
+  if (!cardMissed) { cardMissed = true; run.miss(); perfectRun = 0; }
+  slotTries[slot] = 0;
+  el.classList.remove('now');
+  el.textContent = want;
+  el.classList.add('missed');
+  fb.className = 'vp-feedback bad';
+  fb.innerHTML = `Too messy! It’s <b>${want}</b> · こたえは <b>${want}</b>`;
+  later(nextSlot, 1200);
+}
 
 /* ── Reading the drawing ──────────────────────────────────────────────── */
 function showSee(letter) {
@@ -782,7 +828,7 @@ function play(rate) {
 function showCard() {
   stopVoice();
   const { card, round } = rounds[idx];
-  slot = 0; tries = 0; unread = 0; cardMissed = false; busy = false; done = false;
+  slot = 0; tries = 0; unread = 0; scribbles = 0; cardMissed = false; busy = false; done = false;
   slotTries = round.slots.map(() => null);
   numEl.textContent = idx + 1;
   renderDots();

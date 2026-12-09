@@ -56,7 +56,8 @@ assert.match(ok, /if \(done\) return false;/, 'no typing once a card is finished
 assert.match(ok, /if \(k === 'ok'\) \{ submit\(\); return true; \}/);
 assert.match(ok, /if \(restartWord\) \{ typed = ''; restartWord = false; \}/, 'after a wrong try the next letter starts the word again');
 assert.match(ok, /if \(k === 'back'\) \{ restartWord = false; typed = typed\.slice\(0, -1\); \}/, '…backspace edits it instead');
-assert.match(ok, /typed\.length < MAX_TYPED/);
+assert.match(ok, /typed\.length < roomFor\(\)/);
+assert.match(echo, /return Math\.min\(MAX_TYPED, /, "the box never holds more than MAX_TYPED");
 const sub = fn('submit');
 assert.match(sub, /const verdict = check\(card\.en, typed\);/, 'the typed keys are what gets checked');
 assert.match(sub, /restartWord = true;/);
@@ -92,7 +93,7 @@ assert.match(hs, /i === 0 \? `<span class="ec-slot is-first"/, 'the hint shows t
 assert.match(hs, /`<span class="ec-slot" \$\{delay\}><\/span>`/, '…and empty slots for the rest');
 assert.match(echo, /hintEl\.setAttribute\('aria-label', hintFor\(order\[idx\]\.en\)\);/, 'screen readers still hear the hint');
 for (const sel of ['.ec-tile', '.ec-tile::before', '.ec-slot', '.ec-play .ec-pulse']) assert.ok(echo.includes(`html[data-motion="reduced"] ${sel}`), `reduced motion stops ${sel}`);
-assert.match(echo, /@media \(prefers-reduced-motion:reduce\)\{\.ec-tile,\.ec-tile::before,\.ec-slot,\.ec-play \.ec-pulse,\.ec-input\.is-drop \.ec-tile\{animation:none !important\}/);
+assert.match(echo, /@media \(prefers-reduced-motion:reduce\)\{\.ec-tile,\.ec-tile::before,\.ec-slot,\.ec-play \.ec-pulse,\.ec-input\.is-drop \.ec-tile,\.ec-input\.is-full\{animation:none !important\}/);
 assert.ok(!/animation-delay:calc/.test(echo), 'per-tile delays are inline (no calc() times for older iPads)');
 
 /* Motion: the dock slides with transform/opacity; reduced motion fades */

@@ -14,7 +14,8 @@
      • Mashing: 12 taps anywhere on the game within 3 s (tile and pair
        games: 15). Not only buttons: many answers are cards, and buttons
        are locked between rounds, and mashing hits those too. Booha's
-       keyboard, drawing pads, text boxes and the ✕ never count.
+       keyboard, drawing pads, text boxes and the ✕ never count (Echo and
+       Vowel Pop guard their own keys and pad, and Echo trips this on mashing).
      • Bail-outs: twice in one day, a run ended or abandoned with almost
        nothing right at no-reading speed (≤ 20% first-try, typical answer
        under 1.5 s). The next game starts angry. Counted per student
