@@ -778,6 +778,9 @@
     ['town', 'farm', 'corn', 'groundskeeper'].forEach(k => { sprites[k] = image(R.ART.horde(k)); });
     sprites.october = image(OCTOBER_ART.fight);
     sprites.octoberCaught = image(OCTOBER_ART.caught);
+    // Her town walk, for moving in the fight (js/millersburg-horde.js).
+    sprites.octoberStand = image(OCTOBER_ART.stand);
+    sprites.octoberWalk = image(OCTOBER_ART.walk);
     sprites.helper = image(boohaArt());
     return { arena: image(R.ART.arena(R.areaOf(roomId))), sprites };
   }

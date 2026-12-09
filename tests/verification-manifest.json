@@ -476,6 +476,11 @@
       "reason": "Millersburg arena touch and quiz retry: the fight's drag handler reads October from state.player (no state.booha anywhere, which broke touch and mouse movement on iPads after Pass 7); a missed question is scored once (no power, streak reset), the right answer stays hidden, the other answers reopen until it is found, the retry changes no score, a new question or encounter clears it, and Listen replays the missed question."
     },
     {
+      "path": "tests/millersburg-fight-walk.test.cjs",
+      "status": "verify",
+      "reason": "Millersburg fight walk: October keeps her fighting stance when still and walks with the town's stand and walk frames while moving (frames take turns, faces the way she goes, up and down keep her facing), a short still time stops a slow drag from flickering, pushing into a wall is standing still, a drag target walks her and stops on arrival, the caught picture wins, and the page hands the fight her town frames."
+    },
+    {
       "path": "tests/millersburg-world.test.cjs",
       "status": "verify",
       "reason": "Millersburg rooms, art and save: 15-room map (areas by number, two-way exits, all reachable), art files on disk, wanderer and groundskeeper choice, millersburg save section (normalized, own section only, run totals and best), sync never treats Millersburg progress as empty, fight art drawn and turned in portrait, fight sound cues, page wiring (welcome once, history saved, runs recorded, last room)."

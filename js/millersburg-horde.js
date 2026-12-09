@@ -45,6 +45,14 @@
   const PLAYER_R = 16;
   const PLAYER_DRAW = 3.2;        // October drawn at PLAYER_R x this (her art is tall and narrow)
   const PLAYER_SPEED = 260;
+  // Walking in the fight uses the town's two frames (stand, walk), like the
+  // rooms: frames swap every STEP_MS, she faces the way she goes, and she
+  // keeps the walk pose for STILL_MS after the last step, so a slow drag does
+  // not flicker back to the fighting stance between frames.
+  const STEP_MS = 170;
+  const STILL_MS = 120;
+  const WALK_DRAW = 1.08;         // walk art height as a share of the fight art size (same figure height)
+  const WALK_ASPECT = 280 / 420;  // october-stand / october-walk are 280 x 420
   const HELPER_MS = 5000;         // how long Booha stays
   const HELPER_SPEED = 560;
   const HELPER_R = 30;            // Booha's smashing reach
@@ -101,7 +109,10 @@
       timeMs: 0,
       status: 'playing', // playing | caught | dawn
       kills: 0,
-      player: { x: world.width / 2, y: world.height / 2, r: PLAYER_R },
+      player: {
+        x: world.width / 2, y: world.height / 2, r: PLAYER_R,
+        moving: false, face: 1, frame: 0, stepMs: 0, stillMs: STILL_MS
+      },
       helper: {
         charge: Math.min(0.6, weapon.power * START_CHARGE_PER_POWER),
         active: false, msLeft: 0, x: 0, y: 0, face: 1, trail: []
@@ -214,6 +225,8 @@
     // input: { targetX, targetY } (move toward a point) or { dx, dy } (-1..1), or null.
     function movePlayer(dt, input) {
       const b = state.player;
+      const fromX = b.x;
+      const fromY = b.y;
       let vx = 0;
       let vy = 0;
       if (input && Number.isFinite(input.targetX) && Number.isFinite(input.targetY)) {
@@ -231,6 +244,23 @@
       }
       b.x = Math.max(b.r, Math.min(world.width - b.r, b.x));
       b.y = Math.max(b.r, Math.min(world.height - b.r, b.y));
+      walkPose(b, b.x - fromX, b.y - fromY, dt * 1000);
+    }
+
+    // Walking or standing, which frame, and which way she faces. Measured
+    // after the walls, so pushing into a wall is standing still.
+    function walkPose(b, mx, my, ms) {
+      if (Math.hypot(mx, my) > 0.05) {
+        b.stillMs = 0;
+        if (Math.abs(mx) > 0.02) b.face = mx < 0 ? -1 : 1;
+        if (!b.moving) { b.stepMs = 0; b.frame = 1; }
+        b.moving = true;
+        b.stepMs += ms;
+        if (b.stepMs >= STEP_MS) { b.stepMs = 0; b.frame = 1 - b.frame; }
+      } else {
+        b.stillMs += ms;
+        if (b.stillMs >= STILL_MS) { b.moving = false; b.frame = 0; b.stepMs = 0; }
+      }
     }
 
     // Advance the fight by dtMs. Long frames are cut into small steps so a
@@ -466,7 +496,7 @@
     }
 
     // Drawing in world units; the page sets the transform. art (optional):
-    // { arena: Image, sprites: { october, octoberCaught, helper, town, farm, corn, groundskeeper } }.
+    // { arena: Image, sprites: { october, octoberCaught, octoberStand, octoberWalk, helper, town, farm, corn, groundskeeper } }.
     // Anything not loaded yet falls back to the gray-box shapes.
     function draw(ctx, art) {
       const w = world.width;
@@ -661,16 +691,26 @@
       ctx.globalAlpha = 1;
     }
 
-    // October, with a soft ring at her feet so she is easy to find.
+    // October, with a soft ring at her feet so she is easy to find. Standing
+    // still she is in her fighting stance; moving she walks like in town
+    // (two frames, a bob, facing the way she goes). Feet stay on one line.
     function drawPlayer(ctx, sprites) {
       const b = state.player;
       const caught = state.status === 'caught';
       const img = caught && ready(sprites.octoberCaught) ? sprites.octoberCaught : sprites.october;
+      const walkImg = b.frame === 1 ? sprites.octoberWalk : sprites.octoberStand;
+      const size = b.r * PLAYER_DRAW;
       ctx.save();
       ctx.fillStyle = caught ? 'rgba(230,80,60,.35)' : 'rgba(79,209,197,.32)';
       ctx.beginPath(); ctx.ellipse(b.x, b.y + b.r * 1.2, b.r * 1.3, b.r * 0.5, 0, 0, Math.PI * 2); ctx.fill();
-      if (ready(img)) {
-        const size = b.r * PLAYER_DRAW;
+      if (!caught && b.moving && ready(walkImg)) {
+        const h = size * WALK_DRAW;
+        const w = h * WALK_ASPECT;
+        const bob = Math.abs(Math.sin(state.timeMs / 1000 * 11)) * -2.5;
+        ctx.translate(b.x, b.y + size * 0.38 + bob);
+        ctx.scale(b.face, 1);
+        ctx.drawImage(walkImg, -w / 2, -h * 0.98, w, h);
+      } else if (ready(img)) {
         ctx.drawImage(img, b.x - size / 2, b.y - size * 0.62, size, size);
       } else {
         ctx.fillStyle = '#4fd1c5';
@@ -733,7 +773,7 @@
 
   const api = {
     DURATION_MS, GRACE_MS, LANDSCAPE, PORTRAIT, MAX_SCARECROWS, MAX_BULLETS, KINDS, AREA_MIX,
-    PLAYER_R, HELPER_MS, CHARGE_KILLS, START_CHARGE_PER_POWER, ZAP_COLORS,
+    PLAYER_R, STEP_MS, STILL_MS, HELPER_MS, CHARGE_KILLS, START_CHARGE_PER_POWER, ZAP_COLORS,
     worldFor, createHorde
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

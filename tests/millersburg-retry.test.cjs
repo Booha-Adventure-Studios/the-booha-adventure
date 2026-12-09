@@ -28,7 +28,7 @@ const slice = (src, from, to) => src.slice(src.indexOf(from), to ? src.indexOf(t
   assert(/const b = horde\.state\.player;/.test(down), 'arena drag starts from October (state.player)');
   assert(/drag = \{ fx: at\.targetX, fy: at\.targetY, bx: b\.x, by: b\.y \};/.test(down), 'drag remembers where she started');
   const H = read('js/millersburg-horde.js');
-  assert(/player: \{ x: world\.width \/ 2, y: world\.height \/ 2/.test(H), 'horde names the fighter player');
+  assert(/player: \{\s*x: world\.width \/ 2, y: world\.height \/ 2/.test(H), 'horde names the fighter player');
 }
 
 // 2. A miss: scored once, the right answer stays hidden, the other answers reopen.
