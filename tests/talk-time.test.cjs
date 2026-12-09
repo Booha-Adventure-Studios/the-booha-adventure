@@ -26,6 +26,7 @@ const PROFILE_SRC = read('js/ui/talk-time-profile.js');
 const GROUPS = ['went', 'played', 'watched', 'ate', 'got', 'funny', 'tough', 'plans', 'nothing'];
 
 /* ── Fake DOM, just enough for open() and the drawer render ── */
+let focusLog = null;   // set by a test to record focus() calls in order
 function fakeEl(tag) {
   const el = {
     tagName: tag, className: '', dataset: {}, children: [], attrs: {}, listeners: {},
@@ -39,6 +40,7 @@ function fakeEl(tag) {
     addEventListener(t, fn) { (this.listeners[t] = this.listeners[t] || []).push(fn); },
     appendChild(c) { this.children.push(c); return c; },
     remove() { this.removed = true; },
+    focus() { el.focused = (el.focused || 0) + 1; if (focusLog) focusLog.push(el); },
     _q: {},
     querySelector(sel) { return el._q[sel] || (el._q[sel] = fakeEl('stub')); },
     querySelectorAll() { return []; },
@@ -62,6 +64,7 @@ function load({ audioRoot, news, fetchFails, store, userId } = {}) {
   const entry = fakeEl('button');
   const fetched = [];
   const timers = [];
+  let timerSeq = 0;
   // Runs short timers (cues, gaps between lines, the stamp); the 9 s
   // safety timer on each clip stands in for real time and never fires here.
   const runTimers = () => {
@@ -101,8 +104,9 @@ function load({ audioRoot, news, fetchFails, store, userId } = {}) {
     Audio: FakeAudio,
     CustomEvent: function CustomEvent(type, init) { this.type = type; this.detail = init && init.detail; },
     requestAnimationFrame: (fn) => fn(),
-    setTimeout: (fn, ms) => { timers.push({ fn, ms: ms || 0 }); return timers.length; },
-    clearTimeout: () => {},
+    // Real ids, so a cleared timer really never runs (the weekly tips test needs it).
+    setTimeout: (fn, ms) => { const id = ++timerSeq; timers.push({ fn, ms: ms || 0, id }); return id; },
+    clearTimeout: (id) => { const i = timers.findIndex((t) => t.id === id); if (i >= 0) timers.splice(i, 1); },
     fetch: (url) => {
       fetched.push(url);
       if (fetchFails) return Promise.resolve({ ok: false, status: 404 });
@@ -622,6 +626,79 @@ function load({ audioRoot, news, fetchFails, store, userId } = {}) {
   p4.FakeAudio.last.onended();
   assert.strictEqual(dayRec().listens, before4 + 1, '"How about you?" is a cue, not practice');
   assert(p4.played.some((u) => u.endsWith('talk_time/news/followups/followup-i-played-minecraft-a.mp3')), 'follow-up audio from talk_time/');
+
+  /* 14. Focus, the weekly tips timer, and the speaker icon (Dec 2026 review fixes). */
+  {
+    const overlayOf = (e) => e.body.children.find((c) => c.className === 'tt-root');
+    const popOf = (ov) => ov.children.find((c) => c.className === 'tt-pop' && !c.removed);
+    const openTT = async (e) => { e.entry.listeners.click[0](); await settle(); return overlayOf(e); };
+
+    // A tile picked during the short delay: no tips over the step, still unseen this week.
+    const w1 = load({ news, store: true });
+    const o1 = await openTT(w1);
+    w1.api._screen.pick('went');
+    w1.runTimers();
+    assert(!popOf(o1), 'no tips popup over the step');
+    assert.strictEqual(w1.store.tipsSeenThisWeek(), false, 'tips not marked seen when they never opened');
+
+    // Replaying the greeting does not cancel the tips (sounds have their own timers).
+    const w2 = load({ news, store: true });
+    const o2 = await openTT(w2);
+    o2._q['.tt-body']._q['.tt-say'].listeners.click[0]();
+    w2.runTimers();
+    assert(popOf(o2), 'the tips still open after the greeting is replayed');
+    assert.strictEqual(w2.store.tipsSeenThisWeek(), true, 'and only then are marked seen');
+
+    // Closing Talk Time during the delay: still unseen.
+    const w3 = load({ news, store: true });
+    await openTT(w3);
+    w3.api.close();
+    w3.runTimers();
+    assert.strictEqual(w3.store.tipsSeenThisWeek(), false, 'closing first leaves the tips for next time');
+
+    // Focus: into Talk Time and back; into each popup and back; the screen behind is inert.
+    const f = load({ news, store: true });
+    const page = fakeEl('main');
+    f.body.children.push(page);
+    f.document.activeElement = f.entry;
+    const of = await openTT(f);
+    assert(of.focused, 'opening moves focus into Talk Time');
+    assert.strictEqual(of.attrs.tabindex, '-1');
+    assert.strictEqual(page.inert, true, 'the page behind Talk Time is inert');
+    f.document.activeElement = null;
+    f.runTimers();
+    const pop = popOf(of);
+    assert(pop, 'weekly tips open');
+    const titleId = pop.attrs['aria-labelledby'];
+    assert(titleId && pop.innerHTML.includes(`<span class="tt-pop-title" id="${titleId}" lang="ja">ヒント</span>`), 'the popup is named by its title');
+    assert(pop._q['.tt-pop-ok'].focused, 'focus moves to わかった');
+    assert.strictEqual(of._q['.tt-body'].inert, true, 'the screen behind the popup is inert');
+    assert.strictEqual(of._q['.tt-close'].inert, true);
+    f.api._screen.closePopup();
+    assert.strictEqual(of._q['.tt-body'].inert, false, 'the screen comes back');
+    assert(of._q['.tt-hint-open'].focused, 'a popup that opened by itself gives focus to ヒント');
+    const opener = fakeEl('button');
+    f.document.activeElement = opener;
+    f.api._screen.popup('tips');
+    f.api._screen.closePopup();
+    assert(opener.focused, 'focus returns to the button that opened the popup');
+    f.api._screen.pick('played');
+    f.api._screen.choose('played-main-i-played-minecraft'); f.api._screen.next();
+    f.api._screen.choose('shared-who-i-was-with-my-friends'); f.api._screen.next(); f.api._screen.next();
+    f.api._screen.popup('follow');
+    const fp = popOf(of);
+    assert(/^tt-pop-title-\d+$/.test(fp.attrs['aria-labelledby']) && fp.innerHTML.includes(`id="${fp.attrs['aria-labelledby']}" lang="ja"><ruby>先生</ruby>`.replace('<ruby>先生</ruby>', '<ruby>先生<rt>せんせい</rt></ruby>')), 'the follow-up popup is named too');
+    f.api._screen.popup('askback');
+    assert.strictEqual(of.children.filter((c) => c.className === 'tt-pop' && !c.removed).length, 1, 'one popup at a time');
+    assert.strictEqual(of._q['.tt-body'].inert, true, 'still inert when one popup replaces another');
+    f.api.close();
+    assert.strictEqual(page.inert, false, 'closing brings the page back');
+    assert(f.entry.focused, 'and gives focus back to the Talk Time button');
+
+    // The speaker icon takes the button's text colour (dark on butter, light in popups).
+    assert(/\.tt-root \.tt-say svg\{width:20px;height:20px;fill:currentColor;\}/.test(SRC), 'speaker icon uses currentColor');
+    assert(/\.tt-root \.tt-pop-extra \.tt-say\{[^}]*background:#2b1c10;[^}]*color:#f3e6cc;/.test(SRC), 'light icon on the dark popup button');
+  }
 
   console.log('Talk Time passed: audio root, furigana, 95-clip news bank, art, entry button, drawer, building steps, plans, quiet week, playback, clashes, optional feeling, device store, Done, record, profile line, meanings, coaching, follow-ups, ask back.');
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -54,6 +54,11 @@
  * (できごと what happened, くわしく details, きもち feeling), so students see
  * how a good piece of news is built. Main buttons are filled.
  *
+ * Focus (Dec 2026): Talk Time and each popup keep keyboard focus inside
+ * them. Opening moves focus in and makes what is behind inert; closing
+ * gives focus back to the button that opened it. The weekly drawer tips
+ * have their own timer and are marked seen only once they really open.
+ *
  * Content: content/talk_time/news.json. Audio lives in R2 at talk_time/,
  * a sibling of the curriculum audio folder, so its URL is derived from
  * window.BOOHA_MEDIA.audioRoot (js/core/media-config.js), never copied.
@@ -470,6 +475,30 @@
       else if (r === 'mash') calmDown();
     };
   }
+  /* ── Focus ──────────────────────────────────────────────── */
+  function focusEl(el) {
+    try { if (el && typeof el.focus === 'function') { el.focus({ preventScroll: true }); return true; } } catch (e) {}
+    return false;
+  }
+  function activeEl() { try { return document.activeElement || null; } catch (e) { return null; } }
+  function isLive(el) {
+    if (!el || el.hidden) return false;
+    try { return el.isConnected !== false; } catch (e) { return true; }
+  }
+  // inert: no focus, no taps, hidden from screen readers.
+  function setInert(el, on) {
+    if (!el) return;
+    try { el.inert = !!on; } catch (e) {}
+    try { if (on) el.setAttribute('inert', ''); else if (el.removeAttribute) el.removeAttribute('inert'); } catch (e) {}
+  }
+  // After a screen change the focused button may be gone: keep focus inside.
+  function keepFocusInside() {
+    if (!rootEl || (state && state.popup)) return;
+    const a = activeEl();
+    try { if (a && typeof rootEl.contains === 'function' && rootEl.contains(a)) return; } catch (e) {}
+    focusEl(rootEl);
+  }
+
   /* ── Tips popup (ヒント) ──────────────────────────────────── */
   const LAMP_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
   // The tips for the screen showing now: [{ ja, text }], or [].
@@ -490,22 +519,26 @@
   }
   // kind: 'tips' (this screen's tips), 'follow' or 'askback' (news page).
   let popEl = null;
+  let popOpener = null;
+  let popSeq = 0;
   function openPopup(kind) {
     if (!rootEl || !state) return;
-    closePopup();
+    const opener = activeEl();
+    closePopup(true);
     const c = state.data.coaching || {};
-    let head = `<span class="tt-pop-icon">${LAMP_SVG}</span><span class="tt-pop-title" lang="ja">ヒント</span>`;
+    const titleId = `tt-pop-title-${++popSeq}`;
+    let head = `<span class="tt-pop-icon">${LAMP_SVG}</span><span class="tt-pop-title" id="${titleId}" lang="ja">ヒント</span>`;
     let tips = [];
     let extra = '';
     if (kind === 'tips') tips = tipsFor();
     else if (kind === 'follow' && state.follow) {
-      head = `<span class="tt-pop-icon q">?</span><span class="tt-pop-title" lang="ja">${ruby('先生[せんせい]に聞[き]かれるかも')}</span>`;
+      head = `<span class="tt-pop-icon q">?</span><span class="tt-pop-title" id="${titleId}" lang="ja">${ruby('先生[せんせい]に聞[き]かれるかも')}</span>`;
       tips = [c.question].filter((t) => t && t.ja);
       extra = `<button class="tt-say tt-follow-say" type="button">${SPEAKER_SVG}<span>${escapeHtml(state.follow.text)}</span></button><span class="tt-card-ja" lang="ja">${ruby(state.follow.ja)}</span>`;
     } else if (kind === 'askback') {
       const askback = (state.data.prompts || []).find((p) => p.step === 'askback');
       if (!askback) return;
-      head = `<span class="tt-pop-icon back">&#8644;</span><span class="tt-pop-title" lang="ja">${ruby('聞[き]きかえそう')}</span>`;
+      head = `<span class="tt-pop-icon back">&#8644;</span><span class="tt-pop-title" id="${titleId}" lang="ja">${ruby('聞[き]きかえそう')}</span>`;
       tips = [c.askback].filter((t) => t && t.ja);
       extra = `<button class="tt-say tt-askback-say" type="button">${SPEAKER_SVG}<span>${escapeHtml(askback.text)}</span></button><span class="tt-card-ja" lang="ja">${ruby(askback.ja)}</span>`;
     }
@@ -518,6 +551,7 @@
     pop.className = 'tt-pop';
     pop.setAttribute('role', 'dialog');
     pop.setAttribute('aria-modal', 'true');
+    pop.setAttribute('aria-labelledby', titleId);   // its name: the popup's own title
     pop.innerHTML = `<div class="tt-pop-card">
         <div class="tt-pop-head">${head}</div>
         <div class="tt-pop-lines" lang="ja">${lines.map((l, i) => `<p class="tt-pop-line"><i class="tt-pop-dot d${i % 4}"></i>${l}</p>`).join('')}</div>
@@ -531,6 +565,9 @@
     rootEl.appendChild(pop);
     popEl = pop;
     state.popup = kind;
+    // Keyboard focus moves into the popup; the screen behind is inert.
+    popOpener = opener && opener !== rootEl && isLive(opener) ? opener : null;
+    behindPopup().forEach((el) => setInert(el, true));
     pop.querySelector('.tt-pop-ok').addEventListener('click', guarded('pop', TAP.navMs, closePopup));
     // A tap outside the card closes it too.
     pop.addEventListener('click', (e) => { if (e && e.target === pop) closePopup(); });
@@ -551,14 +588,30 @@
       const askback = (state.data.prompts || []).find((p) => p.step === 'askback');
       asay.addEventListener('click', guarded('say', 0, () => playNow(askback)));
     }
+    focusEl(pop.querySelector('.tt-pop-ok'));
     sfx('paper');
     scheduleFit();
   }
-  function closePopup() {
+  // What sits behind a popup: the screen, ヒント and ✕.
+  function behindPopup() {
+    if (!rootEl) return [];
+    return ['.tt-body', '.tt-hint-open', '.tt-close'].map((sel) => rootEl.querySelector(sel)).filter(Boolean);
+  }
+  // replacing: true when another popup opens straight away (keep focus there).
+  function closePopup(replacing) {
     const pop = popEl;
     popEl = null;
-    if (pop && pop.remove) pop.remove();
+    if (!pop) return;
+    if (pop.remove) pop.remove();
     if (state) state.popup = null;
+    behindPopup().forEach((el) => setInert(el, false));
+    if (replacing === true) return;
+    // Focus goes back to the button that opened it; if that is gone (the
+    // screen changed) or the popup opened by itself, to ヒント, else Talk Time.
+    const opener = popOpener;
+    popOpener = null;
+    const hint = rootEl && rootEl.querySelector('.tt-hint-open');
+    if (!(isLive(opener) && focusEl(opener)) && !(isLive(hint) && focusEl(hint))) focusEl(rootEl);
   }
 
   /* ── One line each (fitText) ───────────────────────────── */
@@ -587,11 +640,14 @@
   function scheduleFit() {
     if (typeof requestAnimationFrame !== 'function') return;
     cancelAnimationFrameSafe(fitFrame);
-    fitFrame = requestAnimationFrame(() => { fitFrame = 0; fitText(); });
+    fitFrame = requestAnimationFrame(() => { fitFrame = 0; fitText(); keepFocusInside(); });
   }
   function cancelAnimationFrameSafe(id) { try { if (id && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(id); } catch (e) {} }
   // Which screen the body shows (the landscape layouts key off it).
+  let tipsTimer = 0;
+  function cancelTips() { if (tipsTimer) { try { clearTimeout(tipsTimer); } catch (e) {} tipsTimer = 0; } }
   function setView(b, view) {
+    cancelTips();
     if (b) b.className = `tt-body tt-v-${view}`;
     // The object's colour for dots, picked slips and buttons on this screen.
     try { if (b && b.style && b.style.setProperty) b.style.setProperty('--c', colorFor(state && state.group)); } catch (e) {}
@@ -655,7 +711,7 @@
     .tt-root .tt-say{margin-top:10px;display:inline-flex;align-items:center;gap:8px;padding:7px 14px 7px 10px;border-radius:999px;
       border:1px solid rgba(201,168,106,.55);background:rgba(18,10,6,.6);font-family:var(--tt-en);font-size:1.05rem;max-width:100%;
       cursor:pointer;color:#eadcc2;}
-    .tt-root .tt-say svg{width:20px;height:20px;fill:#2b1c10;}
+    .tt-root .tt-say svg{width:20px;height:20px;fill:currentColor;}
     .tt-root .tt-say.playing{border-color:#c9a86a;}
     .tt-body{display:flex;flex-direction:column;align-items:center;width:100%;flex:1 0 auto;}
     .tt-drawer{width:max-content;display:grid;grid-template-columns:repeat(3,var(--tile));gap:12px;padding:14px;border-radius:6px;
@@ -867,7 +923,7 @@
     .tt-pop-en-lines[hidden]{display:none;}
     .tt-pop-en{display:block;font-family:var(--tt-en);font-size:1.05rem;line-height:1.5;color:#4a3826;}
     .tt-pop-extra{display:flex;flex-direction:column;align-items:flex-start;gap:6px;}
-    .tt-root .tt-pop-extra .tt-say{margin:0;background:#2b1c10;color:#f3e6cc;font-size:1.15rem;padding:10px 18px 10px 12px;}
+    .tt-root .tt-pop-extra .tt-say{margin:0;background:#2b1c10;border-color:#2b1c10;color:#f3e6cc;font-size:1.15rem;padding:10px 18px 10px 12px;}
     .tt-pop-extra .tt-card-ja{font-size:1.05rem;color:#4a3826;padding-left:6px;}
     .tt-pop-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:4px;}
     .tt-root .tt-pop-en-btn{height:44px;padding:0 16px;border-radius:22px;border:1.5px solid rgba(43,28,16,.3);background:transparent;color:#5a4630;
@@ -884,6 +940,8 @@
     .tt-ticket-icon.back{background:#9fcfc8;}
     .tt-ticket rt{font-size:.5em;}
     @media (max-width:480px){.tt-root .tt-hint-open{right:60px;}.tt-tickets{flex-direction:column;}.tt-pop-card{padding:20px 18px 18px;}.tt-pop-ja{font-size:1.08rem;}}
+    .tt-root:focus{outline:none;}
+    .tt-root button:focus-visible{outline:3px solid #f6ebd6;outline-offset:2px;box-shadow:0 0 0 6px rgba(43,28,16,.65);}
     /* Pass 4: colour for choices and main buttons. */
     .tt-root .tt-say{background:#e9cf95;color:#2b1c10;border-color:#e9cf95;font-weight:700;box-shadow:0 3px 0 rgba(0,0,0,.35);}
     .tt-root .tt-btn.tt-play,.tt-root .tt-btn.tt-make,.tt-root .tt-btn.tt-next:not([disabled]){background:#e9cf95;border-color:#e9cf95;color:#2b1c10;}
@@ -1002,9 +1060,16 @@
     scheduleFit();
     if (!quiet) later(() => playClip(prompt), 450);
     // The drawer's tips open by themselves once a week (per student).
+    // Its own timer (a sound starting does not cancel it), and it is marked
+    // seen only once it has really opened.
     if (!quiet && st && st.key() && typeof st.tipsSeenThisWeek === 'function' && !st.tipsSeenThisWeek()) {
-      st.markTipsSeen();
-      later(() => { if (state && state.view === 'drawer') openPopup('tips'); }, 700);
+      const dialog = rootEl;
+      tipsTimer = setTimeout(() => {
+        tipsTimer = 0;
+        if (rootEl !== dialog || !state || state.view !== 'drawer' || state.popup) return;
+        openPopup('tips');
+        if (state && state.popup === 'tips') st.markTipsSeen();
+      }, 700);
     }
   }
 
@@ -1280,8 +1345,11 @@
     }
   }
 
+  let pageOpener = null;
+  let pageInert = [];
   function open() {
     if (rootEl) return;
+    const opener = activeEl();
     injectStyles();
     sfx('drawer');
     guard = makeTapGuard(() => Date.now());
@@ -1293,10 +1361,16 @@
     rootEl.setAttribute('translate', 'no');
     rootEl.innerHTML = `<button class="tt-hint-open" type="button" hidden>${LAMP_SVG}<span lang="ja">ヒント</span></button><button class="tt-close" type="button" aria-label="Close">×</button><div class="tt-body"></div>`;
     rootEl.querySelector('.tt-close').addEventListener('click', close);
+    rootEl.setAttribute('tabindex', '-1');
     rootEl.querySelector('.tt-hint-open').addEventListener('click', guarded('nav', TAP.navMs, () => openPopup('tips')));
     document.body.appendChild(rootEl);
     const dialog = rootEl;
     requestAnimationFrame(() => { if (rootEl === dialog) dialog.classList.add('show'); });
+    // Keyboard focus moves into Talk Time; the page behind it is inert.
+    pageOpener = opener;
+    pageInert = Array.prototype.slice.call(document.body.children || []).filter((el) => el !== dialog && !el.inert);
+    pageInert.forEach((el) => setInert(el, true));
+    focusEl(dialog);
     onKey = (e) => {
       if (e.key !== 'Escape') return;
       if (state && state.popup) closePopup(); else close();
@@ -1313,14 +1387,22 @@
   function close() {
     if (!rootEl) return;
     cancelPlayback();
+    cancelTips();
+    closePopup(true);
     state = null;
     sfx('close');
+    // The page comes back, and so does focus, to the button that opened Talk Time.
+    pageInert.forEach((el) => setInert(el, false));
+    pageInert = [];
+    const back = pageOpener || document.getElementById('talkTimeBtn');
+    pageOpener = null;
     document.removeEventListener('keydown', onKey);
     if (typeof root.removeEventListener === 'function') root.removeEventListener('resize', scheduleFit);
     const el = rootEl;
     rootEl = null;
     el.classList.remove('show');
     setTimeout(() => el.remove(), 360);
+    if (isLive(back)) focusEl(back);
   }
 
   /* ── Entry button (index.html #talkTimeBtn, beside Daily Check) ── */
