@@ -40,6 +40,13 @@
  * shown whole. Wide landscape screens (iPad) put the drawer's title beside
  * the tiles, and a step's object and cue side by side.
  *
+ * Pass 3 (Dec 2026): less on screen. Each screen keeps its title, one voice
+ * button, the choices and its main button. Tips live behind a ヒント button
+ * (top right) in a popup with the English behind "English ›": the drawer's
+ * topic tip and prep note, each step's tip, and the news page's rehearse tip.
+ * The follow-up question and "How about you?" open from two small buttons on
+ * the news page. The drawer's tips open by themselves once a week.
+ *
  * Content: content/talk_time/news.json. Audio lives in R2 at talk_time/,
  * a sibling of the curriculum audio folder, so its URL is derived from
  * window.BOOHA_MEDIA.audioRoot (js/core/media-config.js), never copied.
@@ -109,9 +116,11 @@
     if (cur.trim()) out.push(cur.trim());
     return out;
   }
-  // One sentence per line: Japanese breaks after 。, English after . ? !
-  function jaLines(ja) { return splitAfter(ja, '。').map((l) => `<span class="ln">${ruby(l)}</span>`).join(''); }
-  function enLines(en) { return sentences(en).map((l) => `<span class="ln">${escapeHtml(l)}</span>`).join(''); }
+  // Popup lines: one sentence each; a sentence too long for a phone may
+  // break after 、 (never mid-phrase).
+  function jaSoft(ja) {
+    return splitAfter(ja, '。').map((l) => `<span class="tt-pop-ja">${splitAfter(l, '、').map((p) => `<span class="nw">${ruby(p)}</span>`).join('')}</span>`);
+  }
   function phrases(text) {
     return splitAfter(text, '・の').map((p) => `<span class="nw">${ruby(p)}</span>`).join('<wbr>');
   }
@@ -435,11 +444,101 @@
       else if (r === 'mash') calmDown();
     };
   }
+  /* ── Tips popup (ヒント) ──────────────────────────────────── */
+  const LAMP_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  // The tips for the screen showing now: [{ ja, text }], or [].
+  function tipsFor() {
+    if (!state || !state.data) return [];
+    const c = state.data.coaching || {};
+    const ok = (t) => t && t.ja;
+    if (state.view === 'drawer') return [c.topic, state.data.prep_note].filter(ok);
+    if (state.view === 'step') return [stepCoach(state.data, state.group, state.steps[state.step])].filter(ok);
+    if (state.view === 'news' && state.mode !== 'saved') return [c.rehearse].filter(ok);
+    return [];
+  }
+  // Shows or hides the ヒント button for the screen showing now.
+  function syncHint() {
+    if (!rootEl) return;
+    const btn = rootEl.querySelector('.tt-hint-open');
+    if (btn) btn.hidden = !tipsFor().length;
+  }
+  // kind: 'tips' (this screen's tips), 'follow' or 'askback' (news page).
+  let popEl = null;
+  function openPopup(kind) {
+    if (!rootEl || !state) return;
+    closePopup();
+    const c = state.data.coaching || {};
+    let head = `<span class="tt-pop-icon">${LAMP_SVG}</span><span class="tt-pop-title" lang="ja">ヒント</span>`;
+    let tips = [];
+    let extra = '';
+    if (kind === 'tips') tips = tipsFor();
+    else if (kind === 'follow' && state.follow) {
+      head = `<span class="tt-pop-icon q">?</span><span class="tt-pop-title" lang="ja">${ruby('先生[せんせい]に聞[き]かれるかも')}</span>`;
+      tips = [c.question].filter((t) => t && t.ja);
+      extra = `<button class="tt-say tt-follow-say" type="button">${SPEAKER_SVG}<span>${escapeHtml(state.follow.text)}</span></button><span class="tt-card-ja" lang="ja">${ruby(state.follow.ja)}</span>`;
+    } else if (kind === 'askback') {
+      const askback = (state.data.prompts || []).find((p) => p.step === 'askback');
+      if (!askback) return;
+      head = `<span class="tt-pop-icon back">&#8644;</span><span class="tt-pop-title" lang="ja">${ruby('聞[き]きかえそう')}</span>`;
+      tips = [c.askback].filter((t) => t && t.ja);
+      extra = `<button class="tt-say tt-askback-say" type="button">${SPEAKER_SVG}<span>${escapeHtml(askback.text)}</span></button><span class="tt-card-ja" lang="ja">${ruby(askback.ja)}</span>`;
+    }
+    if (!tips.length && !extra) return;
+    const lines = [];
+    tips.forEach((t) => { jaSoft(t.ja).forEach((l) => lines.push(l)); });
+    const en = [];
+    tips.forEach((t) => { sentences(t.text || '').forEach((l) => en.push(l)); });
+    const pop = document.createElement('div');
+    pop.className = 'tt-pop';
+    pop.setAttribute('role', 'dialog');
+    pop.setAttribute('aria-modal', 'true');
+    pop.innerHTML = `<div class="tt-pop-card">
+        <div class="tt-pop-head">${head}</div>
+        <div class="tt-pop-lines" lang="ja">${lines.map((l, i) => `<p class="tt-pop-line"><i class="tt-pop-dot d${i % 4}"></i>${l}</p>`).join('')}</div>
+        ${en.length ? `<div class="tt-pop-en-lines" hidden>${en.map((l) => `<span class="tt-pop-en">${escapeHtml(l)}</span>`).join('')}</div>` : ''}
+        ${extra ? `<div class="tt-pop-extra">${extra}</div>` : ''}
+        <div class="tt-pop-foot">
+          ${en.length ? '<button class="tt-pop-en-btn" type="button" aria-pressed="false">English &rsaquo;</button>' : '<span></span>'}
+          <button class="tt-pop-ok" type="button" lang="ja">わかった！</button>
+        </div>
+      </div>`;
+    rootEl.appendChild(pop);
+    popEl = pop;
+    state.popup = kind;
+    pop.querySelector('.tt-pop-ok').addEventListener('click', guarded('pop', TAP.navMs, closePopup));
+    // A tap outside the card closes it too.
+    pop.addEventListener('click', (e) => { if (e && e.target === pop) closePopup(); });
+    const enBtn = pop.querySelector('.tt-pop-en-btn');
+    if (enBtn && en.length) enBtn.addEventListener('click', guarded('pop-en', TAP.meanMs, () => {
+      const on = enBtn.getAttribute('aria-pressed') !== 'true';
+      enBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      const box = pop.querySelector('.tt-pop-en-lines');
+      if (box) box.hidden = !on;
+      sfx('paper');
+      scheduleFit();
+    }));
+    // A follow-up the student chose to hear is practice; the ask-back cue is not.
+    const fsay = pop.querySelector('.tt-follow-say');
+    if (fsay && kind === 'follow') fsay.addEventListener('click', guarded('say', 0, () => playNow(state.follow, true)));
+    const asay = pop.querySelector('.tt-askback-say');
+    if (asay && kind === 'askback') {
+      const askback = (state.data.prompts || []).find((p) => p.step === 'askback');
+      asay.addEventListener('click', guarded('say', 0, () => playNow(askback)));
+    }
+    sfx('paper');
+    scheduleFit();
+  }
+  function closePopup() {
+    const pop = popEl;
+    popEl = null;
+    if (pop && pop.remove) pop.remove();
+    if (state) state.popup = null;
+  }
+
   /* ── One line each (fitText) ───────────────────────────── */
   const FIT = ['.tt-title', '.tt-title-en', '.tt-say > span', '.tt-cue-ja', '.tt-hint', '.tt-page-hint', '.tt-ja', '.tt-en',
-    '.tt-slip > span', '.tt-slip-ja', '.tt-line-text', '.tt-line-ja', '.tt-note-ja .ln', '.tt-note-en .ln', '.tt-coach-ja .ln',
-    '.tt-coach-en .ln', '.tt-card-ja', '.tt-btn > span', '.tt-btn > small', '.tt-back > span', '.tt-saved-note', '.tt-sofar',
-    '.tt-saved-text', '.tt-calm-en', '.tt-root-link'].join(',');
+    '.tt-slip > span', '.tt-slip-ja', '.tt-line-text', '.tt-line-ja', '.tt-card-ja', '.tt-btn > span', '.tt-btn > small', '.tt-back > span', '.tt-saved-note', '.tt-sofar',
+    '.tt-saved-text', '.tt-calm-en', '.tt-root-link', '.tt-pop-ja', '.tt-pop-en', '.tt-ticket > span', '.tt-hint-open > span'].join(',');
   // Shrinks each line that is wider than its box, down to 62% of its size;
   // a line that still cannot fit may wrap (better than cut off).
   function fitText() {
@@ -451,7 +550,7 @@
       if (!box || el.scrollWidth <= box + 1) return;
       const base = parseFloat(getComputedStyle(el).fontSize) || 16;
       // Tile labels stop at 80%: a label too long for a phone tile breaks at ・ instead.
-      const min = base * (el.matches('.tt-ja,.tt-en') ? 0.8 : 0.62);
+      const min = base * (el.matches('.tt-ja,.tt-en') ? 0.8 : el.matches('.tt-pop-ja') ? 0.72 : 0.62);
       let size = Math.max(min, Math.floor(base * box / el.scrollWidth * 2) / 2);
       el.style.fontSize = `${size}px`;
       while (el.scrollWidth > el.clientWidth + 1 && size > min) { size -= 0.5; el.style.fontSize = `${size}px`; }
@@ -466,7 +565,11 @@
   }
   function cancelAnimationFrameSafe(id) { try { if (id && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(id); } catch (e) {} }
   // Which screen the body shows (the landscape layouts key off it).
-  function setView(b, view) { if (b) b.className = `tt-body tt-v-${view}`; }
+  function setView(b, view) {
+    if (b) b.className = `tt-body tt-v-${view}`;
+    closePopup();
+    syncHint();
+  }
   let calmTimer = 0;
   function calmDown() {
     if (!rootEl) return;
@@ -547,12 +650,6 @@
     .tt-en{display:block;font-family:var(--tt-en);font-size:min(.9rem,max(11px,calc(var(--tile) * .088)));color:#5a4630;}
     .tt-tile.picked .tt-tag{background:#f6ecd4;box-shadow:0 0 0 2px #c9a86a,0 3px 10px rgba(0,0,0,.6);}
     .tt-tile.picked .tt-pic{box-shadow:0 0 0 2px #c9a86a,0 6px 16px rgba(0,0,0,.7);}
-    .tt-note{max-width:min(92vw,560px);margin:16px 0 4px;padding:0 6px;text-align:center;}
-    .tt-note-ja{display:block;}
-    .tt-note-ja .ln{display:block;font-family:var(--tt-ja);font-size:.86rem;
-      color:#e2d2b2;line-height:1.9;}
-    .tt-note-ja rt{font-size:.55em;color:#bfa984;}
-    .tt-note-en{display:block;margin-top:4px;font-family:var(--tt-en);font-size:.88rem;color:#b9a27c;margin-top:2px;}
     .tt-msg{margin-top:40px;padding:16px 18px;max-width:min(90vw,420px);border-radius:4px;background:#e9dcc0;color:#2b1c10;
       text-align:center;font-family:var(--tt-en);line-height:1.6;}
     .tt-bar{position:relative;width:min(94vw,720px);min-height:44px;display:flex;align-items:center;justify-content:center;margin-bottom:6px;}
@@ -666,22 +763,6 @@
     .tt-day ul{margin:0;padding:0 14px 10px 32px;font-family:var(--tt-en);font-size:.92rem;line-height:1.5;}
     .tt-day .tt-empty{padding:0 14px 10px;margin:0;}
     .tt-empty{margin:0;font-family:var(--tt-ja);color:#d9c6a2;font-size:.9rem;}
-    .tt-coach{max-width:min(92vw,560px);margin:10px auto 0;padding:8px 14px;border-left:3px solid #c9a86a;background:rgba(18,10,6,.62);
-      border-radius:2px;text-align:left;}
-    .tt-coach-ja{display:block;font-family:var(--tt-ja);font-size:.9rem;color:#efe2c6;line-height:1.9;}
-    .tt-coach-ja rt{font-size:.55em;color:#c9b38c;}
-    .tt-coach-en{display:block;font-family:var(--tt-en);font-size:.88rem;color:#b9a27c;}
-    .tt-coach-topic{margin-top:14px;}
-    /* Compact phones (about 667 px tall or less): the step tip folds behind
-       ヒント ? so the slips stay in view. Taller screens show it open. */
-    .tt-root .tt-hint-btn{display:none;margin:8px auto 0;padding:4px 12px;border-radius:999px;border:1px solid rgba(201,168,106,.55);
-      background:rgba(18,10,6,.6);color:#e2d2b2;font-family:var(--tt-ja);font-size:.82rem;cursor:pointer;}
-    .tt-root .tt-hint-btn[aria-expanded="true"]{background:#c9a86a;color:#2b1c10;}
-    @media (max-height:740px) and (orientation:portrait){
-      .tt-root .tt-hint-btn{display:inline-block;}
-      .tt-cue .tt-step-coach{display:none;}
-      .tt-cue.tip-open .tt-step-coach{display:block;}
-    }
     .tt-slip-row{position:relative;display:flex;flex-direction:column;}
     .tt-root .tt-slip-row .tt-slip{padding-right:56px;}
     .tt-root .tt-mean{position:absolute;right:8px;top:8px;width:36px;height:36px;border-radius:50%;border:1px solid #b58f4a;
@@ -698,28 +779,18 @@
       font-family:var(--tt-ja);font-size:.86rem;padding:6px 10px;margin-top:2px;}
     .tt-root .tt-root-link small{font-family:var(--tt-en);color:#b9a27c;}
     .tt-root .tt-root-link rt{font-size:.5em;}
-    .tt-card{width:min(92vw,560px);margin:12px 0 0;padding:4px 14px 14px;border-radius:2px;background:#e9dcc0;color:#2b1c10;
-      box-shadow:0 4px 12px rgba(0,0,0,.55);display:flex;flex-direction:column;align-items:flex-start;gap:8px;}
-    .tt-card .tt-coach{margin:8px 0 0;padding:0 0 0 10px;background:none;border-left-color:#9a7432;max-width:none;}
-    .tt-card .tt-coach-ja{color:#2b1c10;}
-    .tt-card .tt-coach-ja rt{color:#6b5436;}
-    .tt-card .tt-coach-en{color:#6b5436;}
-    .tt-root .tt-card .tt-say{margin-top:0;background:#2b1c10;color:#f3e6cc;}
     .tt-card-ja{display:block;max-width:100%;font-family:var(--tt-ja);font-size:.9rem;color:#4a3826;padding-left:4px;}
-    .tt-askback{margin-bottom:24px;}
     @media (prefers-reduced-motion:reduce){.tt-page.stamped .tt-stamp{transition:none;}}
     @media (orientation:landscape){.tt-head{margin-bottom:10px;}.tt-root .tt-say{margin-top:6px;}.tt-obj{margin-top:4px;}}
     @media (prefers-reduced-motion:reduce){.tt-root{transition:none;}.tt-tile{transition:none;}.tt-root.tt-calm .tt-calm-bar i{animation:none;}}
     /* One line each: fitText() shrinks what is too wide; .tt-wrap is the last resort. */
     .tt-title,.tt-title-en,.tt-say > span,.tt-cue-ja,.tt-hint,.tt-page-hint,.tt-ja,.tt-en,.tt-slip > span,.tt-slip-ja,.tt-line-text,.tt-line-ja,
-    .tt-note-ja .ln,.tt-note-en .ln,.tt-coach-ja .ln,.tt-coach-en .ln,.tt-card-ja,.tt-btn > span,.tt-btn > small,.tt-back > span,.tt-saved-note,
-    .tt-sofar,.tt-saved-text,.tt-calm-en,.tt-root-link{white-space:nowrap;max-width:100%;min-width:0;}
+    .tt-card-ja,.tt-btn > span,.tt-btn > small,.tt-back > span,.tt-saved-note,
+    .tt-sofar,.tt-saved-text,.tt-calm-en,.tt-root-link,.tt-pop-ja,.tt-pop-en,.tt-ticket > span,.tt-hint-open > span{white-space:nowrap;max-width:100%;min-width:0;}
     .tt-root .tt-wrap{white-space:normal;}
     .tt-ja .nw{white-space:nowrap;}
     .tt-slip > span{flex:1 1 auto;}
     .tt-line-text{display:block;}
-    .tt-coach-en .ln,.tt-note-en .ln,.tt-coach-ja .ln{display:block;}
-    .tt-card .tt-coach{max-width:100%;align-self:stretch;}
     .tt-title,.tt-cue-ja{max-width:100%;}
     .tt-top{display:flex;flex-direction:column;align-items:center;width:100%;}
     /* Phones: a tighter drawer frame gives the tiles (and their labels) more room. */
@@ -727,17 +798,61 @@
       .tt-foot{width:calc(100% + 16px);margin-left:-8px;margin-right:-8px;}}
     /* Wide landscape (iPad): title beside the tiles; object beside the cue. */
     @media (orientation:landscape) and (min-width:900px){
-      .tt-body.tt-v-drawer{display:grid;grid-template-columns:minmax(300px,420px) auto;grid-template-areas:"head drawer" "coach drawer" "note drawer";
+      .tt-body.tt-v-drawer{display:grid;grid-template-columns:minmax(300px,420px) auto;grid-template-areas:"head drawer";
         justify-content:center;align-content:center;align-items:center;column-gap:clamp(28px,4vw,64px);row-gap:8px;}
-      .tt-v-drawer .tt-head{grid-area:head;margin:0;align-self:end;}
-      .tt-v-drawer .tt-drawer{grid-area:drawer;--tile:max(110px,min(190px,calc((100svh - 140px) / 3 - 64px)));}
-      .tt-v-drawer .tt-coach-topic{grid-area:coach;margin:6px 0 0;align-self:start;}
-      .tt-v-drawer .tt-note{grid-area:note;margin:4px 0 0;align-self:start;}
+      .tt-v-drawer .tt-head{grid-area:head;margin:0;align-self:center;}
+      .tt-body.tt-v-drawer{padding-top:48px;}
+      .tt-v-drawer .tt-drawer{grid-area:drawer;--tile:max(110px,min(190px,calc((100svh - 190px) / 3 - 64px)));}
       .tt-top{flex-direction:row;justify-content:center;gap:28px;width:min(94vw,1100px);margin-top:clamp(8px,3svh,32px);}
       .tt-top .tt-obj{margin:0;flex:none;}
       .tt-top .tt-cue{margin:0;align-items:flex-start;text-align:left;min-width:0;flex:0 1 auto;}
-      .tt-top .tt-coach{margin-left:0;}
     }
+    /* Pass 3: the ヒント button and the tips popup. */
+    .tt-root .tt-hint-open{position:absolute;top:calc(10px + var(--safe-top,0px));right:66px;height:44px;padding:0 16px 0 12px;border-radius:999px;
+      border:1px solid rgba(201,168,106,.55);background:rgba(18,10,6,.6);color:#f3e6cc;cursor:pointer;display:inline-flex;align-items:center;gap:6px;
+      font-family:var(--tt-ja);font-weight:600;font-size:1rem;z-index:3;}
+    .tt-root .tt-hint-open[hidden]{display:none;}
+    .tt-root .tt-hint-open svg{width:20px;height:20px;color:#e9cf95;}
+    .tt-root .tt-close{z-index:3;}
+    .tt-pop{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,6,3,.72);}
+    .tt-pop-card{width:min(94vw,640px);max-height:calc(100svh - 32px);overflow-y:auto;padding:24px 26px 22px;border-radius:18px;background:#f3ead3;color:#2b1c10;
+      box-shadow:0 20px 60px rgba(0,0,0,.7);display:flex;flex-direction:column;gap:14px;}
+    .tt-pop-head{display:flex;align-items:center;gap:12px;}
+    .tt-pop-icon{flex:none;width:44px;height:44px;border-radius:50%;background:#e9cf95;color:#2b1c10;display:grid;place-items:center;
+      font-family:var(--tt-en);font-weight:700;font-size:1.3rem;}
+    .tt-pop-icon.q{background:#beb0dc;}.tt-pop-icon.back{background:#9fcfc8;}
+    .tt-pop-icon svg{width:24px;height:24px;}
+    .tt-pop-title{font-family:var(--tt-ja);font-weight:600;font-size:1.5rem;}
+    .tt-pop-title rt{font-size:.45em;}
+    .tt-pop-lines{display:flex;flex-direction:column;gap:6px;}
+    .tt-pop-line{margin:0;display:flex;align-items:flex-start;gap:12px;}
+    .tt-pop-dot{flex:none;width:12px;height:12px;border-radius:50%;margin-top:.85em;background:#b3d3a8;}
+    .tt-pop-dot.d1{background:#a9c3de;}.tt-pop-dot.d2{background:#ddb0c2;}.tt-pop-dot.d3{background:#e9cf95;}
+    .tt-pop-ja{flex:1 1 auto;font-family:var(--tt-ja);font-weight:600;font-size:1.2rem;line-height:1.9;}
+    .tt-pop-ja rt{font-size:.5em;font-weight:400;}
+    .tt-pop-ja .nw{white-space:nowrap;}
+    .tt-pop-ja.tt-wrap .nw{display:inline-block;}   /* last resort: break only after 、 */
+    .tt-pop-en-lines{display:flex;flex-direction:column;gap:2px;padding:10px 14px;border-radius:10px;background:rgba(43,28,16,.07);}
+    .tt-pop-en-lines[hidden]{display:none;}
+    .tt-pop-en{display:block;font-family:var(--tt-en);font-size:1.05rem;line-height:1.5;color:#4a3826;}
+    .tt-pop-extra{display:flex;flex-direction:column;align-items:flex-start;gap:6px;}
+    .tt-root .tt-pop-extra .tt-say{margin:0;background:#2b1c10;color:#f3e6cc;font-size:1.15rem;padding:10px 18px 10px 12px;}
+    .tt-pop-extra .tt-card-ja{font-size:1.05rem;color:#4a3826;padding-left:6px;}
+    .tt-pop-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:4px;}
+    .tt-root .tt-pop-en-btn{height:44px;padding:0 16px;border-radius:22px;border:1.5px solid rgba(43,28,16,.3);background:transparent;color:#5a4630;
+      font-family:var(--tt-en);font-weight:700;font-size:1rem;cursor:pointer;}
+    .tt-root .tt-pop-en-btn[aria-pressed="true"]{background:#2b1c10;color:#f3e6cc;border-color:#2b1c10;}
+    .tt-root .tt-pop-ok{height:54px;padding:0 30px;border-radius:27px;border:0;background:#2b1c10;color:#f6ebd6;font-family:var(--tt-ja);font-weight:600;
+      font-size:1.2rem;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.3);}
+    .tt-root.tt-calm .tt-pop{pointer-events:none;opacity:.35;}
+    .tt-tickets{display:flex;gap:12px;width:min(92vw,560px);margin:14px 0 24px;}
+    .tt-root .tt-ticket{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;cursor:pointer;text-align:left;
+      border:1.5px dashed rgba(201,168,106,.75);background:rgba(18,10,6,.6);color:#f3e6cc;font-family:var(--tt-ja);font-weight:600;font-size:1.05rem;}
+    .tt-ticket-icon{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-family:var(--tt-en);
+      font-weight:700;font-size:1.15rem;color:#2b1c10;background:#beb0dc;}
+    .tt-ticket-icon.back{background:#9fcfc8;}
+    .tt-ticket rt{font-size:.5em;}
+    @media (max-width:480px){.tt-root .tt-hint-open{right:60px;}.tt-tickets{flex-direction:column;}.tt-pop-card{padding:20px 18px 18px;}.tt-pop-ja{font-size:1.08rem;}}
     `;
     const style = document.createElement('style');
     style.id = 'tt-styles';
@@ -762,10 +877,6 @@
   let state = null;
   function body() { return rootEl && rootEl.querySelector('.tt-body'); }
   function scrollTop() { try { rootEl.scrollTop = 0; } catch (e) {} }
-  function coachHtml(c, cls) {
-    if (!c || !c.ja) return '';
-    return `<p class="tt-coach${cls ? ` ${cls}` : ''}"><span class="tt-coach-ja" lang="ja">${jaLines(c.ja)}</span><span class="tt-coach-en">${enLines(c.text || '')}</span></p>`;
-  }
   // The tip for a building step: the group's own tip for details.
   function stepCoach(data, group, st) {
     const c = data.coaching || {};
@@ -781,9 +892,6 @@
         ${st.prompt ? `<button class="tt-say" type="button">${SPEAKER_SVG}<span>${escapeHtml(st.prompt.text)}</span></button>` : ''}
         ${st.max > 1 ? `<span class="tt-hint" lang="ja">${ruby('一[ひと]つか二[ふた]つえらんでね')} <em>Pick one or two</em></span>` : ''}
         ${st.min === 0 ? `<span class="tt-hint" lang="ja">えらばなくてもいいよ <em>You can skip this one</em></span>` : ''}
-        ${state && state.data && stepCoach(state.data, state.group, st)
-          ? `<button class="tt-hint-btn" type="button" aria-expanded="false"><span lang="ja">ヒント</span> ?</button>${coachHtml(stepCoach(state.data, state.group, st), 'tt-step-coach')}`
-          : ''}
       </div>`;
   }
   function objectHtml(group) {
@@ -820,7 +928,6 @@
     cancelPlayback();
     state = { data, view: 'drawer' };
     const prompt = openingPrompt(data);
-    const note = data.prep_note;
     const st = store();
     const week = st ? st.weekSummary() : null;
     const body = rootEl.querySelector('.tt-body');
@@ -829,13 +936,10 @@
       <button class="tt-brain" type="button" aria-label="My record">${BRAIN_SVG}</button>
       <header class="tt-head">
         <div class="tt-title" lang="ja">${prompt ? ruby(prompt.ja) : ''}</div>
-        <div class="tt-title-en">This week's news</div>
         ${prompt ? `<button class="tt-say" type="button">${SPEAKER_SVG}<span>${escapeHtml(prompt.text)}</span></button>` : ''}
         ${week && week.prepared ? `<span class="tt-saved-note" lang="ja">${ruby('今週[こんしゅう]のニュースはほぞんずみ')} <em>Saved this week</em></span>` : ''}
       </header>
-      <div class="tt-drawer">${orderedGroups(data).map(tileHtml).join('')}</div>
-      ${coachHtml((data.coaching || {}).topic, 'tt-coach-topic')}
-      ${note ? `<p class="tt-note"><span class="tt-note-ja" lang="ja">${jaLines(note.ja)}</span><span class="tt-note-en">${enLines(note.text)}</span></p>` : ''}`;
+      <div class="tt-drawer">${orderedGroups(data).map(tileHtml).join('')}</div>`;
     const say = body.querySelector('.tt-say');
     if (say) say.addEventListener('click', guarded('say', 0, () => playNow(prompt)));
     body.querySelector('.tt-brain').addEventListener('click', guarded('nav', TAP.navMs, () => { sfx('paper'); renderLedger(); }));
@@ -845,6 +949,11 @@
     scrollTop();
     scheduleFit();
     if (!quiet) later(() => playClip(prompt), 450);
+    // The drawer's tips open by themselves once a week (per student).
+    if (!quiet && st && st.key() && typeof st.tipsSeenThisWeek === 'function' && !st.tipsSeenThisWeek()) {
+      st.markTipsSeen();
+      later(() => { if (state && state.view === 'drawer') openPopup('tips'); }, 700);
+    }
   }
 
   // One building step: the object, the cue, the slips, and Next.
@@ -865,15 +974,6 @@
     const say = b.querySelector('.tt-say');
     if (say) say.addEventListener('click', guarded('say', 0, () => playNow(st.prompt)));
     b.querySelector('.tt-next').addEventListener('click', guarded('nav', TAP.navMs, next));
-    // On a compact phone the step tip folds behind ヒント ? (CSS below).
-    const hint = b.querySelector('.tt-hint-btn');
-    if (hint) hint.addEventListener('click', guarded('hint', TAP.meanMs, () => {
-      const open = hint.getAttribute('aria-expanded') !== 'true';
-      hint.setAttribute('aria-expanded', open ? 'true' : 'false');
-      const cue = b.querySelector('.tt-cue');
-      if (cue) cue.classList.toggle('tip-open', open);
-      sfx('paper');
-    }));
     refreshStep();
     scrollTop();
     later(() => playClip(st.prompt), 350);
@@ -957,7 +1057,6 @@
     state.mode = mode;
     state.lines = lines;
     const together = promptFor(state.data, state.group, 'together');
-    const coaching = state.data.coaching || {};
     const follow = followupFor(lines);
     const askback = (state.data.prompts || []).find((p) => p.step === 'askback') || null;
     state.follow = follow;
@@ -983,17 +1082,10 @@
         ${actions}
       </div>
       ${lines.some((o) => o.ja) ? `<button class="tt-root-link tt-page-mean" type="button" aria-pressed="false"><span lang="ja">${ruby('日本語[にほんご]を見[み]る')}</span> <small>Show the Japanese</small></button>` : ''}
-      ${coachHtml(coaching.rehearse)}
-      ${follow ? `<div class="tt-card tt-follow">
-          ${coachHtml(coaching.question, 'tt-card-head')}
-          <button class="tt-say tt-follow-say" type="button">${SPEAKER_SVG}<span>${escapeHtml(follow.text)}</span></button>
-          <span class="tt-card-ja" lang="ja">${ruby(follow.ja)}</span>
-        </div>` : ''}
-      ${mode !== 'example' && askback ? `<div class="tt-card tt-askback">
-          ${coachHtml(coaching.askback, 'tt-card-head')}
-          <button class="tt-say tt-askback-say" type="button">${SPEAKER_SVG}<span>${escapeHtml(askback.text)}</span></button>
-          <span class="tt-card-ja" lang="ja">${ruby(askback.ja)}</span>
-        </div>` : ''}`;
+      ${follow || (mode !== 'example' && askback) ? `<div class="tt-tickets">
+        ${follow ? `<button class="tt-ticket tt-follow-open" type="button"><i class="tt-ticket-icon q">?</i><span lang="ja">${ruby('先生[せんせい]に聞[き]かれるかも')}</span></button>` : ''}
+        ${mode !== 'example' && askback ? `<button class="tt-ticket tt-askback-open" type="button"><i class="tt-ticket-icon back">&#8644;</i><span lang="ja">${ruby('聞[き]きかえそう')}</span></button>` : ''}
+      </div>` : ''}`;
     b.querySelector('.tt-back').addEventListener('click', guarded('nav', TAP.navMs, back));
     // Listen to it all: a tap while the page is being read does nothing.
     b.querySelector('.tt-play').addEventListener('click', guarded('play', 0, () => { if (!seqBusy) playNews(false, true); }));
@@ -1011,11 +1103,10 @@
       scheduleFit();
       sfx('paper');
     }));
-    // A follow-up the student chose to hear is practice; the ask-back cue is not.
-    const fsay = b.querySelector('.tt-follow-say');
-    if (fsay && follow) fsay.addEventListener('click', guarded('say', 0, () => playNow(follow, true)));
-    const asay = b.querySelector('.tt-askback-say');
-    if (asay && askback) asay.addEventListener('click', guarded('say', 0, () => playNow(askback)));
+    const fopen = b.querySelector('.tt-follow-open');
+    if (fopen && follow) fopen.addEventListener('click', guarded('nav', TAP.navMs, () => openPopup('follow')));
+    const aopen = b.querySelector('.tt-askback-open');
+    if (aopen && askback) aopen.addEventListener('click', guarded('nav', TAP.navMs, () => openPopup('askback')));
     scrollTop();
     scheduleFit();
     if (mode !== 'saved') later(() => playNews(mode === 'draft', false), 400);
@@ -1148,12 +1239,16 @@
     rootEl.setAttribute('aria-modal', 'true');
     rootEl.setAttribute('aria-label', 'Talk Time');
     rootEl.setAttribute('translate', 'no');
-    rootEl.innerHTML = '<button class="tt-close" type="button" aria-label="Close">×</button><div class="tt-body"></div>';
+    rootEl.innerHTML = `<button class="tt-hint-open" type="button" hidden>${LAMP_SVG}<span lang="ja">ヒント</span></button><button class="tt-close" type="button" aria-label="Close">×</button><div class="tt-body"></div>`;
     rootEl.querySelector('.tt-close').addEventListener('click', close);
+    rootEl.querySelector('.tt-hint-open').addEventListener('click', guarded('nav', TAP.navMs, () => openPopup('tips')));
     document.body.appendChild(rootEl);
     const dialog = rootEl;
     requestAnimationFrame(() => { if (rootEl === dialog) dialog.classList.add('show'); });
-    onKey = (e) => { if (e.key === 'Escape') close(); };
+    onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      if (state && state.popup) closePopup(); else close();
+    };
     document.addEventListener('keydown', onKey);
     if (typeof root.addEventListener === 'function') root.addEventListener('resize', scheduleFit);
     try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(scheduleFit); } catch (e) {}
@@ -1198,6 +1293,7 @@
       pick: (id) => pick(id), choose: (id) => choose(id), next: () => next(), back: () => back(),
       done: () => saveDraft(), listen: () => playNews(false, true), ledger: () => renderLedger(),
       meaning: (id) => toggleMeaning(id),
+      tips: () => tipsFor(), popup: (kind) => openPopup(kind), closePopup: () => closePopup(),
       openSaved: (i) => { const st = store(); const n = st && st.ledger().news[i]; if (n) openSaved(n); },
       state: () => state,
     }),

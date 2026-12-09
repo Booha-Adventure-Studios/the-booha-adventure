@@ -253,7 +253,8 @@ const CURRENT_CACHES = {
   // Talk Time pass 4: Japanese meanings, coaching, follow-up question and ask-back (js/talk-time.js, news.json).
   // Talk Time: step tips fold behind ヒント ? on compact phones.
   // Talk Time: headings readable over the lamp glow.
-  pages:  'booha-pages-2026-617',
+  // Talk Time redesign pass 3: tips behind ヒント (popup), shorter main-step tip (news.json).
+  pages:  'booha-pages-2026-618',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first

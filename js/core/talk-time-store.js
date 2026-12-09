@@ -8,6 +8,8 @@
  *   days: per Tokyo day, how many lines they chose to hear to the end
  *         (listens), how many slips they picked or unpicked (edits), how
  *         many times they saved, and which lines they heard (clips).
+ *   tipsWeek: the week (its start day) the drawer's tips last opened by
+ *         themselves, so they open once a week. Not practice.
  * A practice day is a day with a finished listen or an edit. Automatic
  * cues (the drawer greeting, step cues, the first playback of a finished
  * news page) are never recorded; js/talk-time.js only records what the
@@ -145,6 +147,15 @@
     return write(data) ? item : null;
   }
 
+  /* ── The weekly tips popup ── */
+  function tipsSeenThisWeek(now) { return load().tipsWeek === week(now).start; }
+  function markTipsSeen(now) {
+    if (!key()) return false;
+    const data = load();
+    data.tipsWeek = week(now).start;
+    return write(data);
+  }
+
   /* ── Reading ── */
   // The two positive signals for the profile: saved news this week, and
   // the number of distinct practice days this week.
@@ -166,7 +177,7 @@
   }
 
   root.BoohaTalkTimeStore = Object.freeze({
-    key, load, recordListen, recordEdit, saveNews, weekSummary, ledger, isPracticeDay,
+    key, load, recordListen, recordEdit, saveNews, weekSummary, ledger, isPracticeDay, tipsSeenThisWeek, markTipsSeen,
     today: tokyoDay, week,
   });
 })(typeof window !== 'undefined' ? window : globalThis);

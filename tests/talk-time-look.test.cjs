@@ -36,13 +36,14 @@ assert.deepStrictEqual([...sentences('Add when or who.')], ['Add when or who.'])
 assert.deepStrictEqual([...sentences('Say "How about you?" too.')], ['Say "How about you?" too.'], 'a ? inside quotes followed by a quote mark is not a break');
 assert.deepStrictEqual([...sentences('After you talk, ask them too: "How about you?" If it isn\'t clear, say it again.')],
   ['After you talk, ask them too: "How about you?"', 'If it isn\'t clear, say it again.'], 'a closing quote stays with its sentence');
-assert.match(SRC, /<span class="tt-coach-ja" lang="ja">\$\{jaLines\(c\.ja\)\}<\/span><span class="tt-coach-en">\$\{enLines\(c\.text \|\| ''\)\}<\/span>/);
-assert.match(SRC, /<span class="tt-note-ja" lang="ja">\$\{jaLines\(note\.ja\)\}<\/span><span class="tt-note-en">\$\{enLines\(note\.text\)\}<\/span>/);
-for (const sel of ['.tt-title', '.tt-cue-ja', '.tt-say > span', '.tt-slip > span', '.tt-line-text', '.tt-ja', '.tt-en', '.tt-coach-ja .ln', '.tt-coach-en .ln', '.tt-btn > small']) {
+// (Pass 3 moved the tips into the ヒント popup: one sentence per line there.)
+assert.match(SRC, /return splitAfter\(ja, '。'\)\.map\(\(l\) => `<span class="tt-pop-ja">/, 'popup Japanese: one sentence per line');
+assert.match(SRC, /tips\.forEach\(\(t\) => \{ sentences\(t\.text \|\| ''\)\.forEach/, 'popup English: one sentence per line');
+for (const sel of ['.tt-title', '.tt-cue-ja', '.tt-say > span', '.tt-slip > span', '.tt-line-text', '.tt-ja', '.tt-en', '.tt-pop-ja', '.tt-pop-en', '.tt-btn > small']) {
   assert.ok(FIT.split(',').includes(sel), `${sel} is fitted to one line`);
 }
 assert.match(css, /\{white-space:nowrap;max-width:100%;min-width:0;\}/, 'fitted lines never wrap on their own');
-assert.match(SRC, /const min = base \* \(el\.matches\('\.tt-ja,\.tt-en'\) \? 0\.8 : 0\.62\);/, 'labels shrink to 80%, sentences to 62%');
+assert.match(SRC, /const min = base \* \(el\.matches\('\.tt-ja,\.tt-en'\) \? 0\.8 : el\.matches\('\.tt-pop-ja'\) \? 0\.72 : 0\.62\);/, 'labels shrink to 80%, popup lines 72%, other lines 62%');
 assert.match(SRC, /if \(el\.scrollWidth > el\.clientWidth \+ 1\) \{ el\.style\.fontSize = ''; el\.classList\.add\('tt-wrap'\); \}/, 'wrap only when it still cannot fit');
 assert.match(SRC, /root\.addEventListener\('resize', scheduleFit\)/, 'refits on rotate/resize');
 assert.match(SRC, /document\.fonts\.ready\.then\(scheduleFit\)/, 'refits once the fonts arrive');

@@ -65,7 +65,8 @@ assert.strictEqual(g.tap('nav', TAP.navMs), 'ok', 'then everything works again')
 // Wiring: every button but ✕ goes through the guard.
 const clicks = SRC.match(/addEventListener\('click', [^\n]*/g);
 const unguarded = clicks.filter((l) => !/guarded\(/.test(l));
-assert.deepStrictEqual(unguarded, ["addEventListener('click', close);", "addEventListener('click', open);"], 'only ✕ and the entry button skip the guard');
+assert.deepStrictEqual(unguarded, ["addEventListener('click', (e) => { if (e && e.target === pop) closePopup(); });", "addEventListener('click', close);", "addEventListener('click', open);"],
+  'only ✕, a tap outside a popup (closing it) and the entry button skip the guard');
 assert.match(SRC, /btn\.addEventListener\('click', guarded\('nav', TAP\.navMs, \(\) => pick\(btn\.dataset\.group\)\)\)/, 'tiles open with the screen lock');
 assert.match(SRC, /guarded\(`slip:\$\{el\.dataset\.id\}`, TAP\.slipMs, \(\) => choose\(el\.dataset\.id\)\)/);
 assert.match(SRC, /b\.querySelector\('\.tt-next'\)\.addEventListener\('click', guarded\('nav', TAP\.navMs, next\)\)/);

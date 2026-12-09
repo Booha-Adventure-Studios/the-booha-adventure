@@ -221,7 +221,9 @@ function load({ audioRoot, news, fetchFails, store, userId } = {}) {
   assert(html.indexOf('data-group="went"') < html.indexOf('data-group="nothing"'), 'quiet week last, in the drawer order');
   assert(html.includes('<ruby>今週<rt>こんしゅう</rt></ruby>'), 'title with furigana');
   assert(html.includes('<ruby>一週間<rt>いっしゅうかん</rt></ruby>'), 'quiet-week tag with furigana');
-  assert(html.includes('tt-note'), 'prep note shown');
+  assert(!html.includes('tt-note') && !html.includes('tt-coach'), 'Pass 3: the prep note and topic tip moved behind ヒント');
+  assert.strictEqual(JSON.stringify(env.api._screen.tips().map((t) => t.ja)), JSON.stringify([news.coaching.topic.ja, news.prep_note.ja]), 'the drawer tips: topic tip and prep note');
+  assert(!html.includes("This week's news"), 'no second English title under the title');
   env.runTimers();
   assert(env.played.includes('https://example.test/talk_time/news/prompts/prompts-prompt-whats-your-news-this-week.mp3'),
     'opening prompt plays from talk_time/');
@@ -561,17 +563,27 @@ function load({ audioRoot, news, fetchFails, store, userId } = {}) {
   const p4Overlay = p4.body.children.find((c) => c.className === 'tt-root');
   const p4Body = () => p4Overlay._q['.tt-body'].innerHTML;
   const p4Slips = () => (p4Overlay._q['.tt-body']._q['.tt-slips'] || {}).innerHTML || '';
-  assert(p4Body().includes('tt-coach-topic') && p4Body().includes('<ruby>特別<rt>とくべつ</rt></ruby>'), 'topic tip in the drawer');
+  // Pass 3: tips live behind ヒント. With a student, the drawer's tips open
+  // by themselves once a week.
+  const pop = () => p4Overlay.children.find((c) => c.className === 'tt-pop' && !c.removed);
+  p4.runTimers();
+  assert(pop(), 'the drawer tips open by themselves the first time this week');
+  assert(pop().innerHTML.includes('<ruby>特別<rt>とくべつ</rt></ruby>') && pop().innerHTML.includes('<ruby>準備<rt>じゅんび</rt></ruby>'), 'topic tip and prep note in the popup');
+  assert(/class="tt-pop-en-lines" hidden>/.test(pop().innerHTML), 'the English waits behind English ›');
+  assert(pop().innerHTML.includes('<span class="tt-pop-en">Nothing special this week?</span>'), 'English one sentence per line');
+  assert.strictEqual(p4.store.tipsSeenThisWeek(), true, 'marked for this week');
+  assert.strictEqual(p4.store.weekSummary().practiceDays, 0, 'tips opening is not practice');
+  assert(/<button class="tt-hint-open" type="button" hidden>/.test(SRC) && /function syncHint\(\) \{[\s\S]{0,160}btn\.hidden = !tipsFor\(\)\.length;/.test(SRC), 'ヒント shows only where there are tips');
+  assert(/if \(state && state\.popup\) closePopup\(\); else close\(\);/.test(SRC), 'Escape closes the popup first');
+  P.closePopup();
+  assert(!pop(), 'わかった closes it');
+  assert(!p4Body().includes('tt-coach'), 'nothing but the drawer on the drawer');
   P.pick('played');
-  assert(p4Body().includes('<ruby>合<rt>あ</rt></ruby>う<ruby>文<rt>ぶん</rt></ruby>をえらぼう'), 'main-line tip');
-  assert(p4Body().includes('class="tt-hint-btn" type="button" aria-expanded="false"') && p4Body().includes('tt-step-coach'), 'the tip can fold behind ヒント ?');
-  const hintBtn = p4Overlay._q['.tt-body']._q['.tt-hint-btn'];
-  hintBtn.getAttribute = function (k) { return (this.attrs || {})[k]; };
-  hintBtn.listeners.click[hintBtn.listeners.click.length - 1]();
-  assert.strictEqual(hintBtn.attrs['aria-expanded'], 'true', 'ヒント opens the tip');
-  assert(p4Overlay._q['.tt-body']._q['.tt-cue'].classList.contains('tip-open'));
-  assert(/@media \(max-height:740px\) and \(orientation:portrait\)\{[^}]*\.tt-hint-btn\{display:inline-block;\}[\s\S]*?\.tt-cue\.tip-open \.tt-step-coach\{display:block;\}/.test(SRC),
-    'folded only on compact portrait screens');
+  assert(!p4Body().includes('tt-coach') && !p4Body().includes('tt-hint-btn'), 'the step keeps only its cue');
+  assert.strictEqual(JSON.stringify(P.tips().map((t) => t.ja)), JSON.stringify([news.coaching.main.ja]), 'the step tip is behind ヒント');
+  P.popup('tips');
+  assert(pop().innerHTML.includes('<ruby>合<rt>あ</rt></ruby>う<ruby>文<rt>ぶん</rt></ruby>をえらぼう'), 'main-line tip in the popup');
+  P.closePopup();
   assert(p4Slips().includes('class="tt-mean"') && /class="tt-slip-ja" lang="ja" hidden><ruby>/.test(p4Slips()) || p4Slips().includes('tt-slip-ja" lang="ja" hidden>マインクラフト'),
     'each slip carries its hidden meaning');
   P.meaning('played-main-i-played-minecraft');
@@ -582,23 +594,30 @@ function load({ audioRoot, news, fetchFails, store, userId } = {}) {
   assert(p4Slips().includes('tt-slip-ja" lang="ja" hidden>マインクラフト'), 'tapping again hides it');
   P.choose('played-main-i-played-minecraft');
   P.next();
-  assert(p4Body().includes('「ゲーム」だけだと'), 'played has its own detail tip');
+  assert(P.tips()[0].ja.includes('「ゲーム」だけだと'), 'played has its own detail tip (behind ヒント)');
   P.choose('shared-who-i-was-with-my-friends');
   P.next(); P.next();
-  assert(p4Body().includes('tt-follow') && p4Body().includes('What did you build?'), 'the follow-up nobody answered yet');
-  assert(p4Body().includes('tt-askback') && p4Body().includes('How about you?'), 'ask back');
+  assert(p4Body().includes('class="tt-ticket tt-follow-open"') && !p4Body().includes('What did you build?'), 'a small button for the follow-up');
+  assert(p4Body().includes('class="tt-ticket tt-askback-open"') && !p4Body().includes('How about you?'), 'a small button for ask back');
+  P.popup('follow');
+  assert(pop().innerHTML.includes('What did you build?'), 'the follow-up nobody answered yet, in its popup');
+  P.popup('askback');
+  assert(pop().innerHTML.includes('How about you?'), 'ask back, in its popup');
+  assert.strictEqual(p4Overlay.children.filter((c) => c.className === 'tt-pop' && !c.removed).length, 1, 'one popup at a time');
+  P.closePopup();
   assert(p4Body().includes('class="tt-line-ja" lang="ja" hidden>マインクラフトをした。'), 'page lines carry their meanings');
   assert.strictEqual(P.state().follow.id, 'followup-i-played-minecraft-a');
   // Hearing the follow-up is practice; the ask-back cue is not a line.
   const before4 = dayRec().listens;
   p4.timers.length = 0;
   p4.window.BoohaTalkTime._screen.state();   // no-op read
-  const playFollow = () => { const fsayNode = p4Overlay._q['.tt-body']._q['.tt-follow-say']; fsayNode.listeners.click[0](); };
+  const playFollow = () => { P.popup('follow'); const fsayNode = pop()._q['.tt-follow-say']; fsayNode.listeners.click[0](); };
   playFollow();
   p4.FakeAudio.last.onended();
   assert.strictEqual(dayRec().listens, before4 + 1, 'a follow-up heard to the end counts');
   assert(dayRec().clips.includes('followup-i-played-minecraft-a'));
-  const askNode = p4Overlay._q['.tt-body']._q['.tt-askback-say'];
+  P.popup('askback');
+  const askNode = pop()._q['.tt-askback-say'];
   askNode.listeners.click[0]();
   p4.FakeAudio.last.onended();
   assert.strictEqual(dayRec().listens, before4 + 1, '"How about you?" is a cue, not practice');
