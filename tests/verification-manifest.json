@@ -466,6 +466,11 @@
       "reason": "Millersburg audio pass 2: \"Go, Booha, go!\" plays when the call clip ends, only if it played through and the same fight is on with Booha still out (no clock); a line frees the voice when its clip ends; a cut-off line never reports; \"New best!\" is dropped by cancel() or a new fight; the page cancels waiting lines on every screen change except fight and result."
     },
     {
+      "path": "tests/millersburg-october-lines.test.cjs",
+      "status": "verify",
+      "reason": "Millersburg audio pass 3: October's signature takedown line (SIGNATURE_NICE, october-nice-1.mp3) is the first of every fight; later ones come from a shuffle bag of the others (every line before any repeat, no back-to-back even across refills, checked over 200 seeds and several list sizes); a line that cannot play draws nothing and does not use up the signature."
+    },
+    {
       "path": "tests/millersburg-world.test.cjs",
       "status": "verify",
       "reason": "Millersburg rooms, art and save: 15-room map (areas by number, two-way exits, all reachable), art files on disk, wanderer and groundskeeper choice, millersburg save section (normalized, own section only, run totals and best), sync never treats Millersburg progress as empty, fight art drawn and turned in portrait, fight sound cues, page wiring (welcome once, history saved, runs recorded, last room)."

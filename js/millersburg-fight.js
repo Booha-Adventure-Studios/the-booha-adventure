@@ -13,7 +13,9 @@
      call   "Booha, help me!"            the student tapped BOOHA
      go     "Go, Booha, go!"             when the call ends, if Booha is still
                                          out in the same fight
-     nice   "Got one!" / "Nice!" / "Yes!" now and then on takedowns
+     nice   "Got one!" / "Nice!" / "Yes!" now and then on takedowns: her
+                                         signature line first in every fight,
+                                         then the others from a shuffle bag
      watch  "Watch out!"                 a scarecrow came close
      caught "Oh no! They got me!"
      dawn   "We made it! The sun is up!"
@@ -37,6 +39,35 @@
     dawn: 'october-dawn.mp3',
     best: 'october-best.mp3'
   };
+  // October's catchphrase: the first takedown line of every fight, so
+  // learners hear it often and can say it with her. Change it here.
+  const SIGNATURE_NICE = 'october-nice-1.mp3';
+
+  // Plays every line once before any repeats, never the same line twice in
+  // a row (not even across a refill). More recordings just join the list.
+  function createShuffleBag(list, random) {
+    const rnd = random || Math.random;
+    let bag = [];
+    let last = null;
+    function refill() {
+      bag = list.slice();
+      for (let i = bag.length - 1; i > 0; i--) {
+        const j = Math.floor(rnd() * (i + 1));
+        [bag[i], bag[j]] = [bag[j], bag[i]];
+      }
+      // The bag is drawn from the end: keep the last line off the first draw.
+      if (bag.length > 1 && bag[bag.length - 1] === last) [bag[0], bag[bag.length - 1]] = [bag[bag.length - 1], bag[0]];
+    }
+    return {
+      next() {
+        if (!list.length) return null;
+        if (!bag.length) refill();
+        last = bag.pop();
+        return last;
+      }
+    };
+  }
+
   // Higher wins; equal or lower waits for the line playing now to end.
   const PRIORITY = { nice: 1, watch: 2, ready: 3, go: 3, call: 4, best: 4, caught: 5, dawn: 5 };
   const LINE_MS = 1700;            // longest a line holds the voice if its end is never reported
@@ -52,7 +83,7 @@
   }
 
   // deps: { play(url, then), url(file), warm(urls), now(), helperMs, callImg,
-  //         setTimeout, clearTimeout, els: { button, fill, banner, bannerImg } }
+  //         setTimeout, clearTimeout, random, els: { button, fill, banner, bannerImg } }
   // play calls then({ failed }) when the clip ends; never if it was cut off.
   function createFightUI(deps) {
     const now = () => (deps.now ? deps.now() : Date.now());
@@ -68,15 +99,21 @@
     let bestTimer = 0;
     let voiceTurn = 0;
     let fightId = 0;               // changes when a fight starts, ends or is left
+    let signatureSaid = false;     // this fight's first takedown line has played
+    const niceBag = createShuffleBag(LINES.nice.filter(f => f !== SIGNATURE_NICE), deps.random);
     let wasReady = false;
 
+    function canSay(key) {
+      return !(now() < voiceUntil && (PRIORITY[key] || 1) <= voicePriority);
+    }
     // after({ failed }): runs when this line's clip ends (not if cut off).
-    function say(key, after) {
+    // file: which recording, for lines with more than one.
+    function say(key, after, file) {
       const t = now();
       const pri = PRIORITY[key] || 1;
-      if (t < voiceUntil && pri <= voicePriority) return false;
+      if (!canSay(key)) return false;
       const list = [].concat(LINES[key]);
-      const file = list[Math.floor(Math.random() * list.length)];
+      if (!file) file = list[Math.floor(Math.random() * list.length)];
       const turn = ++voiceTurn;
       voiceUntil = t + LINE_MS;
       voicePriority = pri;
@@ -96,6 +133,7 @@
       lastNice = -Infinity;
       lastWatch = -Infinity;
       downs = 0;
+      signatureSaid = false;
       holdUntil = 0;
       wasReady = false;
       hideBanner();
@@ -108,7 +146,13 @@
       list.forEach(e => {
         if (e === 'down' || e === 'smash') {
           downs++;
-          if (downs % NICE_EVERY === 0 && t - lastNice > NICE_GAP_MS && say('nice')) lastNice = t;
+          if (downs % NICE_EVERY === 0 && t - lastNice > NICE_GAP_MS && canSay('nice')) {
+            // Only draw a line when it will play, so none is skipped.
+            const file = signatureSaid ? (niceBag.next() || SIGNATURE_NICE) : SIGNATURE_NICE;
+            signatureSaid = true;
+            say('nice', null, file);
+            lastNice = t;
+          }
         } else if (e === 'close') {
           if (t - lastWatch > WATCH_GAP_MS && say('watch')) lastWatch = t;
         } else if (e === 'boohaReady') {
@@ -205,7 +249,7 @@
     return { say, start, events, summon, frame, meter, end, best, cancel, isReady: () => wasReady };
   }
 
-  const api = { LINES, PRIORITY, NICE_EVERY, CALL_MS, allFiles, createFightUI };
+  const api = { LINES, PRIORITY, NICE_EVERY, CALL_MS, SIGNATURE_NICE, allFiles, createShuffleBag, createFightUI };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.BoohaMillersburgFight = api;
 })(typeof window !== 'undefined' ? window : null);
