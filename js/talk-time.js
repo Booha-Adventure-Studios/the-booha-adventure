@@ -73,11 +73,14 @@
   const CONTENT_URL = 'content/talk_time/news.json';
   const ART = 'assets/talk_time/';
   const FONT_URL = 'https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Klee+One:wght@400;600&display=swap';
-  const GROUP_ORDER = ['went', 'played', 'watched', 'ate', 'got', 'funny', 'tough', 'plans', 'nothing'];
+  // Drawer order. A group missing from news.json is simply left out, so the
+  // code can ship before a new group's lines and art are ready.
+  const GROUP_ORDER = ['went', 'played', 'watched', 'ate', 'got', 'school', 'helped', 'special', 'funny', 'tough', 'plans', 'nothing'];
   // Muted pastels, one per object (dark text #2b1c10 reads on all of them).
   const GROUP_COLORS = Object.freeze({
     went: '#a9c3de', played: '#e7b9a0', watched: '#beb0dc', ate: '#e9cf95', got: '#ddb0c2',
     funny: '#b3d3a8', tough: '#a8bdb9', plans: '#9fcfc8', nothing: '#d8cbb4',
+    school: '#c9d79c', helped: '#bfdde6', special: '#f0c088',
   });
   function colorFor(group) { return GROUP_COLORS[group && group.id ? group.id : group] || '#e9cf95'; }
   // What part of the news a line is, from its id: the main line, a feeling,
@@ -290,6 +293,22 @@
   function exampleLines(group) {
     const pool = [...(group.main || []), ...(group.detail || []), ...(group.feeling || [])];
     return (group.example || []).map((id) => pool.find((o) => o.id === id)).filter(Boolean);
+  }
+  // A long list of slips shows SLIP_PAGE at a time, with "More lines" to
+  // turn the page (it wraps back to the first). Slips keep news.json's
+  // order, so the first lines of each list (the plain starters, like
+  // "I played a game.") are page one: reorder the file to change that.
+  // A picked slip that is not on this page stays on screen, in front, so it
+  // can always be seen and unpicked.
+  const SLIP_PAGE = 6;
+  function slipPage(options, picked, page, size) {
+    const per = size || SLIP_PAGE;
+    const list = options.slice();
+    const pages = Math.max(1, Math.ceil(list.length / per));
+    const at = ((Math.floor(page) || 0) % pages + pages) % pages;
+    const shown = list.slice(at * per, at * per + per);
+    const pinned = list.filter((o) => (picked || []).includes(o.id) && !shown.includes(o));
+    return { items: pinned.concat(shown), page: at, pages };
   }
 
   /* ── Sounds (made in code: drawer, paper, close, stamp) ──── */
@@ -693,7 +712,7 @@
       background:#120a06 url('${ART}desk.webp') center top/cover no-repeat;color:#eadcc2;
       overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
       touch-action:pan-y;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;
-      --tile:max(84px,min(calc((100vw - 52px) / 3),170px,calc((100svh - 460px) / 3)));
+      --tile:max(84px,min(calc((100vw - 52px) / 3),170px,calc((100svh - 460px) / var(--rows,3))));
       --tt-ja:'Klee One','Hiragino Maru Gothic ProN','Hiragino Sans','Yu Gothic',sans-serif;
       --tt-en:'Andika','Avenir Next','Helvetica Neue',Arial,sans-serif;font-family:var(--tt-en);
       opacity:0;transition:opacity .35s ease;}
@@ -768,6 +787,13 @@
     .tt-hint rt{font-size:.5em;}
     .tt-slips{width:min(94vw,560px);display:grid;grid-template-columns:1fr;gap:10px;}
     @media (min-width:760px){.tt-slips{width:min(94vw,760px);grid-template-columns:1fr 1fr;}}
+    .tt-more-row{display:flex;justify-content:center;width:100%;margin:12px 0 2px;}
+    .tt-more-row[hidden]{display:none;}
+    .tt-root .tt-more{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 18px;border-radius:999px;cursor:pointer;
+      border:1px solid rgba(201,168,106,.6);background:rgba(18,10,6,.7);color:#eadcc2;font-family:var(--tt-en);font-size:.95rem;}
+    .tt-root .tt-more span[lang="ja"]{font-family:var(--tt-ja);font-weight:600;}
+    .tt-root .tt-more rt{font-size:.55em;}
+    .tt-root .tt-more b{font-weight:400;color:#c9a86a;font-size:.85rem;}
     .tt-root .tt-slip{position:relative;display:flex;align-items:center;gap:10px;min-height:52px;padding:10px 14px 10px 40px;border:0;border-radius:2px;
       background:#e9dcc0;color:#2b1c10;text-align:left;cursor:pointer;font-family:var(--tt-en);font-size:1.18rem;line-height:1.3;
       box-shadow:0 3px 8px rgba(0,0,0,.55);transform:rotate(-.35deg);transition:transform .15s ease,background .2s,box-shadow .2s;}
@@ -892,7 +918,8 @@
         justify-content:center;align-content:center;align-items:center;column-gap:clamp(28px,4vw,64px);row-gap:8px;}
       .tt-v-drawer .tt-head{grid-area:head;margin:0;align-self:center;}
       .tt-body.tt-v-drawer{padding-top:48px;}
-      .tt-v-drawer .tt-drawer{grid-area:drawer;--tile:max(110px,min(190px,calc((100svh - 190px) / 3 - 64px)));}
+      .tt-v-drawer .tt-drawer{grid-area:drawer;grid-template-columns:repeat(var(--cols-wide,3),var(--tile));
+        --tile:max(110px,min(190px,calc((100svh - 190px) / var(--rows-wide,3) - 64px)));}
       .tt-top{flex-direction:row;justify-content:center;gap:28px;width:min(94vw,1100px);margin-top:clamp(8px,3svh,32px);}
       .tt-top .tt-obj{margin:0;flex:none;}
       .tt-top .tt-cue{margin:0;align-items:flex-start;text-align:left;min-width:0;flex:0 1 auto;}
@@ -1053,6 +1080,15 @@
         ${week && week.prepared ? `<span class="tt-saved-note" lang="ja">${ruby('今週[こんしゅう]のニュースはほぞんずみ')} <em>Saved this week</em></span>` : ''}
       </header>
       <div class="tt-drawer">${orderedGroups(data).map(tileHtml).join('')}</div>`;
+    // Rows of three tiles share the screen height. Wide landscape (iPad)
+    // takes four across once there are more than nine, so it stays three rows.
+    const tiles = orderedGroups(data).length;
+    const wideCols = tiles > 9 ? 4 : 3;
+    try {
+      rootEl.style.setProperty('--rows', String(Math.max(3, Math.ceil(tiles / 3))));
+      rootEl.style.setProperty('--cols-wide', String(wideCols));
+      rootEl.style.setProperty('--rows-wide', String(Math.max(3, Math.ceil(tiles / wideCols))));
+    } catch (e) {}
     const say = body.querySelector('.tt-say');
     if (say) say.addEventListener('click', guarded('say', 0, () => playNow(prompt)));
     body.querySelector('.tt-brain').addEventListener('click', guarded('nav', TAP.navMs, () => { sfx('paper'); renderLedger(); }));
@@ -1088,12 +1124,15 @@
       <div class="tt-bar">${BACK}${dotsHtml(state.step)}</div>
       <div class="tt-top">${objectHtml(state.group)}${stepCue(st)}</div>
       <div class="tt-slips"></div>
+      <div class="tt-more-row" hidden><button class="tt-more" type="button"><span lang="ja">${ruby('ほかの文[ぶん]')}</span>More lines<b></b></button></div>
       <div class="tt-foot"><div class="tt-sofar"></div>
         <button class="tt-btn tt-next" type="button" disabled><span lang="ja">つぎへ</span><small>Next</small></button></div>`;
     b.querySelector('.tt-back').addEventListener('click', guarded('nav', TAP.navMs, back));
     const say = b.querySelector('.tt-say');
     if (say) say.addEventListener('click', guarded('say', 0, () => playNow(st.prompt)));
     b.querySelector('.tt-next').addEventListener('click', guarded('nav', TAP.navMs, next));
+    b.querySelector('.tt-more').addEventListener('click', guarded('more', TAP.navMs, morePage));
+    state.page = 0;
     refreshStep();
     scrollTop();
     later(() => playClip(st.prompt), 350);
@@ -1108,7 +1147,10 @@
     const slips = b.querySelector('.tt-slips');
     if (slips) {
       const open = state.meanings || (state.meanings = []);
-      slips.innerHTML = availableOptions(state.data, state.steps, state.step, state.picks)
+      const pg = slipPage(availableOptions(state.data, state.steps, state.step, state.picks), picked, state.page || 0);
+      state.page = pg.page;
+      state.pages = pg.pages;
+      slips.innerHTML = pg.items
         .map((o) => `<div class="tt-slip-row" data-id="${escapeHtml(o.id)}"><button class="tt-slip${picked.includes(o.id) ? ' on' : ''}" type="button" data-id="${escapeHtml(o.id)}">${SPEAKER_SVG}<span>${escapeHtml(o.text)}</span></button>${o.ja ? `${MEAN_BTN(open.includes(o.id))}<div class="tt-slip-ja" lang="ja"${open.includes(o.id) ? '' : ' hidden'}>${ruby(o.ja)}</div>` : ''}</div>`).join('');
       slips.querySelectorAll('.tt-slip').forEach((el) => el.addEventListener('click', guarded(`slip:${el.dataset.id}`, TAP.slipMs, () => choose(el.dataset.id))));
       slips.querySelectorAll('.tt-slip-row').forEach((row) => {
@@ -1116,11 +1158,25 @@
         if (btn) btn.addEventListener('click', guarded(`mean:${row.dataset.id}`, TAP.meanMs, () => toggleMeaning(row.dataset.id)));
       });
     }
+    const moreRow = b.querySelector('.tt-more-row');
+    if (moreRow) {
+      moreRow.hidden = !(state.pages > 1);
+      const count = moreRow.querySelector('b');
+      if (count) count.textContent = state.pages > 1 ? `${state.page + 1}/${state.pages}` : '';
+    }
     const sofar = b.querySelector('.tt-sofar');
     if (sofar) sofar.textContent = newsLines(state.steps, state.picks).map((o) => o.text).join(' ');
     const nx = b.querySelector('.tt-next');
     if (nx) nx.disabled = picked.length < st.min;
     scheduleFit();
+  }
+  // Turns to the next page of slips (after the last, back to the first).
+  function morePage() {
+    if (!state || state.view !== 'step' || !(state.pages > 1)) return;
+    state.page = (state.page + 1) % state.pages;
+    sfx('paper');
+    refreshStep();
+    try { const sl = body().querySelector('.tt-slips'); if (sl && sl.scrollIntoView) sl.scrollIntoView({ block: 'nearest' }); } catch (e) {}
   }
   // Shows or hides one slip's Japanese meaning (not practice, not an edit).
   function toggleMeaning(id) {
@@ -1425,13 +1481,13 @@
   root.BoohaTalkTime = Object.freeze({
     open, close, loadContent, talkTimeRoot, clipUrl, ruby, GROUP_ORDER: GROUP_ORDER.slice(),
     // Pure flow helpers and screen actions, exposed for tests.
-    _flow: Object.freeze({ promptFor, stepsFor, toggleChoice, newsLines, exampleLines, availableOptions, prunePicks, followupFor, stepCoach }),
+    _flow: Object.freeze({ promptFor, stepsFor, toggleChoice, newsLines, exampleLines, availableOptions, prunePicks, followupFor, stepCoach, slipPage, SLIP_PAGE }),
     _guard: Object.freeze({ makeTapGuard, TAP: Object.freeze(Object.assign({}, TAP)) }),
     _look: Object.freeze({ sentences, FIT, GROUP_COLORS, lineRole }),
     _screen: Object.freeze({
       pick: (id) => pick(id), choose: (id) => choose(id), next: () => next(), back: () => back(),
       done: () => saveDraft(), listen: () => playNews(false, true), ledger: () => renderLedger(),
-      meaning: (id) => toggleMeaning(id),
+      meaning: (id) => toggleMeaning(id), more: () => morePage(),
       tips: () => tipsFor(), popup: (kind, opener) => openPopup(kind, opener), closePopup: () => closePopup(),
       openSaved: (i) => { const st = store(); const n = st && st.ledger().news[i]; if (n) openSaved(n); },
       state: () => state,

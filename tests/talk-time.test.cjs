@@ -23,7 +23,10 @@ const exists = (f) => fs.existsSync(path.join(root, f));
 const SRC = read('js/talk-time.js');
 const STORE_SRC = read('js/core/talk-time-store.js');
 const PROFILE_SRC = read('js/ui/talk-time-profile.js');
-const GROUPS = ['went', 'played', 'watched', 'ate', 'got', 'funny', 'tough', 'plans', 'nothing'];
+// The first nine groups are always there; school, helped and special join
+// once their lines and art are in news.json. GROUPS is what the file has.
+const FIRST_NINE = ['went', 'played', 'watched', 'ate', 'got', 'funny', 'tough', 'plans', 'nothing'];
+let GROUPS = FIRST_NINE.slice();
 
 /* ── Fake DOM, just enough for open() and the drawer render ── */
 let focusLog = null;   // set by a test to record focus() calls in order
@@ -37,6 +40,7 @@ function fakeEl(tag) {
       toggle(c, on) { if (on) this.set.add(c); else this.set.delete(c); }, contains(c) { return this.set.has(c); },
     },
     setAttribute(k, v) { this.attrs[k] = String(v); },
+    style: { _props: {}, setProperty(k, v) { this._props[k] = String(v); } },
     addEventListener(t, fn) { (this.listeners[t] = this.listeners[t] || []).push(fn); },
     appendChild(c) { this.children.push(c); return c; },
     remove() { this.removed = true; },
@@ -140,6 +144,7 @@ function load({ audioRoot, news, fetchFails, store, userId } = {}) {
 
   /* 3. The news bank. */
   const news = JSON.parse(read('content/talk_time/news.json'));
+  GROUPS = news.groups.map((g) => g.id);
   const folders = new Set(['prompts', 'shared', ...GROUPS]);
   const ids = new Set();
   const all = [];
@@ -164,7 +169,8 @@ function load({ audioRoot, news, fetchFails, store, userId } = {}) {
     assert(['when', 'who', 'feeling'].includes(slot), `shared slot ${slot}`);
     items.forEach((i) => add(i, `shared ${slot}`));
   });
-  assert.deepStrictEqual(news.groups.map((g) => g.id).sort(), GROUPS.slice().sort(), 'the nine groups');
+  FIRST_NINE.forEach((g) => assert(GROUPS.includes(g), `group ${g}`));
+  GROUPS.forEach((g) => assert(api.GROUP_ORDER.includes(g), `${g} has a place in the drawer order`));
   news.groups.forEach((g) => {
     assert(g.label && g.label_ja, `${g.id} has both labels`);
     assert(g.main.length >= 3 && g.detail.length >= 1, `${g.id} has main and detail lines`);
@@ -180,17 +186,24 @@ function load({ audioRoot, news, fetchFails, store, userId } = {}) {
     const p = news.prompts.find((x) => x.id === id);
     assert(p && p.override_only, `plans override ${id} is an override-only prompt`);
   });
-  news.groups.filter((g) => g.id !== 'plans').forEach((g) => assert.deepStrictEqual(g.uses_shared, ['when', 'who', 'feeling']));
+  // Past-tense groups use the shared lines; a newer group may use fewer
+  // (school has no "who"), but always the shared feelings, in this order.
+  news.groups.filter((g) => g.id !== 'plans').forEach((g) => {
+    assert(g.uses_shared.includes('feeling'), `${g.id} uses the shared feelings`);
+    assert.deepStrictEqual(g.uses_shared, ['when', 'who', 'feeling'].filter((k) => g.uses_shared.includes(k)), `${g.id} shared kinds`);
+  });
+  FIRST_NINE.filter((g) => g !== 'plans').forEach((id) => assert.deepStrictEqual(news.groups.find((g) => g.id === id).uses_shared, ['when', 'who', 'feeling']));
   const quiet = news.groups.find((g) => g.id === 'nothing');
   quiet.example.forEach((id) => assert(quiet.main.concat(quiet.detail).some((i) => i.id === id), `quiet-week example ${id} exists`));
   assert(news.prep_note && news.prep_note.ja && news.prep_note.text, 'prep note in both languages');
-  assert.strictEqual(all.length, 95, '95 clips in the bank (94 + "How about you?")');
+  assert(all.length >= 95, `at least the first 95 clips in the bank (${all.length})`);
   const text = JSON.stringify(news);
   assert(!/—/.test(text), 'no em dashes in Talk Time content');
   assert(!/[\u{1F300}-\u{1FAFF}☀-➿]/u.test(text), 'no emoji in Talk Time content');
   // Readings are kana only, and every bracket follows kanji.
   const lineJa = all.filter((o) => !/^prompts-/.test(o.id)).map((o) => o.ja);
-  assert.strictEqual(lineJa.filter(Boolean).length, 87, 'every slip has a Japanese meaning');
+  assert.strictEqual(lineJa.filter(Boolean).length, lineJa.length, 'every slip has a Japanese meaning');
+  assert(lineJa.length >= 87);
   const fus = news.groups.flatMap((g) => g.main.flatMap((m) => m.followups || []));
   const coachJa = [...Object.values(news.coaching).map((c) => c.ja), ...news.groups.map((g) => g.coach_detail.ja)];
   const jaStrings = [...news.prompts.map((p) => p.ja), ...news.groups.map((g) => g.label_ja), news.prep_note.ja, ...lineJa, ...coachJa, ...fus.map((q) => q.ja)];
@@ -220,7 +233,10 @@ function load({ audioRoot, news, fetchFails, store, userId } = {}) {
   assert.strictEqual(overlay.attrs.translate, 'no', 'no automatic translation');
   assert.deepStrictEqual(env.fetched, ['content/talk_time/news.json']);
   const html = html0();
-  assert.strictEqual((html.match(/class="tt-tile"/g) || []).length, 9, 'nine tiles');
+  assert.strictEqual((html.match(/class="tt-tile"/g) || []).length, GROUPS.length, 'a tile per group');
+  assert.strictEqual(overlay.style._props['--rows'], String(Math.ceil(GROUPS.length / 3)), 'rows of three tiles share the screen height');
+  assert.strictEqual(overlay.style._props['--cols-wide'], GROUPS.length > 9 ? '4' : '3', 'wide landscape goes four across after nine');
+  assert.strictEqual(overlay.style._props['--rows-wide'], '3', 'so it stays three rows');
   GROUPS.forEach((g) => assert(html.includes(`assets/talk_time/news/${g}.webp`), `tile ${g}`));
   assert(html.indexOf('data-group="went"') < html.indexOf('data-group="nothing"'), 'quiet week last, in the drawer order');
   assert(html.includes('<ruby>今週<rt>こんしゅう</rt></ruby>'), 'title with furigana');
@@ -258,15 +274,15 @@ function load({ audioRoot, news, fetchFails, store, userId } = {}) {
   eq(went.map((s) => s.key), ['main', 'detail', 'feeling']);
   eq(went.map((s) => [s.min, s.max]), [[1, 1], [1, 2], [0, 1]], 'one main, one or two details, an optional feeling');
   assert.strictEqual(went[0].prompt.id, 'prompts-prompt-pick-one-thing-that-happened');
-  assert.strictEqual(went[0].options.length, 5);
-  assert.strictEqual(went[1].options.length, 2 + news.shared.when.length + news.shared.who.length, 'own details, then when, then who');
+  assert.strictEqual(went[0].options.length, group('went').main.length);
+  assert.strictEqual(went[1].options.length, group('went').detail.length + news.shared.when.length + news.shared.who.length, 'own details, then when, then who');
   assert.strictEqual(went[1].options[0].id, group('went').detail[0].id, 'the group\'s own details come first');
   assert.strictEqual(went[2].options.length, news.shared.feeling.length);
   assert.strictEqual(went[2].prompt.id, 'prompts-prompt-how-did-you-feel-about-it');
   const planSteps = F.stepsFor(news, group('plans'));
   assert.strictEqual(planSteps[0].prompt.id, 'prompts-prompt-pick-something-youre-going-to-do', 'plans asks what you are going to do');
   assert.strictEqual(planSteps[2].prompt.id, 'prompts-prompt-how-do-you-feel-about-it', 'plans asks how you feel now');
-  assert.strictEqual(planSteps[1].options.length, 2, 'plans hides the past-tense when/who lines');
+  assert.strictEqual(planSteps[1].options.length, group('plans').detail.length, 'plans hides the past-tense when/who lines');
   eq(planSteps[2].options.map((o) => o.id), group('plans').feeling.map((o) => o.id), 'plans uses its own feelings only');
   planSteps.forEach((st) => st.options.forEach((o) => assert(!/^(It was|I was)\b/.test(o.text), `plans offers no past-tense shared line: ${o.text}`)));
   // Choices: single steps swap, two-choice steps keep the latest two.
@@ -280,13 +296,24 @@ function load({ audioRoot, news, fetchFails, store, userId } = {}) {
     [picks.main[0], picks.detail[0], picks.detail[1], picks.feeling[0]]);
   eq(F.exampleLines(group('nothing')).map((o) => o.id), group('nothing').example);
 
+  /* 6b. Long lists: SLIP_PAGE slips at a time, in the file's order. */
+  assert.strictEqual(F.SLIP_PAGE, 6);
+  const longList = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((id) => ({ id, text: id }));
+  const p0 = F.slipPage(longList, [], 0);
+  eq(p0.items.map((o) => o.id), ['a', 'b', 'c', 'd', 'e', 'f'], 'page one: the first six, in order');
+  assert.strictEqual(p0.pages, 2);
+  eq(F.slipPage(longList, [], 1).items.map((o) => o.id), ['g', 'h'], 'page two has the rest');
+  assert.strictEqual(F.slipPage(longList, [], 2).page, 0, 'More after the last page goes back to the first');
+  eq(F.slipPage(longList, ['b'], 1).items.map((o) => o.id), ['b', 'g', 'h'], 'a picked slip from another page stays in front');
+  eq(F.slipPage(longList.slice(0, 4), [], 0).pages, 1, 'a short list is one page');
+
   /* 7. Pass 2: the screen. */
   const S = env.api._screen;
   // Slips render into their own container (.tt-slips), refreshed on each pick.
   const screenHtml = () => html0() + ((overlay._q['.tt-body']._q['.tt-slips'] || {}).innerHTML || '');
   S.pick('went');
   assert.strictEqual(S.state().view, 'step');
-  assert.strictEqual((screenHtml().match(/class="tt-slip"/g) || []).length, 5, 'five main slips');
+  assert.strictEqual((screenHtml().match(/class="tt-slip"/g) || []).length, Math.min(group('went').main.length, F.SLIP_PAGE), 'the first page of main slips');
   assert(screenHtml().includes('<ruby>一<rt>ひと</rt></ruby>つえらぼう'), 'step cue with furigana');
   env.played.length = 0;
   S.next();
@@ -297,6 +324,18 @@ function load({ audioRoot, news, fetchFails, store, userId } = {}) {
   S.next();
   assert.strictEqual(S.state().step, 1);
   assert(screenHtml().includes('Pick one or two'), 'detail step says one or two');
+  // The detail step is long (own details, when, who): More turns the page.
+  const dPages = Math.ceil(S.state().steps[1].options.length / F.SLIP_PAGE);
+  assert.strictEqual(S.state().pages, dPages, 'detail slips come in pages');
+  assert.strictEqual(S.state().page, 0, 'a step opens on its first page');
+  if (dPages > 1) {
+    const firstPage = (overlay._q['.tt-body']._q['.tt-slips'] || {}).innerHTML;
+    S.more();
+    assert.strictEqual(S.state().page, 1, 'More shows the next page');
+    assert.notStrictEqual((overlay._q['.tt-body']._q['.tt-slips'] || {}).innerHTML, firstPage, 'new slips on the next page');
+    for (let i = 1; i < dPages; i++) S.more();
+    assert.strictEqual(S.state().page, 0, 'and wraps back to the first');
+  }
   const d = S.state().steps[1].options;
   // d: the group's two details, then the when lines, then the who lines.
   S.choose(d[0].id); S.choose(d[1].id); S.choose(d[3].id);
@@ -528,17 +567,23 @@ function load({ audioRoot, news, fetchFails, store, userId } = {}) {
     .forEach((k) => assert(news.coaching[k] && news.coaching[k].ja && news.coaching[k].text, `coaching ${k} in both languages`));
   news.groups.forEach((g) => assert(g.coach_detail && g.coach_detail.ja && g.coach_detail.text, `${g.id} has its own detail tip`));
   const fuIds = new Set();
+  const fuClip = new Map();
   news.groups.forEach((g) => g.main.forEach((m) => {
     assert.strictEqual((m.followups || []).length, 2, `${m.id} has two follow-ups`);
     m.followups.forEach((q) => {
       assert(q.id && q.text && q.ja && !fuIds.has(q.id), `${q.id}: id, text, Japanese`);
       fuIds.add(q.id);
-      assert(/^news\/followups\/followup-[a-z0-9-]+-[ab]\.mp3$/.test(q.audio) && q.audio === `news/followups/${q.id}.mp3`, `${q.id} audio path`);
+      // Its own clip, or a clip shared by follow-ups that ask the very same
+      // question (one recording per question).
+      assert(/^followup-[a-z0-9-]+-[ab]$/.test(q.id), `${q.id} id`);
+      assert(/^news\/followups\/(followup-[a-z0-9-]+-[ab]|q-[a-z0-9-]+)\.mp3$/.test(q.audio), `${q.id} audio path`);
+      if (fuClip.has(q.audio)) assert.strictEqual(fuClip.get(q.audio), q.text, `${q.audio} is shared only by the same question`);
+      fuClip.set(q.audio, q.text);
       (q.skip || []).forEach((id) => assert(allIds.has(id), `${q.id} skips a real line (${id})`));
       (q.skip_shared || []).forEach((k) => assert(k === 'who', `${q.id} skip kind ${k}`));
     });
   }));
-  assert.strictEqual(fuIds.size, 90, '90 follow-ups');
+  assert(fuIds.size >= 90, 'at least the first 90 follow-ups');
   const ask = news.prompts.find((p) => p.step === 'askback');
   assert.strictEqual(ask.text, 'How about you?');
   // Choosing the follow-up: the first question nothing in the news answers.
@@ -590,6 +635,8 @@ function load({ audioRoot, news, fetchFails, store, userId } = {}) {
   P.closePopup();
   assert(p4Slips().includes('class="tt-mean"') && /class="tt-slip-ja" lang="ja" hidden><ruby>/.test(p4Slips()) || p4Slips().includes('tt-slip-ja" lang="ja" hidden>マインクラフト'),
     'each slip carries its hidden meaning');
+  // Minecraft may sit on a later page once the bank is long: turn to it.
+  for (let i = 0; i < 10 && !p4Slips().includes('マインクラフト'); i++) P.more();
   P.meaning('played-main-i-played-minecraft');
   assert(p4Slips().includes('<div class="tt-slip-ja" lang="ja">マインクラフトをした。</div>'), 'tapping あ shows the meaning');
   const dayRec = () => Object.values(JSON.parse(p4.saved.get('booha_talk_time:v1:student-1') || '{"days":{}}').days)[0] || null;
@@ -738,5 +785,5 @@ function load({ audioRoot, news, fetchFails, store, userId } = {}) {
     assert(/\.tt-root \.tt-pop-extra \.tt-say\{[^}]*background:#2b1c10;[^}]*color:#f3e6cc;/.test(SRC), 'light icon on the dark popup button');
   }
 
-  console.log('Talk Time passed: audio root, furigana, 95-clip news bank, art, entry button, drawer, building steps, plans, quiet week, playback, clashes, optional feeling, device store, Done, record, profile line, meanings, coaching, follow-ups, ask back.');
+  console.log('Talk Time passed: audio root, furigana, news bank, art, entry button, drawer, building steps, plans, quiet week, playback, clashes, optional feeling, device store, Done, record, profile line, meanings, coaching, follow-ups, ask back.');
 })().catch((e) => { console.error(e); process.exit(1); });

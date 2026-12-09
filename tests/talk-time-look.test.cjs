@@ -63,13 +63,15 @@ assert.doesNotMatch(css, /\.tt-tag\{[^}]*margin:-/, 'the tag no longer covers th
 assert.match(css, /@media \(orientation:landscape\) and \(min-width:900px\)\{\n\s+\.tt-body\.tt-v-drawer\{display:grid;/);
 assert.match(SRC, /<div class="tt-top">\$\{objectHtml\(state\.group\)\}\$\{stepCue\(st\)\}<\/div>/, 'step: object and cue share a row on wide landscape');
 assert.match(SRC, /setView\(body, 'drawer'\)/);
-assert.match(css, /--tile:max\(84px,min\(calc\(\(100vw - 52px\) \/ 3\),170px,calc\(\(100svh - 460px\) \/ 3\)\)\);/, 'phone tiles use the whole width');
+assert.match(css, /--tile:max\(84px,min\(calc\(\(100vw - 52px\) \/ 3\),170px,calc\(\(100svh - 460px\) \/ var\(--rows,3\)\)\)\);/, 'phone tiles use the whole width, height shared by the rows');
 
 // Pass 4: colour for choices.
 const { GROUP_COLORS, lineRole } = ctx.window.BoohaTalkTime._look;
 const NEWS = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'content/talk_time/news.json'), 'utf8'));
-assert.deepStrictEqual(Object.keys(GROUP_COLORS).sort(), NEWS.groups.map((g) => g.id).sort(), 'every object has its colour');
-assert.strictEqual(new Set(Object.values(GROUP_COLORS)).size, 9, 'nine different colours');
+const ORDER = Array.from(ctx.window.BoohaTalkTime.GROUP_ORDER);
+assert.deepStrictEqual(Object.keys(GROUP_COLORS).sort(), ORDER.slice().sort(), 'a colour for every group in the drawer order');
+NEWS.groups.forEach((g) => assert.ok(GROUP_COLORS[g.id], `${g.id} has its colour`));
+assert.strictEqual(new Set(Object.values(GROUP_COLORS)).size, ORDER.length, 'a different colour for each group');
 // Each pastel is light enough for the dark text (#2b1c10) on it: contrast at least 7:1.
 const lum = (hex) => { const c = hex.match(/[0-9a-f]{2}/gi).map((h) => { const v = parseInt(h, 16) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
 const ink = lum('#2b1c10');

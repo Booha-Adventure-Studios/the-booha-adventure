@@ -138,6 +138,42 @@
         "text": "It was all weekend.",
         "audio": "news/shared/shared-when-it-was-all-weekend.mp3",
         "ja": "週末[しゅうまつ]ずっとだったよ。"
+      },
+      {
+        "id": "shared-when-it-was-on-sunday",
+        "text": "It was on Sunday.",
+        "audio": "news/shared/shared-when-it-was-on-sunday.mp3",
+        "ja": "日曜日[にちようび]だったよ。"
+      },
+      {
+        "id": "shared-when-it-was-on-saturday-afternoon",
+        "text": "It was on Saturday afternoon.",
+        "audio": "news/shared/shared-when-it-was-on-saturday-afternoon.mp3",
+        "ja": "土曜日[どようび]の午後[ごご]だったよ。"
+      },
+      {
+        "id": "shared-when-it-was-yesterday",
+        "text": "It was yesterday.",
+        "audio": "news/shared/shared-when-it-was-yesterday.mp3",
+        "ja": "きのうだったよ。"
+      },
+      {
+        "id": "shared-when-it-was-this-morning",
+        "text": "It was this morning.",
+        "audio": "news/shared/shared-when-it-was-this-morning.mp3",
+        "ja": "今朝[けさ]だったよ。"
+      },
+      {
+        "id": "shared-when-it-was-on-wednesday",
+        "text": "It was on Wednesday.",
+        "audio": "news/shared/shared-when-it-was-on-wednesday.mp3",
+        "ja": "水曜日[すいようび]だったよ。"
+      },
+      {
+        "id": "shared-when-it-was-during-winter-break",
+        "text": "It was during winter break.",
+        "audio": "news/shared/shared-when-it-was-during-winter-break.mp3",
+        "ja": "冬休[ふゆやす]みだったよ。"
       }
     ],
     "who": [
@@ -176,6 +212,54 @@
         "text": "I was by myself.",
         "audio": "news/shared/shared-who-i-was-by-myself.mp3",
         "ja": "ひとりだったよ。"
+      },
+      {
+        "id": "shared-who-i-was-with-my-family",
+        "text": "I was with my family.",
+        "audio": "news/shared/shared-who-i-was-with-my-family.mp3",
+        "ja": "家族[かぞく]といっしょだったよ。"
+      },
+      {
+        "id": "shared-who-i-was-with-my-big-sister",
+        "text": "I was with my big sister.",
+        "audio": "news/shared/shared-who-i-was-with-my-big-sister.mp3",
+        "ja": "お姉[ねえ]ちゃんといっしょだったよ。"
+      },
+      {
+        "id": "shared-who-i-was-with-my-big-brother",
+        "text": "I was with my big brother.",
+        "audio": "news/shared/shared-who-i-was-with-my-big-brother.mp3",
+        "ja": "お兄[にい]ちゃんといっしょだったよ。"
+      },
+      {
+        "id": "shared-who-i-was-with-my-little-sister",
+        "text": "I was with my little sister.",
+        "audio": "news/shared/shared-who-i-was-with-my-little-sister.mp3",
+        "ja": "妹[いもうと]といっしょだったよ。"
+      },
+      {
+        "id": "shared-who-i-was-with-my-grandpa",
+        "text": "I was with my grandpa.",
+        "audio": "news/shared/shared-who-i-was-with-my-grandpa.mp3",
+        "ja": "おじいちゃんといっしょだったよ。"
+      },
+      {
+        "id": "shared-who-i-was-with-my-cousins",
+        "text": "I was with my cousins.",
+        "audio": "news/shared/shared-who-i-was-with-my-cousins.mp3",
+        "ja": "いとこといっしょだったよ。"
+      },
+      {
+        "id": "shared-who-i-was-with-my-best-friend",
+        "text": "I was with my best friend.",
+        "audio": "news/shared/shared-who-i-was-with-my-best-friend.mp3",
+        "ja": "親友[しんゆう]といっしょだったよ。"
+      },
+      {
+        "id": "shared-who-i-was-with-my-class",
+        "text": "I was with my class.",
+        "audio": "news/shared/shared-who-i-was-with-my-class.mp3",
+        "ja": "クラスのみんなといっしょだったよ。"
       }
     ],
     "feeling": [
@@ -238,6 +322,48 @@
         "text": "It was better than I thought.",
         "audio": "news/shared/shared-feeling-it-was-better-than-i-thought.mp3",
         "ja": "思[おも]ったよりよかった。"
+      },
+      {
+        "id": "shared-feeling-it-was-amazing",
+        "text": "It was amazing.",
+        "audio": "news/shared/shared-feeling-it-was-amazing.mp3",
+        "ja": "最高[さいこう]だった。"
+      },
+      {
+        "id": "shared-feeling-i-was-surprised",
+        "text": "I was surprised.",
+        "audio": "news/shared/shared-feeling-i-was-surprised.mp3",
+        "ja": "びっくりした。"
+      },
+      {
+        "id": "shared-feeling-i-was-so-excited",
+        "text": "I was so excited.",
+        "audio": "news/shared/shared-feeling-i-was-so-excited.mp3",
+        "ja": "すごくワクワクした。"
+      },
+      {
+        "id": "shared-feeling-i-was-a-little-nervous",
+        "text": "I was a little nervous.",
+        "audio": "news/shared/shared-feeling-i-was-a-little-nervous.mp3",
+        "ja": "ちょっと緊張[きんちょう]した。"
+      },
+      {
+        "id": "shared-feeling-i-was-proud-of-myself",
+        "text": "I was proud of myself.",
+        "audio": "news/shared/shared-feeling-i-was-proud-of-myself.mp3",
+        "ja": "がんばってよかったと思[おも]った。"
+      },
+      {
+        "id": "shared-feeling-it-was-relaxing",
+        "text": "It was relaxing.",
+        "audio": "news/shared/shared-feeling-it-was-relaxing.mp3",
+        "ja": "のんびりできた。"
+      },
+      {
+        "id": "shared-feeling-i-was-a-little-angry",
+        "text": "I was a little angry.",
+        "audio": "news/shared/shared-feeling-i-was-a-little-angry.mp3",
+        "ja": "ちょっとおこった。"
       }
     ]
   },
@@ -338,6 +464,162 @@
     [
       "tough-main-it-rained-all-weekend",
       "shared-when-it-was-on-friday-evening"
+    ],
+    [
+      "shared-who-i-was-by-myself",
+      "went-detail-we-went-by-car"
+    ],
+    [
+      "shared-who-i-was-by-myself",
+      "went-detail-we-stayed-all-day"
+    ],
+    [
+      "shared-who-i-was-by-myself",
+      "went-detail-we-took-a-lot-of-pictures"
+    ],
+    [
+      "shared-who-i-was-by-myself",
+      "went-detail-we-came-home-late"
+    ],
+    [
+      "shared-who-i-was-by-myself",
+      "played-main-i-played-with-a-friend"
+    ],
+    [
+      "shared-who-i-was-by-myself",
+      "played-main-i-played-with-my-little-sister"
+    ],
+    [
+      "shared-who-i-was-by-myself",
+      "played-detail-we-played-until-dark"
+    ],
+    [
+      "shared-who-i-was-by-myself",
+      "watched-detail-i-watched-it-with-my-family"
+    ],
+    [
+      "shared-who-i-was-by-myself",
+      "funny-detail-we-all-laughed-together"
+    ],
+    [
+      "shared-who-i-was-by-myself",
+      "special-main-it-was-my-friends-birthday"
+    ],
+    [
+      "shared-who-i-was-by-myself",
+      "special-main-we-had-a-christmas-party"
+    ],
+    [
+      "shared-who-i-was-by-myself",
+      "special-main-we-threw-beans-for-setsubun"
+    ],
+    [
+      "shared-who-i-was-by-myself",
+      "special-main-we-had-a-family-party"
+    ],
+    [
+      "shared-who-i-was-by-myself",
+      "special-main-my-cousin-came-to-visit"
+    ],
+    [
+      "shared-who-i-was-by-myself",
+      "special-detail-we-took-a-family-photo"
+    ],
+    [
+      "ate-main-i-ate-ice-cream",
+      "ate-detail-it-was-too-spicy"
+    ],
+    [
+      "ate-main-i-ate-cake",
+      "ate-detail-it-was-too-spicy"
+    ],
+    [
+      "ate-main-i-ate-strawberries",
+      "ate-detail-it-was-too-spicy"
+    ],
+    [
+      "ate-main-i-made-cookies",
+      "ate-detail-it-was-too-spicy"
+    ],
+    [
+      "ate-main-i-ate-a-crepe",
+      "ate-detail-it-was-too-spicy"
+    ],
+    [
+      "ate-main-i-ate-a-snack",
+      "ate-detail-it-was-too-spicy"
+    ],
+    [
+      "ate-main-i-ate-sushi-at-a-restaurant",
+      "ate-detail-i-helped-cook"
+    ],
+    [
+      "ate-main-i-had-a-hamburger",
+      "ate-detail-i-helped-cook"
+    ],
+    [
+      "ate-main-i-ate-takoyaki",
+      "ate-detail-i-helped-cook"
+    ],
+    [
+      "plans-detail-its-next-week",
+      "plans-detail-its-tomorrow"
+    ],
+    [
+      "plans-detail-its-next-week",
+      "plans-detail-its-this-saturday"
+    ],
+    [
+      "plans-detail-its-tomorrow",
+      "plans-detail-its-this-saturday"
+    ],
+    [
+      "plans-detail-were-going-by-car",
+      "plans-detail-were-going-by-train"
+    ],
+    [
+      "plans-main-im-going-to-stay-home-and-relax",
+      "plans-detail-were-going-by-car"
+    ],
+    [
+      "plans-main-im-going-to-stay-home-and-relax",
+      "plans-detail-were-going-by-train"
+    ],
+    [
+      "plans-main-im-going-to-stay-home-and-relax",
+      "plans-detail-im-going-with-my-family"
+    ],
+    [
+      "plans-feeling-im-so-excited",
+      "plans-feeling-i-dont-really-want-to"
+    ],
+    [
+      "plans-feeling-i-cant-wait",
+      "plans-feeling-i-dont-really-want-to"
+    ],
+    [
+      "school-detail-it-was-in-the-morning",
+      "school-detail-it-was-during-lunch-break"
+    ],
+    [
+      "school-main-i-played-at-lunch-break",
+      "school-detail-it-was-in-the-morning"
+    ],
+    [
+      "school-main-school-lunch-was-curry",
+      "school-detail-it-was-in-the-morning"
+    ],
+    [
+      "helped-main-i-washed-the-car",
+      "helped-detail-i-did-it-by-myself"
+    ],
+    [
+      "helped-main-i-cooked-dinner",
+      "helped-detail-i-did-it-by-myself"
+    ],
+    [
+      "helped-main-i-looked-after-my-little-brother",
+      "helped-detail-i-did-it-by-myself"
     ]
   ],
   "groups": [
@@ -379,6 +661,49 @@
           ]
         },
         {
+          "id": "went-main-i-went-shopping",
+          "text": "I went shopping.",
+          "audio": "news/went/went-main-i-went-shopping.mp3",
+          "ja": "買[か]い物[もの]に行[い]った。",
+          "followups": [
+            {
+              "id": "followup-i-went-shopping-a",
+              "text": "What did you buy?",
+              "ja": "何[なに]を買[か]ったの？",
+              "audio": "news/followups/followup-i-went-to-the-mall-a.mp3"
+            },
+            {
+              "id": "followup-i-went-shopping-b",
+              "text": "Who did you go with?",
+              "ja": "だれと行[い]ったの？",
+              "audio": "news/followups/followup-i-went-to-the-park-b.mp3",
+              "skip_shared": [
+                "who"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "went-main-i-went-to-my-friends-house",
+          "text": "I went to my friend's house.",
+          "audio": "news/went/went-main-i-went-to-my-friends-house.mp3",
+          "ja": "友[とも]だちの家[いえ]に行[い]った。",
+          "followups": [
+            {
+              "id": "followup-i-went-to-my-friends-house-a",
+              "text": "What did you do there?",
+              "ja": "そこで何[なに]をしたの？",
+              "audio": "news/followups/followup-i-went-to-the-park-a.mp3"
+            },
+            {
+              "id": "followup-i-went-to-my-friends-house-b",
+              "text": "What's your friend's name?",
+              "ja": "友[とも]だちの名前[なまえ]は？",
+              "audio": "news/followups/q-whats-your-friends-name.mp3"
+            }
+          ]
+        },
+        {
           "id": "went-main-i-went-to-my-grandmas-house",
           "text": "I went to my grandma's house.",
           "audio": "news/went/went-main-i-went-to-my-grandmas-house.mp3",
@@ -395,6 +720,52 @@
               "text": "How did you get there?",
               "ja": "どうやって行[い]ったの？",
               "audio": "news/followups/followup-i-went-to-my-grandmas-house-b.mp3"
+            }
+          ]
+        },
+        {
+          "id": "went-main-i-went-to-the-supermarket",
+          "text": "I went to the supermarket.",
+          "audio": "news/went/went-main-i-went-to-the-supermarket.mp3",
+          "ja": "スーパーに行[い]った。",
+          "followups": [
+            {
+              "id": "followup-i-went-to-the-supermarket-a",
+              "text": "What did you buy?",
+              "ja": "何[なに]を買[か]ったの？",
+              "audio": "news/followups/followup-i-went-to-the-mall-a.mp3"
+            },
+            {
+              "id": "followup-i-went-to-the-supermarket-b",
+              "text": "Who did you go with?",
+              "ja": "だれと行[い]ったの？",
+              "audio": "news/followups/followup-i-went-to-the-park-b.mp3",
+              "skip_shared": [
+                "who"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "went-main-i-went-to-the-library",
+          "text": "I went to the library.",
+          "audio": "news/went/went-main-i-went-to-the-library.mp3",
+          "ja": "図書館[としょかん]に行[い]った。",
+          "followups": [
+            {
+              "id": "followup-i-went-to-the-library-a",
+              "text": "What book did you get?",
+              "ja": "どんな本[ほん]を手[て]に取[と]ったの？",
+              "audio": "news/followups/followup-i-went-to-the-library-a.mp3"
+            },
+            {
+              "id": "followup-i-went-to-the-library-b",
+              "text": "How long did you stay?",
+              "ja": "どのくらいいたの？",
+              "audio": "news/followups/followup-i-went-to-the-library-b.mp3",
+              "skip": [
+                "went-detail-we-walked-around-for-a-long-time"
+              ]
             }
           ]
         },
@@ -445,24 +816,288 @@
           ]
         },
         {
-          "id": "went-main-i-went-to-the-library",
-          "text": "I went to the library.",
-          "audio": "news/went/went-main-i-went-to-the-library.mp3",
-          "ja": "図書館[としょかん]に行[い]った。",
+          "id": "went-main-i-went-to-the-beach",
+          "text": "I went to the beach.",
+          "audio": "news/went/went-main-i-went-to-the-beach.mp3",
+          "ja": "海[うみ]に行[い]った。",
           "followups": [
             {
-              "id": "followup-i-went-to-the-library-a",
-              "text": "What book did you get?",
-              "ja": "どんな本[ほん]を手[て]に取[と]ったの？",
-              "audio": "news/followups/followup-i-went-to-the-library-a.mp3"
+              "id": "followup-i-went-to-the-beach-a",
+              "text": "What did you do there?",
+              "ja": "そこで何[なに]をしたの？",
+              "audio": "news/followups/followup-i-went-to-the-park-a.mp3"
             },
             {
-              "id": "followup-i-went-to-the-library-b",
-              "text": "How long did you stay?",
-              "ja": "どのくらいいたの？",
-              "audio": "news/followups/followup-i-went-to-the-library-b.mp3",
-              "skip": [
-                "went-detail-we-walked-around-for-a-long-time"
+              "id": "followup-i-went-to-the-beach-b",
+              "text": "Did you swim?",
+              "ja": "泳[およ]いだの？",
+              "audio": "news/followups/q-did-you-swim.mp3"
+            }
+          ]
+        },
+        {
+          "id": "went-main-i-went-to-the-zoo",
+          "text": "I went to the zoo.",
+          "audio": "news/went/went-main-i-went-to-the-zoo.mp3",
+          "ja": "動物園[どうぶつえん]に行[い]った。",
+          "followups": [
+            {
+              "id": "followup-i-went-to-the-zoo-a",
+              "text": "What animal did you like best?",
+              "ja": "どの動物[どうぶつ]がいちばんよかった？",
+              "audio": "news/followups/q-what-animal-did-you-like-best.mp3"
+            },
+            {
+              "id": "followup-i-went-to-the-zoo-b",
+              "text": "Who did you go with?",
+              "ja": "だれと行[い]ったの？",
+              "audio": "news/followups/followup-i-went-to-the-park-b.mp3",
+              "skip_shared": [
+                "who"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "went-main-i-went-to-the-aquarium",
+          "text": "I went to the aquarium.",
+          "audio": "news/went/went-main-i-went-to-the-aquarium.mp3",
+          "ja": "水族館[すいぞくかん]に行[い]った。",
+          "followups": [
+            {
+              "id": "followup-i-went-to-the-aquarium-a",
+              "text": "What did you see?",
+              "ja": "何[なに]を見[み]たの？",
+              "audio": "news/followups/q-what-did-you-see.mp3"
+            },
+            {
+              "id": "followup-i-went-to-the-aquarium-b",
+              "text": "Who did you go with?",
+              "ja": "だれと行[い]ったの？",
+              "audio": "news/followups/followup-i-went-to-the-park-b.mp3",
+              "skip_shared": [
+                "who"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "went-main-i-went-to-tokyo",
+          "text": "I went to Tokyo.",
+          "audio": "news/went/went-main-i-went-to-tokyo.mp3",
+          "ja": "東京[とうきょう]に行[い]った。",
+          "followups": [
+            {
+              "id": "followup-i-went-to-tokyo-a",
+              "text": "What did you do there?",
+              "ja": "そこで何[なに]をしたの？",
+              "audio": "news/followups/followup-i-went-to-the-park-a.mp3"
+            },
+            {
+              "id": "followup-i-went-to-tokyo-b",
+              "text": "How did you get there?",
+              "ja": "どうやって行[い]ったの？",
+              "audio": "news/followups/followup-i-went-to-my-grandmas-house-b.mp3"
+            }
+          ]
+        },
+        {
+          "id": "went-main-i-went-to-disneyland",
+          "text": "I went to Disneyland.",
+          "audio": "news/went/went-main-i-went-to-disneyland.mp3",
+          "ja": "ディズニーランドに行[い]った。",
+          "followups": [
+            {
+              "id": "followup-i-went-to-disneyland-a",
+              "text": "What was your favorite ride?",
+              "ja": "いちばん好[す]きな乗[の]り物[もの]は？",
+              "audio": "news/followups/q-what-was-your-favorite-ride.mp3"
+            },
+            {
+              "id": "followup-i-went-to-disneyland-b",
+              "text": "Who did you go with?",
+              "ja": "だれと行[い]ったの？",
+              "audio": "news/followups/followup-i-went-to-the-park-b.mp3",
+              "skip_shared": [
+                "who"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "went-main-i-went-to-the-pool",
+          "text": "I went to the pool.",
+          "audio": "news/went/went-main-i-went-to-the-pool.mp3",
+          "ja": "プールに行[い]った。",
+          "followups": [
+            {
+              "id": "followup-i-went-to-the-pool-a",
+              "text": "Can you swim well?",
+              "ja": "泳[およ]ぐのはとくい？",
+              "audio": "news/followups/q-can-you-swim-well.mp3"
+            },
+            {
+              "id": "followup-i-went-to-the-pool-b",
+              "text": "Who did you go with?",
+              "ja": "だれと行[い]ったの？",
+              "audio": "news/followups/followup-i-went-to-the-park-b.mp3",
+              "skip_shared": [
+                "who"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "went-main-i-went-camping",
+          "text": "I went camping.",
+          "audio": "news/went/went-main-i-went-camping.mp3",
+          "ja": "キャンプに行[い]った。",
+          "followups": [
+            {
+              "id": "followup-i-went-camping-a",
+              "text": "Where did you go?",
+              "ja": "どこに行[い]ったの？",
+              "audio": "news/followups/q-where-did-you-go.mp3"
+            },
+            {
+              "id": "followup-i-went-camping-b",
+              "text": "Did you sleep in a tent?",
+              "ja": "テントでねたの？",
+              "audio": "news/followups/q-did-you-sleep-in-a-tent.mp3"
+            }
+          ]
+        },
+        {
+          "id": "went-main-i-went-to-a-festival",
+          "text": "I went to a festival.",
+          "audio": "news/went/went-main-i-went-to-a-festival.mp3",
+          "ja": "お祭[まつ]りに行[い]った。",
+          "followups": [
+            {
+              "id": "followup-i-went-to-a-festival-a",
+              "text": "What did you eat there?",
+              "ja": "そこで何[なに]を食[た]べたの？",
+              "audio": "news/followups/q-what-did-you-eat-there.mp3"
+            },
+            {
+              "id": "followup-i-went-to-a-festival-b",
+              "text": "Who did you go with?",
+              "ja": "だれと行[い]ったの？",
+              "audio": "news/followups/followup-i-went-to-the-park-b.mp3",
+              "skip_shared": [
+                "who"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "went-main-i-went-to-the-dentist",
+          "text": "I went to the dentist.",
+          "audio": "news/went/went-main-i-went-to-the-dentist.mp3",
+          "ja": "歯医者[はいしゃ]に行[い]った。",
+          "followups": [
+            {
+              "id": "followup-i-went-to-the-dentist-a",
+              "text": "Did it hurt?",
+              "ja": "いたかった？",
+              "audio": "news/followups/q-did-it-hurt.mp3"
+            },
+            {
+              "id": "followup-i-went-to-the-dentist-b",
+              "text": "Are your teeth okay?",
+              "ja": "歯[は]は大丈夫[だいじょうぶ]？",
+              "audio": "news/followups/q-are-your-teeth-okay.mp3"
+            }
+          ]
+        },
+        {
+          "id": "went-main-i-went-to-a-shrine",
+          "text": "I went to a shrine.",
+          "audio": "news/went/went-main-i-went-to-a-shrine.mp3",
+          "ja": "神社[じんじゃ]に行[い]った。",
+          "followups": [
+            {
+              "id": "followup-i-went-to-a-shrine-a",
+              "text": "Which shrine did you go to?",
+              "ja": "どこの神社[じんじゃ]に行[い]ったの？",
+              "audio": "news/followups/q-which-shrine-did-you-go-to.mp3"
+            },
+            {
+              "id": "followup-i-went-to-a-shrine-b",
+              "text": "Who did you go with?",
+              "ja": "だれと行[い]ったの？",
+              "audio": "news/followups/followup-i-went-to-the-park-b.mp3",
+              "skip_shared": [
+                "who"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "went-main-i-went-strawberry-picking",
+          "text": "I went strawberry picking.",
+          "audio": "news/went/went-main-i-went-strawberry-picking.mp3",
+          "ja": "いちごがりに行[い]った。",
+          "followups": [
+            {
+              "id": "followup-i-went-strawberry-picking-a",
+              "text": "How many did you eat?",
+              "ja": "いくつ食[た]べたの？",
+              "audio": "news/followups/q-how-many-did-you-eat.mp3"
+            },
+            {
+              "id": "followup-i-went-strawberry-picking-b",
+              "text": "Who did you go with?",
+              "ja": "だれと行[い]ったの？",
+              "audio": "news/followups/followup-i-went-to-the-park-b.mp3",
+              "skip_shared": [
+                "who"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "went-main-i-went-to-a-cafe",
+          "text": "I went to a cafe.",
+          "audio": "news/went/went-main-i-went-to-a-cafe.mp3",
+          "ja": "カフェに行[い]った。",
+          "followups": [
+            {
+              "id": "followup-i-went-to-a-cafe-a",
+              "text": "What did you order?",
+              "ja": "何[なに]をたのんだの？",
+              "audio": "news/followups/q-what-did-you-order.mp3"
+            },
+            {
+              "id": "followup-i-went-to-a-cafe-b",
+              "text": "Who did you go with?",
+              "ja": "だれと行[い]ったの？",
+              "audio": "news/followups/followup-i-went-to-the-park-b.mp3",
+              "skip_shared": [
+                "who"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "went-main-i-went-to-the-river",
+          "text": "I went to the river.",
+          "audio": "news/went/went-main-i-went-to-the-river.mp3",
+          "ja": "川[かわ]に行[い]った。",
+          "followups": [
+            {
+              "id": "followup-i-went-to-the-river-a",
+              "text": "What did you do there?",
+              "ja": "そこで何[なに]をしたの？",
+              "audio": "news/followups/followup-i-went-to-the-park-a.mp3"
+            },
+            {
+              "id": "followup-i-went-to-the-river-b",
+              "text": "Who did you go with?",
+              "ja": "だれと行[い]ったの？",
+              "audio": "news/followups/followup-i-went-to-the-park-b.mp3",
+              "skip_shared": [
+                "who"
               ]
             }
           ]
@@ -480,6 +1115,42 @@
           "text": "We got ice cream after.",
           "audio": "news/went/went-detail-we-got-ice-cream-after.mp3",
           "ja": "そのあと、アイスを食[た]べた。"
+        },
+        {
+          "id": "went-detail-we-went-by-car",
+          "text": "We went by car.",
+          "audio": "news/went/went-detail-we-went-by-car.mp3",
+          "ja": "車[くるま]で行[い]った。"
+        },
+        {
+          "id": "went-detail-we-stayed-all-day",
+          "text": "We stayed all day.",
+          "audio": "news/went/went-detail-we-stayed-all-day.mp3",
+          "ja": "一日[いちにち]じゅういた。"
+        },
+        {
+          "id": "went-detail-it-was-really-crowded",
+          "text": "It was really crowded.",
+          "audio": "news/went/went-detail-it-was-really-crowded.mp3",
+          "ja": "すごくこんでいた。"
+        },
+        {
+          "id": "went-detail-we-took-a-lot-of-pictures",
+          "text": "We took a lot of pictures.",
+          "audio": "news/went/went-detail-we-took-a-lot-of-pictures.mp3",
+          "ja": "写真[しゃしん]をたくさんとった。"
+        },
+        {
+          "id": "went-detail-it-was-my-first-time-there",
+          "text": "It was my first time there.",
+          "audio": "news/went/went-detail-it-was-my-first-time-there.mp3",
+          "ja": "行[い]くのははじめてだった。"
+        },
+        {
+          "id": "went-detail-we-came-home-late",
+          "text": "We came home late.",
+          "audio": "news/went/went-detail-we-came-home-late.mp3",
+          "ja": "帰[かえ]るのがおそくなった。"
         }
       ],
       "coach_detail": {
@@ -498,19 +1169,62 @@
       ],
       "main": [
         {
-          "id": "played-main-i-played-minecraft",
-          "text": "I played Minecraft.",
-          "audio": "news/played/played-main-i-played-minecraft.mp3",
-          "ja": "マインクラフトをした。",
+          "id": "played-main-i-played-a-game",
+          "text": "I played a game.",
+          "audio": "news/played/played-main-i-played-a-game.mp3",
+          "ja": "ゲームをした。",
           "followups": [
             {
-              "id": "followup-i-played-minecraft-a",
-              "text": "What did you build?",
-              "ja": "何[なに]を作[つく]ったの？",
-              "audio": "news/followups/followup-i-played-minecraft-a.mp3"
+              "id": "followup-i-played-a-game-a",
+              "text": "What game did you play?",
+              "ja": "何[なに]のゲームをしたの？",
+              "audio": "news/followups/followup-i-played-card-games-a.mp3"
             },
             {
-              "id": "followup-i-played-minecraft-b",
+              "id": "followup-i-played-a-game-b",
+              "text": "Who did you play with?",
+              "ja": "だれとあそんだの？",
+              "audio": "news/followups/followup-i-played-minecraft-b.mp3",
+              "skip_shared": [
+                "who"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "played-main-i-played-with-a-friend",
+          "text": "I played with a friend.",
+          "audio": "news/played/played-main-i-played-with-a-friend.mp3",
+          "ja": "友[とも]だちとあそんだ。",
+          "followups": [
+            {
+              "id": "followup-i-played-with-a-friend-a",
+              "text": "What did you play?",
+              "ja": "何[なに]をしてあそんだの？",
+              "audio": "news/followups/q-what-did-you-play.mp3"
+            },
+            {
+              "id": "followup-i-played-with-a-friend-b",
+              "text": "What's your friend's name?",
+              "ja": "友[とも]だちの名前[なまえ]は？",
+              "audio": "news/followups/q-whats-your-friends-name.mp3"
+            }
+          ]
+        },
+        {
+          "id": "played-main-i-played-outside",
+          "text": "I played outside.",
+          "audio": "news/played/played-main-i-played-outside.mp3",
+          "ja": "外[そと]であそんだ。",
+          "followups": [
+            {
+              "id": "followup-i-played-outside-a",
+              "text": "What did you play?",
+              "ja": "何[なに]をしてあそんだの？",
+              "audio": "news/followups/q-what-did-you-play.mp3"
+            },
+            {
+              "id": "followup-i-played-outside-b",
               "text": "Who did you play with?",
               "ja": "だれとあそんだの？",
               "audio": "news/followups/followup-i-played-minecraft-b.mp3",
@@ -539,6 +1253,72 @@
               "audio": "news/followups/followup-i-played-soccer-b.mp3",
               "skip": [
                 "played-detail-i-won-three-times"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "played-main-i-played-on-my-switch",
+          "text": "I played on my Switch.",
+          "audio": "news/played/played-main-i-played-on-my-switch.mp3",
+          "ja": "スイッチであそんだ。",
+          "followups": [
+            {
+              "id": "followup-i-played-on-my-switch-a",
+              "text": "What game did you play?",
+              "ja": "何[なに]のゲームをしたの？",
+              "audio": "news/followups/followup-i-played-on-my-switch-a.mp3"
+            },
+            {
+              "id": "followup-i-played-on-my-switch-b",
+              "text": "How long did you play?",
+              "ja": "どのくらいあそんだの？",
+              "audio": "news/followups/followup-i-played-on-my-switch-b.mp3",
+              "skip": [
+                "played-detail-i-played-for-two-hours"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "played-main-i-rode-my-bike",
+          "text": "I rode my bike.",
+          "audio": "news/played/played-main-i-rode-my-bike.mp3",
+          "ja": "自転車[じてんしゃ]に乗[の]った。",
+          "followups": [
+            {
+              "id": "followup-i-rode-my-bike-a",
+              "text": "Where did you ride to?",
+              "ja": "どこまで乗[の]って行[い]ったの？",
+              "audio": "news/followups/q-where-did-you-ride-to.mp3"
+            },
+            {
+              "id": "followup-i-rode-my-bike-b",
+              "text": "How long did you ride?",
+              "ja": "どのくらい乗[の]ったの？",
+              "audio": "news/followups/q-how-long-did-you-ride.mp3"
+            }
+          ]
+        },
+        {
+          "id": "played-main-i-played-minecraft",
+          "text": "I played Minecraft.",
+          "audio": "news/played/played-main-i-played-minecraft.mp3",
+          "ja": "マインクラフトをした。",
+          "followups": [
+            {
+              "id": "followup-i-played-minecraft-a",
+              "text": "What did you build?",
+              "ja": "何[なに]を作[つく]ったの？",
+              "audio": "news/followups/followup-i-played-minecraft-a.mp3"
+            },
+            {
+              "id": "followup-i-played-minecraft-b",
+              "text": "Who did you play with?",
+              "ja": "だれとあそんだの？",
+              "audio": "news/followups/followup-i-played-minecraft-b.mp3",
+              "skip_shared": [
+                "who"
               ]
             }
           ]
@@ -587,25 +1367,271 @@
           ]
         },
         {
-          "id": "played-main-i-played-on-my-switch",
-          "text": "I played on my Switch.",
-          "audio": "news/played/played-main-i-played-on-my-switch.mp3",
-          "ja": "スイッチであそんだ。",
+          "id": "played-main-i-played-basketball",
+          "text": "I played basketball.",
+          "audio": "news/played/played-main-i-played-basketball.mp3",
+          "ja": "バスケットボールをした。",
           "followups": [
             {
-              "id": "followup-i-played-on-my-switch-a",
-              "text": "What game did you play?",
-              "ja": "何[なに]のゲームをしたの？",
-              "audio": "news/followups/followup-i-played-on-my-switch-a.mp3"
+              "id": "followup-i-played-basketball-a",
+              "text": "Where did you play?",
+              "ja": "どこであそんだの？",
+              "audio": "news/followups/followup-i-played-soccer-a.mp3"
             },
             {
-              "id": "followup-i-played-on-my-switch-b",
-              "text": "How long did you play?",
-              "ja": "どのくらいあそんだの？",
-              "audio": "news/followups/followup-i-played-on-my-switch-b.mp3",
-              "skip": [
-                "played-detail-i-played-for-two-hours"
+              "id": "followup-i-played-basketball-b",
+              "text": "Did you win?",
+              "ja": "勝[か]った？",
+              "audio": "news/followups/followup-i-played-soccer-b.mp3"
+            }
+          ]
+        },
+        {
+          "id": "played-main-i-played-baseball",
+          "text": "I played baseball.",
+          "audio": "news/played/played-main-i-played-baseball.mp3",
+          "ja": "野球[やきゅう]をした。",
+          "followups": [
+            {
+              "id": "followup-i-played-baseball-a",
+              "text": "Where did you play?",
+              "ja": "どこであそんだの？",
+              "audio": "news/followups/followup-i-played-soccer-a.mp3"
+            },
+            {
+              "id": "followup-i-played-baseball-b",
+              "text": "Did you win?",
+              "ja": "勝[か]った？",
+              "audio": "news/followups/followup-i-played-soccer-b.mp3"
+            }
+          ]
+        },
+        {
+          "id": "played-main-i-played-dodgeball",
+          "text": "I played dodgeball.",
+          "audio": "news/played/played-main-i-played-dodgeball.mp3",
+          "ja": "ドッジボールをした。",
+          "followups": [
+            {
+              "id": "followup-i-played-dodgeball-a",
+              "text": "Where did you play?",
+              "ja": "どこであそんだの？",
+              "audio": "news/followups/followup-i-played-soccer-a.mp3"
+            },
+            {
+              "id": "followup-i-played-dodgeball-b",
+              "text": "Did you win?",
+              "ja": "勝[か]った？",
+              "audio": "news/followups/followup-i-played-soccer-b.mp3"
+            }
+          ]
+        },
+        {
+          "id": "played-main-i-played-the-piano",
+          "text": "I played the piano.",
+          "audio": "news/played/played-main-i-played-the-piano.mp3",
+          "ja": "ピアノをひいた。",
+          "followups": [
+            {
+              "id": "followup-i-played-the-piano-a",
+              "text": "What song did you play?",
+              "ja": "何[なに]の曲[きょく]をひいたの？",
+              "audio": "news/followups/q-what-song-did-you-play.mp3"
+            },
+            {
+              "id": "followup-i-played-the-piano-b",
+              "text": "How long have you played the piano?",
+              "ja": "ピアノはどのくらい習[なら]っているの？",
+              "audio": "news/followups/q-how-long-have-you-played-the-piano.mp3"
+            }
+          ]
+        },
+        {
+          "id": "played-main-i-played-with-my-dog",
+          "text": "I played with my dog.",
+          "audio": "news/played/played-main-i-played-with-my-dog.mp3",
+          "ja": "犬[いぬ]とあそんだ。",
+          "followups": [
+            {
+              "id": "followup-i-played-with-my-dog-a",
+              "text": "What's your dog's name?",
+              "ja": "犬[いぬ]の名前[なまえ]は？",
+              "audio": "news/followups/followup-my-dog-stole-my-sock-b.mp3"
+            },
+            {
+              "id": "followup-i-played-with-my-dog-b",
+              "text": "What did you play?",
+              "ja": "何[なに]をしてあそんだの？",
+              "audio": "news/followups/q-what-did-you-play.mp3"
+            }
+          ]
+        },
+        {
+          "id": "played-main-i-played-with-my-little-sister",
+          "text": "I played with my little sister.",
+          "audio": "news/played/played-main-i-played-with-my-little-sister.mp3",
+          "ja": "妹[いもうと]とあそんだ。",
+          "followups": [
+            {
+              "id": "followup-i-played-with-my-little-sister-a",
+              "text": "What did you play?",
+              "ja": "何[なに]をしてあそんだの？",
+              "audio": "news/followups/q-what-did-you-play.mp3"
+            },
+            {
+              "id": "followup-i-played-with-my-little-sister-b",
+              "text": "How old is your sister?",
+              "ja": "妹[いもうと]は何[なん]さい？",
+              "audio": "news/followups/q-how-old-is-your-sister.mp3"
+            }
+          ]
+        },
+        {
+          "id": "played-main-i-played-pokemon",
+          "text": "I played Pokémon.",
+          "audio": "news/played/played-main-i-played-pokemon.mp3",
+          "ja": "ポケモンをした。",
+          "followups": [
+            {
+              "id": "followup-i-played-pokemon-a",
+              "text": "Who is your favorite Pokémon?",
+              "ja": "いちばん好[す]きなポケモンは？",
+              "audio": "news/followups/q-who-is-your-favorite-pokemon.mp3"
+            },
+            {
+              "id": "followup-i-played-pokemon-b",
+              "text": "Who did you play with?",
+              "ja": "だれとあそんだの？",
+              "audio": "news/followups/followup-i-played-minecraft-b.mp3",
+              "skip_shared": [
+                "who"
               ]
+            }
+          ]
+        },
+        {
+          "id": "played-main-i-played-hide-and-seek",
+          "text": "I played hide-and-seek.",
+          "audio": "news/played/played-main-i-played-hide-and-seek.mp3",
+          "ja": "かくれんぼをした。",
+          "followups": [
+            {
+              "id": "followup-i-played-hide-and-seek-a",
+              "text": "Where did you play?",
+              "ja": "どこであそんだの？",
+              "audio": "news/followups/followup-i-played-soccer-a.mp3"
+            },
+            {
+              "id": "followup-i-played-hide-and-seek-b",
+              "text": "Where did you hide?",
+              "ja": "どこにかくれたの？",
+              "audio": "news/followups/q-where-did-you-hide.mp3"
+            }
+          ]
+        },
+        {
+          "id": "played-main-i-played-board-games",
+          "text": "I played board games.",
+          "audio": "news/played/played-main-i-played-board-games.mp3",
+          "ja": "ボードゲームをした。",
+          "followups": [
+            {
+              "id": "followup-i-played-board-games-a",
+              "text": "What game did you play?",
+              "ja": "何[なに]のゲームをしたの？",
+              "audio": "news/followups/followup-i-played-card-games-a.mp3"
+            },
+            {
+              "id": "followup-i-played-board-games-b",
+              "text": "Did you win?",
+              "ja": "勝[か]った？",
+              "audio": "news/followups/followup-i-played-soccer-b.mp3"
+            }
+          ]
+        },
+        {
+          "id": "played-main-i-played-in-the-snow",
+          "text": "I played in the snow.",
+          "audio": "news/played/played-main-i-played-in-the-snow.mp3",
+          "ja": "雪[ゆき]であそんだ。",
+          "followups": [
+            {
+              "id": "followup-i-played-in-the-snow-a",
+              "text": "Did you make a snowman?",
+              "ja": "雪[ゆき]だるまを作[つく]った？",
+              "audio": "news/followups/q-did-you-make-a-snowman.mp3"
+            },
+            {
+              "id": "followup-i-played-in-the-snow-b",
+              "text": "Was it cold?",
+              "ja": "寒[さむ]かった？",
+              "audio": "news/followups/q-was-it-cold.mp3"
+            }
+          ]
+        },
+        {
+          "id": "played-main-i-played-badminton",
+          "text": "I played badminton.",
+          "audio": "news/played/played-main-i-played-badminton.mp3",
+          "ja": "バドミントンをした。",
+          "followups": [
+            {
+              "id": "followup-i-played-badminton-a",
+              "text": "Who did you play with?",
+              "ja": "だれとあそんだの？",
+              "audio": "news/followups/followup-i-played-minecraft-b.mp3",
+              "skip_shared": [
+                "who"
+              ]
+            },
+            {
+              "id": "followup-i-played-badminton-b",
+              "text": "Did you win?",
+              "ja": "勝[か]った？",
+              "audio": "news/followups/followup-i-played-soccer-b.mp3"
+            }
+          ]
+        },
+        {
+          "id": "played-main-i-played-with-lego",
+          "text": "I played with Lego.",
+          "audio": "news/played/played-main-i-played-with-lego.mp3",
+          "ja": "レゴであそんだ。",
+          "followups": [
+            {
+              "id": "followup-i-played-with-lego-a",
+              "text": "What did you build?",
+              "ja": "何[なに]を作[つく]ったの？",
+              "audio": "news/followups/followup-i-played-minecraft-a.mp3"
+            },
+            {
+              "id": "followup-i-played-with-lego-b",
+              "text": "Who did you play with?",
+              "ja": "だれとあそんだの？",
+              "audio": "news/followups/followup-i-played-minecraft-b.mp3",
+              "skip_shared": [
+                "who"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "played-main-i-jumped-rope",
+          "text": "I jumped rope.",
+          "audio": "news/played/played-main-i-jumped-rope.mp3",
+          "ja": "なわとびをした。",
+          "followups": [
+            {
+              "id": "followup-i-jumped-rope-a",
+              "text": "How many times can you jump?",
+              "ja": "何回[なんかい]とべるの？",
+              "audio": "news/followups/q-how-many-times-can-you-jump.mp3"
+            },
+            {
+              "id": "followup-i-jumped-rope-b",
+              "text": "Where did you play?",
+              "ja": "どこであそんだの？",
+              "audio": "news/followups/followup-i-played-soccer-a.mp3"
             }
           ]
         }
@@ -622,6 +1648,36 @@
           "text": "I won three times.",
           "audio": "news/played/played-detail-i-won-three-times.mp3",
           "ja": "3回[かい]勝[か]った。"
+        },
+        {
+          "id": "played-detail-i-played-all-afternoon",
+          "text": "I played all afternoon.",
+          "audio": "news/played/played-detail-i-played-all-afternoon.mp3",
+          "ja": "午後[ごご]ずっとあそんだ。"
+        },
+        {
+          "id": "played-detail-i-lost-but-it-was-fun",
+          "text": "I lost, but it was fun.",
+          "audio": "news/played/played-detail-i-lost-but-it-was-fun.mp3",
+          "ja": "負[ま]けたけど楽[たの]しかった。"
+        },
+        {
+          "id": "played-detail-we-played-until-dark",
+          "text": "We played until dark.",
+          "audio": "news/played/played-detail-we-played-until-dark.mp3",
+          "ja": "暗[くら]くなるまであそんだ。"
+        },
+        {
+          "id": "played-detail-i-got-a-new-high-score",
+          "text": "I got a new high score.",
+          "audio": "news/played/played-detail-i-got-a-new-high-score.mp3",
+          "ja": "自己[じこ]ベストを出[だ]した。"
+        },
+        {
+          "id": "played-detail-i-played-at-the-park",
+          "text": "I played at the park.",
+          "audio": "news/played/played-detail-i-played-at-the-park.mp3",
+          "ja": "公園[こうえん]であそんだ。"
         }
       ],
       "coach_detail": {
@@ -640,19 +1696,42 @@
       ],
       "main": [
         {
-          "id": "watched-main-i-watched-a-movie-at-home",
-          "text": "I watched a movie at home.",
-          "audio": "news/watched/watched-main-i-watched-a-movie-at-home.mp3",
-          "ja": "家[いえ]で映画[えいが]を見[み]た。",
+          "id": "watched-main-i-watched-tv",
+          "text": "I watched TV.",
+          "audio": "news/watched/watched-main-i-watched-tv.mp3",
+          "ja": "テレビを見[み]た。",
           "followups": [
             {
-              "id": "followup-i-watched-a-movie-at-home-a",
+              "id": "followup-i-watched-tv-a",
+              "text": "What did you watch?",
+              "ja": "何[なに]を見[み]たの？",
+              "audio": "news/followups/q-what-did-you-watch.mp3"
+            },
+            {
+              "id": "followup-i-watched-tv-b",
+              "text": "Who did you watch it with?",
+              "ja": "だれと見[み]たの？",
+              "audio": "news/followups/followup-i-watched-a-movie-at-home-b.mp3",
+              "skip_shared": [
+                "who"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "watched-main-i-watched-a-movie",
+          "text": "I watched a movie.",
+          "audio": "news/watched/watched-main-i-watched-a-movie.mp3",
+          "ja": "映画[えいが]を見[み]た。",
+          "followups": [
+            {
+              "id": "followup-i-watched-a-movie-a",
               "text": "What movie did you watch?",
               "ja": "何[なに]の映画[えいが]を見[み]たの？",
               "audio": "news/followups/followup-i-watched-a-movie-at-home-a.mp3"
             },
             {
-              "id": "followup-i-watched-a-movie-at-home-b",
+              "id": "followup-i-watched-a-movie-b",
               "text": "Who did you watch it with?",
               "ja": "だれと見[み]たの？",
               "audio": "news/followups/followup-i-watched-a-movie-at-home-b.mp3",
@@ -703,6 +1782,52 @@
           ]
         },
         {
+          "id": "watched-main-i-watched-a-movie-at-home",
+          "text": "I watched a movie at home.",
+          "audio": "news/watched/watched-main-i-watched-a-movie-at-home.mp3",
+          "ja": "家[いえ]で映画[えいが]を見[み]た。",
+          "followups": [
+            {
+              "id": "followup-i-watched-a-movie-at-home-a",
+              "text": "What movie did you watch?",
+              "ja": "何[なに]の映画[えいが]を見[み]たの？",
+              "audio": "news/followups/followup-i-watched-a-movie-at-home-a.mp3"
+            },
+            {
+              "id": "followup-i-watched-a-movie-at-home-b",
+              "text": "Who did you watch it with?",
+              "ja": "だれと見[み]たの？",
+              "audio": "news/followups/followup-i-watched-a-movie-at-home-b.mp3",
+              "skip_shared": [
+                "who"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "watched-main-i-watched-a-funny-video",
+          "text": "I watched a funny video.",
+          "audio": "news/watched/watched-main-i-watched-a-funny-video.mp3",
+          "ja": "おもしろい動画[どうが]を見[み]た。",
+          "followups": [
+            {
+              "id": "followup-i-watched-a-funny-video-a",
+              "text": "What was it about?",
+              "ja": "どんなお話[はなし]だったの？",
+              "audio": "news/followups/q-what-was-it-about.mp3"
+            },
+            {
+              "id": "followup-i-watched-a-funny-video-b",
+              "text": "Who did you watch it with?",
+              "ja": "だれと見[み]たの？",
+              "audio": "news/followups/followup-i-watched-a-movie-at-home-b.mp3",
+              "skip_shared": [
+                "who"
+              ]
+            }
+          ]
+        },
+        {
           "id": "watched-main-i-watched-a-baseball-game",
           "text": "I watched a baseball game.",
           "audio": "news/watched/watched-main-i-watched-a-baseball-game.mp3",
@@ -744,6 +1869,192 @@
               ]
             }
           ]
+        },
+        {
+          "id": "watched-main-i-watched-a-movie-at-the-theater",
+          "text": "I watched a movie at the theater.",
+          "audio": "news/watched/watched-main-i-watched-a-movie-at-the-theater.mp3",
+          "ja": "映画館[えいがかん]で映画[えいが]を見[み]た。",
+          "followups": [
+            {
+              "id": "followup-i-watched-a-movie-at-the-theater-a",
+              "text": "What movie did you watch?",
+              "ja": "何[なに]の映画[えいが]を見[み]たの？",
+              "audio": "news/followups/followup-i-watched-a-movie-at-home-a.mp3"
+            },
+            {
+              "id": "followup-i-watched-a-movie-at-the-theater-b",
+              "text": "Did you eat popcorn?",
+              "ja": "ポップコーンを食[た]べた？",
+              "audio": "news/followups/q-did-you-eat-popcorn.mp3"
+            }
+          ]
+        },
+        {
+          "id": "watched-main-i-watched-a-soccer-game",
+          "text": "I watched a soccer game.",
+          "audio": "news/watched/watched-main-i-watched-a-soccer-game.mp3",
+          "ja": "サッカーの試合[しあい]を見[み]た。",
+          "followups": [
+            {
+              "id": "followup-i-watched-a-soccer-game-a",
+              "text": "Which team won?",
+              "ja": "どっちのチームが勝[か]ったの？",
+              "audio": "news/followups/followup-i-watched-a-baseball-game-a.mp3"
+            },
+            {
+              "id": "followup-i-watched-a-soccer-game-b",
+              "text": "Did you watch it on TV?",
+              "ja": "テレビで見[み]たの？",
+              "audio": "news/followups/followup-i-watched-a-baseball-game-b.mp3"
+            }
+          ]
+        },
+        {
+          "id": "watched-main-i-watched-the-fireworks",
+          "text": "I watched the fireworks.",
+          "audio": "news/watched/watched-main-i-watched-the-fireworks.mp3",
+          "ja": "花火[はなび]を見[み]た。",
+          "followups": [
+            {
+              "id": "followup-i-watched-the-fireworks-a",
+              "text": "Where did you watch them?",
+              "ja": "どこで見[み]たの？",
+              "audio": "news/followups/q-where-did-you-watch-them.mp3"
+            },
+            {
+              "id": "followup-i-watched-the-fireworks-b",
+              "text": "Who did you watch it with?",
+              "ja": "だれと見[み]たの？",
+              "audio": "news/followups/followup-i-watched-a-movie-at-home-b.mp3",
+              "skip_shared": [
+                "who"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "watched-main-i-watched-my-brothers-game",
+          "text": "I watched my brother's game.",
+          "audio": "news/watched/watched-main-i-watched-my-brothers-game.mp3",
+          "ja": "お兄[にい]ちゃんの試合[しあい]を見[み]た。",
+          "followups": [
+            {
+              "id": "followup-i-watched-my-brothers-game-a",
+              "text": "What sport does he play?",
+              "ja": "お兄[にい]ちゃんは何[なに]のスポーツをしているの？",
+              "audio": "news/followups/q-what-sport-does-he-play.mp3"
+            },
+            {
+              "id": "followup-i-watched-my-brothers-game-b",
+              "text": "Did his team win?",
+              "ja": "お兄[にい]ちゃんのチームは勝[か]った？",
+              "audio": "news/followups/q-did-his-team-win.mp3"
+            }
+          ]
+        },
+        {
+          "id": "watched-main-i-watched-a-cooking-show",
+          "text": "I watched a cooking show.",
+          "audio": "news/watched/watched-main-i-watched-a-cooking-show.mp3",
+          "ja": "料理[りょうり]の番組[ばんぐみ]を見[み]た。",
+          "followups": [
+            {
+              "id": "followup-i-watched-a-cooking-show-a",
+              "text": "What did they cook?",
+              "ja": "何[なに]を作[つく]っていたの？",
+              "audio": "news/followups/q-what-did-they-cook.mp3"
+            },
+            {
+              "id": "followup-i-watched-a-cooking-show-b",
+              "text": "Do you want to make it?",
+              "ja": "作[つく]ってみたい？",
+              "audio": "news/followups/q-do-you-want-to-make-it.mp3"
+            }
+          ]
+        },
+        {
+          "id": "watched-main-i-watched-a-drama",
+          "text": "I watched a drama.",
+          "audio": "news/watched/watched-main-i-watched-a-drama.mp3",
+          "ja": "ドラマを見[み]た。",
+          "followups": [
+            {
+              "id": "followup-i-watched-a-drama-a",
+              "text": "What was it called?",
+              "ja": "なんていう名前[なまえ]？",
+              "audio": "news/followups/followup-i-watched-a-scary-movie-a.mp3"
+            },
+            {
+              "id": "followup-i-watched-a-drama-b",
+              "text": "Who did you watch it with?",
+              "ja": "だれと見[み]たの？",
+              "audio": "news/followups/followup-i-watched-a-movie-at-home-b.mp3",
+              "skip_shared": [
+                "who"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "watched-main-i-watched-the-stars",
+          "text": "I watched the stars.",
+          "audio": "news/watched/watched-main-i-watched-the-stars.mp3",
+          "ja": "星[ほし]をながめた。",
+          "followups": [
+            {
+              "id": "followup-i-watched-the-stars-a",
+              "text": "Where were you?",
+              "ja": "どこにいたの？",
+              "audio": "news/followups/q-where-were-you.mp3"
+            },
+            {
+              "id": "followup-i-watched-the-stars-b",
+              "text": "Did you see a lot of stars?",
+              "ja": "星[ほし]はたくさん見[み]えた？",
+              "audio": "news/followups/q-did-you-see-a-lot-of-stars.mp3"
+            }
+          ]
+        },
+        {
+          "id": "watched-main-i-watched-a-magic-show",
+          "text": "I watched a magic show.",
+          "audio": "news/watched/watched-main-i-watched-a-magic-show.mp3",
+          "ja": "マジックショーを見[み]た。",
+          "followups": [
+            {
+              "id": "followup-i-watched-a-magic-show-a",
+              "text": "What was the best trick?",
+              "ja": "いちばんすごかったマジックは？",
+              "audio": "news/followups/q-what-was-the-best-trick.mp3"
+            },
+            {
+              "id": "followup-i-watched-a-magic-show-b",
+              "text": "Where were you?",
+              "ja": "どこにいたの？",
+              "audio": "news/followups/q-where-were-you.mp3"
+            }
+          ]
+        },
+        {
+          "id": "watched-main-i-watched-a-game-stream",
+          "text": "I watched a game stream.",
+          "audio": "news/watched/watched-main-i-watched-a-game-stream.mp3",
+          "ja": "ゲーム実況[じっきょう]を見[み]た。",
+          "followups": [
+            {
+              "id": "followup-i-watched-a-game-stream-a",
+              "text": "What game did you play?",
+              "ja": "何[なに]のゲームをしたの？",
+              "audio": "news/followups/followup-i-played-card-games-a.mp3"
+            },
+            {
+              "id": "followup-i-watched-a-game-stream-b",
+              "text": "Who is your favorite YouTuber?",
+              "ja": "いちばん好[す]きなユーチューバーはだれ？",
+              "audio": "news/followups/followup-i-watched-youtube-videos-b.mp3"
+            }
+          ]
         }
       ],
       "detail": [
@@ -758,6 +2069,30 @@
           "text": "I watched it before bed.",
           "audio": "news/watched/watched-detail-i-watched-it-before-bed.mp3",
           "ja": "ねる前[まえ]に見[み]た。"
+        },
+        {
+          "id": "watched-detail-i-watched-it-with-my-family",
+          "text": "I watched it with my family.",
+          "audio": "news/watched/watched-detail-i-watched-it-with-my-family.mp3",
+          "ja": "家族[かぞく]と見[み]た。"
+        },
+        {
+          "id": "watched-detail-it-was-really-long",
+          "text": "It was really long.",
+          "audio": "news/watched/watched-detail-it-was-really-long.mp3",
+          "ja": "すごく長[なが]かった。"
+        },
+        {
+          "id": "watched-detail-i-stayed-up-late",
+          "text": "I stayed up late.",
+          "audio": "news/watched/watched-detail-i-stayed-up-late.mp3",
+          "ja": "夜[よる]おそくまで起[お]きていた。"
+        },
+        {
+          "id": "watched-detail-i-want-to-watch-the-next-one",
+          "text": "I want to watch the next one.",
+          "audio": "news/watched/watched-detail-i-want-to-watch-the-next-one.mp3",
+          "ja": "続[つづ]きが見[み]たい。"
         }
       ],
       "coach_detail": {
@@ -775,6 +2110,66 @@
         "feeling"
       ],
       "main": [
+        {
+          "id": "ate-main-i-ate-a-snack",
+          "text": "I ate a snack.",
+          "audio": "news/ate/ate-main-i-ate-a-snack.mp3",
+          "ja": "おやつを食[た]べた。",
+          "followups": [
+            {
+              "id": "followup-i-ate-a-snack-a",
+              "text": "What snack did you eat?",
+              "ja": "何[なに]のおやつを食[た]べたの？",
+              "audio": "news/followups/q-what-snack-did-you-eat.mp3"
+            },
+            {
+              "id": "followup-i-ate-a-snack-b",
+              "text": "Was it good?",
+              "ja": "おいしかった？",
+              "audio": "news/followups/q-was-it-good.mp3"
+            }
+          ]
+        },
+        {
+          "id": "ate-main-i-ate-ice-cream",
+          "text": "I ate ice cream.",
+          "audio": "news/ate/ate-main-i-ate-ice-cream.mp3",
+          "ja": "アイスを食[た]べた。",
+          "followups": [
+            {
+              "id": "followup-i-ate-ice-cream-a",
+              "text": "What flavor was it?",
+              "ja": "何[なに]味[あじ]だったの？",
+              "audio": "news/followups/q-what-flavor-was-it.mp3"
+            },
+            {
+              "id": "followup-i-ate-ice-cream-b",
+              "text": "Where did you eat it?",
+              "ja": "どこで食[た]べたの？",
+              "audio": "news/followups/followup-i-ate-ramen-b.mp3"
+            }
+          ]
+        },
+        {
+          "id": "ate-main-i-ate-cake",
+          "text": "I ate cake.",
+          "audio": "news/ate/ate-main-i-ate-cake.mp3",
+          "ja": "ケーキを食[た]べた。",
+          "followups": [
+            {
+              "id": "followup-i-ate-cake-a",
+              "text": "What kind of cake was it?",
+              "ja": "どんなケーキだったの？",
+              "audio": "news/followups/q-what-kind-of-cake-was-it.mp3"
+            },
+            {
+              "id": "followup-i-ate-cake-b",
+              "text": "Was it a special day?",
+              "ja": "特別[とくべつ]な日[ひ]だったの？",
+              "audio": "news/followups/q-was-it-a-special-day.mp3"
+            }
+          ]
+        },
         {
           "id": "ate-main-i-ate-ramen",
           "text": "I ate ramen.",
@@ -816,26 +2211,6 @@
           ]
         },
         {
-          "id": "ate-main-i-ate-sushi-at-a-restaurant",
-          "text": "I ate sushi at a restaurant.",
-          "audio": "news/ate/ate-main-i-ate-sushi-at-a-restaurant.mp3",
-          "ja": "お店[みせ]でおすしを食[た]べた。",
-          "followups": [
-            {
-              "id": "followup-i-ate-sushi-at-a-restaurant-a",
-              "text": "What sushi did you eat?",
-              "ja": "何[なに]のおすしを食[た]べたの？",
-              "audio": "news/followups/followup-i-ate-sushi-at-a-restaurant-a.mp3"
-            },
-            {
-              "id": "followup-i-ate-sushi-at-a-restaurant-b",
-              "text": "How many plates did you eat?",
-              "ja": "何[なん]さら食[た]べたの？",
-              "audio": "news/followups/followup-i-ate-sushi-at-a-restaurant-b.mp3"
-            }
-          ]
-        },
-        {
           "id": "ate-main-i-had-pizza-for-dinner",
           "text": "I had pizza for dinner.",
           "audio": "news/ate/ate-main-i-had-pizza-for-dinner.mp3",
@@ -855,6 +2230,26 @@
               "skip_shared": [
                 "who"
               ]
+            }
+          ]
+        },
+        {
+          "id": "ate-main-i-ate-sushi-at-a-restaurant",
+          "text": "I ate sushi at a restaurant.",
+          "audio": "news/ate/ate-main-i-ate-sushi-at-a-restaurant.mp3",
+          "ja": "お店[みせ]でおすしを食[た]べた。",
+          "followups": [
+            {
+              "id": "followup-i-ate-sushi-at-a-restaurant-a",
+              "text": "What sushi did you eat?",
+              "ja": "何[なに]のおすしを食[た]べたの？",
+              "audio": "news/followups/followup-i-ate-sushi-at-a-restaurant-a.mp3"
+            },
+            {
+              "id": "followup-i-ate-sushi-at-a-restaurant-b",
+              "text": "How many plates did you eat?",
+              "ja": "何[なん]さら食[た]べたの？",
+              "audio": "news/followups/followup-i-ate-sushi-at-a-restaurant-b.mp3"
             }
           ]
         },
@@ -880,6 +2275,275 @@
               ]
             }
           ]
+        },
+        {
+          "id": "ate-main-i-ate-yakiniku",
+          "text": "I ate yakiniku.",
+          "audio": "news/ate/ate-main-i-ate-yakiniku.mp3",
+          "ja": "焼肉[やきにく]を食[た]べた。",
+          "followups": [
+            {
+              "id": "followup-i-ate-yakiniku-a",
+              "text": "What meat did you like best?",
+              "ja": "どのお肉[にく]がいちばんおいしかった？",
+              "audio": "news/followups/q-what-meat-did-you-like-best.mp3"
+            },
+            {
+              "id": "followup-i-ate-yakiniku-b",
+              "text": "Where did you eat it?",
+              "ja": "どこで食[た]べたの？",
+              "audio": "news/followups/followup-i-ate-ramen-b.mp3"
+            }
+          ]
+        },
+        {
+          "id": "ate-main-i-ate-udon",
+          "text": "I ate udon.",
+          "audio": "news/ate/ate-main-i-ate-udon.mp3",
+          "ja": "うどんを食[た]べた。",
+          "followups": [
+            {
+              "id": "followup-i-ate-udon-a",
+              "text": "Where did you eat it?",
+              "ja": "どこで食[た]べたの？",
+              "audio": "news/followups/followup-i-ate-ramen-b.mp3"
+            },
+            {
+              "id": "followup-i-ate-udon-b",
+              "text": "Was it hot or cold?",
+              "ja": "あたたかいの？つめたいの？",
+              "audio": "news/followups/q-was-it-hot-or-cold.mp3"
+            }
+          ]
+        },
+        {
+          "id": "ate-main-i-had-a-hamburger",
+          "text": "I had a hamburger.",
+          "audio": "news/ate/ate-main-i-had-a-hamburger.mp3",
+          "ja": "ハンバーガーを食[た]べた。",
+          "followups": [
+            {
+              "id": "followup-i-had-a-hamburger-a",
+              "text": "Where did you eat it?",
+              "ja": "どこで食[た]べたの？",
+              "audio": "news/followups/followup-i-ate-ramen-b.mp3"
+            },
+            {
+              "id": "followup-i-had-a-hamburger-b",
+              "text": "Who did you eat it with?",
+              "ja": "だれと食[た]べたの？",
+              "audio": "news/followups/followup-i-had-pizza-for-dinner-b.mp3",
+              "skip_shared": [
+                "who"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ate-main-i-ate-karaage",
+          "text": "I ate karaage.",
+          "audio": "news/ate/ate-main-i-ate-karaage.mp3",
+          "ja": "からあげを食[た]べた。",
+          "followups": [
+            {
+              "id": "followup-i-ate-karaage-a",
+              "text": "How many did you eat?",
+              "ja": "いくつ食[た]べたの？",
+              "audio": "news/followups/q-how-many-did-you-eat.mp3"
+            },
+            {
+              "id": "followup-i-ate-karaage-b",
+              "text": "Who made it?",
+              "ja": "だれが作[つく]ったの？",
+              "audio": "news/followups/q-who-made-it.mp3"
+            }
+          ]
+        },
+        {
+          "id": "ate-main-i-ate-strawberries",
+          "text": "I ate strawberries.",
+          "audio": "news/ate/ate-main-i-ate-strawberries.mp3",
+          "ja": "いちごを食[た]べた。",
+          "followups": [
+            {
+              "id": "followup-i-ate-strawberries-a",
+              "text": "How many did you eat?",
+              "ja": "いくつ食[た]べたの？",
+              "audio": "news/followups/q-how-many-did-you-eat.mp3"
+            },
+            {
+              "id": "followup-i-ate-strawberries-b",
+              "text": "Do you like fruit?",
+              "ja": "くだものは好[す]き？",
+              "audio": "news/followups/q-do-you-like-fruit.mp3"
+            }
+          ]
+        },
+        {
+          "id": "ate-main-i-ate-a-big-breakfast",
+          "text": "I ate a big breakfast.",
+          "audio": "news/ate/ate-main-i-ate-a-big-breakfast.mp3",
+          "ja": "朝[あさ]ごはんをたくさん食[た]べた。",
+          "followups": [
+            {
+              "id": "followup-i-ate-a-big-breakfast-a",
+              "text": "What did you have?",
+              "ja": "何[なに]を食[た]べたの？",
+              "audio": "news/followups/q-what-did-you-have.mp3"
+            },
+            {
+              "id": "followup-i-ate-a-big-breakfast-b",
+              "text": "Do you always eat breakfast?",
+              "ja": "朝[あさ]ごはんはいつも食[た]べるの？",
+              "audio": "news/followups/q-do-you-always-eat-breakfast.mp3"
+            }
+          ]
+        },
+        {
+          "id": "ate-main-i-ate-at-my-grandmas-house",
+          "text": "I ate at my grandma's house.",
+          "audio": "news/ate/ate-main-i-ate-at-my-grandmas-house.mp3",
+          "ja": "おばあちゃんの家[いえ]で食[た]べた。",
+          "followups": [
+            {
+              "id": "followup-i-ate-at-my-grandmas-house-a",
+              "text": "What did she make?",
+              "ja": "おばあちゃんは何[なに]を作[つく]ってくれたの？",
+              "audio": "news/followups/q-what-did-she-make.mp3"
+            },
+            {
+              "id": "followup-i-ate-at-my-grandmas-house-b",
+              "text": "Is she a good cook?",
+              "ja": "おばあちゃんは料理[りょうり]がじょうず？",
+              "audio": "news/followups/q-is-she-a-good-cook.mp3"
+            }
+          ]
+        },
+        {
+          "id": "ate-main-i-had-a-picnic",
+          "text": "I had a picnic.",
+          "audio": "news/ate/ate-main-i-had-a-picnic.mp3",
+          "ja": "ピクニックをした。",
+          "followups": [
+            {
+              "id": "followup-i-had-a-picnic-a",
+              "text": "Where did you have it?",
+              "ja": "どこでしたの？",
+              "audio": "news/followups/q-where-did-you-have-it.mp3"
+            },
+            {
+              "id": "followup-i-had-a-picnic-b",
+              "text": "What did you bring?",
+              "ja": "何[なに]を持[も]って行[い]ったの？",
+              "audio": "news/followups/q-what-did-you-bring.mp3"
+            }
+          ]
+        },
+        {
+          "id": "ate-main-i-made-cookies",
+          "text": "I made cookies.",
+          "audio": "news/ate/ate-main-i-made-cookies.mp3",
+          "ja": "クッキーを作[つく]った。",
+          "followups": [
+            {
+              "id": "followup-i-made-cookies-a",
+              "text": "Who did you make them with?",
+              "ja": "だれといっしょに作[つく]ったの？",
+              "audio": "news/followups/followup-i-made-pancakes-b.mp3",
+              "skip_shared": [
+                "who"
+              ]
+            },
+            {
+              "id": "followup-i-made-cookies-b",
+              "text": "Did you share them?",
+              "ja": "だれかにあげた？",
+              "audio": "news/followups/followup-i-bought-snacks-at-the-convenience-store-b.mp3"
+            }
+          ]
+        },
+        {
+          "id": "ate-main-i-ate-takoyaki",
+          "text": "I ate takoyaki.",
+          "audio": "news/ate/ate-main-i-ate-takoyaki.mp3",
+          "ja": "たこ焼[や]きを食[た]べた。",
+          "followups": [
+            {
+              "id": "followup-i-ate-takoyaki-a",
+              "text": "Where did you eat it?",
+              "ja": "どこで食[た]べたの？",
+              "audio": "news/followups/followup-i-ate-ramen-b.mp3"
+            },
+            {
+              "id": "followup-i-ate-takoyaki-b",
+              "text": "How many did you eat?",
+              "ja": "いくつ食[た]べたの？",
+              "audio": "news/followups/q-how-many-did-you-eat.mp3"
+            }
+          ]
+        },
+        {
+          "id": "ate-main-i-had-hot-pot",
+          "text": "I had hot pot.",
+          "audio": "news/ate/ate-main-i-had-hot-pot.mp3",
+          "ja": "鍋[なべ]を食[た]べた。",
+          "followups": [
+            {
+              "id": "followup-i-had-hot-pot-a",
+              "text": "What was in it?",
+              "ja": "何[なに]が入[はい]っていたの？",
+              "audio": "news/followups/q-what-was-in-it.mp3"
+            },
+            {
+              "id": "followup-i-had-hot-pot-b",
+              "text": "Who did you eat it with?",
+              "ja": "だれと食[た]べたの？",
+              "audio": "news/followups/followup-i-had-pizza-for-dinner-b.mp3",
+              "skip_shared": [
+                "who"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ate-main-i-ate-something-new",
+          "text": "I ate something new.",
+          "audio": "news/ate/ate-main-i-ate-something-new.mp3",
+          "ja": "はじめての食[た]べ物[もの]を食[た]べた。",
+          "followups": [
+            {
+              "id": "followup-i-ate-something-new-a",
+              "text": "What was it?",
+              "ja": "それは何[なに]だったの？",
+              "audio": "news/followups/followup-i-got-a-present-from-my-grandpa-a.mp3"
+            },
+            {
+              "id": "followup-i-ate-something-new-b",
+              "text": "Was it good?",
+              "ja": "おいしかった？",
+              "audio": "news/followups/q-was-it-good.mp3"
+            }
+          ]
+        },
+        {
+          "id": "ate-main-i-ate-a-crepe",
+          "text": "I ate a crepe.",
+          "audio": "news/ate/ate-main-i-ate-a-crepe.mp3",
+          "ja": "クレープを食[た]べた。",
+          "followups": [
+            {
+              "id": "followup-i-ate-a-crepe-a",
+              "text": "What flavor was it?",
+              "ja": "何[なに]味[あじ]だったの？",
+              "audio": "news/followups/q-what-flavor-was-it.mp3"
+            },
+            {
+              "id": "followup-i-ate-a-crepe-b",
+              "text": "Where did you eat it?",
+              "ja": "どこで食[た]べたの？",
+              "audio": "news/followups/followup-i-ate-ramen-b.mp3"
+            }
+          ]
         }
       ],
       "detail": [
@@ -894,6 +2558,42 @@
           "text": "I ate too much.",
           "audio": "news/ate/ate-detail-i-ate-too-much.mp3",
           "ja": "食[た]べすぎた。"
+        },
+        {
+          "id": "ate-detail-it-was-delicious",
+          "text": "It was delicious.",
+          "audio": "news/ate/ate-detail-it-was-delicious.mp3",
+          "ja": "すごくおいしかった。"
+        },
+        {
+          "id": "ate-detail-i-ate-it-all",
+          "text": "I ate it all.",
+          "audio": "news/ate/ate-detail-i-ate-it-all.mp3",
+          "ja": "ぜんぶ食[た]べた。"
+        },
+        {
+          "id": "ate-detail-it-was-too-spicy",
+          "text": "It was too spicy.",
+          "audio": "news/ate/ate-detail-it-was-too-spicy.mp3",
+          "ja": "からすぎた。"
+        },
+        {
+          "id": "ate-detail-i-want-to-eat-it-again",
+          "text": "I want to eat it again.",
+          "audio": "news/ate/ate-detail-i-want-to-eat-it-again.mp3",
+          "ja": "また食[た]べたい。"
+        },
+        {
+          "id": "ate-detail-its-my-favorite-food",
+          "text": "It's my favorite food.",
+          "audio": "news/ate/ate-detail-its-my-favorite-food.mp3",
+          "ja": "大好[だいす]きな食[た]べ物[もの]なんだ。"
+        },
+        {
+          "id": "ate-detail-i-helped-cook",
+          "text": "I helped cook.",
+          "audio": "news/ate/ate-detail-i-helped-cook.mp3",
+          "ja": "料理[りょうり]を手伝[てつだ]った。"
         }
       ],
       "coach_detail": {
@@ -912,6 +2612,26 @@
       ],
       "main": [
         {
+          "id": "got-main-i-got-a-toy",
+          "text": "I got a toy.",
+          "audio": "news/got/got-main-i-got-a-toy.mp3",
+          "ja": "おもちゃをもらった。",
+          "followups": [
+            {
+              "id": "followup-i-got-a-toy-a",
+              "text": "What kind of toy is it?",
+              "ja": "どんなおもちゃ？",
+              "audio": "news/followups/q-what-kind-of-toy-is-it.mp3"
+            },
+            {
+              "id": "followup-i-got-a-toy-b",
+              "text": "Who gave it to you?",
+              "ja": "だれにもらったの？",
+              "audio": "news/followups/q-who-gave-it-to-you.mp3"
+            }
+          ]
+        },
+        {
           "id": "got-main-i-got-a-new-game",
           "text": "I got a new game.",
           "audio": "news/got/got-main-i-got-a-new-game.mp3",
@@ -928,6 +2648,86 @@
               "text": "Have you played it yet?",
               "ja": "もうあそんだ？",
               "audio": "news/followups/followup-i-got-a-new-game-b.mp3"
+            }
+          ]
+        },
+        {
+          "id": "got-main-i-got-a-new-book",
+          "text": "I got a new book.",
+          "audio": "news/got/got-main-i-got-a-new-book.mp3",
+          "ja": "新[あたら]しい本[ほん]をゲットした。",
+          "followups": [
+            {
+              "id": "followup-i-got-a-new-book-a",
+              "text": "What is it about?",
+              "ja": "どんなお話[はなし]？",
+              "audio": "news/followups/followup-i-got-a-new-book-a.mp3"
+            },
+            {
+              "id": "followup-i-got-a-new-book-b",
+              "text": "Have you read it yet?",
+              "ja": "もう読[よ]んだ？",
+              "audio": "news/followups/followup-i-got-a-new-book-b.mp3"
+            }
+          ]
+        },
+        {
+          "id": "got-main-i-bought-snacks-at-the-convenience-store",
+          "text": "I bought snacks at the convenience store.",
+          "audio": "news/got/got-main-i-bought-snacks-at-the-convenience-store.mp3",
+          "ja": "コンビニでおかしを買[か]った。",
+          "followups": [
+            {
+              "id": "followup-i-bought-snacks-at-the-convenience-store-a",
+              "text": "What snacks did you buy?",
+              "ja": "どんなおかしを買[か]ったの？",
+              "audio": "news/followups/followup-i-bought-snacks-at-the-convenience-store-a.mp3"
+            },
+            {
+              "id": "followup-i-bought-snacks-at-the-convenience-store-b",
+              "text": "Did you share them?",
+              "ja": "だれかとわけた？",
+              "audio": "news/followups/followup-i-bought-snacks-at-the-convenience-store-b.mp3"
+            }
+          ]
+        },
+        {
+          "id": "got-main-i-got-new-shoes",
+          "text": "I got new shoes.",
+          "audio": "news/got/got-main-i-got-new-shoes.mp3",
+          "ja": "新[あたら]しいくつを買[か]ってもらった。",
+          "followups": [
+            {
+              "id": "followup-i-got-new-shoes-a",
+              "text": "What color is it?",
+              "ja": "何色[なにいろ]？",
+              "audio": "news/followups/followup-i-bought-a-new-pencil-case-a.mp3"
+            },
+            {
+              "id": "followup-i-got-new-shoes-b",
+              "text": "Where did you buy it?",
+              "ja": "どこで買[か]ったの？",
+              "audio": "news/followups/followup-i-bought-a-new-pencil-case-b.mp3"
+            }
+          ]
+        },
+        {
+          "id": "got-main-i-bought-a-manga",
+          "text": "I bought a manga.",
+          "audio": "news/got/got-main-i-bought-a-manga.mp3",
+          "ja": "マンガを買[か]った。",
+          "followups": [
+            {
+              "id": "followup-i-bought-a-manga-a",
+              "text": "What manga is it?",
+              "ja": "何[なん]のマンガ？",
+              "audio": "news/followups/q-what-manga-is-it.mp3"
+            },
+            {
+              "id": "followup-i-bought-a-manga-b",
+              "text": "Have you read it yet?",
+              "ja": "もう読[よ]んだ？",
+              "audio": "news/followups/followup-i-got-a-new-book-b.mp3"
             }
           ]
         },
@@ -972,42 +2772,222 @@
           ]
         },
         {
-          "id": "got-main-i-got-a-new-book",
-          "text": "I got a new book.",
-          "audio": "news/got/got-main-i-got-a-new-book.mp3",
-          "ja": "新[あたら]しい本[ほん]をゲットした。",
+          "id": "got-main-i-got-a-new-bag",
+          "text": "I got a new bag.",
+          "audio": "news/got/got-main-i-got-a-new-bag.mp3",
+          "ja": "新[あたら]しいかばんをゲットした。",
           "followups": [
             {
-              "id": "followup-i-got-a-new-book-a",
-              "text": "What is it about?",
-              "ja": "どんなお話[はなし]？",
-              "audio": "news/followups/followup-i-got-a-new-book-a.mp3"
+              "id": "followup-i-got-a-new-bag-a",
+              "text": "What color is it?",
+              "ja": "何色[なにいろ]？",
+              "audio": "news/followups/followup-i-bought-a-new-pencil-case-a.mp3"
             },
             {
-              "id": "followup-i-got-a-new-book-b",
-              "text": "Have you read it yet?",
-              "ja": "もう読[よ]んだ？",
-              "audio": "news/followups/followup-i-got-a-new-book-b.mp3"
+              "id": "followup-i-got-a-new-bag-b",
+              "text": "Where did you buy it?",
+              "ja": "どこで買[か]ったの？",
+              "audio": "news/followups/followup-i-bought-a-new-pencil-case-b.mp3"
             }
           ]
         },
         {
-          "id": "got-main-i-bought-snacks-at-the-convenience-store",
-          "text": "I bought snacks at the convenience store.",
-          "audio": "news/got/got-main-i-bought-snacks-at-the-convenience-store.mp3",
-          "ja": "コンビニでおかしを買[か]った。",
+          "id": "got-main-i-got-a-rare-card",
+          "text": "I got a rare card.",
+          "audio": "news/got/got-main-i-got-a-rare-card.mp3",
+          "ja": "レアカードをゲットした。",
           "followups": [
             {
-              "id": "followup-i-bought-snacks-at-the-convenience-store-a",
-              "text": "What snacks did you buy?",
-              "ja": "どんなおかしを買[か]ったの？",
-              "audio": "news/followups/followup-i-bought-snacks-at-the-convenience-store-a.mp3"
+              "id": "followup-i-got-a-rare-card-a",
+              "text": "What card is it?",
+              "ja": "何[なん]のカード？",
+              "audio": "news/followups/q-what-card-is-it.mp3"
             },
             {
-              "id": "followup-i-bought-snacks-at-the-convenience-store-b",
-              "text": "Did you share them?",
-              "ja": "だれかとわけた？",
-              "audio": "news/followups/followup-i-bought-snacks-at-the-convenience-store-b.mp3"
+              "id": "followup-i-got-a-rare-card-b",
+              "text": "Do you collect cards?",
+              "ja": "カードを集[あつ]めているの？",
+              "audio": "news/followups/q-do-you-collect-cards.mp3"
+            }
+          ]
+        },
+        {
+          "id": "got-main-i-got-a-stuffed-animal",
+          "text": "I got a stuffed animal.",
+          "audio": "news/got/got-main-i-got-a-stuffed-animal.mp3",
+          "ja": "ぬいぐるみをもらった。",
+          "followups": [
+            {
+              "id": "followup-i-got-a-stuffed-animal-a",
+              "text": "What animal is it?",
+              "ja": "何[なん]の動物[どうぶつ]？",
+              "audio": "news/followups/q-what-animal-is-it.mp3"
+            },
+            {
+              "id": "followup-i-got-a-stuffed-animal-b",
+              "text": "Did you give it a name?",
+              "ja": "名前[なまえ]はつけた？",
+              "audio": "news/followups/q-did-you-give-it-a-name.mp3"
+            }
+          ]
+        },
+        {
+          "id": "got-main-i-got-money-from-my-grandma",
+          "text": "I got money from my grandma.",
+          "audio": "news/got/got-main-i-got-money-from-my-grandma.mp3",
+          "ja": "おばあちゃんからおこづかいをもらった。",
+          "followups": [
+            {
+              "id": "followup-i-got-money-from-my-grandma-a",
+              "text": "What will you buy?",
+              "ja": "何[なに]を買[か]うの？",
+              "audio": "news/followups/q-what-will-you-buy.mp3"
+            },
+            {
+              "id": "followup-i-got-money-from-my-grandma-b",
+              "text": "Will you save it?",
+              "ja": "ためておくの？",
+              "audio": "news/followups/q-will-you-save-it.mp3"
+            }
+          ]
+        },
+        {
+          "id": "got-main-i-bought-stickers",
+          "text": "I bought stickers.",
+          "audio": "news/got/got-main-i-bought-stickers.mp3",
+          "ja": "シールを買[か]った。",
+          "followups": [
+            {
+              "id": "followup-i-bought-stickers-a",
+              "text": "What kind of stickers?",
+              "ja": "どんなシール？",
+              "audio": "news/followups/q-what-kind-of-stickers.mp3"
+            },
+            {
+              "id": "followup-i-bought-stickers-b",
+              "text": "Where did you buy it?",
+              "ja": "どこで買[か]ったの？",
+              "audio": "news/followups/followup-i-bought-a-new-pencil-case-b.mp3"
+            }
+          ]
+        },
+        {
+          "id": "got-main-i-got-a-new-phone",
+          "text": "I got a new phone.",
+          "audio": "news/got/got-main-i-got-a-new-phone.mp3",
+          "ja": "新[あたら]しいスマホを買[か]ってもらった。",
+          "followups": [
+            {
+              "id": "followup-i-got-a-new-phone-a",
+              "text": "What color is it?",
+              "ja": "何色[なにいろ]？",
+              "audio": "news/followups/followup-i-bought-a-new-pencil-case-a.mp3"
+            },
+            {
+              "id": "followup-i-got-a-new-phone-b",
+              "text": "Is it your first phone?",
+              "ja": "はじめてのスマホ？",
+              "audio": "news/followups/q-is-it-your-first-phone.mp3"
+            }
+          ]
+        },
+        {
+          "id": "got-main-i-won-a-prize",
+          "text": "I won a prize.",
+          "audio": "news/got/got-main-i-won-a-prize.mp3",
+          "ja": "景品[けいひん]をゲットした。",
+          "followups": [
+            {
+              "id": "followup-i-won-a-prize-a",
+              "text": "What was it?",
+              "ja": "それは何[なに]だったの？",
+              "audio": "news/followups/followup-i-got-a-present-from-my-grandpa-a.mp3"
+            },
+            {
+              "id": "followup-i-won-a-prize-b",
+              "text": "How did you win it?",
+              "ja": "どうやってゲットしたの？",
+              "audio": "news/followups/q-how-did-you-win-it.mp3"
+            }
+          ]
+        },
+        {
+          "id": "got-main-i-got-a-new-jacket",
+          "text": "I got a new jacket.",
+          "audio": "news/got/got-main-i-got-a-new-jacket.mp3",
+          "ja": "新[あたら]しい上着[うわぎ]を買[か]ってもらった。",
+          "followups": [
+            {
+              "id": "followup-i-got-a-new-jacket-a",
+              "text": "What color is it?",
+              "ja": "何色[なにいろ]？",
+              "audio": "news/followups/followup-i-bought-a-new-pencil-case-a.mp3"
+            },
+            {
+              "id": "followup-i-got-a-new-jacket-b",
+              "text": "Where did you buy it?",
+              "ja": "どこで買[か]ったの？",
+              "audio": "news/followups/followup-i-bought-a-new-pencil-case-b.mp3"
+            }
+          ]
+        },
+        {
+          "id": "got-main-i-bought-a-present-for-my-mom",
+          "text": "I bought a present for my mom.",
+          "audio": "news/got/got-main-i-bought-a-present-for-my-mom.mp3",
+          "ja": "お母[かあ]さんにプレゼントを買[か]った。",
+          "followups": [
+            {
+              "id": "followup-i-bought-a-present-for-my-mom-a",
+              "text": "What did you buy her?",
+              "ja": "何[なに]を買[か]ってあげたの？",
+              "audio": "news/followups/q-what-did-you-buy-her.mp3"
+            },
+            {
+              "id": "followup-i-bought-a-present-for-my-mom-b",
+              "text": "Did she like it?",
+              "ja": "よろこんでくれた？",
+              "audio": "news/followups/q-did-she-like-it.mp3"
+            }
+          ]
+        },
+        {
+          "id": "got-main-i-tried-a-gacha-machine",
+          "text": "I tried a gacha machine.",
+          "audio": "news/got/got-main-i-tried-a-gacha-machine.mp3",
+          "ja": "ガチャガチャをした。",
+          "followups": [
+            {
+              "id": "followup-i-tried-a-gacha-machine-a",
+              "text": "What did you get?",
+              "ja": "何[なに]が出[で]たの？",
+              "audio": "news/followups/q-what-did-you-get.mp3"
+            },
+            {
+              "id": "followup-i-tried-a-gacha-machine-b",
+              "text": "How many times did you try?",
+              "ja": "何回[なんかい]やったの？",
+              "audio": "news/followups/q-how-many-times-did-you-try.mp3"
+            }
+          ]
+        },
+        {
+          "id": "got-main-i-got-a-letter",
+          "text": "I got a letter.",
+          "audio": "news/got/got-main-i-got-a-letter.mp3",
+          "ja": "手紙[てがみ]をもらった。",
+          "followups": [
+            {
+              "id": "followup-i-got-a-letter-a",
+              "text": "Who was it from?",
+              "ja": "だれからだったの？",
+              "audio": "news/followups/q-who-was-it-from.mp3"
+            },
+            {
+              "id": "followup-i-got-a-letter-b",
+              "text": "Will you write back?",
+              "ja": "お返事[へんじ]を書[か]くの？",
+              "audio": "news/followups/q-will-you-write-back.mp3"
             }
           ]
         }
@@ -1024,12 +3004,1055 @@
           "text": "I wanted it for a long time.",
           "audio": "news/got/got-detail-i-wanted-it-for-a-long-time.mp3",
           "ja": "ずっとほしかった。"
+        },
+        {
+          "id": "got-detail-it-was-on-sale",
+          "text": "It was on sale.",
+          "audio": "news/got/got-detail-it-was-on-sale.mp3",
+          "ja": "セールだった。"
+        },
+        {
+          "id": "got-detail-its-my-favorite-color",
+          "text": "It's my favorite color.",
+          "audio": "news/got/got-detail-its-my-favorite-color.mp3",
+          "ja": "大好[だいす]きな色[いろ]なんだ。"
+        },
+        {
+          "id": "got-detail-i-use-it-every-day",
+          "text": "I use it every day.",
+          "audio": "news/got/got-detail-i-use-it-every-day.mp3",
+          "ja": "毎日[まいにち]使[つか]っている。"
+        },
+        {
+          "id": "got-detail-it-was-a-surprise",
+          "text": "It was a surprise.",
+          "audio": "news/got/got-detail-it-was-a-surprise.mp3",
+          "ja": "サプライズだった。"
         }
       ],
       "coach_detail": {
         "ja": "何[なに]をもらったか（買[か]ったか）だけでなく、だれからか、なぜほしかったかを足[た]してみよう。",
         "text": "Add who it was from, or why you wanted it."
       }
+    },
+    {
+      "id": "school",
+      "label": "At school",
+      "label_ja": "学校[がっこう]のこと",
+      "uses_shared": [
+        "feeling"
+      ],
+      "main": [
+        {
+          "id": "school-main-i-had-p-e",
+          "text": "I had P.E.",
+          "audio": "news/school/school-main-i-had-p-e.mp3",
+          "ja": "体育[たいいく]があった。",
+          "followups": [
+            {
+              "id": "followup-i-had-p-e-a",
+              "text": "What did you do in P.E.?",
+              "ja": "体育[たいいく]で何[なに]をしたの？",
+              "audio": "news/followups/q-what-did-you-do-in-p-e.mp3"
+            },
+            {
+              "id": "followup-i-had-p-e-b",
+              "text": "Do you like P.E.?",
+              "ja": "体育[たいいく]は好[す]き？",
+              "audio": "news/followups/q-do-you-like-p-e.mp3"
+            }
+          ]
+        },
+        {
+          "id": "school-main-i-had-a-test",
+          "text": "I had a test.",
+          "audio": "news/school/school-main-i-had-a-test.mp3",
+          "ja": "テストがあった。",
+          "followups": [
+            {
+              "id": "followup-i-had-a-test-a",
+              "text": "What subject was it?",
+              "ja": "何[なん]の科目[かもく]だったの？",
+              "audio": "news/followups/followup-i-had-a-lot-of-homework-a.mp3"
+            },
+            {
+              "id": "followup-i-had-a-test-b",
+              "text": "How did it go?",
+              "ja": "どうだった？",
+              "audio": "news/followups/followup-i-had-a-big-test-b.mp3"
+            }
+          ]
+        },
+        {
+          "id": "school-main-i-played-at-lunch-break",
+          "text": "I played at lunch break.",
+          "audio": "news/school/school-main-i-played-at-lunch-break.mp3",
+          "ja": "昼休[ひるやす]みにあそんだ。",
+          "followups": [
+            {
+              "id": "followup-i-played-at-lunch-break-a",
+              "text": "What did you play?",
+              "ja": "何[なに]をしてあそんだの？",
+              "audio": "news/followups/q-what-did-you-play.mp3"
+            },
+            {
+              "id": "followup-i-played-at-lunch-break-b",
+              "text": "Who did you play with?",
+              "ja": "だれとあそんだの？",
+              "audio": "news/followups/followup-i-played-minecraft-b.mp3",
+              "skip_shared": [
+                "who"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "school-main-i-made-a-new-friend",
+          "text": "I made a new friend.",
+          "audio": "news/school/school-main-i-made-a-new-friend.mp3",
+          "ja": "新[あたら]しい友[とも]だちができた。",
+          "followups": [
+            {
+              "id": "followup-i-made-a-new-friend-a",
+              "text": "What's your friend's name?",
+              "ja": "友[とも]だちの名前[なまえ]は？",
+              "audio": "news/followups/q-whats-your-friends-name.mp3"
+            },
+            {
+              "id": "followup-i-made-a-new-friend-b",
+              "text": "What does your friend like?",
+              "ja": "その友[とも]だちは何[なに]が好[す]き？",
+              "audio": "news/followups/q-what-does-your-friend-like.mp3"
+            }
+          ]
+        },
+        {
+          "id": "school-main-i-got-a-good-score",
+          "text": "I got a good score.",
+          "audio": "news/school/school-main-i-got-a-good-score.mp3",
+          "ja": "いい点[てん]をとった。",
+          "followups": [
+            {
+              "id": "followup-i-got-a-good-score-a",
+              "text": "What subject was it?",
+              "ja": "何[なん]の科目[かもく]だったの？",
+              "audio": "news/followups/followup-i-had-a-lot-of-homework-a.mp3"
+            },
+            {
+              "id": "followup-i-got-a-good-score-b",
+              "text": "What was your score?",
+              "ja": "何点[なんてん]だったの？",
+              "audio": "news/followups/q-what-was-your-score.mp3"
+            }
+          ]
+        },
+        {
+          "id": "school-main-we-changed-seats",
+          "text": "We changed seats.",
+          "audio": "news/school/school-main-we-changed-seats.mp3",
+          "ja": "席[せき]がえがあった。",
+          "followups": [
+            {
+              "id": "followup-we-changed-seats-a",
+              "text": "Who sits next to you now?",
+              "ja": "今[いま]、となりはだれ？",
+              "audio": "news/followups/q-who-sits-next-to-you-now.mp3"
+            },
+            {
+              "id": "followup-we-changed-seats-b",
+              "text": "Do you like your new seat?",
+              "ja": "新[あたら]しい席[せき]は気[き]に入[い]った？",
+              "audio": "news/followups/q-do-you-like-your-new-seat.mp3"
+            }
+          ]
+        },
+        {
+          "id": "school-main-we-had-a-school-event",
+          "text": "We had a school event.",
+          "audio": "news/school/school-main-we-had-a-school-event.mp3",
+          "ja": "学校[がっこう]の行事[ぎょうじ]があった。",
+          "followups": [
+            {
+              "id": "followup-we-had-a-school-event-a",
+              "text": "What was it?",
+              "ja": "それは何[なに]だったの？",
+              "audio": "news/followups/followup-i-got-a-present-from-my-grandpa-a.mp3"
+            },
+            {
+              "id": "followup-we-had-a-school-event-b",
+              "text": "Was it fun?",
+              "ja": "楽[たの]しかった？",
+              "audio": "news/followups/followup-i-didnt-go-anywhere-but-i-helped-my-mom-b.mp3"
+            }
+          ]
+        },
+        {
+          "id": "school-main-school-lunch-was-curry",
+          "text": "School lunch was curry.",
+          "audio": "news/school/school-main-school-lunch-was-curry.mp3",
+          "ja": "給食[きゅうしょく]がカレーだった。",
+          "followups": [
+            {
+              "id": "followup-school-lunch-was-curry-a",
+              "text": "Do you like school lunch?",
+              "ja": "給食[きゅうしょく]は好[す]き？",
+              "audio": "news/followups/q-do-you-like-school-lunch.mp3"
+            },
+            {
+              "id": "followup-school-lunch-was-curry-b",
+              "text": "Did you have seconds?",
+              "ja": "おかわりした？",
+              "audio": "news/followups/q-did-you-have-seconds.mp3"
+            }
+          ]
+        },
+        {
+          "id": "school-main-i-sang-in-music-class",
+          "text": "I sang in music class.",
+          "audio": "news/school/school-main-i-sang-in-music-class.mp3",
+          "ja": "音楽[おんがく]の授業[じゅぎょう]で歌[うた]った。",
+          "followups": [
+            {
+              "id": "followup-i-sang-in-music-class-a",
+              "text": "What song did you sing?",
+              "ja": "何[なに]の歌[うた]を歌[うた]ったの？",
+              "audio": "news/followups/q-what-song-did-you-sing.mp3"
+            },
+            {
+              "id": "followup-i-sang-in-music-class-b",
+              "text": "Do you like singing?",
+              "ja": "歌[うた]うのは好[す]き？",
+              "audio": "news/followups/q-do-you-like-singing.mp3"
+            }
+          ]
+        },
+        {
+          "id": "school-main-i-made-something-in-art-class",
+          "text": "I made something in art class.",
+          "audio": "news/school/school-main-i-made-something-in-art-class.mp3",
+          "ja": "図工[ずこう]で作品[さくひん]を作[つく]った。",
+          "followups": [
+            {
+              "id": "followup-i-made-something-in-art-class-a",
+              "text": "What did you make?",
+              "ja": "何[なに]を作[つく]ったの？",
+              "audio": "news/followups/q-what-did-you-make.mp3"
+            },
+            {
+              "id": "followup-i-made-something-in-art-class-b",
+              "text": "Are you happy with it?",
+              "ja": "うまくできた？",
+              "audio": "news/followups/q-are-you-happy-with-it.mp3"
+            }
+          ]
+        },
+        {
+          "id": "school-main-i-was-on-class-duty",
+          "text": "I was on class duty.",
+          "audio": "news/school/school-main-i-was-on-class-duty.mp3",
+          "ja": "当番[とうばん]だった。",
+          "followups": [
+            {
+              "id": "followup-i-was-on-class-duty-a",
+              "text": "What did you have to do?",
+              "ja": "何[なに]をしたの？",
+              "audio": "news/followups/q-what-did-you-have-to-do.mp3"
+            },
+            {
+              "id": "followup-i-was-on-class-duty-b",
+              "text": "Was it hard?",
+              "ja": "大変[たいへん]だった？",
+              "audio": "news/followups/q-was-it-hard.mp3"
+            }
+          ]
+        },
+        {
+          "id": "school-main-i-had-club-activities",
+          "text": "I had club activities.",
+          "audio": "news/school/school-main-i-had-club-activities.mp3",
+          "ja": "部活[ぶかつ]があった。",
+          "followups": [
+            {
+              "id": "followup-i-had-club-activities-a",
+              "text": "What club are you in?",
+              "ja": "何部[なにぶ]に入[はい]っているの？",
+              "audio": "news/followups/q-what-club-are-you-in.mp3"
+            },
+            {
+              "id": "followup-i-had-club-activities-b",
+              "text": "How long was it?",
+              "ja": "どのくらいの時間[じかん]だったの？",
+              "audio": "news/followups/q-how-long-was-it.mp3"
+            }
+          ]
+        },
+        {
+          "id": "school-main-i-gave-a-presentation",
+          "text": "I gave a presentation.",
+          "audio": "news/school/school-main-i-gave-a-presentation.mp3",
+          "ja": "発表[はっぴょう]をした。",
+          "followups": [
+            {
+              "id": "followup-i-gave-a-presentation-a",
+              "text": "What was it about?",
+              "ja": "どんなお話[はなし]だったの？",
+              "audio": "news/followups/q-what-was-it-about.mp3"
+            },
+            {
+              "id": "followup-i-gave-a-presentation-b",
+              "text": "Were you nervous?",
+              "ja": "緊張[きんちょう]した？",
+              "audio": "news/followups/q-were-you-nervous.mp3"
+            }
+          ]
+        },
+        {
+          "id": "school-main-i-ran-in-a-race",
+          "text": "I ran in a race.",
+          "audio": "news/school/school-main-i-ran-in-a-race.mp3",
+          "ja": "かけっこで走[はし]った。",
+          "followups": [
+            {
+              "id": "followup-i-ran-in-a-race-a",
+              "text": "What place did you get?",
+              "ja": "何位[なんい]だったの？",
+              "audio": "news/followups/q-what-place-did-you-get.mp3"
+            },
+            {
+              "id": "followup-i-ran-in-a-race-b",
+              "text": "Are you fast?",
+              "ja": "走[はし]るのははやい？",
+              "audio": "news/followups/q-are-you-fast.mp3"
+            }
+          ]
+        },
+        {
+          "id": "school-main-we-went-on-a-field-trip",
+          "text": "We went on a field trip.",
+          "audio": "news/school/school-main-we-went-on-a-field-trip.mp3",
+          "ja": "遠足[えんそく]に行[い]った。",
+          "followups": [
+            {
+              "id": "followup-we-went-on-a-field-trip-a",
+              "text": "Where did you go?",
+              "ja": "どこに行[い]ったの？",
+              "audio": "news/followups/q-where-did-you-go.mp3"
+            },
+            {
+              "id": "followup-we-went-on-a-field-trip-b",
+              "text": "What was in your lunch?",
+              "ja": "お弁当[べんとう]には何[なに]が入[はい]っていたの？",
+              "audio": "news/followups/q-what-was-in-your-lunch.mp3"
+            }
+          ]
+        }
+      ],
+      "detail": [
+        {
+          "id": "school-detail-it-was-in-the-morning",
+          "text": "It was in the morning.",
+          "audio": "news/school/school-detail-it-was-in-the-morning.mp3",
+          "ja": "朝[あさ]のことだった。"
+        },
+        {
+          "id": "school-detail-it-was-during-lunch-break",
+          "text": "It was during lunch break.",
+          "audio": "news/school/school-detail-it-was-during-lunch-break.mp3",
+          "ja": "昼休[ひるやす]みのことだった。"
+        },
+        {
+          "id": "school-detail-my-teacher-said-good-job",
+          "text": "My teacher said good job.",
+          "audio": "news/school/school-detail-my-teacher-said-good-job.mp3",
+          "ja": "先生[せんせい]にほめられた。"
+        },
+        {
+          "id": "school-detail-it-was-my-favorite-class",
+          "text": "It was my favorite class.",
+          "audio": "news/school/school-detail-it-was-my-favorite-class.mp3",
+          "ja": "好[す]きな授業[じゅぎょう]だった。"
+        },
+        {
+          "id": "school-detail-i-did-my-best",
+          "text": "I did my best.",
+          "audio": "news/school/school-detail-i-did-my-best.mp3",
+          "ja": "がんばった。"
+        },
+        {
+          "id": "school-detail-my-friends-were-there-too",
+          "text": "My friends were there too.",
+          "audio": "news/school/school-detail-my-friends-were-there-too.mp3",
+          "ja": "友[とも]だちもいっしょだった。"
+        }
+      ],
+      "coach_detail": {
+        "text": "Say which class or when it was. Then add how it went.",
+        "ja": "どの授業[じゅぎょう]か、いつのことかを言[い]ってから、どうだったかを足[た]してみよう。"
+      }
+    },
+    {
+      "id": "helped",
+      "label": "I helped",
+      "label_ja": "お手伝[てつだ]い",
+      "uses_shared": [
+        "when",
+        "feeling"
+      ],
+      "main": [
+        {
+          "id": "helped-main-i-helped-my-mom",
+          "text": "I helped my mom.",
+          "audio": "news/helped/helped-main-i-helped-my-mom.mp3",
+          "ja": "お母[かあ]さんのお手伝[てつだ]いをした。",
+          "followups": [
+            {
+              "id": "followup-i-helped-my-mom-a",
+              "text": "What did you help with?",
+              "ja": "何[なに]を手伝[てつだ]ったの？",
+              "audio": "news/followups/followup-i-didnt-go-anywhere-but-i-helped-my-mom-a.mp3"
+            },
+            {
+              "id": "followup-i-helped-my-mom-b",
+              "text": "Do you help a lot?",
+              "ja": "よくお手伝[てつだ]いするの？",
+              "audio": "news/followups/q-do-you-help-a-lot.mp3"
+            }
+          ]
+        },
+        {
+          "id": "helped-main-i-washed-the-dishes",
+          "text": "I washed the dishes.",
+          "audio": "news/helped/helped-main-i-washed-the-dishes.mp3",
+          "ja": "お皿[さら]をあらった。",
+          "followups": [
+            {
+              "id": "followup-i-washed-the-dishes-a",
+              "text": "Do you do it every day?",
+              "ja": "毎日[まいにち]やっているの？",
+              "audio": "news/followups/q-do-you-do-it-every-day.mp3"
+            },
+            {
+              "id": "followup-i-washed-the-dishes-b",
+              "text": "Who asked you to do it?",
+              "ja": "だれにたのまれたの？",
+              "audio": "news/followups/q-who-asked-you-to-do-it.mp3"
+            }
+          ]
+        },
+        {
+          "id": "helped-main-i-cleaned-the-bath",
+          "text": "I cleaned the bath.",
+          "audio": "news/helped/helped-main-i-cleaned-the-bath.mp3",
+          "ja": "おふろをそうじした。",
+          "followups": [
+            {
+              "id": "followup-i-cleaned-the-bath-a",
+              "text": "Do you do it every day?",
+              "ja": "毎日[まいにち]やっているの？",
+              "audio": "news/followups/q-do-you-do-it-every-day.mp3"
+            },
+            {
+              "id": "followup-i-cleaned-the-bath-b",
+              "text": "Was it hard?",
+              "ja": "大変[たいへん]だった？",
+              "audio": "news/followups/q-was-it-hard.mp3"
+            }
+          ]
+        },
+        {
+          "id": "helped-main-i-walked-my-dog",
+          "text": "I walked my dog.",
+          "audio": "news/helped/helped-main-i-walked-my-dog.mp3",
+          "ja": "犬[いぬ]の散歩[さんぽ]をした。",
+          "followups": [
+            {
+              "id": "followup-i-walked-my-dog-a",
+              "text": "What's your dog's name?",
+              "ja": "犬[いぬ]の名前[なまえ]は？",
+              "audio": "news/followups/followup-my-dog-stole-my-sock-b.mp3"
+            },
+            {
+              "id": "followup-i-walked-my-dog-b",
+              "text": "Where did you walk?",
+              "ja": "どこを散歩[さんぽ]したの？",
+              "audio": "news/followups/q-where-did-you-walk.mp3"
+            }
+          ]
+        },
+        {
+          "id": "helped-main-i-folded-the-laundry",
+          "text": "I folded the laundry.",
+          "audio": "news/helped/helped-main-i-folded-the-laundry.mp3",
+          "ja": "せんたくものをたたんだ。",
+          "followups": [
+            {
+              "id": "followup-i-folded-the-laundry-a",
+              "text": "Do you do it every day?",
+              "ja": "毎日[まいにち]やっているの？",
+              "audio": "news/followups/q-do-you-do-it-every-day.mp3"
+            },
+            {
+              "id": "followup-i-folded-the-laundry-b",
+              "text": "Who asked you to do it?",
+              "ja": "だれにたのまれたの？",
+              "audio": "news/followups/q-who-asked-you-to-do-it.mp3"
+            }
+          ]
+        },
+        {
+          "id": "helped-main-i-took-out-the-trash",
+          "text": "I took out the trash.",
+          "audio": "news/helped/helped-main-i-took-out-the-trash.mp3",
+          "ja": "ゴミを出[だ]した。",
+          "followups": [
+            {
+              "id": "followup-i-took-out-the-trash-a",
+              "text": "Do you do it every day?",
+              "ja": "毎日[まいにち]やっているの？",
+              "audio": "news/followups/q-do-you-do-it-every-day.mp3"
+            },
+            {
+              "id": "followup-i-took-out-the-trash-b",
+              "text": "Who asked you to do it?",
+              "ja": "だれにたのまれたの？",
+              "audio": "news/followups/q-who-asked-you-to-do-it.mp3"
+            }
+          ]
+        },
+        {
+          "id": "helped-main-i-cooked-dinner",
+          "text": "I cooked dinner.",
+          "audio": "news/helped/helped-main-i-cooked-dinner.mp3",
+          "ja": "夜[よる]ごはんを作[つく]った。",
+          "followups": [
+            {
+              "id": "followup-i-cooked-dinner-a",
+              "text": "What did you cook?",
+              "ja": "何[なに]を作[つく]ったの？",
+              "audio": "news/followups/q-what-did-you-cook.mp3"
+            },
+            {
+              "id": "followup-i-cooked-dinner-b",
+              "text": "Who did you cook with?",
+              "ja": "だれと作[つく]ったの？",
+              "audio": "news/followups/q-who-did-you-cook-with.mp3",
+              "skip_shared": [
+                "who"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "helped-main-i-helped-my-grandpa",
+          "text": "I helped my grandpa.",
+          "audio": "news/helped/helped-main-i-helped-my-grandpa.mp3",
+          "ja": "おじいちゃんのお手伝[てつだ]いをした。",
+          "followups": [
+            {
+              "id": "followup-i-helped-my-grandpa-a",
+              "text": "What did you help with?",
+              "ja": "何[なに]を手伝[てつだ]ったの？",
+              "audio": "news/followups/followup-i-didnt-go-anywhere-but-i-helped-my-mom-a.mp3"
+            },
+            {
+              "id": "followup-i-helped-my-grandpa-b",
+              "text": "Where does he live?",
+              "ja": "おじいちゃんはどこに住[す]んでいるの？",
+              "audio": "news/followups/q-where-does-he-live.mp3"
+            }
+          ]
+        },
+        {
+          "id": "helped-main-i-watered-the-plants",
+          "text": "I watered the plants.",
+          "audio": "news/helped/helped-main-i-watered-the-plants.mp3",
+          "ja": "植物[しょくぶつ]に水[みず]をやった。",
+          "followups": [
+            {
+              "id": "followup-i-watered-the-plants-a",
+              "text": "What plants do you have?",
+              "ja": "どんな植物[しょくぶつ]があるの？",
+              "audio": "news/followups/q-what-plants-do-you-have.mp3"
+            },
+            {
+              "id": "followup-i-watered-the-plants-b",
+              "text": "Do you do it every day?",
+              "ja": "毎日[まいにち]やっているの？",
+              "audio": "news/followups/q-do-you-do-it-every-day.mp3"
+            }
+          ]
+        },
+        {
+          "id": "helped-main-i-looked-after-my-little-brother",
+          "text": "I looked after my little brother.",
+          "audio": "news/helped/helped-main-i-looked-after-my-little-brother.mp3",
+          "ja": "弟[おとうと]のめんどうを見[み]た。",
+          "followups": [
+            {
+              "id": "followup-i-looked-after-my-little-brother-a",
+              "text": "How old is your brother?",
+              "ja": "弟[おとうと]は何[なん]さい？",
+              "audio": "news/followups/followup-my-little-brother-fell-asleep-at-dinner-a.mp3"
+            },
+            {
+              "id": "followup-i-looked-after-my-little-brother-b",
+              "text": "What did you do together?",
+              "ja": "いっしょに何[なに]をしたの？",
+              "audio": "news/followups/q-what-did-you-do-together.mp3"
+            }
+          ]
+        },
+        {
+          "id": "helped-main-i-helped-on-the-farm",
+          "text": "I helped on the farm.",
+          "audio": "news/helped/helped-main-i-helped-on-the-farm.mp3",
+          "ja": "畑[はたけ]の手伝[てつだ]いをした。",
+          "followups": [
+            {
+              "id": "followup-i-helped-on-the-farm-a",
+              "text": "What do they grow?",
+              "ja": "何[なに]を育[そだ]てているの？",
+              "audio": "news/followups/q-what-do-they-grow.mp3"
+            },
+            {
+              "id": "followup-i-helped-on-the-farm-b",
+              "text": "Was it hard?",
+              "ja": "大変[たいへん]だった？",
+              "audio": "news/followups/q-was-it-hard.mp3"
+            }
+          ]
+        },
+        {
+          "id": "helped-main-i-washed-the-car",
+          "text": "I washed the car.",
+          "audio": "news/helped/helped-main-i-washed-the-car.mp3",
+          "ja": "車[くるま]をあらった。",
+          "followups": [
+            {
+              "id": "followup-i-washed-the-car-a",
+              "text": "Who did you wash it with?",
+              "ja": "だれとあらったの？",
+              "audio": "news/followups/q-who-did-you-wash-it-with.mp3",
+              "skip_shared": [
+                "who"
+              ]
+            },
+            {
+              "id": "followup-i-washed-the-car-b",
+              "text": "Was it hard?",
+              "ja": "大変[たいへん]だった？",
+              "audio": "news/followups/q-was-it-hard.mp3"
+            }
+          ]
+        },
+        {
+          "id": "helped-main-i-went-on-an-errand",
+          "text": "I went on an errand.",
+          "audio": "news/helped/helped-main-i-went-on-an-errand.mp3",
+          "ja": "おつかいに行[い]った。",
+          "followups": [
+            {
+              "id": "followup-i-went-on-an-errand-a",
+              "text": "What did you buy?",
+              "ja": "何[なに]を買[か]ったの？",
+              "audio": "news/followups/followup-i-went-to-the-mall-a.mp3"
+            },
+            {
+              "id": "followup-i-went-on-an-errand-b",
+              "text": "Did you go by yourself?",
+              "ja": "ひとりで行[い]ったの？",
+              "audio": "news/followups/q-did-you-go-by-yourself.mp3",
+              "skip_shared": [
+                "who"
+              ]
+            }
+          ]
+        }
+      ],
+      "detail": [
+        {
+          "id": "helped-detail-my-mom-said-thank-you",
+          "text": "My mom said thank you.",
+          "audio": "news/helped/helped-detail-my-mom-said-thank-you.mp3",
+          "ja": "お母[かあ]さんに「ありがとう」って言[い]われた。"
+        },
+        {
+          "id": "helped-detail-i-got-some-pocket-money",
+          "text": "I got some pocket money.",
+          "audio": "news/helped/helped-detail-i-got-some-pocket-money.mp3",
+          "ja": "おこづかいをもらった。"
+        },
+        {
+          "id": "helped-detail-it-took-a-long-time",
+          "text": "It took a long time.",
+          "audio": "news/helped/helped-detail-it-took-a-long-time.mp3",
+          "ja": "時間[じかん]がかかった。"
+        },
+        {
+          "id": "helped-detail-i-do-it-every-week",
+          "text": "I do it every week.",
+          "audio": "news/helped/helped-detail-i-do-it-every-week.mp3",
+          "ja": "毎週[まいしゅう]やっているよ。"
+        },
+        {
+          "id": "helped-detail-i-did-it-by-myself",
+          "text": "I did it by myself.",
+          "audio": "news/helped/helped-detail-i-did-it-by-myself.mp3",
+          "ja": "ひとりでやった。"
+        }
+      ],
+      "coach_detail": {
+        "text": "Say who you helped. Then add how long it took.",
+        "ja": "だれを手伝[てつだ]ったかを言[い]ってから、どのくらいかかったかを足[た]してみよう。"
+      }
+    },
+    {
+      "id": "special",
+      "label": "A special day",
+      "label_ja": "特別[とくべつ]な日[ひ]",
+      "uses_shared": [
+        "when",
+        "who",
+        "feeling"
+      ],
+      "main": [
+        {
+          "id": "special-main-it-was-my-birthday",
+          "text": "It was my birthday.",
+          "audio": "news/special/special-main-it-was-my-birthday.mp3",
+          "ja": "誕生日[たんじょうび]だった。",
+          "followups": [
+            {
+              "id": "followup-it-was-my-birthday-a",
+              "text": "How old are you now?",
+              "ja": "何[なん]さいになったの？",
+              "audio": "news/followups/q-how-old-are-you-now.mp3"
+            },
+            {
+              "id": "followup-it-was-my-birthday-b",
+              "text": "What did you get?",
+              "ja": "何[なに]をもらったの？",
+              "audio": "news/followups/q-what-did-you-get.mp3"
+            }
+          ]
+        },
+        {
+          "id": "special-main-it-snowed",
+          "text": "It snowed.",
+          "audio": "news/special/special-main-it-snowed.mp3",
+          "ja": "雪[ゆき]がふった。",
+          "followups": [
+            {
+              "id": "followup-it-snowed-a",
+              "text": "Did you make a snowman?",
+              "ja": "雪[ゆき]だるまを作[つく]った？",
+              "audio": "news/followups/q-did-you-make-a-snowman.mp3"
+            },
+            {
+              "id": "followup-it-snowed-b",
+              "text": "Was it cold?",
+              "ja": "寒[さむ]かった？",
+              "audio": "news/followups/q-was-it-cold.mp3"
+            }
+          ]
+        },
+        {
+          "id": "special-main-we-had-a-christmas-party",
+          "text": "We had a Christmas party.",
+          "audio": "news/special/special-main-we-had-a-christmas-party.mp3",
+          "ja": "クリスマスパーティーをした。",
+          "followups": [
+            {
+              "id": "followup-we-had-a-christmas-party-a",
+              "text": "What did you get?",
+              "ja": "何[なに]をもらったの？",
+              "audio": "news/followups/q-what-did-you-get.mp3"
+            },
+            {
+              "id": "followup-we-had-a-christmas-party-b",
+              "text": "What did you eat?",
+              "ja": "何[なに]を食[た]べたの？",
+              "audio": "news/followups/q-what-did-you-eat.mp3"
+            }
+          ]
+        },
+        {
+          "id": "special-main-it-was-new-years",
+          "text": "It was New Year's.",
+          "audio": "news/special/special-main-it-was-new-years.mp3",
+          "ja": "お正月[しょうがつ]だった。",
+          "followups": [
+            {
+              "id": "followup-it-was-new-years-a",
+              "text": "Did you get otoshidama?",
+              "ja": "お年玉[としだま]はもらった？",
+              "audio": "news/followups/q-did-you-get-otoshidama.mp3"
+            },
+            {
+              "id": "followup-it-was-new-years-b",
+              "text": "What did you do?",
+              "ja": "何[なに]をしたの？",
+              "audio": "news/followups/q-what-did-you-do.mp3"
+            }
+          ]
+        },
+        {
+          "id": "special-main-it-was-my-friends-birthday",
+          "text": "It was my friend's birthday.",
+          "audio": "news/special/special-main-it-was-my-friends-birthday.mp3",
+          "ja": "友[とも]だちの誕生日[たんじょうび]だった。",
+          "followups": [
+            {
+              "id": "followup-it-was-my-friends-birthday-a",
+              "text": "What's your friend's name?",
+              "ja": "友[とも]だちの名前[なまえ]は？",
+              "audio": "news/followups/q-whats-your-friends-name.mp3"
+            },
+            {
+              "id": "followup-it-was-my-friends-birthday-b",
+              "text": "What did you give them?",
+              "ja": "何[なに]をあげたの？",
+              "audio": "news/followups/q-what-did-you-give-them.mp3"
+            }
+          ]
+        },
+        {
+          "id": "special-main-my-cousin-came-to-visit",
+          "text": "My cousin came to visit.",
+          "audio": "news/special/special-main-my-cousin-came-to-visit.mp3",
+          "ja": "いとこがあそびに来[き]た。",
+          "followups": [
+            {
+              "id": "followup-my-cousin-came-to-visit-a",
+              "text": "How old is your cousin?",
+              "ja": "いとこは何[なん]さい？",
+              "audio": "news/followups/q-how-old-is-your-cousin.mp3"
+            },
+            {
+              "id": "followup-my-cousin-came-to-visit-b",
+              "text": "What did you do together?",
+              "ja": "いっしょに何[なに]をしたの？",
+              "audio": "news/followups/q-what-did-you-do-together.mp3"
+            }
+          ]
+        },
+        {
+          "id": "special-main-i-went-to-see-the-christmas-lights",
+          "text": "I went to see the Christmas lights.",
+          "audio": "news/special/special-main-i-went-to-see-the-christmas-lights.mp3",
+          "ja": "イルミネーションを見[み]に行[い]った。",
+          "followups": [
+            {
+              "id": "followup-i-went-to-see-the-christmas-lights-a",
+              "text": "Where did you go?",
+              "ja": "どこに行[い]ったの？",
+              "audio": "news/followups/q-where-did-you-go.mp3"
+            },
+            {
+              "id": "followup-i-went-to-see-the-christmas-lights-b",
+              "text": "Who did you go with?",
+              "ja": "だれと行[い]ったの？",
+              "audio": "news/followups/followup-i-went-to-the-park-b.mp3",
+              "skip_shared": [
+                "who"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "special-main-we-threw-beans-for-setsubun",
+          "text": "We threw beans for Setsubun.",
+          "audio": "news/special/special-main-we-threw-beans-for-setsubun.mp3",
+          "ja": "節分[せつぶん]で豆[まめ]まきをした。",
+          "followups": [
+            {
+              "id": "followup-we-threw-beans-for-setsubun-a",
+              "text": "Who was the oni?",
+              "ja": "だれがおにだったの？",
+              "audio": "news/followups/q-who-was-the-oni.mp3"
+            },
+            {
+              "id": "followup-we-threw-beans-for-setsubun-b",
+              "text": "How many beans did you eat?",
+              "ja": "豆[まめ]をいくつ食[た]べたの？",
+              "audio": "news/followups/q-how-many-beans-did-you-eat.mp3"
+            }
+          ]
+        },
+        {
+          "id": "special-main-we-had-sports-day",
+          "text": "We had sports day.",
+          "audio": "news/special/special-main-we-had-sports-day.mp3",
+          "ja": "運動会[うんどうかい]があった。",
+          "followups": [
+            {
+              "id": "followup-we-had-sports-day-a",
+              "text": "What place did you get?",
+              "ja": "何位[なんい]だったの？",
+              "audio": "news/followups/q-what-place-did-you-get.mp3"
+            },
+            {
+              "id": "followup-we-had-sports-day-b",
+              "text": "What did you do?",
+              "ja": "何[なに]をしたの？",
+              "audio": "news/followups/q-what-did-you-do.mp3"
+            }
+          ]
+        },
+        {
+          "id": "special-main-i-had-a-recital",
+          "text": "I had a recital.",
+          "audio": "news/special/special-main-i-had-a-recital.mp3",
+          "ja": "発表会[はっぴょうかい]があった。",
+          "followups": [
+            {
+              "id": "followup-i-had-a-recital-a",
+              "text": "What did you do?",
+              "ja": "何[なに]をしたの？",
+              "audio": "news/followups/q-what-did-you-do.mp3"
+            },
+            {
+              "id": "followup-i-had-a-recital-b",
+              "text": "Were you nervous?",
+              "ja": "緊張[きんちょう]した？",
+              "audio": "news/followups/q-were-you-nervous.mp3"
+            }
+          ]
+        },
+        {
+          "id": "special-main-we-had-a-family-party",
+          "text": "We had a family party.",
+          "audio": "news/special/special-main-we-had-a-family-party.mp3",
+          "ja": "家族[かぞく]でパーティーをした。",
+          "followups": [
+            {
+              "id": "followup-we-had-a-family-party-a",
+              "text": "What was the party for?",
+              "ja": "何[なん]のパーティーだったの？",
+              "audio": "news/followups/q-what-was-the-party-for.mp3"
+            },
+            {
+              "id": "followup-we-had-a-family-party-b",
+              "text": "What did you eat?",
+              "ja": "何[なに]を食[た]べたの？",
+              "audio": "news/followups/q-what-did-you-eat.mp3"
+            }
+          ]
+        },
+        {
+          "id": "special-main-i-went-to-a-halloween-event",
+          "text": "I went to a Halloween event.",
+          "audio": "news/special/special-main-i-went-to-a-halloween-event.mp3",
+          "ja": "ハロウィンのイベントに行[い]った。",
+          "followups": [
+            {
+              "id": "followup-i-went-to-a-halloween-event-a",
+              "text": "What did you dress up as?",
+              "ja": "何[なに]の仮装[かそう]をしたの？",
+              "audio": "news/followups/q-what-did-you-dress-up-as.mp3"
+            },
+            {
+              "id": "followup-i-went-to-a-halloween-event-b",
+              "text": "Was it scary?",
+              "ja": "こわかった？",
+              "audio": "news/followups/q-was-it-scary.mp3"
+            }
+          ]
+        },
+        {
+          "id": "special-main-i-had-a-soccer-game",
+          "text": "I had a soccer game.",
+          "audio": "news/special/special-main-i-had-a-soccer-game.mp3",
+          "ja": "サッカーの試合[しあい]があった。",
+          "followups": [
+            {
+              "id": "followup-i-had-a-soccer-game-a",
+              "text": "Did you win?",
+              "ja": "勝[か]った？",
+              "audio": "news/followups/followup-i-played-soccer-b.mp3"
+            },
+            {
+              "id": "followup-i-had-a-soccer-game-b",
+              "text": "What was the score?",
+              "ja": "何[なん]対[たい]何[なん]だったの？",
+              "audio": "news/followups/q-what-was-the-score.mp3"
+            }
+          ]
+        },
+        {
+          "id": "special-main-we-got-a-new-pet",
+          "text": "We got a new pet.",
+          "audio": "news/special/special-main-we-got-a-new-pet.mp3",
+          "ja": "新[あたら]しいペットが来[き]た。",
+          "followups": [
+            {
+              "id": "followup-we-got-a-new-pet-a",
+              "text": "What kind of pet is it?",
+              "ja": "どんなペット？",
+              "audio": "news/followups/q-what-kind-of-pet-is-it.mp3"
+            },
+            {
+              "id": "followup-we-got-a-new-pet-b",
+              "text": "What's its name?",
+              "ja": "名前[なまえ]は？",
+              "audio": "news/followups/q-whats-its-name.mp3"
+            }
+          ]
+        },
+        {
+          "id": "special-main-i-gave-chocolate-for-valentines-day",
+          "text": "I gave chocolate for Valentine's Day.",
+          "audio": "news/special/special-main-i-gave-chocolate-for-valentines-day.mp3",
+          "ja": "バレンタインにチョコをあげた。",
+          "followups": [
+            {
+              "id": "followup-i-gave-chocolate-for-valentines-day-a",
+              "text": "Who did you give it to?",
+              "ja": "だれにあげたの？",
+              "audio": "news/followups/q-who-did-you-give-it-to.mp3"
+            },
+            {
+              "id": "followup-i-gave-chocolate-for-valentines-day-b",
+              "text": "Did you make it?",
+              "ja": "手作[てづく]りしたの？",
+              "audio": "news/followups/q-did-you-make-it.mp3"
+            }
+          ]
+        }
+      ],
+      "detail": [
+        {
+          "id": "special-detail-we-took-a-family-photo",
+          "text": "We took a family photo.",
+          "audio": "news/special/special-detail-we-took-a-family-photo.mp3",
+          "ja": "家族[かぞく]で写真[しゃしん]をとった。"
+        },
+        {
+          "id": "special-detail-we-had-a-big-cake",
+          "text": "We had a big cake.",
+          "audio": "news/special/special-detail-we-had-a-big-cake.mp3",
+          "ja": "大[おお]きなケーキを食[た]べた。"
+        },
+        {
+          "id": "special-detail-i-wore-special-clothes",
+          "text": "I wore special clothes.",
+          "audio": "news/special/special-detail-i-wore-special-clothes.mp3",
+          "ja": "特別[とくべつ]な服[ふく]を着[き]た。"
+        },
+        {
+          "id": "special-detail-ill-remember-it-for-a-long-time",
+          "text": "I'll remember it for a long time.",
+          "audio": "news/special/special-detail-ill-remember-it-for-a-long-time.mp3",
+          "ja": "ずっとおぼえていると思[おも]う。"
+        }
+      ],
+      "coach_detail": {
+        "text": "Say what the day was. Then add one thing you did.",
+        "ja": "何[なん]の日[ひ]だったかを言[い]ってから、したことを一[ひと]つ足[た]してみよう。"
+      },
+      "hide": [
+        "shared-feeling-it-was-boring-but-thats-okay"
+      ]
     },
     {
       "id": "funny",
@@ -1041,7 +4064,9 @@
         "feeling"
       ],
       "hide": [
-        "shared-feeling-i-was-a-little-sad"
+        "shared-feeling-i-was-a-little-sad",
+        "shared-feeling-i-was-a-little-angry",
+        "shared-feeling-i-was-a-little-nervous"
       ],
       "main": [
         {
@@ -1061,26 +4086,6 @@
               "text": "What's your dog's name?",
               "ja": "犬[いぬ]の名前[なまえ]は？",
               "audio": "news/followups/followup-my-dog-stole-my-sock-b.mp3"
-            }
-          ]
-        },
-        {
-          "id": "funny-main-my-little-brother-fell-asleep-at-dinner",
-          "text": "My little brother fell asleep at dinner.",
-          "audio": "news/funny/funny-main-my-little-brother-fell-asleep-at-dinner.mp3",
-          "ja": "弟[おとうと]が夜[よる]ごはんのとちゅうでねちゃった。",
-          "followups": [
-            {
-              "id": "followup-my-little-brother-fell-asleep-at-dinner-a",
-              "text": "How old is your brother?",
-              "ja": "弟[おとうと]は何[なん]さい？",
-              "audio": "news/followups/followup-my-little-brother-fell-asleep-at-dinner-a.mp3"
-            },
-            {
-              "id": "followup-my-little-brother-fell-asleep-at-dinner-b",
-              "text": "Did he wake up?",
-              "ja": "おきた？",
-              "audio": "news/followups/followup-my-little-brother-fell-asleep-at-dinner-b.mp3"
             }
           ]
         },
@@ -1105,6 +4110,106 @@
           ]
         },
         {
+          "id": "funny-main-my-cat-jumped-into-a-tiny-box",
+          "text": "My cat jumped into a tiny box.",
+          "audio": "news/funny/funny-main-my-cat-jumped-into-a-tiny-box.mp3",
+          "ja": "ねこが小[ちい]さな箱[はこ]にとびこんだ。",
+          "followups": [
+            {
+              "id": "followup-my-cat-jumped-into-a-tiny-box-a",
+              "text": "Did it fit?",
+              "ja": "入[はい]れた？",
+              "audio": "news/followups/followup-my-cat-jumped-into-a-tiny-box-a.mp3"
+            },
+            {
+              "id": "followup-my-cat-jumped-into-a-tiny-box-b",
+              "text": "What's your cat's name?",
+              "ja": "ねこの名前[なまえ]は？",
+              "audio": "news/followups/followup-my-cat-jumped-into-a-tiny-box-b.mp3"
+            }
+          ]
+        },
+        {
+          "id": "funny-main-my-dad-fell-asleep-on-the-sofa",
+          "text": "My dad fell asleep on the sofa.",
+          "audio": "news/funny/funny-main-my-dad-fell-asleep-on-the-sofa.mp3",
+          "ja": "お父[とう]さんがソファでねちゃった。",
+          "followups": [
+            {
+              "id": "followup-my-dad-fell-asleep-on-the-sofa-a",
+              "text": "Was he snoring?",
+              "ja": "いびきをかいていた？",
+              "audio": "news/followups/q-was-he-snoring.mp3"
+            },
+            {
+              "id": "followup-my-dad-fell-asleep-on-the-sofa-b",
+              "text": "Did you wake him up?",
+              "ja": "起[お]こしてあげた？",
+              "audio": "news/followups/q-did-you-wake-him-up.mp3"
+            }
+          ]
+        },
+        {
+          "id": "funny-main-my-mom-made-a-funny-face",
+          "text": "My mom made a funny face.",
+          "audio": "news/funny/funny-main-my-mom-made-a-funny-face.mp3",
+          "ja": "お母[かあ]さんがへんな顔[かお]をした。",
+          "followups": [
+            {
+              "id": "followup-my-mom-made-a-funny-face-a",
+              "text": "Why did she do that?",
+              "ja": "どうしてそんな顔[かお]をしたの？",
+              "audio": "news/followups/q-why-did-she-do-that.mp3"
+            },
+            {
+              "id": "followup-my-mom-made-a-funny-face-b",
+              "text": "Can you show me?",
+              "ja": "やってみせて？",
+              "audio": "news/followups/q-can-you-show-me.mp3"
+            }
+          ]
+        },
+        {
+          "id": "funny-main-i-wore-two-different-socks",
+          "text": "I wore two different socks.",
+          "audio": "news/funny/funny-main-i-wore-two-different-socks.mp3",
+          "ja": "ちがうくつしたをはいていた。",
+          "followups": [
+            {
+              "id": "followup-i-wore-two-different-socks-a",
+              "text": "When did you notice?",
+              "ja": "いつ気[き]づいたの？",
+              "audio": "news/followups/followup-i-wore-my-shirt-backwards-all-day-a.mp3"
+            },
+            {
+              "id": "followup-i-wore-two-different-socks-b",
+              "text": "Did anyone tell you?",
+              "ja": "だれかに言[い]われた？",
+              "audio": "news/followups/followup-i-wore-my-shirt-backwards-all-day-b.mp3"
+            }
+          ]
+        },
+        {
+          "id": "funny-main-my-little-brother-fell-asleep-at-dinner",
+          "text": "My little brother fell asleep at dinner.",
+          "audio": "news/funny/funny-main-my-little-brother-fell-asleep-at-dinner.mp3",
+          "ja": "弟[おとうと]が夜[よる]ごはんのとちゅうでねちゃった。",
+          "followups": [
+            {
+              "id": "followup-my-little-brother-fell-asleep-at-dinner-a",
+              "text": "How old is your brother?",
+              "ja": "弟[おとうと]は何[なん]さい？",
+              "audio": "news/followups/followup-my-little-brother-fell-asleep-at-dinner-a.mp3"
+            },
+            {
+              "id": "followup-my-little-brother-fell-asleep-at-dinner-b",
+              "text": "Did he wake up?",
+              "ja": "おきた？",
+              "audio": "news/followups/followup-my-little-brother-fell-asleep-at-dinner-b.mp3"
+            }
+          ]
+        },
+        {
           "id": "funny-main-i-wore-my-shirt-backwards-all-day",
           "text": "I wore my shirt backwards all day.",
           "audio": "news/funny/funny-main-i-wore-my-shirt-backwards-all-day.mp3",
@@ -1125,22 +4230,182 @@
           ]
         },
         {
-          "id": "funny-main-my-cat-jumped-into-a-tiny-box",
-          "text": "My cat jumped into a tiny box.",
-          "audio": "news/funny/funny-main-my-cat-jumped-into-a-tiny-box.mp3",
-          "ja": "ねこが小[ちい]さな箱[はこ]にとびこんだ。",
+          "id": "funny-main-i-said-the-wrong-name",
+          "text": "I said the wrong name.",
+          "audio": "news/funny/funny-main-i-said-the-wrong-name.mp3",
+          "ja": "名前[なまえ]を言[い]いまちがえた。",
           "followups": [
             {
-              "id": "followup-my-cat-jumped-into-a-tiny-box-a",
-              "text": "Did it fit?",
-              "ja": "入[はい]れた？",
-              "audio": "news/followups/followup-my-cat-jumped-into-a-tiny-box-a.mp3"
+              "id": "followup-i-said-the-wrong-name-a",
+              "text": "Whose name was it?",
+              "ja": "だれの名前[なまえ]だったの？",
+              "audio": "news/followups/q-whose-name-was-it.mp3"
             },
             {
-              "id": "followup-my-cat-jumped-into-a-tiny-box-b",
+              "id": "followup-i-said-the-wrong-name-b",
+              "text": "Did everyone laugh?",
+              "ja": "みんなわらった？",
+              "audio": "news/followups/q-did-everyone-laugh.mp3"
+            }
+          ]
+        },
+        {
+          "id": "funny-main-i-put-salt-in-my-tea",
+          "text": "I put salt in my tea.",
+          "audio": "news/funny/funny-main-i-put-salt-in-my-tea.mp3",
+          "ja": "お茶[ちゃ]に塩[しお]を入[い]れちゃった。",
+          "followups": [
+            {
+              "id": "followup-i-put-salt-in-my-tea-a",
+              "text": "Did you drink it?",
+              "ja": "飲[の]んだの？",
+              "audio": "news/followups/q-did-you-drink-it.mp3"
+            },
+            {
+              "id": "followup-i-put-salt-in-my-tea-b",
+              "text": "How did it taste?",
+              "ja": "どんな味[あじ]だった？",
+              "audio": "news/followups/q-how-did-it-taste.mp3"
+            }
+          ]
+        },
+        {
+          "id": "funny-main-a-bird-took-my-food",
+          "text": "A bird took my food.",
+          "audio": "news/funny/funny-main-a-bird-took-my-food.mp3",
+          "ja": "鳥[とり]に食[た]べ物[もの]をとられた。",
+          "followups": [
+            {
+              "id": "followup-a-bird-took-my-food-a",
+              "text": "What food was it?",
+              "ja": "何[なに]を食[た]べていたの？",
+              "audio": "news/followups/q-what-food-was-it.mp3"
+            },
+            {
+              "id": "followup-a-bird-took-my-food-b",
+              "text": "Where were you?",
+              "ja": "どこにいたの？",
+              "audio": "news/followups/q-where-were-you.mp3"
+            }
+          ]
+        },
+        {
+          "id": "funny-main-my-grandpa-told-a-funny-joke",
+          "text": "My grandpa told a funny joke.",
+          "audio": "news/funny/funny-main-my-grandpa-told-a-funny-joke.mp3",
+          "ja": "おじいちゃんがおもしろいじょうだんを言[い]った。",
+          "followups": [
+            {
+              "id": "followup-my-grandpa-told-a-funny-joke-a",
+              "text": "What was the joke?",
+              "ja": "どんなじょうだんだったの？",
+              "audio": "news/followups/q-what-was-the-joke.mp3"
+            },
+            {
+              "id": "followup-my-grandpa-told-a-funny-joke-b",
+              "text": "Did everyone laugh?",
+              "ja": "みんなわらった？",
+              "audio": "news/followups/q-did-everyone-laugh.mp3"
+            }
+          ]
+        },
+        {
+          "id": "funny-main-my-dog-was-scared-of-a-tiny-bug",
+          "text": "My dog was scared of a tiny bug.",
+          "audio": "news/funny/funny-main-my-dog-was-scared-of-a-tiny-bug.mp3",
+          "ja": "犬[いぬ]が小[ちい]さな虫[むし]をこわがった。",
+          "followups": [
+            {
+              "id": "followup-my-dog-was-scared-of-a-tiny-bug-a",
+              "text": "What's your dog's name?",
+              "ja": "犬[いぬ]の名前[なまえ]は？",
+              "audio": "news/followups/followup-my-dog-stole-my-sock-b.mp3"
+            },
+            {
+              "id": "followup-my-dog-was-scared-of-a-tiny-bug-b",
+              "text": "What bug was it?",
+              "ja": "何[なん]の虫[むし]だったの？",
+              "audio": "news/followups/q-what-bug-was-it.mp3"
+            }
+          ]
+        },
+        {
+          "id": "funny-main-my-little-sister-talked-in-her-sleep",
+          "text": "My little sister talked in her sleep.",
+          "audio": "news/funny/funny-main-my-little-sister-talked-in-her-sleep.mp3",
+          "ja": "妹[いもうと]がねごとを言[い]った。",
+          "followups": [
+            {
+              "id": "followup-my-little-sister-talked-in-her-sleep-a",
+              "text": "What did she say?",
+              "ja": "妹[いもうと]は何[なん]て言[い]ったの？",
+              "audio": "news/followups/q-what-did-she-say.mp3"
+            },
+            {
+              "id": "followup-my-little-sister-talked-in-her-sleep-b",
+              "text": "How old is your sister?",
+              "ja": "妹[いもうと]は何[なん]さい？",
+              "audio": "news/followups/q-how-old-is-your-sister.mp3"
+            }
+          ]
+        },
+        {
+          "id": "funny-main-i-sneezed-really-loudly-in-class",
+          "text": "I sneezed really loudly in class.",
+          "audio": "news/funny/funny-main-i-sneezed-really-loudly-in-class.mp3",
+          "ja": "授業中[じゅぎょうちゅう]に大[おお]きなくしゃみをした。",
+          "followups": [
+            {
+              "id": "followup-i-sneezed-really-loudly-in-class-a",
+              "text": "Did everyone laugh?",
+              "ja": "みんなわらった？",
+              "audio": "news/followups/q-did-everyone-laugh.mp3"
+            },
+            {
+              "id": "followup-i-sneezed-really-loudly-in-class-b",
+              "text": "What did your teacher say?",
+              "ja": "先生[せんせい]は何[なん]て言[い]ったの？",
+              "audio": "news/followups/q-what-did-your-teacher-say.mp3"
+            }
+          ]
+        },
+        {
+          "id": "funny-main-i-fell-asleep-on-the-bus",
+          "text": "I fell asleep on the bus.",
+          "audio": "news/funny/funny-main-i-fell-asleep-on-the-bus.mp3",
+          "ja": "バスでねちゃった。",
+          "followups": [
+            {
+              "id": "followup-i-fell-asleep-on-the-bus-a",
+              "text": "Did you miss your stop?",
+              "ja": "おりるところをすぎちゃった？",
+              "audio": "news/followups/q-did-you-miss-your-stop.mp3"
+            },
+            {
+              "id": "followup-i-fell-asleep-on-the-bus-b",
+              "text": "Where were you going?",
+              "ja": "どこに行[い]くところだったの？",
+              "audio": "news/followups/q-where-were-you-going.mp3"
+            }
+          ]
+        },
+        {
+          "id": "funny-main-my-cat-sat-on-my-homework",
+          "text": "My cat sat on my homework.",
+          "audio": "news/funny/funny-main-my-cat-sat-on-my-homework.mp3",
+          "ja": "ねこが宿題[しゅくだい]の上[うえ]にすわった。",
+          "followups": [
+            {
+              "id": "followup-my-cat-sat-on-my-homework-a",
               "text": "What's your cat's name?",
               "ja": "ねこの名前[なまえ]は？",
               "audio": "news/followups/followup-my-cat-jumped-into-a-tiny-box-b.mp3"
+            },
+            {
+              "id": "followup-my-cat-sat-on-my-homework-b",
+              "text": "Did you finish your homework?",
+              "ja": "宿題[しゅくだい]は終[お]わった？",
+              "audio": "news/followups/q-did-you-finish-your-homework.mp3"
             }
           ]
         }
@@ -1157,6 +4422,24 @@
           "text": "I couldn't stop laughing.",
           "audio": "news/funny/funny-detail-i-couldnt-stop-laughing.mp3",
           "ja": "わらいがとまらなかった。"
+        },
+        {
+          "id": "funny-detail-my-face-turned-red",
+          "text": "My face turned red.",
+          "audio": "news/funny/funny-detail-my-face-turned-red.mp3",
+          "ja": "顔[かお]が赤[あか]くなった。"
+        },
+        {
+          "id": "funny-detail-we-all-laughed-together",
+          "text": "We all laughed together.",
+          "audio": "news/funny/funny-detail-we-all-laughed-together.mp3",
+          "ja": "みんなでいっしょにわらった。"
+        },
+        {
+          "id": "funny-detail-i-still-laugh-about-it",
+          "text": "I still laugh about it.",
+          "audio": "news/funny/funny-detail-i-still-laugh-about-it.mp3",
+          "ja": "思[おも]い出[だ]すと今[いま]でもわらっちゃう。"
         }
       ],
       "coach_detail": {
@@ -1177,7 +4460,11 @@
         "shared-feeling-it-was-really-fun",
         "shared-feeling-i-want-to-do-it-again",
         "shared-feeling-it-was-so-funny",
-        "shared-feeling-i-was-really-happy"
+        "shared-feeling-i-was-really-happy",
+        "shared-feeling-it-was-amazing",
+        "shared-feeling-i-was-so-excited",
+        "shared-feeling-i-was-proud-of-myself",
+        "shared-feeling-it-was-relaxing"
       ],
       "main": [
         {
@@ -1204,6 +4491,46 @@
           ]
         },
         {
+          "id": "tough-main-i-was-sick",
+          "text": "I was sick.",
+          "audio": "news/tough/tough-main-i-was-sick.mp3",
+          "ja": "体調[たいちょう]がわるかった。",
+          "followups": [
+            {
+              "id": "followup-i-was-sick-a",
+              "text": "Are you okay now?",
+              "ja": "もう大丈夫[だいじょうぶ]？",
+              "audio": "news/followups/followup-i-had-a-cold-a.mp3"
+            },
+            {
+              "id": "followup-i-was-sick-b",
+              "text": "Did you stay home?",
+              "ja": "家[いえ]で休[やす]んだの？",
+              "audio": "news/followups/q-did-you-stay-home.mp3"
+            }
+          ]
+        },
+        {
+          "id": "tough-main-i-had-a-lot-of-homework",
+          "text": "I had a lot of homework.",
+          "audio": "news/tough/tough-main-i-had-a-lot-of-homework.mp3",
+          "ja": "宿題[しゅくだい]がたくさんあった。",
+          "followups": [
+            {
+              "id": "followup-i-had-a-lot-of-homework-a",
+              "text": "What subject was it?",
+              "ja": "何[なん]の教科[きょうか]？",
+              "audio": "news/followups/followup-i-had-a-lot-of-homework-a.mp3"
+            },
+            {
+              "id": "followup-i-had-a-lot-of-homework-b",
+              "text": "Did you finish it?",
+              "ja": "終[お]わった？",
+              "audio": "news/followups/followup-i-had-a-lot-of-homework-b.mp3"
+            }
+          ]
+        },
+        {
           "id": "tough-main-i-had-a-big-test",
           "text": "I had a big test.",
           "audio": "news/tough/tough-main-i-had-a-big-test.mp3",
@@ -1220,6 +4547,26 @@
               "text": "How did it go?",
               "ja": "どうだった？",
               "audio": "news/followups/followup-i-had-a-big-test-b.mp3"
+            }
+          ]
+        },
+        {
+          "id": "tough-main-it-was-really-cold",
+          "text": "It was really cold.",
+          "audio": "news/tough/tough-main-it-was-really-cold.mp3",
+          "ja": "すごく寒[さむ]かった。",
+          "followups": [
+            {
+              "id": "followup-it-was-really-cold-a",
+              "text": "What did you wear?",
+              "ja": "何[なに]を着[き]ていたの？",
+              "audio": "news/followups/q-what-did-you-wear.mp3"
+            },
+            {
+              "id": "followup-it-was-really-cold-b",
+              "text": "Do you like winter?",
+              "ja": "冬[ふゆ]は好[す]き？",
+              "audio": "news/followups/q-do-you-like-winter.mp3"
             }
           ]
         },
@@ -1264,22 +4611,202 @@
           ]
         },
         {
-          "id": "tough-main-i-had-a-lot-of-homework",
-          "text": "I had a lot of homework.",
-          "audio": "news/tough/tough-main-i-had-a-lot-of-homework.mp3",
-          "ja": "宿題[しゅくだい]がたくさんあった。",
+          "id": "tough-main-i-hurt-my-leg",
+          "text": "I hurt my leg.",
+          "audio": "news/tough/tough-main-i-hurt-my-leg.mp3",
+          "ja": "足[あし]をけがした。",
           "followups": [
             {
-              "id": "followup-i-had-a-lot-of-homework-a",
-              "text": "What subject was it?",
-              "ja": "何[なん]の教科[きょうか]？",
-              "audio": "news/followups/followup-i-had-a-lot-of-homework-a.mp3"
+              "id": "followup-i-hurt-my-leg-a",
+              "text": "What happened?",
+              "ja": "何[なに]があったの？",
+              "audio": "news/followups/q-what-happened.mp3"
             },
             {
-              "id": "followup-i-had-a-lot-of-homework-b",
-              "text": "Did you finish it?",
-              "ja": "終[お]わった？",
-              "audio": "news/followups/followup-i-had-a-lot-of-homework-b.mp3"
+              "id": "followup-i-hurt-my-leg-b",
+              "text": "Are you okay now?",
+              "ja": "もう大丈夫[だいじょうぶ]？",
+              "audio": "news/followups/followup-i-had-a-cold-a.mp3"
+            }
+          ]
+        },
+        {
+          "id": "tough-main-i-lost-my-eraser",
+          "text": "I lost my eraser.",
+          "audio": "news/tough/tough-main-i-lost-my-eraser.mp3",
+          "ja": "消[け]しゴムをなくした。",
+          "followups": [
+            {
+              "id": "followup-i-lost-my-eraser-a",
+              "text": "Where did you lose it?",
+              "ja": "どこでなくしたの？",
+              "audio": "news/followups/followup-i-lost-my-umbrella-a.mp3"
+            },
+            {
+              "id": "followup-i-lost-my-eraser-b",
+              "text": "Did you find it?",
+              "ja": "見[み]つかった？",
+              "audio": "news/followups/q-did-you-find-it.mp3"
+            }
+          ]
+        },
+        {
+          "id": "tough-main-i-was-late-for-school",
+          "text": "I was late for school.",
+          "audio": "news/tough/tough-main-i-was-late-for-school.mp3",
+          "ja": "学校[がっこう]におくれた。",
+          "followups": [
+            {
+              "id": "followup-i-was-late-for-school-a",
+              "text": "Why were you late?",
+              "ja": "どうしておくれたの？",
+              "audio": "news/followups/q-why-were-you-late.mp3"
+            },
+            {
+              "id": "followup-i-was-late-for-school-b",
+              "text": "What time did you wake up?",
+              "ja": "何時[なんじ]に起[お]きたの？",
+              "audio": "news/followups/followup-i-slept-a-lot-b.mp3"
+            }
+          ]
+        },
+        {
+          "id": "tough-main-i-had-a-fight-with-my-brother",
+          "text": "I had a fight with my brother.",
+          "audio": "news/tough/tough-main-i-had-a-fight-with-my-brother.mp3",
+          "ja": "兄弟[きょうだい]とけんかした。",
+          "followups": [
+            {
+              "id": "followup-i-had-a-fight-with-my-brother-a",
+              "text": "What was it about?",
+              "ja": "何[なに]でけんかしたの？",
+              "audio": "news/followups/q-what-was-it-about.mp3"
+            },
+            {
+              "id": "followup-i-had-a-fight-with-my-brother-b",
+              "text": "Are you friends again?",
+              "ja": "もう仲[なか]なおりした？",
+              "audio": "news/followups/q-are-you-friends-again.mp3"
+            }
+          ]
+        },
+        {
+          "id": "tough-main-i-broke-a-cup",
+          "text": "I broke a cup.",
+          "audio": "news/tough/tough-main-i-broke-a-cup.mp3",
+          "ja": "コップをわっちゃった。",
+          "followups": [
+            {
+              "id": "followup-i-broke-a-cup-a",
+              "text": "What happened?",
+              "ja": "何[なに]があったの？",
+              "audio": "news/followups/q-what-happened.mp3"
+            },
+            {
+              "id": "followup-i-broke-a-cup-b",
+              "text": "Was your mom angry?",
+              "ja": "お母[かあ]さんはおこった？",
+              "audio": "news/followups/q-was-your-mom-angry.mp3"
+            }
+          ]
+        },
+        {
+          "id": "tough-main-my-game-broke",
+          "text": "My game broke.",
+          "audio": "news/tough/tough-main-my-game-broke.mp3",
+          "ja": "ゲームがこわれた。",
+          "followups": [
+            {
+              "id": "followup-my-game-broke-a",
+              "text": "What happened?",
+              "ja": "何[なに]があったの？",
+              "audio": "news/followups/q-what-happened.mp3"
+            },
+            {
+              "id": "followup-my-game-broke-b",
+              "text": "Can you fix it?",
+              "ja": "なおせる？",
+              "audio": "news/followups/q-can-you-fix-it.mp3"
+            }
+          ]
+        },
+        {
+          "id": "tough-main-i-couldnt-sleep",
+          "text": "I couldn't sleep.",
+          "audio": "news/tough/tough-main-i-couldnt-sleep.mp3",
+          "ja": "ねむれなかった。",
+          "followups": [
+            {
+              "id": "followup-i-couldnt-sleep-a",
+              "text": "Why couldn't you sleep?",
+              "ja": "どうしてねむれなかったの？",
+              "audio": "news/followups/q-why-couldnt-you-sleep.mp3"
+            },
+            {
+              "id": "followup-i-couldnt-sleep-b",
+              "text": "Are you tired now?",
+              "ja": "今[いま]もねむい？",
+              "audio": "news/followups/q-are-you-tired-now.mp3"
+            }
+          ]
+        },
+        {
+          "id": "tough-main-i-forgot-my-homework",
+          "text": "I forgot my homework.",
+          "audio": "news/tough/tough-main-i-forgot-my-homework.mp3",
+          "ja": "宿題[しゅくだい]をわすれた。",
+          "followups": [
+            {
+              "id": "followup-i-forgot-my-homework-a",
+              "text": "What did your teacher say?",
+              "ja": "先生[せんせい]は何[なん]て言[い]ったの？",
+              "audio": "news/followups/q-what-did-your-teacher-say.mp3"
+            },
+            {
+              "id": "followup-i-forgot-my-homework-b",
+              "text": "What subject was it?",
+              "ja": "何[なん]の科目[かもく]だったの？",
+              "audio": "news/followups/followup-i-had-a-lot-of-homework-a.mp3"
+            }
+          ]
+        },
+        {
+          "id": "tough-main-i-had-a-lot-of-practice",
+          "text": "I had a lot of practice.",
+          "audio": "news/tough/tough-main-i-had-a-lot-of-practice.mp3",
+          "ja": "練習[れんしゅう]がたくさんあった。",
+          "followups": [
+            {
+              "id": "followup-i-had-a-lot-of-practice-a",
+              "text": "What do you practice?",
+              "ja": "何[なに]の練習[れんしゅう]をしているの？",
+              "audio": "news/followups/q-what-do-you-practice.mp3"
+            },
+            {
+              "id": "followup-i-had-a-lot-of-practice-b",
+              "text": "How long was it?",
+              "ja": "どのくらいの時間[じかん]だったの？",
+              "audio": "news/followups/q-how-long-was-it.mp3"
+            }
+          ]
+        },
+        {
+          "id": "tough-main-my-bike-got-a-flat-tire",
+          "text": "My bike got a flat tire.",
+          "audio": "news/tough/tough-main-my-bike-got-a-flat-tire.mp3",
+          "ja": "自転車[じてんしゃ]がパンクした。",
+          "followups": [
+            {
+              "id": "followup-my-bike-got-a-flat-tire-a",
+              "text": "How did you get home?",
+              "ja": "どうやって帰[かえ]ったの？",
+              "audio": "news/followups/q-how-did-you-get-home.mp3"
+            },
+            {
+              "id": "followup-my-bike-got-a-flat-tire-b",
+              "text": "Can you fix it?",
+              "ja": "なおせる？",
+              "audio": "news/followups/q-can-you-fix-it.mp3"
             }
           ]
         }
@@ -1296,6 +4823,30 @@
           "text": "I'm better now.",
           "audio": "news/tough/tough-detail-im-better-now.mp3",
           "ja": "今[いま]はもう元気[げんき]だよ。"
+        },
+        {
+          "id": "tough-detail-it-was-a-hard-week",
+          "text": "It was a hard week.",
+          "audio": "news/tough/tough-detail-it-was-a-hard-week.mp3",
+          "ja": "大変[たいへん]な一週間[いっしゅうかん]だった。"
+        },
+        {
+          "id": "tough-detail-my-mom-helped-me",
+          "text": "My mom helped me.",
+          "audio": "news/tough/tough-detail-my-mom-helped-me.mp3",
+          "ja": "お母[かあ]さんが助[たす]けてくれた。"
+        },
+        {
+          "id": "tough-detail-its-okay-now",
+          "text": "It's okay now.",
+          "audio": "news/tough/tough-detail-its-okay-now.mp3",
+          "ja": "今[いま]はもう大丈夫[だいじょうぶ]。"
+        },
+        {
+          "id": "tough-detail-ill-be-more-careful",
+          "text": "I'll be more careful.",
+          "audio": "news/tough/tough-detail-ill-be-more-careful.mp3",
+          "ja": "次[つぎ]は気[き]をつけるよ。"
         }
       ],
       "coach_detail": {
@@ -1313,6 +4864,66 @@
         "feeling": "prompts-prompt-how-do-you-feel-about-it"
       },
       "main": [
+        {
+          "id": "plans-main-im-going-to-play-a-game",
+          "text": "I'm going to play a game.",
+          "audio": "news/plans/plans-main-im-going-to-play-a-game.mp3",
+          "ja": "ゲームをするよ。",
+          "followups": [
+            {
+              "id": "followup-im-going-to-play-a-game-a",
+              "text": "What game are you going to play?",
+              "ja": "何[なに]のゲームをするの？",
+              "audio": "news/followups/q-what-game-are-you-going-to-play.mp3"
+            },
+            {
+              "id": "followup-im-going-to-play-a-game-b",
+              "text": "Who are you going to play with?",
+              "ja": "だれとあそぶの？",
+              "audio": "news/followups/q-who-are-you-going-to-play-with.mp3"
+            }
+          ]
+        },
+        {
+          "id": "plans-main-im-going-to-go-to-the-park",
+          "text": "I'm going to go to the park.",
+          "audio": "news/plans/plans-main-im-going-to-go-to-the-park.mp3",
+          "ja": "公園[こうえん]に行[い]くよ。",
+          "followups": [
+            {
+              "id": "followup-im-going-to-go-to-the-park-a",
+              "text": "What are you going to do there?",
+              "ja": "そこで何[なに]をするの？",
+              "audio": "news/followups/q-what-are-you-going-to-do-there.mp3"
+            },
+            {
+              "id": "followup-im-going-to-go-to-the-park-b",
+              "text": "Who are you going with?",
+              "ja": "だれと行[い]くの？",
+              "audio": "news/followups/followup-im-going-to-see-a-movie-b.mp3"
+            }
+          ]
+        },
+        {
+          "id": "plans-main-im-going-to-see-my-friends",
+          "text": "I'm going to see my friends.",
+          "audio": "news/plans/plans-main-im-going-to-see-my-friends.mp3",
+          "ja": "友[とも]だちに会[あ]うよ。",
+          "followups": [
+            {
+              "id": "followup-im-going-to-see-my-friends-a",
+              "text": "What will you do together?",
+              "ja": "いっしょに何[なに]をするの？",
+              "audio": "news/followups/followup-im-going-to-visit-my-cousins-b.mp3"
+            },
+            {
+              "id": "followup-im-going-to-see-my-friends-b",
+              "text": "Where will you meet?",
+              "ja": "どこで会[あ]うの？",
+              "audio": "news/followups/q-where-will-you-meet.mp3"
+            }
+          ]
+        },
         {
           "id": "plans-main-im-going-to-visit-my-cousins",
           "text": "I'm going to visit my cousins.",
@@ -1334,22 +4945,22 @@
           ]
         },
         {
-          "id": "plans-main-im-going-to-play-soccer-on-sunday",
-          "text": "I'm going to play soccer on Sunday.",
-          "audio": "news/plans/plans-main-im-going-to-play-soccer-on-sunday.mp3",
-          "ja": "日曜日[にちようび]にサッカーをするよ。",
+          "id": "plans-main-im-going-to-go-shopping",
+          "text": "I'm going to go shopping.",
+          "audio": "news/plans/plans-main-im-going-to-go-shopping.mp3",
+          "ja": "買[か]い物[もの]に行[い]くよ。",
           "followups": [
             {
-              "id": "followup-im-going-to-play-soccer-on-sunday-a",
-              "text": "Is it a game or practice?",
-              "ja": "試合[しあい]？練習[れんしゅう]？",
-              "audio": "news/followups/followup-im-going-to-play-soccer-on-sunday-a.mp3"
+              "id": "followup-im-going-to-go-shopping-a",
+              "text": "What are you going to buy?",
+              "ja": "何[なに]を買[か]うの？",
+              "audio": "news/followups/q-what-are-you-going-to-buy.mp3"
             },
             {
-              "id": "followup-im-going-to-play-soccer-on-sunday-b",
-              "text": "Where will you play?",
-              "ja": "どこでやるの？",
-              "audio": "news/followups/followup-im-going-to-play-soccer-on-sunday-b.mp3"
+              "id": "followup-im-going-to-go-shopping-b",
+              "text": "Who are you going with?",
+              "ja": "だれと行[い]くの？",
+              "audio": "news/followups/followup-im-going-to-see-a-movie-b.mp3"
             }
           ]
         },
@@ -1370,6 +4981,26 @@
               "text": "Who are you going with?",
               "ja": "だれと行[い]くの？",
               "audio": "news/followups/followup-im-going-to-see-a-movie-b.mp3"
+            }
+          ]
+        },
+        {
+          "id": "plans-main-im-going-to-play-soccer-on-sunday",
+          "text": "I'm going to play soccer on Sunday.",
+          "audio": "news/plans/plans-main-im-going-to-play-soccer-on-sunday.mp3",
+          "ja": "日曜日[にちようび]にサッカーをするよ。",
+          "followups": [
+            {
+              "id": "followup-im-going-to-play-soccer-on-sunday-a",
+              "text": "Is it a game or practice?",
+              "ja": "試合[しあい]？練習[れんしゅう]？",
+              "audio": "news/followups/followup-im-going-to-play-soccer-on-sunday-a.mp3"
+            },
+            {
+              "id": "followup-im-going-to-play-soccer-on-sunday-b",
+              "text": "Where will you play?",
+              "ja": "どこでやるの？",
+              "audio": "news/followups/followup-im-going-to-play-soccer-on-sunday-b.mp3"
             }
           ]
         },
@@ -1415,6 +5046,206 @@
               ]
             }
           ]
+        },
+        {
+          "id": "plans-main-im-going-to-visit-my-grandma",
+          "text": "I'm going to visit my grandma.",
+          "audio": "news/plans/plans-main-im-going-to-visit-my-grandma.mp3",
+          "ja": "おばあちゃんの家[いえ]に行[い]くよ。",
+          "followups": [
+            {
+              "id": "followup-im-going-to-visit-my-grandma-a",
+              "text": "Where does she live?",
+              "ja": "おばあちゃんはどこに住[す]んでいるの？",
+              "audio": "news/followups/q-where-does-she-live.mp3"
+            },
+            {
+              "id": "followup-im-going-to-visit-my-grandma-b",
+              "text": "How long will you stay?",
+              "ja": "どのくらいいるの？",
+              "audio": "news/followups/q-how-long-will-you-stay.mp3"
+            }
+          ]
+        },
+        {
+          "id": "plans-main-im-going-to-have-a-sleepover",
+          "text": "I'm going to have a sleepover.",
+          "audio": "news/plans/plans-main-im-going-to-have-a-sleepover.mp3",
+          "ja": "お泊[と]まり会[かい]をするよ。",
+          "followups": [
+            {
+              "id": "followup-im-going-to-have-a-sleepover-a",
+              "text": "Whose house is it at?",
+              "ja": "だれの家[いえ]でするの？",
+              "audio": "news/followups/q-whose-house-is-it-at.mp3"
+            },
+            {
+              "id": "followup-im-going-to-have-a-sleepover-b",
+              "text": "What will you do together?",
+              "ja": "いっしょに何[なに]をするの？",
+              "audio": "news/followups/followup-im-going-to-visit-my-cousins-b.mp3"
+            }
+          ]
+        },
+        {
+          "id": "plans-main-im-going-to-practice-the-piano",
+          "text": "I'm going to practice the piano.",
+          "audio": "news/plans/plans-main-im-going-to-practice-the-piano.mp3",
+          "ja": "ピアノの練習[れんしゅう]をするよ。",
+          "followups": [
+            {
+              "id": "followup-im-going-to-practice-the-piano-a",
+              "text": "What song are you practicing?",
+              "ja": "何[なに]の曲[きょく]を練習[れんしゅう]しているの？",
+              "audio": "news/followups/q-what-song-are-you-practicing.mp3"
+            },
+            {
+              "id": "followup-im-going-to-practice-the-piano-b",
+              "text": "How long will you practice?",
+              "ja": "どのくらい練習[れんしゅう]するの？",
+              "audio": "news/followups/q-how-long-will-you-practice.mp3"
+            }
+          ]
+        },
+        {
+          "id": "plans-main-im-going-to-make-a-snowman",
+          "text": "I'm going to make a snowman.",
+          "audio": "news/plans/plans-main-im-going-to-make-a-snowman.mp3",
+          "ja": "雪[ゆき]だるまを作[つく]るよ。",
+          "followups": [
+            {
+              "id": "followup-im-going-to-make-a-snowman-a",
+              "text": "How big will it be?",
+              "ja": "どのくらい大[おお]きいのを作[つく]るの？",
+              "audio": "news/followups/q-how-big-will-it-be.mp3"
+            },
+            {
+              "id": "followup-im-going-to-make-a-snowman-b",
+              "text": "Who will you make it with?",
+              "ja": "だれと作[つく]るの？",
+              "audio": "news/followups/q-who-will-you-make-it-with.mp3"
+            }
+          ]
+        },
+        {
+          "id": "plans-main-im-going-to-go-skiing",
+          "text": "I'm going to go skiing.",
+          "audio": "news/plans/plans-main-im-going-to-go-skiing.mp3",
+          "ja": "スキーに行[い]くよ。",
+          "followups": [
+            {
+              "id": "followup-im-going-to-go-skiing-a",
+              "text": "Where are you going?",
+              "ja": "どこに行[い]くの？",
+              "audio": "news/followups/q-where-are-you-going.mp3"
+            },
+            {
+              "id": "followup-im-going-to-go-skiing-b",
+              "text": "Can you ski well?",
+              "ja": "スキーはとくい？",
+              "audio": "news/followups/q-can-you-ski-well.mp3"
+            }
+          ]
+        },
+        {
+          "id": "plans-main-im-going-to-study-for-a-test",
+          "text": "I'm going to study for a test.",
+          "audio": "news/plans/plans-main-im-going-to-study-for-a-test.mp3",
+          "ja": "テスト勉強[べんきょう]をするよ。",
+          "followups": [
+            {
+              "id": "followup-im-going-to-study-for-a-test-a",
+              "text": "What test is it?",
+              "ja": "何[なん]のテスト？",
+              "audio": "news/followups/q-what-test-is-it.mp3"
+            },
+            {
+              "id": "followup-im-going-to-study-for-a-test-b",
+              "text": "When is it?",
+              "ja": "それはいつ？",
+              "audio": "news/followups/followup-were-going-to-have-a-party-b.mp3"
+            }
+          ]
+        },
+        {
+          "id": "plans-main-im-going-to-go-to-a-concert",
+          "text": "I'm going to go to a concert.",
+          "audio": "news/plans/plans-main-im-going-to-go-to-a-concert.mp3",
+          "ja": "コンサートに行[い]くよ。",
+          "followups": [
+            {
+              "id": "followup-im-going-to-go-to-a-concert-a",
+              "text": "Who are you going to see?",
+              "ja": "だれのコンサート？",
+              "audio": "news/followups/q-who-are-you-going-to-see.mp3"
+            },
+            {
+              "id": "followup-im-going-to-go-to-a-concert-b",
+              "text": "Who are you going with?",
+              "ja": "だれと行[い]くの？",
+              "audio": "news/followups/followup-im-going-to-see-a-movie-b.mp3"
+            }
+          ]
+        },
+        {
+          "id": "plans-main-im-going-to-stay-home-and-relax",
+          "text": "I'm going to stay home and relax.",
+          "audio": "news/plans/plans-main-im-going-to-stay-home-and-relax.mp3",
+          "ja": "家[いえ]でのんびりするよ。",
+          "followups": [
+            {
+              "id": "followup-im-going-to-stay-home-and-relax-a",
+              "text": "What will you do at home?",
+              "ja": "家[いえ]で何[なに]をするの？",
+              "audio": "news/followups/q-what-will-you-do-at-home.mp3"
+            },
+            {
+              "id": "followup-im-going-to-stay-home-and-relax-b",
+              "text": "Do you like staying home?",
+              "ja": "家[いえ]にいるのは好[す]き？",
+              "audio": "news/followups/q-do-you-like-staying-home.mp3"
+            }
+          ]
+        },
+        {
+          "id": "plans-main-im-going-to-get-a-haircut",
+          "text": "I'm going to get a haircut.",
+          "audio": "news/plans/plans-main-im-going-to-get-a-haircut.mp3",
+          "ja": "かみを切[き]りに行[い]くよ。",
+          "followups": [
+            {
+              "id": "followup-im-going-to-get-a-haircut-a",
+              "text": "How short will it be?",
+              "ja": "どのくらい短[みじか]くするの？",
+              "audio": "news/followups/q-how-short-will-it-be.mp3"
+            },
+            {
+              "id": "followup-im-going-to-get-a-haircut-b",
+              "text": "Where do you get your hair cut?",
+              "ja": "いつもどこで切[き]っているの？",
+              "audio": "news/followups/q-where-do-you-get-your-hair-cut.mp3"
+            }
+          ]
+        },
+        {
+          "id": "plans-main-im-going-to-a-shrine-for-new-years",
+          "text": "I'm going to a shrine for New Year's.",
+          "audio": "news/plans/plans-main-im-going-to-a-shrine-for-new-years.mp3",
+          "ja": "お正月[しょうがつ]に神社[じんじゃ]に行[い]くよ。",
+          "followups": [
+            {
+              "id": "followup-im-going-to-a-shrine-for-new-years-a",
+              "text": "Which shrine are you going to?",
+              "ja": "どこの神社[じんじゃ]に行[い]くの？",
+              "audio": "news/followups/q-which-shrine-are-you-going-to.mp3"
+            },
+            {
+              "id": "followup-im-going-to-a-shrine-for-new-years-b",
+              "text": "What will you wish for?",
+              "ja": "何[なに]をお願[ねが]いするの？",
+              "audio": "news/followups/q-what-will-you-wish-for.mp3"
+            }
+          ]
         }
       ],
       "detail": [
@@ -1429,6 +5260,36 @@
           "text": "We're going by train.",
           "audio": "news/plans/plans-detail-were-going-by-train.mp3",
           "ja": "電車[でんしゃ]で行[い]くよ。"
+        },
+        {
+          "id": "plans-detail-its-next-week",
+          "text": "It's next week.",
+          "audio": "news/plans/plans-detail-its-next-week.mp3",
+          "ja": "来週[らいしゅう]だよ。"
+        },
+        {
+          "id": "plans-detail-its-tomorrow",
+          "text": "It's tomorrow.",
+          "audio": "news/plans/plans-detail-its-tomorrow.mp3",
+          "ja": "明日[あした]だよ。"
+        },
+        {
+          "id": "plans-detail-were-going-by-car",
+          "text": "We're going by car.",
+          "audio": "news/plans/plans-detail-were-going-by-car.mp3",
+          "ja": "車[くるま]で行[い]くよ。"
+        },
+        {
+          "id": "plans-detail-im-going-with-my-family",
+          "text": "I'm going with my family.",
+          "audio": "news/plans/plans-detail-im-going-with-my-family.mp3",
+          "ja": "家族[かぞく]と行[い]くよ。"
+        },
+        {
+          "id": "plans-detail-its-my-first-time",
+          "text": "It's my first time.",
+          "audio": "news/plans/plans-detail-its-my-first-time.mp3",
+          "ja": "はじめてなんだ。"
         }
       ],
       "feeling": [
@@ -1443,6 +5304,24 @@
           "text": "I'm a little nervous.",
           "audio": "news/plans/plans-feeling-im-a-little-nervous.mp3",
           "ja": "ちょっとドキドキする。"
+        },
+        {
+          "id": "plans-feeling-im-so-excited",
+          "text": "I'm so excited.",
+          "audio": "news/plans/plans-feeling-im-so-excited.mp3",
+          "ja": "すごくワクワクしてる。"
+        },
+        {
+          "id": "plans-feeling-i-hope-its-sunny",
+          "text": "I hope it's sunny.",
+          "audio": "news/plans/plans-feeling-i-hope-its-sunny.mp3",
+          "ja": "晴[は]れるといいな。"
+        },
+        {
+          "id": "plans-feeling-i-dont-really-want-to",
+          "text": "I don't really want to.",
+          "audio": "news/plans/plans-feeling-i-dont-really-want-to.mp3",
+          "ja": "あんまりやりたくないな。"
         }
       ],
       "coach_detail": {
@@ -1465,9 +5344,35 @@
         "shared-when-it-was-after-school",
         "shared-when-it-was-last-night",
         "shared-when-it-was-on-friday-evening",
-        "shared-when-it-was-all-weekend"
+        "shared-when-it-was-all-weekend",
+        "shared-when-it-was-on-sunday",
+        "shared-when-it-was-on-saturday-afternoon",
+        "shared-when-it-was-yesterday",
+        "shared-when-it-was-this-morning",
+        "shared-when-it-was-on-wednesday",
+        "shared-when-it-was-during-winter-break"
       ],
       "main": [
+        {
+          "id": "nothing-main-i-stayed-home",
+          "text": "I stayed home.",
+          "audio": "news/nothing/nothing-main-i-stayed-home.mp3",
+          "ja": "家[いえ]にいた。",
+          "followups": [
+            {
+              "id": "followup-i-stayed-home-a",
+              "text": "What did you do at home?",
+              "ja": "家[いえ]で何[なに]をしたの？",
+              "audio": "news/followups/followup-i-stayed-home-all-weekend-a.mp3"
+            },
+            {
+              "id": "followup-i-stayed-home-b",
+              "text": "Did you watch TV?",
+              "ja": "テレビは見[み]た？",
+              "audio": "news/followups/followup-i-stayed-home-all-weekend-b.mp3"
+            }
+          ]
+        },
         {
           "id": "nothing-main-i-stayed-home-all-weekend",
           "text": "I stayed home all weekend.",
@@ -1488,6 +5393,66 @@
               "text": "Did you watch TV?",
               "ja": "テレビは見[み]た？",
               "audio": "news/followups/followup-i-stayed-home-all-weekend-b.mp3"
+            }
+          ]
+        },
+        {
+          "id": "nothing-main-i-slept-a-lot",
+          "text": "I slept a lot.",
+          "audio": "news/nothing/nothing-main-i-slept-a-lot.mp3",
+          "ja": "たくさんねた。",
+          "followups": [
+            {
+              "id": "followup-i-slept-a-lot-a",
+              "text": "How long did you sleep?",
+              "ja": "どのくらいねたの？",
+              "audio": "news/followups/followup-i-slept-a-lot-a.mp3"
+            },
+            {
+              "id": "followup-i-slept-a-lot-b",
+              "text": "What time did you wake up?",
+              "ja": "何時[なんじ]におきたの？",
+              "audio": "news/followups/followup-i-slept-a-lot-b.mp3"
+            }
+          ]
+        },
+        {
+          "id": "nothing-main-i-did-my-homework",
+          "text": "I did my homework.",
+          "audio": "news/nothing/nothing-main-i-did-my-homework.mp3",
+          "ja": "宿題[しゅくだい]をした。",
+          "followups": [
+            {
+              "id": "followup-i-did-my-homework-a",
+              "text": "What subject was it?",
+              "ja": "何[なん]の科目[かもく]だったの？",
+              "audio": "news/followups/followup-i-had-a-lot-of-homework-a.mp3"
+            },
+            {
+              "id": "followup-i-did-my-homework-b",
+              "text": "Did you finish it?",
+              "ja": "終[お]わった？",
+              "audio": "news/followups/followup-i-had-a-lot-of-homework-b.mp3"
+            }
+          ]
+        },
+        {
+          "id": "nothing-main-i-read-a-book",
+          "text": "I read a book.",
+          "audio": "news/nothing/nothing-main-i-read-a-book.mp3",
+          "ja": "本[ほん]を読[よ]んだ。",
+          "followups": [
+            {
+              "id": "followup-i-read-a-book-a",
+              "text": "What was the book about?",
+              "ja": "どんなお話[はなし]の本[ほん]？",
+              "audio": "news/followups/q-what-was-the-book-about.mp3"
+            },
+            {
+              "id": "followup-i-read-a-book-b",
+              "text": "Do you like reading?",
+              "ja": "本[ほん]を読[よ]むのは好[す]き？",
+              "audio": "news/followups/q-do-you-like-reading.mp3"
             }
           ]
         },
@@ -1532,26 +5497,6 @@
           ]
         },
         {
-          "id": "nothing-main-i-slept-a-lot",
-          "text": "I slept a lot.",
-          "audio": "news/nothing/nothing-main-i-slept-a-lot.mp3",
-          "ja": "たくさんねた。",
-          "followups": [
-            {
-              "id": "followup-i-slept-a-lot-a",
-              "text": "How long did you sleep?",
-              "ja": "どのくらいねたの？",
-              "audio": "news/followups/followup-i-slept-a-lot-a.mp3"
-            },
-            {
-              "id": "followup-i-slept-a-lot-b",
-              "text": "What time did you wake up?",
-              "ja": "何時[なんじ]におきたの？",
-              "audio": "news/followups/followup-i-slept-a-lot-b.mp3"
-            }
-          ]
-        },
-        {
           "id": "nothing-main-i-didnt-go-anywhere-but-i-helped-my-mom",
           "text": "I didn't go anywhere, but I helped my mom.",
           "audio": "news/nothing/nothing-main-i-didnt-go-anywhere-but-i-helped-my-mom.mp3",
@@ -1573,6 +5518,146 @@
               ]
             }
           ]
+        },
+        {
+          "id": "nothing-main-i-drew-pictures",
+          "text": "I drew pictures.",
+          "audio": "news/nothing/nothing-main-i-drew-pictures.mp3",
+          "ja": "絵[え]をかいた。",
+          "followups": [
+            {
+              "id": "followup-i-drew-pictures-a",
+              "text": "What did you draw?",
+              "ja": "何[なに]をかいたの？",
+              "audio": "news/followups/q-what-did-you-draw.mp3"
+            },
+            {
+              "id": "followup-i-drew-pictures-b",
+              "text": "Do you like drawing?",
+              "ja": "絵[え]をかくのは好[す]き？",
+              "audio": "news/followups/q-do-you-like-drawing.mp3"
+            }
+          ]
+        },
+        {
+          "id": "nothing-main-i-cleaned-my-room",
+          "text": "I cleaned my room.",
+          "audio": "news/nothing/nothing-main-i-cleaned-my-room.mp3",
+          "ja": "部屋[へや]をそうじした。",
+          "followups": [
+            {
+              "id": "followup-i-cleaned-my-room-a",
+              "text": "Was your room messy?",
+              "ja": "部屋[へや]はちらかっていた？",
+              "audio": "news/followups/q-was-your-room-messy.mp3"
+            },
+            {
+              "id": "followup-i-cleaned-my-room-b",
+              "text": "How long did it take?",
+              "ja": "どのくらい時間[じかん]がかかった？",
+              "audio": "news/followups/q-how-long-did-it-take.mp3"
+            }
+          ]
+        },
+        {
+          "id": "nothing-main-i-took-a-nap",
+          "text": "I took a nap.",
+          "audio": "news/nothing/nothing-main-i-took-a-nap.mp3",
+          "ja": "昼[ひる]ねをした。",
+          "followups": [
+            {
+              "id": "followup-i-took-a-nap-a",
+              "text": "How long did you sleep?",
+              "ja": "どのくらいねたの？",
+              "audio": "news/followups/followup-i-slept-a-lot-a.mp3"
+            },
+            {
+              "id": "followup-i-took-a-nap-b",
+              "text": "How did you feel after?",
+              "ja": "起[お]きたあと、どんな感[かん]じだった？",
+              "audio": "news/followups/q-how-did-you-feel-after.mp3"
+            }
+          ]
+        },
+        {
+          "id": "nothing-main-i-listened-to-music",
+          "text": "I listened to music.",
+          "audio": "news/nothing/nothing-main-i-listened-to-music.mp3",
+          "ja": "音楽[おんがく]を聞[き]いた。",
+          "followups": [
+            {
+              "id": "followup-i-listened-to-music-a",
+              "text": "What music do you like?",
+              "ja": "どんな音楽[おんがく]が好[す]き？",
+              "audio": "news/followups/q-what-music-do-you-like.mp3"
+            },
+            {
+              "id": "followup-i-listened-to-music-b",
+              "text": "Who is your favorite singer?",
+              "ja": "いちばん好[す]きな歌手[かしゅ]はだれ？",
+              "audio": "news/followups/q-who-is-your-favorite-singer.mp3"
+            }
+          ]
+        },
+        {
+          "id": "nothing-main-i-just-relaxed",
+          "text": "I just relaxed.",
+          "audio": "news/nothing/nothing-main-i-just-relaxed.mp3",
+          "ja": "のんびりしていた。",
+          "followups": [
+            {
+              "id": "followup-i-just-relaxed-a",
+              "text": "What did you do at home?",
+              "ja": "家[いえ]で何[なに]をしたの？",
+              "audio": "news/followups/followup-i-stayed-home-all-weekend-a.mp3"
+            },
+            {
+              "id": "followup-i-just-relaxed-b",
+              "text": "Do you like quiet weeks?",
+              "ja": "のんびりした週[しゅう]は好[す]き？",
+              "audio": "news/followups/q-do-you-like-quiet-weeks.mp3"
+            }
+          ]
+        },
+        {
+          "id": "nothing-main-i-just-went-to-school-and-came-home",
+          "text": "I just went to school and came home.",
+          "audio": "news/nothing/nothing-main-i-just-went-to-school-and-came-home.mp3",
+          "ja": "学校[がっこう]に行[い]って、帰[かえ]ってきただけ。",
+          "followups": [
+            {
+              "id": "followup-i-just-went-to-school-and-came-home-a",
+              "text": "What was fun at school?",
+              "ja": "学校[がっこう]で楽[たの]しかったことは？",
+              "audio": "news/followups/q-what-was-fun-at-school.mp3"
+            },
+            {
+              "id": "followup-i-just-went-to-school-and-came-home-b",
+              "text": "What did you do after school?",
+              "ja": "学校[がっこう]のあと、何[なに]をしたの？",
+              "audio": "news/followups/q-what-did-you-do-after-school.mp3"
+            }
+          ]
+        },
+        {
+          "id": "nothing-main-it-was-the-same-as-always",
+          "text": "It was the same as always.",
+          "audio": "news/nothing/nothing-main-it-was-the-same-as-always.mp3",
+          "ja": "いつもと同[おな]じだった。",
+          "followups": [
+            {
+              "id": "followup-it-was-the-same-as-always-a",
+              "text": "What do you usually do?",
+              "ja": "いつもは何[なに]をしているの？",
+              "audio": "news/followups/q-what-do-you-usually-do.mp3"
+            },
+            {
+              "id": "followup-it-was-the-same-as-always-b",
+              "text": "What was your favorite part?",
+              "ja": "いちばんよかったところは？",
+              "audio": "news/followups/q-what-was-your-favorite-part.mp3"
+            }
+          ]
         }
       ],
       "detail": [
@@ -1587,6 +5672,24 @@
           "text": "I played a little, too.",
           "audio": "news/nothing/nothing-detail-i-played-a-little-too.mp3",
           "ja": "ちょっとあそんだりもした。"
+        },
+        {
+          "id": "nothing-detail-it-was-a-normal-week",
+          "text": "It was a normal week.",
+          "audio": "news/nothing/nothing-detail-it-was-a-normal-week.mp3",
+          "ja": "ふつうの一週間[いっしゅうかん]だった。"
+        },
+        {
+          "id": "nothing-detail-i-stayed-in-my-pajamas",
+          "text": "I stayed in my pajamas.",
+          "audio": "news/nothing/nothing-detail-i-stayed-in-my-pajamas.mp3",
+          "ja": "ずっとパジャマのままだった。"
+        },
+        {
+          "id": "nothing-detail-it-was-nice-and-quiet",
+          "text": "It was nice and quiet.",
+          "audio": "news/nothing/nothing-detail-it-was-nice-and-quiet.mp3",
+          "ja": "しずかでよかった。"
         }
       ],
       "example": [

@@ -255,7 +255,8 @@ const CURRENT_CACHES = {
   // Talk Time: headings readable over the lamp glow.
   // Talk Time redesign pass 3: tips behind ヒント (popup), shorter main-step tip (news.json).
   // Millersburg audio pass 1: one audio queue (js/millersburg-audio.js); only a question's own clips unlock its answers.
-  pages:  'booha-pages-2026-621',
+  // Talk Time: slips six at a time (ほかの文 / More lines), room for twelve groups (four across on wide landscape).
+  pages:  'booha-pages-2026-622',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first
