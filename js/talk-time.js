@@ -56,7 +56,10 @@
  *
  * Focus (Dec 2026): Talk Time and each popup keep keyboard focus inside
  * them. Opening moves focus in and makes what is behind inert; closing
- * gives focus back to the button that opened it. The weekly drawer tips
+ * gives focus back to the button that opened it. That button is passed in
+ * (the click's currentTarget), never read from document.activeElement:
+ * iPad Safari does not focus a tapped button, and the weekly tips open by
+ * themselves, so they name ヒント as their return target. The weekly drawer tips
  * have their own timer and are marked seen only once they really open.
  *
  * Content: content/talk_time/news.json. Audio lives in R2 at talk_time/,
@@ -521,9 +524,9 @@
   let popEl = null;
   let popOpener = null;
   let popSeq = 0;
-  function openPopup(kind) {
+  // opener: the button that opened it (focus returns there on close).
+  function openPopup(kind, opener) {
     if (!rootEl || !state) return;
-    const opener = activeEl();
     closePopup(true);
     const c = state.data.coaching || {};
     const titleId = `tt-pop-title-${++popSeq}`;
@@ -1067,7 +1070,7 @@
       tipsTimer = setTimeout(() => {
         tipsTimer = 0;
         if (rootEl !== dialog || !state || state.view !== 'drawer' || state.popup) return;
-        openPopup('tips');
+        openPopup('tips', rootEl.querySelector('.tt-hint-open'));
         if (state && state.popup === 'tips') st.markTipsSeen();
       }, 700);
     }
@@ -1221,9 +1224,9 @@
       sfx('paper');
     }));
     const fopen = b.querySelector('.tt-follow-open');
-    if (fopen && follow) fopen.addEventListener('click', guarded('nav', TAP.navMs, () => openPopup('follow')));
+    if (fopen && follow) fopen.addEventListener('click', guarded('nav', TAP.navMs, (e) => openPopup('follow', e && e.currentTarget)));
     const aopen = b.querySelector('.tt-askback-open');
-    if (aopen && askback) aopen.addEventListener('click', guarded('nav', TAP.navMs, () => openPopup('askback')));
+    if (aopen && askback) aopen.addEventListener('click', guarded('nav', TAP.navMs, (e) => openPopup('askback', e && e.currentTarget)));
     scrollTop();
     scheduleFit();
     if (mode !== 'saved') later(() => playNews(mode === 'draft', false), 400);
@@ -1347,9 +1350,11 @@
 
   let pageOpener = null;
   let pageInert = [];
-  function open() {
+  // e: the click on the Talk Time button (its currentTarget is the return
+  // target); opened from code, the Talk Time button is.
+  function open(e) {
     if (rootEl) return;
-    const opener = activeEl();
+    const opener = (e && e.currentTarget) || document.getElementById('talkTimeBtn');
     injectStyles();
     sfx('drawer');
     guard = makeTapGuard(() => Date.now());
@@ -1362,7 +1367,7 @@
     rootEl.innerHTML = `<button class="tt-hint-open" type="button" hidden>${LAMP_SVG}<span lang="ja">ヒント</span></button><button class="tt-close" type="button" aria-label="Close">×</button><div class="tt-body"></div>`;
     rootEl.querySelector('.tt-close').addEventListener('click', close);
     rootEl.setAttribute('tabindex', '-1');
-    rootEl.querySelector('.tt-hint-open').addEventListener('click', guarded('nav', TAP.navMs, () => openPopup('tips')));
+    rootEl.querySelector('.tt-hint-open').addEventListener('click', guarded('nav', TAP.navMs, (e) => openPopup('tips', e && e.currentTarget)));
     document.body.appendChild(rootEl);
     const dialog = rootEl;
     requestAnimationFrame(() => { if (rootEl === dialog) dialog.classList.add('show'); });
@@ -1427,7 +1432,7 @@
       pick: (id) => pick(id), choose: (id) => choose(id), next: () => next(), back: () => back(),
       done: () => saveDraft(), listen: () => playNews(false, true), ledger: () => renderLedger(),
       meaning: (id) => toggleMeaning(id),
-      tips: () => tipsFor(), popup: (kind) => openPopup(kind), closePopup: () => closePopup(),
+      tips: () => tipsFor(), popup: (kind, opener) => openPopup(kind, opener), closePopup: () => closePopup(),
       openSaved: (i) => { const st = store(); const n = st && st.ledger().news[i]; if (n) openSaved(n); },
       state: () => state,
     }),

@@ -678,10 +678,15 @@ function load({ audioRoot, news, fetchFails, store, userId } = {}) {
     assert.strictEqual(of._q['.tt-body'].inert, false, 'the screen comes back');
     assert(of._q['.tt-hint-open'].focused, 'a popup that opened by itself gives focus to ヒント');
     const opener = fakeEl('button');
-    f.document.activeElement = opener;
-    f.api._screen.popup('tips');
+    f.document.activeElement = fakeEl('elsewhere');   // where focus happens to be does not matter
+    f.api._screen.popup('tips', opener);
     f.api._screen.closePopup();
-    assert(opener.focused, 'focus returns to the button that opened the popup');
+    assert(opener.focused, 'focus returns to the button that opened the popup (passed in, not read from focus)');
+    // The ticket buttons pass their own button (the click's currentTarget).
+    assert(/fopen\.addEventListener\('click', guarded\('nav', TAP\.navMs, \(e\) => openPopup\('follow', e && e\.currentTarget\)\)\)/.test(SRC));
+    assert(/aopen\.addEventListener\('click', guarded\('nav', TAP\.navMs, \(e\) => openPopup\('askback', e && e\.currentTarget\)\)\)/.test(SRC));
+    assert(/\.tt-hint-open'\)\.addEventListener\('click', guarded\('nav', TAP\.navMs, \(e\) => openPopup\('tips', e && e\.currentTarget\)\)\)/.test(SRC));
+    assert(!/const opener = activeEl\(\)/.test(SRC), 'no return target is read from document.activeElement');
     f.api._screen.pick('played');
     f.api._screen.choose('played-main-i-played-minecraft'); f.api._screen.next();
     f.api._screen.choose('shared-who-i-was-with-my-friends'); f.api._screen.next(); f.api._screen.next();
@@ -694,6 +699,39 @@ function load({ audioRoot, news, fetchFails, store, userId } = {}) {
     f.api.close();
     assert.strictEqual(page.inert, false, 'closing brings the page back');
     assert(f.entry.focused, 'and gives focus back to the Talk Time button');
+
+    // Regression: the automatic tips open while the greeting speaker has
+    // focus; dismissing them (わかった and Escape share closePopup) gives
+    // focus to ヒント, not back to the speaker.
+    const g = load({ news, store: true });
+    const og = await openTT(g);
+    const speaker = og._q['.tt-body']._q['.tt-say'];
+    g.document.activeElement = speaker;
+    speaker.focused = 0;
+    og._q['.tt-hint-open'].focused = 0;
+    g.runTimers();
+    assert(popOf(og), 'tips open by themselves');
+    g.api._screen.closePopup();
+    assert(og._q['.tt-hint-open'].focused, 'dismissing the automatic tips focuses ヒント');
+    assert(!speaker.focused, 'not the greeting speaker that had focus');
+
+    // Regression: Talk Time opened with focus somewhere else on the page;
+    // closing gives focus to the Talk Time button (the click's currentTarget).
+    const t = load({ news, store: true });
+    const elsewhere = fakeEl('button');
+    t.document.activeElement = elsewhere;
+    t.entry.listeners.click[0]({ currentTarget: t.entry, type: 'click' });
+    await settle();
+    t.api.close();
+    assert(t.entry.focused, 'closing returns focus to the Talk Time button');
+    assert(!elsewhere.focused, 'not to wherever focus was before');
+    // Opened from code (no click), the Talk Time button is still the target.
+    const u = load({ news, store: true });
+    u.document.activeElement = fakeEl('button');
+    u.api.open();
+    await settle();
+    u.api.close();
+    assert(u.entry.focused, 'opened from code: focus still returns to the Talk Time button');
 
     // The speaker icon takes the button's text colour (dark on butter, light in popups).
     assert(/\.tt-root \.tt-say svg\{width:20px;height:20px;fill:currentColor;\}/.test(SRC), 'speaker icon uses currentColor');
