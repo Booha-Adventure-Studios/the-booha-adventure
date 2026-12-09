@@ -47,6 +47,13 @@
  * The follow-up question and "How about you?" open from two small buttons on
  * the news page. The drawer's tips open by themselves once a week.
  *
+ * Pass 4 (Dec 2026): colour for choices. Each of the nine objects has its
+ * own muted pastel (GROUP_COLORS) that follows the student through: the
+ * band on its tag, the step dots, and the picked slip, which fills with it
+ * and gets a check. On the notebook page each line carries a coloured label
+ * (できごと what happened, くわしく details, きもち feeling), so students see
+ * how a good piece of news is built. Main buttons are filled.
+ *
  * Content: content/talk_time/news.json. Audio lives in R2 at talk_time/,
  * a sibling of the curriculum audio folder, so its URL is derived from
  * window.BOOHA_MEDIA.audioRoot (js/core/media-config.js), never copied.
@@ -59,6 +66,25 @@
   const ART = 'assets/talk_time/';
   const FONT_URL = 'https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Klee+One:wght@400;600&display=swap';
   const GROUP_ORDER = ['went', 'played', 'watched', 'ate', 'got', 'funny', 'tough', 'plans', 'nothing'];
+  // Muted pastels, one per object (dark text #2b1c10 reads on all of them).
+  const GROUP_COLORS = Object.freeze({
+    went: '#a9c3de', played: '#e7b9a0', watched: '#beb0dc', ate: '#e9cf95', got: '#ddb0c2',
+    funny: '#b3d3a8', tough: '#a8bdb9', plans: '#9fcfc8', nothing: '#d8cbb4',
+  });
+  function colorFor(group) { return GROUP_COLORS[group && group.id ? group.id : group] || '#e9cf95'; }
+  // What part of the news a line is, from its id: the main line, a feeling,
+  // or a detail (the group's details and the shared when/who lines).
+  const ROLES = Object.freeze({
+    main: { ja: 'できごと', en: 'What happened' },
+    detail: { ja: 'くわしく', en: 'Details' },
+    feeling: { ja: 'きもち', en: 'Feeling' },
+  });
+  function lineRole(id) {
+    const s = String(id || '');
+    if (/-main-/.test(s)) return 'main';
+    if (/(^|-)feeling-/.test(s)) return 'feeling';
+    return 'detail';
+  }
 
   /* ── Audio URLs ─────────────────────────────────────────── */
   // The trailing slash makes URL treat audio-2027/ as a directory, so
@@ -567,6 +593,8 @@
   // Which screen the body shows (the landscape layouts key off it).
   function setView(b, view) {
     if (b) b.className = `tt-body tt-v-${view}`;
+    // The object's colour for dots, picked slips and buttons on this screen.
+    try { if (b && b.style && b.style.setProperty) b.style.setProperty('--c', colorFor(state && state.group)); } catch (e) {}
     closePopup();
     syncHint();
   }
@@ -627,7 +655,7 @@
     .tt-root .tt-say{margin-top:10px;display:inline-flex;align-items:center;gap:8px;padding:7px 14px 7px 10px;border-radius:999px;
       border:1px solid rgba(201,168,106,.55);background:rgba(18,10,6,.6);font-family:var(--tt-en);font-size:1.05rem;max-width:100%;
       cursor:pointer;color:#eadcc2;}
-    .tt-root .tt-say svg{width:20px;height:20px;fill:#c9a86a;}
+    .tt-root .tt-say svg{width:20px;height:20px;fill:#2b1c10;}
     .tt-root .tt-say.playing{border-color:#c9a86a;}
     .tt-body{display:flex;flex-direction:column;align-items:center;width:100%;flex:1 0 auto;}
     .tt-drawer{width:max-content;display:grid;grid-template-columns:repeat(3,var(--tile));gap:12px;padding:14px;border-radius:6px;
@@ -639,9 +667,10 @@
     .tt-pic{display:block;width:var(--tile);height:var(--tile);border-radius:3px;overflow:hidden;
       box-shadow:inset 0 0 0 1px rgba(0,0,0,.6),0 4px 10px rgba(0,0,0,.6);background:#1a0f08;}
     .tt-pic img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-user-drag:none;}
-    .tt-tag{position:relative;flex:1;display:flex;flex-direction:column;justify-content:center;margin:6px 0 0;padding:11px 4px 7px;border-radius:2px;background:#e9dcc0;color:#2b1c10;
+    .tt-tag{position:relative;flex:1;display:flex;flex-direction:column;justify-content:center;margin:6px 0 0;padding:13px 4px 7px;border-radius:2px;background:#e9dcc0;color:#2b1c10;
+      border-top:7px solid var(--c,#c9a86a);
       box-shadow:0 3px 8px rgba(0,0,0,.55);text-align:center;line-height:1.25;transition:box-shadow .2s,background .2s;}
-    .tt-tag::before{content:'';position:absolute;top:4px;left:50%;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;
+    .tt-tag::before{content:'';position:absolute;top:3px;left:50%;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;
       background:radial-gradient(circle at 35% 35%,#f2d58f,#9a7432 70%);box-shadow:0 1px 2px rgba(0,0,0,.5);}
     .tt-ja{display:block;margin-top:5px;font-family:var(--tt-ja);
       font-size:min(1rem,max(12px,calc(var(--tile) * .1)));font-weight:600;}
@@ -658,8 +687,8 @@
     .tt-root .tt-back small{color:#c9a86a;font-size:.85rem;}
     .tt-dots{display:flex;gap:8px;}
     .tt-dot{width:9px;height:9px;border-radius:50%;background:rgba(234,220,194,.22);}
-    .tt-dot.on{background:#c9a86a;box-shadow:0 0 10px rgba(201,168,106,.7);}
-    .tt-dot.done{background:#8d7447;}
+    .tt-dot.on{width:26px;border-radius:5px;background:var(--c,#c9a86a);box-shadow:0 0 10px rgba(0,0,0,.4);}
+    .tt-dot.done{background:var(--c,#8d7447);opacity:.55;}
     .tt-obj{display:flex;align-items:center;gap:12px;margin:clamp(18px,5svh,52px) 0 10px;}
     .tt-obj img{width:84px;height:84px;border-radius:3px;object-fit:contain;background:#1a0f08;box-shadow:0 0 0 1px rgba(0,0,0,.6),0 6px 14px rgba(0,0,0,.6);}
     .tt-obj .tt-tag{flex:0 0 auto;margin:0;padding:10px 14px 8px;--tile:150px;}
@@ -685,9 +714,11 @@
       box-shadow:0 3px 8px rgba(0,0,0,.55);transform:rotate(-.35deg);transition:transform .15s ease,background .2s,box-shadow .2s;}
     .tt-root .tt-slip:nth-child(2n){transform:rotate(.3deg);}
     .tt-root .tt-slip svg{position:absolute;left:12px;top:50%;width:18px;height:18px;margin-top:-9px;fill:#9a7a48;opacity:.75;}
-    .tt-root .tt-slip.on{background:#f6ecd4;transform:translateX(6px) rotate(0);box-shadow:0 0 0 2px #c9a86a,0 5px 12px rgba(0,0,0,.6);}
-    .tt-root .tt-slip.on::after{content:'';position:absolute;left:-7px;top:-6px;width:16px;height:30px;border-radius:5px;
-      border:3px solid #b58f4a;border-bottom-width:4px;box-shadow:0 1px 3px rgba(0,0,0,.6);}
+    .tt-root .tt-slip.on{background:var(--c,#f6ecd4);transform:translateX(6px) rotate(0);box-shadow:0 0 0 3px #f6ebd6,0 0 0 7px rgba(246,235,214,.15),0 6px 14px rgba(0,0,0,.6);}
+    .tt-root .tt-slip.on svg{fill:#2b1c10;opacity:.8;}
+    .tt-root .tt-slip.on::after{content:'\\2713';position:absolute;left:-11px;top:-11px;width:26px;height:26px;border-radius:50%;
+      background:#2b1c10;color:var(--c,#f6ecd4);border:2px solid #f6ebd6;display:grid;place-items:center;font:700 15px/1 var(--tt-en);
+      box-shadow:0 2px 6px rgba(0,0,0,.5);}
     .tt-root .tt-slip.speaking{background:#fff4dc;}
     .tt-foot{position:sticky;bottom:calc(-16px - var(--safe-bottom,0px));width:calc(100% + 28px);margin-left:-14px;margin-right:-14px;display:flex;flex-direction:column;align-items:center;gap:8px;
       margin-top:auto;padding:30px 0 calc(16px + var(--safe-bottom,0px));background:linear-gradient(rgba(18,10,6,0),rgba(18,10,6,.88) 55%);}
@@ -853,6 +884,27 @@
     .tt-ticket-icon.back{background:#9fcfc8;}
     .tt-ticket rt{font-size:.5em;}
     @media (max-width:480px){.tt-root .tt-hint-open{right:60px;}.tt-tickets{flex-direction:column;}.tt-pop-card{padding:20px 18px 18px;}.tt-pop-ja{font-size:1.08rem;}}
+    /* Pass 4: colour for choices and main buttons. */
+    .tt-root .tt-say{background:#e9cf95;color:#2b1c10;border-color:#e9cf95;font-weight:700;box-shadow:0 3px 0 rgba(0,0,0,.35);}
+    .tt-root .tt-btn.tt-play,.tt-root .tt-btn.tt-make,.tt-root .tt-btn.tt-next:not([disabled]){background:#e9cf95;border-color:#e9cf95;color:#2b1c10;}
+    .tt-root .tt-btn.tt-done{background:#b3d3a8;border-color:#b3d3a8;color:#2b1c10;}
+    .tt-root .tt-btn.tt-play small,.tt-root .tt-btn.tt-make small,.tt-root .tt-btn.tt-next:not([disabled]) small,.tt-root .tt-btn.tt-done small{color:#4a3826;}
+    .tt-obj .tt-tag{border-top-color:var(--c,#c9a86a);}
+    .tt-line{display:flex;flex-wrap:wrap;align-items:center;column-gap:12px;}
+    .tt-line-text{flex:1 1 0;}
+    .tt-line .tt-line-ja{flex:0 0 100%;padding-left:calc(5.4em + 12px);}
+    .tt-role{flex:none;width:5.4em;height:26px;border-radius:13px;display:grid;place-items:center;font-family:var(--tt-ja);font-weight:600;
+      font-size:.8rem;line-height:1;color:#2b1c10;white-space:nowrap;}
+    .tt-role.r-main{background:#a9c3de;}.tt-role.r-detail{background:#e7b9a0;}.tt-role.r-feeling{background:#ddb0c2;}
+    /* Phones: a narrower margin and smaller labels leave the English its size. */
+    @media (max-width:480px){
+      .tt-page{padding-left:36px;padding-right:12px;background-image:linear-gradient(90deg,transparent 26px,rgba(170,60,50,.45) 26px,rgba(170,60,50,.45) 28px,transparent 28px),
+        repeating-linear-gradient(transparent 0,transparent 37px,rgba(70,90,130,.28) 37px,rgba(70,90,130,.28) 38px);}
+      .tt-line{column-gap:8px;padding:2px 2px;}
+      .tt-role{width:4.2em;font-size:.7rem;height:22px;}
+      .tt-line .tt-line-ja{padding-left:calc(4.2em * .7 / .86 + 8px);}
+    }
+    .tt-line.speaking .tt-line-text{text-decoration:underline;text-decoration-color:rgba(43,28,16,.35);text-underline-offset:6px;}
     `;
     const style = document.createElement('style');
     style.id = 'tt-styles';
@@ -867,7 +919,7 @@
   let onKey = null;
 
   function tileHtml(g) {
-    return `<button class="tt-tile" type="button" data-group="${escapeHtml(g.id)}">
+    return `<button class="tt-tile" type="button" data-group="${escapeHtml(g.id)}" style="--c:${colorFor(g)}">
         <span class="tt-pic"><img src="${ART}news/${escapeHtml(g.id)}.webp" alt="" width="512" height="512" decoding="async" draggable="false"></span>
         <span class="tt-tag"><span class="tt-ja" lang="ja">${phrases(g.label_ja)}</span><span class="tt-en">${escapeHtml(g.label)}</span></span>
       </button>`;
@@ -895,7 +947,7 @@
       </div>`;
   }
   function objectHtml(group) {
-    return `<div class="tt-obj"><img src="${ART}news/${escapeHtml(group.id)}.webp" alt="" width="512" height="512" decoding="async" draggable="false">
+    return `<div class="tt-obj" style="--c:${colorFor(group)}"><img src="${ART}news/${escapeHtml(group.id)}.webp" alt="" width="512" height="512" decoding="async" draggable="false">
         <span class="tt-tag"><span class="tt-ja" lang="ja">${phrases(group.label_ja)}</span><span class="tt-en">${escapeHtml(group.label)}</span></span></div>`;
   }
   function dotsHtml(index) {
@@ -1075,7 +1127,7 @@
     b.innerHTML = `
       <div class="tt-bar">${BACK}${mode === 'draft' ? dotsHtml(3) : ''}</div>
       <div class="tt-top">${state.group ? objectHtml(state.group) : ''}${head}</div>
-      <div class="tt-page">${lines.map((o, i) => `<p class="tt-line" data-i="${i}"><span class="tt-line-text">${escapeHtml(o.text)}</span>${o.ja ? `<span class="tt-line-ja" lang="ja" hidden>${ruby(o.ja)}</span>` : ''}</p>`).join('')}<div class="tt-stamp" aria-hidden="true"><span lang="ja">ほぞん</span><small>SAVED</small></div></div>
+      <div class="tt-page">${lines.map((o, i) => `<p class="tt-line" data-i="${i}"><span class="tt-role r-${lineRole(o.id)}" lang="ja" title="${ROLES[lineRole(o.id)].en}">${ROLES[lineRole(o.id)].ja}</span><span class="tt-line-text">${escapeHtml(o.text)}</span>${o.ja ? `<span class="tt-line-ja" lang="ja" hidden>${ruby(o.ja)}</span>` : ''}</p>`).join('')}<div class="tt-stamp" aria-hidden="true"><span lang="ja">ほぞん</span><small>SAVED</small></div></div>
       <p class="tt-save-msg" role="status" hidden></p>
       <div class="tt-actions">
         <button class="tt-btn tt-play" type="button"><span lang="ja">${ruby('ぜんぶ聞[き]く')}</span><small>Listen to it all</small></button>
@@ -1288,7 +1340,7 @@
     // Pure flow helpers and screen actions, exposed for tests.
     _flow: Object.freeze({ promptFor, stepsFor, toggleChoice, newsLines, exampleLines, availableOptions, prunePicks, followupFor, stepCoach }),
     _guard: Object.freeze({ makeTapGuard, TAP: Object.freeze(Object.assign({}, TAP)) }),
-    _look: Object.freeze({ sentences, FIT }),
+    _look: Object.freeze({ sentences, FIT, GROUP_COLORS, lineRole }),
     _screen: Object.freeze({
       pick: (id) => pick(id), choose: (id) => choose(id), next: () => next(), back: () => back(),
       done: () => saveDraft(), listen: () => playNews(false, true), ledger: () => renderLedger(),

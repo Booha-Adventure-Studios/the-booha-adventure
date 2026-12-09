@@ -65,4 +65,27 @@ assert.match(SRC, /<div class="tt-top">\$\{objectHtml\(state\.group\)\}\$\{stepC
 assert.match(SRC, /setView\(body, 'drawer'\)/);
 assert.match(css, /--tile:max\(84px,min\(calc\(\(100vw - 52px\) \/ 3\),170px,calc\(\(100svh - 460px\) \/ 3\)\)\);/, 'phone tiles use the whole width');
 
-console.log('Talk Time look passed: Andika + Klee One, no italics, one line each (fit, wrap only as a last resort), tips one sentence per line, whole pictures, landscape layouts.');
+// Pass 4: colour for choices.
+const { GROUP_COLORS, lineRole } = ctx.window.BoohaTalkTime._look;
+const NEWS = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'content/talk_time/news.json'), 'utf8'));
+assert.deepStrictEqual(Object.keys(GROUP_COLORS).sort(), NEWS.groups.map((g) => g.id).sort(), 'every object has its colour');
+assert.strictEqual(new Set(Object.values(GROUP_COLORS)).size, 9, 'nine different colours');
+// Each pastel is light enough for the dark text (#2b1c10) on it: contrast at least 7:1.
+const lum = (hex) => { const c = hex.match(/[0-9a-f]{2}/gi).map((h) => { const v = parseInt(h, 16) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+const ink = lum('#2b1c10');
+Object.entries(GROUP_COLORS).forEach(([g, c]) => assert.ok((lum(c) + 0.05) / (ink + 0.05) >= 7, `${g} ${c} reads with dark text`));
+// Every line in the bank has the right label.
+NEWS.groups.forEach((g) => {
+  (g.main || []).forEach((o) => assert.strictEqual(lineRole(o.id), 'main', o.id));
+  (g.detail || []).forEach((o) => assert.strictEqual(lineRole(o.id), 'detail', o.id));
+  (g.feeling || []).forEach((o) => assert.strictEqual(lineRole(o.id), 'feeling', o.id));
+});
+Object.entries(NEWS.shared).forEach(([k, list]) => list.forEach((o) => assert.strictEqual(lineRole(o.id), k === 'feeling' ? 'feeling' : 'detail', o.id)));
+assert.match(SRC, /data-group="\$\{escapeHtml\(g\.id\)\}" style="--c:\$\{colorFor\(g\)\}"/, 'tiles carry their colour');
+assert.match(css, /\.tt-root \.tt-slip\.on\{background:var\(--c,#f6ecd4\);/, 'a picked slip fills with the object colour');
+assert.match(css, /\.tt-root \.tt-slip\.on::after\{content:'\\\\2713';/, 'and gets a check');
+assert.match(css, /\.tt-dot\.on\{[^}]*background:var\(--c,#c9a86a\);/, 'step dots in the object colour');
+assert.match(SRC, /<span class="tt-role r-\$\{lineRole\(o\.id\)\}" lang="ja"/, 'notebook lines carry their label');
+assert.match(css, /\.tt-role\.r-main\{background:#a9c3de;\}\.tt-role\.r-detail\{background:#e7b9a0;\}\.tt-role\.r-feeling\{background:#ddb0c2;\}/);
+
+console.log('Talk Time look passed: Andika + Klee One, no italics, one line each (fit, wrap only as a last resort), tips one sentence per line, whole pictures, landscape layouts, a colour per object, labelled notebook lines.');
