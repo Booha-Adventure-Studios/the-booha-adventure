@@ -49,6 +49,8 @@
 
   const FEEDBACK_MS = 1100;
   const CHOICE_IN_GAP_MS = 140;    // between answers bouncing in
+  const RETRY_MS = 700;            // after a miss, before the other answers open again
+  const FOUND_MS = 900;            // after the right answer is found on a retry
   const LEAVES = 10;
   const POWER_PIP_MS = 110;        // between pips lighting on the power screen
   const FADE_MS = 220;
@@ -93,6 +95,10 @@
   let choicesLocked = false;
   let heard = false;               // the current question played through at least once
   let streak = 0;
+  // A missed question stays up until the right answer is found. The miss
+  // still counts (no power); this is only a second look before moving on.
+  // { item, result, tried: [choice indexes already picked] } or null.
+  let retry = null;
 
   /* ── Screens ─────────────────────────────────────────────────────────── */
   function show(name) {
@@ -474,6 +480,7 @@
     stopAudio();
     const round = Q.buildRound({ bank, week, history });
     encounter = E.createEncounter(round, { history, recordAnswer: Q.recordAnswer });
+    retry = null;
     holdMusic(true);
     streak = 0;
     renderStreak();
@@ -497,6 +504,7 @@
     const item = encounter.current();
     if (!item) return;
     answering = false;
+    retry = null;
     $('mb-quiz-count').textContent = `${encounter.index + 1} / ${encounter.total}`;
     $('mb-quiz-prompt').textContent = item.prompt;
     $('mb-quiz-prompt').classList.toggle('is-cloze', item.type === 'missing-word');
@@ -595,19 +603,22 @@
   }
 
   function choose(i) {
-    if (answering || choicesLocked || !encounter || encounter.done) return;
+    if (answering || choicesLocked || !encounter) return;
+    if (retry) { chooseAgain(i); return; }
+    if (encounter.done) return;
     answering = true;
+    const item = encounter.current();
     const result = encounter.answer(i, { heard });
     history = encounter.history;
     const buttons = [...document.querySelectorAll('#mb-quiz-choices .mb-choice')];
     buttons.forEach((b, j) => {
       b.disabled = true;
-      if (j === result.answerIndex) b.classList.add('is-right');
-      else if (j === i) b.classList.add('is-wrong');
+      // A miss does not show the right answer: the student gets to find it.
+      if (j === i) b.classList.add(result.correct ? 'is-right' : 'is-wrong');
     });
     document.querySelectorAll('#mb-quiz-choices .mb-choice-ear').forEach(b => { b.disabled = true; });
     const fb = $('mb-quiz-feedback');
-    fb.textContent = result.correct ? 'Correct!' : 'Not quite.';
+    fb.textContent = result.correct ? 'Correct!' : 'Not quite. Try again.';
     fb.className = `mb-feedback ${result.correct ? 'is-right' : 'is-wrong'}`;
     streak = result.correct ? streak + 1 : 0;
     renderStreak();
@@ -629,11 +640,52 @@
     // The question is answered, so a Listen replay may stop for the verdict.
     stopAudio();
     playSequence([sharedUrl(result.correct ? 'correct' : 'notQuite')]);
+    if (!result.correct) {
+      // Same question, another try. It is already scored as a miss.
+      retry = { item, result, tried: [i] };
+      setTimeout(() => {
+        if (!retry || retry.item !== item) return;
+        face.classList.remove('is-grin');
+        document.querySelectorAll('#mb-quiz-choices .mb-choice').forEach((b, j) => { b.disabled = retry.tried.includes(j); });
+        document.querySelectorAll('#mb-quiz-choices .mb-choice-ear').forEach(b => { b.disabled = false; });
+        answering = false;
+      }, RETRY_MS);
+      return;
+    }
     setTimeout(() => {
       face.classList.remove('is-hit', 'is-grin');
-      if (result.done) { S.saveHistory(history); showPower(); }
-      else renderQuestion(true);
+      nextAfterAnswer(result);
     }, FEEDBACK_MS);
+  }
+
+  function nextAfterAnswer(result) {
+    if (result.done) { S.saveHistory(history); showPower(); }
+    else renderQuestion(true);
+  }
+
+  // A retry after a miss: no power, no streak, no score change. Another
+  // wrong pick shakes and closes that answer; the right one moves on.
+  function chooseAgain(i) {
+    const { result, tried } = retry;
+    if (tried.includes(i)) return;
+    const buttons = [...document.querySelectorAll('#mb-quiz-choices .mb-choice')];
+    if (i !== result.answerIndex) {
+      tried.push(i);
+      if (buttons[i]) { buttons[i].disabled = true; buttons[i].classList.add('is-wrong'); }
+      sfx('miss');
+      return;
+    }
+    answering = true;
+    retry = null;
+    buttons.forEach(b => { b.disabled = true; });
+    document.querySelectorAll('#mb-quiz-choices .mb-choice-ear').forEach(b => { b.disabled = true; });
+    if (buttons[i]) buttons[i].classList.add('is-right');
+    const fb = $('mb-quiz-feedback');
+    fb.textContent = "That's it!";
+    fb.className = 'mb-feedback is-right';
+    stopAudio();
+    try { if (SFX.pip) SFX.pip(0); } catch (_) {}
+    setTimeout(() => nextAfterAnswer(result), FOUND_MS);
   }
 
   // pop: the newest lit pip pops (a spark just landed on it).
@@ -897,7 +949,8 @@
     room.addEventListener('pointermove', e => { if (walkDrag) walkTo(roomPoint(e.clientX, e.clientY)); });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => room.addEventListener(t, () => { walkDrag = false; }));
     $('mb-quiz-listen').addEventListener('click', () => {
-      const item = encounter && encounter.current();
+      // On a retry the encounter has moved on; Listen replays the missed question.
+      const item = retry ? retry.item : encounter && encounter.current();
       if (item) playQuestion(item);
     });
     $('mb-power-go').addEventListener('click', startFight);
@@ -918,7 +971,7 @@
       if (!horde) return;
       try { c.setPointerCapture(e.pointerId); } catch (_) {}
       const at = toWorld(e.clientX, e.clientY);
-      const b = horde.state.booha;
+      const b = horde.state.player;
       drag = { fx: at.targetX, fy: at.targetY, bx: b.x, by: b.y };
       pointer = { targetX: b.x, targetY: b.y };
       e.preventDefault();

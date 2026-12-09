@@ -47,7 +47,7 @@ const slice = (src, from, to) => src.slice(src.indexOf(from), to ? src.indexOf(t
   assert(/if \(autoplay\) \{ lockChoices\(\); playQuestion\(item\); \}/.test(render), 'lock, then play the question');
   const pq = slice(js, 'function playQuestion(', 'function lockChoices(');
   assert(/kind: 'question'/.test(pq) && /releaseChoices\(\);/.test(pq), 'the question sequence unlocks');
-  assert(/if \(answering \|\| choicesLocked \|\| !encounter \|\| encounter\.done\) return;/.test(js), 'no answer while locked');
+  assert(/if \(answering \|\| choicesLocked \|\| !encounter\) return;/.test(js), 'no answer while locked');
   const release = slice(js, 'function releaseChoices()', 'function renderStreak()');
   assert(/if \(!choicesLocked\) return;/.test(release), 'release does nothing after an answer (buttons stay disabled)');
 }

@@ -471,6 +471,11 @@
       "reason": "Millersburg audio pass 3: October's signature takedown line (SIGNATURE_NICE, october-nice-1.mp3) is the first of every fight; later ones come from a shuffle bag of the others (every line before any repeat, no back-to-back even across refills, checked over 200 seeds and several list sizes); a line that cannot play draws nothing and does not use up the signature."
     },
     {
+      "path": "tests/millersburg-retry.test.cjs",
+      "status": "verify",
+      "reason": "Millersburg arena touch and quiz retry: the fight's drag handler reads October from state.player (no state.booha anywhere, which broke touch and mouse movement on iPads after Pass 7); a missed question is scored once (no power, streak reset), the right answer stays hidden, the other answers reopen until it is found, the retry changes no score, a new question or encounter clears it, and Listen replays the missed question."
+    },
+    {
       "path": "tests/millersburg-world.test.cjs",
       "status": "verify",
       "reason": "Millersburg rooms, art and save: 15-room map (areas by number, two-way exits, all reachable), art files on disk, wanderer and groundskeeper choice, millersburg save section (normalized, own section only, run totals and best), sync never treats Millersburg progress as empty, fight art drawn and turned in portrait, fight sound cues, page wiring (welcome once, history saved, runs recorded, last room)."
