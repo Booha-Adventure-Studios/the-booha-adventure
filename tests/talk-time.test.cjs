@@ -435,6 +435,10 @@ function load({ audioRoot, news, fetchFails, store, userId } = {}) {
   A.choose('got-detail-i-bought-it-with-my-own-money');
   assert.deepStrictEqual(A.state().picks.detail.length, 0, 'a slip that clashes cannot be picked');
   A.choose('got-detail-i-wanted-it-for-a-long-time');
+  const editsNow = day().edits;
+  A.choose('got-detail-i-wanted-it-for-a-long-time');   // off…
+  A.choose('got-detail-i-wanted-it-for-a-long-time');   // …and on again
+  assert.strictEqual(day().edits, editsNow, 'tapping one slip on and off again adds nothing to the record');
   A.next();
   assert.strictEqual(A.state().step, 2);
   A.next();

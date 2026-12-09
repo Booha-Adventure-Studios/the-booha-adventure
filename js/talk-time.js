@@ -23,6 +23,14 @@
  * yet (two candidates per main line; none when both are answered) plus
  * "How about you?" to ask back.
  *
+ * Mash guard (Dec 2026): Talk Time is not on game.html, so "Booha is angry"
+ * never sees it; it keeps its own guard. Every button goes through one tap
+ * guard: 8 taps inside 2 s is mashing and starts a 3 s "ゆっくりね" pause
+ * (buttons dim, sound stops). Slips and あ wait a moment between taps, Next,
+ * Back and the other screen changes lock briefly, a voice button ignores taps
+ * while its own clip is still playing, and only the first pick of each slip
+ * in a build counts toward the practice record. The ✕ always works.
+ *
  * Content: content/talk_time/news.json. Audio lives in R2 at talk_time/,
  * a sibling of the curriculum audio folder, so its URL is derived from
  * window.BOOHA_MEDIA.audioRoot (js/core/media-config.js), never copied.
@@ -231,6 +239,7 @@
     return src;
   }
   function sfx(name) {
+    if (guard.calming()) return;
     const c = audioCtx();
     if (!c) return;
     try {
@@ -301,13 +310,21 @@
   /* ── Voice clips ────────────────────────────────────────── */
   let voice = null;
   let seqToken = 0;
+  let playingId = null;    // the clip playing right now (its id), or null
+  let seqBusy = false;     // a played-back sequence is running
   // onEnd(finished) fires once: finished is true only when the clip really
   // played to its end. An error or the safety timer also ends it (false),
   // so a played-back sequence can never stall on one bad clip.
   function playClip(clip, onEnd) {
     if (!clip) { if (onEnd) onEnd(false); return; }
     let done = false;
-    const finish = (finished) => { if (done) return; done = true; if (onEnd) onEnd(finished === true); };
+    const id = (clip && clip.id) || String(clip);
+    playingId = id;
+    const finish = (finished) => {
+      if (done) return; done = true;
+      if (playingId === id) playingId = null;
+      if (onEnd) onEnd(finished === true);
+    };
     try {
       if (!voice) { voice = new Audio(); voice.preload = 'auto'; }
       voice.pause();
@@ -323,21 +340,23 @@
   // A line the student chose to hear counts as practice once it plays to
   // the end; a cue replay (prompts) does not.
   function playNow(clip, practice) {
+    if (clip && playingId && playingId === (clip.id || String(clip)) && !seqBusy) return;   // already playing: a re-tap does nothing
     cancelPlayback();
     playClip(clip, practice ? (finished) => { if (finished) recordListen(clip); } : null);
   }
-  function stopClip() { try { if (voice) { voice.onended = null; voice.onerror = null; voice.pause(); } } catch (e) {} }
-  function cancelPlayback() { seqToken++; clearPending(); stopClip(); }
+  function stopClip() { playingId = null; try { if (voice) { voice.onended = null; voice.onerror = null; voice.pause(); } } catch (e) {} }
+  function cancelPlayback() { seqToken++; seqBusy = false; clearPending(); stopClip(); }
   // Plays items in order with a short breath between them; onIndex(i) marks
   // the line being spoken, and onIndex(-1) the end. onFinished(item) runs
   // for each item that played to its end.
   function playSequence(items, onIndex, onFinished) {
     cancelPlayback();
+    seqBusy = true;
     const token = seqToken;
     let i = 0;
     const next = () => {
       if (token !== seqToken) return;
-      if (i >= items.length) { if (onIndex) onIndex(-1); return; }
+      if (i >= items.length) { seqBusy = false; if (onIndex) onIndex(-1); return; }
       const at = i++;
       if (onIndex) onIndex(at);
       playClip(items[at], (finished) => {
@@ -355,6 +374,56 @@
   let pending = [];
   function later(fn, ms) { pending.push(setTimeout(fn, ms)); }
   function clearPending() { pending.forEach((t) => { try { clearTimeout(t); } catch (e) {} }); pending = []; }
+
+  /* ── Tap guard (button mashing) ─────────────────────────── */
+  const TAP = { mashTaps: 8, mashWindowMs: 2000, calmMs: 3000, slipMs: 500, meanMs: 300, navMs: 450 };
+  // tap(key, ms): 'ok', 'wait' (this key was tapped less than ms ago),
+  // 'calm' (a pause is running) or 'mash' (this tap starts a pause).
+  // Every tap counts toward mashing, even one that has to wait.
+  function makeTapGuard(now) {
+    let taps = [];
+    let calmUntil = 0;
+    const last = {};
+    return {
+      tap(key, ms) {
+        const t = now();
+        if (t < calmUntil) return 'calm';
+        taps.push(t);
+        while (taps.length && t - taps[0] > TAP.mashWindowMs) taps.shift();
+        if (taps.length >= TAP.mashTaps) { taps = []; calmUntil = t + TAP.calmMs; return 'mash'; }
+        if (key && ms && last[key] !== undefined && t - last[key] < ms) return 'wait';
+        if (key) last[key] = t;
+        return 'ok';
+      },
+      calming: () => now() < calmUntil,
+    };
+  }
+  let guard = makeTapGuard(() => Date.now());
+  // A click handler that goes through the guard first.
+  function guarded(key, ms, fn) {
+    return (e) => {
+      const r = guard.tap(key, ms);
+      if (r === 'ok') fn(e);
+      else if (r === 'mash') calmDown();
+    };
+  }
+  let calmTimer = 0;
+  function calmDown() {
+    if (!rootEl) return;
+    cancelPlayback();
+    const el = rootEl;
+    el.classList.add('tt-calm');
+    let toast = el.querySelector('.tt-calm-toast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.className = 'tt-calm-toast';
+      toast.setAttribute('role', 'status');
+      toast.innerHTML = '<span class="tt-calm-ja" lang="ja">ゆっくりね。</span><span class="tt-calm-en">Slow down. One tap is enough.</span><span class="tt-calm-bar"><i></i></span>';
+      el.appendChild(toast);
+    }
+    clearTimeout(calmTimer);
+    calmTimer = setTimeout(() => { el.classList.remove('tt-calm'); }, TAP.calmMs);
+  }
 
   /* ── Styles ─────────────────────────────────────────────── */
   let styled = false;
@@ -394,7 +463,7 @@
       cursor:pointer;color:#eadcc2;}
     .tt-root .tt-say svg{width:20px;height:20px;fill:#c9a86a;}
     .tt-root .tt-say.playing{border-color:#c9a86a;}
-    .tt-body{display:flex;flex-direction:column;align-items:center;width:100%;}
+    .tt-body{display:flex;flex-direction:column;align-items:center;width:100%;flex:1 0 auto;}
     .tt-drawer{width:max-content;display:grid;grid-template-columns:repeat(3,var(--tile));gap:12px;padding:14px;border-radius:6px;
       background:linear-gradient(#2b1a0f,#1d1209);border:1px solid #4a3220;
       box-shadow:inset 0 2px 10px rgba(0,0,0,.75),0 18px 40px rgba(0,0,0,.6);}
@@ -461,7 +530,21 @@
       border:3px solid #b58f4a;border-bottom-width:4px;box-shadow:0 1px 3px rgba(0,0,0,.6);}
     .tt-root .tt-slip.speaking{background:#fff4dc;}
     .tt-foot{position:sticky;bottom:calc(-16px - var(--safe-bottom,0px));width:calc(100% + 28px);margin-left:-14px;margin-right:-14px;display:flex;flex-direction:column;align-items:center;gap:8px;
-      margin-top:14px;padding:16px 0 calc(16px + var(--safe-bottom,0px));background:linear-gradient(rgba(18,10,6,0),rgba(18,10,6,.88) 55%);}
+      margin-top:auto;padding:30px 0 calc(16px + var(--safe-bottom,0px));background:linear-gradient(rgba(18,10,6,0),rgba(18,10,6,.88) 55%);}
+    /* The foot sits at the bottom of the screen (margin-top:auto in a body
+       that fills the screen), so its dark fade always ends at the screen's
+       edge, never as a hard band partway down a tall screen. */
+    .tt-root.tt-calm .tt-body{opacity:.35;filter:grayscale(.6);pointer-events:none;transition:opacity .2s;}
+    .tt-calm-toast{position:fixed;left:50%;top:42%;z-index:2;width:min(86vw,360px);padding:20px 20px 16px;border-radius:16px;
+      background:#2b1c10;border:2px solid #e9cf95;box-shadow:0 0 40px rgba(233,207,149,.35),0 12px 30px rgba(0,0,0,.7);
+      display:none;flex-direction:column;align-items:center;gap:8px;text-align:center;transform:translate(-50%,-50%);}
+    .tt-root.tt-calm .tt-calm-toast{display:flex;}
+    .tt-calm-ja{font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;font-size:1.5rem;font-weight:600;color:#f6ebd6;}
+    .tt-calm-en{font-family:Georgia,serif;font-size:1rem;color:#e9dcc4;white-space:nowrap;}
+    .tt-calm-bar{align-self:stretch;height:8px;border-radius:4px;background:rgba(246,235,214,.15);overflow:hidden;margin-top:6px;}
+    .tt-calm-bar i{display:block;height:100%;width:100%;background:#e9cf95;transform-origin:left;}
+    .tt-root.tt-calm .tt-calm-bar i{animation:ttCalm 3s linear forwards;}
+    @keyframes ttCalm{from{transform:scaleX(1)}to{transform:scaleX(0)}}
     .tt-sofar{max-width:min(92vw,560px);text-align:center;font-family:Georgia,serif;font-style:italic;font-size:.88rem;color:#d9c6a2;min-height:1.2em;}
     .tt-root .tt-btn{min-width:170px;padding:12px 26px;border-radius:999px;border:1px solid #c9a86a;cursor:pointer;
       background:linear-gradient(#3a2716,#24170c);color:#f3e6cc;font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;
@@ -563,7 +646,7 @@
     .tt-askback{margin-bottom:24px;}
     @media (prefers-reduced-motion:reduce){.tt-page.stamped .tt-stamp{transition:none;}}
     @media (orientation:landscape){.tt-head{margin-bottom:10px;}.tt-root .tt-say{margin-top:6px;}.tt-obj{margin-top:4px;}}
-    @media (prefers-reduced-motion:reduce){.tt-root{transition:none;}.tt-tile{transition:none;}}
+    @media (prefers-reduced-motion:reduce){.tt-root{transition:none;}.tt-tile{transition:none;}.tt-root.tt-calm .tt-calm-bar i{animation:none;}}
     `;
     const style = document.createElement('style');
     style.id = 'tt-styles';
@@ -662,10 +745,10 @@
       ${coachHtml((data.coaching || {}).topic, 'tt-coach-topic')}
       ${note ? `<p class="tt-note"><span class="tt-note-ja" lang="ja">${splitAfter(note.ja, '。').map((l) => `<span class="ln">${ruby(l)}</span>`).join('')}</span><span class="tt-note-en">${escapeHtml(note.text)}</span></p>` : ''}`;
     const say = body.querySelector('.tt-say');
-    if (say) say.addEventListener('click', () => playNow(prompt));
-    body.querySelector('.tt-brain').addEventListener('click', () => { sfx('paper'); renderLedger(); });
+    if (say) say.addEventListener('click', guarded('say', 0, () => playNow(prompt)));
+    body.querySelector('.tt-brain').addEventListener('click', guarded('nav', TAP.navMs, () => { sfx('paper'); renderLedger(); }));
     body.querySelectorAll('.tt-tile').forEach((btn) => {
-      btn.addEventListener('click', () => pick(btn.dataset.group));
+      btn.addEventListener('click', guarded('nav', TAP.navMs, () => pick(btn.dataset.group)));
     });
     scrollTop();
     if (!quiet) later(() => playClip(prompt), 450);
@@ -685,19 +768,19 @@
       <div class="tt-slips"></div>
       <div class="tt-foot"><div class="tt-sofar"></div>
         <button class="tt-btn tt-next" type="button" disabled><span lang="ja">つぎへ</span><small>Next</small></button></div>`;
-    b.querySelector('.tt-back').addEventListener('click', back);
+    b.querySelector('.tt-back').addEventListener('click', guarded('nav', TAP.navMs, back));
     const say = b.querySelector('.tt-say');
-    if (say) say.addEventListener('click', () => playNow(st.prompt));
-    b.querySelector('.tt-next').addEventListener('click', next);
+    if (say) say.addEventListener('click', guarded('say', 0, () => playNow(st.prompt)));
+    b.querySelector('.tt-next').addEventListener('click', guarded('nav', TAP.navMs, next));
     // On a compact phone the step tip folds behind ヒント ? (CSS below).
     const hint = b.querySelector('.tt-hint-btn');
-    if (hint) hint.addEventListener('click', () => {
+    if (hint) hint.addEventListener('click', guarded('hint', TAP.meanMs, () => {
       const open = hint.getAttribute('aria-expanded') !== 'true';
       hint.setAttribute('aria-expanded', open ? 'true' : 'false');
       const cue = b.querySelector('.tt-cue');
       if (cue) cue.classList.toggle('tip-open', open);
       sfx('paper');
-    });
+    }));
     refreshStep();
     scrollTop();
     later(() => playClip(st.prompt), 350);
@@ -714,10 +797,10 @@
       const open = state.meanings || (state.meanings = []);
       slips.innerHTML = availableOptions(state.data, state.steps, state.step, state.picks)
         .map((o) => `<div class="tt-slip-row" data-id="${escapeHtml(o.id)}"><button class="tt-slip${picked.includes(o.id) ? ' on' : ''}" type="button" data-id="${escapeHtml(o.id)}">${SPEAKER_SVG}<span>${escapeHtml(o.text)}</span></button>${o.ja ? `${MEAN_BTN(open.includes(o.id))}<div class="tt-slip-ja" lang="ja"${open.includes(o.id) ? '' : ' hidden'}>${ruby(o.ja)}</div>` : ''}</div>`).join('');
-      slips.querySelectorAll('.tt-slip').forEach((el) => el.addEventListener('click', () => choose(el.dataset.id)));
+      slips.querySelectorAll('.tt-slip').forEach((el) => el.addEventListener('click', guarded(`slip:${el.dataset.id}`, TAP.slipMs, () => choose(el.dataset.id))));
       slips.querySelectorAll('.tt-slip-row').forEach((row) => {
         const btn = row.querySelector('.tt-mean');
-        if (btn) btn.addEventListener('click', () => toggleMeaning(row.dataset.id));
+        if (btn) btn.addEventListener('click', guarded(`mean:${row.dataset.id}`, TAP.meanMs, () => toggleMeaning(row.dataset.id)));
       });
     }
     const sofar = b.querySelector('.tt-sofar');
@@ -742,7 +825,10 @@
     state.picks[st.key] = toggleChoice(state.picks[st.key], id, st.max);
     state.picks = prunePicks(state.data, state.steps, state.picks);
     sfx('paper');
-    recordEdit();
+    // Only the first pick of each slip in this build is practice, so
+    // tapping one slip on and off again and again adds nothing.
+    const counted = state.counted || (state.counted = []);
+    if (!was && !counted.includes(id)) { counted.push(id); recordEdit(); }
     if (!was && item) playNow(item, true);
     refreshStep();
   }
@@ -814,26 +900,27 @@
           <button class="tt-say tt-askback-say" type="button">${SPEAKER_SVG}<span>${escapeHtml(askback.text)}</span></button>
           <span class="tt-card-ja" lang="ja">${ruby(askback.ja)}</span>
         </div>` : ''}`;
-    b.querySelector('.tt-back').addEventListener('click', back);
-    b.querySelector('.tt-play').addEventListener('click', () => playNews(false, true));
+    b.querySelector('.tt-back').addEventListener('click', guarded('nav', TAP.navMs, back));
+    // Listen to it all: a tap while the page is being read does nothing.
+    b.querySelector('.tt-play').addEventListener('click', guarded('play', 0, () => { if (!seqBusy) playNews(false, true); }));
     const make = b.querySelector('.tt-make');
-    if (make) make.addEventListener('click', () => { sfx('paper'); startBuild(state.group); });
+    if (make) make.addEventListener('click', guarded('nav', TAP.navMs, () => { sfx('paper'); startBuild(state.group); }));
     const redo = b.querySelector('.tt-redo');
-    if (redo) redo.addEventListener('click', () => { sfx('paper'); renderDrawer(state.data, true); });
+    if (redo) redo.addEventListener('click', guarded('nav', TAP.navMs, () => { sfx('paper'); renderDrawer(state.data, true); }));
     const done = b.querySelector('.tt-done');
-    if (done) done.addEventListener('click', saveDraft);
+    if (done) done.addEventListener('click', guarded('nav', TAP.navMs, saveDraft));
     const mean = b.querySelector('.tt-page-mean');
-    if (mean) mean.addEventListener('click', () => {
+    if (mean) mean.addEventListener('click', guarded('mean:page', TAP.meanMs, () => {
       const on = mean.getAttribute('aria-pressed') !== 'true';
       mean.setAttribute('aria-pressed', on ? 'true' : 'false');
       b.querySelectorAll('.tt-line-ja').forEach((el) => { el.hidden = !on; });
       sfx('paper');
-    });
+    }));
     // A follow-up the student chose to hear is practice; the ask-back cue is not.
     const fsay = b.querySelector('.tt-follow-say');
-    if (fsay && follow) fsay.addEventListener('click', () => playNow(follow, true));
+    if (fsay && follow) fsay.addEventListener('click', guarded('say', 0, () => playNow(follow, true)));
     const asay = b.querySelector('.tt-askback-say');
-    if (asay && askback) asay.addEventListener('click', () => playNow(askback));
+    if (asay && askback) asay.addEventListener('click', guarded('say', 0, () => playNow(askback)));
     scrollTop();
     if (mode !== 'saved') later(() => playNews(mode === 'draft', false), 400);
   }
@@ -912,11 +999,11 @@
             ${d.clips.length ? `<ul>${d.clips.map((id) => `<li>${escapeHtml((index.get(id) || { text: id }).text)}</li>`).join('')}</ul>` : `<p class="tt-empty"><small>No lines heard to the end</small></p>`}</details>`).join('')}</div>`
           : `<p class="tt-empty" lang="ja">${ruby('まだありません')} <small>Nothing yet</small></p>`}
       </div>`;
-    b.querySelector('.tt-back').addEventListener('click', back);
-    b.querySelectorAll('.tt-saved-item').forEach((el) => el.addEventListener('click', () => {
+    b.querySelector('.tt-back').addEventListener('click', guarded('nav', TAP.navMs, back));
+    b.querySelectorAll('.tt-saved-item').forEach((el) => el.addEventListener('click', guarded('nav', TAP.navMs, () => {
       const n = rec.news[Number(el.dataset.i)];
       if (n) openSaved(n);
-    }));
+    })));
     scrollTop();
   }
   function openSaved(n) {
@@ -956,6 +1043,7 @@
     if (rootEl) return;
     injectStyles();
     sfx('drawer');
+    guard = makeTapGuard(() => Date.now());
     rootEl = document.createElement('div');
     rootEl.className = 'tt-root';
     rootEl.setAttribute('role', 'dialog');
@@ -1003,6 +1091,7 @@
     open, close, loadContent, talkTimeRoot, clipUrl, ruby, GROUP_ORDER: GROUP_ORDER.slice(),
     // Pure flow helpers and screen actions, exposed for tests.
     _flow: Object.freeze({ promptFor, stepsFor, toggleChoice, newsLines, exampleLines, availableOptions, prunePicks, followupFor, stepCoach }),
+    _guard: Object.freeze({ makeTapGuard, TAP: Object.freeze(Object.assign({}, TAP)) }),
     _screen: Object.freeze({
       pick: (id) => pick(id), choose: (id) => choose(id), next: () => next(), back: () => back(),
       done: () => saveDraft(), listen: () => playNews(false, true), ledger: () => renderLedger(),

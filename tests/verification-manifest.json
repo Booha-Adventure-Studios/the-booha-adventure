@@ -336,6 +336,11 @@
       "reason": "Button-mash guards where game-angry.js does not look (keyboard, drawing pad): Echo's answer box holds the answer plus 2 (more keys buzz), 8 letters in 1 s or a held key trips Booha is angry; Vowel Pop allows one letter of strokes and ink, scribbles never bring the vowel buttons, and a second scribble on a card is a miss."
     },
     {
+      "path": "tests/talk-time-guard.test.cjs",
+      "status": "verify",
+      "reason": "Talk Time mash guard (it is outside game.html, so Booha is angry never sees it): 8 taps in 2 s starts a 3 s pause, slips wait 0.5 s, screen changes lock 0.45 s, playing clips ignore re-taps, only the first pick of a slip is practice, the close button always works; the step footer's fade sits at the screen's bottom edge."
+    },
+    {
       "path": "tests/oddities-moment.test.cjs",
       "status": "verify",
       "reason": "Oddities feel like a find: Ambrose on the Karasuki clue, the earn notice and the cabinet; picking one up opens a reveal popup (not a timed toast); every cabinet oddity opens big with all its text; arriving from Karasuki scrolls to the newest find."
