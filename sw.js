@@ -258,7 +258,8 @@ const CURRENT_CACHES = {
   // Talk Time: slips six at a time (ほかの文 / More lines), room for twelve groups (four across on wide landscape).
   // Seasonal rooms pass 1: karasuki.html loads js/core/seasonal-backgrounds.js; Karasuki picks seasonal room art by date.
   // Seasonal pages pass 3b: index.html, maze.html and homework.html load the seasonal page backgrounds.
-  pages:  'booha-pages-2026-624',
+  // Millersburg courthouse atmosphere: maze.html passes its motion settings to the entrances.
+  pages:  'booha-pages-2026-625',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first
@@ -521,7 +522,8 @@ const CURRENT_CACHES = {
   // Seasonal rooms pass 1: js/karasuki.js, js/core/booha-skins.js (karasukiLook, January gold lights).
   // Seasonal atmosphere: js/karasuki-atmos-data.js (snowfall preset) and js/karasuki-atmosphere.js.
   // Seasonal pages pass 3b: theme/hub.css, js/daily-check.js, js/core/seasonal-backgrounds.js, js/ui/seasonal-page-backgrounds.js.
-  assets: 'booha-assets-2026-679',
+  // Millersburg courthouse atmosphere: js/core/maze-world-entrances.js.
+  assets: 'booha-assets-2026-680',
   // Utsuroba episodes gained vocabulary (8 words per memory per level).
   decks:  'booha-decks-2026-315',
 };

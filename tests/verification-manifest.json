@@ -509,6 +509,11 @@
       "path": "tests/seasonal-page-backgrounds.test.cjs",
       "status": "verify",
       "reason": "Seasonal hub, homework and Maze backgrounds: look-to-file mapping (lights reuses the snow Maze), CSS custom properties with full addresses and default fallback, Maze image swap and fallback, no look means no change, page script order."
+    },
+    {
+      "path": "tests/maze-millersburg-fx.test.cjs",
+      "status": "verify",
+      "reason": "Millersburg courthouse atmosphere on the maze: fog, clock glow, storm flicker and leaves when locked; door light and brighter clock when open; snow during seasonal looks; fog and clock glow only on the low tier or with reduced motion."
     }
   ]
 }

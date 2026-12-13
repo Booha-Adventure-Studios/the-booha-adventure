@@ -718,7 +718,7 @@ const karasuki1Img=makeDeferredImage('assets/img/karasuki1-tree.webp');
 const karasuki2Img=makeDeferredImage('assets/img/karasuki2-tree.webp');
 // World entrances (Millersburg courthouse): js/core/maze-world-entrances.js
 const mazeEntrances=window.BoohaMazeEntrances||null;
-if(mazeEntrances)mazeEntrances.init({makeImage:makeDeferredImage,ensureImage:ensureDeferredImage});
+if(mazeEntrances)mazeEntrances.init({makeImage:makeDeferredImage,ensureImage:ensureDeferredImage,motion:()=>({performanceTier:mazePerfTier,reducedMotion:MAZE_REDUCED_MOTION})});
 let mazeVisualsRequested=false;
 function requestMazeVisuals(){
   if(mazeVisualsRequested)return;

@@ -26,6 +26,14 @@
      BoohaMazeEntrances.devUnlock()   open Millersburg, skipping every step
      BoohaMazeEntrances.devLock()     back to the student view
 
+   On the maze the courthouse has its own atmosphere (drawn by drawFx):
+   cold fog at its base, a pale glow on the clock face, a distant storm that
+   flickers behind the tower now and then, and a few autumn leaves (snow
+   while a seasonal room look is active). When the door is open the clock
+   brightens, the door light spills down the steps, the fog thins and more
+   leaves swirl. Low-performance and reduced-motion draw the fog and clock
+   glow only, without lightning or particles.
+
    To add an entrance: add an entry to ENTRANCES. If it reuses a spot in
    maze.html's RETIRED_TREE_SPOTS, remove that spot there.
    ============================================================ */
@@ -92,6 +100,8 @@
       lurkerSrc: 'assets/img/millersburg-encounters/wanderer-town.webp',
       href: 'millersburg.html?from=maze',
       gate: millersburgGate,
+      // Spots on the courthouse art, as fractions of the sprite (x, y).
+      fx: { clock: [0.776, 0.27], door: [0.5, 0.83], base: 0.95 },
       door: {
         title: 'MILLERSBURG',
         lockedEn: 'The door is locked.',
@@ -113,6 +123,7 @@
 
   let makeImage = null;
   let ensureImage = null;
+  let motionFn = null;
   const images = new Map();
   const gateCache = new Map();
   let popup = null;
@@ -121,6 +132,7 @@
   function init(options) {
     makeImage = options && options.makeImage;
     ensureImage = options && options.ensureImage;
+    motionFn = options && typeof options.motion === 'function' ? options.motion : null;
   }
 
   function imageFor(src) {
@@ -174,8 +186,168 @@
 
   // imgToCSS maps maze image space to canvas CSS pixels; scale is the
   // maze cover scale, so entrances grow and shrink with the maze.
-  function draw(ctx, now, imgToCSS, scale) {
+  /* ── Courthouse atmosphere ────────────────────────────────────────────
+     Millersburg's own look on the maze: not Karasuki's purple and green
+     magic and not the gold Christmas checkpoint sparks. */
+  const FOG = 'rgba(150,166,188,';
+  const LEAF_COLORS = ['#c9732e', '#a45324', '#d89a4a'];
+  const fxState = new Map();
+  let seasonalLook;   // read once, like the room art
+
+  function snowing() {
+    if (seasonalLook === undefined) {
+      try {
+        const api = window.BoohaSeasonalBackgrounds;
+        seasonalLook = api ? api.activeLook() : null;
+      } catch (_) { seasonalLook = null; }
+    }
+    return !!seasonalLook;
+  }
+
+  function fullMotion() {
+    let motion = null;
+    try { motion = motionFn ? motionFn() : null; } catch (_) { motion = null; }
+    return !(motion && (motion.reducedMotion || motion.performanceTier === 'low'));
+  }
+
+  function stateFor(entrance, now) {
+    let st = fxState.get(entrance.id);
+    if (!st) {
+      st = { last: now, nextFlash: now + 10000 + Math.random() * 5000, flashStart: -1, bits: [] };
+      fxState.set(entrance.id, st);
+    }
+    return st;
+  }
+
+  function radial(ctx, x, y, r, stops, alpha) {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    stops.forEach(([at, color]) => g.addColorStop(at, color));
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function fogBank(ctx, cx, y, w, h, sec, alpha, front, moving) {
+    for (let i = 0; i < 3; i++) {
+      const drift = moving ? Math.sin(sec * 0.18 + i * 2.1) * w * 0.14 : (i - 1) * w * 0.05;
+      const x = cx + (i - 1) * w * 0.42 + drift;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, w * (front ? 0.42 : 0.55));
+      g.addColorStop(0, FOG + '0.9)');
+      g.addColorStop(1, FOG + '0)');
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(x, y, w * (front ? 0.42 : 0.55), h * (front ? 0.09 : 0.14), 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function updateBits(st, rect, dt, open, snow) {
+    const want = snow ? (open ? 9 : 5) : (open ? 6 : 3);
+    const kind = snow ? 'snow' : 'leaf';
+    st.bits = st.bits.filter(b => b.kind === kind);
+    while (st.bits.length < want) {
+      st.bits.push({ kind, phase: Math.random() * Math.PI * 2, speed: 0.25 + Math.random() * 0.25,
+        x: Math.random(), y: Math.random(), fall: 0.06 + Math.random() * 0.06, spin: Math.random() * Math.PI,
+        color: LEAF_COLORS[(Math.random() * LEAF_COLORS.length) | 0] });
+    }
+    st.bits.length = want;
+    st.bits.forEach(b => {
+      b.phase += dt * b.speed * (open ? 1.4 : 1);
+      b.spin += dt * 1.6;
+      if (kind === 'snow') {
+        b.y += dt * b.fall;
+        if (b.y > 1) { b.y = 0; b.x = Math.random(); }
+      }
+    });
+  }
+
+  function drawBits(ctx, st, cx, cy, w, h, baseY) {
+    st.bits.forEach(b => {
+      if (b.kind === 'snow') {
+        const x = cx + (b.x - 0.5) * w * 1.5 + Math.sin(b.phase) * w * 0.04;
+        const y = cy - h * 0.6 + b.y * (baseY - cy + h * 0.7);
+        ctx.globalAlpha = 0.75;
+        ctx.fillStyle = '#f2f6fb';
+        ctx.beginPath();
+        ctx.arc(x, y, w * 0.014, 0, Math.PI * 2);
+        ctx.fill();
+        return;
+      }
+      const x = cx + Math.cos(b.phase) * w * 0.62;
+      const y = baseY - h * 0.16 + Math.sin(b.phase * 1.3) * h * 0.12;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(b.spin);
+      ctx.globalAlpha = 0.8;
+      ctx.fillStyle = b.color;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, w * 0.028, w * 0.014, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+  }
+
+  function drawFx(ctx, entrance, layer, now, rect, open) {
+    const fx = entrance.fx;
+    if (!fx) return;
+    const { cx, cy, w, h } = rect;
     const sec = now / 1000;
+    const moving = fullMotion();
+    const st = stateFor(entrance, now);
+    const at = ([fx0, fy0]) => ({ x: cx + (fx0 - 0.5) * w, y: cy + (fy0 - 0.5) * h });
+    const clock = at(fx.clock);
+    const baseY = cy + (fx.base - 0.5) * h;
+    const pulse = moving ? 0.5 + 0.5 * Math.sin(sec * 0.9) : 0.5;
+
+    if (layer === 'behind') {
+      if (moving) {
+        if (now >= st.nextFlash) {
+          st.flashStart = now;
+          st.nextFlash = now + (open ? 7000 : 10000) + Math.random() * 5000;
+        }
+        const t = now - st.flashStart;
+        if (st.flashStart >= 0 && t >= 0 && t < 260) {
+          const flicker = t < 70 ? 1 : t < 120 ? 0.35 : t < 190 ? 0.8 : 0.3;
+          radial(ctx, clock.x, clock.y - h * 0.1, w * 0.55,
+            [[0, 'rgba(225,235,255,0.95)'], [0.5, 'rgba(160,180,230,0.35)'], [1, 'rgba(120,140,200,0)']],
+            (open ? 0.42 : 0.32) * flicker);
+        }
+      }
+      fogBank(ctx, cx, baseY - h * 0.08, w, h, sec, open ? 0.12 : 0.2, false, moving);
+      if (open) {
+        radial(ctx, cx, cy + h * 0.25, w * 0.9, [[0, '#ffd27a'], [0.5, '#e8902e'], [1, 'rgba(232,144,46,0)']],
+          0.14 + pulse * 0.12);
+      }
+      return;
+    }
+
+    // In front of the courthouse.
+    radial(ctx, clock.x, clock.y, w * 0.1, [[0, 'rgba(236,243,255,0.95)'], [1, 'rgba(236,243,255,0)']],
+      open ? 0.45 + pulse * 0.15 : 0.22 + pulse * 0.1);
+    if (open) {
+      const door = at(fx.door);
+      ctx.globalAlpha = 0.24 + pulse * 0.14;
+      const spill = ctx.createRadialGradient(door.x, door.y + h * 0.08, 0, door.x, door.y + h * 0.08, w * 0.3);
+      spill.addColorStop(0, '#ffcf73');
+      spill.addColorStop(1, 'rgba(255,207,115,0)');
+      ctx.fillStyle = spill;
+      ctx.beginPath();
+      ctx.ellipse(door.x, door.y + h * 0.08, w * 0.3, h * 0.12, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    fogBank(ctx, cx, baseY, w, h, sec + 3, open ? 0.1 : 0.2, true, moving);
+    if (moving) {
+      const dt = Math.min(0.1, Math.max(0, (now - st.last) / 1000));
+      updateBits(st, rect, dt, open, snowing());
+      drawBits(ctx, st, cx, cy, w, h, baseY);
+    }
+    st.last = now;
+  }
+
+  function draw(ctx, now, imgToCSS, scale) {
     ENTRANCES.forEach(entrance => {
       const open = isOpen(entrance);
       const img = imageFor(open ? entrance.openSrc : entrance.dormantSrc);
@@ -183,6 +355,7 @@
       const { x: cx, y: cy } = imgToCSS(entrance.ix, entrance.iy);
       const w = entrance.iw * scale;
       const h = w / (img.naturalWidth / img.naturalHeight);
+      const rect = { cx, cy, w, h };
       ctx.save();
       ctx.globalAlpha = 0.16;
       const shadow = ctx.createRadialGradient(cx, cy + h * 0.44, 0, cx, cy + h * 0.44, w * 0.8);
@@ -192,22 +365,10 @@
       ctx.beginPath();
       ctx.ellipse(cx, cy + h * 0.46, w * 0.62, h * 0.12, 0, 0, Math.PI * 2);
       ctx.fill();
-      if (open) {
-        const pulse = 0.5 + 0.5 * Math.sin(sec * 1.1);
-        ctx.globalAlpha = 0.14 + pulse * 0.12;
-        const glow = ctx.createRadialGradient(cx, cy + h * 0.25, 0, cx, cy + h * 0.25, w * 0.9);
-        glow.addColorStop(0, '#ffd27a');
-        glow.addColorStop(0.5, '#e8902e');
-        glow.addColorStop(1, 'transparent');
-        ctx.fillStyle = glow;
-        ctx.beginPath();
-        ctx.arc(cx, cy + h * 0.25, w * 0.9, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.globalAlpha = 1;
-      } else {
-        ctx.globalAlpha = 0.9;
-      }
+      drawFx(ctx, entrance, 'behind', now, rect, open);
+      ctx.globalAlpha = open ? 1 : 0.9;
       ctx.drawImage(img, cx - w / 2, cy - h / 2, w, h);
+      drawFx(ctx, entrance, 'front', now, rect, open);
       ctx.restore();
     });
   }
