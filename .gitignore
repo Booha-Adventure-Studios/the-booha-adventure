@@ -23,4 +23,5 @@ _to_delete/
 
 # Private Wix backend exports; never commit public endpoint source
 /Booha outputs/
-generated_images/exec-9f75e52f-cb53-49d1-956e-910db0913ed3.png
+# Image-generation downloads; finished art is promoted into assets/ deliberately
+generated_images/
