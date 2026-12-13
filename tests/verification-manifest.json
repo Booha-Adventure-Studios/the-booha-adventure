@@ -494,6 +494,11 @@
       "path": "tests/seasonal-art-tooling.test.cjs",
       "status": "verify",
       "reason": "Seasonal Karasuki room tooling: generated_images/ ignored, tools/seasonal-art.py writes only to Booha outputs/seasonal, and the 30 greyscale light masks stay complete and small."
+    },
+    {
+      "path": "tests/seasonal-backgrounds.test.cjs",
+      "status": "verify",
+      "reason": "Seasonal Karasuki rooms: dated karasukiLook mapping (both new-year phases), every seasonal room file exists, art-only ?look= preview, room-keyed cache with default fallback, load order, and gold start-screen lights through January."
     }
   ]
 }

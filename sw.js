@@ -256,7 +256,8 @@ const CURRENT_CACHES = {
   // Talk Time redesign pass 3: tips behind ヒント (popup), shorter main-step tip (news.json).
   // Millersburg audio pass 1: one audio queue (js/millersburg-audio.js); only a question's own clips unlock its answers.
   // Talk Time: slips six at a time (ほかの文 / More lines), room for twelve groups (four across on wide landscape).
-  pages:  'booha-pages-2026-622',
+  // Seasonal rooms pass 1: karasuki.html loads js/core/seasonal-backgrounds.js; Karasuki picks seasonal room art by date.
+  pages:  'booha-pages-2026-623',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first
@@ -516,7 +517,8 @@ const CURRENT_CACHES = {
   // Tug-o-War pass 5: Spelling Bee and results in js/tug-o-war.js; two new sounds.
   // Tug-o-War review fixes (js/tug-o-war.js).
   // Duel games week cards: js/liar-machine.js.
-  assets: 'booha-assets-2026-676',
+  // Seasonal rooms pass 1: js/karasuki.js, js/core/booha-skins.js (karasukiLook, January gold lights).
+  assets: 'booha-assets-2026-677',
   // Utsuroba episodes gained vocabulary (8 words per memory per level).
   decks:  'booha-decks-2026-315',
 };

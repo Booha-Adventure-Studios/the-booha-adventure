@@ -1,0 +1,78 @@
+/*
+ * Seasonal Karasuki room backgrounds.
+ *
+ * Seasonal room art lives in assets/img/seasonal/<look>/karasuki/ and is an
+ * edited copy of each default room at the same size, so swapping the image
+ * never moves an exit, a Wanderer spot or a tap target. Which look is active
+ * comes from the dated season phases in js/core/booha-skins.js (each phase may
+ * name a karasukiLook); dates are defined there and nowhere else.
+ *
+ * Karasuki asks once, when it opens. A ?look= preview (lights, lights-wreath,
+ * snow or default) changes only the room art, never greetings, visitors or
+ * Maze effects. Only the active look's files are ever requested.
+ */
+(function attachSeasonalBackgrounds(root, factory) {
+  const api = factory(root);
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  if (root) root.BoohaSeasonalBackgrounds = Object.freeze(api);
+})(typeof window !== 'undefined' ? window : globalThis, function createSeasonalBackgrounds(root) {
+  'use strict';
+
+  const SEASONAL_ROOT = 'assets/img/seasonal';
+  const KARASUKI_ROOMS = Object.freeze(
+    Array.from({ length: 15 }, (_, index) => `room_${String(index + 1).padStart(2, '0')}`)
+  );
+
+  // A look names its folder; a room may come from another folder. December's
+  // lights look is the January lights set with the wreath version of room 1.
+  const LOOKS = Object.freeze({
+    lights: Object.freeze({ folder: 'lights', rooms: Object.freeze({}) }),
+    'lights-wreath': Object.freeze({ folder: 'lights', rooms: Object.freeze({ room_01: 'lights-wreath' }) }),
+    snow: Object.freeze({ folder: 'snow', rooms: Object.freeze({}) }),
+  });
+
+  function isLook(id) {
+    return typeof id === 'string' && Object.prototype.hasOwnProperty.call(LOOKS, id);
+  }
+
+  // The look a dated phase names, or null for the default rooms.
+  function lookForDate(skins, dateKey) {
+    if (!skins || typeof skins.seasonIdForDate !== 'function' || typeof skins.seasonPhase !== 'function') return null;
+    const seasonId = skins.seasonIdForDate(dateKey);
+    if (!seasonId) return null;
+    const look = skins.seasonPhase(seasonId, dateKey)?.karasukiLook;
+    return isLook(look) ? look : null;
+  }
+
+  // 'default' forces the normal rooms; an unknown value is ignored.
+  function previewLook(search) {
+    let value = null;
+    try { value = new URLSearchParams(search || '').get('look'); } catch (_) { return null; }
+    if (value === 'default') return 'default';
+    return isLook(value) ? value : null;
+  }
+
+  function activeLook(options = {}) {
+    const search = Object.prototype.hasOwnProperty.call(options, 'search')
+      ? options.search
+      : root?.location?.search;
+    const preview = previewLook(search);
+    if (preview) return preview === 'default' ? null : preview;
+    try {
+      return lookForDate(options.skins || root?.BoohaSkins, options.dateKey);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // The background for one Karasuki room. Rooms without seasonal art, and
+  // every room when no look is active, keep their default image.
+  function karasukiRoomSrc(roomId, defaultSrc, look) {
+    const entry = isLook(look) ? LOOKS[look] : null;
+    if (!entry || !KARASUKI_ROOMS.includes(roomId)) return defaultSrc;
+    const folder = entry.rooms[roomId] || entry.folder;
+    return `${SEASONAL_ROOT}/${folder}/karasuki/${roomId}.webp`;
+  }
+
+  return { SEASONAL_ROOT, KARASUKI_ROOMS, LOOKS, isLook, lookForDate, previewLook, activeLook, karasukiRoomSrc };
+});

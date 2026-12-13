@@ -388,9 +388,11 @@
        container stays empty and hidden until a phase has lights;
        buildStringLights() then adds the wire and bulbs. The hub title uses
        the progress-aware ornament banner instead (see .ornamentBanner).
-       Dec 1–25 uses Christmas colors, Dec 26–Jan 2 quieter gold and white. */
+       Dec 1–25 uses Christmas colors, Dec 26–Jan 2 quieter gold and white,
+       and the winter season keeps gold and white illuminations to Jan 30. */
     .stringLights { display: none; }
-    html[data-season="christmas"][data-season-lights] .stringLights {
+    html[data-season="christmas"][data-season-lights] .stringLights,
+    html[data-season="winter"][data-season-lights] .stringLights {
       display: block;
       position: absolute;
       pointer-events: none;

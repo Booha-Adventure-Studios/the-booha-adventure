@@ -5474,13 +5474,37 @@ const HAPPY_HOUSE_PORTAL = {
   const imageCache = new Map();
   let roomLoadDecodeMs = 0;
 
+  // Seasonal room art (js/core/seasonal-backgrounds.js). The look is chosen
+  // once when Karasuki opens. The cache stays keyed by room so neighbourhood
+  // pruning is unchanged; each image remembers the address it was made for.
+  const SEASONAL_LOOK = window.BoohaSeasonalBackgrounds ? window.BoohaSeasonalBackgrounds.activeLook() : null;
+  function roomBackgroundSrc(roomId, room) {
+    return SEASONAL_LOOK
+      ? window.BoohaSeasonalBackgrounds.karasukiRoomSrc(roomId, room.bg, SEASONAL_LOOK)
+      : room.bg;
+  }
+
   function getImage(roomId) {
-    if (imageCache.has(roomId)) return imageCache.get(roomId);
     const room = DATA.rooms[roomId];
     if (!room) return null;
+    const src = roomBackgroundSrc(roomId, room);
+    const cached = imageCache.get(roomId);
+    if (cached && cached.dataset.bgSrc === src) return cached;
     const image = new Image();
     image.decoding = 'async';
-    image.src = room.bg;
+    image.dataset.bgSrc = src;
+    if (src !== room.bg) {
+      // A seasonal image that fails (offline, not cached yet) shows the
+      // room's default instead. Registered first, so the room-ready wait
+      // never sees this error and simply waits for the default to load.
+      image.addEventListener('error', event => {
+        if (image.dataset.bgFallback) return;
+        image.dataset.bgFallback = 'default';
+        event.stopImmediatePropagation();
+        image.src = room.bg;
+      });
+    }
+    image.src = src;
     imageCache.set(roomId, image);
     return image;
   }
