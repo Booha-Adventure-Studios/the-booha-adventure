@@ -33,7 +33,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULTS = os.path.join(ROOT, 'assets', 'img', 'karasuki')
-SNOW_SOURCE = os.path.join(DEFAULTS, 'snow')
+SNOW_SOURCE = os.path.join(ROOT, '_drafts', 'seasonal-snow')   # high-quality snow WebPs (ignored)
 MASKS = os.path.join(ROOT, 'tools', 'seasonal-masks')
 OUT = os.path.join(ROOT, 'Booha outputs', 'seasonal')
 ROOMS = ['%02d' % n for n in range(1, 16)]
