@@ -7,9 +7,13 @@ These are enforceable file/cache limits or runtime targets, not claims about eve
 | Initial world image payload | 12 MiB |
 | Maximum individual room image | 700 KiB |
 | Maximum deployed image file | 700 KiB (2 MiB only for explicit lossless allowlist) |
+| Maximum seasonal room image | 300 KiB, lossy WebP, 1536×1024 |
 | Maximum decoded room neighborhood cache | current room + direct exits |
 | Maximum decoded Wanderer cache | 48 MiB |
-| Maximum deployed image payload | 56 MiB (every raster under assets/img counts) |
+| Maximum deployed image payload | 62 MiB (every raster under assets/img counts, including every seasonal look) |
+| Seasonal image directory | 6 MiB total |
+| Seasonal look caps | lights 2.75 MiB; lights-wreath 0.25 MiB; snow 3.25 MiB |
+| Karasuki in-play image set | defaults plus largest active look ≤ 6.25 MiB |
 | Profile medal / trophy art | 48 KiB and 256 px per file |
 | Oddity (Karasuki find) art, `assets/img/collectibles/` | 48 KiB and 320 px per file, lossy, no metadata; 0.6 MiB directory |
 | Profile, Blitz, Menu image directories | 1.6 / 1.4 / 0.5 MiB |
@@ -31,11 +35,75 @@ These are enforceable file/cache limits or runtime targets, not claims about eve
 | Acceptable long frame | under 100 ms during active play |
 
 Node audits enforce file sizes, WebP structure, references, dimensions, the
-explicit lossless allowlist, Family Room assets outside `assets/img/`, and the
-decoded Wanderer-cache model. Browser
+explicit lossless allowlist, Family Room assets outside `assets/img/`, seasonal
+look budgets and the decoded Wanderer-cache model. Browser
 runtime monitors measure actual frame windows and memory estimates.
 Representative-device testing is still required for Safari/iOS thermal
 behavior, page hide/resume, audio activity, and visual edge quality.
+
+## Hosting
+
+Audio lives on Cloudflare R2 (root set only in `js/core/media-config.js`).
+All art and video, including seasonal art, stay in this repository and are
+served from the app's own GitHub Pages site. This is deliberate; do not move
+art or video to R2.
+
+Why:
+- The service worker caches only same-origin files. Offline starts,
+  cache-first art and the new-filename rule for stale iPads all depend on it.
+- Canvas worlds draw same-origin images with no CORS setup.
+- Local testing shows the local art; code and art deploy together.
+- Headroom: the local checkout is about 240 MB against GitHub Pages' 1 GB
+  published-site limit.
+
+Audio is different: thousands of clips, recorded per year, never drawn on a
+canvas.
+
+Keep it working:
+- Commit finished art only; drafts stay in `_drafts/`.
+- Name seasonal art by look, not by year, so a repeat season adds nothing.
+- Revisit only if the published site passes about 700 MB. Even then, trim
+  art first.
+
+The 62 MiB image ceiling is the complete deployed image inventory, not the
+amount a student downloads on one visit. Worlds load their art as needed; the
+service worker does not precache world images in bulk. Seasonal files are
+only requested when the app selects their look. The global limit guards total
+deployment growth; the in-play limits separately bound the assets needed while
+a student is in one world.
+
+## Seasonal art
+
+Seasonal room art lives outside the default world folders so the Karasuki
+budget remains specific to its default assets:
+
+```text
+assets/img/seasonal/lights/karasuki/room_01.webp … room_15.webp
+assets/img/seasonal/lights-wreath/karasuki/room_01.webp
+assets/img/seasonal/snow/karasuki/room_01.webp … room_15.webp
+```
+
+Look names do not include a year. Every seasonal room uses the same filename
+and 1536×1024 canvas as its default `assets/img/karasuki/room_NN.webp`. Seasonal
+room files are lossy WebP and stay at or below 300 KiB each. The audit gives
+the `seasonal` directory a 6 MiB ceiling and enforces a separate cap for each
+named look; adding a look requires its own cap first.
+
+The lights set is the January version of the look. December uses the same set
+with `lights-wreath/karasuki/room_01.webp` replacing its room 1 file. The snow
+set covers the late-winter dates. For in-play budgeting, the wreath file
+replaces the lights room 1 file; it is not counted as a second full lights set.
+Karasuki defaults plus the largest active seasonal room set must stay under
+6.25 MiB. The 62 MiB deployment cap counts every look, including versions that
+are not active on the same date.
+
+`tools/seasonal-art.py` builds the looks from PNG working images. It restores
+the default room lighting through reusable greyscale masks in `tools/`, patches
+the door of the January lights room 1 to remove the wreath (the December
+wreath room is left as generated), and writes lossy WebP at quality 75 to the ignored
+`Booha outputs/seasonal/` folder. Promote those built WebPs by copying them as
+is; do not re-encode them. Source PNGs, masks, and review sheets stay outside
+the deployed asset tree.
 
 ## File size budget
 
