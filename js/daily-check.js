@@ -643,7 +643,7 @@ window.BoohaDailyCheck = (function () {
     .dc-root{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;
       align-items:center;justify-content:flex-start;padding:calc(18px + var(--safe-top,0px)) 18px
       calc(18px + var(--safe-bottom,0px));background:var(--bg,#000)
-      url('assets/img/background-1.webp') center/cover no-repeat;color:var(--text,#fff);
+      var(--seasonal-background-1, url('assets/img/background-1.webp')) center/cover no-repeat;color:var(--text,#fff);
       font-family:inherit;text-align:center;overflow-x:hidden;overflow-y:auto;
       -webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;
       -webkit-tap-highlight-color:transparent;}
@@ -719,7 +719,7 @@ window.BoohaDailyCheck = (function () {
       --pink:var(--season-orange,#e8731f);--pink2:#ffb45a;
       background:
         radial-gradient(ellipse at 50% 30%,rgba(10,14,34,.55) 0%,rgba(4,6,16,.84) 62%,rgba(2,2,8,.95) 100%),
-        var(--bg,#000) url('assets/img/background-1.webp') center/cover no-repeat;}
+        var(--bg,#000) var(--seasonal-background-1, url('assets/img/background-1.webp')) center/cover no-repeat;}
     html[data-season="halloween"] .dc-card{background:rgba(14,10,26,.78);border-color:rgba(255,170,75,.32);}
     html[data-season="halloween"] .dc-ghost{filter:drop-shadow(0 8px 24px rgba(255,138,42,.4));}
     html[data-season="halloween"] .dc-streak{background:rgba(74,31,69,.5);border-color:rgba(255,170,75,.4);color:#ffc46d;}
@@ -732,7 +732,7 @@ window.BoohaDailyCheck = (function () {
         radial-gradient(circle at 18px 26px,rgba(255,250,240,.8) 0 1.5px,transparent 2.8px),
         radial-gradient(circle at 92px 116px,rgba(255,250,240,.62) 0 2px,transparent 3.5px),
         radial-gradient(ellipse at 50% 30%,rgba(14,45,36,.48) 0%,rgba(5,18,22,.82) 62%,rgba(3,8,8,.95) 100%),
-        var(--bg,#000) url('assets/img/background-1.webp') center/cover no-repeat;}
+        var(--bg,#000) var(--seasonal-background-1, url('assets/img/background-1.webp')) center/cover no-repeat;}
     html[data-season="christmas"] .dc-card{background:rgba(7,28,22,.78);border-color:rgba(38,116,72,.55);}
     html[data-season="christmas"] .dc-ghost{filter:drop-shadow(0 8px 24px rgba(242,201,92,.34));}
     html[data-season="christmas"] .dc-streak{background:rgba(38,116,72,.38);border-color:rgba(242,201,92,.5);color:#fffaf0;}

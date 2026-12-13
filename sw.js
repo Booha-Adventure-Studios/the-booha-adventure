@@ -257,7 +257,8 @@ const CURRENT_CACHES = {
   // Millersburg audio pass 1: one audio queue (js/millersburg-audio.js); only a question's own clips unlock its answers.
   // Talk Time: slips six at a time (ほかの文 / More lines), room for twelve groups (four across on wide landscape).
   // Seasonal rooms pass 1: karasuki.html loads js/core/seasonal-backgrounds.js; Karasuki picks seasonal room art by date.
-  pages:  'booha-pages-2026-623',
+  // Seasonal pages pass 3b: index.html, maze.html and homework.html load the seasonal page backgrounds.
+  pages:  'booha-pages-2026-624',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first
@@ -519,7 +520,8 @@ const CURRENT_CACHES = {
   // Duel games week cards: js/liar-machine.js.
   // Seasonal rooms pass 1: js/karasuki.js, js/core/booha-skins.js (karasukiLook, January gold lights).
   // Seasonal atmosphere: js/karasuki-atmos-data.js (snowfall preset) and js/karasuki-atmosphere.js.
-  assets: 'booha-assets-2026-678',
+  // Seasonal pages pass 3b: theme/hub.css, js/daily-check.js, js/core/seasonal-backgrounds.js, js/ui/seasonal-page-backgrounds.js.
+  assets: 'booha-assets-2026-679',
   // Utsuroba episodes gained vocabulary (8 words per memory per level).
   decks:  'booha-decks-2026-315',
 };

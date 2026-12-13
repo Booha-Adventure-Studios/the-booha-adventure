@@ -7,6 +7,9 @@
  * comes from the dated season phases in js/core/booha-skins.js (each phase may
  * name a karasukiLook); dates are defined there and nowhere else.
  *
+ * The hub, homework and Maze backgrounds use the same looks (hubSrc below);
+ * js/ui/seasonal-page-backgrounds.js applies them on those pages.
+ *
  * Karasuki asks once, when it opens. A ?look= preview (lights, lights-wreath,
  * snow or default) changes only the room art, never greetings, visitors or
  * Maze effects. Only the active look's files are ever requested.
@@ -74,5 +77,27 @@
     return `${SEASONAL_ROOT}/${folder}/karasuki/${roomId}.webp`;
   }
 
-  return { SEASONAL_ROOT, KARASUKI_ROOMS, LOOKS, isLook, lookForDate, previewLook, activeLook, karasukiRoomSrc };
+  // Hub, homework and Maze backgrounds: image name -> look folder. The lights
+  // looks reuse the snow Maze (the app already draws December's lights and
+  // sparks over the Maze). Names not listed keep their default image.
+  const HUB = Object.freeze({
+    lights: Object.freeze({ 'background-1': 'lights', 'hw-background-1': 'lights', maze: 'snow' }),
+    'lights-wreath': Object.freeze({ 'background-1': 'lights', 'hw-background-1': 'lights', maze: 'snow' }),
+    snow: Object.freeze({ 'background-1': 'snow', 'hw-background-1': 'snow', maze: 'snow' }),
+  });
+  // CSS custom properties the page styles read, with their default as fallback.
+  const HUB_CSS_VARS = Object.freeze({
+    'background-1': '--seasonal-background-1',
+    'hw-background-1': '--seasonal-hw-background-1',
+  });
+
+  function hubSrc(name, look) {
+    const folder = isLook(look) ? HUB[look][name] : null;
+    return folder ? `${SEASONAL_ROOT}/${folder}/hub/${name}.webp` : null;
+  }
+
+  return {
+    SEASONAL_ROOT, KARASUKI_ROOMS, LOOKS, HUB, HUB_CSS_VARS,
+    isLook, lookForDate, previewLook, activeLook, karasukiRoomSrc, hubSrc,
+  };
 });

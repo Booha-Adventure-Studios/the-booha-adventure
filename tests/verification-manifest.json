@@ -504,6 +504,11 @@
       "path": "tests/karasuki-atmosphere-seasonal.test.cjs",
       "status": "verify",
       "reason": "Karasuki atmosphere under seasonal room art: room 4 leaves and room 10 petals become snow and butterflies stay away while a look is active; defaults return with no look; vitality stages unchanged."
+    },
+    {
+      "path": "tests/seasonal-page-backgrounds.test.cjs",
+      "status": "verify",
+      "reason": "Seasonal hub, homework and Maze backgrounds: look-to-file mapping (lights reuses the snow Maze), CSS custom properties with full addresses and default fallback, Maze image swap and fallback, no look means no change, page script order."
     }
   ]
 }

@@ -30,7 +30,7 @@
     #app {
       position: fixed;
       inset: 0;
-      background: var(--bg) url('../assets/img/background-1.webp') center/cover no-repeat;
+      background: var(--bg) var(--seasonal-background-1, url('../assets/img/background-1.webp')) center/cover no-repeat;
       overflow: hidden;
     }
 
@@ -354,7 +354,7 @@
     html[data-season="christmas"] #startScene {
       background:
         linear-gradient(180deg, rgba(4,16,20,.42) 0%, rgba(19,5,15,.68) 100%),
-        url('../assets/img/background-1.webp') center/cover no-repeat;
+        var(--seasonal-background-1, url('../assets/img/background-1.webp')) center/cover no-repeat;
     }
     html[data-season="christmas"] #startScene::before {
       content: '';

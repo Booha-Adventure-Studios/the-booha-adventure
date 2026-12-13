@@ -88,8 +88,8 @@ assert.strictEqual(seasonal.activeLook({ skins, dateKey: '2026-12-10', search: '
   'an unknown preview value falls back to the date');
 assert.strictEqual(seasonal.activeLook({ skins: null, search: '' }), null, 'no season data means default rooms');
 const moduleSource = read('js/core/seasonal-backgrounds.js');
-assert.ok(!/greeting|visitor|maze|dataset|fetch\(|new Image|preload/i.test(moduleSource.replace(/\/\*[\s\S]*?\*\//g, '')),
-  'the switcher only names addresses: no greetings, visitors, Maze effects or loading');
+assert.ok(!/greeting|visitor|mazeSnow|mazeFrost|seasonLights|dataset|document|fetch\(|new Image|preload/i.test(moduleSource.replace(/\/\*[\s\S]*?\*\//g, '')),
+  'the switcher only names addresses: no greetings, visitors, Maze effects, page access or loading');
 
 // ── Karasuki wiring ──────────────────────────────────────────────────────
 const karasuki = read('js/karasuki.js');
