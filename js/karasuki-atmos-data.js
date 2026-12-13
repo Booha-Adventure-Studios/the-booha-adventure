@@ -44,7 +44,18 @@ window.KARASUKI_ATMOS = {
     colormote : { cols:[[255,150,190],[140,200,255],[255,214,130],[180,255,200]], size:[1.4,3.2], fall:6, sway:20, glow:true, rise:true, dens:1.10 },
     petal     : { cols:[[244,186,208],[255,214,224]],                     size:[4,8],     fall:26, sway:38, glow:false, rise:false, dens:0.90 },
     candy     : { cols:[[255,150,180],[150,205,255],[255,220,130],[190,160,255]], size:[4,8],   fall:24, sway:40, glow:false, rise:false, dens:0.95 },
-    autumn    : { cols:[[212,132,60],[186,96,44],[224,168,86]],           size:[4,9],     fall:34, sway:44, glow:false, rise:false, dens:0.95 }
+    autumn    : { cols:[[212,132,60],[186,96,44],[224,168,86]],           size:[4,9],     fall:34, sway:44, glow:false, rise:false, dens:0.95 },
+    snowfall  : { cols:[[238,243,248],[214,226,238]],                     size:[1.6,3.6], fall:18, sway:30, glow:false, rise:false, dens:0.85 }
+  },
+
+  /* ── Seasonal rooms ───────────────────────────────────────
+     While a seasonal room look is active (snowy art, see
+     js/core/seasonal-backgrounds.js), falling leaves and petals
+     become snow and butterflies stay away. Vitality stages and
+     everything else are unchanged.                          */
+  seasonal: {
+    presetSwap: { autumn: 'snowfall', petal: 'snowfall' },
+    noEvents: ['butterfly']
   },
 
   /* ── Firefly palettes ──────────────────────────────────── */

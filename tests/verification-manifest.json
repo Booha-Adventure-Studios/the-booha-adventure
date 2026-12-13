@@ -499,6 +499,11 @@
       "path": "tests/seasonal-backgrounds.test.cjs",
       "status": "verify",
       "reason": "Seasonal Karasuki rooms: dated karasukiLook mapping (both new-year phases), every seasonal room file exists, art-only ?look= preview, room-keyed cache with default fallback, load order, and gold start-screen lights through January."
+    },
+    {
+      "path": "tests/karasuki-atmosphere-seasonal.test.cjs",
+      "status": "verify",
+      "reason": "Karasuki atmosphere under seasonal room art: room 4 leaves and room 10 petals become snow and butterflies stay away while a look is active; defaults return with no look; vitality stages unchanged."
     }
   ]
 }

@@ -127,7 +127,14 @@ window.KarasukiAtmos = (() => {
 
   /* ═══════════════ particles ═══════════════ */
   let parts = [];
-  function preset() { return CFG.presets[room.preset] || CFG.presets.dust; }
+  // Seasonal rooms: asked once, like the room art, so the two always agree.
+  const SEASONAL = (() => {
+    try { return !!(window.BoohaSeasonalBackgrounds && window.BoohaSeasonalBackgrounds.activeLook()); }
+    catch (_) { return false; }
+  })();
+  const PRESET_SWAP = (SEASONAL && CFG.seasonal && CFG.seasonal.presetSwap) || {};
+  const NO_EVENTS = new Set((SEASONAL && CFG.seasonal && CFG.seasonal.noEvents) || []);
+  function preset() { return CFG.presets[PRESET_SWAP[room.preset] || room.preset] || CFG.presets.dust; }
   function targetCount() {
     const base = IS_PHONE ? 10 + S.vit * 74 : 14 + S.vit * 108;
     return Math.floor(base * preset().dens);
@@ -282,6 +289,7 @@ window.KarasukiAtmos = (() => {
     if (S.vit < T.life) return out;
     const ev = room.events || {};
     for (const k in ev) {
+      if (NO_EVENTS.has(k)) continue;
       if (k === 'observer') {
         if (S.vit < T.deep) continue;
         if (roomId === observerRoom) continue;

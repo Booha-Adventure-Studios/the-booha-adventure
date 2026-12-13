@@ -518,7 +518,8 @@ const CURRENT_CACHES = {
   // Tug-o-War review fixes (js/tug-o-war.js).
   // Duel games week cards: js/liar-machine.js.
   // Seasonal rooms pass 1: js/karasuki.js, js/core/booha-skins.js (karasukiLook, January gold lights).
-  assets: 'booha-assets-2026-677',
+  // Seasonal atmosphere: js/karasuki-atmos-data.js (snowfall preset) and js/karasuki-atmosphere.js.
+  assets: 'booha-assets-2026-678',
   // Utsuroba episodes gained vocabulary (8 words per memory per level).
   decks:  'booha-decks-2026-315',
 };
