@@ -140,7 +140,7 @@ for (const [relative, [width, height]] of losslessDimensions) {
 // every deployed image directory, including future files outside convertedRoots.
 const directoryBudgets = new Map([
   ['root', 8 * 1024 * 1024],
-  ['seasonal', 6 * 1024 * 1024],
+  ['seasonal', 7.5 * 1024 * 1024],
   ['drifters', 1.8 * 1024 * 1024],
   ['grimmerglen', 12.9 * 1024 * 1024],
   ['karasuki', 3.5 * 1024 * 1024],
@@ -163,62 +163,75 @@ for (const [directory, budget] of directoryBudgets) {
   assert(bytes <= budget, `${directory} image payload exceeds ${budget} bytes (got ${bytes})`);
 }
 
-// Seasonal room looks are intentionally shipped outside the Karasuki budget
-// folder. Every look is named and capped; new looks must add an explicit cap.
+// Seasonal looks are shipped outside the default world folders. Every look is
+// named and capped (new looks must add an explicit cap), and each look holds
+// only known world folders with exactly their named files.
+const KiB = 1024;
+const MiB = 1024 * 1024;
 const seasonalLookBudgets = new Map([
-  ['lights', 2.75 * 1024 * 1024],
-  ['lights-wreath', 0.25 * 1024 * 1024],
-  ['snow', 3.25 * 1024 * 1024],
+  ['lights', 3.25 * MiB],
+  ['lights-wreath', 0.25 * MiB],
+  ['snow', 4.25 * MiB],
 ]);
-const seasonalRoomNames = new Map([
-  ['lights', Array.from({ length: 15 }, (_, index) => `room_${String(index + 1).padStart(2, '0')}.webp`)],
-  ['lights-wreath', ['room_01.webp']],
-  ['snow', Array.from({ length: 15 }, (_, index) => `room_${String(index + 1).padStart(2, '0')}.webp`)],
+const karasukiRooms = Array.from({ length: 15 }, (_, index) => `room_${String(index + 1).padStart(2, '0')}.webp`);
+// world -> default folder, per-file ceiling, and the files each look carries.
+// The lights look reuses the snow Maze, so it has no maze.webp of its own.
+const seasonalWorlds = new Map([
+  ['karasuki', { defaults: path.join(imageRoot, 'karasuki'), fileCeiling: 300 * KiB, files: {
+    lights: karasukiRooms, 'lights-wreath': ['room_01.webp'], snow: karasukiRooms,
+  } }],
+  ['hub', { defaults: imageRoot, fileCeiling: 360 * KiB, files: {
+    lights: ['background-1.webp', 'hw-background-1.webp'],
+    snow: ['background-1.webp', 'hw-background-1.webp', 'maze.webp'],
+  } }],
 ]);
+function webpDimensions(file) {
+  return childProcess.execFileSync('ffprobe', [
+    '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height',
+    '-of', 'csv=p=0:s=x', file,
+  ], { encoding: 'utf8' }).trim().split('x').map(Number);
+}
 assert(fs.existsSync(seasonalRoot), 'assets/img/seasonal must exist');
 for (const entry of fs.readdirSync(seasonalRoot, { withFileTypes: true })) {
   assert(entry.isDirectory(), `seasonal entries must be named look folders (${entry.name})`);
   assert(seasonalLookBudgets.has(entry.name), `seasonal look ${entry.name} has no budget`);
 }
-const seasonalLookBytes = new Map();
+const seasonalBytes = new Map();   // "look/world" -> bytes
 for (const [look, budget] of seasonalLookBudgets) {
   const lookRoot = path.join(seasonalRoot, look);
-  assert(fs.existsSync(lookRoot), `seasonal look ${look} is missing its folder and room budget`);
-  const lookEntries = fs.readdirSync(lookRoot, { withFileTypes: true });
-  assert.deepStrictEqual(lookEntries.map(entry => entry.name), ['karasuki'],
-    `seasonal/${look} must contain only the karasuki folder`);
-  assert(lookEntries[0].isDirectory(), `seasonal/${look}/karasuki must be a directory`);
+  assert(fs.existsSync(lookRoot), `seasonal look ${look} is missing its folder and budget`);
+  const expectedWorlds = [...seasonalWorlds].filter(([, world]) => world.files[look]).map(([name]) => name).sort();
+  const worldEntries = fs.readdirSync(lookRoot, { withFileTypes: true });
+  assert(worldEntries.every(entry => entry.isDirectory()), `seasonal/${look} must contain only world folders`);
+  assert.deepStrictEqual(worldEntries.map(entry => entry.name).sort(), expectedWorlds,
+    `seasonal/${look} must contain exactly its world folders (${expectedWorlds.join(', ')})`);
 
-  const roomRoot = path.join(lookRoot, 'karasuki');
-  const entries = fs.readdirSync(roomRoot, { withFileTypes: true });
-  assert(entries.every(entry => entry.isFile()), `seasonal/${look}/karasuki must contain only room files`);
-  const expectedNames = seasonalRoomNames.get(look);
-  assert.deepStrictEqual(entries.map(entry => entry.name).sort(), [...expectedNames].sort(),
-    `seasonal/${look}/karasuki must contain exactly its named room set`);
-
-  const roomFiles = expectedNames.map(name => path.join(roomRoot, name));
-  const lookBytes = roomFiles.reduce((sum, file) => sum + fs.statSync(file).size, 0);
-  seasonalLookBytes.set(look, lookBytes);
-  assert(lookBytes <= budget,
-    `seasonal/${look} image payload exceeds ${budget} bytes (got ${lookBytes})`);
-
-  for (const file of roomFiles) {
-    const relative = path.relative(imageRoot, file);
-    const name = path.basename(file);
-    const defaultFile = path.join(imageRoot, 'karasuki', name);
-    const record = records.find(candidate => candidate.file === file);
-    assert(fs.existsSync(defaultFile), `${relative} must match an existing Karasuki default by name`);
-    assert(record && record.lossy, `${relative} must be lossy WebP`);
-    assert(record.bytes <= 300 * 1024, `${relative} exceeds the 300 KiB seasonal room limit`);
-    for (const candidate of [file, defaultFile]) {
-      const dimensions = childProcess.execFileSync('ffprobe', [
-        '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height',
-        '-of', 'csv=p=0:s=x', candidate,
-      ], { encoding: 'utf8' }).trim().split('x').map(Number);
-      assert.deepStrictEqual(dimensions, [1536, 1024],
-        `${path.relative(root, candidate)} must be 1536x1024`);
+  let lookBytes = 0;
+  for (const worldName of expectedWorlds) {
+    const world = seasonalWorlds.get(worldName);
+    const expectedNames = world.files[look];
+    const worldRoot = path.join(lookRoot, worldName);
+    const entries = fs.readdirSync(worldRoot, { withFileTypes: true });
+    assert(entries.every(entry => entry.isFile()), `seasonal/${look}/${worldName} must contain only image files`);
+    assert.deepStrictEqual(entries.map(entry => entry.name).sort(), [...expectedNames].sort(),
+      `seasonal/${look}/${worldName} must contain exactly its named files`);
+    let worldBytes = 0;
+    for (const name of expectedNames) {
+      const file = path.join(worldRoot, name);
+      const relative = path.relative(imageRoot, file);
+      const defaultFile = path.join(world.defaults, name);
+      const record = records.find(candidate => candidate.file === file);
+      assert(fs.existsSync(defaultFile), `${relative} must match an existing default by name`);
+      assert(record && record.lossy, `${relative} must be lossy WebP`);
+      assert(record.bytes <= world.fileCeiling, `${relative} exceeds the ${world.fileCeiling / KiB} KiB seasonal ${worldName} limit`);
+      assert.deepStrictEqual(webpDimensions(file), webpDimensions(defaultFile),
+        `${relative} must match its default's dimensions`);
+      worldBytes += record.bytes;
     }
+    seasonalBytes.set(`${look}/${worldName}`, worldBytes);
+    lookBytes += worldBytes;
   }
+  assert(lookBytes <= budget, `seasonal/${look} image payload exceeds ${budget} bytes (got ${lookBytes})`);
 }
 
 // Keep the active Karasuki working set bounded independently from the full
@@ -228,11 +241,11 @@ const karasukiDefaultBytes = records
   .filter(record => path.relative(imageRoot, record.file).startsWith('karasuki/'))
   .reduce((sum, record) => sum + record.bytes, 0);
 const lightsRoom01Bytes = fs.statSync(path.join(seasonalRoot, 'lights', 'karasuki', 'room_01.webp')).size;
-const decemberLightsBytes = seasonalLookBytes.get('lights') - lightsRoom01Bytes
-  + fs.statSync(path.join(seasonalRoot, 'lights-wreath', 'karasuki', 'room_01.webp')).size;
-const largestSeasonalKarasukiLook = Math.max(decemberLightsBytes, seasonalLookBytes.get('snow'));
+const decemberLightsBytes = seasonalBytes.get('lights/karasuki') - lightsRoom01Bytes
+  + seasonalBytes.get('lights-wreath/karasuki');
+const largestSeasonalKarasukiLook = Math.max(decemberLightsBytes, seasonalBytes.get('snow/karasuki'));
 const karasukiInPlayBytes = karasukiDefaultBytes + largestSeasonalKarasukiLook;
-assert(karasukiInPlayBytes <= 6.25 * 1024 * 1024,
+assert(karasukiInPlayBytes <= 6.25 * MiB,
   `Karasuki defaults plus largest active seasonal look exceeds 6.25 MiB (got ${karasukiInPlayBytes} bytes)`);
 
 records.forEach(record => {
@@ -240,7 +253,8 @@ records.forEach(record => {
   if (losslessAllowlist.has(relative)) {
     assert(record.bytes <= 2 * 1024 * 1024, `${relative} exceeds the explicit lossless-file ceiling`);
   } else if (relative.startsWith('seasonal/')) {
-    assert(record.bytes <= 300 * 1024, `${relative} exceeds the 300 KiB seasonal room limit`);
+    const ceiling = relative.split('/')[2] === 'hub' ? 360 * 1024 : 300 * 1024;
+    assert(record.bytes <= ceiling, `${relative} exceeds the ${ceiling / 1024} KiB seasonal limit`);
   } else {
     assert(record.bytes <= 700 * 1024, `${relative} exceeds the deployed per-file image ceiling`);
   }
@@ -300,10 +314,10 @@ records
   });
 
 // Smoothness comes from per-file, per-directory, in-play and decode ceilings
-// plus lazy loading. This 62 MiB total includes every deployed seasonal look
+// plus lazy loading. This 64 MiB total includes every deployed seasonal look
 // and bounds a full visit across worlds, not one student's initial download.
 const totalBytes = records.reduce((sum, record) => sum + record.bytes, 0) + rasterBytes;
-assert(totalBytes <= 62 * 1024 * 1024, `deployed image payload exceeds the 62 MiB performance budget (got ${totalBytes})`);
+assert(totalBytes <= 64 * 1024 * 1024, `deployed image payload exceeds the 64 MiB performance budget (got ${totalBytes})`);
 
 // Family Room lives outside assets/img, but its images are deployed just the
 // same. Keep the six small authored Genkan overlays lossless for crisp alpha

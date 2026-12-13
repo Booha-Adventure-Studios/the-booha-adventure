@@ -21,6 +21,10 @@ const tool = read('tools/seasonal-art.py');
 assert(/OUT = os\.path\.join\(ROOT, 'Booha outputs', 'seasonal'\)/.test(tool), 'tool output must go to Booha outputs/seasonal');
 assert(/WEBP = dict\(quality=75, method=6\)/.test(tool), 'seasonal rooms encode as lossy WebP q75');
 assert(/MIN_MARGIN|MAX_TILE_DRIFT/.test(tool) && /STOPPED/.test(tool), 'matcher must stop on ambiguous or drifting images');
+assert(/MAZE_LINE_MATCH = 0\.98/.test(tool) && /MAZE_REGION = \(340, 360, 1270, 720\)/.test(tool),
+  'hub mode keeps the Maze line check and its authored maze area');
+assert(/HUB_BRIGHTNESS_CAP = \{'background-1': 1\.15\}/.test(tool), 'hub background brightness stays near its default');
+assert(/'lights': \('background-1', 'hw-background-1'\)/.test(tool), 'the lights look reuses the snow Maze');
 for (const call of tool.match(/save_webp\([^)]*\)/g) || []) {
   assert(!/DEFAULTS|SNOW_SOURCE|assets/.test(call), `tool must not write into assets/: ${call}`);
 }

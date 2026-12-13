@@ -22,6 +22,13 @@ assets/. Requires Python 3 with numpy and Pillow.
 
 --skip-lights leaves named rooms out of the lights look (for a room whose
 image must be regenerated); the run stops for any other problem.
+
+  python3 tools/seasonal-art.py hub lights:background-1=FILE.png ...
+
+hub builds the seasonal hub, homework and Maze backgrounds. Name every input
+as look:image=file (images: background-1, hw-background-1, maze). Each file is
+checked against the image it claims to be; the Maze must keep its glowing
+lines in place. Output: Booha outputs/seasonal/<look>/hub/<image>.webp.
 """
 import glob
 import json
@@ -294,12 +301,130 @@ def build(folder, skip=()):
     print('Largest file: %d KB' % (max(sizes.values()) // 1024))
 
 
+# ── Hub, homework and Maze backgrounds ────────────────────────────────────
+HUB_IMAGES = ('background-1', 'hw-background-1', 'maze')
+HUB_LOOKS = {'lights': ('background-1', 'hw-background-1'),   # lights reuses the snow Maze
+             'snow': ('background-1', 'hw-background-1', 'maze')}
+HUB_SCORE_MIN = 0.40
+# The hub background carries buttons and text; keep it near its default
+# brightness (mean luminance at most this multiple of the original).
+HUB_BRIGHTNESS_CAP = {'background-1': 1.15}
+MAZE_LINE_MATCH = 0.98      # share of glowing maze-line pixels within 2 px
+
+
+def maze_lines(im):
+    a = np.asarray(im, float) / 255
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    v = a.max(-1)
+    s = (v - a.min(-1)) / (v + 1e-6)
+    return (v > 0.55) & (s > 0.5) & (r > g) & (g > b) & (r - b > 0.35)
+
+
+def grow(mask, size):
+    return np.asarray(Image.fromarray((mask * 255).astype('uint8')).filter(ImageFilter.MaxFilter(size))) > 0
+
+
+# Where the glowing maze sits on assets/img/maze.webp (x0, y0, x1, y1). The
+# default art also has sunlit leaves and sunbeams in the same colours, so the
+# line check only looks inside the maze itself.
+MAZE_REGION = (340, 360, 1270, 720)
+
+
+def maze_line_match(default, candidate):
+    x0, y0, x1, y1 = MAZE_REGION
+    d = maze_lines(default)[y0:y1, x0:x1]
+    n = maze_lines(candidate)[y0:y1, x0:x1]
+    # Dense line strokes only; isolated bright leaves are not maze.
+    dense = np.asarray(Image.fromarray((d * 255).astype('uint8')).filter(ImageFilter.BoxBlur(3)), float) > 110
+    kept = (dense & grow(n, 5)).sum() / max(1, dense.sum())
+    placed = (n & grow(d, 5)).sum() / max(1, n.sum())
+    return float(kept), float(placed)
+
+
+def mean_luma(im):
+    return float(np.asarray(im.convert('L'), float).mean())
+
+
+def cap_brightness(im, target):
+    current = mean_luma(im)
+    if current <= target:
+        return im, 1.0
+    k = target / current
+    out = np.clip(np.asarray(im, float) * k, 0, 255)
+    return Image.fromarray((out + 0.5).astype('uint8')), k
+
+
+def hub(pairs):
+    wanted = {(look, name) for look, names in HUB_LOOKS.items() for name in names}
+    given, stop = {}, []
+    for pair in pairs:
+        try:
+            key, path = pair.split('=', 1)
+            look, name = key.split(':', 1)
+        except ValueError:
+            raise SystemExit('expected look:image=file, got %r' % pair)
+        if (look, name) not in wanted:
+            raise SystemExit('unknown slot %s:%s (expected one of %s)' % (
+                look, name, ', '.join('%s:%s' % w for w in sorted(wanted))))
+        given[(look, name)] = os.path.join(ROOT, path)
+    missing = sorted(wanted - set(given))
+    if missing:
+        raise SystemExit('missing ' + ', '.join('%s:%s' % m for m in missing))
+
+    defaults = {n: load_rgb(os.path.join(ROOT, 'assets', 'img', n + '.webp')) for n in HUB_IMAGES}
+    shapes = {n: structure(im) for n, im in defaults.items()}
+    rows, built, sizes = [], {}, {}
+    for (look, name), path in sorted(given.items()):
+        im = load_rgb(path)
+        s = structure(im)
+        scores = sorted(((corr(shapes[n], s), n) for n in HUB_IMAGES), reverse=True)
+        best, best_name = scores[0]
+        row = dict(slot='%s:%s' % (look, name), file=os.path.basename(path), score=round(best, 3),
+                   drift=tile_drift(shapes[name], s))
+        if best_name != name or best < HUB_SCORE_MIN:
+            stop.append('%s looks like %s (score %.3f), not %s' % (row['file'], best_name, best, name))
+        if row['drift'] > MAX_TILE_DRIFT:
+            stop.append('%s drifts %d px' % (row['slot'], row['drift']))
+        if name == 'maze':
+            kept, placed = maze_line_match(defaults['maze'], im)
+            row.update(maze_lines_kept=round(kept, 3), maze_lines_placed=round(placed, 3))
+            if min(kept, placed) < MAZE_LINE_MATCH:
+                stop.append('%s: maze lines moved (kept %.1f%%, placed %.1f%%)' % (row['slot'], kept * 100, placed * 100))
+        before = mean_luma(im)
+        if name in HUB_BRIGHTNESS_CAP:
+            im, k = cap_brightness(im, mean_luma(defaults[name]) * HUB_BRIGHTNESS_CAP[name])
+            row['exposure'] = round(k, 3)
+        row['brightness'] = '%.0f -> %.0f (default %.0f)' % (before, mean_luma(im), mean_luma(defaults[name]))
+        built[(look, name)] = im
+        rows.append(row)
+    for row in rows:
+        print('  ' + '  '.join('%s %s' % (k, v) for k, v in row.items()))
+    if stop:
+        print('\nSTOPPED:')
+        for line in stop:
+            print('  - ' + line)
+        sys.exit(1)
+
+    for (look, name), im in sorted(built.items()):
+        sizes['%s/hub/%s.webp' % (look, name)] = save_webp(im, os.path.join(OUT, look, 'hub', name + '.webp'))
+    review = os.path.join(OUT, 'review')
+    os.makedirs(review, exist_ok=True)
+    sheet([(n, [defaults[n]] + [built.get((look, n)) or built.get(('snow', n)) or defaults[n] for look in ('lights', 'snow')])
+           for n in HUB_IMAGES], os.path.join(review, 'hub.jpg'), ['default', 'lights', 'snow'])
+    with open(os.path.join(OUT, 'hub-report.json'), 'w') as f:
+        json.dump({'rows': rows, 'bytes': sizes, 'webp': WEBP}, f, indent=2)
+    print('\nTotal %.3f MiB; largest %d KB' % (sum(sizes.values()) / 1048576, max(sizes.values()) // 1024))
+
+
 def main():
-    if len(sys.argv) < 2 or sys.argv[1] not in ('match', 'masks', 'build'):
+    if len(sys.argv) < 2 or sys.argv[1] not in ('match', 'masks', 'build', 'hub'):
         print(__doc__)
         sys.exit(2)
     cmd = sys.argv[1]
     args = sys.argv[2:]
+    if cmd == 'hub':
+        hub(args)
+        return
     skip = ()
     if '--skip-lights' in args:
         i = args.index('--skip-lights')

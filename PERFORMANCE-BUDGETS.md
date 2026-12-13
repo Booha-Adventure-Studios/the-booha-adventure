@@ -7,12 +7,12 @@ These are enforceable file/cache limits or runtime targets, not claims about eve
 | Initial world image payload | 12 MiB |
 | Maximum individual room image | 700 KiB |
 | Maximum deployed image file | 700 KiB (2 MiB only for explicit lossless allowlist) |
-| Maximum seasonal room image | 300 KiB, lossy WebP, 1536×1024 |
+| Maximum seasonal image | Karasuki rooms 300 KiB; hub, homework and Maze backgrounds 360 KiB; lossy WebP, same size as the default |
 | Maximum decoded room neighborhood cache | current room + direct exits |
 | Maximum decoded Wanderer cache | 48 MiB |
-| Maximum deployed image payload | 62 MiB (every raster under assets/img counts, including every seasonal look) |
-| Seasonal image directory | 6 MiB total |
-| Seasonal look caps | lights 2.75 MiB; lights-wreath 0.25 MiB; snow 3.25 MiB |
+| Maximum deployed image payload | 64 MiB (every raster under assets/img counts, including every seasonal look) |
+| Seasonal image directory | 7.5 MiB total |
+| Seasonal look caps | lights 3.25 MiB; lights-wreath 0.25 MiB; snow 4.25 MiB |
 | Karasuki in-play image set | defaults plus largest active look ≤ 6.25 MiB |
 | Profile medal / trophy art | 48 KiB and 256 px per file |
 | Oddity (Karasuki find) art, `assets/img/collectibles/` | 48 KiB and 320 px per file, lossy, no metadata; 0.6 MiB directory |
@@ -65,7 +65,7 @@ Keep it working:
 - Revisit only if the published site passes about 700 MB. Even then, trim
   art first.
 
-The 62 MiB image ceiling is the complete deployed image inventory, not the
+The 64 MiB image ceiling is the complete deployed image inventory, not the
 amount a student downloads on one visit. Worlds load their art as needed; the
 service worker does not precache world images in bulk. Seasonal files are
 only requested when the app selects their look. The global limit guards total
@@ -74,28 +74,35 @@ a student is in one world.
 
 ## Seasonal art
 
-Seasonal room art lives outside the default world folders so the Karasuki
-budget remains specific to its default assets:
+Seasonal art lives outside the default world folders so each world's budget
+remains specific to its default assets:
 
 ```text
 assets/img/seasonal/lights/karasuki/room_01.webp … room_15.webp
+assets/img/seasonal/lights/hub/background-1.webp, hw-background-1.webp
 assets/img/seasonal/lights-wreath/karasuki/room_01.webp
 assets/img/seasonal/snow/karasuki/room_01.webp … room_15.webp
+assets/img/seasonal/snow/hub/background-1.webp, hw-background-1.webp, maze.webp
 ```
 
-Look names do not include a year. Every seasonal room uses the same filename
-and 1536×1024 canvas as its default `assets/img/karasuki/room_NN.webp`. Seasonal
-room files are lossy WebP and stay at or below 300 KiB each. The audit gives
-the `seasonal` directory a 6 MiB ceiling and enforces a separate cap for each
-named look; adding a look requires its own cap first.
+Look names do not include a year. Every seasonal file uses the same filename
+and canvas as its default (`assets/img/karasuki/room_NN.webp` for rooms,
+`assets/img/<name>.webp` for the hub, homework and Maze backgrounds). Seasonal
+files are lossy WebP: Karasuki rooms stay at or below 300 KiB each, hub
+backgrounds at or below 360 KiB (their defaults are larger and more detailed).
+Each look holds only the world folders and files the audit names. The
+`seasonal` directory has a 7.5 MiB ceiling and each named look has its own cap;
+adding a look or a world requires its own cap first.
 
 The lights set is the January version of the look. December uses the same set
 with `lights-wreath/karasuki/room_01.webp` replacing its room 1 file. The snow
-set covers the late-winter dates. For in-play budgeting, the wreath file
-replaces the lights room 1 file; it is not counted as a second full lights set.
-Karasuki defaults plus the largest active seasonal room set must stay under
-6.25 MiB. The 62 MiB deployment cap counts every look, including versions that
-are not active on the same date.
+set covers the late-winter dates. The lights look has no Maze file of its own:
+it uses the snow Maze, because the app already draws December's lights and
+sparks over the Maze. For in-play budgeting, the wreath file replaces the
+lights room 1 file; it is not counted as a second full lights set. Karasuki
+defaults plus the largest active seasonal room set must stay under 6.25 MiB.
+The 64 MiB deployment cap counts every look, including versions that are not
+active on the same date.
 
 `tools/seasonal-art.py` builds the looks from PNG working images. It restores
 the default room lighting through reusable greyscale masks in `tools/`, patches
@@ -104,6 +111,12 @@ wreath room is left as generated), and writes lossy WebP at quality 75 to the ig
 `Booha outputs/seasonal/` folder. Promote those built WebPs by copying them as
 is; do not re-encode them. Source PNGs, masks, and review sheets stay outside
 the deployed asset tree.
+
+Its `hub` command builds the hub, homework and Maze backgrounds from named
+inputs (`look:image=file`). It checks each file against the image it claims to
+be, requires the Maze's glowing lines to stay in place (98% within 2 px inside
+the authored maze area), keeps the hub background close to its default
+brightness so buttons and text stay readable, and encodes the same way.
 
 ## File size budget
 
