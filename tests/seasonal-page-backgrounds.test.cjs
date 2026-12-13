@@ -35,6 +35,7 @@ assert.deepStrictEqual(Object.keys(seasonal.HUB_CSS_VARS).sort(), ['background-1
 // ── Page script, run against a stand-in page ─────────────────────────────
 const pageScript = read('js/ui/seasonal-page-backgrounds.js');
 function runPage({ look, backgrounds, imgs = [] }) {
+  const state = { look };
   const requested = [];
   const probes = [];
   class FakeImage {
@@ -51,33 +52,34 @@ function runPage({ look, backgrounds, imgs = [] }) {
     documentElement: { style: {
       setProperty: (k, v) => styles.set(k, v),
       removeProperty: k => styles.delete(k),
+      getPropertyValue: k => styles.get(k) || '',
     } },
     querySelectorAll: selector => imgs.filter(img => selector === `img[data-seasonal-background="${img.name}"]`),
   };
   const window = {
     document,
     Image: FakeImage,
-    BoohaSeasonalBackgrounds: { ...seasonal, activeLook: () => look },
+    BoohaSeasonalBackgrounds: { ...seasonal, activeLook: () => state.look },
   };
-  vm.runInNewContext(pageScript, { window, URL, String });
-  return { styles, requested, probes };
+  vm.runInNewContext(pageScript, { window, URL, String, Map });
+  return { styles, requested, probes, state, apply: () => window.BoohaSeasonalPageBackgrounds.apply() };
 }
 function fakeImg(name, src) {
   return {
     name, listeners: [], dataset: {}, _src: src,
-    getAttribute: () => src,
+    getAttribute() { return this._src; },
     addEventListener(type, fn) { this.listeners.push({ type, fn }); },
     set src(value) { this._src = value; },
     get src() { return this._src; },
     fail() { this.listeners.filter(l => l.type === 'error').forEach(l => l.fn({})); },
   };
 }
+const base = 'https://example.test/the-booha-adventure/assets/img/seasonal/';
 
 // Hub in December: CSS property set at once, to a full address.
 let run = runPage({ look: 'lights-wreath', backgrounds: 'background-1' });
-assert.strictEqual(run.styles.get('--seasonal-background-1'),
-  'url("https://example.test/the-booha-adventure/assets/img/seasonal/lights/hub/background-1.webp")');
-assert.deepStrictEqual(run.requested, ['https://example.test/the-booha-adventure/assets/img/seasonal/lights/hub/background-1.webp'],
+assert.strictEqual(run.styles.get('--seasonal-background-1'), `url("${base}lights/hub/background-1.webp")`);
+assert.deepStrictEqual(run.requested, [`${base}lights/hub/background-1.webp`],
   'only the named background of the active look is requested');
 run.probes[0].fail();
 assert.ok(!run.styles.has('--seasonal-background-1'), 'a failed seasonal image falls back to the default');
@@ -86,12 +88,12 @@ assert.ok(!run.styles.has('--seasonal-background-1'), 'a failed seasonal image f
 const maze = fakeImg('maze', 'assets/img/maze.webp');
 run = runPage({ look: 'snow', backgrounds: 'background-1 maze', imgs: [maze] });
 assert.ok(run.styles.get('--seasonal-background-1').includes('/seasonal/snow/hub/background-1.webp'));
-assert.strictEqual(maze.src, 'https://example.test/the-booha-adventure/assets/img/seasonal/snow/hub/maze.webp');
+assert.strictEqual(maze.src, `${base}snow/hub/maze.webp`);
 assert.ok(!run.styles.has('--seasonal-hw-background-1'), 'backgrounds the page does not name are left alone');
 maze.fail();
 assert.strictEqual(maze.src, 'assets/img/maze.webp', 'a failed seasonal Maze shows its default');
 maze.fail();
-assert.strictEqual(maze.src, 'assets/img/maze.webp', 'the Maze fallback runs once');
+assert.strictEqual(maze.src, 'assets/img/maze.webp', 'the Maze fallback runs once and never loops');
 
 // Homework.
 run = runPage({ look: 'lights', backgrounds: 'hw-background-1' });
@@ -103,6 +105,25 @@ run = runPage({ look: null, backgrounds: 'background-1 maze', imgs: [plainMaze] 
 assert.strictEqual(run.styles.size, 0);
 assert.strictEqual(run.requested.length, 0);
 assert.strictEqual(plainMaze.src, 'assets/img/maze.webp');
+
+// apply() again when the date changes (the hub): Jan 30 -> Jan 31 -> Mar 1.
+const hubMaze = fakeImg('maze', 'assets/img/maze.webp');
+run = runPage({ look: 'lights', backgrounds: 'background-1 maze', imgs: [hubMaze] });
+const lightsProbe = run.probes[0];
+assert.ok(run.styles.get('--seasonal-background-1').includes('/lights/hub/'));
+run.state.look = 'snow';
+assert.strictEqual(run.apply(), 'snow');
+assert.ok(run.styles.get('--seasonal-background-1').includes('/snow/hub/'), 'a new day can switch the look');
+lightsProbe.fail();
+assert.ok(run.styles.get('--seasonal-background-1').includes('/snow/hub/'),
+  "a late failure of the old look's image does not undo the new look");
+const before = run.requested.length;
+assert.strictEqual(run.apply(), 'snow');
+assert.strictEqual(run.requested.length, before, 'the same look is not applied twice');
+run.state.look = null;
+assert.strictEqual(run.apply(), null);
+assert.strictEqual(run.styles.size, 0, 'with no look active every default returns');
+assert.strictEqual(hubMaze.src, 'assets/img/maze.webp', 'the Maze image returns to its default');
 
 // ── Styles read the property with the default as fallback ────────────────
 const hubCss = read('theme/hub.css');
@@ -135,5 +156,13 @@ assert.ok(mazeHtml.includes('<img id="mazeImg" src="assets/img/maze.webp" data-s
 assert.ok(mazeHtml.indexOf('id="mazeImg"') < mazeHtml.indexOf('js/ui/seasonal-page-backgrounds.js"'), 'the Maze image exists before the page script runs');
 const homeworkHtml = order('homework.html', 'hw-background-1');
 assert.ok(homeworkHtml.indexOf('id="stage"') < homeworkHtml.indexOf('js/ui/seasonal-page-backgrounds.js"'));
+// Daily Check also opens on the profile and in Millersburg.
+order('profile.html', 'background-1');
+order('millersburg.html', 'background-1');
 
-console.log('Seasonal page backgrounds passed: mapping and files, CSS properties with full addresses, Maze image swap, fallbacks, no look = no change, page wiring.');
+// The hub follows the date: its existing date-change refresh re-applies.
+const index = read('index.html');
+const refresh = index.slice(index.indexOf('function refreshSeasonIfDateChanged()'), index.indexOf("document.addEventListener('visibilitychange'", index.indexOf('function refreshSeasonIfDateChanged()')));
+assert.ok(/window\.BoohaSeasonalPageBackgrounds\?\.apply\?\.\(\)/.test(refresh), 'the hub re-applies seasonal backgrounds when the date changes');
+
+console.log('Seasonal page backgrounds passed: mapping and files, full-address CSS properties, Maze swap, fallbacks, re-apply on date change, Daily Check on all four pages.');

@@ -511,6 +511,8 @@ function refreshSeasonIfDateChanged() {
   if (key === seasonDateKey) return;
   seasonDateKey = key;
   try { window.BoohaSkins?.applySeasonTheme?.(); } catch (e) {}
+  // Seasonal hub background (lights, snow or default) follows the date too.
+  try { window.BoohaSeasonalPageBackgrounds?.apply?.(); } catch (e) {}
   applySeasonalLandingSkin();
   // The Daily Check stamp is per-day too. Only redraw once identity is
   // ready; before that, the booha:ready listener draws it.
