@@ -261,7 +261,8 @@ const CURRENT_CACHES = {
   // Millersburg courthouse atmosphere: maze.html passes its motion settings to the entrances.
   // Seasonal Daily Check everywhere: profile.html and millersburg.html load the seasonal page backgrounds; the hub re-applies them on date change.
   // Intro player pass C: index.html plays the hub intro with js/core/intro-player.js.
-  pages:  'booha-pages-2026-627',
+  // Intro player pass D: maze.html plays the Maze and Karasuki intros with the player.
+  pages:  'booha-pages-2026-628',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first
