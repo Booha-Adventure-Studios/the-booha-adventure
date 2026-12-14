@@ -514,6 +514,11 @@
       "path": "tests/maze-millersburg-fx.test.cjs",
       "status": "verify",
       "reason": "Millersburg courthouse atmosphere on the maze: fog, clock glow, storm flicker and leaves when locked; door light and brighter clock when open; snow during seasonal looks; fog and clock glow only on the low tier or with reduced motion."
+    },
+    {
+      "path": "tests/intro-player.test.cjs",
+      "status": "verify",
+      "reason": "Intro player: pictures and settings match, timing against the real intro audio, season mapping by date from the app's own phases, and player guarantees (no video, audio clock, reduced motion, indoor shots never snow)."
     }
   ]
 }
