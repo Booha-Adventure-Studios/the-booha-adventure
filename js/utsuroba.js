@@ -1716,12 +1716,14 @@
   }
 
   // Back from Akiya or Karasuki can restore this page from the back-forward
-  // cache with the fade still black: clear it so Utsuroba is usable.
+  // cache with the fade still black: clear it so Utsuroba is usable. The
+  // music was paused on exit, so the next tap starts it again.
   window.addEventListener('pageshow', e => {
     if (!e.persisted) return;
     const fadeEl = document.getElementById('buki-fade');
     if (fadeEl) { fadeEl.style.transition = 'none'; fadeEl.style.opacity = '0'; }
     state.exitingToKarasuki = false;
+    state.musicStarted = false;
   });
 
   function enterFamilyRoom() {

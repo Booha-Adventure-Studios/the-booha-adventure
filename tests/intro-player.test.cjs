@@ -145,6 +145,13 @@ assert.ok(/addEventListener\('pageshow', e => \{ if \(e && e\.persisted\) close\
 const karasukiJs = read('js/karasuki.js');
 assert.ok(/addEventListener\('pageshow', e => \{\s*if \(!e\.persisted\) return;[\s\S]{0,260}kara-fade[\s\S]{0,260}state\.muenbaExiting = false; state\.grimmerglenExiting = false;/.test(karasukiJs), 'Karasuki restores its fade and portal exits after Back');
 assert.ok(/addEventListener\('pageshow', e => \{\s*if \(!e\.persisted\) return;[\s\S]{0,200}buki-fade[\s\S]{0,200}state\.exitingToKarasuki = false;/.test(read('js/utsuroba.js')), 'Utsuroba restores its fade after Back');
+assert.ok(/state\.grimmerglenExiting = false;\s*state\.musicStarted = false;/.test(karasukiJs), 'Karasuki: the next tap restarts the music after Back');
+assert.ok(/state\.exitingToKarasuki = false;\s*state\.musicStarted = false;/.test(read('js/utsuroba.js')), 'Utsuroba: the next tap restarts the music after Back');
+{
+  const maze = read('maze.html');
+  const restore = maze.slice(maze.indexOf("// bfcache pageshow"), maze.indexOf('</script>', maze.indexOf("// bfcache pageshow")));
+  assert.ok(/if\(!e\.persisted\)return;\s*setTravelLock\(false\);/.test(restore), 'Maze: Back after a world entrance clears the travel lock');
+}
 assert.ok(read('assets/fonts/cinzel-OFL.txt').includes('SIL Open Font License'));
 
 console.log('Intro player test passed: 9 worlds, 4 looks, season mapping by date, sound timing and player guarantees.');

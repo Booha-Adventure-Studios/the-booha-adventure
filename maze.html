@@ -1901,6 +1901,7 @@ else resizeCanvas();
 // bfcache pageshow
 window.addEventListener('pageshow',(e)=>{
   if(!e.persisted)return;
+  setTravelLock(false);   // a world entrance (Millersburg) left the Maze locked for travel
   if(rafHandle){cancelAnimationFrame(rafHandle);rafHandle=null;}
   if(mazeStarted){buildWanderers();startLoop();}
   bgMusic.loop=true;bgMusic.volume=.65;
