@@ -7,9 +7,9 @@ loads from assets/intro/<look>/<world>.webp.
 Source names: <world>_<look>.png, or <world>_<look>_interior.png for Mister
 Happy's hall. Worlds: hub, maze, karasuki, happy_house, utsuroba, muenba,
 millersburg, grimmerglen, akiya. Looks: default, christmas, winter, and
-year_end, which fills the christmas slot (Utsuroba, Muenba and Akiya use
-Japanese year-end art in December). A future look such as new_year just
-needs its own folder, budget line and config entry.
+year_end and new_year, which fill the new-year slot (Utsuroba, Muenba and Akiya use
+Japanese year-end art) and new_year both fill the new-year slot (Utsuroba,
+Muenba and Akiya use their year-end art there).
 
 Every file must be exactly 1536x1024. Output is WebP q80, method 6, no
 metadata, written to "Booha outputs/intro/<look>/<world>.webp" (git-ignored)
@@ -28,7 +28,7 @@ from PIL import Image
 
 WORLDS = {'hub', 'maze', 'karasuki', 'happy_house', 'utsuroba', 'muenba',
           'millersburg', 'grimmerglen', 'akiya'}
-LOOK_ALIASES = {'year_end': 'christmas'}
+LOOK_ALIASES = {'year_end': 'new_year'}
 SIZE = (1536, 1024)
 QUALITY = 80
 OUT = os.path.join('Booha outputs', 'intro')

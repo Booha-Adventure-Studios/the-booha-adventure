@@ -135,20 +135,21 @@ look, a slow camera move, the title and an audio cue. Pictures live outside
 
 ```text
 assets/intro/default/<world>.webp     every world (required)
-assets/intro/christmas/<world>.webp   December (Utsuroba, Muenba and Akiya use Japanese year-end art)
-assets/intro/winter/<world>.webp      New Year and winter
+assets/intro/christmas/<world>.webp   December
+assets/intro/new-year/<world>.webp    New Year (Utsuroba, Muenba and Akiya: Japanese year-end art)
+assets/intro/winter/<world>.webp      winter
 assets/intro/audio/<world>.m4a        the original intro cues, copied without re-encoding
 ```
 
 Worlds: hub, maze, karasuki, happy-house, happy-house-inside (Mister Happy's
 hall, the second shot), utsuroba, muenba, millersburg, grimmerglen, akiya. A
-seasonal look may leave a world out; that world then shows its default
-picture. Three looks use about 7.6 MiB, so the 10.5 MiB ceiling leaves room
-for one more look (for example New Year). Adding a look needs its folder in
-the audit first.
+seasonal look may leave a world out: New Year then shows the Christmas
+picture, and Christmas or winter show the default. The four looks use about
+7.6 MiB, so the 10.5 MiB ceiling leaves room for New Year art for the other
+worlds. Adding a look needs its folder in the audit first.
 
 `tools/intro-art.py SOURCE_DIR` builds the pictures from PNGs named
-`<world>_<look>.png` (`year_end` fills the christmas slot,
+`<world>_<look>.png` (`year_end` and `new_year` fill the new-year slot,
 `happy_house_<look>_interior.png` is the hall) into the ignored
 `Booha outputs/intro/` folder at WebP q80. q80 rather than q75 because the
 camera starts 1.38× in, which enlarges compression artefacts. Promote the

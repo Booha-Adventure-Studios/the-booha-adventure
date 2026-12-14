@@ -5,8 +5,9 @@
  * Every intro is the same move: the camera starts CAMERA.startZoom in on a
  * point of the picture and eases back to the full frame, with the same fades.
  * Pictures live in assets/intro/<look>/<picture>.webp (see
- * PERFORMANCE-BUDGETS.md, "Intro art"). PICTURES lists each picture's looks;
- * a look a picture doesn't list falls back to its default.
+ * PERFORMANCE-BUDGETS.md, "Intro art"). PICTURES lists each picture's looks.
+ * A look a picture doesn't have falls back: New Year to Christmas to default,
+ * Christmas and winter to default.
  *   x, y  where the camera starts, as fractions of the picture (0..1)
  *   glow  0..1, the soft dark glow behind the title on bright pictures
  *
@@ -24,14 +25,18 @@
   'use strict';
 
   const ROOT = 'assets/intro';
-  const LOOKS = Object.freeze(['default', 'christmas', 'winter']);
+  const LOOKS = Object.freeze(['default', 'christmas', 'new-year', 'winter']);
+  const FALLBACK = Object.freeze({
+    default: ['default'], christmas: ['christmas', 'default'],
+    'new-year': ['new-year', 'christmas', 'default'], winter: ['winter', 'default'],
+  });
   const CAMERA = Object.freeze({ startZoom: 1.38, fadeIn: 0.35, fadeOut: 0.45, crossfade: 0.3 });
 
   const PHASES = Object.freeze({
     'first-snow': Object.freeze({ look: 'default', snow: 'light' }),
     'lights-on': Object.freeze({ look: 'christmas', snow: 'light' }),
     'year-end': Object.freeze({ look: 'christmas', snow: 'light' }),
-    'new-year': Object.freeze({ look: 'winter', snow: 'light' }),
+    'new-year': Object.freeze({ look: 'new-year', snow: 'light' }),
     'deep-winter': Object.freeze({ look: 'winter', snow: 'heavy' }),
     setsubun: Object.freeze({ look: 'winter', snow: 'heavy' }),
     'late-winter': Object.freeze({ look: 'winter', snow: 'heavy' }),
@@ -53,11 +58,11 @@
     karasuki: { default: p(0.5, 0.7, 0.02), christmas: p(0.52, 0.72, 0.03), winter: p(0.52, 0.72, 0.66) },
     'happy-house': { default: p(0.5, 0.62, 0), christmas: p(0.54, 0.62, 0.07), winter: p(0.5, 0.6, 0) },
     'happy-house-inside': { default: p(0.4, 0.52, 0), christmas: p(0.56, 0.6, 0), winter: p(0.4, 0.52, 0) },
-    utsuroba: { default: p(0.5, 0.55, 0), christmas: p(0.5, 0.55, 0.09), winter: p(0.5, 0.52, 0.31) },
-    muenba: { default: p(0.5, 0.53, 0.27), christmas: p(0.5, 0.55, 0.37), winter: p(0.55, 0.55, 0.73) },
+    utsuroba: { default: p(0.5, 0.55, 0), 'new-year': p(0.5, 0.55, 0.09), winter: p(0.5, 0.52, 0.31) },
+    muenba: { default: p(0.5, 0.53, 0.27), 'new-year': p(0.5, 0.55, 0.37), winter: p(0.55, 0.55, 0.73) },
     millersburg: { default: p(0.28, 0.6, 0.87), christmas: p(0.32, 0.55, 0.49), winter: p(0.3, 0.55, 0.91) },
     grimmerglen: { default: p(0.52, 0.4, 1), christmas: p(0.55, 0.42, 0.64), winter: p(0.55, 0.42, 0.85) },
-    akiya: { default: p(0.5, 0.6, 0), christmas: p(0.5, 0.6, 0), winter: p(0.5, 0.62, 0.1) },
+    akiya: { default: p(0.5, 0.6, 0), 'new-year': p(0.5, 0.6, 0), winter: p(0.5, 0.62, 0.1) },
   });
 
   // Ids match js/core/intro-videos.js (the weekly once-per-week rule).
@@ -111,7 +116,7 @@
   function pictureLook(picture, look) {
     const entry = PICTURES[picture];
     if (!entry) return null;
-    return entry[look] ? look : 'default';
+    return (FALLBACK[look] || FALLBACK.default).find(l => entry[l]) || 'default';
   }
 
   function pictureSrc(picture, look, root = ROOT) {
@@ -136,7 +141,7 @@
   }
 
   return Object.freeze({
-    ROOT, LOOKS, CAMERA, PHASES, DEFAULT_PHASES, DEFAULT_SEASON, PREVIEW, PICTURES, WORLDS,
+    ROOT, LOOKS, FALLBACK, CAMERA, PHASES, DEFAULT_PHASES, DEFAULT_SEASON, PREVIEW, PICTURES, WORLDS,
     seasonForPhase, seasonFor, previewSeason, pictureLook, pictureSrc, shotsFor,
   });
 });

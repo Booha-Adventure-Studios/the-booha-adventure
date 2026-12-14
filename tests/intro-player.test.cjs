@@ -29,7 +29,9 @@ for (const [name, looks] of Object.entries(C.PICTURES)) {
     }
   }
 }
-assert.strictEqual(C.pictureSrc('akiya', 'christmas'), 'assets/intro/christmas/akiya.webp');
+assert.strictEqual(C.pictureSrc('akiya', 'new-year'), 'assets/intro/new-year/akiya.webp', 'Japanese year-end art is the New Year picture');
+assert.strictEqual(C.pictureSrc('akiya', 'christmas'), 'assets/intro/default/akiya.webp', 'no Christmas art: default in December');
+assert.strictEqual(C.pictureSrc('hub', 'new-year'), 'assets/intro/christmas/hub.webp', 'no New Year art: Christmas carries through New Year');
 assert.strictEqual(C.pictureSrc('hub', 'spring'), 'assets/intro/default/hub.webp', 'a look without art falls back to default');
 
 // ── Worlds: titles, shots and timing against the real sound ──────────────
@@ -82,7 +84,7 @@ const cases = [
   ['2026-10-20', 'default', null],
   ['2026-11-01', 'default', 'light'], ['2026-11-30', 'default', 'light'],
   ['2026-12-01', 'christmas', 'light'], ['2026-12-25', 'christmas', 'light'], ['2026-12-31', 'christmas', 'light'],
-  ['2027-01-01', 'winter', 'light'], ['2027-01-02', 'winter', 'light'], ['2027-01-10', 'winter', 'light'],
+  ['2027-01-01', 'new-year', 'light'], ['2027-01-02', 'new-year', 'light'], ['2027-01-10', 'new-year', 'light'],
   ['2027-01-11', 'winter', 'heavy'], ['2027-02-03', 'winter', 'heavy'], ['2027-02-28', 'winter', 'heavy'],
   ['2027-03-01', 'default', null], ['2027-04-10', 'default', null],
 ];
@@ -110,4 +112,4 @@ assert.ok(player.includes("finish('error')") && player.includes('LOAD_TIMEOUT_MS
 assert.ok(player.includes("shot.indoor ? 'dust'"), 'indoor shots never get snow');
 assert.ok(read('assets/fonts/cinzel-OFL.txt').includes('SIL Open Font License'));
 
-console.log('Intro player test passed: 9 worlds, 3 looks, season mapping by date, sound timing and player guarantees.');
+console.log('Intro player test passed: 9 worlds, 4 looks, season mapping by date, sound timing and player guarantees.');

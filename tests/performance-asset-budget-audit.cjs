@@ -353,7 +353,7 @@ assert(familyRoomBytes <= 3 * 1024 * 1024,
 // default must cover every world; a seasonal look may leave a world out, and
 // the intro player then shows that world's default picture.
 const introRoot = path.join(root, 'assets', 'intro');
-const INTRO_LOOKS = ['default', 'christmas', 'winter'];
+const INTRO_LOOKS = ['default', 'christmas', 'new-year', 'winter'];
 const INTRO_WORLDS = ['akiya', 'grimmerglen', 'happy-house', 'happy-house-inside', 'hub', 'karasuki',
   'maze', 'millersburg', 'muenba', 'utsuroba'];
 const INTRO_AUDIO = ['happy-house.m4a', 'hub.m4a', 'karasuki.m4a', 'maze.m4a', 'muenba.m4a', 'utsuroba.m4a'];
@@ -380,7 +380,8 @@ for (const look of INTRO_LOOKS) {
     introBytes += record.bytes;
   }
 }
-// Three looks use about 7.6 MiB; the ceiling leaves room for one more look.
+// Four looks (new-year holds three worlds so far) use about 7.6 MiB; the
+// ceiling leaves room for New Year art for the other worlds.
 assert(introBytes <= 10.5 * 1024 * 1024, `intro art exceeds the 10.5 MiB budget (got ${introBytes} bytes)`);
 const introAudio = fs.readdirSync(path.join(introRoot, 'audio')).filter(n => !n.startsWith('.')).sort();
 assert.deepStrictEqual(introAudio, INTRO_AUDIO, 'assets/intro/audio must hold exactly the named intro cues');
