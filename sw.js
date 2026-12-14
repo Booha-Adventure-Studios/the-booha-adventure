@@ -540,7 +540,9 @@ const CURRENT_CACHES = {
   // Intro player fixes: error guards and Back cleanup (js/core/intro-player.js,
   // js/karasuki.js, js/utsuroba.js).
   // Back fix: Karasuki and Utsuroba restart their music on the next tap after a cached return.
-  assets: 'booha-assets-2026-686',
+  // Intro timing: pictures follow the page clock; the audio clock no longer ends
+  // or silences intros (js/core/intro-player.js).
+  assets: 'booha-assets-2026-687',
   // Utsuroba episodes gained vocabulary (8 words per memory per level).
   decks:  'booha-decks-2026-315',
 };

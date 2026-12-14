@@ -130,14 +130,15 @@ assert.strictEqual(C.previewSeason('?intro-season=bogus'), null);
 // ── Player guarantees ─────────────────────────────────────────────────────
 const player = read('js/core/intro-player.js');
 assert.ok(!/<video|createElement\('video'\)/.test(player), 'the intro player uses no video');
-assert.ok(player.includes('getOutputTimestamp'), 'frames follow the audio clock');
+assert.ok(!/getOutputTimestamp|outputLatency/.test(player), 'the audio clock never times the intro (desktop timestamps froze or ended intros early)');
+assert.ok(/const clock = wall;/.test(player), 'the pictures follow the page clock');
 assert.ok(player.includes('prefers-reduced-motion'), 'reduced motion is honoured');
 assert.ok(/function unlock\(\)/.test(player) && player.includes('resume()'), 'unlock() wakes audio inside the tap');
 assert.ok(player.includes("finish('error')") && player.includes('LOAD_TIMEOUT_MS'), 'a failed load resolves so the caller can move on');
 assert.ok(player.includes("shot.indoor ? 'dust'"), 'indoor shots never get snow');
-assert.ok(/CLOCK_GRACE_S[\s\S]*onWall = true/.test(player), 'a stalled audio clock hands over to the wall clock');
 assert.ok(/BACKSTOP_S[\s\S]*overdue[\s\S]*finish\('ended'\)/.test(player), 'every intro finishes within the backstop');
 assert.ok(/try \{\s*if \(c\.state !== 'running'\)[\s\S]*?src\.start\(t0\);[\s\S]*?\} catch \(_\) \{/.test(player), 'an audio setup error falls back to a silent intro');
+assert.ok(!/run\.src\.stop\(\)[^\n]*\n[^\n]*return wall\(\)/.test(player), 'the sound is never stopped by a clock check');
 assert.ok(/try \{ t = run\.clock\(\); render\(t\); \} catch \(_\) \{ finish\('error'\); return; \}/.test(player), 'a drawing error ends the intro so the destination opens');
 assert.ok(/\}, \(\) => finish\('error'\)\)\.catch\(\(\) => finish\('error'\)\);/.test(player), 'a startup error still resolves the intro');
 assert.ok(/addEventListener\('pageshow', e => \{ if \(e && e\.persisted\) close\(\); \}\)/.test(player), 'Back (bfcache restore) removes a leftover intro layer on every page');

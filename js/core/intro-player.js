@@ -1,6 +1,7 @@
 /*
  * Intro player: one world picture, a slow camera move, the title, an effect
- * layer and the intro's sound, all timed from one clock (the audio's).
+ * layer and the intro's sound, timed by the page clock from the moment the
+ * sound starts.
  * Settings: js/core/intro-config.js. Sounds for worlds without a recorded
  * cue: js/core/intro-stings.js. The weekly once-per-week rule stays with the
  * caller (js/core/intro-videos.js).
@@ -14,9 +15,8 @@
  * play() covers the page with a black layer, plays the intro and resolves;
  * the layer stays black so the caller can navigate without a flash. A tap or
  * Escape skips. If the picture can't load it resolves 'error' at once; if
- * only the sound fails it plays silently. If the audio clock doesn't move
- * (a suspended context on an older iPad), the intro carries on silently on
- * the wall clock, and it always finishes within 2 s of its length. Reduced motion: no camera move or
+ * only the sound fails it plays silently. The pictures never wait on the
+ * audio clock, and every intro finishes within 2 s of its length. Reduced motion: no camera move or
  * effects, the title simply fades in.
  *
  * opts: season ({look, snow}, default: today's phase or ?intro-season=),
@@ -30,7 +30,6 @@
   const C = root.BoohaIntroConfig;
   const paths = { root: C ? C.ROOT : 'assets/intro', fonts: 'assets/fonts', audioExt: null };
   const LOAD_TIMEOUT_MS = 6000;
-  const CLOCK_GRACE_S = 0.35;   // audio clock must move within this, or the intro runs on the wall clock
   const BACKSTOP_S = 2;         // whatever happens, finish this long after the intro's length
   let ctx = null;
   const buffers = {};
@@ -344,10 +343,9 @@
       function start(buffer) {
         const c = audioContext();
         const wallStart = performance.now() / 1000;
-        let audioClock = null;
-        // Any failure setting up the sound leaves audioClock null: the art
-        // plays silently on the wall clock instead of hanging on black.
-        let t0 = 0, latency = 0, src = null;
+        // Any failure setting up the sound leaves run.src null: the intro
+        // plays silently instead of hanging on black.
+        let t0 = 0, src = null;
         if (buffer && c) {
           try {
             if (c.state !== 'running') c.resume().catch(() => {});
@@ -356,46 +354,19 @@
             t0 = c.currentTime + 0.05;
             src.start(t0);
             run.src = src;
-            latency = c.outputLatency || 0;
           } catch (_) {
             if (src) { try { src.disconnect(); } catch (__) {} }
             run.src = null;
           }
         }
-        if (run.src) {
-          // Audio clocks tick coarsely on some browsers (Safari): read the clock
-          // through getOutputTimestamp and fill in with performance.now().
-          audioClock = () => {
-            if (c.state === 'running' && c.getOutputTimestamp) {
-              const ts = c.getOutputTimestamp();
-              if (ts && ts.contextTime > 0 && ts.performanceTime > 0) {
-                return ts.contextTime + (performance.now() - ts.performanceTime) / 1000 - t0;
-              }
-            }
-            return c.currentTime - latency - t0;
-          };
-        }
-        // The wall clock is the safety net: if the audio context never starts,
-        // or stops (an older iPad refusing resume() after the app was hidden),
-        // the art keeps moving silently from the same moment.
-        let wallBase = wallStart, lastAudio = -Infinity, stalledSince = null, onWall = !audioClock;
+        // The pictures follow the page clock, starting the moment the sound
+        // is scheduled. The audio clock is never used to time the intro: some
+        // desktop browsers report output timestamps on a different time base,
+        // which froze or ended intros early. The sound simply plays alongside.
+        const startDelay = run.src ? Math.max(0, t0 - c.currentTime) : 0;
+        let wallBase = wallStart + startDelay;
         const wall = () => (pausedAt !== null ? pausedAt : performance.now() / 1000 - wallBase);
-        const clock = () => {
-          if (onWall) return wall();
-          const a = audioClock();
-          const now = performance.now() / 1000;
-          if (a > lastAudio + 0.001) { lastAudio = a; stalledSince = null; }
-          else if (pausedAt === null) {
-            if (stalledSince === null) stalledSince = now;
-            if (now - stalledSince > CLOCK_GRACE_S) {
-              onWall = true;
-              wallBase = now - Math.max(0, lastAudio);
-              if (run.src) { try { run.src.stop(); } catch (_) {} }
-              return wall();
-            }
-          }
-          return a;
-        };
+        const clock = wall;
         run.clock = () => Math.max(0, clock());
         run.resumeWall = at => { wallBase = performance.now() / 1000 - at; };
         run.started = true;
