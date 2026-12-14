@@ -348,6 +348,56 @@ const familyRoomBytes = familyRoomRecords.reduce((sum, record) => sum + record.b
 assert(familyRoomBytes <= 3 * 1024 * 1024,
   `Family Room image payload exceeds the 3 MiB directory budget (got ${familyRoomBytes} bytes)`);
 
+// Intro art lives outside assets/img (like Family Room) with its own budget.
+// One 1536x1024 lossy WebP per world per look, built by tools/intro-art.py.
+// default must cover every world; a seasonal look may leave a world out, and
+// the intro player then shows that world's default picture.
+const introRoot = path.join(root, 'assets', 'intro');
+const INTRO_LOOKS = ['default', 'christmas', 'winter'];
+const INTRO_WORLDS = ['akiya', 'grimmerglen', 'happy-house', 'happy-house-inside', 'hub', 'karasuki',
+  'maze', 'millersburg', 'muenba', 'utsuroba'];
+const INTRO_AUDIO = ['happy-house.m4a', 'hub.m4a', 'karasuki.m4a', 'maze.m4a', 'muenba.m4a', 'utsuroba.m4a'];
+assert.deepStrictEqual(fs.readdirSync(introRoot).filter(n => !n.startsWith('.')).sort(), [...INTRO_LOOKS, 'audio'].sort(),
+  'assets/intro must hold only the named look folders and audio (a new look needs its budget line first)');
+let introBytes = 0;
+for (const look of INTRO_LOOKS) {
+  const names = fs.readdirSync(path.join(introRoot, look)).filter(n => !n.startsWith('.')).sort();
+  const worlds = names.map(n => n.replace(/\.webp$/, '')).sort();
+  assert(names.every(n => n.endsWith('.webp')), `assets/intro/${look} must contain only .webp files`);
+  assert(worlds.every(w => INTRO_WORLDS.includes(w)), `assets/intro/${look} has an unknown world (${worlds.join(', ')})`);
+  if (look === 'default') assert.deepStrictEqual(worlds, INTRO_WORLDS, 'assets/intro/default must cover every intro world');
+  for (const name of names) {
+    const file = path.join(introRoot, look, name);
+    const record = inspect(file);
+    const relative = `assets/intro/${look}/${name}`;
+    assert(record.lossy && !record.vp8l, `${relative} must be lossy WebP`);
+    assert(record.bytes <= 480 * 1024, `${relative} exceeds the 480 KiB intro picture ceiling`);
+    const [w, h] = childProcess.execFileSync('ffprobe', [
+      '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height',
+      '-of', 'csv=p=0:s=x', file,
+    ], { encoding: 'utf8' }).trim().split('x').map(Number);
+    assert(w === 1536 && h === 1024, `${relative} must be 1536x1024 (got ${w}x${h})`);
+    introBytes += record.bytes;
+  }
+}
+// Three looks use about 7.6 MiB; the ceiling leaves room for one more look.
+assert(introBytes <= 10.5 * 1024 * 1024, `intro art exceeds the 10.5 MiB budget (got ${introBytes} bytes)`);
+const introAudio = fs.readdirSync(path.join(introRoot, 'audio')).filter(n => !n.startsWith('.')).sort();
+assert.deepStrictEqual(introAudio, INTRO_AUDIO, 'assets/intro/audio must hold exactly the named intro cues');
+let introAudioBytes = 0;
+for (const name of introAudio) {
+  const bytes = fs.statSync(path.join(introRoot, 'audio', name)).size;
+  assert(bytes <= 160 * 1024, `assets/intro/audio/${name} exceeds the 160 KiB intro cue ceiling`);
+  introAudioBytes += bytes;
+}
+assert(introAudioBytes <= 768 * 1024, `intro audio exceeds the 768 KiB budget (got ${introAudioBytes} bytes)`);
+// The intro title font: two Latin weights of Cinzel plus its licence.
+const fontNames = fs.readdirSync(path.join(root, 'assets', 'fonts')).filter(n => !n.startsWith('.')).sort();
+assert.deepStrictEqual(fontNames, ['cinzel-600.woff2', 'cinzel-900.woff2', 'cinzel-OFL.txt'], 'assets/fonts holds only the intro title font');
+fontNames.filter(n => n.endsWith('.woff2')).forEach(n => {
+  assert(fs.statSync(path.join(root, 'assets', 'fonts', n)).size <= 24 * 1024, `assets/fonts/${n} exceeds 24 KiB`);
+});
+
 const happyHouse = fs.readFileSync(path.join(root, 'happy_house.html'), 'utf8');
 for (const cabinet of ['liar_machine', 'mister_happys_snap_test', 'tug-o-war_machine']) {
   const relative = `assets/happy_house/${cabinet}.webp`;
@@ -356,4 +406,4 @@ for (const cabinet of ['liar_machine', 'mister_happys_snap_test', 'tug-o-war_mac
   assert(record.lossy && record.alpha, `${relative} must use transparent lossy WebP`);
   assert(record.bytes <= 112 * 1024, `${relative} exceeds the 112 KiB arcade cabinet budget`);
 }
-console.log(`Asset budget audit passed: VP8L ${vp8l.length} files/${vp8l.reduce((s,r)=>s+r.bytes,0)} bytes; lossy ${lossy.length} files/${lossy.reduce((s,r)=>s+r.bytes,0)} bytes; assets/img and Family Room ceilings pass; deployed image payload ${totalBytes} bytes; Family Room ${familyRoomBytes} bytes.`);
+console.log(`Asset budget audit passed: VP8L ${vp8l.length} files/${vp8l.reduce((s,r)=>s+r.bytes,0)} bytes; lossy ${lossy.length} files/${lossy.reduce((s,r)=>s+r.bytes,0)} bytes; assets/img, Family Room and intro ceilings pass; deployed image payload ${totalBytes} bytes; Family Room ${familyRoomBytes} bytes; intro art ${introBytes} bytes, intro audio ${introAudioBytes} bytes.`);

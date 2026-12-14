@@ -22,6 +22,9 @@ These are enforceable file/cache limits or runtime targets, not claims about eve
 | Drifter image-directory payload | 1.8 MiB |
 | Grimmerglen image-directory payload | 12.9 MiB |
 | Family Room image-directory payload | 3 MiB |
+| Intro pictures, `assets/intro/<look>/` (1536×1024 lossy WebP q80) | 480 KiB per file; 10.5 MiB total |
+| Intro audio cues, `assets/intro/audio/` | 160 KiB per file; 768 KiB total |
+| Intro title font, `assets/fonts/` (Cinzel 600 and 900, Latin) | 24 KiB per file |
 | Karasuki image-directory payload | 3.5 MiB |
 | Millersburg image-directory payload | 4 MiB |
 | Muenba image-directory payload | 9.2 MiB |
@@ -58,6 +61,11 @@ Why:
 
 Audio is different: thousands of clips, recorded per year, never drawn on a
 canvas.
+
+One exception: the six intro cues in `assets/intro/audio/` stay in this
+repository. They are part of the intros (as their audio was when the intros
+were videos), they must play offline from the first visit of the week, and
+they total about half a megabyte.
 
 Keep it working:
 - Commit finished art only; drafts stay in `_drafts/`.
@@ -117,6 +125,34 @@ inputs (`look:image=file`). It checks each file against the image it claims to
 be, requires the Maze's glowing lines to stay in place (98% within 2 px inside
 the authored maze area), keeps the hub background close to its default
 brightness so buttons and text stay readable, and encodes the same way.
+
+## Intro art
+
+Intros are still pictures, not videos: one 1536×1024 picture per world per
+look, a slow camera move, the title and an audio cue. Pictures live outside
+`assets/img` (like Family Room) with their own budget, because the
+`assets/img` total was already near its 64 MiB ceiling:
+
+```text
+assets/intro/default/<world>.webp     every world (required)
+assets/intro/christmas/<world>.webp   December (Utsuroba, Muenba and Akiya use Japanese year-end art)
+assets/intro/winter/<world>.webp      New Year and winter
+assets/intro/audio/<world>.m4a        the original intro cues, copied without re-encoding
+```
+
+Worlds: hub, maze, karasuki, happy-house, happy-house-inside (Mister Happy's
+hall, the second shot), utsuroba, muenba, millersburg, grimmerglen, akiya. A
+seasonal look may leave a world out; that world then shows its default
+picture. Three looks use about 7.6 MiB, so the 10.5 MiB ceiling leaves room
+for one more look (for example New Year). Adding a look needs its folder in
+the audit first.
+
+`tools/intro-art.py SOURCE_DIR` builds the pictures from PNGs named
+`<world>_<look>.png` (`year_end` fills the christmas slot,
+`happy_house_<look>_interior.png` is the hall) into the ignored
+`Booha outputs/intro/` folder at WebP q80. q80 rather than q75 because the
+camera starts 1.38× in, which enlarges compression artefacts. Promote the
+built files by copying them as is. PNG masters stay in `_drafts/intro-art/`.
 
 ## File size budget
 
