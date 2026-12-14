@@ -2153,8 +2153,19 @@ async function startIntro() {
   ghostWrap.classList.add('flyAway');
   // The hub intro plays on the first visit of the week (js/core/intro-videos.js).
   if (window.BoohaIntroVideos && !BoohaIntroVideos.shouldPlay('hub')) { goToHub(); return; }
+  // The intro player (js/core/intro-player.js) plays the hub intro: picture,
+  // camera, title and sound. unlock() must run inside this tap so iPads allow
+  // the sound. The video below is the fallback until the intro videos retire.
+  const introPlayer = window.BoohaIntroPlayer;
+  if (introPlayer) { introPlayer.unlock(); introPlayer.preload('hub'); }
   fadeToBlack(true);
   await new Promise(r => setTimeout(r, 900));
+  if (introPlayer) {
+    const result = await introPlayer.play('hub');
+    if (result !== 'error' && window.BoohaIntroVideos) BoohaIntroVideos.markSeen('hub');
+    goToHub();
+    return;
+  }
   showScene(videoScene);
   // Do not give the browser a media URL until the player explicitly starts
   // the intro. This keeps the landing page request-free for the 10 MB video.
@@ -2202,6 +2213,7 @@ async function goToHub() {
   fadeToBlack(true);
   await new Promise(r => setTimeout(r, FADE_MS));
   try { introVideo.pause(); } catch(e) {}
+  if (window.BoohaIntroPlayer) BoohaIntroPlayer.close();
   
   showScene(hubScene);
 
@@ -2232,6 +2244,7 @@ document.addEventListener('visibilitychange', () => {
 ════════════════════════════════════════════════════════════ */
 function jumpToHub() {
   try { introVideo.pause(); } catch(e2) {}
+  if (window.BoohaIntroPlayer) BoohaIntroPlayer.close();
   closePicker();
   ghostWrap.classList.remove('flyAway');
   [startScene, videoScene, hubScene].forEach(s => s.classList.remove('active'));
@@ -2284,6 +2297,9 @@ window.addEventListener('pageshow', ev => {
 <script src="js/core/collectibles-data.js"></script>
 <script src="js/core/collectible-system.js"></script>
 <script src="js/core/intro-videos.js"></script>
+<script src="js/core/intro-config.js"></script>
+<script src="js/core/intro-stings.js"></script>
+<script src="js/core/intro-player.js"></script>
 <script src="js/core/curriculum.js"></script>
 <script src="js/sync-client.js"></script>
 <script src="js/core/day-record.js"></script>

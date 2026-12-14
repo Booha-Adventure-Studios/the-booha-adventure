@@ -260,7 +260,8 @@ const CURRENT_CACHES = {
   // Seasonal pages pass 3b: index.html, maze.html and homework.html load the seasonal page backgrounds.
   // Millersburg courthouse atmosphere: maze.html passes its motion settings to the entrances.
   // Seasonal Daily Check everywhere: profile.html and millersburg.html load the seasonal page backgrounds; the hub re-applies them on date change.
-  pages:  'booha-pages-2026-626',
+  // Intro player pass C: index.html plays the hub intro with js/core/intro-player.js.
+  pages:  'booha-pages-2026-627',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first
@@ -525,7 +526,9 @@ const CURRENT_CACHES = {
   // Seasonal pages pass 3b: theme/hub.css, js/daily-check.js, js/core/seasonal-backgrounds.js, js/ui/seasonal-page-backgrounds.js.
   // Millersburg courthouse atmosphere: js/core/maze-world-entrances.js.
   // Seasonal page backgrounds: apply() for date changes (js/ui/seasonal-page-backgrounds.js).
-  assets: 'booha-assets-2026-681',
+  // Intro player pass C: js/core/intro-config.js, intro-stings.js, intro-player.js;
+  // assets/intro/ pictures and audio and assets/fonts/ are cached on first use.
+  assets: 'booha-assets-2026-682',
   // Utsuroba episodes gained vocabulary (8 words per memory per level).
   decks:  'booha-decks-2026-315',
 };
