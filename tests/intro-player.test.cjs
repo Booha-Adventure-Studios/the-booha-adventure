@@ -44,6 +44,19 @@ const STINGS = (() => {
 })();
 const EXPECTED = ['akiya', 'grimmerglen', 'happyHouse', 'hub', 'karasuki', 'maze', 'millersburg', 'muenba', 'utsuroba'];
 assert.deepStrictEqual(Object.keys(C.WORLDS).sort(), EXPECTED);
+{
+  const ctx = { globalThis: {} }; ctx.window = ctx.globalThis; vm.createContext(ctx);
+  vm.runInContext(read('js/core/intro-videos.js'), ctx);
+  const ids = ctx.globalThis.BoohaIntroVideos.IDS;
+  EXPECTED.forEach(id => assert.ok(ids.includes(id), `${id} needs a weekly rule in intro-videos.js`));
+}
+// Every page that plays an intro loads the three intro scripts in order.
+for (const page of ['index.html', 'maze.html', 'karasuki.html', 'utsuroba.html']) {
+  const src = read(page);
+  const at = name => src.search(new RegExp(`<script src="(\\./)?js/core/${name}\\.js"></script>`));
+  assert.ok(at('intro-videos') >= 0 && at('intro-videos') < at('intro-config') && at('intro-config') < at('intro-stings') && at('intro-stings') < at('intro-player'),
+    `${page} loads intro-videos, intro-config, intro-stings, intro-player in order`);
+}
 for (const [id, w] of Object.entries(C.WORLDS)) {
   assert.ok(Array.isArray(w.lines) && w.lines.length && w.lines.length === w.size.length, `${id}: one size per title line`);
   assert.ok(['fireflies', 'mist', 'embers', 'sparks', 'orbs', 'leaves', 'sparkles', 'dust'].includes(w.effect), `${id}: unknown effect`);

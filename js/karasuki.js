@@ -88,7 +88,6 @@ const HAPPY_HOUSE_PORTAL = {
     x       : 546,
     y       : 293,
     r       : 44,
-    videoSrc: "assets/happy_house/happy-video.mp4",
     href    : "happy_house.html",
   };
  
@@ -100,7 +99,6 @@ const HAPPY_HOUSE_PORTAL = {
     x       : 381,
     y       : 264,
     r       : 48,
-    videoSrc: "assets/video/utsuroba_intro.mp4",
     href    : "utsuroba.html",
   };
 
@@ -109,13 +107,11 @@ const HAPPY_HOUSE_PORTAL = {
     x       : 1182,
     y       : 305,
     r       : 44,
-    videoSrc: "assets/img/muenba/muenba_intro.mp4",
     href    : "muenba.html?from=karasuki",
   };
 
-  // Grimmerglen is a live weekly output-world entrance. No intro video is
-  // needed for this doorway; it fades to black and navigates directly like
-  // the other active world entrances.
+  // Grimmerglen is a live weekly output-world entrance. Its doorway fades to
+  // black and plays the Grimmerglen intro on the first visit of the week.
   const GRIMMERGLEN_PORTAL = {
     roomId: "room_14",
     x     : 799,
@@ -4203,6 +4199,7 @@ const HAPPY_HOUSE_PORTAL = {
   }
  
   function _startHappyHouseTransition() {
+    _unlockIntro();
     happyHousePopOverlay.style.background = 'rgba(0,0,0,0)';
     happyHousePopOverlay.style.display    = 'none';
     state.clickTarget = null; state.moving = false;
@@ -4223,30 +4220,20 @@ const HAPPY_HOUSE_PORTAL = {
       return;
     }
     if (window.BoohaIntroVideos) BoohaIntroVideos.markSeen('happyHouse');
-    let vOverlay = document.getElementById('happy-house-video-overlay');
-    if (!vOverlay) {
-      vOverlay = document.createElement('div');
-      vOverlay.id = 'happy-house-video-overlay';
-      vOverlay.style.cssText = `position:fixed;inset:0;z-index:99999;background:#000;display:flex;align-items:center;justify-content:center;`;
-      const vid = document.createElement('video');
-      vid.id         = 'happy-house-intro-vid';
-      vid.src        = HAPPY_HOUSE_PORTAL.videoSrc;
-      vid.autoplay   = true;
-      vid.playsInline = true;
-      vid.muted      = false;
-      vid.style.cssText = 'max-width:100%;max-height:100%;object-fit:contain;';
-      vOverlay.appendChild(vid);
-      document.body.appendChild(vOverlay);
-      let redirected = false;
-      function goToHappyHouse() {
-        if (redirected) return; redirected = true;
-        window.location.href = HAPPY_HOUSE_PORTAL.href;
-      }
-      vid.addEventListener('ended', goToHappyHouse);
-      vid.addEventListener('error', e => { console.warn('[happy house video] error:', e); goToHappyHouse(); });
-      vid.play().catch(e => { console.warn('[happy house video] play() rejected:', e); goToHappyHouse(); });
-      setTimeout(goToHappyHouse, 60000); // safety fallback
-    }
+    _playPortalIntro('happyHouse', HAPPY_HOUSE_PORTAL.href);
+  }
+
+  // Portal intros (js/core/intro-player.js). _unlockIntro() runs inside the
+  // Yes tap so iPads allow the sound; the intro plays once the fade is black,
+  // then the portal opens. Without the player the portal opens directly.
+  function _unlockIntro() {
+    try { if (window.BoohaIntroPlayer) BoohaIntroPlayer.unlock(); } catch (_) {}
+  }
+  function _playPortalIntro(id, href) {
+    let gone = false;
+    const go = () => { if (gone) return; gone = true; window.location.href = href; };
+    if (!window.BoohaIntroPlayer) { go(); return; }
+    BoohaIntroPlayer.play(id).then(go, go);
   }
  
   function checkHappyHousePortal() {
@@ -4402,6 +4389,7 @@ const HAPPY_HOUSE_PORTAL = {
   function isUtsuobaPopOpen() { return utsurubaPopOverlay && utsurubaPopOverlay.style.display === 'flex'; }
 
   function startUtsuobaTransition() {
+    _unlockIntro();
     utsurubaPopOverlay.style.background = 'rgba(0,0,0,0)'; utsurubaPopOverlay.style.display = 'none';
     state.clickTarget = null; state.moving = false;
     try { music.pause(); music.currentTime = 0; } catch (_) {}
@@ -4420,27 +4408,7 @@ const HAPPY_HOUSE_PORTAL = {
       return;
     }
     if (window.BoohaIntroVideos) BoohaIntroVideos.markSeen('utsuroba');
-    let vOverlay = document.getElementById('utsuroba-video-overlay');
-    if (!vOverlay) {
-      vOverlay = document.createElement('div');
-      vOverlay.id = 'utsuroba-video-overlay';
-      vOverlay.style.cssText = `position:fixed;inset:0;z-index:99999;background:#000;display:flex;align-items:center;justify-content:center;`;
-      const vid = document.createElement('video');
-      vid.id = 'utsuroba-intro-vid'; vid.src = UTSUROBA_PORTAL.videoSrc;
-      vid.autoplay = true; vid.playsInline = true; vid.muted = false;
-      vid.style.cssText = 'max-width:100%;max-height:100%;object-fit:contain;';
-      vOverlay.appendChild(vid); document.body.appendChild(vOverlay);
-      let redirected = false;
-      function goToUtsuroba() {
-        if (redirected) return; redirected = true;
-        const href = window.__devUtsuroba ? `${UTSUROBA_PORTAL.href}?dev=1` : UTSUROBA_PORTAL.href;
-        window.location.href = href;
-      }
-      vid.addEventListener('ended', goToUtsuroba);
-      vid.addEventListener('error', e => { console.warn('[utsuroba video] error:', e); goToUtsuroba(); });
-      vid.play().catch(e => { console.warn('[utsuroba video] play() rejected:', e); goToUtsuroba(); });
-      setTimeout(goToUtsuroba, 60000);
-    }
+    _playPortalIntro('utsuroba', window.__devUtsuroba ? `${UTSUROBA_PORTAL.href}?dev=1` : UTSUROBA_PORTAL.href);
   }
 
   function checkUtsuobaPortal() {
@@ -4547,6 +4515,7 @@ const HAPPY_HOUSE_PORTAL = {
   function enterMuenba() {
     if (state.muenbaExiting) return;
     state.muenbaExiting = true;
+    _unlockIntro();
     state.clickTarget = null;
     state.moving = false;
     try { sessionStorage.setItem('muenba_return_room', 'room_13'); } catch (_) {}
@@ -4559,10 +4528,7 @@ const HAPPY_HOUSE_PORTAL = {
     }, FADE_MS + 60);
   }
 
-  // Same shape as _playUtsuobaIntroVideo() below — full-screen black overlay,
-  // plays once the kara-fade has already gone to black, navigates on end
-  // (or on error / a 60s failsafe) so the video IS the transition into the
-  // new area rather than something layered on top of a separate fade.
+  // Plays once the kara-fade is black, so the intro IS the transition.
   function _playMuenbaIntroVideo() {
     // Portal intros play on the first visit of the week (js/core/intro-videos.js).
     if (window.BoohaIntroVideos && !BoohaIntroVideos.shouldPlay('muenba')) {
@@ -4570,27 +4536,7 @@ const HAPPY_HOUSE_PORTAL = {
       return;
     }
     if (window.BoohaIntroVideos) BoohaIntroVideos.markSeen('muenba');
-    let vOverlay = document.getElementById('muenba-video-overlay');
-    if (!vOverlay) {
-      vOverlay = document.createElement('div');
-      vOverlay.id = 'muenba-video-overlay';
-      vOverlay.style.cssText = `position:fixed;inset:0;z-index:99999;background:#000;display:flex;align-items:center;justify-content:center;`;
-      const vid = document.createElement('video');
-      vid.id = 'muenba-intro-vid'; vid.src = MUENBA_PORTAL.videoSrc;
-      vid.autoplay = true; vid.playsInline = true; vid.muted = false;
-      vid.style.cssText = 'max-width:100%;max-height:100%;object-fit:contain;';
-      vOverlay.appendChild(vid); document.body.appendChild(vOverlay);
-      let redirected = false;
-      function goToMuenba() {
-        if (redirected) return; redirected = true;
-        const href = window.__devMuenba ? `${MUENBA_PORTAL.href}&dev=1` : MUENBA_PORTAL.href;
-        window.location.href = href;
-      }
-      vid.addEventListener('ended', goToMuenba);
-      vid.addEventListener('error', e => { console.warn('[muenba video] error:', e); goToMuenba(); });
-      vid.play().catch(e => { console.warn('[muenba video] play() rejected:', e); goToMuenba(); });
-      setTimeout(goToMuenba, 60000);
-    }
+    _playPortalIntro('muenba', window.__devMuenba ? `${MUENBA_PORTAL.href}&dev=1` : MUENBA_PORTAL.href);
   }
 
   function muenbaUnlocked() {
@@ -4816,13 +4762,17 @@ const HAPPY_HOUSE_PORTAL = {
     state.grimmerglenExiting = true;
     state.clickTarget = null;
     state.moving = false;
+    _unlockIntro();
     try { music.pause(); music.currentTime = 0; } catch (_) {}
     const fadeEl = document.getElementById('kara-fade');
     fadeEl.style.transition = `opacity ${FADE_MS}ms ease-in`;
     fadeEl.style.opacity = '1';
     setTimeout(() => {
       const href = window.__devGrimmerglen ? `${GRIMMERGLEN_PORTAL.href}&dev=1` : GRIMMERGLEN_PORTAL.href;
-      window.location.href = href;
+      // First visit of the week plays the intro (js/core/intro-videos.js).
+      if (window.BoohaIntroVideos && !BoohaIntroVideos.shouldPlay('grimmerglen')) { window.location.href = href; return; }
+      if (window.BoohaIntroVideos) BoohaIntroVideos.markSeen('grimmerglen');
+      _playPortalIntro('grimmerglen', href);
     }, FADE_MS + 60);
   }
 

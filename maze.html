@@ -1521,6 +1521,10 @@ function arriveAtEntrance(ent){
 }
 // Leave for the world; the return lands back at this entrance.
 function leaveForEntrance(ent){
+  // A world with an intro (js/core/intro-config.js) plays it on the first visit
+  // of the week; unlock() runs inside the ENTER tap so iPads allow the sound.
+  const intro=window.BoohaIntroPlayer&&window.BoohaIntroConfig?.WORLDS[ent.id]&&introDue(ent.id)?window.BoohaIntroPlayer:null;
+  if(intro){intro.unlock();introSeen(ent.id);}
   try{bgMusic.pause();bgMusic.currentTime=0;}catch(e){}
   sessionStorage.setItem('booha_return_to_checkpoint','1');
   sessionStorage.setItem('booha_return_week',String(activeWeek));
@@ -1529,7 +1533,8 @@ function leaveForEntrance(ent){
   sessionStorage.setItem('booha_return_iy',String(ent.iy));
   setTravelLock(true);
   fade.classList.add('on');
-  setTimeout(()=>{window.location.href=ent.href;},FADE_MS+100);
+  const go=()=>{window.location.href=ent.href;};
+  setTimeout(()=>{if(intro)intro.play(ent.id).then(go,go);else go();},FADE_MS+100);
 }
 
 canvas.addEventListener('click',e=>{

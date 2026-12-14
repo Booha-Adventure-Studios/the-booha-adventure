@@ -28,7 +28,7 @@ function load({ week = '2026-11-08|november-w2', withSave = true } = {}) {
 }
 {
   const { V, ctx, data } = load();
-  assert.deepStrictEqual([...V.IDS], ['hub', 'maze', 'homework', 'karasuki', 'happyHouse', 'utsuroba', 'muenba']);
+  assert.deepStrictEqual([...V.IDS], ['hub', 'maze', 'karasuki', 'happyHouse', 'utsuroba', 'muenba', 'millersburg', 'grimmerglen', 'akiya']);
   for (const id of V.IDS) assert.strictEqual(V.shouldPlay(id), true, `${id}: plays on the first visit of the week`);
   assert.strictEqual(V.markSeen('maze'), true);
   assert.strictEqual(V.shouldPlay('maze'), false, 'skipped later the same week');
@@ -75,8 +75,17 @@ for (const [fn, id] of [['_playHappyHouseVideo', 'happyHouse'], ['_playUtsuobaIn
   assert.match(head, new RegExp(`BoohaIntroVideos\\.markSeen\\('${id}'\\);`), `${id}: marked seen when it plays`);
 }
 
+// The new intros (js/core/intro-player.js) follow the same rule.
+const grim = kar.slice(kar.indexOf('function enterGrimmerglen() {'), kar.indexOf('const GRIMMERGLEN_THEME'));
+assert.match(grim, /!BoohaIntroVideos\.shouldPlay\('grimmerglen'\)\) \{ window\.location\.href = href; return; \}\s*if \(window\.BoohaIntroVideos\) BoohaIntroVideos\.markSeen\('grimmerglen'\);/, 'grimmerglen: checks, then marks');
+const utsu = read('js/utsuroba.js');
+const fam = utsu.slice(utsu.indexOf('function enterFamilyRoom() {'), utsu.indexOf('function enterFamilyRoom() {') + 900);
+assert.match(fam, /V && !V\.shouldPlay\('akiya'\)\)\) \{ go\(\); return; \}[\s\S]*V\.markSeen\('akiya'\)/, 'akiya: checks, then marks');
+const leave = maze.slice(maze.indexOf('function leaveForEntrance(ent){'), maze.indexOf('canvas.addEventListener', maze.indexOf('function leaveForEntrance(ent){')));
+assert.match(leave, /introDue\(ent\.id\)[\s\S]*introSeen\(ent\.id\)/, 'millersburg: the courthouse door checks, then marks');
+
 // 4. Pages load the helper after the save.
-for (const page of ['index.html', 'maze.html', 'karasuki.html']) {
+for (const page of ['index.html', 'maze.html', 'karasuki.html', 'utsuroba.html']) {
   const src = read(page);
   const a = src.search(/<script src="(\.\/)?js\/core\/save-file\.js"><\/script>/);
   const b = src.search(/<script src="(\.\/)?js\/core\/intro-videos\.js"><\/script>/);
@@ -86,4 +95,4 @@ for (const page of ['index.html', 'maze.html', 'karasuki.html']) {
 // The Invaders end screen is not an intro and is untouched.
 assert.doesNotMatch(read('js/invaders-engine.js'), /BoohaIntroVideos/, 'end screens are not intros');
 
-console.log('Intro videos weekly passed: 7 intros play on the first visit of the week, per student, reset with the calendar week.');
+console.log('Intro videos weekly passed: 9 intros play on the first visit of the week, per student, reset with the calendar week.');

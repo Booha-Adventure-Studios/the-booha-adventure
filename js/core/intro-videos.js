@@ -2,9 +2,9 @@
  * intro-videos.js
  * The Booha Adventure: intro videos play once per curriculum week.
  *
- * Each intro video (hub, homework tree, Karasuki tree, Happy House,
- * Utsuroba, Muenba) plays on the student's first visit of the week and is
- * skipped on later visits that week. The Maze flyover has its own earned
+ * Each intro (hub, Karasuki tree, Happy House, Utsuroba, Muenba, Grimmerglen,
+ * Millersburg, Akiya; played by js/core/intro-player.js) plays on the
+ * student's first visit of the week and is skipped on later visits that week. The Maze flyover has its own earned
  * rule (js/core/maze-arrival.js); 'maze' stays in IDS for older saves. The week is the calendar's own
  * Sunday-started Tokyo week (CALENDAR occurrenceKey). Seen state lives in the
  * student's save under weekly.introsSeen, which the weekly reset clears, and
@@ -15,7 +15,7 @@
  */
 (function (root) {
   'use strict';
-  const IDS = Object.freeze(['hub', 'maze', 'homework', 'karasuki', 'happyHouse', 'utsuroba', 'muenba']);
+  const IDS = Object.freeze(['hub', 'maze', 'karasuki', 'happyHouse', 'utsuroba', 'muenba', 'millersburg', 'grimmerglen', 'akiya']);
 
   function weekKey() {
     try { return root.CALENDAR.getCurrentCurriculumWeek().occurrenceKey || null; }

@@ -2089,7 +2089,7 @@ fi
 
 echo "[player] Weekly intro videos"
 if node tests/intro-videos-weekly.test.cjs >/dev/null 2>&1; then
-  ok "7 intro videos play on the first visit of the calendar week, per student"
+  ok "9 intros play on the first visit of the calendar week, per student"
 else
   bad "weekly intro videos test failed"
 fi

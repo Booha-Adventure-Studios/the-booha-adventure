@@ -1720,7 +1720,15 @@
     state.clickTarget = null;
     state.moving = false;
     closeFamilyRoomPopup();
-    window.location.href = FAMILY_ROOM_PORTAL.href;
+    // The Akiya intro (js/core/intro-player.js) plays on the first visit of the
+    // week; unlock() runs inside this tap so iPads allow the sound.
+    const go = () => { window.location.href = FAMILY_ROOM_PORTAL.href; };
+    const V = window.BoohaIntroVideos, P = window.BoohaIntroPlayer;
+    if (!P || (V && !V.shouldPlay('akiya'))) { go(); return; }
+    P.unlock();
+    if (V) V.markSeen('akiya');
+    try { music.pause(); music.currentTime = 0; } catch(_) {}
+    P.play('akiya').then(go, go);
   }
 
   /* ═══════════════════════════════════════════

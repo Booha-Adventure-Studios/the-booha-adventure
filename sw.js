@@ -165,7 +165,7 @@ const CURRENT_CACHES = {
   // Player polish 1: maze warm-up greeting spacing, one typeface, Japanese line breaks.
   // Daily Check reminders: maze + games boards load daily-check.js and the reminder.
   // Blitz 3/3: maze skips the warm-up and plays the flyover muted; card shows once filled in.
-  // Weekly intro videos: index, maze and karasuki load js/core/intro-videos.js.
+  // Weekly intros: index, maze, karasuki and utsuroba load js/core/intro-videos.js.
   // Maze arrival: maze loads js/core/maze-arrival.js (earned weekly path, no muted flyover).
   // Maze guide: later earned visits wait for a tap on the flying weekly guide (music in the tap).
   // Maze guide: this week's companion comes first; wording renamed to the guide path.
@@ -262,7 +262,9 @@ const CURRENT_CACHES = {
   // Seasonal Daily Check everywhere: profile.html and millersburg.html load the seasonal page backgrounds; the hub re-applies them on date change.
   // Intro player pass C: index.html plays the hub intro with js/core/intro-player.js.
   // Intro player pass D: maze.html plays the Maze and Karasuki intros with the player.
-  pages:  'booha-pages-2026-628',
+  // Intro player pass E: karasuki.html, utsuroba.html and maze.html play the portal,
+  // Grimmerglen, Akiya and Millersburg intros.
+  pages:  'booha-pages-2026-629',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first
@@ -529,7 +531,8 @@ const CURRENT_CACHES = {
   // Seasonal page backgrounds: apply() for date changes (js/ui/seasonal-page-backgrounds.js).
   // Intro player pass C: js/core/intro-config.js, intro-stings.js, intro-player.js;
   // assets/intro/ pictures and audio and assets/fonts/ are cached on first use.
-  assets: 'booha-assets-2026-682',
+  // Intro player pass E: js/karasuki.js, js/utsuroba.js, js/core/intro-videos.js.
+  assets: 'booha-assets-2026-683',
   // Utsuroba episodes gained vocabulary (8 words per memory per level).
   decks:  'booha-decks-2026-315',
 };

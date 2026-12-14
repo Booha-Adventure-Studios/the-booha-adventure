@@ -35,9 +35,9 @@ assert(tagCount >= 4, `expected the known <video> tags (index, maze x2, invaders
 //    inside a portal-entry handler (a player action), so it may autoplay.
 //    A new site fails here until someone confirms it only runs on a player
 //    action and adds it to this list.
-const expectedJsVideoSites = new Map([
-  ['js/karasuki.js', 3], // Happy House, Utsuroba, Muenba portal intros
-]);
+// None: the Karasuki portal intros (Happy House, Utsuroba, Muenba) moved to
+// the still-image intro player (js/core/intro-player.js) in Dec 2026.
+const expectedJsVideoSites = new Map([]);
 const CREATE_VIDEO = /createElement\(\s*['"]video['"]\s*\)/g;
 const actual = new Map();
 for (const file of tracked.filter((f) => /\.(m?js|html)$/.test(f))) {
