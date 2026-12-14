@@ -4776,6 +4776,16 @@ const HAPPY_HOUSE_PORTAL = {
     }, FADE_MS + 60);
   }
 
+  // Back after a portal or Maze exit can restore this page from the
+  // back-forward cache with the fade still black and the exit flags set:
+  // clear them so Karasuki is usable and every portal opens again.
+  window.addEventListener('pageshow', e => {
+    if (!e.persisted) return;
+    const fadeEl = document.getElementById('kara-fade');
+    if (fadeEl) { fadeEl.style.transition = 'none'; fadeEl.style.opacity = '0'; }
+    state.mazeExiting = false; state.muenbaExiting = false; state.grimmerglenExiting = false;
+  });
+
   const GRIMMERGLEN_THEME = {
     bg: 'linear-gradient(160deg,#fff2f8 0%,#ffe4ef 55%,#fff9fb 100%)',
     border: 'rgba(255,150,190,.6)',

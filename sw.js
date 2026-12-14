@@ -536,7 +536,9 @@ const CURRENT_CACHES = {
   // Intro player pass E: js/karasuki.js, js/utsuroba.js, js/core/intro-videos.js.
   // Intro player final pass: the intro videos are retired; js/core/intro-player.js
   // (wall-clock fallback, Millersburg landing point), theme/hub.css, theme/maze.css.
-  assets: 'booha-assets-2026-684',
+  // Intro player fixes: error guards and Back cleanup (js/core/intro-player.js,
+  // js/karasuki.js, js/utsuroba.js).
+  assets: 'booha-assets-2026-685',
   // Utsuroba episodes gained vocabulary (8 words per memory per level).
   decks:  'booha-decks-2026-315',
 };

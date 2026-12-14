@@ -1715,6 +1715,15 @@
     }, FADE_MS+60);
   }
 
+  // Back from Akiya or Karasuki can restore this page from the back-forward
+  // cache with the fade still black: clear it so Utsuroba is usable.
+  window.addEventListener('pageshow', e => {
+    if (!e.persisted) return;
+    const fadeEl = document.getElementById('buki-fade');
+    if (fadeEl) { fadeEl.style.transition = 'none'; fadeEl.style.opacity = '0'; }
+    state.exitingToKarasuki = false;
+  });
+
   function enterFamilyRoom() {
     if (!familyRoomOpen() || state.exitingToKarasuki) return;
     state.clickTarget = null;

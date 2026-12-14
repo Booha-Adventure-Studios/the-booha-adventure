@@ -137,6 +137,14 @@ assert.ok(player.includes("finish('error')") && player.includes('LOAD_TIMEOUT_MS
 assert.ok(player.includes("shot.indoor ? 'dust'"), 'indoor shots never get snow');
 assert.ok(/CLOCK_GRACE_S[\s\S]*onWall = true/.test(player), 'a stalled audio clock hands over to the wall clock');
 assert.ok(/BACKSTOP_S[\s\S]*overdue[\s\S]*finish\('ended'\)/.test(player), 'every intro finishes within the backstop');
+assert.ok(/try \{\s*if \(c\.state !== 'running'\)[\s\S]*?src\.start\(t0\);[\s\S]*?\} catch \(_\) \{/.test(player), 'an audio setup error falls back to a silent intro');
+assert.ok(/try \{ t = run\.clock\(\); render\(t\); \} catch \(_\) \{ finish\('error'\); return; \}/.test(player), 'a drawing error ends the intro so the destination opens');
+assert.ok(/\}, \(\) => finish\('error'\)\)\.catch\(\(\) => finish\('error'\)\);/.test(player), 'a startup error still resolves the intro');
+assert.ok(/addEventListener\('pageshow', e => \{ if \(e && e\.persisted\) close\(\); \}\)/.test(player), 'Back (bfcache restore) removes a leftover intro layer on every page');
+// Pages that start portal intros clear their own fade and exit flags on restore.
+const karasukiJs = read('js/karasuki.js');
+assert.ok(/addEventListener\('pageshow', e => \{\s*if \(!e\.persisted\) return;[\s\S]{0,260}kara-fade[\s\S]{0,260}state\.muenbaExiting = false; state\.grimmerglenExiting = false;/.test(karasukiJs), 'Karasuki restores its fade and portal exits after Back');
+assert.ok(/addEventListener\('pageshow', e => \{\s*if \(!e\.persisted\) return;[\s\S]{0,200}buki-fade[\s\S]{0,200}state\.exitingToKarasuki = false;/.test(read('js/utsuroba.js')), 'Utsuroba restores its fade after Back');
 assert.ok(read('assets/fonts/cinzel-OFL.txt').includes('SIL Open Font License'));
 
 console.log('Intro player test passed: 9 worlds, 4 looks, season mapping by date, sound timing and player guarantees.');

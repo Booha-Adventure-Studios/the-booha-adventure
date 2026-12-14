@@ -339,20 +339,30 @@
         if (run.finished) return;
         if (result === 'timeout') { finish('error'); return; }
         start(result[0]);
-      }, () => finish('error'));
+      }, () => finish('error')).catch(() => finish('error'));
 
       function start(buffer) {
         const c = audioContext();
         const wallStart = performance.now() / 1000;
         let audioClock = null;
+        // Any failure setting up the sound leaves audioClock null: the art
+        // plays silently on the wall clock instead of hanging on black.
+        let t0 = 0, latency = 0, src = null;
         if (buffer && c) {
-          if (c.state !== 'running') c.resume().catch(() => {});
-          const src = c.createBufferSource();
-          src.buffer = buffer; src.connect(c.destination);
-          const t0 = c.currentTime + 0.05;
-          src.start(t0);
-          run.src = src;
-          const latency = c.outputLatency || 0;
+          try {
+            if (c.state !== 'running') c.resume().catch(() => {});
+            src = c.createBufferSource();
+            src.buffer = buffer; src.connect(c.destination);
+            t0 = c.currentTime + 0.05;
+            src.start(t0);
+            run.src = src;
+            latency = c.outputLatency || 0;
+          } catch (_) {
+            if (src) { try { src.disconnect(); } catch (__) {} }
+            run.src = null;
+          }
+        }
+        if (run.src) {
           // Audio clocks tick coarsely on some browsers (Safari): read the clock
           // through getOutputTimestamp and fill in with performance.now().
           audioClock = () => {
@@ -391,8 +401,10 @@
         run.started = true;
         const frame = () => {
           if (run.finished || run.skipping) return;
-          const t = run.clock();
-          render(t);
+          let t;
+          // A drawing error ends the intro ('error'): the destination opens and
+          // the intro is not counted as seen.
+          try { t = run.clock(); render(t); } catch (_) { finish('error'); return; }
           const overdue = pausedAt === null && performance.now() / 1000 - wallStart - (run.pausedTotal || 0) > world.duration + BACKSTOP_S;
           if (t >= world.duration || overdue) { finish('ended'); return; }
           run.raf = requestAnimationFrame(frame);
@@ -484,6 +496,12 @@
     active = null;
     if (!run.finished && run.done) run.done('skipped');
     if (run.ui.layer.parentNode) run.ui.layer.parentNode.removeChild(run.ui.layer);
+  }
+
+  // Pages restored from the back-forward cache (Back after an intro) come
+  // back with the intro's black layer still mounted: remove it.
+  if (root.addEventListener) {
+    root.addEventListener('pageshow', e => { if (e && e.persisted) close(); });
   }
 
   root.BoohaIntroPlayer = Object.freeze({ configure, unlock, preload, play, close, season: currentSeason });
