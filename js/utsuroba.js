@@ -1726,9 +1726,9 @@
     const V = window.BoohaIntroVideos, P = window.BoohaIntroPlayer;
     if (!P || (V && !V.shouldPlay('akiya'))) { go(); return; }
     P.unlock();
-    if (V) V.markSeen('akiya');
     try { music.pause(); music.currentTime = 0; } catch(_) {}
-    P.play('akiya').then(go, go);
+    // Seen for the week only if it played or was skipped.
+    P.play('akiya').then(result => { if (result !== 'error' && V) V.markSeen('akiya'); go(); }, go);
   }
 
   /* ═══════════════════════════════════════════

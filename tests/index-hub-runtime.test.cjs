@@ -13,7 +13,9 @@ const root = path.join(__dirname, '..');
 const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 
 const buildStart = index.indexOf('function buildWeekData()');
-const buildEnd = index.indexOf('/* ════════════════════════════════════════════════════════════\n   ORIENTATION', buildStart);
+// buildWeekData() ends where the scene section begins (it was the
+// orientation section until the rotate prompt was removed in Dec 2026).
+const buildEnd = index.indexOf('/* ════════════════════════════════════════════════════════════\n   SCENES', buildStart);
 const tabStart = index.indexOf('function setHubWeekTab(');
 const tabEnd = index.indexOf('function renderHub()', tabStart);
 assert(buildStart >= 0 && buildEnd > buildStart, 'buildWeekData must remain extractable');

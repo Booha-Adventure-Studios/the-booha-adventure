@@ -84,9 +84,6 @@
       </div>
     </div>
   </div>
-  <div id="videoWrap" aria-hidden="true">
-    <video id="toMazeVideo" data-src="assets/video/ttmaze.mp4" preload="none" playsinline webkit-playsinline></video>
-  </div>
   <div id="overlay2" class="overlay" aria-label="Welcome to the maze / めいろへようこそ">
     <p class="arrivalKicker">A NEW WORLD OPENS</p>
     <h1 class="overlayHeading arrivalHeadingEn">WELCOME TO THE MAZE</h1>
@@ -196,10 +193,6 @@
     </div>
   </div>
 
-<!-- KARASUKI VIDEO — simple fade -->
-  <div id="krVideoWrap" aria-hidden="true">
-    <video id="krVideo" data-src="assets/video/karasuki.mp4" preload="none" playsinline webkit-playsinline></video>
-  </div>
 
 </div>
   
@@ -359,7 +352,6 @@ function goToHub(){
 // DOM refs
 const app=document.getElementById('app'),rotateOverlay=document.getElementById('rotateOverlay'),
   overlay1=document.getElementById('overlay1'),overlay2=document.getElementById('overlay2'),
-  videoWrap=document.getElementById('videoWrap'),toMazeVideo=document.getElementById('toMazeVideo'),
   returnBtn=document.getElementById('returnBtn'),continueBtn=document.getElementById('continueBtn'),
   mazeStartBtn=document.getElementById('mazeStartBtn'),startGhost=document.getElementById('startGhost'),
   confirmSp=document.getElementById('confirmSparkles'),startSp=document.getElementById('startSparkles'),
@@ -378,8 +370,6 @@ const app=document.getElementById('app'),rotateOverlay=document.getElementById('
   krTreeLogo=document.getElementById('krTreeLogo'),
   krNoBtn=document.getElementById('krNoBtn'),
   krYesBtn=document.getElementById('krYesBtn'),
-  krVideoWrap=document.getElementById('krVideoWrap'),
-  krVideo=document.getElementById('krVideo'),
   seasonalUnlockScrim=document.getElementById('seasonalUnlockScrim'),
   seasonalUnlockPopup=document.getElementById('seasonalUnlockPopup'),
   seasonalEquipButton=document.getElementById('seasonalEquipButton'),
@@ -808,9 +798,8 @@ function restoreMazeFromCheckpoint(){
   introPhase='done';ghostVisible=true;
   ghostIX=spawnIX;ghostIY=spawnIY;ghostSrcIX=spawnIX;ghostSrcIY=spawnIY;ghostDstIX=spawnIX;ghostDstIY=spawnIY;ghostT=1;pendingPopupCP=null;pendingKarasuki=false;pendingEntrance=null;
   overlay1.classList.add('hidden','gone');overlay2.classList.remove('show');overlay2.classList.add('hidden','gone');
-  videoWrap.classList.remove('show');cpPopup.classList.remove('show');cpScrim.classList.remove('show');
+  cpPopup.classList.remove('show');cpScrim.classList.remove('show');
   krPrompt.classList.remove('show','visible');krPromptScrim.classList.remove('show','active');
-  krVideoWrap.classList.remove('show');
   
   app.classList.remove('inTransition');
   karasukiLastSwap=performance.now();
@@ -1524,7 +1513,7 @@ function leaveForEntrance(ent){
   // A world with an intro (js/core/intro-config.js) plays it on the first visit
   // of the week; unlock() runs inside the ENTER tap so iPads allow the sound.
   const intro=window.BoohaIntroPlayer&&window.BoohaIntroConfig?.WORLDS[ent.id]&&introDue(ent.id)?window.BoohaIntroPlayer:null;
-  if(intro){intro.unlock();introSeen(ent.id);}
+  if(intro)intro.unlock();
   try{bgMusic.pause();bgMusic.currentTime=0;}catch(e){}
   sessionStorage.setItem('booha_return_to_checkpoint','1');
   sessionStorage.setItem('booha_return_week',String(activeWeek));
@@ -1534,7 +1523,8 @@ function leaveForEntrance(ent){
   setTravelLock(true);
   fade.classList.add('on');
   const go=()=>{window.location.href=ent.href;};
-  setTimeout(()=>{if(intro)intro.play(ent.id).then(go,go);else go();},FADE_MS+100);
+  // Seen for the week only if it played or was skipped.
+  setTimeout(()=>{if(intro)intro.play(ent.id).then(r=>{if(r!=='error')introSeen(ent.id);go();},go);else go();},FADE_MS+100);
 }
 
 canvas.addEventListener('click',e=>{
@@ -1628,16 +1618,8 @@ function playKarasukiVideoAndGo(){
   closeKarasukiPrompt();
   try{bgMusic.pause();bgMusic.currentTime=0;}catch(e){}
   const playIntro=introDue('karasuki');
-  if(playIntro){
-    introSeen('karasuki');
-    if(window.BoohaIntroPlayer)BoohaIntroPlayer.unlock();   // inside the Yes tap, so iPads allow the sound
-    else{
-      loadMediaSource(krVideo);
-      try{krVideo.pause();krVideo.currentTime=0;}catch(e){}
-      void krVideoWrap.offsetWidth;
-      krVideoWrap.classList.add('show');
-    }
-  }
+  const introPlayer=playIntro?window.BoohaIntroPlayer:null;
+  if(introPlayer)introPlayer.unlock();   // inside the Yes tap, so iPads allow the sound
   sessionStorage.setItem('booha_return_to_checkpoint','1');
   sessionStorage.setItem('booha_return_week',String(activeWeek));
   sessionStorage.setItem('booha_return_ghost',String(activeGhostIdx));
@@ -1649,17 +1631,9 @@ function playKarasukiVideoAndGo(){
     fade.classList.add('on');
     setTimeout(()=>{ window.location.href='karasuki.html?from=maze'; },FADE_MS+100);
   }
-  if(!playIntro){leaveNow();return;}
-  if(window.BoohaIntroPlayer){BoohaIntroPlayer.play('karasuki').then(leaveNow,leaveNow);return;}
-  krVideo.onended=leaveNow;
-  krVideo.onerror=leaveNow;
-  krVideo.ontimeupdate=()=>{
-    const d=krVideo.duration;
-    if(!isFinite(d)||d<=0)return;
-    if(d-krVideo.currentTime<=0.8)leaveNow();
-  };
-  const p=krVideo.play();
-  if(p&&p.catch)p.catch(()=>leaveNow());
+  if(!introPlayer){leaveNow();return;}
+  // Seen for the week only if it played or was skipped (js/core/intro-videos.js).
+  introPlayer.play('karasuki').then(result=>{if(result!=='error')introSeen('karasuki');leaveNow();},leaveNow);
 }
 
 krPromptScrim.addEventListener('click',closeKarasukiPrompt);
@@ -1765,26 +1739,17 @@ continueBtn.addEventListener('click',()=>{
   startFlyover();
 });
 
-// Must run inside the tap, so the video and the music may play with sound.
+// Must run inside the tap, so the intro and the music may play with sound.
+// The intro player (js/core/intro-player.js) plays the Maze intro; without it
+// (scripts not cached on an offline launch) the Maze opens directly.
 function startFlyover(){
   if(videoPlayed)return;videoPlayed=true;
   primeBgMusic();
   overlay1.classList.add('hidden');overlay1.addEventListener('transitionend',()=>overlay1.classList.add('gone'),{once:true});
   app.classList.add('inTransition');
-  // The intro player (js/core/intro-player.js) plays the Maze intro: picture,
-  // camera, title and sound, unlocked inside this tap. The video below is the
-  // fallback until the intro videos retire.
-  if(window.BoohaIntroPlayer){
-    BoohaIntroPlayer.unlock();
-    BoohaIntroPlayer.play('maze').then(finishFlyover,finishFlyover);
-    return;
-  }
-  loadMediaSource(toMazeVideo);
-  videoWrap.classList.add('show');
-  toMazeVideo.muted=false;
-  try{toMazeVideo.currentTime=0;}catch(e){}
-  const p=toMazeVideo.play();
-  if(p&&p.catch)p.catch(()=>finishFlyover());
+  if(!window.BoohaIntroPlayer){finishFlyover();return;}
+  BoohaIntroPlayer.unlock();
+  BoohaIntroPlayer.play('maze').then(finishFlyover,finishFlyover);
 }
 
 // Earned this week and today's check done: no card and no video. The Maze
@@ -1854,13 +1819,9 @@ document.addEventListener('booha:checkIn',refreshArrival);
 let o2shown=false;
 function finishFlyover(){
   if(o2shown)return;o2shown=true;
-  try{toMazeVideo.pause();toMazeVideo.currentTime=0;}catch(e){}
   if(window.BoohaIntroPlayer)BoohaIntroPlayer.close();
-  videoWrap.classList.remove('show');
   launchMaze();
 }
-toMazeVideo.addEventListener('ended',finishFlyover);toMazeVideo.addEventListener('error',finishFlyover);
-toMazeVideo.addEventListener('timeupdate',()=>{const d=toMazeVideo.duration;if(!isFinite(d)||d<=0)return;if(d-toMazeVideo.currentTime<=.5)finishFlyover();});
 
 // The Maze opens straight after the flyover (no second "Start" tap). The
 // music plays if the arrival tap primed it; otherwise on the first tap.
@@ -1900,10 +1861,8 @@ document.addEventListener('visibilitychange',()=>{
     if(rafHandle)cancelAnimationFrame(rafHandle);
     rafHandle=null;
     worldPerf.pause();
-    try{toMazeVideo.pause();}catch(e){}
     if(!mazeLaunched)try{bgMusic.pause();}catch(e){}
   } else {
-    if(videoPlayed&&!o2shown&&!window.BoohaIntroPlayer)try{loadMediaSource(toMazeVideo);toMazeVideo.play();}catch(e){}
     if(mazeLaunched)try{bgMusic.loop=true;bgMusic.volume=.65;playBgMusic().catch(()=>{});}catch(e){}
     if(mazeStarted)startLoop();
   }
@@ -1960,7 +1919,6 @@ window.addEventListener('pageshow',(e)=>{
   fade.classList.remove('on');
   krPrompt.classList.remove('show','visible');
   krPromptScrim.classList.remove('show','active');
-  krVideoWrap.classList.remove('show');
   if(mazeEntrances)mazeEntrances.closeMessage();
 });
 

@@ -640,7 +640,7 @@
 
     /* ══ REDUCED MOTION ══ */
     @media (prefers-reduced-motion: reduce) {
-      .ghostWrap, .ls-phone { animation: none; }
+      .ghostWrap { animation: none; }
       #fade { transition: none; }
       .weekCard, .weekCard::before,
       .pickerPanel, .pickerPanel::before { animation: none; }

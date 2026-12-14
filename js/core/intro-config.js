@@ -9,6 +9,9 @@
  * A look a picture doesn't have falls back: New Year to Christmas to default,
  * Christmas and winter to default.
  *   x, y  where the camera starts, as fractions of the picture (0..1)
+ *   lx    optional: where the full frame lands across (default 0.5, the
+ *         centre); used when the subject is off-centre and a portrait
+ *         screen would crop it (Millersburg's sign)
  *   glow  0..1, the soft dark glow behind the title on bright pictures
  *
  * The season comes from the dated phases in js/core/booha-skins.js (dates
@@ -51,7 +54,7 @@
     winter: PHASES['deep-winter'],
   });
 
-  const p = (x, y, glow) => Object.freeze({ x, y, glow });
+  const p = (x, y, glow, lx = 0.5) => Object.freeze({ x, y, glow, lx });
   const PICTURES = Object.freeze({
     hub: { default: p(0.53, 0.62, 0.08), christmas: p(0.5, 0.62, 0.44), winter: p(0.47, 0.6, 0.82) },
     maze: { default: p(0.53, 0.6, 0), christmas: p(0.45, 0.62, 0), winter: p(0.48, 0.58, 0.31) },
@@ -60,7 +63,7 @@
     'happy-house-inside': { default: p(0.4, 0.52, 0), christmas: p(0.56, 0.6, 0), winter: p(0.4, 0.52, 0) },
     utsuroba: { default: p(0.5, 0.55, 0), 'new-year': p(0.5, 0.55, 0.09), winter: p(0.5, 0.52, 0.31) },
     muenba: { default: p(0.5, 0.53, 0.27), 'new-year': p(0.5, 0.55, 0.37), winter: p(0.55, 0.55, 0.73) },
-    millersburg: { default: p(0.28, 0.6, 0.87), christmas: p(0.32, 0.55, 0.49), winter: p(0.3, 0.55, 0.91) },
+    millersburg: { default: p(0.28, 0.6, 0.87, 0.31), christmas: p(0.32, 0.55, 0.49, 0.34), winter: p(0.3, 0.55, 0.91, 0.32) },
     grimmerglen: { default: p(0.52, 0.4, 1), christmas: p(0.55, 0.42, 0.64), winter: p(0.55, 0.42, 0.85) },
     akiya: { default: p(0.5, 0.6, 0), 'new-year': p(0.5, 0.6, 0), winter: p(0.5, 0.62, 0.1) },
   });
@@ -134,7 +137,7 @@
       const used = pictureLook(shot.picture, look);
       const point = PICTURES[shot.picture][used];
       const result = { picture: shot.picture, look: used, t0: start, t1: end, indoor: !!shot.indoor,
-        x: point.x, y: point.y, glow: point.glow };
+        x: point.x, y: point.y, lx: point.lx, glow: point.glow };
       start = end;
       return result;
     });

@@ -96,17 +96,6 @@
 <body>
 <div id="app">
 
-  <!-- Landscape overlay -->
-  <div id="landscapeOverlay" aria-hidden="true">
-    <span class="ls-phone">📱</span>
-    <p class="ls-main-jp">よこむきにしてね！</p>
-    <p class="ls-sub-jp">
-      スマホをよこにむけると<br>
-      ブーハーアドベンチャーが<br>
-      はじまるよ！
-    </p>
-  </div>
-
   <!-- ── START ── -->
   <section id="startScene" class="scene active" aria-label="Start">
     <div id="halloweenOpening" aria-hidden="true" role="button" tabindex="-1" aria-label="Enter Halloween scene">
@@ -155,13 +144,6 @@
       </div>
     </div>
     
-  </section>
-
-  <!-- ── VIDEO ── -->
-  <section id="videoScene" class="scene" aria-label="Intro video">
-    <video id="introVideo" preload="none" playsinline webkit-playsinline>
-      <source data-src="assets/video/intro.mp4" type="video/mp4" />
-    </video>
   </section>
 
   <!-- ── HUB ── -->
@@ -680,49 +662,15 @@ function buildWeekData() {
 }
 
 /* ════════════════════════════════════════════════════════════
-   ORIENTATION
-   FIX: Use window.innerWidth/innerHeight ratio instead of
-   matchMedia orientation, which lies in PWA standalone mode
-   on Android. Also poll on resize since orientationchange
-   is unreliable in PWA mode.
+   SCENES
+   The intros play in portrait or landscape (js/core/intro-player.js fits
+   each picture to the screen), so there is no rotate prompt.
 ════════════════════════════════════════════════════════════ */
-const lsOverlay  = document.getElementById('landscapeOverlay');
 const startScene = document.getElementById('startScene');
-const videoScene = document.getElementById('videoScene');
 const hubScene   = document.getElementById('hubScene');
 
-function isPortrait() {
-  // Use raw pixel dimensions only — never trust PWA orientation APIs
-  // visualViewport is most accurate in standalone PWA on Android
-  if (window.visualViewport) {
-    return window.visualViewport.height > window.visualViewport.width;
-  }
-  return window.innerHeight > window.innerWidth;
-}
-
-function checkOrientation() {
-  const portrait = isPortrait();
-  const dailyCheckOpen = !!document.querySelector('.dc-root');
-  // The start menu and Daily Check both fit portrait. Ask for landscape only
-  // when the student enters the full-screen Adventure intro.
-  const onBlockedScene = videoScene.classList.contains('active');
-  const show = portrait && onBlockedScene && !dailyCheckOpen;
-  lsOverlay.classList.toggle('show', show);
-  lsOverlay.setAttribute('aria-hidden', show ? 'false' : 'true');
-}
-
-// All three fire in different contexts — cover all bases
-window.addEventListener('resize', checkOrientation, { passive: true });
-window.addEventListener('orientationchange', () => {
-  setTimeout(checkOrientation, 150);
-}, { passive: true });
-if (window.visualViewport) {
-  window.visualViewport.addEventListener('resize', checkOrientation);
-}
-document.addEventListener('booha:dailyCheckVisibility', checkOrientation);
-
 function showScene(el) {
-  [startScene, videoScene, hubScene].forEach(s => s.classList.remove('active'));
+  [startScene, hubScene].forEach(s => s.classList.remove('active'));
   el.classList.add('active');
   document.documentElement.classList.toggle('scene-start', el !== hubScene);
 
@@ -731,13 +679,10 @@ function showScene(el) {
     hubScene.scrollTop = 0;
     renderOrnamentBanner();
   }
-  checkOrientation();
 }
 
 const fade = document.getElementById('fade');
 function fadeToBlack(on) { fade.classList.toggle('on', !!on); }
-
-checkOrientation();
 
 /* ════════════════════════════════════════════════════════════
    SPARKLES
@@ -1829,7 +1774,6 @@ document.addEventListener('booha:openMaze', e => {
    START FLOW
 ════════════════════════════════════════════════════════════ */
 const startBtn   = document.getElementById('startBtn');
-const introVideo = document.getElementById('introVideo');
 const ghostWrap  = document.querySelector('.ghostWrap');
 const dailyCheckBtn = document.getElementById('dailyCheckBtn');
 
@@ -2155,38 +2099,18 @@ async function startIntro() {
   if (window.BoohaIntroVideos && !BoohaIntroVideos.shouldPlay('hub')) { goToHub(); return; }
   // The intro player (js/core/intro-player.js) plays the hub intro: picture,
   // camera, title and sound. unlock() must run inside this tap so iPads allow
-  // the sound. The video below is the fallback until the intro videos retire.
+  // the sound. Without the player (scripts not cached on an offline launch)
+  // the hub opens directly.
   const introPlayer = window.BoohaIntroPlayer;
-  if (introPlayer) { introPlayer.unlock(); introPlayer.preload('hub'); }
+  if (!introPlayer) { goToHub(); return; }
+  introPlayer.unlock();
+  introPlayer.preload('hub');
   fadeToBlack(true);
   await new Promise(r => setTimeout(r, 900));
-  if (introPlayer) {
-    const result = await introPlayer.play('hub');
-    if (result !== 'error' && window.BoohaIntroVideos) BoohaIntroVideos.markSeen('hub');
-    goToHub();
-    return;
-  }
-  showScene(videoScene);
-  // Do not give the browser a media URL until the player explicitly starts
-  // the intro. This keeps the landing page request-free for the 10 MB video.
-  const introSource = introVideo.querySelector('source[data-src]');
-  if (introSource && !introSource.src) {
-    introSource.src = introSource.dataset.src;
-    introVideo.load();
-  }
-  try { introVideo.currentTime = 0; } catch(e) {}
-  
-  requestAnimationFrame(() => requestAnimationFrame(() => fadeToBlack(false)));
-  try {
-    await introVideo.play();
-    if (window.BoohaIntroVideos) BoohaIntroVideos.markSeen('hub');
-  } catch (err) {
-    started = false; fadingOut = false;
-    ghostWrap.classList.remove('flyAway');
-    showScene(startScene);
-    fadeToBlack(false);
-    alert('もう一度「スタート」をタップしてください。');
-  }
+  const result = await introPlayer.play('hub');
+  // Seen for the week only if it played or was skipped.
+  if (result !== 'error' && window.BoohaIntroVideos) BoohaIntroVideos.markSeen('hub');
+  goToHub();
 }
 
 // Continue: only shown once today is done, skipped or failed. It records
@@ -2212,7 +2136,6 @@ async function goToHub() {
   fadingOut = true;
   fadeToBlack(true);
   await new Promise(r => setTimeout(r, FADE_MS));
-  try { introVideo.pause(); } catch(e) {}
   if (window.BoohaIntroPlayer) BoohaIntroPlayer.close();
   
   showScene(hubScene);
@@ -2228,26 +2151,14 @@ async function goToHub() {
   
 }
 
-introVideo.addEventListener('timeupdate', () => {
-  const d = introVideo.duration;
-  if (!isFinite(d) || d <= 0) return;
-  if (d - introVideo.currentTime <= 0.85) goToHub();
-});
-introVideo.addEventListener('ended', goToHub);
-introVideo.addEventListener('error', goToHub);
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) try { introVideo.pause(); } catch(e) {}
-});
-
 /* ════════════════════════════════════════════════════════════
    BACK-BUTTON / BFCACHE HUB RESTORE
 ════════════════════════════════════════════════════════════ */
 function jumpToHub() {
-  try { introVideo.pause(); } catch(e2) {}
   if (window.BoohaIntroPlayer) BoohaIntroPlayer.close();
   closePicker();
   ghostWrap.classList.remove('flyAway');
-  [startScene, videoScene, hubScene].forEach(s => s.classList.remove('active'));
+  [startScene, hubScene].forEach(s => s.classList.remove('active'));
   
   hubScene.classList.add('active');
   document.documentElement.classList.remove('scene-start');

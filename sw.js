@@ -264,7 +264,9 @@ const CURRENT_CACHES = {
   // Intro player pass D: maze.html plays the Maze and Karasuki intros with the player.
   // Intro player pass E: karasuki.html, utsuroba.html and maze.html play the portal,
   // Grimmerglen, Akiya and Millersburg intros.
-  pages:  'booha-pages-2026-629',
+  // Intro player final pass: index.html and maze.html drop the intro videos and the
+  // rotate prompt; the hub, Maze and Karasuki tree open directly without the player.
+  pages:  'booha-pages-2026-630',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first
@@ -532,7 +534,9 @@ const CURRENT_CACHES = {
   // Intro player pass C: js/core/intro-config.js, intro-stings.js, intro-player.js;
   // assets/intro/ pictures and audio and assets/fonts/ are cached on first use.
   // Intro player pass E: js/karasuki.js, js/utsuroba.js, js/core/intro-videos.js.
-  assets: 'booha-assets-2026-683',
+  // Intro player final pass: the intro videos are retired; js/core/intro-player.js
+  // (wall-clock fallback, Millersburg landing point), theme/hub.css, theme/maze.css.
+  assets: 'booha-assets-2026-684',
   // Utsuroba episodes gained vocabulary (8 words per memory per level).
   decks:  'booha-decks-2026-315',
 };

@@ -14,7 +14,9 @@
  * play() covers the page with a black layer, plays the intro and resolves;
  * the layer stays black so the caller can navigate without a flash. A tap or
  * Escape skips. If the picture can't load it resolves 'error' at once; if
- * only the sound fails it plays silently. Reduced motion: no camera move or
+ * only the sound fails it plays silently. If the audio clock doesn't move
+ * (a suspended context on an older iPad), the intro carries on silently on
+ * the wall clock, and it always finishes within 2 s of its length. Reduced motion: no camera move or
  * effects, the title simply fades in.
  *
  * opts: season ({look, snow}, default: today's phase or ?intro-season=),
@@ -28,6 +30,8 @@
   const C = root.BoohaIntroConfig;
   const paths = { root: C ? C.ROOT : 'assets/intro', fonts: 'assets/fonts', audioExt: null };
   const LOAD_TIMEOUT_MS = 6000;
+  const CLOCK_GRACE_S = 0.35;   // audio clock must move within this, or the intro runs on the wall clock
+  const BACKSTOP_S = 2;         // whatever happens, finish this long after the intro's length
   let ctx = null;
   const buffers = {};
   const pending = {};
@@ -310,10 +314,14 @@
       let pausedAt = null;
       const onVisibility = () => {
         if (!run.clock) return;
-        if (document.hidden) { pausedAt = run.clock(); if (ctx && run.src) ctx.suspend().catch(() => {}); }
-        else if (pausedAt !== null) {
+        if (document.hidden) {
+          pausedAt = run.clock(); run.hiddenAt = performance.now() / 1000;
+          if (ctx && run.src) ctx.suspend().catch(() => {});
+        } else if (pausedAt !== null) {
+          const at = pausedAt;
+          run.pausedTotal = (run.pausedTotal || 0) + (performance.now() / 1000 - run.hiddenAt);
           if (ctx && run.src) ctx.resume().catch(() => {});
-          else run.base = performance.now() / 1000 - pausedAt;
+          if (run.resumeWall) run.resumeWall(at);
           pausedAt = null;
         }
       };
@@ -335,7 +343,8 @@
 
       function start(buffer) {
         const c = audioContext();
-        let clock;
+        const wallStart = performance.now() / 1000;
+        let audioClock = null;
         if (buffer && c) {
           if (c.state !== 'running') c.resume().catch(() => {});
           const src = c.createBufferSource();
@@ -346,7 +355,7 @@
           const latency = c.outputLatency || 0;
           // Audio clocks tick coarsely on some browsers (Safari): read the clock
           // through getOutputTimestamp and fill in with performance.now().
-          clock = () => {
+          audioClock = () => {
             if (c.state === 'running' && c.getOutputTimestamp) {
               const ts = c.getOutputTimestamp();
               if (ts && ts.contextTime > 0 && ts.performanceTime > 0) {
@@ -355,17 +364,37 @@
             }
             return c.currentTime - latency - t0;
           };
-        } else {
-          run.base = performance.now() / 1000;
-          clock = () => (pausedAt !== null ? pausedAt : performance.now() / 1000 - run.base);
         }
+        // The wall clock is the safety net: if the audio context never starts,
+        // or stops (an older iPad refusing resume() after the app was hidden),
+        // the art keeps moving silently from the same moment.
+        let wallBase = wallStart, lastAudio = -Infinity, stalledSince = null, onWall = !audioClock;
+        const wall = () => (pausedAt !== null ? pausedAt : performance.now() / 1000 - wallBase);
+        const clock = () => {
+          if (onWall) return wall();
+          const a = audioClock();
+          const now = performance.now() / 1000;
+          if (a > lastAudio + 0.001) { lastAudio = a; stalledSince = null; }
+          else if (pausedAt === null) {
+            if (stalledSince === null) stalledSince = now;
+            if (now - stalledSince > CLOCK_GRACE_S) {
+              onWall = true;
+              wallBase = now - Math.max(0, lastAudio);
+              if (run.src) { try { run.src.stop(); } catch (_) {} }
+              return wall();
+            }
+          }
+          return a;
+        };
         run.clock = () => Math.max(0, clock());
+        run.resumeWall = at => { wallBase = performance.now() / 1000 - at; };
         run.started = true;
         const frame = () => {
           if (run.finished || run.skipping) return;
           const t = run.clock();
           render(t);
-          if (t >= world.duration) { finish('ended'); return; }
+          const overdue = pausedAt === null && performance.now() / 1000 - wallStart - (run.pausedTotal || 0) > world.duration + BACKSTOP_S;
+          if (t >= world.duration || overdue) { finish('ended'); return; }
           run.raf = requestAnimationFrame(frame);
         };
         run.raf = requestAnimationFrame(frame);
@@ -388,7 +417,7 @@
           const k = still ? 1 : sine((t - s.t0) / (s.t1 - s.t0));
           const z = Math.pow(cam.startZoom, 1 - k);
           const q = place(img.naturalWidth || 1536, img.naturalHeight || 1024, w, h,
-            s.x + (0.5 - s.x) * k, s.y + (0.5 - s.y) * k, z);
+            s.x + (s.lx - s.x) * k, s.y + (0.5 - s.y) * k, z);
           img.style.transform = `translate3d(${q.tx.toFixed(2)}px,${q.ty.toFixed(2)}px,0) scale(${q.s.toFixed(5)})`;
           let o = 1;
           if (i > 0) o = clamp((t - s.t0) / cam.crossfade);

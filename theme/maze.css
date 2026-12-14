@@ -74,9 +74,6 @@
     .sp{ position:absolute; border-radius:50%; background:#fff; opacity:0; animation:sparkleLife var(--dur) ease-in-out var(--delay) infinite; width:var(--size); height:var(--size); top:var(--y); left:var(--x); box-shadow:0 0 4px 1px rgba(255,255,255,.9),0 0 10px 3px rgba(255,100,220,.6); }
     @keyframes sparkleLife{ 0%{ opacity:0; transform:scale(.4) translateY(0); } 20%{ opacity:1; transform:scale(1) translateY(-6px); } 60%{ opacity:.85; transform:scale(.9) translateY(-14px); } 100%{ opacity:0; transform:scale(.3) translateY(-22px); } }
     #overlay1{ z-index:50; }
-    #videoWrap{ position:absolute; inset:0; display:none; background:#000; z-index:20; }
-    #videoWrap.show{ display:block; }
-    #toMazeVideo{ width:100%; height:100%; object-fit:cover; background:#000; }
     #overlay2{ z-index:45; display:none; }
     #overlay2.show{ display:flex; }
     .ghostBtnWrap{ position:relative; display:inline-flex; align-items:center; justify-content:center; background:none; border:none; padding:0; cursor:pointer; -webkit-tap-highlight-color:transparent; }
@@ -388,31 +385,6 @@
     .kr-corner svg{ width:100%; height:100%; }
 
     /* ═══════════════════════════════════════
-       KARASUKI VIDEO — simple fade
-    ═══════════════════════════════════════ */
-    #krVideoWrap{
-      position:fixed; inset:0; z-index:220;
-      background:#000;
-      opacity:0;
-      pointer-events:none;
-      visibility:hidden;
-      transition:opacity 600ms ease, visibility 0s linear 600ms;
-    }
-    #krVideoWrap.show{
-      opacity:1;
-      visibility:visible;
-      pointer-events:auto;
-      transition:opacity 600ms ease;
-    }
-
-    #krVideo{
-      position:absolute; inset:0;
-      width:100%; height:100%;
-      object-fit:cover; object-position:center center;
-      background:#000; display:block;
-    }
-
-    /* ═══════════════════════════════════════
        MOBILE FIXES
     ═══════════════════════════════════════ */
     @media (max-width:767px),(pointer:coarse) and (max-width:900px){
@@ -479,8 +451,6 @@
       #startGhost{ animation:none; }
       .rotateIcon{ animation:none; transform:rotate(-90deg); }
       #fade{ transition:none; }
-
-      #krVideoWrap{ transition:none; }
 
       #krPrompt{ transition:none; }
 

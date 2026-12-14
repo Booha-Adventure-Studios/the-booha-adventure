@@ -57,9 +57,8 @@ roomFiles.forEach(file => {
 });
 
 // Entry/future media must remain request-deferred.
-assert(index.includes('<video id="introVideo" preload="none"'), 'intro video must retain preload=none');
-assert(index.includes('data-src="assets/video/intro.mp4"'), 'intro video source must remain data-src deferred');
-assert(index.includes('introVideo.load()'), 'intro video must load only from the explicit start path');
+assert(!/<video\b/i.test(index), 'the hub intro is a still-image intro, not a video');
+assert(index.includes("introPlayer.preload('hub');"), 'the hub intro loads only from the explicit start path');
 assert(muenba.includes('function makeDeferredMuenbaAudio'), 'Muenba long tracks must use deferred audio creation');
 assert(!muenba.includes("const music = new Audio('assets/img/muenba/Muenba_BGM.mp3')"), 'Muenba entry must not eagerly construct the BGM with a source');
 

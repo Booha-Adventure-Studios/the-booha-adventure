@@ -52,37 +52,49 @@ function load({ week = '2026-11-08|november-w2', withSave = true } = {}) {
 const saveFile = read('js/core/save-file.js');
 assert.strictEqual((saveFile.match(/introsSeen: +\{\}/g) || []).length, 3, 'introsSeen is in the default, repaired and reset weekly shapes');
 
-// 3. Every intro video consults the helper before playing and marks it seen.
+// 3. Every intro consults the helper before playing, and is marked seen only
+//    after it played or was skipped (result !== 'error'), so a failed load
+//    never costs the student that week's intro.
 const index = read('index.html');
 assert.match(index, /ghostWrap\.classList\.add\('flyAway'\);\s*\/\/[^\n]*\n\s*if \(window\.BoohaIntroVideos && !BoohaIntroVideos\.shouldPlay\('hub'\)\) \{ goToHub\(\); return; \}/,
   'hub: not due goes straight to the hub');
-assert.match(index, /await introVideo\.play\(\);\s*if \(window\.BoohaIntroVideos\) BoohaIntroVideos\.markSeen\('hub'\);/, 'hub: marked seen once it plays');
+assert.match(index, /const result = await introPlayer\.play\('hub'\);[\s\S]{0,120}if \(result !== 'error' && window\.BoohaIntroVideos\) BoohaIntroVideos\.markSeen\('hub'\);/, 'hub: marked seen after it plays');
 
 const maze = read('maze.html');
 // The Maze flyover follows its own earned rule (js/core/maze-arrival.js,
 // tests/maze-arrival.test.cjs), so it never uses the generic weekly flag.
 assert.doesNotMatch(maze, /introDue\('maze'\)|introSeen\('maze'\)/, 'maze flyover: not the generic weekly intro flag');
-for (const [fn, id] of [['playKarasukiVideoAndGo', 'karasuki']]) {
-  const body = maze.slice(maze.indexOf(`function ${fn}(){`), maze.indexOf('\n}\n', maze.indexOf(`function ${fn}(){`)));
-  assert.match(body, new RegExp(`const playIntro=introDue\\('${id}'\\);\\s*if\\(playIntro\\)\\{\\s*introSeen\\('${id}'\\);`), `${id}: checks and marks`);
-  assert.match(body, /if\(!playIntro\)\{leaveNow\(\);return;\}/, `${id}: not due goes straight on`);
+{
+  const start = maze.indexOf('function playKarasukiVideoAndGo(){');
+  const body = maze.slice(start, maze.indexOf('\n}\n', start));
+  assert.match(body, /const playIntro=introDue\('karasuki'\);/, 'karasuki: checks the weekly rule');
+  assert.match(body, /if\(!introPlayer\)\{leaveNow\(\);return;\}/, 'karasuki: not due (or no player) goes straight on');
+  assert.match(body, /introPlayer\.play\('karasuki'\)\.then\(result=>\{if\(result!=='error'\)introSeen\('karasuki'\);leaveNow\(\);\},leaveNow\);/, 'karasuki: marked seen after it plays');
+  assert.strictEqual((body.match(/introSeen\(/g) || []).length, 1, 'karasuki: marked in one place only');
 }
 const kar = read('js/karasuki.js');
 for (const [fn, id] of [['_playHappyHouseVideo', 'happyHouse'], ['_playUtsuobaIntroVideo', 'utsuroba'], ['_playMuenbaIntroVideo', 'muenba']]) {
   const start = kar.indexOf(`function ${fn}() {`);
   const head = kar.slice(start, start + 600);
   assert.match(head, new RegExp(`if \\(window\\.BoohaIntroVideos && !BoohaIntroVideos\\.shouldPlay\\('${id}'\\)\\) \\{\\s*window\\.location\\.href = `), `${id}: not due goes straight in`);
-  assert.match(head, new RegExp(`BoohaIntroVideos\\.markSeen\\('${id}'\\);`), `${id}: marked seen when it plays`);
+  assert.match(head, new RegExp(`_playPortalIntro\\('${id}'`), `${id}: plays through the portal intro helper`);
+  assert.doesNotMatch(head, /markSeen/, `${id}: not marked before it plays`);
 }
-
-// The new intros (js/core/intro-player.js) follow the same rule.
+{
+  const start = kar.indexOf('function _playPortalIntro(id, href) {');
+  const helper = kar.slice(start, kar.indexOf('\n  }\n', start));
+  assert.match(helper, /if \(!window\.BoohaIntroPlayer\) \{ go\(\); return; \}/, 'portals: no player opens the portal');
+  assert.match(helper, /if \(result !== 'error' && window\.BoohaIntroVideos\) BoohaIntroVideos\.markSeen\(id\);\s*go\(\);\s*\}, go\);/, 'portals: marked seen after playing; a rejected play still opens the portal');
+}
 const grim = kar.slice(kar.indexOf('function enterGrimmerglen() {'), kar.indexOf('const GRIMMERGLEN_THEME'));
-assert.match(grim, /!BoohaIntroVideos\.shouldPlay\('grimmerglen'\)\) \{ window\.location\.href = href; return; \}\s*if \(window\.BoohaIntroVideos\) BoohaIntroVideos\.markSeen\('grimmerglen'\);/, 'grimmerglen: checks, then marks');
+assert.match(grim, /!BoohaIntroVideos\.shouldPlay\('grimmerglen'\)\) \{ window\.location\.href = href; return; \}\s*_playPortalIntro\('grimmerglen', href\);/, 'grimmerglen: checks, then plays (marked after)');
 const utsu = read('js/utsuroba.js');
-const fam = utsu.slice(utsu.indexOf('function enterFamilyRoom() {'), utsu.indexOf('function enterFamilyRoom() {') + 900);
-assert.match(fam, /V && !V\.shouldPlay\('akiya'\)\)\) \{ go\(\); return; \}[\s\S]*V\.markSeen\('akiya'\)/, 'akiya: checks, then marks');
+const fam = utsu.slice(utsu.indexOf('function enterFamilyRoom() {'), utsu.indexOf('function enterFamilyRoom() {') + 1000);
+assert.match(fam, /V && !V\.shouldPlay\('akiya'\)\)\) \{ go\(\); return; \}/, 'akiya: checks the weekly rule; no player goes straight in');
+assert.match(fam, /P\.play\('akiya'\)\.then\(result => \{ if \(result !== 'error' && V\) V\.markSeen\('akiya'\); go\(\); \}, go\);/, 'akiya: marked seen after it plays');
 const leave = maze.slice(maze.indexOf('function leaveForEntrance(ent){'), maze.indexOf('canvas.addEventListener', maze.indexOf('function leaveForEntrance(ent){')));
-assert.match(leave, /introDue\(ent\.id\)[\s\S]*introSeen\(ent\.id\)/, 'millersburg: the courthouse door checks, then marks');
+assert.match(leave, /introDue\(ent\.id\)/, 'millersburg: the courthouse door checks the weekly rule');
+assert.match(leave, /intro\.play\(ent\.id\)\.then\(r=>\{if\(r!=='error'\)introSeen\(ent\.id\);go\(\);\},go\)/, 'millersburg: marked seen after it plays');
 
 // 4. Pages load the helper after the save.
 for (const page of ['index.html', 'maze.html', 'karasuki.html', 'utsuroba.html']) {

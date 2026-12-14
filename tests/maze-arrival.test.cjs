@@ -92,9 +92,9 @@ assert.strictEqual((maze.match(/markRewardEarned\(\)/g) || []).length, 1, 'the r
 
 const fly = between('function startFlyover(){', '\n}\n');
 assert.match(fly, /primeBgMusic\(\);/, 'the arrival tap primes the Maze music');
-assert.match(fly, /toMazeVideo\.muted=false;/, 'the flyover plays with sound');
-assert.doesNotMatch(fly, /await|setTimeout/, 'play() runs inside the tap (no delay that would lose the gesture)');
-assert.match(fly, /const p=toMazeVideo\.play\(\);\s*if\(p&&p\.catch\)p\.catch\(\(\)=>finishFlyover\(\)\);/, 'a refused video still opens the Maze');
+assert.match(fly, /BoohaIntroPlayer\.unlock\(\);\s*BoohaIntroPlayer\.play\('maze'\)\.then\(finishFlyover,finishFlyover\);/, 'the flyover intro plays with sound, unlocked in the tap, and always opens the Maze');
+assert.doesNotMatch(fly, /await|setTimeout/, 'unlock() runs inside the tap (no delay that would lose the gesture)');
+assert.match(fly, /if\(!window\.BoohaIntroPlayer\)\{finishFlyover\(\);return;\}/, 'without the player the Maze still opens');
 
 assert.match(between('function finishFlyover(){', '\n}\n'), /launchMaze\(\);/, 'the Maze opens straight after the flyover (no second Start tap)');
 const launch = between('function launchMaze(){', '\n}\n');

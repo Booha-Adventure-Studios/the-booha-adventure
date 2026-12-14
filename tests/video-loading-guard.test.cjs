@@ -29,7 +29,10 @@ for (const file of tracked.filter((f) => f.endsWith('.html'))) {
   }
   assert(!/<link\b[^>]*\bas\s*=\s*["']video["']/i.test(html), `${file}: must not <link rel="preload" as="video">`);
 }
-assert(tagCount >= 4, `expected the known <video> tags (index, maze x2, invaders); found ${tagCount}`);
+// Only the Booha Invaders end screen remains; the intros became still-image
+// intros (js/core/intro-player.js) in Dec 2026.
+assert.strictEqual(tagCount, 1, `expected the one known <video> tag (Invaders end screen); found ${tagCount}`);
+assert(read('booha_invaders.html').includes('b-i-endscreen.mp4'), 'the Invaders end screen keeps its video');
 
 // 2. Videos created from JavaScript: a known inventory. Each one is built
 //    inside a portal-entry handler (a player action), so it may autoplay.

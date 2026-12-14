@@ -44,51 +44,6 @@
       z-index: 0;
     }
 
-    /* ══════════════════════════════════════════
-       LANDSCAPE OVERLAY
-    ══════════════════════════════════════════ */
-    #landscapeOverlay {
-      position: fixed; inset: 0;
-      display: none;
-      flex-direction: column;
-      align-items: center; justify-content: center;
-      padding: 28px 24px;
-      text-align: center;
-      background: rgba(0,0,0,.97);
-      z-index: 9999;
-    }
-    #landscapeOverlay.show { display: flex; }
-
-    .ls-phone {
-      font-size: clamp(56px, 16vmin, 88px);
-      line-height: 1;
-      margin-bottom: 14px;
-      display: block;
-      animation: wobblePhone 1.6s ease-in-out infinite;
-      transform-origin: center center;
-    }
-    @keyframes wobblePhone {
-      0%   { transform: rotate(-15deg); }
-      50%  { transform: rotate(15deg); }
-      100% { transform: rotate(-15deg); }
-    }
-
-    .ls-main-jp {
-      font-size: clamp(26px, 7vmin, 44px);
-      font-weight: 900;
-      color: var(--pink2);
-      margin: 0 0 10px;
-      line-height: 1.3;
-      text-shadow: 0 0 24px rgba(255,100,220,.5);
-    }
-
-    .ls-sub-jp {
-      font-size: clamp(15px, 4vmin, 22px);
-      color: rgba(255,255,255,.65);
-      margin: 0;
-      line-height: 1.6;
-    }
-
     /* ══ SCENES ══ */
     .scene {
       position: absolute; inset: 0;
@@ -663,20 +618,6 @@
       user-select: none;
       -webkit-user-drag: none;
     }
-
-    /* ── VIDEO ── */
-    #videoScene {
-      background: #000;
-      align-items: center; justify-content: center;
-      overflow: hidden;
-    }
-    #introVideo {
-      width: 100%; height: 100%;
-      object-fit: cover;
-      background: #000;
-    }
-
-
 
     /* ══════════════════════════════════════════
        HUB

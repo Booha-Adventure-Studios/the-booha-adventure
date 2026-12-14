@@ -46,12 +46,16 @@ pickerImages.forEach((tag) => {
   assert(/\bdecoding\s*=\s*["']async["']/i.test(tag), 'picker icons should decode asynchronously');
 });
 
-const introVideoTag = index.match(/<video[^>]+id="introVideo"[^>]*>[\s\S]*?<\/video>/i);
-assert(introVideoTag, 'index intro video must remain present');
-assert(/\bpreload\s*=\s*["']none["']/i.test(introVideoTag[0]), 'intro video must not preload on landing-page entry');
-assert(!/\ssrc\s*=\s*["'][^"']+intro\.mp4/i.test(introVideoTag[0]), 'intro video source must stay deferred until start');
-assert(/data-src\s*=\s*["'][^"']+intro\.mp4/i.test(introVideoTag[0]), 'intro video must retain a deferred source');
-assert(index.includes('introVideo.load();'), 'intro video must load explicitly when the player starts it');
+// The hub intro is a still-image intro (js/core/intro-player.js), not a video:
+// nothing loads until the Start tap, which preloads and plays it.
+assert(!/<video\b/i.test(index), 'index has no intro video');
+assert(!/intro\.mp4/.test(index), 'index no longer references intro.mp4');
+{
+  const start = index.indexOf('async function startIntro() {');
+  const body = index.slice(start, index.indexOf('\n}\n', start));
+  assert(/introPlayer\.unlock\(\);\s*introPlayer\.preload\('hub'\);/.test(body), 'the Start tap unlocks audio and preloads the hub intro');
+  assert(/if \(!introPlayer\) \{ goToHub\(\); return; \}/.test(body), 'without the player the hub opens directly');
+}
 
 // No sound file or AudioContext should be created merely by parsing index.
 assert(!/<audio\b/i.test(index), 'index must not add an audio element for button feedback');

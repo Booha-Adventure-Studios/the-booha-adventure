@@ -4219,13 +4219,13 @@ const HAPPY_HOUSE_PORTAL = {
       window.location.href = HAPPY_HOUSE_PORTAL.href;
       return;
     }
-    if (window.BoohaIntroVideos) BoohaIntroVideos.markSeen('happyHouse');
     _playPortalIntro('happyHouse', HAPPY_HOUSE_PORTAL.href);
   }
 
   // Portal intros (js/core/intro-player.js). _unlockIntro() runs inside the
   // Yes tap so iPads allow the sound; the intro plays once the fade is black,
-  // then the portal opens. Without the player the portal opens directly.
+  // then the portal opens. It counts as seen for the week only if it played or
+  // was skipped; a failed load or a missing player opens the portal directly.
   function _unlockIntro() {
     try { if (window.BoohaIntroPlayer) BoohaIntroPlayer.unlock(); } catch (_) {}
   }
@@ -4233,7 +4233,10 @@ const HAPPY_HOUSE_PORTAL = {
     let gone = false;
     const go = () => { if (gone) return; gone = true; window.location.href = href; };
     if (!window.BoohaIntroPlayer) { go(); return; }
-    BoohaIntroPlayer.play(id).then(go, go);
+    BoohaIntroPlayer.play(id).then(result => {
+      if (result !== 'error' && window.BoohaIntroVideos) BoohaIntroVideos.markSeen(id);
+      go();
+    }, go);
   }
  
   function checkHappyHousePortal() {
@@ -4407,7 +4410,6 @@ const HAPPY_HOUSE_PORTAL = {
       window.location.href = window.__devUtsuroba ? `${UTSUROBA_PORTAL.href}?dev=1` : UTSUROBA_PORTAL.href;
       return;
     }
-    if (window.BoohaIntroVideos) BoohaIntroVideos.markSeen('utsuroba');
     _playPortalIntro('utsuroba', window.__devUtsuroba ? `${UTSUROBA_PORTAL.href}?dev=1` : UTSUROBA_PORTAL.href);
   }
 
@@ -4535,7 +4537,6 @@ const HAPPY_HOUSE_PORTAL = {
       window.location.href = window.__devMuenba ? `${MUENBA_PORTAL.href}&dev=1` : MUENBA_PORTAL.href;
       return;
     }
-    if (window.BoohaIntroVideos) BoohaIntroVideos.markSeen('muenba');
     _playPortalIntro('muenba', window.__devMuenba ? `${MUENBA_PORTAL.href}&dev=1` : MUENBA_PORTAL.href);
   }
 
@@ -4771,7 +4772,6 @@ const HAPPY_HOUSE_PORTAL = {
       const href = window.__devGrimmerglen ? `${GRIMMERGLEN_PORTAL.href}&dev=1` : GRIMMERGLEN_PORTAL.href;
       // First visit of the week plays the intro (js/core/intro-videos.js).
       if (window.BoohaIntroVideos && !BoohaIntroVideos.shouldPlay('grimmerglen')) { window.location.href = href; return; }
-      if (window.BoohaIntroVideos) BoohaIntroVideos.markSeen('grimmerglen');
       _playPortalIntro('grimmerglen', href);
     }, FADE_MS + 60);
   }

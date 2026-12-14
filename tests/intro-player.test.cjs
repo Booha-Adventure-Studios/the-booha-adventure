@@ -12,7 +12,15 @@ const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
-const C = require(path.join(ROOT, 'js/core/intro-config.js'));
+// Loaded through vm, not require(): a package.json with "type": "module" in a
+// folder above the checkout would otherwise make Node load it as an ES module.
+const C = (() => {
+  const ctx = { URLSearchParams, globalThis: {} };
+  ctx.window = ctx.globalThis;
+  vm.createContext(ctx);
+  vm.runInContext(read('js/core/intro-config.js'), ctx, { filename: 'js/core/intro-config.js' });
+  return ctx.globalThis.BoohaIntroConfig;
+})();
 
 // ── Pictures: config and folders match both ways ─────────────────────────
 for (const look of C.LOOKS) {
@@ -24,7 +32,7 @@ for (const [name, looks] of Object.entries(C.PICTURES)) {
   assert.ok(looks.default, `${name} needs a default picture`);
   for (const [look, point] of Object.entries(looks)) {
     assert.ok(C.LOOKS.includes(look), `${name}: unknown look ${look}`);
-    for (const key of ['x', 'y', 'glow']) {
+    for (const key of ['x', 'y', 'glow', 'lx']) {
       assert.ok(point[key] >= 0 && point[key] <= 1, `${name}/${look}: ${key} must be 0..1`);
     }
   }
@@ -79,6 +87,10 @@ for (const [id, w] of Object.entries(C.WORLDS)) {
     shots.forEach(s => assert.ok(fs.existsSync(path.join(ROOT, C.pictureSrc(s.picture, look))), `${id}/${look}: ${s.picture} picture missing`));
   }
 }
+// Off-centre subjects land on themselves so a portrait screen keeps them.
+for (const look of ['default', 'christmas', 'winter']) {
+  assert.ok(C.shotsFor('millersburg', look)[0].lx < 0.4, `millersburg/${look}: the camera lands on the sign`);
+}
 assert.ok(C.shotsFor('happyHouse', 'winter')[1].indoor, "Mister Happy's hall is indoors (dust, never snow)");
 
 // ── Seasons: the app's own dated phases decide the look ──────────────────
@@ -123,6 +135,8 @@ assert.ok(player.includes('prefers-reduced-motion'), 'reduced motion is honoured
 assert.ok(/function unlock\(\)/.test(player) && player.includes('resume()'), 'unlock() wakes audio inside the tap');
 assert.ok(player.includes("finish('error')") && player.includes('LOAD_TIMEOUT_MS'), 'a failed load resolves so the caller can move on');
 assert.ok(player.includes("shot.indoor ? 'dust'"), 'indoor shots never get snow');
+assert.ok(/CLOCK_GRACE_S[\s\S]*onWall = true/.test(player), 'a stalled audio clock hands over to the wall clock');
+assert.ok(/BACKSTOP_S[\s\S]*overdue[\s\S]*finish\('ended'\)/.test(player), 'every intro finishes within the backstop');
 assert.ok(read('assets/fonts/cinzel-OFL.txt').includes('SIL Open Font License'));
 
 console.log('Intro player test passed: 9 worlds, 4 looks, season mapping by date, sound timing and player guarantees.');
