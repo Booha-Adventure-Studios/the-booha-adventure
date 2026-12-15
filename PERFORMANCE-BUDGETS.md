@@ -102,7 +102,11 @@ Millersburg's fight arenas (`millersburg-encounters`, 1152×768) follow
 Millersburg's column of the calendar (`FOLLOWS`), so the fight always matches
 the rooms. They load and decode when the quiz starts; a failed seasonal arena
 switches to the default, also mid-fight. Ceiling 240 KiB per file (defaults
-110–124 KiB, seasonal 94–189 KiB; 0.85 MiB for both looks).
+110–124 KiB, seasonal 94–189 KiB; 0.85 MiB for both looks). The fight deliberately does not wait for its
+arena at the tap: the arena has the whole quiz (ten questions and the power
+screen) to load, so a bounded wait at the handoff would almost never change
+what is shown, and would make every fight start able to hang. A late arena
+simply appears over the fight's placeholder.
 
 Every seasonal file uses the same filename and canvas as its default
 (`assets/img/<world>/room_NN.webp` for rooms, `assets/img/<name>.webp` for the
