@@ -498,7 +498,7 @@
     {
       "path": "tests/seasonal-backgrounds.test.cjs",
       "status": "verify",
-      "reason": "Seasonal art for every world: the calendar table (each phase names karasuki, hub and millersburg looks; both new-year phases), every file of every look and its fills exists, looks a device keeps (never from a preview, never without the calendar), art-only ?look= preview, Karasuki room-keyed cache with default fallback, Millersburg Christmas and winter rooms with per-room fallback and neighbourhood cache, quiz-screen snow instead of leaves in a seasonal look, load order, and gold start-screen lights through January. The keep list includes the intro look and its fallbacks from the calendar."
+      "reason": "Seasonal art for every world: the calendar table (each phase names karasuki, hub and millersburg looks; both new-year phases), every file of every look and its fills exists, looks a device keeps (never from a preview, never without the calendar), art-only ?look= preview, Karasuki room-keyed cache with default fallback, Millersburg Christmas and winter rooms with per-room fallback and neighbourhood cache, quiz-screen snow instead of leaves in a seasonal look, Millersburg fight arenas following Millersburg's calendar column (Christmas and winter for town, farm, cornfield; loaded and decoded with the quiz; a failed seasonal arena switches to the default, also mid-fight), load order, and gold start-screen lights through January. The keep list includes the intro look and its fallbacks from the calendar."
     },
     {
       "path": "tests/karasuki-atmosphere-seasonal.test.cjs",

@@ -51,7 +51,8 @@ const table = [
   ['2027-03-07', null, null, null],
 ];
 for (const [date, karasukiLook, hubLook, millersburgLook] of table) {
-  const expect = { karasuki: karasukiLook, hub: hubLook, millersburg: millersburgLook };
+  // The fight arenas follow Millersburg's column.
+  const expect = { karasuki: karasukiLook, hub: hubLook, millersburg: millersburgLook, 'millersburg-encounters': millersburgLook };
   for (const world of seasonal.WORLDS) {
     assert.strictEqual(seasonal.lookForDate(world, skins, date), expect[world], `${world} on ${date}`);
     assert.strictEqual(seasonal.activeLook({ world, skins, dateKey: date, search: '' }), expect[world], `${world} activeLook on ${date}`);
@@ -283,6 +284,68 @@ assert.strictEqual(millersburgRoomsOn('2027-01-20').seasonalLook(), 'winter');
 const marRooms = millersburgRoomsOn('2027-03-10');
 assert.strictEqual(marRooms.ART.room('room_03'), 'assets/img/millersburg/room_03.webp', 'out of season: default rooms');
 
+// ── Millersburg fight arenas follow the rooms' season ───────────────────
+assert.deepStrictEqual({ ...seasonal.FOLLOWS }, { 'millersburg-encounters': 'millersburg' });
+for (const look of ['christmas', 'winter']) {
+  for (const area of ['town', 'farm', 'corn']) {
+    const src = seasonal.src('millersburg-encounters', `arena-${area}`, 'd.webp', look);
+    assert.strictEqual(src, `assets/img/seasonal/${look}/millersburg-encounters/arena-${area}.webp`);
+    assert.ok(fs.existsSync(path.join(ROOT, src)), `${src} exists`);
+  }
+}
+// Every look the calendar names for Millersburg has arenas too, so a fight
+// never drops back to autumn while the rooms are seasonal.
+for (const id of ['christmas-2026', 'japan-winter-2027']) {
+  for (const phase of skins.getSeason(id).phases) {
+    const look = phase.looks && phase.looks.millersburg;
+    if (look) assert.ok(seasonal.hasLook('millersburg-encounters', look), `${id}/${phase.id}: no ${look} arenas`);
+  }
+}
+{
+  const jan = millersburgRoomsOn('2027-01-20');
+  assert.strictEqual(jan.ART.arena('farm'), 'assets/img/seasonal/winter/millersburg-encounters/arena-farm.webp', 'January: winter arena');
+  assert.strictEqual(jan.arenaArtFailed('farm'), true, 'a failed seasonal arena is marked');
+  assert.strictEqual(jan.ART.arena('farm'), 'assets/img/millersburg-encounters/arena-farm.webp', 'then the default');
+  assert.strictEqual(jan.ART.arena('corn'), 'assets/img/seasonal/winter/millersburg-encounters/arena-corn.webp', 'other areas keep theirs');
+  assert.strictEqual(jan.arenaArtFailed('farm'), false, 'a default arena is never marked');
+  assert.strictEqual(millersburgRoomsOn('2026-12-10').ART.arena('town'), 'assets/img/seasonal/christmas/millersburg-encounters/arena-town.webp');
+  assert.strictEqual(millersburgRoomsOn('2027-03-10').ART.arena('town'), 'assets/img/millersburg-encounters/arena-town.webp', 'out of season: autumn arena');
+}
+// warmArena(): loads and decodes with the quiz; a failure (before or during
+// the fight) marks the area so fightArt() switches to the default.
+{
+  const mb = read('js/millersburg.js');
+  const a = mb.indexOf('  const watchedArenas = new Set();');
+  const b = mb.indexOf('\n  function fightArt()', a);
+  assert.ok(a > 0 && b > a, 'warmArena block must be found');
+  const made = new Map();
+  const image = src => {
+    if (!made.has(src)) {
+      const listeners = {};
+      made.set(src, { src, complete: false, naturalWidth: 0, decoded: 0, getAttribute: () => src,
+        addEventListener(type, fn) { listeners[type] = fn; }, fail() { this.complete = true; if (listeners.error) listeners.error(); },
+        decode() { this.decoded++; return Promise.resolve(); } });
+    }
+    return made.get(src);
+  };
+  const R = millersburgRoomsOn('2027-01-20');
+  R.areaOf = () => 'corn';
+  const ctx = { R, image, roomId: 'room_11', Set };
+  vm.createContext(ctx);
+  vm.runInContext(`${mb.slice(a, b)}\nthis.warmArena = warmArena;`, ctx);
+  ctx.warmArena();
+  const winterCorn = 'assets/img/seasonal/winter/millersburg-encounters/arena-corn.webp';
+  assert.ok(made.has(winterCorn) && made.get(winterCorn).decoded === 1, 'the winter arena loads and decodes with the quiz');
+  made.get(winterCorn).fail();
+  assert.strictEqual(R.ART.arena('corn'), 'assets/img/millersburg-encounters/arena-corn.webp', 'a failure switches the fight to the default');
+  assert.ok(made.has('assets/img/millersburg-encounters/arena-corn.webp'), 'and starts loading it');
+}
+{
+  const mb = read('js/millersburg.js');
+  assert.ok(/encounter = E\.createEncounter\([^\n]*\n\s*retry = null;\n\s*warmArena\(\);/.test(mb), 'the arena warms when the quiz starts');
+  assert.ok(mb.includes("return { arena: image(R.ART.arena(R.areaOf(roomId))), sprites };"), 'the fight draws whatever ART.arena names, every frame');
+}
+
 const mbHtml = read('millersburg.html');
 const mbAt = src => mbHtml.indexOf(`<script src="./${src}"></script>`);
 assert.ok(mbAt('js/core/seasonal-backgrounds.js') > mbAt('js/core/booha-skins.js'), 'Millersburg loads the season before the lookup');
@@ -327,4 +390,4 @@ assert.ok(/prefers-reduced-motion: reduce[\s\S]*\.mb-leaves \{ display: none; \}
 assert.ok(read('js/millersburg.js').includes("FX.leaves($('mb-quiz'), LEAVES, { snow: !!(R.seasonalLook && R.seasonalLook()) })"),
   'the quiz asks for snow whenever Millersburg shows a seasonal look');
 
-console.log('Seasonal backgrounds passed: date mapping, room files, art-only preview, room-keyed cache, default fallback, load order, January lights, Millersburg Christmas and winter rooms, quiz snow.');
+console.log('Seasonal backgrounds passed: date mapping, room files, art-only preview, room-keyed cache, default fallback, load order, January lights, Millersburg Christmas and winter rooms and arenas, quiz snow.');

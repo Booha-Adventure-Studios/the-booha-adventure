@@ -177,6 +177,8 @@ const seasonalWorlds = new Map([
   // Millersburg's rooms are more detailed than Karasuki's; at the same q75
   // they run 388-479 KiB.
   ['millersburg', { defaults: path.join(imageRoot, 'millersburg'), defaultPrefix: 'millersburg/', fileCeiling: 500 * KiB, inPlay: 12 * MiB }],
+  // Fight arenas (1152x768); defaults run 110-124 KiB, seasonal 94-189 KiB.
+  ['millersburg-encounters', { defaults: path.join(imageRoot, 'millersburg-encounters'), fileCeiling: 240 * KiB }],
 ]);
 assert.deepStrictEqual([...seasonalWorlds.keys()].sort(), [...seasonalTable.WORLDS].sort(),
   'every world with seasonal art needs a budget line here (defaults, per-file ceiling)');

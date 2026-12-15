@@ -7,7 +7,7 @@ These are enforceable file/cache limits or runtime targets, not claims about eve
 | Initial world image payload | 12 MiB |
 | Maximum individual room image | 700 KiB |
 | Maximum deployed image file | 700 KiB (2 MiB only for explicit lossless allowlist) |
-| Maximum seasonal image | Karasuki rooms 300 KiB; hub, homework and Maze backgrounds 360 KiB; Millersburg rooms 500 KiB; lossy WebP, same size as the default |
+| Maximum seasonal image | Karasuki rooms 300 KiB; hub, homework and Maze backgrounds 360 KiB; Millersburg rooms 500 KiB; Millersburg fight arenas 240 KiB; lossy WebP, same size as the default |
 | Maximum decoded room neighborhood cache | current room + direct exits |
 | Maximum decoded Wanderer cache | 48 MiB |
 | Maximum deployed image payload | 76 MiB (every raster under assets/img counts, including every seasonal look) |
@@ -94,7 +94,15 @@ assets/img/seasonal/new-year/karasuki/room_01.webp                   (no wreath)
 assets/img/seasonal/winter/karasuki/room_01.webp … room_15.webp
 assets/img/seasonal/winter/hub/background-1.webp, hw-background-1.webp, maze.webp
 assets/img/seasonal/winter/millersburg/room_01.webp … room_15.webp
+assets/img/seasonal/christmas/millersburg-encounters/arena-town.webp, arena-farm.webp, arena-corn.webp
+assets/img/seasonal/winter/millersburg-encounters/arena-town.webp, arena-farm.webp, arena-corn.webp
 ```
+
+Millersburg's fight arenas (`millersburg-encounters`, 1152×768) follow
+Millersburg's column of the calendar (`FOLLOWS`), so the fight always matches
+the rooms. They load and decode when the quiz starts; a failed seasonal arena
+switches to the default, also mid-fight. Ceiling 240 KiB per file (defaults
+110–124 KiB, seasonal 94–189 KiB; 0.85 MiB for both looks).
 
 Every seasonal file uses the same filename and canvas as its default
 (`assets/img/<world>/room_NN.webp` for rooms, `assets/img/<name>.webp` for the

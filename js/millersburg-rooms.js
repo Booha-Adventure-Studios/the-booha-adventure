@@ -79,10 +79,30 @@
     return true;
   }
 
+  // Fight arenas follow the rooms' season (millersburg-encounters follows the
+  // millersburg column of the calendar). A seasonal arena that fails is
+  // marked with arenaArtFailed() and every later use gets the default.
+  const defaultArena = area => `assets/img/millersburg-encounters/arena-${area}.webp`;
+  let arenaLook = null;
+  try {
+    if (SEASONAL && typeof SEASONAL.activeLook === 'function') arenaLook = SEASONAL.activeLook({ world: 'millersburg-encounters' });
+  } catch (_) { arenaLook = null; }
+  const failedArenas = new Set();
+  function arenaArt(area) {
+    if (!arenaLook || failedArenas.has(area)) return defaultArena(area);
+    return SEASONAL.src('millersburg-encounters', `arena-${area}`, defaultArena(area), arenaLook);
+  }
+  function arenaArtFailed(area) {
+    if (arenaArt(area) === defaultArena(area)) return false;
+    failedArenas.add(area);
+    return true;
+  }
+
   const ART = {
     room: roomArt,
     defaultRoom,
-    arena: area => `assets/img/millersburg-encounters/arena-${area}.webp`,
+    arena: arenaArt,
+    defaultArena,
     wanderer: kind => `assets/img/millersburg-encounters/wanderer-${kind}.webp`,
     portrait: kind => `assets/img/millersburg-encounters/portrait-${kind}.webp`,
     horde: kind => `assets/img/millersburg-encounters/horde-${kind}.webp`,
@@ -110,7 +130,7 @@
 
   const api = {
     WORLD_W, WORLD_H, START, EXIT_XY, WALK, KEEPER_CHANCE, ROOMS, ART,
-    isRoom, areaOf, exitsOf, wandererFor, neighbours, roomArtFailed,
+    isRoom, areaOf, exitsOf, wandererFor, neighbours, roomArtFailed, arenaArtFailed,
     seasonalLook: () => seasonalLook
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

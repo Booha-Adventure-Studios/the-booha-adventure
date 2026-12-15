@@ -12,6 +12,10 @@
  * ({ karasuki: 'new-year', hub: 'christmas' }); a world it doesn't name keeps
  * its default art. Dates are defined there and nowhere else.
  *
+ * A world may follow another world's column (FOLLOWS): Millersburg's fight
+ * arenas (millersburg-encounters) always match its rooms, so the calendar
+ * never names them separately.
+ *
  * FILES lists the art each world has for each look (the budget audit checks
  * it against the folders). FILL lets a look take the files it lacks from one
  * other look of the same world: January's Karasuki is the Christmas set with
@@ -43,6 +47,7 @@
   );
   const KARASUKI_ROOMS = roomNames(15);
   const MILLERSBURG_ROOMS = roomNames(15);
+  const MILLERSBURG_ARENAS = Object.freeze(['arena-town', 'arena-farm', 'arena-corn']);
 
   // world -> look -> the files it has (names without .webp).
   const FILES = Object.freeze({
@@ -59,7 +64,13 @@
       christmas: MILLERSBURG_ROOMS,
       winter: MILLERSBURG_ROOMS,
     }),
+    'millersburg-encounters': Object.freeze({
+      christmas: MILLERSBURG_ARENAS,
+      winter: MILLERSBURG_ARENAS,
+    }),
   });
+  // world -> the world whose calendar column it uses.
+  const FOLLOWS = Object.freeze({ 'millersburg-encounters': 'millersburg' });
   // world -> look -> the one look it borrows missing files from.
   const FILL = Object.freeze({
     karasuki: Object.freeze({ 'new-year': 'christmas' }),
@@ -95,7 +106,8 @@
     if (!skins || typeof skins.seasonIdForDate !== 'function' || typeof skins.seasonPhase !== 'function') return null;
     const seasonId = skins.seasonIdForDate(dateKey);
     if (!seasonId) return null;
-    const look = skins.seasonPhase(seasonId, dateKey)?.looks?.[world];
+    const column = own(FOLLOWS, world) ? FOLLOWS[world] : world;
+    const look = skins.seasonPhase(seasonId, dateKey)?.looks?.[column];
     return hasLook(world, look) ? look : null;
   }
 
@@ -183,7 +195,7 @@
   }
 
   return {
-    SEASONAL_ROOT, LOOK_NAMES, KARASUKI_ROOMS, MILLERSBURG_ROOMS, FILES, FILL, WORLDS, INTRO_FALLBACK, HUB_CSS_VARS,
+    SEASONAL_ROOT, LOOK_NAMES, KARASUKI_ROOMS, MILLERSBURG_ROOMS, MILLERSBURG_ARENAS, FILES, FILL, FOLLOWS, WORLDS, INTRO_FALLBACK, HUB_CSS_VARS,
     isLook, hasLook, lookForDate, introLookForDate, previewLook, activeLook, folderFor, src,
     karasukiRoomSrc, hubSrc, looksInUse, reportSeasonToServiceWorker,
   };

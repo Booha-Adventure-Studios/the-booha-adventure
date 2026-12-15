@@ -549,6 +549,7 @@
     const round = Q.buildRound({ bank, week, history });
     encounter = E.createEncounter(round, { history, recordAnswer: Q.recordAnswer });
     retry = null;
+    warmArena();
     holdMusic(true);
     streak = 0;
     renderStreak();
@@ -842,6 +843,24 @@
     try { return (window.BoohaSkins && window.BoohaSkins.asset('karasuki')) || BOOHA_FALLBACK; }
     catch (_) { return BOOHA_FALLBACK; }
   }
+  // The arena starts loading (and decoding) when the quiz starts: the area is
+  // known by then. If the seasonal arena fails, before or during the fight,
+  // the area is marked and fightArt(), which runs every frame, picks the
+  // default from then on (the fight draws its placeholder until it is ready).
+  const watchedArenas = new Set();
+  function warmArena() {
+    const area = R.areaOf(roomId);
+    const src = R.ART.arena(area);
+    const img = image(src);
+    if (src !== R.ART.defaultArena(area) && !watchedArenas.has(src)) {
+      watchedArenas.add(src);
+      const fail = () => { if (R.arenaArtFailed(area)) image(R.ART.arena(area)); };
+      if (img.complete && img.naturalWidth === 0 && img.getAttribute('src')) fail();
+      else img.addEventListener('error', fail, { once: true });
+    }
+    if (typeof img.decode === 'function') img.decode().catch(() => {});
+  }
+
   function fightArt() {
     const sprites = {};
     ['town', 'farm', 'corn', 'groundskeeper'].forEach(k => { sprites[k] = image(R.ART.horde(k)); });
@@ -904,6 +923,7 @@
     const portrait = window.innerHeight > window.innerWidth;
     const world = H.worldFor(portrait);
     const keeper = kind === 'groundskeeper' ? { keeperFromMs: 8000, keeperEveryMs: 9000 } : {};
+    warmArena();   // already loading since the quiz; covers a fight started any other way
     horde = H.createHorde(Object.assign({
       width: world.width, height: world.height, weapon: encounter.weapon(), area: R.areaOf(roomId)
     }, keeper));
