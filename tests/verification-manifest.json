@@ -498,7 +498,7 @@
     {
       "path": "tests/seasonal-backgrounds.test.cjs",
       "status": "verify",
-      "reason": "Seasonal art for every world: the calendar table (each phase names karasuki, hub and millersburg looks; both new-year phases), every file of every look and its fills exists, looks a device keeps (never from a preview, never without the calendar), art-only ?look= preview, Karasuki room-keyed cache with default fallback, Millersburg Christmas and winter rooms with per-room fallback and neighbourhood cache, quiz-screen snow instead of leaves in a seasonal look, load order, and gold start-screen lights through January."
+      "reason": "Seasonal art for every world: the calendar table (each phase names karasuki, hub and millersburg looks; both new-year phases), every file of every look and its fills exists, looks a device keeps (never from a preview, never without the calendar), art-only ?look= preview, Karasuki room-keyed cache with default fallback, Millersburg Christmas and winter rooms with per-room fallback and neighbourhood cache, quiz-screen snow instead of leaves in a seasonal look, load order, and gold start-screen lights through January. The keep list includes the intro look and its fallbacks from the calendar."
     },
     {
       "path": "tests/karasuki-atmosphere-seasonal.test.cjs",
@@ -513,7 +513,7 @@
     {
       "path": "tests/seasonal-cache.test.cjs",
       "status": "verify",
-      "reason": "Seasonal caches in sw.js: one cache per look, cache-first, SEASONAL_KEEP deletes other looks (malformed messages delete nothing), app updates keep current seasonal caches and remove old versions, seasonal files from the old folder names leave the asset cache, CACHE_URLS routes seasonal files to their look, every look has a cache version."
+      "reason": "Seasonal caches in sw.js: one cache per look, cache-first, SEASONAL_KEEP deletes other looks (malformed messages delete nothing), app updates keep current seasonal caches and remove old versions, seasonal files from the old folder names leave the asset cache, CACHE_URLS routes seasonal files to their look, every look has a cache version. Seasonal intro pictures (christmas, new-year, winter) join their season's cache; default intro pictures and audio cues stay in the asset cache and are never trimmed. On the update, seasonal files already in the asset cache are copied into their look's cache before removal and are still served offline; a copy already in the look cache is not overwritten; retired folder names are only removed."
     },
     {
       "path": "tests/millersburg-room-loading.test.cjs",
@@ -528,7 +528,7 @@
     {
       "path": "tests/intro-player.test.cjs",
       "status": "verify",
-      "reason": "Intro player: pictures and settings match, timing against the real intro audio, season mapping by date from the app's own phases, and player guarantees (no video, audio clock, reduced motion, indoor shots never snow)."
+      "reason": "Intro player: pictures and settings match, timing against the real intro audio, season mapping by date from the shared calendar (each phase's looks.intro; PHASES holds only snow; FALLBACK identical to INTRO_FALLBACK in seasonal-backgrounds.js), and player guarantees (no video, audio clock, reduced motion, indoor shots never snow)."
     }
   ]
 }

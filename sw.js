@@ -267,6 +267,8 @@ const CURRENT_CACHES = {
   // Intro player final pass: index.html and maze.html drop the intro videos and the
   // rotate prompt; the hub, Maze and Karasuki tree open directly without the player.
   // Maze Back fix: a cached return clears the world-entrance travel lock.
+  // Intro calendar: seasonal intro pictures move to the per-look seasonal caches (sw.js);
+  // default intro pictures and audio stay in the asset cache. No bump.
   // Millersburg room loading: millersburg.html adds js/millersburg-room-loading.js and the
   // loading line; pages are network-first and an old cached shell keeps the plain fade.
   pages:  'booha-pages-2026-631',
@@ -558,18 +560,23 @@ const DECK_CACHE  = CURRENT_CACHES.decks;
 const BASE = '/the-booha-adventure';
 
 // ── Seasonal art: one cache per look ─────────────────────────
-// assets/img/seasonal/<look>/... lives in its own cache per look, so a device
-// keeps only the seasons the calendar uses today. Pages send SEASONAL_KEEP
+// assets/img/seasonal/<look>/... and the seasonal intro pictures
+// (assets/intro/christmas|new-year|winter/...) live in one cache per look, so
+// a device keeps only the seasons the calendar uses today. Default intro
+// pictures and the intro audio cues stay in the general asset cache. Pages send SEASONAL_KEEP
 // (js/core/seasonal-backgrounds.js) with today's looks; other looks' caches
 // are deleted. These caches survive app updates; bump a look's number here
 // when its files are replaced, so iPads fetch the new version.
 const SEASONAL_CACHE_PREFIX = 'booha-seasonal-';
 const SEASONAL_ART_VERSIONS = Object.freeze({ christmas: 1, 'new-year': 1, winter: 1 });
 const SEASONAL_PATH = /^\/the-booha-adventure\/assets\/img\/seasonal\/([a-z-]+)\//;
+const SEASONAL_INTRO_PATH = /^\/the-booha-adventure\/assets\/intro\/([a-z-]+)\//;
 
 function seasonalLookOf(path) {
-  const match = SEASONAL_PATH.exec(path);
-  return match ? match[1] : null;
+  const room = SEASONAL_PATH.exec(path);
+  if (room) return room[1];
+  const intro = SEASONAL_INTRO_PATH.exec(path);
+  return intro && Object.prototype.hasOwnProperty.call(SEASONAL_ART_VERSIONS, intro[1]) ? intro[1] : null;
 }
 
 function seasonalCacheName(look) {
@@ -591,14 +598,30 @@ async function keepSeasonalLooks(keep) {
     .map((name) => caches.delete(name)));
 }
 
-// Seasonal files cached before per-look caches (older folder names) sit in
-// the general asset cache; clear them once so they don't stay on the device.
-async function clearSeasonalFromAssetCache() {
-  const cache = await caches.open(ASSET_CACHE);
-  const requests = await cache.keys();
-  await Promise.all(requests
-    .filter((request) => seasonalLookOf(new URL(request.url).pathname) !== null)
-    .map((request) => cache.delete(request)));
+// Seasonal files cached in the general asset cache before per-look caches
+// existed are moved, not dropped: each one is copied into its look's cache
+// first (so a picture the device already had still works offline after the
+// update), then removed from the asset cache. Files under retired folder
+// names (lights, lights-wreath, snow) have no look cache; nothing asks for
+// those addresses any more, so they are only removed. SEASONAL_KEEP later
+// trims whole looks that are not in use.
+async function moveSeasonalOutOfAssetCache() {
+  const assets = await caches.open(ASSET_CACHE);
+  const requests = await assets.keys();
+  for (const request of requests) {
+    const look = seasonalLookOf(new URL(request.url).pathname);
+    if (look === null) continue;
+    const cacheName = seasonalCacheName(look);
+    if (cacheName) {
+      const target = await caches.open(cacheName);
+      if (!(await target.match(request))) {
+        const response = await assets.match(request);
+        if (!response) continue;
+        await target.put(request, response);
+      }
+    }
+    await assets.delete(request);
+  }
 }
 
 // ── Core html pages in the repo───────────────────────────────────────────────
@@ -806,7 +829,7 @@ self.addEventListener('activate', (event) => {
             })
         );
       })
-      .then(() => clearSeasonalFromAssetCache())
+      .then(() => moveSeasonalOutOfAssetCache())
       .catch((err) => console.warn('[SW] Seasonal cleanup failed:', err))
       .then(() => self.clients.claim())
   );

@@ -71,6 +71,10 @@ for (const id of ['christmas-2026', 'japan-winter-2027']) {
   for (const phase of skins.getSeason(id).phases) {
     assert.strictEqual(phase.karasukiLook, undefined, `${id}/${phase.id}: looks replaced karasukiLook`);
     for (const [world, look] of Object.entries(phase.looks || {})) {
+      if (world === 'intro') {
+        assert.ok(Object.prototype.hasOwnProperty.call(seasonal.INTRO_FALLBACK, look), `${id}/${phase.id}: unknown intro look ${look}`);
+        continue;
+      }
       assert.ok(seasonal.hasLook(world, look), `${id}/${phase.id} names ${world} ${look}, which has no art`);
     }
   }
@@ -102,7 +106,9 @@ assert.strictEqual(seasonal.src('millersburg', 'room_01', 'd.webp', 'new-year'),
 for (const [date, looks] of [
   ['2026-11-15', []],
   ['2026-12-10', ['christmas', 'winter']],                  // hub fills its Maze from winter
-  ['2027-01-05', ['christmas', 'new-year', 'winter']],
+  ['2026-12-28', ['christmas', 'new-year', 'winter']],      // Christmas intro still running
+  ['2027-01-05', ['christmas', 'new-year', 'winter']],      // New Year intro falls back to Christmas
+  ['2027-01-20', ['christmas', 'new-year', 'winter']],      // winter intro
   ['2027-02-10', ['winter']],
   ['2027-03-03', []],                                       // back to default: every look can go
 ]) {

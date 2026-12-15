@@ -124,6 +124,39 @@ for (const id of ['halloween-2026', 'christmas-2026', 'japan-winter-2027']) {
     assert.ok(C.PHASES[phase.id] || C.DEFAULT_PHASES.includes(phase.id), `phase ${phase.id} of ${id} has no intro look`);
   }
 }
+// The look comes from the shared calendar (looks.intro), never from PHASES,
+// and the fallback order matches the copy every page uses to keep caches.
+for (const [id, entry] of Object.entries(C.PHASES)) {
+  assert.deepStrictEqual(Object.keys(entry), ['snow'], `PHASES.${id} holds only snow; the look lives in booha-skins.js`);
+}
+for (const id of ['christmas-2026', 'japan-winter-2027']) {
+  for (const phase of skins.getSeason(id).phases) {
+    const look = phase.looks && phase.looks.intro;
+    if (look) assert.ok(C.LOOKS.includes(look) && look !== 'default', `${id}/${phase.id}: unknown intro look ${look}`);
+  }
+}
+{
+  // Loaded through vm too (see above). No service worker here, so it reports nothing.
+  const shared = (() => {
+    const sctx = { URLSearchParams, window: {} };
+    vm.createContext(sctx);
+    vm.runInContext(read('js/core/seasonal-backgrounds.js'), sctx, { filename: 'js/core/seasonal-backgrounds.js' });
+    return sctx.window.BoohaSeasonalBackgrounds;
+  })();
+  const plain = value => JSON.parse(JSON.stringify(value));
+  const seasonalOnly = Object.fromEntries(Object.entries(plain(C.FALLBACK))
+    .filter(([look]) => look !== 'default')
+    .map(([look, chain]) => [look, chain.filter(l => l !== 'default')]));
+  assert.deepStrictEqual(plain(shared.INTRO_FALLBACK), seasonalOnly,
+    'INTRO_FALLBACK in seasonal-backgrounds.js must match intro-config.js FALLBACK (without default)');
+  for (const [date, look] of [['2026-11-15', null], ['2026-12-28', 'christmas'], ['2027-01-05', 'new-year'], ['2027-01-20', 'winter'], ['2027-03-03', null]]) {
+    assert.strictEqual(shared.introLookForDate(skins, date), look, `shared intro look on ${date}`);
+    assert.strictEqual(C.seasonFor(skins, date).look, look || 'default', `player and shared module agree on ${date}`);
+  }
+}
+assert.strictEqual(C.seasonForPhase({ id: 'first-snow' }).look, 'default', 'a phase without an intro look keeps the default pictures');
+assert.strictEqual(C.seasonForPhase({ id: 'first-snow' }).snow, 'light');
+assert.strictEqual(C.seasonForPhase(null), C.DEFAULT_SEASON);
 assert.strictEqual(C.previewSeason('?intro-season=winter').snow, 'heavy');
 assert.strictEqual(C.previewSeason('?intro-season=bogus'), null);
 

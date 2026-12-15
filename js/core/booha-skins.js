@@ -529,7 +529,9 @@ const BoohaSkins = (() => {
       // picked by date, so December switches on without a deploy.
       // looks names each world's seasonal art for the phase (christmas,
       // new-year, winter; see js/core/seasonal-backgrounds.js). A world the
-      // phase doesn't name keeps its default art.
+      // phase doesn't name keeps its default art. intro is the intro
+      // pictures' look (js/core/intro-config.js), kept separate from the
+      // rooms: Christmas intros run to Dec 31 while rooms change on Dec 26.
       phases: Object.freeze([
         Object.freeze({
           id: 'first-snow',
@@ -543,7 +545,7 @@ const BoohaSkins = (() => {
           id: 'lights-on',
           start: '2026-12-01',
           end: '2026-12-25',
-          looks: Object.freeze({ karasuki: 'christmas', hub: 'christmas', millersburg: 'christmas' }),
+          looks: Object.freeze({ karasuki: 'christmas', hub: 'christmas', millersburg: 'christmas', intro: 'christmas' }),
           mazeSnow: true,
           mazeFrost: true,
           lights: 'christmas',
@@ -565,7 +567,7 @@ const BoohaSkins = (() => {
           id: 'year-end',
           start: '2026-12-26',
           end: '2026-12-31',
-          looks: Object.freeze({ karasuki: 'new-year', hub: 'christmas', millersburg: 'winter' }),
+          looks: Object.freeze({ karasuki: 'new-year', hub: 'christmas', millersburg: 'winter', intro: 'christmas' }),
           mazeSnow: true,
           mazeFrost: true,
           lights: 'gold',
@@ -577,7 +579,7 @@ const BoohaSkins = (() => {
           id: 'new-year',
           start: '2027-01-01',
           end: '2027-01-02',
-          looks: Object.freeze({ karasuki: 'new-year', hub: 'christmas', millersburg: 'winter' }),
+          looks: Object.freeze({ karasuki: 'new-year', hub: 'christmas', millersburg: 'winter', intro: 'new-year' }),
           mazeSnow: true,
           mazeFrost: true,
           lights: 'gold',
@@ -626,7 +628,7 @@ const BoohaSkins = (() => {
           id: 'new-year',
           start: '2027-01-03',
           end: '2027-01-10',
-          looks: Object.freeze({ karasuki: 'new-year', hub: 'christmas', millersburg: 'winter' }),
+          looks: Object.freeze({ karasuki: 'new-year', hub: 'christmas', millersburg: 'winter', intro: 'new-year' }),
           mazeSnow: true,
           lights: 'gold',
           greeting: Object.freeze({ en: "Happy New Year! Let's do our best!", jp: 'ことしも よろしくね！' }),
@@ -636,7 +638,7 @@ const BoohaSkins = (() => {
           start: '2027-01-11',
           end: '2027-01-30',
           lights: 'gold',
-          looks: Object.freeze({ karasuki: 'new-year', hub: 'christmas', millersburg: 'winter' }),
+          looks: Object.freeze({ karasuki: 'new-year', hub: 'christmas', millersburg: 'winter', intro: 'winter' }),
           mazeSnow: true,
           mazeFrost: true,
           greeting: Object.freeze({ en: "Brr! It's cold today!", jp: 'さむいね！ あったかく してね。' }),
@@ -645,7 +647,7 @@ const BoohaSkins = (() => {
           id: 'setsubun',
           start: '2027-01-31',
           end: '2027-02-03',
-          looks: Object.freeze({ karasuki: 'winter', hub: 'winter', millersburg: 'winter' }),
+          looks: Object.freeze({ karasuki: 'winter', hub: 'winter', millersburg: 'winter', intro: 'winter' }),
           mazeSnow: true,
           mazeFrost: true,
           greeting: Object.freeze({ en: 'Setsubun is coming!', jp: 'もうすぐ せつぶん！' }),
@@ -661,7 +663,7 @@ const BoohaSkins = (() => {
           id: 'late-winter',
           start: '2027-02-04',
           end: '2027-02-28',
-          looks: Object.freeze({ karasuki: 'winter', hub: 'winter', millersburg: 'winter' }),
+          looks: Object.freeze({ karasuki: 'winter', hub: 'winter', millersburg: 'winter', intro: 'winter' }),
           mazeSnow: true,
           greeting: Object.freeze({ en: 'Spring is on its way!', jp: 'もうすぐ はるだね！' }),
         }),

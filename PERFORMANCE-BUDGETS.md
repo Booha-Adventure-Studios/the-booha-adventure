@@ -176,6 +176,23 @@ picture, and Christmas or winter show the default. The four looks use about
 7.6 MiB, so the 10.5 MiB ceiling leaves room for New Year art for the other
 worlds. Adding a look needs its folder in the audit first.
 
+The intro look comes from the same calendar as the rooms: each phase's
+`looks.intro` in `js/core/booha-skins.js` (Christmas through Dec 31, New Year
+Jan 1–10, winter Jan 11–Feb 28), kept separate from the room looks.
+`js/core/intro-config.js` keeps only each phase's snow. On devices, the
+seasonal intro pictures (christmas, new-year, winter) share their season's
+cache with the room art and leave with it; default pictures and the audio
+cues stay in the general asset cache. Seasonal files cached in the general
+cache before this change are moved into their look's cache on the update
+(copied first, then removed), so a device keeps working offline. Room and intro
+schedules overlap, so from Dec 26 to Jan 30 a device can hold all three looks
+at once: a look's intro pictures leave only when the whole look falls out of
+use, not at each intro date change. Every page that trims caches knows the
+intro look and its fallbacks (`INTRO_FALLBACK` in
+`js/core/seasonal-backgrounds.js`, kept identical to intro-config's
+`FALLBACK` by tests/intro-player.test.cjs), so a page that never plays an
+intro can't clear the intro's season.
+
 `tools/intro-art.py SOURCE_DIR` builds the pictures from PNGs named
 `<world>_<look>.png` (`year_end` and `new_year` fill the new-year slot,
 `happy_house_<look>_interior.png` is the hall) into the ignored

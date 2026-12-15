@@ -15,9 +15,9 @@
  *   glow  0..1, the soft dark glow behind the title on bright pictures
  *
  * The season comes from the dated phases in js/core/booha-skins.js (dates
- * live there and nowhere else). PHASES maps a phase id to a look and its
- * snow; any other phase, or no season, uses the default pictures and each
- * world's own effect. Preview any look with ?intro-season=default,
+ * live there and nowhere else): a phase's looks.intro names the pictures and
+ * PHASES gives its snow; any other phase, or no season, uses the default
+ * pictures and each world's own effect. Preview any look with ?intro-season=default,
  * christmas, new-year or winter.
  */
 (function attachIntroConfig(root, factory) {
@@ -35,23 +35,29 @@
   });
   const CAMERA = Object.freeze({ startZoom: 1.38, fadeIn: 0.35, fadeOut: 0.45, crossfade: 0.3 });
 
+  // The intro look comes from the shared calendar: each phase's looks.intro
+  // in js/core/booha-skins.js (christmas, new-year or winter; none means the
+  // default pictures). PHASES only holds each phase's snow. FALLBACK is
+  // mirrored in js/core/seasonal-backgrounds.js (INTRO_FALLBACK), which
+  // every page loads to decide which seasonal caches a device keeps;
+  // tests/intro-player.test.cjs keeps the two identical.
   const PHASES = Object.freeze({
-    'first-snow': Object.freeze({ look: 'default', snow: 'light' }),
-    'lights-on': Object.freeze({ look: 'christmas', snow: 'light' }),
-    'year-end': Object.freeze({ look: 'christmas', snow: 'light' }),
-    'new-year': Object.freeze({ look: 'new-year', snow: 'light' }),
-    'deep-winter': Object.freeze({ look: 'winter', snow: 'heavy' }),
-    setsubun: Object.freeze({ look: 'winter', snow: 'heavy' }),
-    'late-winter': Object.freeze({ look: 'winter', snow: 'heavy' }),
+    'first-snow': Object.freeze({ snow: 'light' }),
+    'lights-on': Object.freeze({ snow: 'light' }),
+    'year-end': Object.freeze({ snow: 'light' }),
+    'new-year': Object.freeze({ snow: 'light' }),
+    'deep-winter': Object.freeze({ snow: 'heavy' }),
+    setsubun: Object.freeze({ snow: 'heavy' }),
+    'late-winter': Object.freeze({ snow: 'heavy' }),
   });
   // Phases that deliberately keep the default pictures and world effects.
   const DEFAULT_PHASES = Object.freeze(['hinamatsuri']);
   const DEFAULT_SEASON = Object.freeze({ look: 'default', snow: null });
   const PREVIEW = Object.freeze({
     default: DEFAULT_SEASON,
-    christmas: PHASES['lights-on'],
-    'new-year': PHASES['new-year'],
-    winter: PHASES['deep-winter'],
+    christmas: Object.freeze({ look: 'christmas', snow: 'light' }),
+    'new-year': Object.freeze({ look: 'new-year', snow: 'light' }),
+    winter: Object.freeze({ look: 'winter', snow: 'heavy' }),
   });
 
   const p = (x, y, glow, lx = 0.5) => Object.freeze({ x, y, glow, lx });
@@ -95,8 +101,15 @@
       sting: 'akiya', duration: 6.0, titleIn: 2.0, titleOut: null, effect: 'dust', shots: [{ picture: 'akiya' }] },
   });
 
-  function seasonForPhase(phaseId) {
-    return PHASES[phaseId] || DEFAULT_SEASON;
+  // phase: a dated phase from booha-skins.js (its id picks the snow, its
+  // looks.intro the pictures). A phase with neither keeps the default.
+  function seasonForPhase(phase) {
+    const id = phase && phase.id;
+    const asked = phase && phase.looks && phase.looks.intro;
+    const look = asked && asked !== 'default' && LOOKS.includes(asked) ? asked : 'default';
+    const entry = Object.prototype.hasOwnProperty.call(PHASES, id) ? PHASES[id] : null;
+    if (!entry && look === 'default') return DEFAULT_SEASON;
+    return Object.freeze({ look, snow: entry ? entry.snow : null });
   }
 
   // skins: window.BoohaSkins. dateKey: 'YYYY-MM-DD' (Tokyo), or today.
@@ -104,7 +117,7 @@
     try {
       const seasonId = dateKey ? skins.seasonIdForDate(dateKey) : skins.seasonIdForDate();
       const phase = seasonId ? (dateKey ? skins.seasonPhase(seasonId, dateKey) : skins.seasonPhase(seasonId)) : null;
-      return seasonForPhase(phase && phase.id);
+      return seasonForPhase(phase);
     } catch (_) {
       return DEFAULT_SEASON;
     }

@@ -17,6 +17,11 @@
  * other look of the same world: January's Karasuki is the Christmas set with
  * the no-wreath room 1, and the Christmas hub uses the winter Maze.
  *
+ * Intro pictures (assets/intro/<look>/) follow the phase's looks.intro, kept
+ * apart from the room looks. INTRO_FALLBACK mirrors js/core/intro-config.js
+ * (a picture missing from a look falls back along it, then to default), so
+ * pages that never play an intro still keep the intro's caches.
+ *
  * Worlds ask once, when they open. A ?look= preview (christmas, new-year,
  * winter or default) changes only the art, never greetings, visitors or
  * effects. Only the active look's files are ever requested, and pages tell
@@ -61,6 +66,13 @@
     hub: Object.freeze({ christmas: 'winter' }),
   });
   const WORLDS = Object.freeze(Object.keys(FILES));
+  // Intro look -> the seasonal folders its pictures may come from (default
+  // pictures live in the general cache and aren't listed).
+  const INTRO_FALLBACK = Object.freeze({
+    christmas: Object.freeze(['christmas']),
+    'new-year': Object.freeze(['new-year', 'christmas']),
+    winter: Object.freeze(['winter']),
+  });
 
   // CSS custom properties the page styles read, with their default as fallback.
   const HUB_CSS_VARS = Object.freeze({
@@ -132,8 +144,18 @@
     return src('hub', name, null, look);
   }
 
-  // Every look today's calendar uses in any world, with the looks they fill
-  // from. Never from a ?look= preview, so a preview can't clear real art.
+  // The intro look today's (or dateKey's) phase names, or null (default).
+  function introLookForDate(skins, dateKey) {
+    if (!skins || typeof skins.seasonIdForDate !== 'function' || typeof skins.seasonPhase !== 'function') return null;
+    const seasonId = skins.seasonIdForDate(dateKey);
+    if (!seasonId) return null;
+    const look = skins.seasonPhase(seasonId, dateKey)?.looks?.intro;
+    return own(INTRO_FALLBACK, look) ? look : null;
+  }
+
+  // Every look today's calendar uses, rooms and intro, with the folders they
+  // fill or fall back from. Never from a ?look= or ?intro-season= preview,
+  // so a preview can't clear real art.
   function looksInUse(skins, dateKey) {
     const keep = new Set();
     for (const world of WORLDS) {
@@ -143,6 +165,8 @@
       const fill = own(FILL, world) ? FILL[world][look] : null;
       if (fill) keep.add(fill);
     }
+    const intro = introLookForDate(skins, dateKey);
+    if (intro) INTRO_FALLBACK[intro].forEach(look => keep.add(look));
     return [...keep].sort();
   }
 
@@ -159,8 +183,8 @@
   }
 
   return {
-    SEASONAL_ROOT, LOOK_NAMES, KARASUKI_ROOMS, MILLERSBURG_ROOMS, FILES, FILL, WORLDS, HUB_CSS_VARS,
-    isLook, hasLook, lookForDate, previewLook, activeLook, folderFor, src,
+    SEASONAL_ROOT, LOOK_NAMES, KARASUKI_ROOMS, MILLERSBURG_ROOMS, FILES, FILL, WORLDS, INTRO_FALLBACK, HUB_CSS_VARS,
+    isLook, hasLook, lookForDate, introLookForDate, previewLook, activeLook, folderFor, src,
     karasukiRoomSrc, hubSrc, looksInUse, reportSeasonToServiceWorker,
   };
 });

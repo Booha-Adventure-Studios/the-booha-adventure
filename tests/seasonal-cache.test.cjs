@@ -50,6 +50,7 @@ function loadWorker() {
   const listeners = {};
   const caches = makeCaches();
   const fetched = [];
+  const net = { offline: false };
   const response = url => ({ ok: true, url, clone() { return this; } });
   const self = {
     addEventListener: (type, fn) => { listeners[type] = fn; },
@@ -60,14 +61,19 @@ function loadWorker() {
   const context = {
     self, caches: caches.api, console: { log() {}, warn() {} },
     location: self.location, URL, Response: class { constructor(body, init) { this.body = body; this.status = init?.status; } },
-    fetch: async request => { const url = typeof request === 'string' ? request : request.url; fetched.push(url); return response(url); },
+    fetch: async request => {
+      const url = typeof request === 'string' ? request : request.url;
+      fetched.push(url);
+      if (net.offline) throw new TypeError('offline');
+      return response(url);
+    },
     Promise, Set, Map, Object, Array, RegExp, String,
   };
   vm.createContext(context);
   vm.runInContext(source, context, { filename: 'sw.js' });
   const until = async event => { await event.done; };
   return {
-    caches, fetched, context,
+    caches, fetched, context, net,
     async message(data) {
       const event = { data, waitUntil(p) { this.done = p; } };
       listeners.message(event);
@@ -137,10 +143,70 @@ function loadWorker() {
   assert.ok([...sw.caches.store.get('booha-seasonal-winter-v1').keys()].some(url => url.endsWith('/winter/karasuki/room_05.webp')));
   assert.ok([...sw.caches.store.get(assetName).keys()].some(url => url.endsWith('/assets/img/karasuki/room_05.webp')));
 
+  // Intro pictures: seasonal looks join their season's cache; default
+  // pictures and audio cues stay in the asset cache, and activation clears
+  // seasonal intro pictures cached there before this change.
+  {
+    const iw = loadWorker();
+    await iw.get(`${BASE}/assets/intro/christmas/millersburg.webp`);
+    await iw.get(`${BASE}/assets/intro/new-year/akiya.webp`);
+    await iw.get(`${BASE}/assets/intro/default/hub.webp`);
+    await iw.get(`${BASE}/assets/intro/audio/maze.m4a`);
+    const store = iw.caches.store;
+    const inCache = (name, end) => [...(store.get(name) || new Map()).keys()].some(url => url.endsWith(end));
+    const introAssets = vm.runInContext('ASSET_CACHE', iw.context);
+    assert.ok(inCache('booha-seasonal-christmas-v1', '/assets/intro/christmas/millersburg.webp'), 'a Christmas intro picture joins the Christmas cache');
+    assert.ok(inCache('booha-seasonal-new-year-v1', '/assets/intro/new-year/akiya.webp'));
+    assert.ok(inCache(introAssets, '/assets/intro/default/hub.webp'), 'default intro pictures stay in the asset cache');
+    assert.ok(inCache(introAssets, '/assets/intro/audio/maze.m4a'), 'intro audio cues stay in the asset cache');
+    await iw.message({ type: 'SEASONAL_KEEP', looks: ['winter'] });
+    assert.ok(!store.has('booha-seasonal-christmas-v1'), 'the Christmas intro pictures go with their season');
+    assert.ok(inCache(introAssets, '/assets/intro/default/hub.webp') && inCache(introAssets, '/assets/intro/audio/maze.m4a'),
+      'trimming seasons never touches default pictures or audio');
+    const ac = await iw.caches.api.open(introAssets);
+    await ac.put(`${ORIGIN}${BASE}/assets/intro/winter/hub.webp`, { ok: true });
+    await iw.activate();
+    assert.ok(!inCache(introAssets, '/assets/intro/winter/hub.webp'), 'seasonal intro pictures leave the asset cache');
+    assert.ok(inCache('booha-seasonal-winter-v1', '/assets/intro/winter/hub.webp'), '...into their season\'s cache');
+    assert.ok(inCache(introAssets, '/assets/intro/default/hub.webp') && inCache(introAssets, '/assets/intro/audio/maze.m4a'));
+  }
+
+  // The update moves what a device already had: the same picture is still
+  // served offline right after activation, from its season's cache.
+  {
+    const mw = loadWorker();
+    const assetName = vm.runInContext('ASSET_CACHE', mw.context);
+    const assets = await mw.caches.api.open(assetName);
+    const had = { ok: true, marker: 'cached-before-the-update', clone() { return this; } };
+    const room = { ok: true, marker: 'room-before', clone() { return this; } };
+    const already = { ok: true, marker: 'already-in-look-cache', clone() { return this; } };
+    await assets.put(`${ORIGIN}${BASE}/assets/intro/christmas/hub.webp`, had);
+    await assets.put(`${ORIGIN}${BASE}/assets/img/seasonal/christmas/karasuki/room_02.webp`, room);
+    await assets.put(`${ORIGIN}${BASE}/assets/img/seasonal/winter/hub/maze.webp`, { ok: true, marker: 'older', clone() { return this; } });
+    await (await mw.caches.api.open('booha-seasonal-winter-v1')).put(`${ORIGIN}${BASE}/assets/img/seasonal/winter/hub/maze.webp`, already);
+    await assets.put(`${ORIGIN}${BASE}/assets/img/seasonal/snow/hub/maze.webp`, { ok: true, clone() { return this; } });
+    await mw.activate();
+    mw.net.offline = true;
+    const before = mw.fetched.length;
+    assert.strictEqual((await mw.get(`${BASE}/assets/intro/christmas/hub.webp`)).marker, 'cached-before-the-update',
+      'an intro picture the device had still works offline after the update');
+    assert.strictEqual((await mw.get(`${BASE}/assets/img/seasonal/christmas/karasuki/room_02.webp`)).marker, 'room-before');
+    assert.strictEqual((await mw.get(`${BASE}/assets/img/seasonal/winter/hub/maze.webp`)).marker, 'already-in-look-cache',
+      'a copy already in the look cache is kept, not overwritten');
+    assert.strictEqual(mw.fetched.length, before, 'served from cache, no network');
+    const assetUrls = [...mw.caches.store.get(assetName).keys()];
+    assert.ok(!assetUrls.some(url => url.includes('/seasonal/') || /\/assets\/intro\/(christmas|new-year|winter)\//.test(url)),
+      'nothing seasonal is left in the asset cache');
+    assert.ok(![...mw.caches.store.keys()].some(name => name.includes('snow')), 'retired folder names get no cache; they are only removed');
+    // Normal trimming then removes looks not in use.
+    await mw.message({ type: 'SEASONAL_KEEP', looks: ['winter'] });
+    assert.strictEqual((await mw.get(`${BASE}/assets/intro/christmas/hub.webp`)).status, 503, 'after its season ends, offline it is gone');
+  }
+
   // Every look the art uses has a cache version.
   const seasonal = require(path.join(ROOT, 'js/core/seasonal-backgrounds.js'));
   const versions = vm.runInContext('Object.keys(SEASONAL_ART_VERSIONS)', sw.context);
   assert.deepStrictEqual([...versions].sort(), [...seasonal.LOOK_NAMES].sort(), 'each look has a cache version in sw.js');
 
-  console.log('Seasonal caches passed: one cache per look, cache-first, SEASONAL_KEEP trims, updates keep current looks, old folders cleared, CACHE_URLS routing.');
+  console.log('Seasonal caches passed: one cache per look (rooms and seasonal intro pictures), cache-first, SEASONAL_KEEP trims, updates keep current looks, seasonal files moved out of the asset cache on update (still served offline), retired folders dropped, default intro pictures and audio untouched, CACHE_URLS routing.');
 })().catch(err => { console.error(err); process.exit(1); });
