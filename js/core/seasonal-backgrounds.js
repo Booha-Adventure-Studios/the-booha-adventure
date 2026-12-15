@@ -1,57 +1,92 @@
 /*
- * Seasonal Karasuki room backgrounds.
+ * Seasonal backgrounds for every world: Karasuki rooms, Millersburg rooms,
+ * and the hub, homework and Maze backgrounds.
  *
- * Seasonal room art lives in assets/img/seasonal/<look>/karasuki/ and is an
- * edited copy of each default room at the same size, so swapping the image
- * never moves an exit, a Wanderer spot or a tap target. Which look is active
- * comes from the dated season phases in js/core/booha-skins.js (each phase may
- * name a karasukiLook); dates are defined there and nowhere else.
+ * Art lives in assets/img/seasonal/<look>/<world>/ under the default file's
+ * name and at the default's pixel size, so swapping an image never moves an
+ * exit, a Wanderer spot or a tap target. Looks are named by season, not year:
+ * christmas, new-year, winter.
  *
- * The hub, homework and Maze backgrounds use the same looks (hubSrc below);
- * js/ui/seasonal-page-backgrounds.js applies them on those pages.
+ * Which look each world shows comes from the dated phases in
+ * js/core/booha-skins.js: each phase names its looks per world
+ * ({ karasuki: 'new-year', hub: 'christmas' }); a world it doesn't name keeps
+ * its default art. Dates are defined there and nowhere else.
  *
- * Other worlds (Millersburg so far) keep seasonal rooms in
- * assets/img/seasonal/<look>/<world>/ under the default room's filename; a
- * phase names them in worldLooks. activeWorldLook() and worldRoomSrc() below.
+ * FILES lists the art each world has for each look (the budget audit checks
+ * it against the folders). FILL lets a look take the files it lacks from one
+ * other look of the same world: January's Karasuki is the Christmas set with
+ * the no-wreath room 1, and the Christmas hub uses the winter Maze.
  *
- * Karasuki asks once, when it opens. A ?look= preview (lights, lights-wreath,
- * snow or default) changes only the room art, never greetings, visitors or
- * Maze effects. Only the active look's files are ever requested.
+ * Worlds ask once, when they open. A ?look= preview (christmas, new-year,
+ * winter or default) changes only the art, never greetings, visitors or
+ * effects. Only the active look's files are ever requested, and pages tell
+ * the service worker which looks today's calendar uses, so a device keeps
+ * only those (sw.js, SEASONAL_KEEP).
  */
 (function attachSeasonalBackgrounds(root, factory) {
   const api = factory(root);
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.BoohaSeasonalBackgrounds = Object.freeze(api);
+  if (root) api.reportSeasonToServiceWorker();
 })(typeof window !== 'undefined' ? window : globalThis, function createSeasonalBackgrounds(root) {
   'use strict';
 
   const SEASONAL_ROOT = 'assets/img/seasonal';
-  const KARASUKI_ROOMS = Object.freeze(
-    Array.from({ length: 15 }, (_, index) => `room_${String(index + 1).padStart(2, '0')}`)
+  const LOOK_NAMES = Object.freeze(['christmas', 'new-year', 'winter']);
+  const roomNames = count => Object.freeze(
+    Array.from({ length: count }, (_, index) => `room_${String(index + 1).padStart(2, '0')}`)
   );
+  const KARASUKI_ROOMS = roomNames(15);
+  const MILLERSBURG_ROOMS = roomNames(15);
 
-  // A look names its folder; a room may come from another folder. December's
-  // lights look is the January lights set with the wreath version of room 1.
-  const LOOKS = Object.freeze({
-    lights: Object.freeze({ folder: 'lights', rooms: Object.freeze({}) }),
-    'lights-wreath': Object.freeze({ folder: 'lights', rooms: Object.freeze({ room_01: 'lights-wreath' }) }),
-    snow: Object.freeze({ folder: 'snow', rooms: Object.freeze({}) }),
+  // world -> look -> the files it has (names without .webp).
+  const FILES = Object.freeze({
+    karasuki: Object.freeze({
+      christmas: KARASUKI_ROOMS,
+      'new-year': Object.freeze(['room_01']),
+      winter: KARASUKI_ROOMS,
+    }),
+    hub: Object.freeze({
+      christmas: Object.freeze(['background-1', 'hw-background-1']),
+      winter: Object.freeze(['background-1', 'hw-background-1', 'maze']),
+    }),
+    millersburg: Object.freeze({
+      christmas: MILLERSBURG_ROOMS,
+    }),
+  });
+  // world -> look -> the one look it borrows missing files from.
+  const FILL = Object.freeze({
+    karasuki: Object.freeze({ 'new-year': 'christmas' }),
+    hub: Object.freeze({ christmas: 'winter' }),
+  });
+  const WORLDS = Object.freeze(Object.keys(FILES));
+
+  // CSS custom properties the page styles read, with their default as fallback.
+  const HUB_CSS_VARS = Object.freeze({
+    'background-1': '--seasonal-background-1',
+    'hw-background-1': '--seasonal-hw-background-1',
   });
 
+  const own = (object, key) => Boolean(object) && Object.prototype.hasOwnProperty.call(object, key);
+
   function isLook(id) {
-    return typeof id === 'string' && Object.prototype.hasOwnProperty.call(LOOKS, id);
+    return typeof id === 'string' && LOOK_NAMES.includes(id);
   }
 
-  // The look a dated phase names, or null for the default rooms.
-  function lookForDate(skins, dateKey) {
+  function hasLook(world, look) {
+    return isLook(look) && own(FILES, world) && own(FILES[world], look);
+  }
+
+  // The look today's (or dateKey's) phase names for a world, or null.
+  function lookForDate(world, skins, dateKey) {
     if (!skins || typeof skins.seasonIdForDate !== 'function' || typeof skins.seasonPhase !== 'function') return null;
     const seasonId = skins.seasonIdForDate(dateKey);
     if (!seasonId) return null;
-    const look = skins.seasonPhase(seasonId, dateKey)?.karasukiLook;
-    return isLook(look) ? look : null;
+    const look = skins.seasonPhase(seasonId, dateKey)?.looks?.[world];
+    return hasLook(world, look) ? look : null;
   }
 
-  // 'default' forces the normal rooms; an unknown value is ignored.
+  // 'default' forces the normal art; an unknown value is ignored.
   function previewLook(search) {
     let value = null;
     try { value = new URLSearchParams(search || '').get('look'); } catch (_) { return null; }
@@ -59,100 +94,72 @@
     return isLook(value) ? value : null;
   }
 
+  // options: world (default 'karasuki'), skins, dateKey, search.
   function activeLook(options = {}) {
-    const search = Object.prototype.hasOwnProperty.call(options, 'search')
-      ? options.search
-      : root?.location?.search;
+    const world = options.world || 'karasuki';
+    const search = own(options, 'search') ? options.search : root?.location?.search;
     const preview = previewLook(search);
-    if (preview) return preview === 'default' ? null : preview;
+    if (preview) return preview === 'default' || !hasLook(world, preview) ? null : preview;
     try {
-      return lookForDate(options.skins || root?.BoohaSkins, options.dateKey);
+      return lookForDate(world, options.skins || root?.BoohaSkins, options.dateKey);
     } catch (_) {
       return null;
     }
   }
 
-  // The background for one Karasuki room. Rooms without seasonal art, and
-  // every room when no look is active, keep their default image.
+  // The look folder a world's file comes from under a look (its own, or the
+  // look it fills from), or null for the default.
+  function folderFor(world, file, look) {
+    if (!hasLook(world, look)) return null;
+    if (FILES[world][look].includes(file)) return look;
+    const fill = own(FILL, world) ? FILL[world][look] : null;
+    return fill && hasLook(world, fill) && FILES[world][fill].includes(file) ? fill : null;
+  }
+
+  // One file's address: the seasonal file, or defaultSrc when there is none.
+  function src(world, file, defaultSrc, look) {
+    const folder = folderFor(world, file, look);
+    return folder ? `${SEASONAL_ROOT}/${folder}/${world}/${file}.webp` : defaultSrc;
+  }
+
   function karasukiRoomSrc(roomId, defaultSrc, look) {
-    const entry = isLook(look) ? LOOKS[look] : null;
-    if (!entry || !KARASUKI_ROOMS.includes(roomId)) return defaultSrc;
-    const folder = entry.rooms[roomId] || entry.folder;
-    return `${SEASONAL_ROOT}/${folder}/karasuki/${roomId}.webp`;
+    return src('karasuki', roomId, defaultSrc, look);
   }
 
-  // Hub, homework and Maze backgrounds: image name -> look folder. The lights
-  // looks reuse the snow Maze (the app already draws December's lights and
-  // sparks over the Maze). Names not listed keep their default image.
-  const HUB = Object.freeze({
-    lights: Object.freeze({ 'background-1': 'lights', 'hw-background-1': 'lights', maze: 'snow' }),
-    'lights-wreath': Object.freeze({ 'background-1': 'lights', 'hw-background-1': 'lights', maze: 'snow' }),
-    snow: Object.freeze({ 'background-1': 'snow', 'hw-background-1': 'snow', maze: 'snow' }),
-  });
-  // CSS custom properties the page styles read, with their default as fallback.
-  const HUB_CSS_VARS = Object.freeze({
-    'background-1': '--seasonal-background-1',
-    'hw-background-1': '--seasonal-hw-background-1',
-  });
-
+  // Hub, homework and Maze backgrounds; null keeps the default image.
   function hubSrc(name, look) {
-    const folder = isLook(look) ? HUB[look][name] : null;
-    return folder ? `${SEASONAL_ROOT}/${folder}/hub/${name}.webp` : null;
+    return src('hub', name, null, look);
   }
 
-  // Other worlds: world -> the looks it has art for and its room names.
-  // A phase's worldLooks entry only takes effect for a look listed here.
-  const roomNames = count => Object.freeze(
-    Array.from({ length: count }, (_, index) => `room_${String(index + 1).padStart(2, '0')}`)
-  );
-  const WORLD_LOOKS = Object.freeze({
-    millersburg: Object.freeze({ looks: Object.freeze(['christmas']), rooms: roomNames(15) }),
-  });
-
-  function isWorldLook(world, look) {
-    const entry = Object.prototype.hasOwnProperty.call(WORLD_LOOKS, world) ? WORLD_LOOKS[world] : null;
-    return Boolean(entry && typeof look === 'string' && entry.looks.includes(look));
-  }
-
-  function worldLookForDate(world, skins, dateKey) {
-    if (!skins || typeof skins.seasonIdForDate !== 'function' || typeof skins.seasonPhase !== 'function') return null;
-    const seasonId = skins.seasonIdForDate(dateKey);
-    if (!seasonId) return null;
-    const look = skins.seasonPhase(seasonId, dateKey)?.worldLooks?.[world];
-    return isWorldLook(world, look) ? look : null;
-  }
-
-  // ?look=<look> previews that world's art; ?look=default forces its rooms.
-  function previewWorldLook(world, search) {
-    let value = null;
-    try { value = new URLSearchParams(search || '').get('look'); } catch (_) { return null; }
-    if (value === 'default') return 'default';
-    return isWorldLook(world, value) ? value : null;
-  }
-
-  function activeWorldLook(world, options = {}) {
-    const search = Object.prototype.hasOwnProperty.call(options, 'search')
-      ? options.search
-      : root?.location?.search;
-    const preview = previewWorldLook(world, search);
-    if (preview) return preview === 'default' ? null : preview;
-    try {
-      return worldLookForDate(world, options.skins || root?.BoohaSkins, options.dateKey);
-    } catch (_) {
-      return null;
+  // Every look today's calendar uses in any world, with the looks they fill
+  // from. Never from a ?look= preview, so a preview can't clear real art.
+  function looksInUse(skins, dateKey) {
+    const keep = new Set();
+    for (const world of WORLDS) {
+      const look = lookForDate(world, skins, dateKey);
+      if (!look) continue;
+      keep.add(look);
+      const fill = own(FILL, world) ? FILL[world][look] : null;
+      if (fill) keep.add(fill);
     }
+    return [...keep].sort();
   }
 
-  // One room's background: the look's file, or the default when no look is
-  // active or the world has no art for it.
-  function worldRoomSrc(world, roomId, defaultSrc, look) {
-    if (!isWorldLook(world, look) || !WORLD_LOOKS[world].rooms.includes(roomId)) return defaultSrc;
-    return `${SEASONAL_ROOT}/${look}/${world}/${roomId}.webp`;
+  function reportSeasonToServiceWorker() {
+    try {
+      const controller = root?.navigator?.serviceWorker?.controller;
+      // Without the calendar, say nothing: an empty list would clear every look.
+      if (!controller || !root.BoohaSkins || typeof root.BoohaSkins.seasonIdForDate !== 'function') return false;
+      controller.postMessage({ type: 'SEASONAL_KEEP', looks: looksInUse(root.BoohaSkins) });
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   return {
-    SEASONAL_ROOT, KARASUKI_ROOMS, LOOKS, HUB, HUB_CSS_VARS, WORLD_LOOKS,
-    isLook, lookForDate, previewLook, activeLook, karasukiRoomSrc, hubSrc,
-    isWorldLook, worldLookForDate, previewWorldLook, activeWorldLook, worldRoomSrc,
+    SEASONAL_ROOT, LOOK_NAMES, KARASUKI_ROOMS, MILLERSBURG_ROOMS, FILES, FILL, WORLDS, HUB_CSS_VARS,
+    isLook, hasLook, lookForDate, previewLook, activeLook, folderFor, src,
+    karasukiRoomSrc, hubSrc, looksInUse, reportSeasonToServiceWorker,
   };
 });

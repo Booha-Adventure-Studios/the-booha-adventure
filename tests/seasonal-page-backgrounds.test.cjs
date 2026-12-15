@@ -17,20 +17,21 @@ const seasonal = require(path.join(ROOT, 'js/core/seasonal-backgrounds.js'));
 
 // ── Mapping ──────────────────────────────────────────────────────────────
 const names = ['background-1', 'hw-background-1', 'maze'];
-assert.strictEqual(seasonal.hubSrc('background-1', 'lights'), 'assets/img/seasonal/lights/hub/background-1.webp');
-assert.strictEqual(seasonal.hubSrc('background-1', 'lights-wreath'), 'assets/img/seasonal/lights/hub/background-1.webp');
-assert.strictEqual(seasonal.hubSrc('maze', 'lights'), 'assets/img/seasonal/snow/hub/maze.webp', 'lights reuses the snow Maze');
-assert.strictEqual(seasonal.hubSrc('maze', 'lights-wreath'), 'assets/img/seasonal/snow/hub/maze.webp');
-assert.strictEqual(seasonal.hubSrc('hw-background-1', 'snow'), 'assets/img/seasonal/snow/hub/hw-background-1.webp');
+assert.strictEqual(seasonal.hubSrc('background-1', 'christmas'), 'assets/img/seasonal/christmas/hub/background-1.webp');
+assert.strictEqual(seasonal.hubSrc('maze', 'christmas'), 'assets/img/seasonal/winter/hub/maze.webp', 'Christmas fills the Maze from winter');
+assert.strictEqual(seasonal.hubSrc('hw-background-1', 'winter'), 'assets/img/seasonal/winter/hub/hw-background-1.webp');
+assert.strictEqual(seasonal.hubSrc('background-1', 'new-year'), null, 'the hub has no New Year art (the calendar keeps it on christmas)');
 assert.strictEqual(seasonal.hubSrc('maze', null), null);
-assert.strictEqual(seasonal.hubSrc('tree-arch', 'snow'), null, 'images without seasonal art keep their default');
-for (const look of Object.keys(seasonal.LOOKS)) {
+assert.strictEqual(seasonal.hubSrc('tree-arch', 'winter'), null, 'images without seasonal art keep their default');
+for (const look of ['christmas', 'winter']) {
   for (const name of names) {
     const src = seasonal.hubSrc(name, look);
     assert.ok(src && fs.existsSync(path.join(ROOT, src)), `${look}/${name}: ${src} must exist`);
   }
 }
 assert.deepStrictEqual(Object.keys(seasonal.HUB_CSS_VARS).sort(), ['background-1', 'hw-background-1']);
+assert.ok(read('js/ui/seasonal-page-backgrounds.js').includes("api.activeLook({ world: 'hub' })"),
+  "the hub pages follow the hub's own column in the calendar");
 
 // ── Page script, run against a stand-in page ─────────────────────────────
 const pageScript = read('js/ui/seasonal-page-backgrounds.js');
@@ -77,18 +78,18 @@ function fakeImg(name, src) {
 const base = 'https://example.test/the-booha-adventure/assets/img/seasonal/';
 
 // Hub in December: CSS property set at once, to a full address.
-let run = runPage({ look: 'lights-wreath', backgrounds: 'background-1' });
-assert.strictEqual(run.styles.get('--seasonal-background-1'), `url("${base}lights/hub/background-1.webp")`);
-assert.deepStrictEqual(run.requested, [`${base}lights/hub/background-1.webp`],
+let run = runPage({ look: 'christmas', backgrounds: 'background-1' });
+assert.strictEqual(run.styles.get('--seasonal-background-1'), `url("${base}christmas/hub/background-1.webp")`);
+assert.deepStrictEqual(run.requested, [`${base}christmas/hub/background-1.webp`],
   'only the named background of the active look is requested');
 run.probes[0].fail();
 assert.ok(!run.styles.has('--seasonal-background-1'), 'a failed seasonal image falls back to the default');
 
 // Maze page in February: Daily Check background plus the Maze image.
 const maze = fakeImg('maze', 'assets/img/maze.webp');
-run = runPage({ look: 'snow', backgrounds: 'background-1 maze', imgs: [maze] });
-assert.ok(run.styles.get('--seasonal-background-1').includes('/seasonal/snow/hub/background-1.webp'));
-assert.strictEqual(maze.src, `${base}snow/hub/maze.webp`);
+run = runPage({ look: 'winter', backgrounds: 'background-1 maze', imgs: [maze] });
+assert.ok(run.styles.get('--seasonal-background-1').includes('/seasonal/winter/hub/background-1.webp'));
+assert.strictEqual(maze.src, `${base}winter/hub/maze.webp`);
 assert.ok(!run.styles.has('--seasonal-hw-background-1'), 'backgrounds the page does not name are left alone');
 maze.fail();
 assert.strictEqual(maze.src, 'assets/img/maze.webp', 'a failed seasonal Maze shows its default');
@@ -96,8 +97,8 @@ maze.fail();
 assert.strictEqual(maze.src, 'assets/img/maze.webp', 'the Maze fallback runs once and never loops');
 
 // Homework.
-run = runPage({ look: 'lights', backgrounds: 'hw-background-1' });
-assert.ok(run.styles.get('--seasonal-hw-background-1').includes('/seasonal/lights/hub/hw-background-1.webp'));
+run = runPage({ look: 'christmas', backgrounds: 'hw-background-1' });
+assert.ok(run.styles.get('--seasonal-hw-background-1').includes('/seasonal/christmas/hub/hw-background-1.webp'));
 
 // No look: nothing changes, nothing is requested.
 const plainMaze = fakeImg('maze', 'assets/img/maze.webp');
@@ -108,17 +109,17 @@ assert.strictEqual(plainMaze.src, 'assets/img/maze.webp');
 
 // apply() again when the date changes (the hub): Jan 30 -> Jan 31 -> Mar 1.
 const hubMaze = fakeImg('maze', 'assets/img/maze.webp');
-run = runPage({ look: 'lights', backgrounds: 'background-1 maze', imgs: [hubMaze] });
+run = runPage({ look: 'christmas', backgrounds: 'background-1 maze', imgs: [hubMaze] });
 const lightsProbe = run.probes[0];
-assert.ok(run.styles.get('--seasonal-background-1').includes('/lights/hub/'));
-run.state.look = 'snow';
-assert.strictEqual(run.apply(), 'snow');
-assert.ok(run.styles.get('--seasonal-background-1').includes('/snow/hub/'), 'a new day can switch the look');
+assert.ok(run.styles.get('--seasonal-background-1').includes('/christmas/hub/'));
+run.state.look = 'winter';
+assert.strictEqual(run.apply(), 'winter');
+assert.ok(run.styles.get('--seasonal-background-1').includes('/winter/hub/'), 'a new day can switch the look');
 lightsProbe.fail();
-assert.ok(run.styles.get('--seasonal-background-1').includes('/snow/hub/'),
+assert.ok(run.styles.get('--seasonal-background-1').includes('/winter/hub/'),
   "a late failure of the old look's image does not undo the new look");
 const before = run.requested.length;
-assert.strictEqual(run.apply(), 'snow');
+assert.strictEqual(run.apply(), 'winter');
 assert.strictEqual(run.requested.length, before, 'the same look is not applied twice');
 run.state.look = null;
 assert.strictEqual(run.apply(), null);

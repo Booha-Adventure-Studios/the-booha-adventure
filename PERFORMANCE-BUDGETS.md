@@ -12,9 +12,9 @@ These are enforceable file/cache limits or runtime targets, not claims about eve
 | Maximum decoded Wanderer cache | 48 MiB |
 | Maximum deployed image payload | 72 MiB (every raster under assets/img counts, including every seasonal look) |
 | Seasonal image directory | 14 MiB total |
-| Seasonal look caps | lights 3.25 MiB; lights-wreath 0.25 MiB; snow 4.25 MiB; christmas 7 MiB |
-| Karasuki in-play image set | defaults plus largest active look ≤ 6.25 MiB |
-| Millersburg in-play image set | defaults plus its Christmas rooms ≤ 12 MiB |
+| Karasuki in-play image set | defaults plus the largest set one look shows ≤ 6.25 MiB |
+| Millersburg in-play image set | defaults plus the largest set one look shows ≤ 12 MiB |
+| Seasonal art kept on a device | only the looks today's calendar uses (and the looks they fill from) |
 | Profile medal / trophy art | 48 KiB and 256 px per file |
 | Oddity (Karasuki find) art, `assets/img/collectibles/` | 48 KiB and 320 px per file, lossy, no metadata; 0.6 MiB directory |
 | Profile, Blitz, Menu image directories | 1.6 / 1.4 / 0.5 MiB |
@@ -84,54 +84,66 @@ a student is in one world.
 ## Seasonal art
 
 Seasonal art lives outside the default world folders so each world's budget
-remains specific to its default assets:
+remains specific to its default assets. Looks are named by season, not year:
 
 ```text
-assets/img/seasonal/lights/karasuki/room_01.webp … room_15.webp
-assets/img/seasonal/lights/hub/background-1.webp, hw-background-1.webp
-assets/img/seasonal/lights-wreath/karasuki/room_01.webp
-assets/img/seasonal/snow/karasuki/room_01.webp … room_15.webp
-assets/img/seasonal/snow/hub/background-1.webp, hw-background-1.webp, maze.webp
+assets/img/seasonal/christmas/karasuki/room_01.webp … room_15.webp   (room 1 has the wreath)
+assets/img/seasonal/christmas/hub/background-1.webp, hw-background-1.webp
 assets/img/seasonal/christmas/millersburg/room_01.webp … room_15.webp
+assets/img/seasonal/new-year/karasuki/room_01.webp                   (no wreath)
+assets/img/seasonal/winter/karasuki/room_01.webp … room_15.webp
+assets/img/seasonal/winter/hub/background-1.webp, hw-background-1.webp, maze.webp
 ```
 
-Look names do not include a year. Every seasonal file uses the same filename
-and canvas as its default (`assets/img/karasuki/room_NN.webp` for rooms,
-`assets/img/<name>.webp` for the hub, homework and Maze backgrounds). Seasonal
-files are lossy WebP: Karasuki rooms stay at or below 300 KiB each, hub
-backgrounds at or below 360 KiB (their defaults are larger and more detailed).
-Each look holds only the world folders and files the audit names. The
-`seasonal` directory has a 14 MiB ceiling and each named look has its own cap;
-adding a look or a world requires its own cap first.
+Every seasonal file uses the same filename and canvas as its default
+(`assets/img/<world>/room_NN.webp` for rooms, `assets/img/<name>.webp` for the
+hub, homework and Maze backgrounds) and is lossy WebP.
 
-The lights set is the January version of the look. December uses the same set
-with `lights-wreath/karasuki/room_01.webp` replacing its room 1 file. The snow
-set covers the late-winter dates. The lights look has no Maze file of its own:
-it uses the snow Maze, because the app already draws December's lights and
-sparks over the Maze. For in-play budgeting, the wreath file replaces the
-lights room 1 file; it is not counted as a second full lights set. Karasuki
-defaults plus the largest active seasonal room set must stay under 6.25 MiB.
-The 72 MiB deployment cap counts every look, including versions that are not
-active on the same date.
+**One table, one calendar.** `js/core/seasonal-backgrounds.js` lists the files
+each world has for each look (`FILES`) and the few borrowed files (`FILL`:
+New Year Karasuki takes rooms 2–15 from Christmas; the Christmas hub takes the
+winter Maze). The dated phases in `js/core/booha-skins.js` name each world's
+look (`looks: { karasuki, hub, millersburg }`); a world a phase doesn't name
+keeps its default art. Today that is:
 
-Millersburg's Christmas rooms (December 1–25, named in the phase's
-`worldLooks`) replace its default rooms one for one, through
-`ART.room()` in `js/millersburg-rooms.js`; a room that fails to load falls
-back to its default. Its rooms are more detailed than Karasuki's, so at the
-same q75 they run 388–479 KiB and have a 500 KiB ceiling. Millersburg
-defaults plus the Christmas set must stay under 12 MiB (about 10.1 MiB now).
-The 72 MiB and 14 MiB totals were raised from 64 and 7.5 MiB for this set
-(December 2026): they measure what is published, not what one student
-downloads. The old-iPad guardrail is the decoded cache (current room plus
-direct exits), which a seasonal room does not change because it replaces
-the default in the same image slot.
+| Dates | Karasuki | Hub, homework, Maze | Millersburg |
+| --- | --- | --- | --- |
+| Dec 1–25 | christmas | christmas (winter Maze) | christmas |
+| Dec 26–Jan 30 | new-year | christmas (winter Maze) | default |
+| Jan 31–Feb 28 | winter | winter | default |
+
+The audit reads the same table: the folders must hold exactly its files, every
+look a phase names must have art, and adding a world needs one budget line
+(defaults folder, per-file ceiling, optional in-play limit).
+
+**Ceilings.** Karasuki rooms 300 KiB, hub backgrounds 360 KiB, Millersburg
+rooms 500 KiB (more detailed; 388–479 KiB at the same q75). In play, a
+world's defaults plus the largest set one look shows (its own files plus the
+ones it fills from) stay under 6.25 MiB for Karasuki and 12 MiB for
+Millersburg. The `seasonal` directory has a 14 MiB ceiling and the 72 MiB
+deployment cap counts every look; both were raised from 7.5 and 64 MiB for
+Millersburg's Christmas rooms (December 2026). They measure what is
+published, not what one student downloads. The old-iPad guardrail is the
+decoded cache (current room plus direct exits), which a seasonal room does not
+change because it replaces the default in the same image slot.
+
+**On the device.** `sw.js` keeps each look in its own cache
+(`booha-seasonal-<look>-v<N>`). Pages send `SEASONAL_KEEP` with the looks
+today's calendar uses (never a `?look=` preview, never without the calendar
+loaded); every other look's cache is deleted, so a device holds only the
+current season. These caches survive app updates: bump the look's number in
+`SEASONAL_ART_VERSIONS` when its files are replaced. A seasonal file that
+isn't cached offline fails, and each world then shows its default art.
 
 `tools/seasonal-art.py` builds the looks from PNG working images. It restores
 the default room lighting through reusable greyscale masks in `tools/`, patches
 the door of the January lights room 1 to remove the wreath (the December
 wreath room is left as generated), and writes lossy WebP at quality 75 to the ignored
 `Booha outputs/seasonal/` folder. Promote those built WebPs by copying them as
-is; do not re-encode them. Source PNGs, masks, and review sheets stay outside
+is; do not re-encode them. The tool still names its outputs by its old working
+names: `lights/` rooms 2–15 and `lights-wreath/room_01` go to
+`christmas/karasuki/`, `lights/room_01` to `new-year/karasuki/`, `lights/hub`
+to `christmas/hub/`, and `snow/` to `winter/`. Source PNGs, masks, and review sheets stay outside
 the deployed asset tree.
 
 Its `hub` command builds the hub, homework and Maze backgrounds from named

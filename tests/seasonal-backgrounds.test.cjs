@@ -29,63 +29,114 @@ const skins = skinsContext.window.BoohaSkins;
 
 const seasonal = require(path.join(ROOT, 'js/core/seasonal-backgrounds.js'));
 
-// ── Date mapping, including both new-year phases ─────────────────────────
-const expected = [
-  ['2026-10-15', null],
-  ['2026-11-30', null],             // first-snow: Maze snow, default rooms
-  ['2026-12-01', 'lights-wreath'],
-  ['2026-12-25', 'lights-wreath'],
-  ['2026-12-26', 'lights'],
-  ['2026-12-31', 'lights'],
-  ['2027-01-01', 'lights'],         // Christmas season's new-year phase
-  ['2027-01-02', 'lights'],
-  ['2027-01-03', 'lights'],         // winter season's new-year phase
-  ['2027-01-10', 'lights'],
-  ['2027-01-11', 'lights'],
-  ['2027-01-30', 'lights'],
-  ['2027-01-31', 'snow'],           // Setsubun week
-  ['2027-02-28', 'snow'],
-  ['2027-03-01', null],             // Hinamatsuri: default rooms
-  ['2027-03-06', null],
-  ['2027-03-07', null],
+// ── The calendar table: each phase names every world's look ─────────────
+// [date, karasuki, hub, millersburg]; null keeps that world's default art.
+const table = [
+  ['2026-10-15', null, null, null],
+  ['2026-11-30', null, null, null],                         // first-snow: Maze snow, default art
+  ['2026-12-01', 'christmas', 'christmas', 'christmas'],
+  ['2026-12-25', 'christmas', 'christmas', 'christmas'],
+  ['2026-12-26', 'new-year', 'christmas', null],            // year-end
+  ['2026-12-31', 'new-year', 'christmas', null],
+  ['2027-01-01', 'new-year', 'christmas', null],            // Christmas season's new-year phase
+  ['2027-01-02', 'new-year', 'christmas', null],
+  ['2027-01-03', 'new-year', 'christmas', null],            // winter season's new-year phase
+  ['2027-01-10', 'new-year', 'christmas', null],
+  ['2027-01-11', 'new-year', 'christmas', null],            // deep-winter
+  ['2027-01-30', 'new-year', 'christmas', null],
+  ['2027-01-31', 'winter', 'winter', null],                 // Setsubun week
+  ['2027-02-28', 'winter', 'winter', null],
+  ['2027-03-01', null, null, null],                         // Hinamatsuri: default art
+  ['2027-03-06', null, null, null],
+  ['2027-03-07', null, null, null],
 ];
-for (const [date, look] of expected) {
-  assert.strictEqual(seasonal.lookForDate(skins, date), look, `${date} should use ${look || 'the default rooms'}`);
-  assert.strictEqual(seasonal.activeLook({ skins, dateKey: date, search: '' }), look, `activeLook on ${date}`);
+for (const [date, karasukiLook, hubLook, millersburgLook] of table) {
+  const expect = { karasuki: karasukiLook, hub: hubLook, millersburg: millersburgLook };
+  for (const world of seasonal.WORLDS) {
+    assert.strictEqual(seasonal.lookForDate(world, skins, date), expect[world], `${world} on ${date}`);
+    assert.strictEqual(seasonal.activeLook({ world, skins, dateKey: date, search: '' }), expect[world], `${world} activeLook on ${date}`);
+  }
+  assert.strictEqual(seasonal.activeLook({ skins, dateKey: date, search: '' }), karasukiLook, 'Karasuki is the default world');
 }
 assert.strictEqual(skins.seasonIdForDate('2027-01-02'), 'christmas-2026');
 assert.strictEqual(skins.seasonPhase('christmas-2026', '2027-01-02').id, 'new-year');
 assert.strictEqual(skins.seasonIdForDate('2027-01-03'), 'japan-winter-2027');
 assert.strictEqual(skins.seasonPhase('japan-winter-2027', '2027-01-03').id, 'new-year');
 assert.strictEqual(skins.seasonPhase('christmas-2026', '2026-11-15').mazeSnow, true,
-  'first-snow keeps Maze snow while Karasuki keeps its default rooms');
+  'first-snow keeps Maze snow while every world keeps its default art');
 
-// Every phase look is a real look.
+// Every look a phase names is one that world has art for (the audit checks
+// that the art is on disk), so a date can never point at missing files.
 for (const id of ['christmas-2026', 'japan-winter-2027']) {
   for (const phase of skins.getSeason(id).phases) {
-    if (phase.karasukiLook) assert.ok(seasonal.isLook(phase.karasukiLook), `${id}/${phase.id} names an unknown look`);
+    assert.strictEqual(phase.karasukiLook, undefined, `${id}/${phase.id}: looks replaced karasukiLook`);
+    for (const [world, look] of Object.entries(phase.looks || {})) {
+      assert.ok(seasonal.hasLook(world, look), `${id}/${phase.id} names ${world} ${look}, which has no art`);
+    }
   }
 }
 
-// ── Addresses: every room of every look exists; others keep the default ──
-for (const look of Object.keys(seasonal.LOOKS)) {
-  for (const room of seasonal.KARASUKI_ROOMS) {
-    const src = seasonal.karasukiRoomSrc(room, `assets/img/karasuki/${room}.webp`, look);
-    assert.ok(fs.existsSync(path.join(ROOT, src)), `${look}: ${src} must exist`);
+// ── Addresses: every file of every look exists; fills; defaults ──────────
+for (const world of seasonal.WORLDS) {
+  for (const look of seasonal.LOOK_NAMES) {
+    if (!seasonal.hasLook(world, look)) continue;
+    const files = new Set([...seasonal.FILES[world][look], ...(seasonal.FILES[world][seasonal.FILL[world]?.[look]] || [])]);
+    for (const file of files) {
+      const src = seasonal.src(world, file, 'default.webp', look);
+      assert.ok(src !== 'default.webp' && fs.existsSync(path.join(ROOT, src)), `${world} ${look}: ${src} must exist`);
+    }
   }
 }
-assert.strictEqual(seasonal.karasukiRoomSrc('room_01', 'd.webp', 'lights-wreath'), 'assets/img/seasonal/lights-wreath/karasuki/room_01.webp');
-assert.strictEqual(seasonal.karasukiRoomSrc('room_02', 'd.webp', 'lights-wreath'), 'assets/img/seasonal/lights/karasuki/room_02.webp');
-assert.strictEqual(seasonal.karasukiRoomSrc('room_01', 'd.webp', 'lights'), 'assets/img/seasonal/lights/karasuki/room_01.webp');
+assert.strictEqual(seasonal.karasukiRoomSrc('room_01', 'd.webp', 'christmas'), 'assets/img/seasonal/christmas/karasuki/room_01.webp',
+  'December room 1 has the wreath');
+assert.strictEqual(seasonal.karasukiRoomSrc('room_01', 'd.webp', 'new-year'), 'assets/img/seasonal/new-year/karasuki/room_01.webp',
+  'January room 1 is the no-wreath version');
+assert.strictEqual(seasonal.karasukiRoomSrc('room_02', 'd.webp', 'new-year'), 'assets/img/seasonal/christmas/karasuki/room_02.webp',
+  'January fills the other rooms from Christmas');
 assert.strictEqual(seasonal.karasukiRoomSrc('room_01', 'd.webp', null), 'd.webp');
-assert.strictEqual(seasonal.karasukiRoomSrc('room_16', 'd.webp', 'snow'), 'd.webp');
+assert.strictEqual(seasonal.karasukiRoomSrc('room_16', 'd.webp', 'winter'), 'd.webp');
 assert.strictEqual(seasonal.karasukiRoomSrc('room_01', 'd.webp', 'spring'), 'd.webp');
+assert.strictEqual(seasonal.src('millersburg', 'room_01', 'd.webp', 'winter'), 'd.webp', 'a look a world has no art for keeps the default');
+
+// ── Looks a device keeps: today's calendar, with fills, never a preview ──
+for (const [date, looks] of [
+  ['2026-11-15', []],
+  ['2026-12-10', ['christmas', 'winter']],                  // hub fills its Maze from winter
+  ['2027-01-05', ['christmas', 'new-year', 'winter']],
+  ['2027-02-10', ['winter']],
+  ['2027-03-03', []],                                       // back to default: every look can go
+]) {
+  assert.deepStrictEqual(seasonal.looksInUse(skins, date), looks, `looks kept on ${date}`);
+}
+assert.ok(!/search|location|previewLook/.test(moduleSourceOf('looksInUse')), 'the keep list ignores previews');
+function moduleSourceOf(name) {
+  const source = read('js/core/seasonal-backgrounds.js');
+  const at = source.indexOf(`function ${name}(`);
+  return source.slice(at, source.indexOf('\n  }\n', at));
+}
+// Reports only with the calendar loaded: an empty list would clear every look.
+{
+  const posted = [];
+  const fakeRoot = { navigator: { serviceWorker: { controller: { postMessage: m => posted.push(m) } } } };
+  const context = { window: fakeRoot, URLSearchParams, console };
+  vm.createContext(context);
+  vm.runInContext(read('js/core/seasonal-backgrounds.js'), context);
+  assert.strictEqual(posted.length, 0, 'no calendar, no report');
+  fakeRoot.BoohaSkins = skins;
+  assert.strictEqual(fakeRoot.BoohaSeasonalBackgrounds.reportSeasonToServiceWorker(), true);
+  assert.strictEqual(posted[0].type, 'SEASONAL_KEEP');
+  assert.ok(Array.isArray(posted[0].looks));
+}
 
 // ── Preview: art only ────────────────────────────────────────────────────
-assert.strictEqual(seasonal.activeLook({ skins, dateKey: '2026-10-15', search: '?look=snow' }), 'snow');
+assert.strictEqual(seasonal.activeLook({ skins, dateKey: '2026-10-15', search: '?look=winter' }), 'winter');
 assert.strictEqual(seasonal.activeLook({ skins, dateKey: '2026-12-10', search: '?look=default' }), null);
-assert.strictEqual(seasonal.activeLook({ skins, dateKey: '2026-12-10', search: '?look=summer' }), 'lights-wreath',
+assert.strictEqual(seasonal.activeLook({ skins, dateKey: '2026-12-10', search: '?look=summer' }), 'christmas',
   'an unknown preview value falls back to the date');
+assert.strictEqual(seasonal.activeLook({ skins, dateKey: '2026-12-10', search: '?look=lights' }), 'christmas',
+  'the retired look names are no longer previews');
+assert.strictEqual(seasonal.activeLook({ world: 'hub', skins, dateKey: '2026-12-10', search: '?look=new-year' }), null,
+  'previewing a look a world has no art for shows its default');
 assert.strictEqual(seasonal.activeLook({ skins: null, search: '' }), null, 'no season data means default rooms');
 const moduleSource = read('js/core/seasonal-backgrounds.js');
 assert.ok(!/greeting|visitor|mazeSnow|mazeFrost|seasonLights|dataset|document|fetch\(|new Image|preload/i.test(moduleSource.replace(/\/\*[\s\S]*?\*\//g, '')),
@@ -132,9 +183,9 @@ function karasukiWith(look) {
   return context;
 }
 
-const wreath = karasukiWith('lights-wreath');
+const wreath = karasukiWith('christmas');
 const room1 = wreath.getImage('room_01');
-assert.strictEqual(room1.src, 'assets/img/seasonal/lights-wreath/karasuki/room_01.webp');
+assert.strictEqual(room1.src, 'assets/img/seasonal/christmas/karasuki/room_01.webp');
 assert.strictEqual(wreath.getImage('room_01'), room1, 'a cached room is reused');
 assert.deepStrictEqual([...wreath.imageCache.keys()], ['room_01'], 'the cache is keyed by room id');
 let laterListenerRan = false;
@@ -153,7 +204,7 @@ assert.strictEqual(plainRoom.listeners.length, 0, 'default rooms add no fallback
 assert.strictEqual(plain.getImage('room_99'), null);
 
 // A changed address replaces the room's entry.
-const swap = karasukiWith('snow');
+const swap = karasukiWith('winter');
 const snowRoom = swap.getImage('room_02');
 swap.imageCache.get('room_02').dataset.bgSrc = 'something-else.webp';
 assert.notStrictEqual(swap.getImage('room_02'), snowRoom, 'an entry made for another address is replaced');
@@ -182,32 +233,31 @@ for (const [date, look] of [
   ['2026-11-30', null], ['2026-12-01', 'christmas'], ['2026-12-25', 'christmas'],
   ['2026-12-26', null], ['2027-01-05', null], ['2027-02-10', null],
 ]) {
-  assert.strictEqual(seasonal.worldLookForDate('millersburg', skins, date), look, `Millersburg on ${date}`);
-  assert.strictEqual(seasonal.activeWorldLook('millersburg', { skins, dateKey: date, search: '' }), look,
+  assert.strictEqual(seasonal.lookForDate('millersburg', skins, date), look, `Millersburg on ${date}`);
+  assert.strictEqual(seasonal.activeLook({ world: 'millersburg', skins, dateKey: date, search: '' }), look,
     `Millersburg activeWorldLook on ${date}`);
 }
-assert.strictEqual(seasonal.worldLookForDate('karasuki', skins, '2026-12-10'), null, 'worldLooks is for other worlds only');
 for (let n = 1; n <= 15; n++) {
   const id = `room_${String(n).padStart(2, '0')}`;
-  const src = seasonal.worldRoomSrc('millersburg', id, `assets/img/millersburg/${id}.webp`, 'christmas');
+  const src = seasonal.src('millersburg', id, `assets/img/millersburg/${id}.webp`, 'christmas');
   assert.strictEqual(src, `assets/img/seasonal/christmas/millersburg/${id}.webp`);
   assert.ok(fs.existsSync(path.join(ROOT, src)), `${src} exists`);
 }
-assert.strictEqual(seasonal.worldRoomSrc('millersburg', 'room_01', 'd.webp', null), 'd.webp', 'no look: default room');
-assert.strictEqual(seasonal.worldRoomSrc('millersburg', 'room_01', 'd.webp', 'snow'), 'd.webp', 'a look without art: default room');
-assert.strictEqual(seasonal.worldRoomSrc('millersburg', 'room_99', 'd.webp', 'christmas'), 'd.webp', 'unknown room: default');
+assert.strictEqual(seasonal.src('millersburg', 'room_01', 'd.webp', null), 'd.webp', 'no look: default room');
+assert.strictEqual(seasonal.src('millersburg', 'room_01', 'd.webp', 'winter'), 'd.webp', 'a look without art: default room');
+assert.strictEqual(seasonal.src('millersburg', 'room_99', 'd.webp', 'christmas'), 'd.webp', 'unknown room: default');
 // Previews: ?look=christmas shows the art in any month; ?look=default forces the rooms.
-assert.strictEqual(seasonal.activeWorldLook('millersburg', { skins, dateKey: '2027-03-01', search: '?look=christmas' }), 'christmas');
-assert.strictEqual(seasonal.activeWorldLook('millersburg', { skins, dateKey: '2026-12-10', search: '?look=default' }), null);
-assert.strictEqual(seasonal.activeWorldLook('millersburg', { skins, dateKey: '2026-12-10', search: '?look=lights' }), 'christmas',
-  'a look Millersburg has no art for is ignored');
+assert.strictEqual(seasonal.activeLook({ world: 'millersburg', skins, dateKey: '2027-03-01', search: '?look=christmas' }), 'christmas');
+assert.strictEqual(seasonal.activeLook({ world: 'millersburg', skins, dateKey: '2026-12-10', search: '?look=default' }), null);
+assert.strictEqual(seasonal.activeLook({ world: 'millersburg', skins, dateKey: '2026-12-10', search: '?look=winter' }), null,
+  'previewing a look Millersburg has no art for shows its default');
 
 // The room module asks once and falls back per room after a failed load.
 function millersburgRoomsOn(dateKey) {
   const win = { BoohaSkins: skins, location: { search: '' } };
   win.BoohaSeasonalBackgrounds = {
     ...seasonal,
-    activeWorldLook: (world, options = {}) => seasonal.activeWorldLook(world, { skins, dateKey, search: '', ...options }),
+    activeLook: (options = {}) => seasonal.activeLook({ skins, dateKey, search: '', ...options }),
   };
   const context = { window: win, URLSearchParams, console };
   vm.createContext(context);

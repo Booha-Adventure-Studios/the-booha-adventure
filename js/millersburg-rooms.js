@@ -66,12 +66,12 @@
   const SEASONAL = root && root.BoohaSeasonalBackgrounds;
   let seasonalLook = null;
   try {
-    if (SEASONAL && typeof SEASONAL.activeWorldLook === 'function') seasonalLook = SEASONAL.activeWorldLook('millersburg');
+    if (SEASONAL && typeof SEASONAL.activeLook === 'function') seasonalLook = SEASONAL.activeLook({ world: 'millersburg' });
   } catch (_) { seasonalLook = null; }
   const failedRooms = new Set();
   function roomArt(id) {
     if (!seasonalLook || failedRooms.has(id)) return defaultRoom(id);
-    return SEASONAL.worldRoomSrc('millersburg', id, defaultRoom(id), seasonalLook);
+    return SEASONAL.src('millersburg', id, defaultRoom(id), seasonalLook);
   }
   function roomArtFailed(id) {
     if (roomArt(id) === defaultRoom(id)) return false;

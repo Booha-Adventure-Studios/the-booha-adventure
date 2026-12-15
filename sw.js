@@ -553,6 +553,50 @@ const DECK_CACHE  = CURRENT_CACHES.decks;
 
 const BASE = '/the-booha-adventure';
 
+// ── Seasonal art: one cache per look ─────────────────────────
+// assets/img/seasonal/<look>/... lives in its own cache per look, so a device
+// keeps only the seasons the calendar uses today. Pages send SEASONAL_KEEP
+// (js/core/seasonal-backgrounds.js) with today's looks; other looks' caches
+// are deleted. These caches survive app updates; bump a look's number here
+// when its files are replaced, so iPads fetch the new version.
+const SEASONAL_CACHE_PREFIX = 'booha-seasonal-';
+const SEASONAL_ART_VERSIONS = Object.freeze({ christmas: 1, 'new-year': 1, winter: 1 });
+const SEASONAL_PATH = /^\/the-booha-adventure\/assets\/img\/seasonal\/([a-z-]+)\//;
+
+function seasonalLookOf(path) {
+  const match = SEASONAL_PATH.exec(path);
+  return match ? match[1] : null;
+}
+
+function seasonalCacheName(look) {
+  return Object.prototype.hasOwnProperty.call(SEASONAL_ART_VERSIONS, look)
+    ? `${SEASONAL_CACHE_PREFIX}${look}-v${SEASONAL_ART_VERSIONS[look]}`
+    : null;
+}
+
+function currentSeasonalCacheNames() {
+  return Object.keys(SEASONAL_ART_VERSIONS).map(seasonalCacheName);
+}
+
+// Delete every seasonal cache whose look isn't in keep.
+async function keepSeasonalLooks(keep) {
+  const keepNames = new Set(keep.map(seasonalCacheName).filter(Boolean));
+  const names = await caches.keys();
+  await Promise.all(names
+    .filter((name) => name.startsWith(SEASONAL_CACHE_PREFIX) && !keepNames.has(name))
+    .map((name) => caches.delete(name)));
+}
+
+// Seasonal files cached before per-look caches (older folder names) sit in
+// the general asset cache; clear them once so they don't stay on the device.
+async function clearSeasonalFromAssetCache() {
+  const cache = await caches.open(ASSET_CACHE);
+  const requests = await cache.keys();
+  await Promise.all(requests
+    .filter((request) => seasonalLookOf(new URL(request.url).pathname) !== null)
+    .map((request) => cache.delete(request)));
+}
+
 // ── Core html pages in the repo───────────────────────────────────────────────
 const CORE_FILES = [
   `${BASE}/`,
@@ -742,7 +786,9 @@ self.addEventListener('install', (event) => {
 //  ACTIVATE — clean up old caches - Checked 06/26
 // ============================================================
 self.addEventListener('activate', (event) => {
-  const expectedCacheNamesSet = new Set(Object.values(CURRENT_CACHES));
+  // Current seasonal caches are kept across updates (SEASONAL_KEEP decides
+  // which looks stay); an older version of a look's cache is removed.
+  const expectedCacheNamesSet = new Set([...Object.values(CURRENT_CACHES), ...currentSeasonalCacheNames()]);
 
   event.waitUntil(
     caches.keys()
@@ -756,6 +802,8 @@ self.addEventListener('activate', (event) => {
             })
         );
       })
+      .then(() => clearSeasonalFromAssetCache())
+      .catch((err) => console.warn('[SW] Seasonal cleanup failed:', err))
       .then(() => self.clients.claim())
   );
 });
@@ -802,6 +850,16 @@ self.addEventListener('fetch', (event) => {
   // style edits must keep reaching iPads as soon as the page does.)
   if (/\.(m?js|css)$/.test(path)) {
     event.respondWith(networkFirst(request, ASSET_CACHE));
+    return;
+  }
+
+  // ── Seasonal art → its look's own cache, cache-first ─────
+  const seasonalLook = seasonalLookOf(path);
+  if (seasonalLook !== null) {
+    const cacheName = seasonalCacheName(seasonalLook);
+    event.respondWith(cacheName
+      ? cacheFirst(request, cacheName)
+      : fetch(request).catch(() => offlineFallback(request)));
     return;
   }
 
@@ -901,14 +959,34 @@ self.addEventListener('message', (event) => {
     return;
   }
 
+  // Today's seasonal looks (never a preview); every other look's cache goes.
+  if (event.data?.type === 'SEASONAL_KEEP') {
+    if (!Array.isArray(event.data.looks)) return;
+    const keep = event.data.looks.filter((look) => typeof look === 'string');
+    event.waitUntil(keepSeasonalLooks(keep)
+      .catch((err) => console.warn('[SW] Seasonal caches could not be trimmed:', err)));
+    return;
+  }
+
   if (event.data?.type === 'CACHE_URLS') {
     const urls = Array.isArray(event.data.payload)
       ? event.data.payload.filter((url) => typeof url === 'string')
       : [];
-    event.waitUntil(
-      caches.open(ASSET_CACHE)
+    // Seasonal files go to their look's cache, like a normal request.
+    const groups = new Map();
+    for (const url of urls) {
+      let cacheName = ASSET_CACHE;
+      try {
+        const look = seasonalLookOf(new URL(url, self.location.href).pathname);
+        if (look !== null) cacheName = seasonalCacheName(look);
+      } catch (_) { /* keep the asset cache */ }
+      if (!cacheName) continue;
+      if (!groups.has(cacheName)) groups.set(cacheName, []);
+      groups.get(cacheName).push(url);
+    }
+    event.waitUntil(Promise.all([...groups].map(([cacheName, urls]) =>   // this group's urls
+      caches.open(cacheName)
         .then((cache) => cacheUrlsIndividually(cache, urls, 'Runtime assets'))
-        .catch((err) => console.warn('[SW] Runtime assets could not be cached:', err))
-    );
+        .catch((err) => console.warn('[SW] Runtime assets could not be cached:', err)))));
   }
 });

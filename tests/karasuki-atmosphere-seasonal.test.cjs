@@ -62,7 +62,7 @@ function engineWith(look, roomId, vit = 1) {
 }
 const presetName = ctx => Object.keys(CFG.presets).find(key => CFG.presets[key] === ctx.preset());
 
-for (const look of ['lights-wreath', 'lights', 'snow']) {
+for (const look of ['christmas', 'new-year', 'winter']) {
   assert.strictEqual(presetName(engineWith(look, 'room_04')), 'snowfall', `${look}: room 4 snows`);
   assert.strictEqual(presetName(engineWith(look, 'room_10')), 'snowfall', `${look}: room 10 snows`);
   assert.strictEqual(presetName(engineWith(look, 'room_07')), 'candy', `${look}: room 7 keeps its candy`);

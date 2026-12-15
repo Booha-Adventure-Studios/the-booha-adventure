@@ -163,35 +163,23 @@ for (const [directory, budget] of directoryBudgets) {
   assert(bytes <= budget, `${directory} image payload exceeds ${budget} bytes (got ${bytes})`);
 }
 
-// Seasonal looks are shipped outside the default world folders. Every look is
-// named and capped (new looks must add an explicit cap), and each look holds
-// only known world folders with exactly their named files.
+// Seasonal art: assets/img/seasonal/<look>/<world>/<file>.webp. The file list
+// comes from js/core/seasonal-backgrounds.js (FILES, FILL), the same table the
+// app uses, so the folders must match it exactly. Each world has a per-file
+// ceiling; worlds with an in-play limit bound their defaults plus the largest
+// set one look shows (its own files plus the ones it fills from another look).
 const KiB = 1024;
 const MiB = 1024 * 1024;
-const seasonalLookBudgets = new Map([
-  ['lights', 3.25 * MiB],
-  ['lights-wreath', 0.25 * MiB],
-  ['snow', 4.25 * MiB],
-  ['christmas', 7 * MiB],
-]);
-const karasukiRooms = Array.from({ length: 15 }, (_, index) => `room_${String(index + 1).padStart(2, '0')}.webp`);
-const millersburgRooms = karasukiRooms;   // same 15 room names
-// world -> default folder, per-file ceiling, and the files each look carries.
-// The lights look reuses the snow Maze, so it has no maze.webp of its own.
+const seasonalTable = require(path.join(__dirname, '..', 'js', 'core', 'seasonal-backgrounds.js'));
 const seasonalWorlds = new Map([
-  ['karasuki', { defaults: path.join(imageRoot, 'karasuki'), fileCeiling: 300 * KiB, files: {
-    lights: karasukiRooms, 'lights-wreath': ['room_01.webp'], snow: karasukiRooms,
-  } }],
-  ['hub', { defaults: imageRoot, fileCeiling: 360 * KiB, files: {
-    lights: ['background-1.webp', 'hw-background-1.webp'],
-    snow: ['background-1.webp', 'hw-background-1.webp', 'maze.webp'],
-  } }],
+  ['karasuki', { defaults: path.join(imageRoot, 'karasuki'), defaultPrefix: 'karasuki/', fileCeiling: 300 * KiB, inPlay: 6.25 * MiB }],
+  ['hub', { defaults: imageRoot, fileCeiling: 360 * KiB }],
   // Millersburg's rooms are more detailed than Karasuki's; at the same q75
-  // they run 388-479 KiB, so they get their own ceiling.
-  ['millersburg', { defaults: path.join(imageRoot, 'millersburg'), fileCeiling: 500 * KiB, files: {
-    christmas: millersburgRooms,
-  } }],
+  // they run 388-479 KiB.
+  ['millersburg', { defaults: path.join(imageRoot, 'millersburg'), defaultPrefix: 'millersburg/', fileCeiling: 500 * KiB, inPlay: 12 * MiB }],
 ]);
+assert.deepStrictEqual([...seasonalWorlds.keys()].sort(), [...seasonalTable.WORLDS].sort(),
+  'every world with seasonal art needs a budget line here (defaults, per-file ceiling)');
 function webpDimensions(file) {
   return childProcess.execFileSync('ffprobe', [
     '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height',
@@ -199,30 +187,27 @@ function webpDimensions(file) {
   ], { encoding: 'utf8' }).trim().split('x').map(Number);
 }
 assert(fs.existsSync(seasonalRoot), 'assets/img/seasonal must exist');
-for (const entry of fs.readdirSync(seasonalRoot, { withFileTypes: true })) {
-  assert(entry.isDirectory(), `seasonal entries must be named look folders (${entry.name})`);
-  assert(seasonalLookBudgets.has(entry.name), `seasonal look ${entry.name} has no budget`);
-}
-const seasonalBytes = new Map();   // "look/world" -> bytes
-for (const [look, budget] of seasonalLookBudgets) {
+const tableLooks = seasonalTable.LOOK_NAMES.filter(look => seasonalTable.WORLDS.some(world => seasonalTable.hasLook(world, look)));
+const lookEntries = fs.readdirSync(seasonalRoot, { withFileTypes: true }).filter(entry => !entry.name.startsWith('.'));
+assert(lookEntries.every(entry => entry.isDirectory()), 'assets/img/seasonal must contain only look folders');
+assert.deepStrictEqual(lookEntries.map(entry => entry.name).sort(), [...tableLooks].sort(),
+  `assets/img/seasonal must hold exactly the looks in the table (${tableLooks.join(', ')})`);
+const seasonalFileBytes = new Map();   // "look/world/file" -> bytes
+for (const look of tableLooks) {
   const lookRoot = path.join(seasonalRoot, look);
-  assert(fs.existsSync(lookRoot), `seasonal look ${look} is missing its folder and budget`);
-  const expectedWorlds = [...seasonalWorlds].filter(([, world]) => world.files[look]).map(([name]) => name).sort();
-  const worldEntries = fs.readdirSync(lookRoot, { withFileTypes: true });
+  const expectedWorlds = seasonalTable.WORLDS.filter(world => seasonalTable.hasLook(world, look)).sort();
+  const worldEntries = fs.readdirSync(lookRoot, { withFileTypes: true }).filter(entry => !entry.name.startsWith('.'));
   assert(worldEntries.every(entry => entry.isDirectory()), `seasonal/${look} must contain only world folders`);
   assert.deepStrictEqual(worldEntries.map(entry => entry.name).sort(), expectedWorlds,
     `seasonal/${look} must contain exactly its world folders (${expectedWorlds.join(', ')})`);
-
-  let lookBytes = 0;
   for (const worldName of expectedWorlds) {
     const world = seasonalWorlds.get(worldName);
-    const expectedNames = world.files[look];
+    const expectedNames = seasonalTable.FILES[worldName][look].map(name => `${name}.webp`);
     const worldRoot = path.join(lookRoot, worldName);
-    const entries = fs.readdirSync(worldRoot, { withFileTypes: true });
+    const entries = fs.readdirSync(worldRoot, { withFileTypes: true }).filter(entry => !entry.name.startsWith('.'));
     assert(entries.every(entry => entry.isFile()), `seasonal/${look}/${worldName} must contain only image files`);
     assert.deepStrictEqual(entries.map(entry => entry.name).sort(), [...expectedNames].sort(),
-      `seasonal/${look}/${worldName} must contain exactly its named files`);
-    let worldBytes = 0;
+      `seasonal/${look}/${worldName} must contain exactly the files the table lists`);
     for (const name of expectedNames) {
       const file = path.join(worldRoot, name);
       const relative = path.relative(imageRoot, file);
@@ -233,35 +218,32 @@ for (const [look, budget] of seasonalLookBudgets) {
       assert(record.bytes <= world.fileCeiling, `${relative} exceeds the ${world.fileCeiling / KiB} KiB seasonal ${worldName} limit`);
       assert.deepStrictEqual(webpDimensions(file), webpDimensions(defaultFile),
         `${relative} must match its default's dimensions`);
-      worldBytes += record.bytes;
+      seasonalFileBytes.set(`${look}/${worldName}/${name.replace(/\.webp$/, '')}`, record.bytes);
     }
-    seasonalBytes.set(`${look}/${worldName}`, worldBytes);
-    lookBytes += worldBytes;
   }
-  assert(lookBytes <= budget, `seasonal/${look} image payload exceeds ${budget} bytes (got ${lookBytes})`);
 }
 
-// Keep the active Karasuki working set bounded independently from the full
-// deployed image total. December's wreath room replaces lights/room_01.webp;
-// it is not an additional 15-room look.
-const karasukiDefaultBytes = records
-  .filter(record => path.relative(imageRoot, record.file).startsWith('karasuki/'))
-  .reduce((sum, record) => sum + record.bytes, 0);
-const lightsRoom01Bytes = fs.statSync(path.join(seasonalRoot, 'lights', 'karasuki', 'room_01.webp')).size;
-const decemberLightsBytes = seasonalBytes.get('lights/karasuki') - lightsRoom01Bytes
-  + seasonalBytes.get('lights-wreath/karasuki');
-const largestSeasonalKarasukiLook = Math.max(decemberLightsBytes, seasonalBytes.get('snow/karasuki'));
-const karasukiInPlayBytes = karasukiDefaultBytes + largestSeasonalKarasukiLook;
-assert(karasukiInPlayBytes <= 6.25 * MiB,
-  `Karasuki defaults plus largest active seasonal look exceeds 6.25 MiB (got ${karasukiInPlayBytes} bytes)`);
-
-// Millersburg in play: its default rooms plus one seasonal set.
-const millersburgDefaultBytes = records
-  .filter(record => path.relative(imageRoot, record.file).startsWith('millersburg/'))
-  .reduce((sum, record) => sum + record.bytes, 0);
-const millersburgInPlayBytes = millersburgDefaultBytes + seasonalBytes.get('christmas/millersburg');
-assert(millersburgInPlayBytes <= 12 * MiB,
-  `Millersburg defaults plus its Christmas rooms exceed 12 MiB (got ${millersburgInPlayBytes} bytes)`);
+// In play: a world's defaults plus the largest set one look shows.
+for (const [worldName, world] of seasonalWorlds) {
+  if (!world.inPlay) continue;
+  const defaultBytes = records
+    .filter(record => path.relative(imageRoot, record.file).startsWith(world.defaultPrefix))
+    .reduce((sum, record) => sum + record.bytes, 0);
+  let largest = 0;
+  for (const look of seasonalTable.LOOK_NAMES) {
+    if (!seasonalTable.hasLook(worldName, look)) continue;
+    const fill = seasonalTable.FILL[worldName]?.[look];
+    const files = new Set([...seasonalTable.FILES[worldName][look], ...(fill ? seasonalTable.FILES[worldName][fill] : [])]);
+    let bytes = 0;
+    for (const file of files) {
+      const folder = seasonalTable.folderFor(worldName, file, look);
+      bytes += seasonalFileBytes.get(`${folder}/${worldName}/${file}`) || 0;
+    }
+    largest = Math.max(largest, bytes);
+  }
+  assert(defaultBytes + largest <= world.inPlay,
+    `${worldName} defaults plus its largest seasonal set exceed ${world.inPlay / MiB} MiB (got ${defaultBytes + largest} bytes)`);
+}
 
 records.forEach(record => {
   const relative = path.relative(imageRoot, record.file);

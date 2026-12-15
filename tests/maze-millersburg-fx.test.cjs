@@ -90,7 +90,7 @@ assert.ok(openClock > clockAlpha(), 'the clock glows brighter when the door is o
 assert.strictEqual(frames(load({ open: true }), [1000]).filter(f => f.kind === 'image')[0].alpha, 1);
 
 // Seasonal looks: snow instead of leaves.
-for (const look of ['lights-wreath', 'lights', 'snow']) {
+for (const look of ['christmas', 'new-year', 'winter']) {
   fills = frames(load({ open: false, look }), [1000, 1100]);
   assert.ok(has(fills, isSnow), `${look}: snow falls around the courthouse`);
   assert.ok(!has(fills, isLeaf), `${look}: no autumn leaves`);

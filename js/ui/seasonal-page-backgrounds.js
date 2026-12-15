@@ -32,7 +32,7 @@
   let current = null;
 
   function activeLook(api) {
-    try { return api.activeLook(); } catch (_) { return null; }
+    try { return api.activeLook({ world: 'hub' }); } catch (_) { return null; }
   }
 
   function watchImage(img) {

@@ -498,7 +498,7 @@
     {
       "path": "tests/seasonal-backgrounds.test.cjs",
       "status": "verify",
-      "reason": "Seasonal Karasuki rooms: dated karasukiLook mapping (both new-year phases), every seasonal room file exists, art-only ?look= preview, room-keyed cache with default fallback, load order, and gold start-screen lights through January."
+      "reason": "Seasonal art for every world: the calendar table (each phase names karasuki, hub and millersburg looks; both new-year phases), every file of every look and its fills exists, looks a device keeps (never from a preview, never without the calendar), art-only ?look= preview, Karasuki room-keyed cache with default fallback, Millersburg Christmas rooms with per-room fallback and neighbourhood cache, load order, and gold start-screen lights through January."
     },
     {
       "path": "tests/karasuki-atmosphere-seasonal.test.cjs",
@@ -508,7 +508,12 @@
     {
       "path": "tests/seasonal-page-backgrounds.test.cjs",
       "status": "verify",
-      "reason": "Seasonal hub, homework and Maze backgrounds: look-to-file mapping (lights reuses the snow Maze), CSS custom properties with full addresses and default fallback, Maze image swap and fallback, no look means no change, page script order."
+      "reason": "Seasonal hub, homework and Maze backgrounds: look-to-file mapping (christmas fills the Maze from winter), the hub follows its own calendar column, CSS custom properties with full addresses and default fallback, Maze image swap and fallback, no look means no change, page script order."
+    },
+    {
+      "path": "tests/seasonal-cache.test.cjs",
+      "status": "verify",
+      "reason": "Seasonal caches in sw.js: one cache per look, cache-first, SEASONAL_KEEP deletes other looks (malformed messages delete nothing), app updates keep current seasonal caches and remove old versions, seasonal files from the old folder names leave the asset cache, CACHE_URLS routes seasonal files to their look, every look has a cache version."
     },
     {
       "path": "tests/maze-millersburg-fx.test.cjs",
