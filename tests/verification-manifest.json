@@ -516,6 +516,11 @@
       "reason": "Seasonal caches in sw.js: one cache per look, cache-first, SEASONAL_KEEP deletes other looks (malformed messages delete nothing), app updates keep current seasonal caches and remove old versions, seasonal files from the old folder names leave the asset cache, CACHE_URLS routes seasonal files to their look, every look has a cache version."
     },
     {
+      "path": "tests/millersburg-room-loading.test.cjs",
+      "status": "verify",
+      "reason": "Millersburg room loading: a room change waits inside the fade for the next room to decode, one 1.6 s deadline for the whole move with the default tried at once on failure, a bilingual line only after 300 ms (place for a trip between areas, the tapped direction within one, none without a direction), a timed-out room fills in late only while she is still there (the default once the seasonal room has failed, never the broken file), a newer move always wins, the first room of a visit decodes behind the startup screen before October's welcome, unique ids on the page, page wiring and reduced motion."
+    },
+    {
       "path": "tests/maze-millersburg-fx.test.cjs",
       "status": "verify",
       "reason": "Millersburg courthouse atmosphere on the maze: fog, clock glow, storm flicker and leaves when locked; door light and brighter clock when open; snow during seasonal looks; fog and clock glow only on the low tier or with reduced motion."

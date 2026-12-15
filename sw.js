@@ -267,6 +267,8 @@ const CURRENT_CACHES = {
   // Intro player final pass: index.html and maze.html drop the intro videos and the
   // rotate prompt; the hub, Maze and Karasuki tree open directly without the player.
   // Maze Back fix: a cached return clears the world-entrance travel lock.
+  // Millersburg room loading: millersburg.html adds js/millersburg-room-loading.js and the
+  // loading line; pages are network-first and an old cached shell keeps the plain fade.
   pages:  'booha-pages-2026-631',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.

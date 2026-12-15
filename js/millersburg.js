@@ -245,15 +245,43 @@
     return { w, h, scale, ox: (R.WORLD_W * scale - w) / 2, oy: (R.WORLD_H * scale - h) / 2 };
   }
 
-  // cameFrom: the exit direction she left the last room by (null: she
-  // stays where she is in this room, or starts in the middle).
+  // A room change waits, inside the fade, for the next room's image to be
+  // decoded (js/millersburg-room-loading.js): one deadline covers the whole
+  // move, default fallback included. If the wait is long enough to notice, a
+  // short bilingual line shows over the fade. moveId stops a slow answer
+  // from an earlier move painting over a newer one.
+  const LOAD = window.BoohaMillersburgRoomLoading || null;
+  let moveId = 0;
+  function showLoadingLine(line) {
+    const box = $('mb-room-loading');
+    if (!box) return;
+    box.querySelector('.mb-room-loading-en').textContent = line.en;
+    box.querySelector('.mb-room-loading-jp').textContent = line.jp;
+    box.hidden = false;
+  }
+  function hideLoadingLine() {
+    const box = $('mb-room-loading');
+    if (box) box.hidden = true;
+  }
+
+  // cameFrom: the exit direction she left the last room by, i.e. the arrow
+  // she tapped (null: she stays where she is in this room, or starts in the
+  // middle). The walker turns it into the side she enters from.
+  // fade false (the first room of a visit): the room decodes behind the
+  // startup loading screen. Returns a promise that settles once the room
+  // is shown (or a newer move took over).
   function enterRoom(id, fade, cameFrom) {
     const next = R.isRoom(id) ? id : R.START;
+    const move = ++moveId;
     leaving = true;
-    const swap = () => {
+    const swap = (src) => {
+      if (move !== moveId) return;
+      hideLoadingLine();
       const sameRoom = next === roomId && !cameFrom;
       roomId = next;
-      $('mb-room-bg').src = R.ART.room(roomId);
+      // On a timeout this is the room she wanted: it fills in late, and only
+      // while she is still here (the next move changes the src).
+      $('mb-room-bg').src = src || R.ART.room(roomId);
       $('mb-area-name').textContent = AREA_NAMES[R.areaOf(roomId)] || '';
       S.saveRoom(roomId);
       R.neighbours(roomId).forEach(n => image(R.ART.room(n)));
@@ -271,10 +299,39 @@
       leaving = false;
       startWander();
     };
-    if (!fade) { swap(); return; }
+    const wanted = R.ART.room(next);
+    const fallback = R.ART.defaultRoom ? R.ART.defaultRoom(next) : wanted;
+    const prepare = () => LOAD.prepare(wanted, fallback, { getImage: image, deadlineMs: LOAD.DEADLINE_MS });
+    // Anything other than the room she wanted (the default after a failure,
+    // even one still loading at the deadline) marks the seasonal room failed,
+    // so the quiz and power screens use the default too.
+    const settle = (result) => {
+      if (move !== moveId) return null;
+      if (result.src !== wanted) R.roomArtFailed(next);
+      return result.src;
+    };
+    if (!fade) {
+      if (!LOAD) { swap(); return Promise.resolve(); }
+      return prepare().then(result => { const src = settle(result); if (src) swap(src); });
+    }
     const veil = $('mb-fade');
     veil.classList.add('on');
-    setTimeout(() => { swap(); requestAnimationFrame(() => veil.classList.remove('on')); }, FADE_MS);
+    const reveal = (src) => {
+      if (move !== moveId) return;
+      swap(src);
+      requestAnimationFrame(() => veil.classList.remove('on'));
+    };
+    if (!LOAD) { setTimeout(() => reveal(), FADE_MS); return Promise.resolve(); }
+    const line = LOAD.lineFor(R.areaOf(roomId), R.areaOf(next), cameFrom);
+    const lineTimer = line
+      ? setTimeout(() => { if (move === moveId) showLoadingLine(line); }, LOAD.LINE_AFTER_MS)
+      : null;
+    const faded = new Promise(resolve => setTimeout(resolve, FADE_MS));
+    return Promise.all([prepare(), faded]).then(([result]) => {
+      clearTimeout(lineTimer);
+      const src = settle(result);
+      if (src) reveal(src);
+    });
   }
 
   function placeExits() {
@@ -1070,10 +1127,10 @@
     history = saved.history;
     show('loading');
     loadBank()
-      .then(() => {
-        enterRoom(saved.lastRoom || R.START, false);
-        maybeWelcome();
-      })
+      // The first room decodes behind the loading screen; October's welcome
+      // waits for it so the card never opens over that screen.
+      .then(() => enterRoom(saved.lastRoom || R.START, false))
+      .then(maybeWelcome)
       .catch(err => {
         console.error('[Millersburg] question bank failed to load:', err);
         $('mb-closed-en').textContent = 'The town could not load. Try again later.';

@@ -178,7 +178,7 @@ assert(exists(R.ART.horde('booha')) && exists(R.ART.october), 'Booha sprite and 
   assert.match(js, /S\.markWelcomed\(\);/);
   assert.match(js, /if \(result\.done\) \{ S\.saveHistory\(history\); showPower\(\); \}/, 'answers are saved after the tenth');
   assert.match(js, /const totals = S\.recordRun\(\{ kills: st\.kills, dawn: won \}\);/, 'every fight is recorded');
-  assert.match(js, /enterRoom\(saved\.lastRoom \|\| R\.START, false\);/, 'a visit starts where the last one ended');
+  assert.match(js, /enterRoom\(saved\.lastRoom \|\| R\.START, false\)/, 'a visit starts where the last one ended');
   assert.match(js, /const events = horde\.takeEvents\(\);\s*events\.forEach\(sfx\);/, 'fight sounds follow the fight');
   assert.match(js, /show\('room'\);\s*placeExits\(\);/, 'exits are measured after the room is visible');
   assert.match(js, /document\.addEventListener\('pointerdown', \(\) => \{ sfx\('unlock'\); playMillersburgMusic\(\); \}, \{ once: true, capture: true \}\);/,
