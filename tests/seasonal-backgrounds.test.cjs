@@ -36,16 +36,16 @@ const table = [
   ['2026-11-30', null, null, null],                         // first-snow: Maze snow, default art
   ['2026-12-01', 'christmas', 'christmas', 'christmas'],
   ['2026-12-25', 'christmas', 'christmas', 'christmas'],
-  ['2026-12-26', 'new-year', 'christmas', null],            // year-end
-  ['2026-12-31', 'new-year', 'christmas', null],
-  ['2027-01-01', 'new-year', 'christmas', null],            // Christmas season's new-year phase
-  ['2027-01-02', 'new-year', 'christmas', null],
-  ['2027-01-03', 'new-year', 'christmas', null],            // winter season's new-year phase
-  ['2027-01-10', 'new-year', 'christmas', null],
-  ['2027-01-11', 'new-year', 'christmas', null],            // deep-winter
-  ['2027-01-30', 'new-year', 'christmas', null],
-  ['2027-01-31', 'winter', 'winter', null],                 // Setsubun week
-  ['2027-02-28', 'winter', 'winter', null],
+  ['2026-12-26', 'new-year', 'christmas', 'winter'],            // year-end
+  ['2026-12-31', 'new-year', 'christmas', 'winter'],
+  ['2027-01-01', 'new-year', 'christmas', 'winter'],            // Christmas season's new-year phase
+  ['2027-01-02', 'new-year', 'christmas', 'winter'],
+  ['2027-01-03', 'new-year', 'christmas', 'winter'],            // winter season's new-year phase
+  ['2027-01-10', 'new-year', 'christmas', 'winter'],
+  ['2027-01-11', 'new-year', 'christmas', 'winter'],            // deep-winter
+  ['2027-01-30', 'new-year', 'christmas', 'winter'],
+  ['2027-01-31', 'winter', 'winter', 'winter'],                 // Setsubun week
+  ['2027-02-28', 'winter', 'winter', 'winter'],
   ['2027-03-01', null, null, null],                         // Hinamatsuri: default art
   ['2027-03-06', null, null, null],
   ['2027-03-07', null, null, null],
@@ -96,7 +96,7 @@ assert.strictEqual(seasonal.karasukiRoomSrc('room_02', 'd.webp', 'new-year'), 'a
 assert.strictEqual(seasonal.karasukiRoomSrc('room_01', 'd.webp', null), 'd.webp');
 assert.strictEqual(seasonal.karasukiRoomSrc('room_16', 'd.webp', 'winter'), 'd.webp');
 assert.strictEqual(seasonal.karasukiRoomSrc('room_01', 'd.webp', 'spring'), 'd.webp');
-assert.strictEqual(seasonal.src('millersburg', 'room_01', 'd.webp', 'winter'), 'd.webp', 'a look a world has no art for keeps the default');
+assert.strictEqual(seasonal.src('millersburg', 'room_01', 'd.webp', 'new-year'), 'd.webp', 'a look a world has no art for keeps the default');
 
 // ── Looks a device keeps: today's calendar, with fills, never a preview ──
 for (const [date, looks] of [
@@ -227,11 +227,11 @@ assert.ok(hubCss.includes('html[data-season="winter"][data-season-lights] .strin
   'the winter season shows the start-screen string lights');
 
 // ── Millersburg Christmas rooms ──────────────────────────────────────────
-// Christmas rooms Dec 1-25 only; every other date keeps the default rooms
-// (Millersburg's winter rooms come later).
+// Christmas rooms Dec 1-25, winter rooms Dec 26-Feb 28 (Ohio: no New Year
+// or Setsubun art); default rooms otherwise.
 for (const [date, look] of [
   ['2026-11-30', null], ['2026-12-01', 'christmas'], ['2026-12-25', 'christmas'],
-  ['2026-12-26', null], ['2027-01-05', null], ['2027-02-10', null],
+  ['2026-12-26', 'winter'], ['2027-01-05', 'winter'], ['2027-02-10', 'winter'], ['2027-03-01', null],
 ]) {
   assert.strictEqual(seasonal.lookForDate('millersburg', skins, date), look, `Millersburg on ${date}`);
   assert.strictEqual(seasonal.activeLook({ world: 'millersburg', skins, dateKey: date, search: '' }), look,
@@ -244,12 +244,13 @@ for (let n = 1; n <= 15; n++) {
   assert.ok(fs.existsSync(path.join(ROOT, src)), `${src} exists`);
 }
 assert.strictEqual(seasonal.src('millersburg', 'room_01', 'd.webp', null), 'd.webp', 'no look: default room');
-assert.strictEqual(seasonal.src('millersburg', 'room_01', 'd.webp', 'winter'), 'd.webp', 'a look without art: default room');
+assert.strictEqual(seasonal.src('millersburg', 'room_01', 'd.webp', 'new-year'), 'd.webp', 'a look without art: default room');
+assert.strictEqual(seasonal.src('millersburg', 'room_01', 'd.webp', 'winter'), 'assets/img/seasonal/winter/millersburg/room_01.webp');
 assert.strictEqual(seasonal.src('millersburg', 'room_99', 'd.webp', 'christmas'), 'd.webp', 'unknown room: default');
 // Previews: ?look=christmas shows the art in any month; ?look=default forces the rooms.
 assert.strictEqual(seasonal.activeLook({ world: 'millersburg', skins, dateKey: '2027-03-01', search: '?look=christmas' }), 'christmas');
 assert.strictEqual(seasonal.activeLook({ world: 'millersburg', skins, dateKey: '2026-12-10', search: '?look=default' }), null);
-assert.strictEqual(seasonal.activeLook({ world: 'millersburg', skins, dateKey: '2026-12-10', search: '?look=winter' }), null,
+assert.strictEqual(seasonal.activeLook({ world: 'millersburg', skins, dateKey: '2026-12-10', search: '?look=new-year' }), null,
   'previewing a look Millersburg has no art for shows its default');
 
 // The room module asks once and falls back per room after a failed load.
@@ -270,6 +271,9 @@ assert.strictEqual(decRooms.roomArtFailed('room_03'), true, 'a failed seasonal r
 assert.strictEqual(decRooms.ART.room('room_03'), 'assets/img/millersburg/room_03.webp', 'then uses its default');
 assert.strictEqual(decRooms.ART.room('room_04'), 'assets/img/seasonal/christmas/millersburg/room_04.webp', 'other rooms keep theirs');
 assert.strictEqual(decRooms.roomArtFailed('room_03'), false, 'a default room is never marked');
+assert.strictEqual(millersburgRoomsOn('2027-01-20').ART.room('room_11'), 'assets/img/seasonal/winter/millersburg/room_11.webp',
+  'January: winter rooms');
+assert.strictEqual(millersburgRoomsOn('2027-01-20').seasonalLook(), 'winter');
 const marRooms = millersburgRoomsOn('2027-03-10');
 assert.strictEqual(marRooms.ART.room('room_03'), 'assets/img/millersburg/room_03.webp', 'out of season: default rooms');
 
@@ -284,4 +288,37 @@ assert.ok(/\['mb-quiz', 'mb-power'\][\s\S]{0,200}backgroundImage = css\.split\(f
 assert.ok(mbJs.includes('keepRooms([roomId, ...R.neighbours(roomId)])'),
   'only the current room and its direct exits stay in the image cache');
 
-console.log('Seasonal backgrounds passed: date mapping, room files, art-only preview, room-keyed cache, default fallback, load order, January lights, Millersburg Christmas rooms.');
+// ── Millersburg quiz screen: snow instead of leaves in a seasonal look ───
+function quizLayer(opts) {
+  const made = [];
+  const el = () => {
+    const node = { style: { setProperty(k, v) { this[k] = v; } }, children: [], className: '', attrs: {},
+      setAttribute(k, v) { this.attrs[k] = v; }, appendChild(c) { this.children.push(c); } };
+    made.push(node);
+    return node;
+  };
+  const box = { querySelector: () => null, firstChild: null, inserted: null, insertBefore(node) { this.inserted = node; } };
+  const context = { window: { matchMedia: () => ({ matches: false }) }, document: { createElement: el }, Math, console };
+  context.window.document = context.document;
+  vm.createContext(context);
+  vm.runInContext(read('js/millersburg-quiz-fx.js'), context);
+  context.window.BoohaMillersburgQuizFX.leaves(box, 10, opts);
+  return box.inserted;
+}
+const leafLayer = quizLayer();
+assert.strictEqual(leafLayer.className, 'mb-leaves', 'no look: autumn leaves');
+assert.strictEqual(leafLayer.children.length, 10);
+assert.ok(leafLayer.children.every(leaf => leaf.style['--leaf-color']), 'leaves have their colors');
+const snowLayer = quizLayer({ snow: true });
+assert.strictEqual(snowLayer.className, 'mb-leaves is-snow', 'a seasonal look: snow in the same layer');
+assert.strictEqual(snowLayer.children.length, 16, 'a few more, smaller flakes');
+assert.ok(snowLayer.children.every(flake => !flake.style['--leaf-color'] && parseInt(flake.style.width, 10) <= 9),
+  'flakes are small and uncolored');
+const mbCss = read('theme/millersburg.css');
+assert.ok(/\.mb-leaves\.is-snow i \{[^}]*animation-name: mbSnowFall/.test(mbCss) && mbCss.includes('@keyframes mbSnowFall'),
+  'snowflakes fall without spinning');
+assert.ok(/prefers-reduced-motion: reduce[\s\S]*\.mb-leaves \{ display: none; \}/.test(mbCss), 'reduced motion hides snow too (same layer)');
+assert.ok(read('js/millersburg.js').includes("FX.leaves($('mb-quiz'), LEAVES, { snow: !!(R.seasonalLook && R.seasonalLook()) })"),
+  'the quiz asks for snow whenever Millersburg shows a seasonal look');
+
+console.log('Seasonal backgrounds passed: date mapping, room files, art-only preview, room-keyed cache, default fallback, load order, January lights, Millersburg Christmas and winter rooms, quiz snow.');

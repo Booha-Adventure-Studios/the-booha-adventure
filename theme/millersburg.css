@@ -137,6 +137,15 @@ img { -webkit-user-drag: none; }
   75% { transform: translate(calc(var(--sway) * -1), 84vh) rotate(280deg); }
   100% { transform: translate(0, 112vh) rotate(370deg); }
 }
+/* Seasonal rooms: snowflakes instead of leaves, same layer and timing rules. */
+.mb-leaves.is-snow i { border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .95) 0%, rgba(240, 246, 255, .7) 50%, rgba(240, 246, 255, 0) 72%); opacity: .9; animation-name: mbSnowFall; }
+@keyframes mbSnowFall {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(var(--sway), 28vh); }
+  50% { transform: translate(0, 56vh); }
+  75% { transform: translate(calc(var(--sway) * -1), 84vh); }
+  100% { transform: translate(0, 112vh); }
+}
 .mb-spark { position: fixed; z-index: 50; pointer-events: none; border-radius: 50%; transform: translate(-50%, -50%); background: radial-gradient(circle, #fff 0%, var(--spark-color) 45%, transparent 72%); box-shadow: 0 0 12px var(--spark-color); }
 .mb-bolt { box-shadow: 0 0 18px 6px rgba(255, 200, 90, .85); }
 .mb-feedback.is-right { color: #9fe08a; }

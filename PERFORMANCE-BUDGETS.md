@@ -10,8 +10,8 @@ These are enforceable file/cache limits or runtime targets, not claims about eve
 | Maximum seasonal image | Karasuki rooms 300 KiB; hub, homework and Maze backgrounds 360 KiB; Millersburg rooms 500 KiB; lossy WebP, same size as the default |
 | Maximum decoded room neighborhood cache | current room + direct exits |
 | Maximum decoded Wanderer cache | 48 MiB |
-| Maximum deployed image payload | 72 MiB (every raster under assets/img counts, including every seasonal look) |
-| Seasonal image directory | 14 MiB total |
+| Maximum deployed image payload | 76 MiB (every raster under assets/img counts, including every seasonal look) |
+| Seasonal image directory | 20 MiB total |
 | Karasuki in-play image set | defaults plus the largest set one look shows ≤ 6.25 MiB |
 | Millersburg in-play image set | defaults plus the largest set one look shows ≤ 12 MiB |
 | Seasonal art kept on a device | only the looks today's calendar uses (and the looks they fill from) |
@@ -74,7 +74,7 @@ Keep it working:
 - Revisit only if the published site passes about 700 MB. Even then, trim
   art first.
 
-The 72 MiB image ceiling is the complete deployed image inventory, not the
+The 76 MiB image ceiling is the complete deployed image inventory, not the
 amount a student downloads on one visit. Worlds load their art as needed; the
 service worker does not precache world images in bulk. Seasonal files are
 only requested when the app selects their look. The global limit guards total
@@ -93,6 +93,7 @@ assets/img/seasonal/christmas/millersburg/room_01.webp … room_15.webp
 assets/img/seasonal/new-year/karasuki/room_01.webp                   (no wreath)
 assets/img/seasonal/winter/karasuki/room_01.webp … room_15.webp
 assets/img/seasonal/winter/hub/background-1.webp, hw-background-1.webp, maze.webp
+assets/img/seasonal/winter/millersburg/room_01.webp … room_15.webp
 ```
 
 Every seasonal file uses the same filename and canvas as its default
@@ -109,8 +110,8 @@ keeps its default art. Today that is:
 | Dates | Karasuki | Hub, homework, Maze | Millersburg |
 | --- | --- | --- | --- |
 | Dec 1–25 | christmas | christmas (winter Maze) | christmas |
-| Dec 26–Jan 30 | new-year | christmas (winter Maze) | default |
-| Jan 31–Feb 28 | winter | winter | default |
+| Dec 26–Jan 30 | new-year | christmas (winter Maze) | winter |
+| Jan 31–Feb 28 | winter | winter | winter |
 
 The audit reads the same table: the folders must hold exactly its files, every
 look a phase names must have art, and adding a world needs one budget line
@@ -120,9 +121,10 @@ look a phase names must have art, and adding a world needs one budget line
 rooms 500 KiB (more detailed; 388–479 KiB at the same q75). In play, a
 world's defaults plus the largest set one look shows (its own files plus the
 ones it fills from) stay under 6.25 MiB for Karasuki and 12 MiB for
-Millersburg. The `seasonal` directory has a 14 MiB ceiling and the 72 MiB
+Millersburg. The `seasonal` directory has a 20 MiB ceiling and the 76 MiB
 deployment cap counts every look; both were raised from 7.5 and 64 MiB for
-Millersburg's Christmas rooms (December 2026). They measure what is
+Millersburg's Christmas and winter rooms (December 2026; the winter rooms run
+261–343 KiB, 4.57 MiB for the set). They measure what is
 published, not what one student downloads. The old-iPad guardrail is the
 decoded cache (current room plus direct exits), which a seasonal room does not
 change because it replaces the default in the same image slot.

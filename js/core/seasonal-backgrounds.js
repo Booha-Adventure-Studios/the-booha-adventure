@@ -52,6 +52,7 @@
     }),
     millersburg: Object.freeze({
       christmas: MILLERSBURG_ROOMS,
+      winter: MILLERSBURG_ROOMS,
     }),
   });
   // world -> look -> the one look it borrows missing files from.

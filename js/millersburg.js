@@ -499,7 +499,8 @@
     // Light enough that the room shows through; the cards keep text readable.
     $('mb-quiz').style.backgroundImage =
       `linear-gradient(rgba(14,9,5,.30), rgba(14,9,5,.62)), url("${R.ART.room(roomId)}")`;
-    if (FX) FX.leaves($('mb-quiz'), LEAVES);
+    // Snow instead of autumn leaves over the Christmas and winter rooms.
+    if (FX) FX.leaves($('mb-quiz'), LEAVES, { snow: !!(R.seasonalLook && R.seasonalLook()) });
     show('quiz');
     renderPower($('mb-quiz-power'), 0);
     renderQuestion(true);

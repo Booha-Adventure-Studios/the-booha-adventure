@@ -140,7 +140,7 @@ for (const [relative, [width, height]] of losslessDimensions) {
 // every deployed image directory, including future files outside convertedRoots.
 const directoryBudgets = new Map([
   ['root', 8 * 1024 * 1024],
-  ['seasonal', 14 * 1024 * 1024],
+  ['seasonal', 20 * 1024 * 1024],
   ['drifters', 1.8 * 1024 * 1024],
   ['grimmerglen', 12.9 * 1024 * 1024],
   ['karasuki', 3.5 * 1024 * 1024],
@@ -312,11 +312,11 @@ records
   });
 
 // Smoothness comes from per-file, per-directory, in-play and decode ceilings
-// plus lazy loading. This 72 MiB total includes every deployed seasonal look
+// plus lazy loading. This 76 MiB total includes every deployed seasonal look
 // and bounds a full visit across worlds, not one student's initial download.
-// (Raised from 64 MiB for Millersburg's Christmas rooms, Dec 2026.)
+// (Raised from 64 MiB for Millersburg's Christmas and winter rooms, Dec 2026.)
 const totalBytes = records.reduce((sum, record) => sum + record.bytes, 0) + rasterBytes;
-assert(totalBytes <= 72 * 1024 * 1024, `deployed image payload exceeds the 72 MiB performance budget (got ${totalBytes})`);
+assert(totalBytes <= 76 * 1024 * 1024, `deployed image payload exceeds the 76 MiB performance budget (got ${totalBytes})`);
 
 // Family Room lives outside assets/img, but its images are deployed just the
 // same. Keep the six small authored Genkan overlays lossless for crisp alpha
