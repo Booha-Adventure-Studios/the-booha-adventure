@@ -175,4 +175,63 @@ const hubCss = read('theme/hub.css');
 assert.ok(hubCss.includes('html[data-season="winter"][data-season-lights] .stringLights'),
   'the winter season shows the start-screen string lights');
 
-console.log('Seasonal backgrounds passed: date mapping, room files, art-only preview, room-keyed cache, default fallback, load order, January lights.');
+// ── Millersburg Christmas rooms ──────────────────────────────────────────
+// Christmas rooms Dec 1-25 only; every other date keeps the default rooms
+// (Millersburg's winter rooms come later).
+for (const [date, look] of [
+  ['2026-11-30', null], ['2026-12-01', 'christmas'], ['2026-12-25', 'christmas'],
+  ['2026-12-26', null], ['2027-01-05', null], ['2027-02-10', null],
+]) {
+  assert.strictEqual(seasonal.worldLookForDate('millersburg', skins, date), look, `Millersburg on ${date}`);
+  assert.strictEqual(seasonal.activeWorldLook('millersburg', { skins, dateKey: date, search: '' }), look,
+    `Millersburg activeWorldLook on ${date}`);
+}
+assert.strictEqual(seasonal.worldLookForDate('karasuki', skins, '2026-12-10'), null, 'worldLooks is for other worlds only');
+for (let n = 1; n <= 15; n++) {
+  const id = `room_${String(n).padStart(2, '0')}`;
+  const src = seasonal.worldRoomSrc('millersburg', id, `assets/img/millersburg/${id}.webp`, 'christmas');
+  assert.strictEqual(src, `assets/img/seasonal/christmas/millersburg/${id}.webp`);
+  assert.ok(fs.existsSync(path.join(ROOT, src)), `${src} exists`);
+}
+assert.strictEqual(seasonal.worldRoomSrc('millersburg', 'room_01', 'd.webp', null), 'd.webp', 'no look: default room');
+assert.strictEqual(seasonal.worldRoomSrc('millersburg', 'room_01', 'd.webp', 'snow'), 'd.webp', 'a look without art: default room');
+assert.strictEqual(seasonal.worldRoomSrc('millersburg', 'room_99', 'd.webp', 'christmas'), 'd.webp', 'unknown room: default');
+// Previews: ?look=christmas shows the art in any month; ?look=default forces the rooms.
+assert.strictEqual(seasonal.activeWorldLook('millersburg', { skins, dateKey: '2027-03-01', search: '?look=christmas' }), 'christmas');
+assert.strictEqual(seasonal.activeWorldLook('millersburg', { skins, dateKey: '2026-12-10', search: '?look=default' }), null);
+assert.strictEqual(seasonal.activeWorldLook('millersburg', { skins, dateKey: '2026-12-10', search: '?look=lights' }), 'christmas',
+  'a look Millersburg has no art for is ignored');
+
+// The room module asks once and falls back per room after a failed load.
+function millersburgRoomsOn(dateKey) {
+  const win = { BoohaSkins: skins, location: { search: '' } };
+  win.BoohaSeasonalBackgrounds = {
+    ...seasonal,
+    activeWorldLook: (world, options = {}) => seasonal.activeWorldLook(world, { skins, dateKey, search: '', ...options }),
+  };
+  const context = { window: win, URLSearchParams, console };
+  vm.createContext(context);
+  vm.runInContext(read('js/millersburg-rooms.js'), context, { filename: 'js/millersburg-rooms.js' });
+  return win.BoohaMillersburgRooms;
+}
+const decRooms = millersburgRoomsOn('2026-12-10');
+assert.strictEqual(decRooms.ART.room('room_03'), 'assets/img/seasonal/christmas/millersburg/room_03.webp');
+assert.strictEqual(decRooms.roomArtFailed('room_03'), true, 'a failed seasonal room is marked');
+assert.strictEqual(decRooms.ART.room('room_03'), 'assets/img/millersburg/room_03.webp', 'then uses its default');
+assert.strictEqual(decRooms.ART.room('room_04'), 'assets/img/seasonal/christmas/millersburg/room_04.webp', 'other rooms keep theirs');
+assert.strictEqual(decRooms.roomArtFailed('room_03'), false, 'a default room is never marked');
+const marRooms = millersburgRoomsOn('2027-03-10');
+assert.strictEqual(marRooms.ART.room('room_03'), 'assets/img/millersburg/room_03.webp', 'out of season: default rooms');
+
+const mbHtml = read('millersburg.html');
+const mbAt = src => mbHtml.indexOf(`<script src="./${src}"></script>`);
+assert.ok(mbAt('js/core/seasonal-backgrounds.js') > mbAt('js/core/booha-skins.js'), 'Millersburg loads the season before the lookup');
+assert.ok(mbAt('js/millersburg-rooms.js') > mbAt('js/core/seasonal-backgrounds.js'), 'and the lookup before its rooms');
+const mbJs = read('js/millersburg.js');
+assert.ok(mbJs.includes('R.roomArtFailed(roomId)'), 'the room view falls back to the default on error');
+assert.ok(/\['mb-quiz', 'mb-power'\][\s\S]{0,200}backgroundImage = css\.split\(failed\)\.join\(fallback\)/.test(mbJs),
+  'an open quiz or power screen switches to the default room with it');
+assert.ok(mbJs.includes('keepRooms([roomId, ...R.neighbours(roomId)])'),
+  'only the current room and its direct exits stay in the image cache');
+
+console.log('Seasonal backgrounds passed: date mapping, room files, art-only preview, room-keyed cache, default fallback, load order, January lights, Millersburg Christmas rooms.');

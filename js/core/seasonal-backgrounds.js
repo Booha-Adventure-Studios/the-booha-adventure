@@ -10,6 +10,10 @@
  * The hub, homework and Maze backgrounds use the same looks (hubSrc below);
  * js/ui/seasonal-page-backgrounds.js applies them on those pages.
  *
+ * Other worlds (Millersburg so far) keep seasonal rooms in
+ * assets/img/seasonal/<look>/<world>/ under the default room's filename; a
+ * phase names them in worldLooks. activeWorldLook() and worldRoomSrc() below.
+ *
  * Karasuki asks once, when it opens. A ?look= preview (lights, lights-wreath,
  * snow or default) changes only the room art, never greetings, visitors or
  * Maze effects. Only the active look's files are ever requested.
@@ -96,8 +100,59 @@
     return folder ? `${SEASONAL_ROOT}/${folder}/hub/${name}.webp` : null;
   }
 
+  // Other worlds: world -> the looks it has art for and its room names.
+  // A phase's worldLooks entry only takes effect for a look listed here.
+  const roomNames = count => Object.freeze(
+    Array.from({ length: count }, (_, index) => `room_${String(index + 1).padStart(2, '0')}`)
+  );
+  const WORLD_LOOKS = Object.freeze({
+    millersburg: Object.freeze({ looks: Object.freeze(['christmas']), rooms: roomNames(15) }),
+  });
+
+  function isWorldLook(world, look) {
+    const entry = Object.prototype.hasOwnProperty.call(WORLD_LOOKS, world) ? WORLD_LOOKS[world] : null;
+    return Boolean(entry && typeof look === 'string' && entry.looks.includes(look));
+  }
+
+  function worldLookForDate(world, skins, dateKey) {
+    if (!skins || typeof skins.seasonIdForDate !== 'function' || typeof skins.seasonPhase !== 'function') return null;
+    const seasonId = skins.seasonIdForDate(dateKey);
+    if (!seasonId) return null;
+    const look = skins.seasonPhase(seasonId, dateKey)?.worldLooks?.[world];
+    return isWorldLook(world, look) ? look : null;
+  }
+
+  // ?look=<look> previews that world's art; ?look=default forces its rooms.
+  function previewWorldLook(world, search) {
+    let value = null;
+    try { value = new URLSearchParams(search || '').get('look'); } catch (_) { return null; }
+    if (value === 'default') return 'default';
+    return isWorldLook(world, value) ? value : null;
+  }
+
+  function activeWorldLook(world, options = {}) {
+    const search = Object.prototype.hasOwnProperty.call(options, 'search')
+      ? options.search
+      : root?.location?.search;
+    const preview = previewWorldLook(world, search);
+    if (preview) return preview === 'default' ? null : preview;
+    try {
+      return worldLookForDate(world, options.skins || root?.BoohaSkins, options.dateKey);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // One room's background: the look's file, or the default when no look is
+  // active or the world has no art for it.
+  function worldRoomSrc(world, roomId, defaultSrc, look) {
+    if (!isWorldLook(world, look) || !WORLD_LOOKS[world].rooms.includes(roomId)) return defaultSrc;
+    return `${SEASONAL_ROOT}/${look}/${world}/${roomId}.webp`;
+  }
+
   return {
-    SEASONAL_ROOT, KARASUKI_ROOMS, LOOKS, HUB, HUB_CSS_VARS,
+    SEASONAL_ROOT, KARASUKI_ROOMS, LOOKS, HUB, HUB_CSS_VARS, WORLD_LOOKS,
     isLook, lookForDate, previewLook, activeLook, karasukiRoomSrc, hubSrc,
+    isWorldLook, worldLookForDate, previewWorldLook, activeWorldLook, worldRoomSrc,
   };
 });

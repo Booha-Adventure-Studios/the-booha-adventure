@@ -7,13 +7,14 @@ These are enforceable file/cache limits or runtime targets, not claims about eve
 | Initial world image payload | 12 MiB |
 | Maximum individual room image | 700 KiB |
 | Maximum deployed image file | 700 KiB (2 MiB only for explicit lossless allowlist) |
-| Maximum seasonal image | Karasuki rooms 300 KiB; hub, homework and Maze backgrounds 360 KiB; lossy WebP, same size as the default |
+| Maximum seasonal image | Karasuki rooms 300 KiB; hub, homework and Maze backgrounds 360 KiB; Millersburg rooms 500 KiB; lossy WebP, same size as the default |
 | Maximum decoded room neighborhood cache | current room + direct exits |
 | Maximum decoded Wanderer cache | 48 MiB |
-| Maximum deployed image payload | 64 MiB (every raster under assets/img counts, including every seasonal look) |
-| Seasonal image directory | 7.5 MiB total |
-| Seasonal look caps | lights 3.25 MiB; lights-wreath 0.25 MiB; snow 4.25 MiB |
+| Maximum deployed image payload | 72 MiB (every raster under assets/img counts, including every seasonal look) |
+| Seasonal image directory | 14 MiB total |
+| Seasonal look caps | lights 3.25 MiB; lights-wreath 0.25 MiB; snow 4.25 MiB; christmas 7 MiB |
 | Karasuki in-play image set | defaults plus largest active look ≤ 6.25 MiB |
+| Millersburg in-play image set | defaults plus its Christmas rooms ≤ 12 MiB |
 | Profile medal / trophy art | 48 KiB and 256 px per file |
 | Oddity (Karasuki find) art, `assets/img/collectibles/` | 48 KiB and 320 px per file, lossy, no metadata; 0.6 MiB directory |
 | Profile, Blitz, Menu image directories | 1.6 / 1.4 / 0.5 MiB |
@@ -73,7 +74,7 @@ Keep it working:
 - Revisit only if the published site passes about 700 MB. Even then, trim
   art first.
 
-The 64 MiB image ceiling is the complete deployed image inventory, not the
+The 72 MiB image ceiling is the complete deployed image inventory, not the
 amount a student downloads on one visit. Worlds load their art as needed; the
 service worker does not precache world images in bulk. Seasonal files are
 only requested when the app selects their look. The global limit guards total
@@ -91,6 +92,7 @@ assets/img/seasonal/lights/hub/background-1.webp, hw-background-1.webp
 assets/img/seasonal/lights-wreath/karasuki/room_01.webp
 assets/img/seasonal/snow/karasuki/room_01.webp … room_15.webp
 assets/img/seasonal/snow/hub/background-1.webp, hw-background-1.webp, maze.webp
+assets/img/seasonal/christmas/millersburg/room_01.webp … room_15.webp
 ```
 
 Look names do not include a year. Every seasonal file uses the same filename
@@ -99,7 +101,7 @@ and canvas as its default (`assets/img/karasuki/room_NN.webp` for rooms,
 files are lossy WebP: Karasuki rooms stay at or below 300 KiB each, hub
 backgrounds at or below 360 KiB (their defaults are larger and more detailed).
 Each look holds only the world folders and files the audit names. The
-`seasonal` directory has a 7.5 MiB ceiling and each named look has its own cap;
+`seasonal` directory has a 14 MiB ceiling and each named look has its own cap;
 adding a look or a world requires its own cap first.
 
 The lights set is the January version of the look. December uses the same set
@@ -109,8 +111,20 @@ it uses the snow Maze, because the app already draws December's lights and
 sparks over the Maze. For in-play budgeting, the wreath file replaces the
 lights room 1 file; it is not counted as a second full lights set. Karasuki
 defaults plus the largest active seasonal room set must stay under 6.25 MiB.
-The 64 MiB deployment cap counts every look, including versions that are not
+The 72 MiB deployment cap counts every look, including versions that are not
 active on the same date.
+
+Millersburg's Christmas rooms (December 1–25, named in the phase's
+`worldLooks`) replace its default rooms one for one, through
+`ART.room()` in `js/millersburg-rooms.js`; a room that fails to load falls
+back to its default. Its rooms are more detailed than Karasuki's, so at the
+same q75 they run 388–479 KiB and have a 500 KiB ceiling. Millersburg
+defaults plus the Christmas set must stay under 12 MiB (about 10.1 MiB now).
+The 72 MiB and 14 MiB totals were raised from 64 and 7.5 MiB for this set
+(December 2026): they measure what is published, not what one student
+downloads. The old-iPad guardrail is the decoded cache (current room plus
+direct exits), which a seasonal room does not change because it replaces
+the default in the same image slot.
 
 `tools/seasonal-art.py` builds the looks from PNG working images. It restores
 the default room lighting through reusable greyscale masks in `tools/`, patches

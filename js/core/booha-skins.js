@@ -529,6 +529,8 @@ const BoohaSkins = (() => {
       // picked by date, so December switches on without a deploy.
       // karasukiLook names the seasonal Karasuki room art for the phase (see
       // js/core/seasonal-backgrounds.js); phases without it use the default rooms.
+      // worldLooks names other worlds' seasonal room art the same way
+      // ({ millersburg: 'christmas' }); worlds not listed keep their default rooms.
       phases: Object.freeze([
         Object.freeze({
           id: 'first-snow',
@@ -543,6 +545,7 @@ const BoohaSkins = (() => {
           start: '2026-12-01',
           end: '2026-12-25',
           karasukiLook: 'lights-wreath',
+          worldLooks: Object.freeze({ millersburg: 'christmas' }),
           mazeSnow: true,
           mazeFrost: true,
           lights: 'christmas',

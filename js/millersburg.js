@@ -122,6 +122,16 @@
     }
     return img;
   }
+  // Room backgrounds follow the budget's neighbourhood rule: only the current
+  // room and its direct exits stay referenced here (sprites are kept). Default
+  // and seasonal room files both match.
+  const isRoomSrc = src => /\/millersburg\/room_\d+\.webp$/.test(src);
+  function keepRooms(ids) {
+    const keep = new Set(ids.map(id => R.ART.room(id)));
+    for (const src of imageCache.keys()) {
+      if (isRoomSrc(src) && !keep.has(src)) imageCache.delete(src);
+    }
+  }
 
   /* ── Music ───────────────────────────────────────────────────────────── */
   const MUSIC_VOLUME = 0.6;
@@ -247,6 +257,7 @@
       $('mb-area-name').textContent = AREA_NAMES[R.areaOf(roomId)] || '';
       S.saveRoom(roomId);
       R.neighbours(roomId).forEach(n => image(R.ART.room(n)));
+      keepRooms([roomId, ...R.neighbours(roomId)]);
       // Show first: exits and the walk area are measured from the visible room.
       show('room');
       placeExits();
@@ -1011,8 +1022,28 @@
     });
   }
 
+  // A seasonal room that fails to load falls back to its default image; the
+  // room is marked so the quiz and power screens use the default too, and a
+  // quiz or power screen already open over that room is switched with it.
+  function watchRoomArt() {
+    const bg = $('mb-room-bg');
+    if (!bg) return;
+    bg.addEventListener('error', () => {
+      const failed = bg.getAttribute('src');
+      if (failed !== R.ART.room(roomId) || !R.roomArtFailed(roomId)) return;
+      const fallback = R.ART.room(roomId);
+      bg.src = fallback;
+      ['mb-quiz', 'mb-power'].forEach(id => {
+        const el = $(id);
+        const css = el && el.style.backgroundImage;
+        if (css && css.includes(failed)) el.style.backgroundImage = css.split(failed).join(fallback);
+      });
+    });
+  }
+
   function init() {
     wire();
+    watchRoomArt();
     if (window.BoohaWorldReturn) window.BoohaWorldReturn.clear();
     const gate = gateState();
     if (!gate.open) { showClosed(gate); return; }

@@ -59,8 +59,29 @@
     room_15: { area: 'corn', exits: [exit('down', 'room_13'), exit('left', 'room_14')] }
   };
 
+  // Room art follows the season (js/core/seasonal-backgrounds.js, asked once
+  // when Millersburg opens). A seasonal room that fails to load is marked
+  // with roomArtFailed() and every later use of that room gets the default.
+  const defaultRoom = id => `assets/img/millersburg/${id}.webp`;
+  const SEASONAL = root && root.BoohaSeasonalBackgrounds;
+  let seasonalLook = null;
+  try {
+    if (SEASONAL && typeof SEASONAL.activeWorldLook === 'function') seasonalLook = SEASONAL.activeWorldLook('millersburg');
+  } catch (_) { seasonalLook = null; }
+  const failedRooms = new Set();
+  function roomArt(id) {
+    if (!seasonalLook || failedRooms.has(id)) return defaultRoom(id);
+    return SEASONAL.worldRoomSrc('millersburg', id, defaultRoom(id), seasonalLook);
+  }
+  function roomArtFailed(id) {
+    if (roomArt(id) === defaultRoom(id)) return false;
+    failedRooms.add(id);
+    return true;
+  }
+
   const ART = {
-    room: id => `assets/img/millersburg/${id}.webp`,
+    room: roomArt,
+    defaultRoom,
     arena: area => `assets/img/millersburg-encounters/arena-${area}.webp`,
     wanderer: kind => `assets/img/millersburg-encounters/wanderer-${kind}.webp`,
     portrait: kind => `assets/img/millersburg-encounters/portrait-${kind}.webp`,
@@ -89,7 +110,8 @@
 
   const api = {
     WORLD_W, WORLD_H, START, EXIT_XY, WALK, KEEPER_CHANCE, ROOMS, ART,
-    isRoom, areaOf, exitsOf, wandererFor, neighbours
+    isRoom, areaOf, exitsOf, wandererFor, neighbours, roomArtFailed,
+    seasonalLook: () => seasonalLook
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.BoohaMillersburgRooms = api;

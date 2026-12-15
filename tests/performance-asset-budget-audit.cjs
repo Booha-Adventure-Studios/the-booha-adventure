@@ -140,7 +140,7 @@ for (const [relative, [width, height]] of losslessDimensions) {
 // every deployed image directory, including future files outside convertedRoots.
 const directoryBudgets = new Map([
   ['root', 8 * 1024 * 1024],
-  ['seasonal', 7.5 * 1024 * 1024],
+  ['seasonal', 14 * 1024 * 1024],
   ['drifters', 1.8 * 1024 * 1024],
   ['grimmerglen', 12.9 * 1024 * 1024],
   ['karasuki', 3.5 * 1024 * 1024],
@@ -172,8 +172,10 @@ const seasonalLookBudgets = new Map([
   ['lights', 3.25 * MiB],
   ['lights-wreath', 0.25 * MiB],
   ['snow', 4.25 * MiB],
+  ['christmas', 7 * MiB],
 ]);
 const karasukiRooms = Array.from({ length: 15 }, (_, index) => `room_${String(index + 1).padStart(2, '0')}.webp`);
+const millersburgRooms = karasukiRooms;   // same 15 room names
 // world -> default folder, per-file ceiling, and the files each look carries.
 // The lights look reuses the snow Maze, so it has no maze.webp of its own.
 const seasonalWorlds = new Map([
@@ -183,6 +185,11 @@ const seasonalWorlds = new Map([
   ['hub', { defaults: imageRoot, fileCeiling: 360 * KiB, files: {
     lights: ['background-1.webp', 'hw-background-1.webp'],
     snow: ['background-1.webp', 'hw-background-1.webp', 'maze.webp'],
+  } }],
+  // Millersburg's rooms are more detailed than Karasuki's; at the same q75
+  // they run 388-479 KiB, so they get their own ceiling.
+  ['millersburg', { defaults: path.join(imageRoot, 'millersburg'), fileCeiling: 500 * KiB, files: {
+    christmas: millersburgRooms,
   } }],
 ]);
 function webpDimensions(file) {
@@ -248,13 +255,22 @@ const karasukiInPlayBytes = karasukiDefaultBytes + largestSeasonalKarasukiLook;
 assert(karasukiInPlayBytes <= 6.25 * MiB,
   `Karasuki defaults plus largest active seasonal look exceeds 6.25 MiB (got ${karasukiInPlayBytes} bytes)`);
 
+// Millersburg in play: its default rooms plus one seasonal set.
+const millersburgDefaultBytes = records
+  .filter(record => path.relative(imageRoot, record.file).startsWith('millersburg/'))
+  .reduce((sum, record) => sum + record.bytes, 0);
+const millersburgInPlayBytes = millersburgDefaultBytes + seasonalBytes.get('christmas/millersburg');
+assert(millersburgInPlayBytes <= 12 * MiB,
+  `Millersburg defaults plus its Christmas rooms exceed 12 MiB (got ${millersburgInPlayBytes} bytes)`);
+
 records.forEach(record => {
   const relative = path.relative(imageRoot, record.file);
   if (losslessAllowlist.has(relative)) {
     assert(record.bytes <= 2 * 1024 * 1024, `${relative} exceeds the explicit lossless-file ceiling`);
   } else if (relative.startsWith('seasonal/')) {
-    const ceiling = relative.split('/')[2] === 'hub' ? 360 * 1024 : 300 * 1024;
-    assert(record.bytes <= ceiling, `${relative} exceeds the ${ceiling / 1024} KiB seasonal limit`);
+    // Each world's own ceiling (seasonal/<look>/<world>/<file>); 300 KiB otherwise.
+    const ceiling = seasonalWorlds.get(relative.split('/')[2])?.fileCeiling ?? 300 * KiB;
+    assert(record.bytes <= ceiling, `${relative} exceeds the ${ceiling / KiB} KiB seasonal limit`);
   } else {
     assert(record.bytes <= 700 * 1024, `${relative} exceeds the deployed per-file image ceiling`);
   }
@@ -314,10 +330,11 @@ records
   });
 
 // Smoothness comes from per-file, per-directory, in-play and decode ceilings
-// plus lazy loading. This 64 MiB total includes every deployed seasonal look
+// plus lazy loading. This 72 MiB total includes every deployed seasonal look
 // and bounds a full visit across worlds, not one student's initial download.
+// (Raised from 64 MiB for Millersburg's Christmas rooms, Dec 2026.)
 const totalBytes = records.reduce((sum, record) => sum + record.bytes, 0) + rasterBytes;
-assert(totalBytes <= 64 * 1024 * 1024, `deployed image payload exceeds the 64 MiB performance budget (got ${totalBytes})`);
+assert(totalBytes <= 72 * 1024 * 1024, `deployed image payload exceeds the 72 MiB performance budget (got ${totalBytes})`);
 
 // Family Room lives outside assets/img, but its images are deployed just the
 // same. Keep the six small authored Genkan overlays lossless for crisp alpha
