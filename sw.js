@@ -554,6 +554,9 @@ const CURRENT_CACHES = {
   // Millersburg Pass B: a perfect quiz gives October a shield that takes one touch
   // (js/millersburg-encounter.js, js/millersburg-horde.js, js/millersburg-sfx.js,
   // js/millersburg.js); network-first, no bump.
+  // Millersburg Pass C: each scarecrow asks its own kind of question; word-order and
+  // spelling tiles (js/millersburg-questions.js, js/millersburg-encounter.js,
+  // js/millersburg.js, theme/millersburg.css); network-first, no bump.
   assets: 'booha-assets-2026-687',
   // Utsuroba episodes gained vocabulary (8 words per memory per level).
   decks:  'booha-decks-2026-315',

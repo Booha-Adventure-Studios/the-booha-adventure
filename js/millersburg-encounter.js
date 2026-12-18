@@ -54,6 +54,19 @@
       const item = current();
       if (!item) return null;
       const right = !!(item.choices[choiceIndex] && item.choices[choiceIndex].correct);
+      return score(item, right, choiceIndex, heard);
+    }
+
+    // Tile questions (word order, spelling): the page says whether the
+    // student built it with no wrong taps.
+    function answerAs(right, how) {
+      const heard = !(how && how.heard === false);
+      const item = current();
+      if (!item) return null;
+      return score(item, !!right, null, heard);
+    }
+
+    function score(item, right, choiceIndex, heard) {
       if (right) correct++;
       answers.push({ id: item.id, type: item.type, choice: choiceIndex, correct: right, heard });
       if (heard && typeof opts.recordAnswer === 'function') history = opts.recordAnswer(history, item, right);
@@ -77,6 +90,7 @@
       // The item `offset` questions ahead (1 = the next one), for preloading audio.
       peek(offset) { const k = index + (Number(offset) || 0); return k >= 0 && k < items.length ? items[k] : null; },
       answer,
+      answerAs,
       weapon() { return weaponFor(correct); }
     };
   }

@@ -20,6 +20,17 @@
      which-sentence  "Which sentence did you hear?"; the choices are this
                      month's sentences, each played from its own clip.
      missing-word    the sentence with one word blanked; reading only.
+     word-order      (Pass C) the sentence's words as tiles, tapped in order.
+     spell           (Pass C) one word blanked; its letters (and two extra)
+                     as tiles, tapped in order to spell it.
+
+   Formats by scarecrow (Pass C): each kind asks its own kind of question,
+   so the student can see how hard a fight will be before walking into it.
+     corn            comprehension and which-sentence (listen and choose)
+     farm            missing-word
+     town            word-order
+     groundskeeper   spell
+   A sentence that cannot take its kind's format falls back to comprehension.
 
    Round: this week's sentences, plus earlier weeks of the month once there
    are any (6 + 4). Sentences the student missed come back more often, and
@@ -39,7 +50,17 @@
   const PER_WEEK = 10;
   const ROUND_SIZE = 10;
   const CURRENT_WEEK_SHARE = 6;
-  const TYPES = ['comprehension', 'which-sentence', 'missing-word'];
+  const TYPES = ['comprehension', 'which-sentence', 'missing-word', 'word-order', 'spell'];
+  const FORMATS = {
+    corn: ['comprehension', 'which-sentence'],
+    farm: ['missing-word'],
+    town: ['word-order'],
+    groundskeeper: ['spell']
+  };
+  const WORD_ORDER_PROMPT = 'Put the words in order.';
+  const SPELL_PROMPT = 'Spell the missing word.';
+  const SPELL_DECOYS = 'aeioulnrstdm';
+  const MAX_ORDER_TILES = 8;
   const SHARED_LINES = {
     listen: 'listen.mp3',
     whichSentence: 'which-sentence.mp3',
@@ -243,6 +264,74 @@
     };
   }
 
+  /* ── Word order and spelling (Pass C) ───────────────────────────────── */
+  // Shuffled so the tiles never start in the right order (when they can).
+  function shuffleAway(list, rng) {
+    let out = list.slice();
+    for (let k = 0; k < 6; k++) {
+      out = shuffle(list, rng);
+      if (out.some((x, i) => x !== list[i])) break;
+    }
+    return out;
+  }
+  // The sentence's words; the full stop (or ? or !) stays fixed at the end.
+  function orderWords(q) {
+    const words = String(q.transcript).trim().split(/\s+/).filter(Boolean);
+    let end = '';
+    const last = words[words.length - 1] || '';
+    const m = last.match(/[.?!]+$/);
+    if (m) { end = m[0]; words[words.length - 1] = last.slice(0, -end.length); }
+    return { words: words.filter(Boolean), end };
+  }
+  function canOrder(q) {
+    return orderWords(q).words.length >= 3;
+  }
+  // Long sentences start with their opening words already placed, so
+  // there are never more than MAX_ORDER_TILES tiles to sort.
+  function wordOrderItem(q, rng) {
+    const { words, end } = orderWords(q);
+    const cut = Math.max(0, words.length - MAX_ORDER_TILES);
+    const answer = words.slice(cut);
+    return {
+      type: 'word-order',
+      reading: true,
+      prompt: WORD_ORDER_PROMPT,
+      promptAudio: null,
+      given: words.slice(0, cut),
+      answer,
+      end,
+      tiles: shuffleAway(answer, rng),
+      choices: []
+    };
+  }
+  // A word to spell: a meaning word of 4-8 letters when there is one.
+  function spellWord(q) {
+    const options = blankableWords(q);
+    return options.find(t => t.word.length >= 4 && t.word.length <= 8) || options[0] || null;
+  }
+  function canSpell(q) {
+    return !!spellWord(q);
+  }
+  function spellItem(q, rng) {
+    const target = spellWord(q);
+    const word = target.word.toLowerCase();
+    const parts = tokens(q.transcript);
+    parts[target.i] = parts[target.i].replace(target.word, BLANK);
+    const decoys = shuffle(SPELL_DECOYS.split(''), rng).slice(0, 2);
+    return {
+      type: 'spell',
+      reading: true,
+      prompt: parts.join(''),
+      promptAudio: null,
+      answerWord: word,
+      given: [],
+      answer: word.split(''),
+      end: '',
+      tiles: shuffleAway(word.split('').concat(decoys), rng),
+      choices: []
+    };
+  }
+
   /* ── Item builders ───────────────────────────────────────────────────── */
   function comprehensionItem(q, rng) {
     const choices = shuffle(q.choices.map((text, j) => ({
@@ -272,13 +361,23 @@
     };
   }
 
-  function typesFor(q, includeReading) {
-    return TYPES.filter(t => t !== 'missing-word' || (includeReading && canBlank(q)));
+  // allowed: the scarecrow's format (FORMATS), or null for the old mix.
+  function typesFor(q, includeReading, allowed) {
+    const list = allowed || ['comprehension', 'which-sentence', 'missing-word'];
+    const ok = list.filter(t =>
+      t === 'missing-word' ? includeReading && canBlank(q)
+        : t === 'word-order' ? includeReading && canOrder(q)
+          : t === 'spell' ? includeReading && canSpell(q)
+            : true);
+    return ok.length ? ok : ['comprehension'];
+  }
+  function formatFor(kind) {
+    return FORMATS[kind] ? FORMATS[kind].slice() : null;
   }
   // The type this sentence has been asked least; ties broken at random.
-  function pickType(q, history, includeReading, rng) {
+  function pickType(q, history, includeReading, rng, allowed) {
     const seen = entryFor(history, q.id).types || {};
-    const options = shuffle(typesFor(q, includeReading), rng);
+    const options = shuffle(typesFor(q, includeReading, allowed), rng);
     let best = options[0];
     options.forEach(t => { if ((seen[t] || 0) < (seen[best] || 0)) best = t; });
     return best;
@@ -287,7 +386,9 @@
   function buildItem(q, type, bankQs, rng) {
     const base = type === 'which-sentence' ? whichSentenceItem(q, bankQs, rng)
       : type === 'missing-word' ? missingWordItem(q, bankQs, rng)
-        : comprehensionItem(q, rng);
+        : type === 'word-order' ? wordOrderItem(q, rng)
+          : type === 'spell' ? spellItem(q, rng)
+            : comprehensionItem(q, rng);
     const item = Object.assign({
       id: q.id,
       week: weekOf(bankQs.indexOf(q)),
@@ -299,7 +400,8 @@
   }
 
   /* ── Round ───────────────────────────────────────────────────────────── */
-  // options: { bank, week, history, rng, size, includeReading }
+  // options: { bank, week, history, rng, size, includeReading, kind }
+  // kind: the scarecrow (FORMATS); unknown or missing keeps the old mix.
   function buildRound(options) {
     const opts = options || {};
     const rng = typeof opts.rng === 'function' ? opts.rng : Math.random;
@@ -308,6 +410,7 @@
     const size = Math.max(1, Math.min(ROUND_SIZE, Number(opts.size) || ROUND_SIZE));
     const includeReading = opts.includeReading !== false;
     const history = opts.history || {};
+    const allowed = formatFor(opts.kind);
 
     const current = bankQs.filter((q, i) => weekOf(i) === week);
     const earlier = bankQs.filter((q, i) => weekOf(i) < week);
@@ -319,7 +422,7 @@
       picked = picked.concat(weightedPick(rest, size - picked.length, history, rng));
     }
 
-    return shuffle(picked, rng).map(q => buildItem(q, pickType(q, history, includeReading, rng), bankQs, rng));
+    return shuffle(picked, rng).map(q => buildItem(q, pickType(q, history, includeReading, rng, allowed), bankQs, rng));
   }
 
   function isCorrect(item, choiceIndex) {
@@ -339,9 +442,9 @@
   }
 
   const api = {
-    MONTH_FOLDERS, PER_WEEK, ROUND_SIZE, TYPES, SHARED_LINES, WHICH_SENTENCE_PROMPT, BLANK,
+    MONTH_FOLDERS, PER_WEEK, ROUND_SIZE, TYPES, FORMATS, WORD_ORDER_PROMPT, SPELL_PROMPT, MAX_ORDER_TILES, SHARED_LINES, WHICH_SENTENCE_PROMPT, BLANK,
     monthFolder, isMonthReady, resolveMonth, bankUrl, audioUrl, sharedAudioUrl,
-    validateBank, buildRound, isCorrect, recordAnswer, canBlank
+    validateBank, buildRound, isCorrect, recordAnswer, canBlank, canOrder, canSpell, formatFor
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

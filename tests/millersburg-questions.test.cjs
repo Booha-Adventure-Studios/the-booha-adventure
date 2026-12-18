@@ -13,6 +13,7 @@ const loadClassicScript = require('./helpers/load-classic-script.cjs');
 
 const root = path.join(__dirname, '..');
 const Q = loadClassicScript(path.join(root, 'js/millersburg-questions.js'));
+const E = loadClassicScript(path.join(root, 'js/millersburg-encounter.js'));
 
 function seeded(seed) {
   let s = seed >>> 0;
@@ -166,6 +167,51 @@ for (const [folder, bank] of Object.entries(banks)) {
 {
   const ids = Q.buildRound({ bank: banks.dec, week: 5, rng: seeded(3) }).map((i) => i.id);
   assert.strictEqual(ids.length, 10);
+}
+
+// Pass C: each scarecrow asks its own kind of question.
+{
+  const want = {
+    corn: ['comprehension', 'which-sentence'], farm: ['missing-word'],
+    town: ['word-order'], groundskeeper: ['spell']
+  };
+  for (const name of Object.keys(banks)) {
+    for (let week = 1; week <= 4; week++) {
+      for (const kind of Object.keys(want)) {
+        const round = Q.buildRound({ bank: banks[name], week, kind, rng: seeded(week * 7 + kind.length) });
+        assert.strictEqual(round.length, 10);
+        round.forEach((item) => {
+          assert(want[kind].includes(item.type) || item.type === 'comprehension', `${name} w${week} ${kind}: ${item.type}`);
+          if (item.tiles) {
+            assert(item.tiles.length <= Q.MAX_ORDER_TILES + 2, 'never too many tiles');
+            const pool = item.tiles.slice();
+            item.answer.forEach((piece) => {
+              const k = pool.indexOf(piece);
+              assert(k >= 0, `${item.id}: every answer piece has a tile`);
+              pool.splice(k, 1);
+            });
+          }
+          if (item.type === 'word-order') {
+            assert(item.tiles.length <= Q.MAX_ORDER_TILES, 'at most 8 word tiles');
+            const words = item.given.concat(item.answer).join(' ') + item.end;
+            assert.strictEqual(words, item.transcript.trim(), `${item.id}: the words rebuild the sentence`);
+          }
+          if (item.type === 'spell') {
+            assert.strictEqual(item.answer.join(''), item.answerWord);
+            assert(item.prompt.includes(Q.BLANK) && !item.prompt.toLowerCase().includes(` ${item.answerWord} `), 'the word is blanked');
+            assert.strictEqual(item.tiles.length, item.answer.length + 2, 'two extra letters');
+          }
+        });
+      }
+    }
+  }
+  // No kind: the old mix, so nothing else changes.
+  const mix = Q.buildRound({ bank: banks.dec, week: 1, rng: seeded(4) });
+  assert(mix.every((i) => !['word-order', 'spell'].includes(i.type)), 'no kind keeps the old mix');
+  // Tile answers score through answerAs.
+  const enc = E.createEncounter(Q.buildRound({ bank: banks.dec, week: 1, kind: 'town', rng: seeded(5) }));
+  assert.strictEqual(enc.answerAs(true).power, 1, 'a clean build earns power');
+  assert.strictEqual(enc.answerAs(false).power, 1, 'a build with a mistake earns none');
 }
 
 console.log('Millersburg question test passed: 3 valid banks, rounds for every week, three question types, choice audio pairing, type rotation, miss weighting, month URLs.');

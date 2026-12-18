@@ -94,6 +94,7 @@
   let devMode = false;             // the courthouse dev unlock is on (testing only)
   let choicesLocked = false;
   let heard = false;               // the current question played through at least once
+  let tiles = null;                // word order / spelling: { item, pos, mistakes }
   let streak = 0;
   // A missed question stays up until the right answer is found. The miss
   // still counts (no power); this is only a second look before moving on.
@@ -546,7 +547,8 @@
   function startEncounter() {
     sfx('unlock');
     stopAudio();
-    const round = Q.buildRound({ bank, week, history });
+    // Each scarecrow asks its own kind of question (Pass C).
+    const round = Q.buildRound({ bank, week, history, kind });
     encounter = E.createEncounter(round, { history, recordAnswer: Q.recordAnswer });
     retry = null;
     warmArena();
@@ -577,11 +579,13 @@
     retry = null;
     $('mb-quiz-count').textContent = `${encounter.index + 1} / ${encounter.total}`;
     $('mb-quiz-prompt').textContent = item.prompt;
-    $('mb-quiz-prompt').classList.toggle('is-cloze', item.type === 'missing-word');
+    $('mb-quiz-prompt').classList.toggle('is-cloze', item.type === 'missing-word' || item.type === 'spell');
     $('mb-quiz-feedback').textContent = '';
     $('mb-quiz-feedback').className = 'mb-feedback';
     const list = $('mb-quiz-choices');
     list.textContent = '';
+    tiles = null;
+    if (item.tiles) renderTiles(item, list);
     item.choices.forEach((choice, i) => {
       const row = document.createElement('div');
       row.className = 'mb-choice-row';
@@ -613,6 +617,131 @@
     if (autoplay) { lockChoices(); playQuestion(item); }
     const upcoming = encounter.peek(1);
     if (upcoming) warmAudio(itemAudio(upcoming).concat(upcoming.choices.map(c => c.audio && monthUrl(c.audio))));
+  }
+
+  /* ── Tile questions (Pass C): word order and spelling ───────────────── */
+  // The answer line fills as the right tiles are tapped. A wrong tile
+  // shakes and the question earns no power, but the student always gets
+  // to finish it, so nobody is ever stuck.
+  function renderTiles(item, list) {
+    tiles = { item, pos: 0, mistakes: 0 };
+    const spell = item.type === 'spell';
+    const hint = document.createElement('p');
+    hint.className = 'mb-tile-hint';
+    hint.textContent = spell ? Q.SPELL_PROMPT : 'Tap the words in the order you heard them.';
+    list.appendChild(hint);
+
+    const buildRow = document.createElement('div');
+    buildRow.className = 'mb-choice-row mb-build-row';
+    const build = document.createElement('div');
+    build.id = 'mb-build';
+    build.className = `mb-build ${spell ? 'is-spell' : 'is-words'}`;
+    (item.given || []).forEach(w => {
+      const g = document.createElement('span');
+      g.className = 'mb-slot is-given';
+      g.textContent = w;
+      build.appendChild(g);
+    });
+    item.answer.forEach(() => {
+      const slot = document.createElement('span');
+      slot.className = 'mb-slot';
+      build.appendChild(slot);
+    });
+    if (item.end) {
+      const end = document.createElement('span');
+      end.className = 'mb-slot-end';
+      end.textContent = item.end;
+      build.appendChild(end);
+    }
+    buildRow.appendChild(build);
+    list.appendChild(buildRow);
+
+    const poolRow = document.createElement('div');
+    poolRow.className = 'mb-choice-row mb-tiles-row';
+    const pool = document.createElement('div');
+    pool.className = `mb-tiles ${spell ? 'is-spell' : 'is-words'}`;
+    item.tiles.forEach((text, i) => {
+      const [accent, soft, edge] = CHOICE_COLORS[i % CHOICE_COLORS.length];
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'mb-tile';
+      btn.style.setProperty('--accent', accent);
+      btn.style.setProperty('--accent-soft', soft);
+      btn.style.setProperty('--accent-edge', edge);
+      btn.textContent = text;
+      btn.addEventListener('click', () => tapTile(btn));
+      pool.appendChild(btn);
+    });
+    poolRow.appendChild(pool);
+    list.appendChild(poolRow);
+  }
+
+  function tapTile(btn) {
+    if (!tiles || answering || choicesLocked || !encounter || btn.classList.contains('is-used')) return;
+    const { item } = tiles;
+    const want = item.answer[tiles.pos];
+    // Same text counts (a sentence can have "the" twice).
+    if (btn.textContent === want) {
+      btn.classList.add('is-used');
+      btn.disabled = true;
+      const slots = [...document.querySelectorAll('#mb-build .mb-slot:not(.is-given)')];
+      const slot = slots[tiles.pos];
+      if (slot) { slot.textContent = want; slot.classList.add('is-filled'); }
+      try { if (SFX.pip) SFX.pip(Math.min(tiles.pos, 9)); } catch (_) {}
+      tiles.pos++;
+      const fb = $('mb-quiz-feedback');
+      if (fb.classList.contains('is-wrong')) { fb.textContent = ''; fb.className = 'mb-feedback'; }
+      if (tiles.pos >= item.answer.length) finishTiles();
+      return;
+    }
+    tiles.mistakes++;
+    streak = 0;
+    renderStreak();
+    btn.classList.remove('is-wrong');
+    void btn.offsetWidth;
+    btn.classList.add('is-wrong');
+    sfx('miss');
+    const fb = $('mb-quiz-feedback');
+    fb.textContent = 'Not quite. Try again.';
+    fb.className = 'mb-feedback is-wrong';
+    const face = $('mb-quiz-face');
+    face.classList.remove('is-hit', 'is-grin');
+    void face.offsetWidth;
+    face.classList.add('is-grin');
+  }
+
+  // The answer is built: it earns power only with no wrong taps.
+  function finishTiles() {
+    answering = true;
+    const clean = tiles.mistakes === 0;
+    const result = encounter.answerAs(clean, { heard });
+    history = encounter.history;
+    document.querySelectorAll('#mb-quiz-choices button').forEach(b => { b.disabled = true; });
+    const build = $('mb-build');
+    if (build) build.classList.add(clean ? 'is-right' : 'is-done');
+    const fb = $('mb-quiz-feedback');
+    fb.textContent = clean ? 'Correct!' : "That's it!";
+    fb.className = 'mb-feedback is-right';
+    const face = $('mb-quiz-face');
+    face.classList.remove('is-hit', 'is-grin');
+    void face.offsetWidth;
+    stopAudio();
+    if (clean) {
+      streak++;
+      renderStreak();
+      face.classList.add('is-hit');
+      const pips = $('mb-quiz-power').children;
+      const target = pips[result.power - 1] || $('mb-quiz-power');
+      if (FX) FX.burst(build, 10);
+      sfx('zap');
+      const land = () => { renderPower($('mb-quiz-power'), result.power, true); sfx('charge'); };
+      if (FX && build) FX.bolt(build, target, land); else land();
+      playSequence([sharedUrl('correct')]);
+    }
+    setTimeout(() => {
+      face.classList.remove('is-hit', 'is-grin');
+      nextAfterAnswer(result);
+    }, FEEDBACK_MS);
   }
 
   // The question's own clips: when they end (or fail, or stall) the
@@ -673,7 +802,7 @@
   }
 
   function choose(i) {
-    if (answering || choicesLocked || !encounter) return;
+    if (answering || choicesLocked || !encounter || tiles) return;
     if (retry) { chooseAgain(i); return; }
     if (encounter.done) return;
     answering = true;
