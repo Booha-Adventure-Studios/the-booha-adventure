@@ -566,6 +566,9 @@ const CURRENT_CACHES = {
   // js/millersburg-rooms.js, js/millersburg-save.js, js/millersburg-sfx.js, millersburg.html,
   // theme/millersburg.css); boss-*.webp are fetched on first use like the other
   // encounter art. Network-first, no bump.
+  // Millersburg Pass F: the field boss by the welcome sign once all six are beaten
+  // (js/millersburg-horde.js, js/millersburg.js, js/millersburg-rooms.js,
+  // js/millersburg-save.js, millersburg.html, theme/millersburg.css); network-first, no bump.
   assets: 'booha-assets-2026-687',
   // Utsuroba episodes gained vocabulary (8 words per memory per level).
   decks:  'booha-decks-2026-315',

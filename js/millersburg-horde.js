@@ -45,6 +45,13 @@
    gives it more health and a little more speed, and from level 2 it calls
    in a few ordinary scarecrows every few seconds.
 
+   The field boss (Pass F, option fieldBoss): the week's last fight. No
+   horde: the field boss walks in after the grace time and the fight is a
+   duel with one pattern to learn. It walks toward October, stops and
+   glows while it aims (FIELD_AIM_MS), then charges in a straight line
+   (FIELD_DASH_MS), and rests. Below half health it walks for less time
+   between charges. Beating it is the win (status 'dawn').
+
    Waves: every 11 seconds a ring of scarecrows closes in from all sides
    (8, then 11, 14, 17, 20), so standing still is not enough.
 
@@ -110,6 +117,15 @@
   const BOSS_CALL_MS = 7000;      // from level 2: how often it calls in helpers
   const BOSS_BANNER_MS = 1800;
   const BOSS_KINDS = ['town', 'farm', 'corn', 'groundskeeper'];
+  const FIELD_R = 54;
+  const FIELD_HP = 50;
+  const FIELD_SPEED = 0.55;       // walking, share of the base speed
+  const FIELD_WALK_MS = 2400;     // walking between charges (FIELD_WALK_FAST_MS below half health)
+  const FIELD_WALK_FAST_MS = 1300;
+  const FIELD_AIM_MS = 750;       // stops and glows: the warning
+  const FIELD_DASH_MS = 700;
+  const FIELD_DASH_SPEED = 560;   // world units a second
+  const FIELD_REST_MS = 800;
 
   const KINDS = {
     town: { r: 15, hp: 1, speed: 1.0, color: '#c9a640' },
@@ -157,7 +173,10 @@
     const keeperFromMs = Number.isFinite(opts.keeperFromMs) ? opts.keeperFromMs : 25000;
     const keeperEveryMs = Number.isFinite(opts.keeperEveryMs) ? opts.keeperEveryMs : 12000;
     const bossKind = BOSS_KINDS.includes(opts.bossKind) ? opts.bossKind : (opts.area === 'farm' || opts.area === 'corn' ? opts.area : 'town');
-    const bossStats = bossFor(opts.bossTier);
+    const fieldBoss = opts.fieldBoss === true;
+    const bossStats = fieldBoss
+      ? { tier: 0, hp: FIELD_HP, speed: FIELD_SPEED, calls: 0 }
+      : bossFor(opts.bossTier);
 
     const state = {
       world,
@@ -190,6 +209,7 @@
       waves: 0,
       boss: null,        // the big one, once it has walked in (Pass E)
       bossKind,
+      fieldBoss,
       bossTier: bossStats.tier,
       bossMs: 0,         // time since it walked in
       sinceCall: 0,
@@ -396,9 +416,9 @@
       state.timeMs += ms;
       movePlayer(dt, input);
 
-      if (!state.boss && state.timeMs >= DURATION_MS) bossArrives();
-      if (state.boss) bossTick(ms);
-      else if (state.timeMs >= GRACE_MS) {
+      if (!state.boss && state.timeMs >= (fieldBoss ? GRACE_MS : DURATION_MS)) bossArrives();
+      if (state.boss) bossTick(ms, dt);
+      else if (!fieldBoss && state.timeMs >= GRACE_MS) {
         state.sinceSpawn += ms;
         while (state.sinceSpawn >= spawnInterval()) {
           state.sinceSpawn -= spawnInterval();
@@ -421,6 +441,7 @@
       const b = state.player;
       const speed = baseSpeed();
       state.scarecrows.forEach(s => {
+        if (s.pattern) { if (s.hitFlash > 0) s.hitFlash -= ms; return; }  // the field boss moves itself
         const dx = b.x - s.x;
         const dy = b.y - s.y;
         const d = Math.hypot(dx, dy) || 1;
@@ -484,10 +505,15 @@
         { x: -BOSS_R, y: world.height / 2 }, { x: world.width + BOSS_R, y: world.height / 2 }
       ];
       const at = spots.reduce((far, p) => Math.hypot(p.x - b.x, p.y - b.y) > Math.hypot(far.x - b.x, far.y - b.y) ? p : far);
+      const r = fieldBoss ? FIELD_R : BOSS_R;
       const boss = {
-        id: state.nextId++, kind: 'boss', boss: true, sprite: `boss-${bossKind}`,
-        x: at.x, y: at.y, r: BOSS_R, hp: bossStats.hp, maxHp: bossStats.hp,
-        speed: bossStats.speed, wobble: 0, hitFlash: 0
+        id: state.nextId++, kind: 'boss', boss: true, field: fieldBoss, sprite: `boss-${bossKind}`,
+        x: at.x === -BOSS_R ? -r : at.x === world.width + BOSS_R ? world.width + r : at.x,
+        y: at.y === -BOSS_R ? -r : at.y === world.height + BOSS_R ? world.height + r : at.y,
+        r, hp: bossStats.hp, maxHp: bossStats.hp,
+        speed: bossStats.speed, wobble: 0, hitFlash: 0,
+        // Field boss: walk -> aim -> dash -> rest, round and round.
+        pattern: fieldBoss ? { phase: 'walk', ms: 0, dx: 0, dy: 0 } : null
       };
       state.scarecrows.push(boss);
       state.boss = boss;
@@ -496,14 +522,51 @@
       b.safeMs = Math.max(b.safeMs, BOSS_SAFE_MS);
       state.events.push('boss');
     }
-    function bossTick(ms) {
+    function bossTick(ms, dt) {
       state.bossMs += ms;
+      if (state.boss.pattern && !state.boss.dead) fieldTick(ms, dt);
       if (!bossStats.calls || state.boss.dead) return;
       state.sinceCall += ms;
       if (state.sinceCall >= BOSS_CALL_MS) {
         state.sinceCall = 0;
         for (let i = 0; i < bossStats.calls; i++) spawn(mix[Math.floor(rng() * mix.length)]);
         state.events.push('call');
+      }
+    }
+
+    // The field boss's one pattern. The aim is locked when it stops, so
+    // stepping aside during the glow is how to beat the charge.
+    function fieldTick(ms, dt) {
+      const boss = state.boss;
+      const p = boss.pattern;
+      const b = state.player;
+      p.ms += ms;
+      const toX = b.x - boss.x;
+      const toY = b.y - boss.y;
+      const d = Math.hypot(toX, toY) || 1;
+      const walkMs = boss.hp <= boss.maxHp / 2 ? FIELD_WALK_FAST_MS : FIELD_WALK_MS;
+      if (p.phase === 'walk') {
+        boss.wobble += dt * 2;
+        const sp = baseSpeed() * boss.speed;
+        boss.x += (toX / d) * sp * dt;
+        boss.y += (toY / d) * sp * dt;
+        // Not while it is still walking in from the edge.
+        const inside = boss.x > boss.r && boss.x < world.width - boss.r && boss.y > boss.r && boss.y < world.height - boss.r;
+        if (p.ms >= walkMs && inside) { p.phase = 'aim'; p.ms = 0; p.dx = toX / d; p.dy = toY / d; state.events.push('aim'); }
+      } else if (p.phase === 'aim') {
+        if (p.ms >= FIELD_AIM_MS) { p.phase = 'dash'; p.ms = 0; state.events.push('dash'); }
+      } else if (p.phase === 'dash') {
+        boss.x += p.dx * FIELD_DASH_SPEED * dt;
+        boss.y += p.dy * FIELD_DASH_SPEED * dt;
+        const hitWall = boss.x < boss.r || boss.x > world.width - boss.r || boss.y < boss.r || boss.y > world.height - boss.r;
+        boss.x = Math.max(boss.r, Math.min(world.width - boss.r, boss.x));
+        boss.y = Math.max(boss.r, Math.min(world.height - boss.r, boss.y));
+        if (p.ms >= FIELD_DASH_MS || hitWall) {
+          p.phase = 'rest'; p.ms = 0;
+          if (hitWall && !reducedMotion()) { state.shakeMs = Math.max(state.shakeMs, 200); state.shakeAmp = Math.max(state.shakeAmp, 4); }
+        }
+      } else if (p.ms >= FIELD_REST_MS) {
+        p.phase = 'walk'; p.ms = 0;
       }
     }
 
@@ -725,6 +788,7 @@
       state.scarecrows.forEach(s => { ctx.beginPath(); ctx.ellipse(s.x, s.y + s.r * 0.9, s.r * 0.9, s.r * 0.35, 0, 0, Math.PI * 2); ctx.fill(); });
 
       drawZaps(ctx);
+      drawFieldAim(ctx);
 
       state.scarecrows.forEach(s => {
         const img = sprites[s.sprite || s.kind];
@@ -776,6 +840,35 @@
       ctx.restore();
     }
 
+    // The field boss: a dark red glow under it, brighter and pulsing while
+    // it aims, with the line it is about to charge along.
+    function drawFieldAim(ctx) {
+      const boss = state.boss;
+      if (!boss || !boss.pattern || boss.dead || state.status !== 'playing') return;
+      const p = boss.pattern;
+      const aiming = p.phase === 'aim';
+      ctx.save();
+      const pulse = aiming && !reducedMotion() ? 0.5 + 0.5 * Math.sin(p.ms / 60) : 0.5;
+      const g = ctx.createRadialGradient(boss.x, boss.y, boss.r * 0.3, boss.x, boss.y, boss.r * (aiming ? 2.2 : 1.7));
+      g.addColorStop(0, `rgba(200,30,20,${aiming ? 0.35 + 0.3 * pulse : 0.25})`);
+      g.addColorStop(1, 'rgba(200,30,20,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(boss.x, boss.y, boss.r * (aiming ? 2.2 : 1.7), 0, Math.PI * 2); ctx.fill();
+      if (aiming) {
+        const len = Math.hypot(world.width, world.height);
+        ctx.globalAlpha = 0.35 + 0.35 * (p.ms / FIELD_AIM_MS);
+        ctx.strokeStyle = '#ff4a2a';
+        ctx.lineWidth = boss.r * 0.9;
+        ctx.lineCap = 'round';
+        ctx.setLineDash([18, 14]);
+        ctx.beginPath();
+        ctx.moveTo(boss.x + p.dx * boss.r, boss.y + p.dy * boss.r);
+        ctx.lineTo(boss.x + p.dx * len, boss.y + p.dy * len);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     // The big one's health across the top, and a banner as it walks in.
     function drawBoss(ctx) {
       const boss = state.boss;
@@ -796,17 +889,19 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
       ctx.fillStyle = '#ffe2b0';
-      ctx.fillText(`THE BIG ONE    LEVEL ${state.bossTier + 1}`, w / 2, y + 18);
+      ctx.fillText(fieldBoss ? 'THE FIELD BOSS' : `THE BIG ONE    LEVEL ${state.bossTier + 1}`, w / 2, y + 18);
       if (state.bossMs < BOSS_BANNER_MS) {
         const t = state.bossMs / BOSS_BANNER_MS;
         ctx.globalAlpha = t < 0.15 ? t / 0.15 : t > 0.75 ? (1 - t) / 0.25 : 1;
-        ctx.font = 'bold 34px Georgia, serif';
+        const banner = fieldBoss ? 'The field boss! Watch for the glow!' : 'Here comes the big one!';
+        // Small enough to fit the turned (portrait) arena.
+        ctx.font = `bold ${Math.min(34, Math.floor((w - 40) / (banner.length * 0.52)))}px Georgia, serif`;
         ctx.textBaseline = 'middle';
         ctx.lineWidth = 6;
         ctx.strokeStyle = 'rgba(20,8,4,.9)';
-        ctx.strokeText('Here comes the big one!', w / 2, world.height * 0.32);
+        ctx.strokeText(banner, w / 2, world.height * 0.32);
         ctx.fillStyle = '#ffcf7a';
-        ctx.fillText('Here comes the big one!', w / 2, world.height * 0.32);
+        ctx.fillText(banner, w / 2, world.height * 0.32);
       }
       ctx.restore();
     }
@@ -1037,7 +1132,8 @@
     // Cues since the last call, for the page: shot, hit, down, wave, close
     // (a scarecrow came near), boohaReady (Booha meter full), summon, smash
     // (Booha took one down), helperGone, shield (the shield broke), boss (the
-    // big one walks in), call (it called in helpers), collapse (a scarecrow turned to
+    // big one walks in), call (it called in helpers), aim and dash (the field
+    // boss's charge), collapse (a scarecrow turned to
     // straw at dawn; every other one, for the sound).
     function takeEvents() {
       const out = state.events;
@@ -1060,6 +1156,7 @@
   const api = {
     DAWN_STAGGER_MS, DAWN_SPREAD_MS, DAWN_SETTLE_MS, CAUGHT_MS, SHIELD_SAFE_MS,
     BOSS_MAX_TIER, BOSS_SAFE_MS, BOSS_CALL_MS, BOSS_KINDS, bossFor, bossTierOf,
+    FIELD_HP, FIELD_AIM_MS, FIELD_DASH_MS, FIELD_WALK_MS,
     DURATION_MS, GRACE_MS, LANDSCAPE, PORTRAIT, MAX_SCARECROWS, MAX_BULLETS, KINDS, AREA_MIX,
     PLAYER_R, STEP_MS, STILL_MS, HELPER_MS, CHARGE_KILLS, START_CHARGE_PER_POWER, ZAP_COLORS,
     worldFor, createHorde

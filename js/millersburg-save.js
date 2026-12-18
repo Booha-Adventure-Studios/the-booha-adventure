@@ -14,6 +14,7 @@
      bestKills  most scarecrows in one fight
      lastRoom   where the student was, so the next visit starts there
      bigOnes    big scarecrows beaten (Pass E); its level in the next fight
+     fieldBoss  the week key of the last field boss beaten (Pass F)
      cleared    { week, rooms } (Pass D): this week's beaten scarecrows by
                 room; another week's key means none are beaten yet
 
@@ -65,7 +66,8 @@
       bestKills: count(src.bestKills),
       bigOnes: count(src.bigOnes),
       lastRoom: room,
-      cleared: normalizeCleared(src.cleared, isRoom)
+      cleared: normalizeCleared(src.cleared, isRoom),
+      fieldBoss: typeof src.fieldBoss === 'string' ? src.fieldBoss.slice(0, 80) : ''
     };
   }
 
@@ -103,7 +105,9 @@
     write({ cleared: { week: weekKey, rooms } });
     return rooms;
   }
-  function resetCleared() { return write({ cleared: { week: '', rooms: [] } }); }
+  function resetCleared() { return write({ cleared: { week: '', rooms: [] }, fieldBoss: '' }); }
+  function fieldBossBeaten(weekKey) { return !!weekKey && read().fieldBoss === weekKey; }
+  function markFieldBoss(weekKey) { return weekKey ? write({ fieldBoss: weekKey }) : false; }
 
   // One finished fight. Returns the updated totals and whether it is a new best.
   function recordRun(result) {
@@ -113,7 +117,8 @@
       runs: now.runs + 1,
       dawns: now.dawns + (result && result.dawn ? 1 : 0),
       bestKills: Math.max(now.bestKills, kills),
-      bigOnes: now.bigOnes + (result && result.dawn ? 1 : 0)
+      // The field boss is not a big one: it does not raise their level.
+      bigOnes: now.bigOnes + (result && result.dawn && !result.fieldBoss ? 1 : 0)
     };
     write(next);
     return Object.assign({ newBest: kills > now.bestKills && kills > 0 }, next);
@@ -121,7 +126,7 @@
 
   const api = {
     SECTION, normalize, normalizeHistory, normalizeCleared, read, markWelcomed, saveHistory, saveRoom, recordRun,
-    clearedFor, markCleared, resetCleared
+    clearedFor, markCleared, resetCleared, fieldBossBeaten, markFieldBoss
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.BoohaMillersburgSave = api;

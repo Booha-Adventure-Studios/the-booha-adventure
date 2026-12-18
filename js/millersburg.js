@@ -55,6 +55,7 @@
   const POWER_PIP_MS = 110;        // between pips lighting on the power screen
   const FADE_MS = 220;
   const WANDERER_H = 255;          // scarecrow height in room image pixels
+  const FIELD_BOSS_SCALE = 1.5;    // the field boss stands this much taller (Pass F)
   const OCTOBER_ART = {
     stand: 'assets/img/millersburg-encounters/october-stand.webp',
     walk: 'assets/img/millersburg-encounters/october-walk.webp',
@@ -87,6 +88,7 @@
   let weekKey = '';                // this week's scarecrows (Pass D); new key, new six
   let layout = [];                 // [{ room, kind }] from R.weeklyLayout(weekKey)
   let hasScarecrow = false;        // the current room has one still standing
+  let fieldBoss = false;           // ...and it is the week's field boss (Pass F)
   let week = 1;
   let roomId = R.START;
   let kind = 'town';
@@ -428,21 +430,29 @@
     const el = $('mb-left');
     if (!el) return 0;
     const left = layout.length - S.clearedFor(weekKey).filter(r => layout.some(s => s.room === r)).length;
-    el.textContent = left > 0 ? `Scarecrows left: ${left}` : 'All clear this week!';
-    el.classList.toggle('is-clear', left <= 0);
+    const bossWaiting = left <= 0 && !S.fieldBossBeaten(weekKey);
+    el.textContent = left > 0 ? `Scarecrows left: ${left}`
+      : bossWaiting ? 'Field boss at the welcome sign!' : 'All clear this week!';
+    el.classList.toggle('is-clear', left <= 0 && !bossWaiting);
+    el.classList.toggle('is-boss', bossWaiting);
     return left;
   }
 
   function rollWanderer() {
-    renderLeft();
-    const here = R.scarecrowIn(layout, roomId, S.clearedFor(weekKey));
+    const left = renderLeft();
+    let here = R.scarecrowIn(layout, roomId, S.clearedFor(weekKey));
+    // All six beaten: the field boss waits by the welcome sign (Pass F).
+    fieldBoss = !here && left <= 0 && roomId === R.FIELD_BOSS_ROOM && !S.fieldBossBeaten(weekKey);
+    if (fieldBoss) here = R.fieldBossKind(weekKey);
     hasScarecrow = !!here;
     $('mb-wanderer').hidden = !here;
+    $('mb-wanderer').classList.toggle('is-field-boss', fieldBoss);
     chasing = false;
     if (!here) return;
     kind = here;
     $('mb-wanderer-img').src = R.ART.wanderer(kind);
-    $('mb-wanderer').setAttribute('aria-label', kind === 'groundskeeper' ? 'The groundskeeper' : 'A scarecrow');
+    $('mb-wanderer').setAttribute('aria-label', fieldBoss ? 'The field boss'
+      : kind === 'groundskeeper' ? 'The groundskeeper' : 'A scarecrow');
     const b = walkBounds();
     // Start on the side away from October, so she has room to look around.
     const farLeft = walker ? walker.x > (b.x0 + b.x1) / 2 : Math.random() < 0.5;
@@ -495,7 +505,7 @@
 
   function drawScarecrow(c) {
     const depth = W.depth(wander.y);
-    const hPx = WANDERER_H * c.scale * depth;
+    const hPx = WANDERER_H * (fieldBoss ? FIELD_BOSS_SCALE : 1) * c.scale * depth;
     const wPx = hPx * (280 / 420);
     const x = wander.x * c.scale - c.ox - wPx / 2;
     const y = wander.y * c.scale - c.oy - hPx;
@@ -569,8 +579,9 @@
   function startEncounter() {
     sfx('unlock');
     stopAudio();
-    // Each scarecrow asks its own kind of question (Pass C).
-    const round = Q.buildRound({ bank, week, history, kind });
+    // Each scarecrow asks its own kind of question (Pass C); the field boss
+    // asks the hardest one, spelling, for all ten (Pass F).
+    const round = Q.buildRound({ bank, week, history, kind: fieldBoss ? 'groundskeeper' : kind });
     encounter = E.createEncounter(round, { history, recordAnswer: Q.recordAnswer });
     retry = null;
     warmArena();
@@ -578,6 +589,7 @@
     streak = 0;
     renderStreak();
     $('mb-quiz-face').src = R.ART.portrait(kind);
+    $('mb-quiz-face').classList.toggle('is-field-boss', fieldBoss);
     // Light enough that the room shows through; the cards keep text readable.
     $('mb-quiz').style.backgroundImage =
       `linear-gradient(rgba(14,9,5,.30), rgba(14,9,5,.62)), url("${R.ART.room(roomId)}")`;
@@ -947,7 +959,11 @@
       chip.textContent = text;
       chips.appendChild(chip);
     });
-    $('mb-power-warning').hidden = kind !== 'groundskeeper';
+    const warning = $('mb-power-warning');
+    warning.hidden = !fieldBoss && kind !== 'groundskeeper';
+    warning.textContent = fieldBoss
+      ? 'The field boss charges! When it glows red, step out of the way.'
+      : 'The groundskeeper is coming. He is big and slow. Keep moving!';
     // How to play, only before the student's first fight.
     $('mb-power-help').hidden = S.read(R.isRoom).runs > 0;
     // Start loading the fight art while the student reads.
@@ -1076,13 +1092,13 @@
     stopAudio();
     const portrait = window.innerHeight > window.innerWidth;
     const world = H.worldFor(portrait);
-    const keeper = kind === 'groundskeeper' ? { keeperFromMs: 8000, keeperEveryMs: 9000 } : {};
+    const keeper = kind === 'groundskeeper' && !fieldBoss ? { keeperFromMs: 8000, keeperEveryMs: 9000 } : {};
     warmArena();   // already loading since the quiz; covers a fight started any other way
     // The big one (Pass E): the boss art of the scarecrow she bumped into,
     // one level up for every big one she has beaten.
     horde = H.createHorde(Object.assign({
       width: world.width, height: world.height, weapon: encounter.weapon(), area: R.areaOf(roomId),
-      bossKind: kind, bossTier: S.read(R.isRoom).bigOnes
+      bossKind: kind, bossTier: S.read(R.isRoom).bigOnes, fieldBoss
     }, keeper));
     show('fight');
     ctx = canvas().getContext('2d');
@@ -1118,7 +1134,7 @@
     drawFight();
     const st = horde.state;
     if (st.boss) {
-      $('mb-hud-time-label').textContent = 'The big one';
+      $('mb-hud-time-label').textContent = st.fieldBoss ? 'Field boss' : 'The big one';
       $('mb-hud-time').textContent = String(Math.max(0, st.boss.hp));
     } else {
       $('mb-hud-time-label').textContent = 'Big one in';
@@ -1179,17 +1195,22 @@
   function showResult() {
     const st = horde.state;
     const won = st.status === 'dawn';
-    const totals = S.recordRun({ kills: st.kills, dawn: won });
-    // A win beats this room's scarecrow for the rest of the week (Pass D).
-    if (won && layout.some(sp => sp.room === roomId)) S.markCleared(weekKey, roomId);
+    const totals = S.recordRun({ kills: st.kills, dawn: won, fieldBoss: st.fieldBoss });
+    // A win beats this room's scarecrow for the rest of the week (Pass D),
+    // or the field boss, which clears the town until next week (Pass F).
+    if (won && st.fieldBoss) S.markFieldBoss(weekKey);
+    else if (won && layout.some(sp => sp.room === roomId)) S.markCleared(weekKey, roomId);
     const left = renderLeft();
+    const bossDone = S.fieldBossBeaten(weekKey);
     const leftLine = $('mb-result-left');
     if (leftLine) {
       leftLine.hidden = !won;
       leftLine.textContent = left > 0
         ? `${left} scarecrow${left === 1 ? '' : 's'} left in Millersburg this week.`
-        : 'Millersburg is clear this week!';
-      leftLine.classList.toggle('is-clear', left <= 0);
+        : bossDone ? 'Millersburg is clear this week!'
+          : 'All six beaten! The field boss is waiting at the welcome sign.';
+      leftLine.classList.toggle('is-clear', left <= 0 && bossDone);
+      leftLine.classList.toggle('is-boss', left <= 0 && !bossDone);
     }
     // Beaten means gone: only a lost fight can be tried again.
     $('mb-result-again').hidden = won;
@@ -1208,7 +1229,7 @@
       if (st.boss) {
         const hits = Math.max(1, st.boss.hp);
         fill = 1 - hits / st.boss.maxHp;
-        text = `The big one had ${hits} hit${hits === 1 ? '' : 's'} left!`;
+        text = `The ${st.fieldBoss ? 'field boss' : 'big one'} had ${hits} hit${hits === 1 ? '' : 's'} left!`;
       } else {
         const secs = Math.max(1, Math.ceil(Math.max(0, H.DURATION_MS - st.timeMs) / 1000));
         text = `The big one was ${secs} second${secs === 1 ? '' : 's'} away!`;
@@ -1220,7 +1241,9 @@
     const bigLine = $('mb-result-big');
     if (bigLine) {
       bigLine.hidden = !won;
-      bigLine.textContent = `You beat the big one! Level ${st.bossTier + 1}. Next one: level ${H.bossTierOf(totals.bigOnes) + 1}.`;
+      bigLine.textContent = st.fieldBoss
+        ? 'You beat the field boss! Millersburg is safe until next week.'
+        : `You beat the big one! Level ${st.bossTier + 1}. Next one: level ${H.bossTierOf(totals.bigOnes) + 1}.`;
     }
     const straw = st.ending ? st.ending.collapsed : 0;
     const strawLine = $('mb-result-straw');
@@ -1347,6 +1370,8 @@
         // This week's six, and a way to bring them back for testing.
         scarecrows() { return layout.map(sp => Object.assign({ beaten: S.clearedFor(weekKey).includes(sp.room) }, sp)); },
         resetWeek() { S.resetCleared(); if (!$('mb-room').hidden) rollWanderer(); else renderLeft(); return true; },
+        // Beat all six at once, to test the field boss (it waits in room_01).
+        beatSix() { layout.forEach(sp => S.markCleared(weekKey, sp.room)); if (!$('mb-room').hidden) rollWanderer(); else renderLeft(); return true; },
         fillMeter() {
           if (!horde || horde.state.helper.active) return false;
           horde.state.helper.charge = 1;

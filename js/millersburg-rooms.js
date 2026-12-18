@@ -25,6 +25,9 @@
      corn   2 rooms                    a town scarecrow (word order) and,
                                        in the farther room, the groundskeeper
    A room without one (or whose one is beaten) is quiet.
+   The field boss (Pass F): once all six are beaten it waits in the entry
+   room, by the welcome sign. It is one of the four kinds, a different one
+   from week to week, drawn bigger with a red glow.
 
    Exit points use one shared set of coordinates for now (like Grimmerglen
    before its DEV walkthrough); the page keeps every arrow on screen, even
@@ -178,6 +181,12 @@
       { room: corn[1], kind: 'groundskeeper' }
     ];
   }
+  const FIELD_BOSS_ROOM = START;
+  function fieldBossKind(weekKey) {
+    const kinds = ['corn', 'farm', 'town', 'groundskeeper'];
+    const rng = seededFrom(`${weekKey}|field`);
+    return kinds[Math.floor(rng() * kinds.length)];
+  }
   // The scarecrow in this room this week, or null (none, or already beaten).
   function scarecrowIn(layout, roomId, cleared) {
     const spot = (layout || []).find(s => s.room === roomId);
@@ -188,7 +197,7 @@
   const api = {
     WORLD_W, WORLD_H, START, EXIT_XY, WALK, KEEPER_CHANCE, ROOMS, ART, WEEKLY_COUNT, DISTANCE,
     isRoom, areaOf, exitsOf, wandererFor, neighbours, roomArtFailed, arenaArtFailed,
-    weeklyLayout, scarecrowIn,
+    weeklyLayout, scarecrowIn, FIELD_BOSS_ROOM, fieldBossKind,
     seasonalLook: () => seasonalLook
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

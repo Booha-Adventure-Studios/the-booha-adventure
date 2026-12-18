@@ -92,6 +92,15 @@ assert(exists(R.ART.horde('booha')) && exists(R.ART.october), 'Booha sprite and 
   assert(/if \(won && layout\.some\(sp => sp\.room === roomId\)\) S\.markCleared\(weekKey, roomId\);/.test(js), 'a win beats the room\'s scarecrow');
   assert(/\$\('mb-result-again'\)\.hidden = won;/.test(js), 'a beaten scarecrow cannot be fought again');
   assert(read('millersburg.html').includes('id="mb-left"'), 'the top bar shows how many are left');
+  // Pass F: the field boss waits by the welcome sign once all six are beaten.
+  assert.strictEqual(R.FIELD_BOSS_ROOM, R.START);
+  keys.forEach((key) => assert(['corn', 'farm', 'town', 'groundskeeper'].includes(R.fieldBossKind(key))));
+  assert(new Set(keys.map(R.fieldBossKind)).size >= 2, 'the field boss changes from week to week');
+  assert(/fieldBoss = !here && left <= 0 && roomId === R\.FIELD_BOSS_ROOM && !S\.fieldBossBeaten\(weekKey\);/.test(js),
+    'only after all six, only in the entry room, only until beaten');
+  assert(/kind: fieldBoss \? 'groundskeeper' : kind/.test(js), 'the field boss asks spelling');
+  assert(/if \(won && st\.fieldBoss\) S\.markFieldBoss\(weekKey\);/.test(js), 'beating it clears the week');
+  assert(!read('millersburg.html').includes('Survive until dawn'), 'the how-to line no longer says dawn');
   // Pass E: the big one uses the bumped scarecrow's boss art and the saved level.
   assert(/bossKind: kind, bossTier: S\.read\(R\.isRoom\)\.bigOnes/.test(js), 'the big one gets its kind and level');
   assert(/sprites\[`boss-\$\{kind\}`\] = image\(R\.ART\.boss\(kind\)\);/.test(js), 'the boss art is loaded');
@@ -134,6 +143,12 @@ assert(exists(R.ART.horde('booha')) && exists(R.ART.october), 'Booha sprite and 
   assert.strictEqual(after.lastRoom, 'room_07');
   assert.deepStrictEqual([after.runs, after.dawns, after.bestKills], [2, 1, 12]);
   assert.strictEqual(after.bigOnes, 1, 'a win beats a big one, so the next one is a level up');
+  save.recordRun({ kills: 3, dawn: true, fieldBoss: true });
+  assert.strictEqual(save.read(R.isRoom).bigOnes, 1, 'the field boss does not raise the big one\'s level');
+  assert.strictEqual(save.fieldBossBeaten('wk'), false);
+  save.markFieldBoss('wk');
+  assert.strictEqual(save.fieldBossBeaten('wk'), true);
+  assert.strictEqual(save.fieldBossBeaten('next-wk'), false, 'a new week brings it back');
   assert.strictEqual(second.bigOnes, 1);
   assert.deepStrictEqual(store.scores, { keep: 1 }, 'other sections untouched');
 }
@@ -215,7 +230,7 @@ assert(exists(R.ART.horde('booha')) && exists(R.ART.october), 'Booha sprite and 
   assert.match(js, /if \(S\.read\(\)\.welcomed\) return;/, 'the welcome shows once');
   assert.match(js, /S\.markWelcomed\(\);/);
   assert.match(js, /if \(result\.done\) \{ S\.saveHistory\(history\); showPower\(\); \}/, 'answers are saved after the tenth');
-  assert.match(js, /const totals = S\.recordRun\(\{ kills: st\.kills, dawn: won \}\);/, 'every fight is recorded');
+  assert.match(js, /const totals = S\.recordRun\(\{ kills: st\.kills, dawn: won, fieldBoss: st\.fieldBoss \}\);/, 'every fight is recorded');
   assert.match(js, /enterRoom\(saved\.lastRoom \|\| R\.START, false\)/, 'a visit starts where the last one ended');
   assert.match(js, /const events = horde\.takeEvents\(\);\s*events\.forEach\(e => sfx\(e === 'collapse' \? 'down' : e\)\);/, 'fight sounds follow the fight');
   assert.match(js, /show\('room'\);\s*placeExits\(\);/, 'exits are measured after the room is visible');

@@ -229,6 +229,34 @@ function toBoss(opts) {
   assert.strictEqual(h.state.shakeMs, 0, 'no shake with reduced motion on the device');
 }
 
+// 4e. The field boss (Pass F): no horde, one pattern (walk, aim, charge, rest).
+{
+  const h = H.createHorde({ weapon: E.weaponFor(5), rng: seeded(51), fieldBoss: true, bossKind: 'corn' });
+  for (let i = 0; i < 30; i++) h.step(100, { targetX: h.state.player.x, targetY: h.state.player.y });
+  const boss = h.state.boss;
+  assert(boss && boss.field && boss.pattern, 'the field boss walks in after the grace time');
+  assert.strictEqual(boss.maxHp, H.FIELD_HP);
+  assert.deepStrictEqual(h.state.scarecrows, [boss], 'no horde');
+  const seen = new Set();
+  let posAtAim = null;
+  for (let i = 0; i < 200 && h.state.status === 'playing'; i++) {
+    const p = boss.pattern;
+    seen.add(p.phase);
+    if (p.phase === 'aim' && !posAtAim) posAtAim = { x: boss.x, y: boss.y };
+    if (p.phase !== 'aim') posAtAim = null;
+    // Keep October out of the way so the pattern can run.
+    h.state.player.x = boss.x < 450 ? 860 : 40; h.state.player.y = boss.y < 300 ? 560 : 40;
+    h.state.player.safeMs = 99999;
+    h.step(50, null);
+    if (posAtAim && p.phase === 'aim') assert.deepStrictEqual({ x: boss.x, y: boss.y }, posAtAim, 'it stands still while it aims');
+  }
+  ['walk', 'aim', 'dash', 'rest'].forEach((ph) => assert(seen.has(ph), `the pattern has ${ph}`));
+  assert.deepStrictEqual(h.state.scarecrows, [boss], 'still no horde');
+  boss.hp = 0; boss.dead = true;
+  h.step(20, null);
+  assert.strictEqual(h.state.status, 'dawn', 'beating the field boss is the win');
+}
+
 // 4b. Endings (Pass A): the fight never stops dead.
 {
   // Dawn: every scarecrow still standing turns to straw, then the card.
