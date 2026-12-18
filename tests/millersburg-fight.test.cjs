@@ -169,7 +169,7 @@ function seeded(seed) {
   assert(/sprites\.october = image\(OCTOBER_ART\.fight\);/.test(js));
   assert(/\$\('mb-summon'\)\.addEventListener\('click', callBooha\);/.test(js), 'BOOHA button');
   assert(/e\.key === ' ' \|\| e\.key === 'b'/.test(js), 'Space or B on a keyboard');
-  assert(/const holding = fightUI \? fightUI\.frame\(horde\) : false;\s*if \(!holding\) horde\.step/.test(js), 'the fight holds for the call');
+  assert(/const holding = playing && fightUI \? fightUI\.frame\(horde\) : false;[\s\S]{0,120}if \(!holding\) horde\.step/.test(js), 'the fight holds for the call');
   assert(/if \(devMode\) \{\s*window\.BoohaMillersburgDev = \{/.test(js), 'the meter helper exists only with the dev unlock');
   assert(/cheer\.hidden = !won;/.test(js), 'October cheers at dawn');
   assert(page.includes('Drag anywhere to move October.'), 'power screen talks about October');

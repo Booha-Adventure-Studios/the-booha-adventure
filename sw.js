@@ -548,6 +548,9 @@ const CURRENT_CACHES = {
   // or silences intros (js/core/intro-player.js).
   // Millersburg winter rooms: snow on the quiz screen (theme/millersburg.css,
   // js/millersburg-quiz-fx.js); CSS and JavaScript are network-first, no bump.
+  // Millersburg Pass A: fight endings (straw at dawn, slow motion when caught) and the
+  // "how close" bar (js/millersburg-horde.js, js/millersburg.js, millersburg.html,
+  // theme/millersburg.css); all network-first, no bump.
   assets: 'booha-assets-2026-687',
   // Utsuroba episodes gained vocabulary (8 words per memory per level).
   decks:  'booha-decks-2026-315',

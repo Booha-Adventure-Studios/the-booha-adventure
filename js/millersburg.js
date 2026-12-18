@@ -835,6 +835,7 @@
   let view = { scale: 1, ox: 0, oy: 0, dpr: 1 };
   let raf = 0;
   let last = 0;
+  let endCued = false;             // the win or caught cue has played for this fight
   let pointer = null;
   const keys = new Set();
 
@@ -936,6 +937,7 @@
     if (ensureFightUI()) { fightUI.start(); fightUI.meter(horde); }
     playSequence([sharedUrl('hereTheyCome')]);
     last = 0;
+    endCued = false;
     raf = requestAnimationFrame(loop);
   }
 
@@ -950,21 +952,28 @@
     const dt = last ? now - last : 16;
     last = now;
     // While October calls Booha the fight holds still (the banner is up).
-    const holding = fightUI ? fightUI.frame(horde) : false;
-    if (!holding) horde.step(dt, pointer || keyInput());
+    const playing = horde.state.status === 'playing';
+    const holding = playing && fightUI ? fightUI.frame(horde) : false;
+    // During the ending (straw at dawn, slow motion when caught) input is ignored.
+    if (!holding) horde.step(dt, playing ? pointer || keyInput() : null);
     const events = horde.takeEvents();
-    events.forEach(sfx);
+    events.forEach(e => sfx(e === 'collapse' ? 'down' : e));
     if (fightUI) fightUI.events(events);
     drawFight();
     const st = horde.state;
     $('mb-hud-time').textContent = String(Math.ceil(horde.remainingMs / 1000));
     $('mb-hud-kills').textContent = String(st.kills);
     if (st.status !== 'playing') {
-      raf = 0;
-      sfx(st.status === 'dawn' ? 'dawn' : 'caught');
-      if (fightUI) { fightUI.end(st.status); fightUI.meter(horde); }
-      setTimeout(showResult, 750);
-      return;
+      if (!endCued) {
+        endCued = true;
+        sfx(st.status === 'dawn' ? 'dawn' : 'caught');
+        if (fightUI) { fightUI.end(st.status); fightUI.meter(horde); }
+      }
+      if (st.ending && st.ending.done) {
+        raf = 0;
+        showResult();
+        return;
+      }
     }
     raf = requestAnimationFrame(loop);
   }
@@ -1014,6 +1023,21 @@
     $('mb-result-title').textContent = won ? pickCheer() : 'Caught!';
     $('mb-result-detail').textContent =
       `${st.kills} scarecrow${st.kills === 1 ? '' : 's'}  /  ${Math.floor(st.timeMs / 1000)} seconds  /  power ${st.weapon.power}`;
+    // How close: when caught, how far from dawn; at dawn, the ones turned to straw.
+    const closeBar = $('mb-result-close');
+    if (closeBar) {
+      const msLeft = Math.max(0, H.DURATION_MS - st.timeMs);
+      const secs = Math.max(1, Math.ceil(msLeft / 1000));
+      closeBar.hidden = won;
+      $('mb-result-close-fill').style.transform = `scaleX(${Math.min(1, st.timeMs / H.DURATION_MS)})`;
+      $('mb-result-close-text').textContent = won ? '' : `Dawn was ${secs} second${secs === 1 ? '' : 's'} away!`;
+    }
+    const straw = st.ending ? st.ending.collapsed : 0;
+    const strawLine = $('mb-result-straw');
+    if (strawLine) {
+      strawLine.hidden = !won || !straw;
+      strawLine.textContent = `The sun turned ${straw} more to straw!`;
+    }
     $('mb-result-best').textContent = totals.newBest
       ? `New best: ${totals.bestKills} scarecrows!`
       : `Best: ${totals.bestKills} scarecrows  /  Dawns: ${totals.dawns}`;

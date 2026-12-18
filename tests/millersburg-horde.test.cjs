@@ -98,6 +98,56 @@ assert.deepStrictEqual(H.worldFor(true), { width: 600, height: 900 });
   assert(b.x <= h.state.world.width - b.r && b.y >= b.r, 'clamped to the arena');
 }
 
+// 4b. Endings (Pass A): the fight never stops dead.
+{
+  // Dawn: every scarecrow still standing turns to straw, then the card.
+  const h = H.createHorde({ weapon: E.weaponFor(0), rng: seeded(11) });
+  h.state.timeMs = H.DURATION_MS - 20;
+  for (let i = 0; i < 6; i++) {
+    const s = h.spawn('town');
+    s.x = 40 + i * 20; s.y = 40;
+  }
+  h.step(40, null);
+  assert.strictEqual(h.state.status, 'dawn', 'dawn after the last second');
+  assert(h.state.ending && h.state.ending.kind === 'dawn' && !h.state.ending.done, 'the dawn ending starts');
+  const kills = h.state.kills;
+  let steps = 0;
+  while (!h.state.ending.done && steps++ < 200) {
+    h.step(50, { targetX: 0, targetY: 0 });
+    assert.strictEqual(h.state.status, 'dawn', 'nothing catches October during the dawn ending');
+  }
+  assert(h.state.ending.done, 'the dawn ending finishes');
+  assert.strictEqual(h.state.scarecrows.length, 0, 'no scarecrow is left standing after dawn');
+  assert.strictEqual(h.state.ending.collapsed, 6, 'every one left turned to straw');
+  assert.strictEqual(h.state.kills, kills, 'straw at dawn does not count as takedowns');
+  assert(h.takeEvents().includes('collapse'), 'the collapse is heard');
+}
+{
+  // Caught: everything freezes, a short beat, then the card. No movement.
+  const h = H.createHorde({ weapon: E.weaponFor(0), rng: seeded(12) });
+  const s = h.spawn('town');
+  s.x = h.state.player.x + 30; s.y = h.state.player.y;
+  h.step(250, null);
+  assert.strictEqual(h.state.status, 'caught');
+  const px = h.state.player.x;
+  const sx = s.x;
+  h.step(200, { targetX: 0, targetY: 0 });
+  assert(!h.state.ending.done, 'the caught beat holds for a moment');
+  assert.strictEqual(h.state.player.x, px, 'October does not move during the caught beat');
+  assert.strictEqual(s.x, sx, 'scarecrows freeze when she is caught');
+  for (let i = 0; i < 10; i++) h.step(100, null);
+  assert(h.state.ending.done, 'the caught beat ends');
+}
+{
+  // Booha leaves when the fight ends.
+  const h = H.createHorde({ weapon: E.weaponFor(0), rng: seeded(13) });
+  h.state.helper.charge = 1;
+  assert(h.summon());
+  h.state.timeMs = H.DURATION_MS - 10;
+  h.step(20, null);
+  assert(!h.state.helper.active, 'Booha is gone at the ending');
+}
+
 // 5. Balance (seeded): standing still is not enough; moving with full power
 //    usually reaches dawn; more power always lasts longer on average.
 function survive(power, seed, dodge) {
@@ -169,6 +219,8 @@ function survive(power, seed, dodge) {
     'opening the page directly while held shows coming soon');
   assert.match(js, /H\.worldFor\(portrait\)/, 'portrait screens get the turned arena');
   assert.match(js, /document\.hidden\) \{ stopLoop\(\);/, 'the fight pauses when the app is hidden');
+  assert.match(js, /st\.ending && st\.ending\.done\) \{\s*raf = 0;\s*showResult\(\);/, 'the card waits for the ending to finish');
+  assert(page.includes('id="mb-result-close"') && page.includes('id="mb-result-straw"'), 'the card has the how-close bar and the straw line');
 
   for (const f of ['millersburg.html', 'js/millersburg.js', 'js/millersburg-encounter.js', 'js/millersburg-horde.js', 'theme/millersburg.css']) {
     const src = read(f);

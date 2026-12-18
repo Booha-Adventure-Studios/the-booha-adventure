@@ -25,6 +25,13 @@
    The world is 900 x 600 on a landscape screen and 600 x 900 on a
    portrait one: the arena turns 90 degrees instead of being cropped.
 
+   Endings (Pass A): the fight does not stop dead. At dawn spawning stops
+   and every scarecrow still standing turns to straw, nearest first, while
+   the arena warms; when she is caught everything freezes, the straw drifts
+   in slow motion and the arena flashes red. state.ending.done says when
+   the page should show the result card. No input or collisions count
+   while it plays.
+
    Waves: every 11 seconds a ring of scarecrows closes in from all sides
    (8, then 11, 14, 17, 20), so standing still is not enough.
 
@@ -72,6 +79,11 @@
   const WAVE_MS = 11000;
   const WAVE_BASE = 8;
   const WAVE_GROWTH = 3;
+  const DAWN_STAGGER_MS = 70;     // between collapses at dawn (shorter when many are left)
+  const DAWN_SPREAD_MS = 900;     // the whole collapse fits in this
+  const DAWN_SETTLE_MS = 750;     // after the last collapse, before the card
+  const CAUGHT_MS = 1000;         // the caught beat, before the card
+  const CAUGHT_SLOW = 0.3;        // straw and takedowns at this speed while caught
 
   const KINDS = {
     town: { r: 15, hp: 1, speed: 1.0, color: '#c9a640' },
@@ -131,6 +143,7 @@
       sinceKeeper: 0,
       sinceWave: 0,
       waves: 0,
+      ending: null,      // null while playing; then { kind, ms, total, queue, collapsed, done }
       events: [],
       nextId: 1
     };
@@ -266,7 +279,11 @@
     // Advance the fight by dtMs. Long frames are cut into small steps so a
     // slow iPad frame cannot let a scarecrow jump through October.
     function step(dtMs, input) {
-      if (state.status !== 'playing') return state;
+      if (state.status !== 'playing') {
+        if (!state.ending) beginEnding();
+        endTick(Math.max(0, Math.min(250, Number(dtMs) || 0)));
+        return state;
+      }
       if (state.events.length > 100) state.events.splice(0, state.events.length - 100);
       let left = Math.max(0, Math.min(250, Number(dtMs) || 0));
       while (left > 0 && state.status === 'playing') {
@@ -274,7 +291,54 @@
         tick(slice, input);
         left -= slice;
       }
+      if (state.status !== 'playing') beginEnding();
       return state;
+    }
+
+    // The fight just ended (dawn or caught). Booha leaves, zaps vanish.
+    function beginEnding() {
+      if (state.ending) return;
+      const dawn = state.status === 'dawn';
+      const b = state.player;
+      const hp = state.helper;
+      if (hp.active) { hp.active = false; hp.msLeft = 0; hp.trail = []; }
+      state.bullets = [];
+      b.moving = false; b.frame = 0;
+      const ending = { kind: dawn ? 'dawn' : 'caught', ms: 0, total: CAUGHT_MS, queue: [], collapsed: 0, done: false };
+      if (dawn) {
+        const order = state.scarecrows.slice().sort((p, q) =>
+          Math.hypot(p.x - b.x, p.y - b.y) - Math.hypot(q.x - b.x, q.y - b.y));
+        const gap = order.length > 1 ? Math.min(DAWN_STAGGER_MS, DAWN_SPREAD_MS / (order.length - 1)) : 0;
+        ending.queue = order.map((sc, i) => ({ sc, at: 120 + i * gap }));
+        const lastAt = ending.queue.length ? ending.queue[ending.queue.length - 1].at : 0;
+        ending.total = lastAt + DAWN_SETTLE_MS;
+      }
+      state.ending = ending;
+    }
+
+    function endTick(ms) {
+      const e = state.ending;
+      if (!e || e.done) return;
+      e.ms += ms;
+      if (e.kind === 'dawn') {
+        e.queue = e.queue.filter(q => {
+          if (q.at > e.ms) return true;
+          const sc = q.sc;
+          const b = state.player;
+          knockDown(sc, '#ffe66d', sc.x - b.x, sc.y - b.y);
+          state.scarecrows = state.scarecrows.filter(x => x !== sc);
+          e.collapsed++;
+          if (e.collapsed % 2 === 1) state.events.push('collapse');
+          return false;
+        });
+        tickShow(ms, ms / 1000);
+      } else {
+        const slow = ms * CAUGHT_SLOW;
+        tickShow(slow, slow / 1000);
+      }
+      state.pops.forEach(pp => { pp.age += ms; });
+      state.pops = state.pops.filter(pp => pp.age < pp.life);
+      if (e.ms >= e.total && !e.queue.length) e.done = true;
     }
 
     function tick(ms, input) {
@@ -578,6 +642,37 @@
       drawStraw(ctx);
       drawPlayer(ctx, sprites);
       drawHelper(ctx, sprites);
+      drawEnding(ctx);
+      ctx.restore();
+    }
+
+    // Dawn: a warm sunrise wash that grows. Caught: a red flash, then a
+    // red edge round the arena.
+    function drawEnding(ctx) {
+      const e = state.ending;
+      if (!e) return;
+      const w = world.width;
+      const h = world.height;
+      const t = Math.min(1, e.ms / Math.max(1, e.total));
+      ctx.save();
+      if (e.kind === 'dawn') {
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, 'rgba(255,214,140,' + (0.42 * t) + ')');
+        g.addColorStop(1, 'rgba(255,150,90,' + (0.16 * t) + ')');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+      } else {
+        const flash = Math.max(0, 1 - e.ms / 220);
+        if (flash > 0) {
+          ctx.fillStyle = 'rgba(255,70,50,' + (0.35 * flash) + ')';
+          ctx.fillRect(0, 0, w, h);
+        }
+        const r = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, Math.max(w, h) * 0.7);
+        r.addColorStop(0, 'rgba(120,10,10,0)');
+        r.addColorStop(1, 'rgba(150,15,10,' + (0.55 * Math.min(1, t * 2)) + ')');
+        ctx.fillStyle = r;
+        ctx.fillRect(0, 0, w, h);
+      }
       ctx.restore();
     }
 
@@ -753,7 +848,8 @@
 
     // Cues since the last call, for the page: shot, hit, down, wave, close
     // (a scarecrow came near), boohaReady (Booha meter full), summon, smash
-    // (Booha took one down), helperGone.
+    // (Booha took one down), helperGone, collapse (a scarecrow turned to
+    // straw at dawn; every other one, for the sound).
     function takeEvents() {
       const out = state.events;
       state.events = [];
@@ -772,6 +868,7 @@
   }
 
   const api = {
+    DAWN_STAGGER_MS, DAWN_SPREAD_MS, DAWN_SETTLE_MS, CAUGHT_MS,
     DURATION_MS, GRACE_MS, LANDSCAPE, PORTRAIT, MAX_SCARECROWS, MAX_BULLETS, KINDS, AREA_MIX,
     PLAYER_R, STEP_MS, STILL_MS, HELPER_MS, CHARGE_KILLS, START_CHARGE_PER_POWER, ZAP_COLORS,
     worldFor, createHorde

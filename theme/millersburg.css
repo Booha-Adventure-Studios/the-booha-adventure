@@ -193,6 +193,14 @@ img { -webkit-user-drag: none; }
 .mb-chip { padding: 6px 14px; border-radius: 999px; font-size: 14px; font-weight: 700; color: #ffe3a0; background: rgba(255, 210, 150, .12); border: 1px solid rgba(255, 210, 150, .32); animation: mbChoiceIn .45s cubic-bezier(.34, 1.56, .64, 1) var(--in-delay, 0ms) both; }
 #mb-power h2 { text-shadow: 0 2px 12px rgba(255, 170, 60, .55); }
 .mb-result-img { width: min(40vmin, 220px); height: auto; filter: drop-shadow(0 8px 20px rgba(0, 0, 0, .6)); animation: mbRise .5s ease-out both; }
+/* Pass A: how close she got (caught) and the straw count (dawn). */
+.mb-close { width: min(78vw, 340px); margin: 2px auto 0; }
+.mb-close-track { position: relative; height: 12px; border-radius: 6px; background: rgba(255, 255, 255, .12); box-shadow: inset 0 1px 3px rgba(0, 0, 0, .5); }
+.mb-close-fill { position: absolute; inset: 0; border-radius: 6px; background: linear-gradient(90deg, #6b4bd6, #ff8a5c 70%, #ffd36b); transform-origin: left center; transform: scaleX(0); animation: mbCloseGrow .8s ease-out both; }
+.mb-close-sun { position: absolute; right: -9px; top: 50%; width: 18px; height: 18px; margin-top: -9px; border-radius: 50%; background: #ffd36b; box-shadow: 0 0 12px rgba(255, 211, 107, .8); }
+.mb-close-text { color: #ffcf9a; font-weight: 700; margin-top: 8px; }
+.mb-straw { color: #f6dc7a; font-weight: 700; }
+@keyframes mbCloseGrow { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 #mb-result.is-won h2 { color: #ffe9a8; text-shadow: 0 0 24px rgba(255, 210, 120, .6); }
 
 /* October's welcome */
@@ -242,6 +250,6 @@ img { -webkit-user-drag: none; }
 @media (prefers-reduced-motion: reduce) {
   .mb-exit::before, .mb-welcome-card, .mb-welcome-img, .mb-best.is-new, .mb-scarecrow-face.is-hit,
   .mb-scarecrow-face.is-grin, .mb-streak, .mb-pips i, .mb-choice, .mb-choice-row.is-in, .mb-feedback.is-listen,
-  .mb-summon.is-ready, .mb-call img, .mb-call p, .mb-result-img, .mb-power-img, .mb-chip, .mb-room-loading { animation: none !important; }
+  .mb-summon.is-ready, .mb-call img, .mb-call p, .mb-result-img, .mb-close-fill, .mb-power-img, .mb-chip, .mb-room-loading { animation: none !important; }
   .mb-leaves { display: none; }
 }
