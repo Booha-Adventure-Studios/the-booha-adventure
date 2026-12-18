@@ -784,6 +784,7 @@
     const lines = [`${weapon.shots} zap${weapon.shots > 1 ? 's' : ''} at a time`];
     lines.push(weapon.fireMs <= 330 ? 'Very fast fire' : weapon.fireMs <= 450 ? 'Fast fire' : 'Steady fire');
     if (weapon.pierce) lines.push(`Zaps go through ${weapon.pierce + 1} scarecrows`);
+    if (weapon.shield) lines.push('Shield: survives one touch');
     const meterStart = Math.round(Math.min(0.6, weapon.power * H.START_CHARGE_PER_POWER) * 100);
     if (meterStart) lines.push(`Booha meter starts at ${meterStart}%`);
     const chips = $('mb-power-detail');

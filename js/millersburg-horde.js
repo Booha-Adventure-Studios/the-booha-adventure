@@ -32,6 +32,11 @@
    the page should show the result card. No input or collisions count
    while it plays.
 
+   Shield (Pass B): a perfect quiz (weapon.shield) puts a bubble round
+   October. The first touch breaks it: the scarecrows right next to her
+   are knocked down (no takedown credit), the rest nearby are pushed
+   back, and she cannot be caught for a moment while she blinks.
+
    Waves: every 11 seconds a ring of scarecrows closes in from all sides
    (8, then 11, 14, 17, 20), so standing still is not enough.
 
@@ -84,6 +89,9 @@
   const DAWN_SETTLE_MS = 750;     // after the last collapse, before the card
   const CAUGHT_MS = 1000;         // the caught beat, before the card
   const CAUGHT_SLOW = 0.3;        // straw and takedowns at this speed while caught
+  const SHIELD_SAFE_MS = 1600;    // after the shield breaks, nothing can catch her
+  const SHIELD_BLAST = 70;        // scarecrows this near when it breaks are knocked down
+  const SHIELD_PUSH = 170;        // and these are pushed back
 
   const KINDS = {
     town: { r: 15, hp: 1, speed: 1.0, color: '#c9a640' },
@@ -110,7 +118,7 @@
     const opts = options || {};
     const rng = typeof opts.rng === 'function' ? opts.rng : Math.random;
     const world = { width: opts.width || LANDSCAPE.width, height: opts.height || LANDSCAPE.height };
-    const weapon = Object.assign({ fireMs: 620, shots: 1, pierce: 0, bulletSpeed: 520, power: 0 }, opts.weapon || {});
+    const weapon = Object.assign({ fireMs: 620, shots: 1, pierce: 0, bulletSpeed: 520, power: 0, shield: 0 }, opts.weapon || {});
     const mix = AREA_MIX[opts.area] || AREA_MIX.town;
     const keeperFromMs = Number.isFinite(opts.keeperFromMs) ? opts.keeperFromMs : 25000;
     const keeperEveryMs = Number.isFinite(opts.keeperEveryMs) ? opts.keeperEveryMs : 12000;
@@ -123,7 +131,8 @@
       kills: 0,
       player: {
         x: world.width / 2, y: world.height / 2, r: PLAYER_R,
-        moving: false, face: 1, frame: 0, stepMs: 0, stillMs: STILL_MS
+        moving: false, face: 1, frame: 0, stepMs: 0, stillMs: STILL_MS,
+        shield: Math.max(0, Math.floor(weapon.shield || 0)), safeMs: 0
       },
       helper: {
         charge: Math.min(0.6, weapon.power * START_CHARGE_PER_POWER),
@@ -412,11 +421,36 @@
       if (close && !state.wasClose) state.events.push('close');
       state.wasClose = close;
 
-      if (state.scarecrows.some(s => Math.hypot(s.x - b.x, s.y - b.y) < s.r + b.r - TOUCH_LENIENCY)) {
-        state.status = 'caught';
-        return;
+      if (b.safeMs > 0) b.safeMs = Math.max(0, b.safeMs - ms);
+      if (b.safeMs === 0 && state.scarecrows.some(s => Math.hypot(s.x - b.x, s.y - b.y) < s.r + b.r - TOUCH_LENIENCY)) {
+        if (b.shield > 0) breakShield();
+        else { state.status = 'caught'; return; }
       }
       if (state.timeMs >= DURATION_MS) state.status = 'dawn';
+    }
+
+    // The shield takes the touch: a blast round October.
+    function breakShield() {
+      const b = state.player;
+      b.shield--;
+      b.safeMs = SHIELD_SAFE_MS;
+      state.scarecrows.forEach(s => {
+        const dx = s.x - b.x;
+        const dy = s.y - b.y;
+        const d = Math.hypot(dx, dy) || 1;
+        if (d - s.r < SHIELD_BLAST) {
+          s.dead = true;
+          knockDown(s, '#7fe8ff', dx, dy);
+        } else if (d - s.r < SHIELD_PUSH) {
+          const push = SHIELD_PUSH - (d - s.r);
+          s.x += (dx / d) * push;
+          s.y += (dy / d) * push;
+        }
+      });
+      state.scarecrows = state.scarecrows.filter(s => !s.dead);
+      pop(b.x, b.y, '#7fe8ff', true);
+      if (!reducedMotion()) { state.shakeMs = Math.max(state.shakeMs, 220); state.shakeAmp = Math.max(state.shakeAmp, 5); }
+      state.events.push('shield');
     }
 
     function pop(x, y, color, big) {
@@ -796,6 +830,8 @@
       const walkImg = b.frame === 1 ? sprites.octoberWalk : sprites.octoberStand;
       const size = b.r * PLAYER_DRAW;
       ctx.save();
+      // Blinking for a moment after the shield breaks.
+      if (!caught && b.safeMs > 0 && Math.floor(b.safeMs / 110) % 2 === 0) ctx.globalAlpha = 0.35;
       ctx.fillStyle = caught ? 'rgba(230,80,60,.35)' : 'rgba(79,209,197,.32)';
       ctx.beginPath(); ctx.ellipse(b.x, b.y + b.r * 1.2, b.r * 1.3, b.r * 0.5, 0, 0, Math.PI * 2); ctx.fill();
       if (!caught && b.moving && ready(walkImg)) {
@@ -811,6 +847,26 @@
         ctx.fillStyle = '#4fd1c5';
         ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
       }
+      ctx.restore();
+      drawShield(ctx);
+    }
+
+    // The shield: a soft bubble that breathes, while it is still whole.
+    function drawShield(ctx) {
+      const b = state.player;
+      if (!(b.shield > 0) || state.status !== 'playing') return;
+      const pulse = 0.5 + 0.5 * Math.sin(state.timeMs / 260);
+      const r = b.r * 2.6 * (1 + 0.05 * pulse);
+      const cy = b.y - b.r * 0.4;
+      ctx.save();
+      const g = ctx.createRadialGradient(b.x, cy, r * 0.55, b.x, cy, r);
+      g.addColorStop(0, 'rgba(127,232,255,0)');
+      g.addColorStop(1, 'rgba(127,232,255,' + (0.16 + 0.1 * pulse) + ')');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(b.x, cy, r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(190,245,255,' + (0.55 + 0.3 * pulse) + ')';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(b.x, cy, r, 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
     }
 
@@ -848,7 +904,7 @@
 
     // Cues since the last call, for the page: shot, hit, down, wave, close
     // (a scarecrow came near), boohaReady (Booha meter full), summon, smash
-    // (Booha took one down), helperGone, collapse (a scarecrow turned to
+    // (Booha took one down), helperGone, shield (the shield broke), collapse (a scarecrow turned to
     // straw at dawn; every other one, for the sound).
     function takeEvents() {
       const out = state.events;
@@ -868,7 +924,7 @@
   }
 
   const api = {
-    DAWN_STAGGER_MS, DAWN_SPREAD_MS, DAWN_SETTLE_MS, CAUGHT_MS,
+    DAWN_STAGGER_MS, DAWN_SPREAD_MS, DAWN_SETTLE_MS, CAUGHT_MS, SHIELD_SAFE_MS,
     DURATION_MS, GRACE_MS, LANDSCAPE, PORTRAIT, MAX_SCARECROWS, MAX_BULLETS, KINDS, AREA_MIX,
     PLAYER_R, STEP_MS, STILL_MS, HELPER_MS, CHARGE_KILLS, START_CHARGE_PER_POWER, ZAP_COLORS,
     worldFor, createHorde

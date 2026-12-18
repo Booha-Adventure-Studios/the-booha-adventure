@@ -101,6 +101,8 @@
     smash() { tone(180 + Math.random() * 60, 620, 160, 'triangle', 0.09); noise(110, 0.08, 1200); tone(150, 50, 180, 'sine', 0.09); },
     helperGone() { tone(880, 330, 380, 'sine', 0.06); },
     wave() { tone(70, 55, 700, 'sawtooth', 0.06); noise(600, 0.05, 300); },
+    // The shield breaks: a glassy crack and a soft whoosh outward.
+    shield() { tone(1760, 440, 260, 'triangle', 0.08); tone(2640, 880, 180, 'sine', 0.04, 20); noise(260, 0.09, 3200); },
     caught() { tone(392, 98, 700, 'square', 0.07); noise(300, 0.1, 500); },
     dawn() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0, 380, 'triangle', 0.09, i * 120)); },
     step() { tone(300, 240, 60, 'sine', 0.04); },

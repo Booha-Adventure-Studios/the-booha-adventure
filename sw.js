@@ -551,6 +551,9 @@ const CURRENT_CACHES = {
   // Millersburg Pass A: fight endings (straw at dawn, slow motion when caught) and the
   // "how close" bar (js/millersburg-horde.js, js/millersburg.js, millersburg.html,
   // theme/millersburg.css); all network-first, no bump.
+  // Millersburg Pass B: a perfect quiz gives October a shield that takes one touch
+  // (js/millersburg-encounter.js, js/millersburg-horde.js, js/millersburg-sfx.js,
+  // js/millersburg.js); network-first, no bump.
   assets: 'booha-assets-2026-687',
   // Utsuroba episodes gained vocabulary (8 words per memory per level).
   decks:  'booha-decks-2026-315',

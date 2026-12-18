@@ -8,6 +8,8 @@
 
    Power: every right answer is one power level (0-10). Even 0 still
    fights, so a hard round never locks a student out of the fun part.
+   A perfect 10/10 also gives October a shield (Pass B): the first touch
+   in the fight breaks it instead of ending the run.
    ============================================================ */
 (function (root) {
   'use strict';
@@ -25,7 +27,8 @@
       shots: p >= 7 ? 3 : p >= 3 ? 2 : 1,
       pierce: p >= 10 ? 1 : 0,
       bulletSpeed: 520 + p * 18,
-      perfect: p >= MAX_POWER
+      perfect: p >= MAX_POWER,
+      shield: p >= MAX_POWER ? 1 : 0
     };
   }
 

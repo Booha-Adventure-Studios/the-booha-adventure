@@ -34,6 +34,8 @@ function seeded(seed) {
   assert.strictEqual(E.weaponFor(99).power, 10, 'power is capped at 10');
   assert.strictEqual(E.weaponFor(-3).power, 0);
   assert.strictEqual(E.weaponFor(10).perfect, true);
+  assert.strictEqual(E.weaponFor(10).shield, 1, 'a perfect quiz earns the shield');
+  assert.strictEqual(E.weaponFor(9).shield, 0, '9/10 earns no shield');
 }
 
 // 2. Encounter: ten answers, power = right answers, history recorded.
@@ -96,6 +98,44 @@ assert.deepStrictEqual(H.worldFor(true), { width: 600, height: 900 });
   h.step(1000, { targetX: 5000, targetY: -5000 });
   const b = h.state.player;
   assert(b.x <= h.state.world.width - b.r && b.y >= b.r, 'clamped to the arena');
+}
+
+// 4a. Shield (Pass B): a perfect quiz survives one touch.
+{
+  const h = H.createHorde({ weapon: E.weaponFor(10), rng: seeded(21) });
+  h.state.timeMs = H.GRACE_MS + 10;
+  assert.strictEqual(h.state.player.shield, 1, 'she starts with the shield');
+  const s = h.spawn('town');
+  s.x = h.state.player.x + 20; s.y = h.state.player.y;
+  const far = h.spawn('town');
+  far.x = h.state.player.x + 150; far.y = h.state.player.y;
+  const farX = far.x;
+  h.step(20, null);
+  assert.strictEqual(h.state.status, 'playing', 'the shield takes the first touch');
+  assert.strictEqual(h.state.player.shield, 0, 'the shield is used up');
+  assert(!h.state.scarecrows.includes(s), 'the one that touched her is knocked down');
+  assert(far.x > farX, 'scarecrows nearby are pushed back');
+  assert.strictEqual(h.state.kills, 0, 'the blast gives no takedown credit');
+  assert(h.takeEvents().includes('shield'), 'the break is heard');
+  // While she blinks nothing can catch her.
+  const t2 = h.spawn('town');
+  t2.x = h.state.player.x; t2.y = h.state.player.y;
+  h.step(200, null);
+  assert.strictEqual(h.state.status, 'playing', 'safe for a moment after the break');
+  // After that, the next touch ends the run.
+  for (let i = 0; i < 20 && h.state.status === 'playing'; i++) {
+    h.state.scarecrows.forEach((sc) => { sc.x = h.state.player.x; sc.y = h.state.player.y; });
+    if (!h.state.scarecrows.length) { const n = h.spawn('town'); n.x = h.state.player.x; n.y = h.state.player.y; }
+    h.step(100, null);
+  }
+  assert.strictEqual(h.state.status, 'caught', 'the second touch catches her');
+}
+{
+  const h = H.createHorde({ weapon: E.weaponFor(9), rng: seeded(22) });
+  const s = h.spawn('town');
+  s.x = h.state.player.x + 20; s.y = h.state.player.y;
+  h.step(20, null);
+  assert.strictEqual(h.state.status, 'caught', 'without the shield one touch is enough');
 }
 
 // 4b. Endings (Pass A): the fight never stops dead.
@@ -220,6 +260,7 @@ function survive(power, seed, dodge) {
   assert.match(js, /H\.worldFor\(portrait\)/, 'portrait screens get the turned arena');
   assert.match(js, /document\.hidden\) \{ stopLoop\(\);/, 'the fight pauses when the app is hidden');
   assert.match(js, /st\.ending && st\.ending\.done\) \{\s*raf = 0;\s*showResult\(\);/, 'the card waits for the ending to finish');
+  assert(js.includes("if (weapon.shield) lines.push('Shield: survives one touch');"), 'the power screen shows the shield');
   assert(page.includes('id="mb-result-close"') && page.includes('id="mb-result-straw"'), 'the card has the how-close bar and the straw line');
 
   for (const f of ['millersburg.html', 'js/millersburg.js', 'js/millersburg-encounter.js', 'js/millersburg-horde.js', 'theme/millersburg.css']) {
