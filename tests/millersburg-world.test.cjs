@@ -101,6 +101,12 @@ assert(exists(R.ART.horde('booha')) && exists(R.ART.october), 'Booha sprite and 
   assert(/kind: fieldBoss \? 'groundskeeper' : kind/.test(js), 'the field boss asks spelling');
   assert(/if \(won && st\.fieldBoss\) S\.markFieldBoss\(weekKey\);/.test(js), 'beating it clears the week');
   assert(!read('millersburg.html').includes('Survive until dawn'), 'the how-to line no longer says dawn');
+  // Pass G: the notebook opens from the entry room; October stands still while it is up.
+  const pageG = read('millersburg.html');
+  assert(pageG.includes('id="mb-notebook-btn"') && pageG.includes('id="mb-notebook"'), 'the notebook button and page');
+  assert(/\$\('mb-notebook-btn'\)\.hidden = roomId !== R\.START;/.test(js), 'only in the entry room');
+  assert(/return !\$\('mb-welcome'\)\.hidden \|\| !\$\('mb-notebook'\)\.hidden;/.test(js), 'no walking while it is open');
+  assert(/closest\('\.mb-exit, \.mb-wanderer, \.mb-notebook-btn'\)/.test(js), 'tapping the button does not walk');
   // Pass E: the big one uses the bumped scarecrow's boss art and the saved level.
   assert(/bossKind: kind, bossTier: S\.read\(R\.isRoom\)\.bigOnes/.test(js), 'the big one gets its kind and level');
   assert(/sprites\[`boss-\$\{kind\}`\] = image\(R\.ART\.boss\(kind\)\);/.test(js), 'the boss art is loaded');
@@ -149,6 +155,25 @@ assert(exists(R.ART.horde('booha')) && exists(R.ART.october), 'Booha sprite and 
   save.markFieldBoss('wk');
   assert.strictEqual(save.fieldBossBeaten('wk'), true);
   assert.strictEqual(save.fieldBossBeaten('next-wk'), false, 'a new week brings it back');
+  // Pass G: October's notebook records.
+  save.recordQuiz(7);
+  save.recordQuiz(10);
+  save.recordQuiz(4);
+  let nb = save.read(R.isRoom);
+  assert.deepStrictEqual([nb.bestQuiz, nb.perfects], [10, 1], 'best quiz and perfect quizzes');
+  save.markFieldBoss('2026-12-06|december-w1');
+  save.markFieldBoss('2026-12-06|december-w1');
+  nb = save.read(R.isRoom);
+  assert.deepStrictEqual([nb.weeksCleared, nb.weekStreak], [1, 1], 'a week counts once');
+  save.markFieldBoss('2026-12-13|december-w2');
+  nb = save.read(R.isRoom);
+  assert.deepStrictEqual([nb.weeksCleared, nb.weekStreak], [2, 2], 'the next week grows the streak');
+  save.markFieldBoss('2026-12-27|december-w4');
+  nb = save.read(R.isRoom);
+  assert.deepStrictEqual([nb.weeksCleared, nb.weekStreak], [3, 1], 'a missed week starts the streak again');
+  save.markFieldBoss('2026-12-27|december-w4|dev-jan-2');
+  nb = save.read(R.isRoom);
+  assert.strictEqual(nb.weeksCleared, 3, 'a dev week never counts');
   assert.strictEqual(second.bigOnes, 1);
   assert.deepStrictEqual(store.scores, { keep: 1 }, 'other sections untouched');
 }
@@ -229,7 +254,7 @@ assert(exists(R.ART.horde('booha')) && exists(R.ART.october), 'Booha sprite and 
   const js = read('js/millersburg.js');
   assert.match(js, /if \(S\.read\(\)\.welcomed\) return;/, 'the welcome shows once');
   assert.match(js, /S\.markWelcomed\(\);/);
-  assert.match(js, /if \(result\.done\) \{ S\.saveHistory\(history\); showPower\(\); \}/, 'answers are saved after the tenth');
+  assert.match(js, /if \(result\.done\) \{ S\.saveHistory\(history\); S\.recordQuiz\(encounter\.correct\); showPower\(\); \}/, 'answers are saved after the tenth');
   assert.match(js, /const totals = S\.recordRun\(\{ kills: st\.kills, dawn: won, fieldBoss: st\.fieldBoss \}\);/, 'every fight is recorded');
   assert.match(js, /enterRoom\(saved\.lastRoom \|\| R\.START, false\)/, 'a visit starts where the last one ended');
   assert.match(js, /const events = horde\.takeEvents\(\);\s*events\.forEach\(e => sfx\(e === 'collapse' \? 'down' : e\)\);/, 'fight sounds follow the fight');

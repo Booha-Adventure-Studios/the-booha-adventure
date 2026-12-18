@@ -54,7 +54,7 @@ const slice = (src, from, to) => src.slice(src.indexOf(from), to ? src.indexOf(t
   assert(/tried\.push\(i\);/.test(again) && /sfx\('miss'\);/.test(again), 'another wrong pick closes that answer');
   assert(/retry = null;/.test(again) && /setTimeout\(\(\) => nextAfterAnswer\(result\), FOUND_MS\);/.test(again), 'the right answer moves on');
   const next = slice(js, 'function nextAfterAnswer(', 'function chooseAgain(');
-  assert(/if \(result\.done\) \{ S\.saveHistory\(history\); showPower\(\); \}/.test(next), 'the last question still goes to the power screen');
+  assert(/if \(result\.done\) \{ S\.saveHistory\(history\); S\.recordQuiz\(encounter\.correct\); showPower\(\); \}/.test(next), 'the last question still goes to the power screen');
 }
 
 // 4. A retry never leaks into the next question or encounter, and Listen replays the missed one.

@@ -15,6 +15,10 @@
      lastRoom   where the student was, so the next visit starts there
      bigOnes    big scarecrows beaten (Pass E); its level in the next fight
      fieldBoss  the week key of the last field boss beaten (Pass F)
+     bestQuiz   best encounter score, 0-10 (Pass G, October's notebook)
+     perfects   10/10 quizzes
+     weeksCleared  weeks whose field boss was beaten
+     weekStreak    weeks cleared in a row; lastClearWeek is the last one
      cleared    { week, rooms } (Pass D): this week's beaten scarecrows by
                 room; another week's key means none are beaten yet
 
@@ -67,7 +71,12 @@
       bigOnes: count(src.bigOnes),
       lastRoom: room,
       cleared: normalizeCleared(src.cleared, isRoom),
-      fieldBoss: typeof src.fieldBoss === 'string' ? src.fieldBoss.slice(0, 80) : ''
+      fieldBoss: typeof src.fieldBoss === 'string' ? src.fieldBoss.slice(0, 80) : '',
+      bestQuiz: Math.min(10, count(src.bestQuiz)),
+      perfects: count(src.perfects),
+      weeksCleared: count(src.weeksCleared),
+      weekStreak: count(src.weekStreak),
+      lastClearWeek: typeof src.lastClearWeek === 'string' ? src.lastClearWeek.slice(0, 80) : ''
     };
   }
 
@@ -107,7 +116,36 @@
   }
   function resetCleared() { return write({ cleared: { week: '', rooms: [] }, fieldBoss: '' }); }
   function fieldBossBeaten(weekKey) { return !!weekKey && read().fieldBoss === weekKey; }
-  function markFieldBoss(weekKey) { return weekKey ? write({ fieldBoss: weekKey }) : false; }
+  // The week's start date from its key ("2026-12-13|december-w2"); null for
+  // a dev key, which never counts toward a streak.
+  function weekStartOf(weekKey) {
+    const k = String(weekKey || '');
+    if (k.includes('|dev-')) return null;
+    const m = k.match(/^(\d{4})-(\d{2})-(\d{2})\|/);
+    return m ? Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+  }
+  // The field boss is beaten: the week is clear. Counted once per week;
+  // the streak grows when last week was cleared too.
+  function markFieldBoss(weekKey) {
+    if (!weekKey) return false;
+    const now = read();
+    if (now.fieldBoss === weekKey) return true;
+    const patch = { fieldBoss: weekKey };
+    const start = weekStartOf(weekKey);
+    if (start !== null) {
+      const last = weekStartOf(now.lastClearWeek);
+      patch.weeksCleared = now.weeksCleared + 1;
+      patch.weekStreak = last !== null && start - last === 7 * 86400000 ? now.weekStreak + 1 : 1;
+      patch.lastClearWeek = weekKey;
+    }
+    return write(patch);
+  }
+  // A finished quiz (0-10 right).
+  function recordQuiz(score) {
+    const n = Math.min(10, count(score));
+    const now = read();
+    return write({ bestQuiz: Math.max(now.bestQuiz, n), perfects: now.perfects + (n >= 10 ? 1 : 0) });
+  }
 
   // One finished fight. Returns the updated totals and whether it is a new best.
   function recordRun(result) {
@@ -126,7 +164,7 @@
 
   const api = {
     SECTION, normalize, normalizeHistory, normalizeCleared, read, markWelcomed, saveHistory, saveRoom, recordRun,
-    clearedFor, markCleared, resetCleared, fieldBossBeaten, markFieldBoss
+    clearedFor, markCleared, resetCleared, fieldBossBeaten, markFieldBoss, recordQuiz, weekStartOf
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.BoohaMillersburgSave = api;

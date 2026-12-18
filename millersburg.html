@@ -53,6 +53,9 @@
     <button type="button" id="mb-wanderer" class="mb-wanderer" aria-label="A scarecrow">
       <img id="mb-wanderer-img" alt="" decoding="async">
     </button>
+    <button type="button" id="mb-notebook-btn" class="mb-notebook-btn" hidden>
+      <span class="mb-notebook-icon" aria-hidden="true"></span><span>October's Notebook</span>
+    </button>
     <div id="mb-october" class="mb-october" aria-hidden="true">
       <img id="mb-october-img" alt="" decoding="async">
     </div>
@@ -124,6 +127,19 @@
       <button type="button" id="mb-result-room" class="mb-btn">Keep exploring</button>
     </div>
   </section>
+
+  <div id="mb-notebook" class="mb-notebook" role="dialog" aria-modal="true" aria-labelledby="mb-notebook-title" hidden>
+    <div class="mb-notebook-card">
+      <div class="mb-notebook-head">
+        <h2 id="mb-notebook-title">October's Notebook</h2>
+        <button type="button" id="mb-notebook-close" class="mb-btn mb-notebook-close">Close</button>
+      </div>
+      <h3 class="mb-notebook-h">This week's scarecrows</h3>
+      <div id="mb-notebook-week" class="mb-notebook-week"></div>
+      <h3 class="mb-notebook-h">Records</h3>
+      <dl id="mb-notebook-records" class="mb-notebook-records"></dl>
+    </div>
+  </div>
 
   <div id="mb-welcome" class="mb-welcome" role="dialog" aria-modal="true" aria-labelledby="mb-welcome-title" hidden>
     <div class="mb-welcome-card">

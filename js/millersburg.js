@@ -438,7 +438,84 @@
     return left;
   }
 
+  // The welcome or the notebook is up: October stands still.
+  function dialogOpen() {
+    return !$('mb-welcome').hidden || !$('mb-notebook').hidden;
+  }
+
+  /* ── October's notebook (Pass G) ─────────────────────────────────────── */
+  function notebookCard(src, title, where, state, label) {
+    const card = document.createElement('div');
+    card.className = `mb-nb-card is-${state}`;
+    const img = document.createElement('img');
+    img.alt = '';
+    img.decoding = 'async';
+    img.src = src;
+    const name = document.createElement('p');
+    name.className = 'mb-nb-name';
+    name.textContent = title;
+    const place = document.createElement('p');
+    place.className = 'mb-nb-where';
+    place.textContent = where;
+    const stamp = document.createElement('span');
+    stamp.className = 'mb-nb-stamp';
+    stamp.textContent = label;
+    card.append(img, stamp, name, place);
+    return card;
+  }
+  const KIND_NAMES = { corn: 'Corn scarecrow', farm: 'Farm scarecrow', town: 'Town scarecrow', groundskeeper: 'The groundskeeper' };
+  function renderNotebook() {
+    const save = S.read(R.isRoom);
+    const cleared = S.clearedFor(weekKey);
+    const week = $('mb-notebook-week');
+    week.textContent = '';
+    layout.forEach(sp => {
+      const beaten = cleared.includes(sp.room);
+      week.appendChild(notebookCard(R.ART.portrait(sp.kind), KIND_NAMES[sp.kind] || 'Scarecrow',
+        AREA_NAMES[R.areaOf(sp.room)] || '', beaten ? 'beaten' : 'out', beaten ? 'BEATEN' : 'Still out there'));
+    });
+    const left = layout.filter(sp => !cleared.includes(sp.room)).length;
+    const bossBeaten = S.fieldBossBeaten(weekKey);
+    week.appendChild(notebookCard(R.ART.portrait(R.fieldBossKind(weekKey)), 'The field boss', 'By the welcome sign',
+      bossBeaten ? 'beaten' : left > 0 ? 'locked' : 'waiting',
+      bossBeaten ? 'BEATEN' : left > 0 ? `Beat all six first (${left} left)` : 'Waiting by the sign'));
+
+    const rows = [
+      ['Big ones beaten', `${save.bigOnes}  (next one: level ${H.bossTierOf(save.bigOnes) + 1})`],
+      ['Best quiz', `${save.bestQuiz} / 10`],
+      ['Perfect quizzes', String(save.perfects)],
+      ['Most scarecrows in one fight', String(save.bestKills)],
+      ['Fights', String(save.runs)],
+      ['Weeks cleared', String(save.weeksCleared)],
+      ['Weeks in a row', String(save.weekStreak)]
+    ];
+    const dl = $('mb-notebook-records');
+    dl.textContent = '';
+    rows.forEach(([k, v]) => {
+      const dt = document.createElement('dt');
+      dt.textContent = k;
+      const dd = document.createElement('dd');
+      dd.textContent = v;
+      dl.append(dt, dd);
+    });
+  }
+  function openNotebook() {
+    if (leaving || dialogOpen()) return;
+    sfx('unlock');
+    chasing = false;
+    if (walker) W.setTarget(walker, { x: walker.x, y: walker.y }, W.floorFor(viewBounds()));
+    renderNotebook();
+    $('mb-notebook').hidden = false;
+    $('mb-notebook-close').focus();
+  }
+  function closeNotebook() {
+    $('mb-notebook').hidden = true;
+    $('mb-notebook-btn').focus();
+  }
+
   function rollWanderer() {
+    // The notebook lives in the entry room (Pass G).
+    $('mb-notebook-btn').hidden = roomId !== R.START;
     const left = renderLeft();
     let here = R.scarecrowIn(layout, roomId, S.clearedFor(weekKey));
     // All six beaten: the field boss waits by the welcome sign (Pass F).
@@ -473,12 +550,12 @@
   }
 
   function walkTo(point) {
-    if (!walker || leaving || !$('mb-welcome').hidden) return;
+    if (!walker || leaving || dialogOpen()) return;
     chasing = false;
     W.setTarget(walker, point, W.floorFor(viewBounds()));
   }
   function chaseScarecrow() {
-    if (!walker || leaving || !hasScarecrow || !$('mb-welcome').hidden) return;
+    if (!walker || leaving || !hasScarecrow || dialogOpen()) return;
     sfx('unlock');
     chasing = true;
   }
@@ -544,7 +621,7 @@
     if (hasScarecrow) stepScarecrow(dt);
     const c = cover();
     if (walker && !leaving) {
-      const welcomeOpen = !$('mb-welcome').hidden;
+      const welcomeOpen = dialogOpen();
       W.step(walker, dt, W.floorFor(viewBounds()), welcomeOpen ? null : {
         keys: keyInput(),
         chase: chasing && hasScarecrow ? { x: wander.x, y: wander.y } : null
@@ -892,7 +969,7 @@
   }
 
   function nextAfterAnswer(result) {
-    if (result.done) { S.saveHistory(history); showPower(); }
+    if (result.done) { S.saveHistory(history); S.recordQuiz(encounter.correct); showPower(); }
     else renderQuestion(true);
   }
 
@@ -1270,7 +1347,7 @@
     const room = $('mb-room');
     let walkDrag = false;
     room.addEventListener('pointerdown', e => {
-      if (e.target.closest('.mb-exit, .mb-wanderer')) return;
+      if (e.target.closest('.mb-exit, .mb-wanderer, .mb-notebook-btn')) return;
       sfx('unlock');
       walkDrag = true;
       walkTo(roomPoint(e.clientX, e.clientY));
@@ -1286,6 +1363,10 @@
     $('mb-summon').addEventListener('click', callBooha);
     $('mb-result-again').addEventListener('click', startEncounter);
     $('mb-result-room').addEventListener('click', () => { stopAudio(); enterRoom(roomId, true); });
+    $('mb-notebook-btn').addEventListener('click', openNotebook);
+    $('mb-notebook-close').addEventListener('click', closeNotebook);
+    $('mb-notebook').addEventListener('click', e => { if (e.target === $('mb-notebook')) closeNotebook(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('mb-notebook').hidden) closeNotebook(); });
     $('mb-welcome-ok').addEventListener('click', () => {
       sfx('unlock');
       S.markWelcomed();

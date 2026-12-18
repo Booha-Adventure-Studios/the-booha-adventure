@@ -219,6 +219,31 @@ img { -webkit-user-drag: none; }
 #mb-result.is-won h2 { color: #ffe9a8; text-shadow: 0 0 24px rgba(255, 210, 120, .6); }
 
 /* October's welcome */
+/* Pass G: October's notebook, opened from the entry room. */
+.mb-notebook-btn { position: absolute; left: 12px; bottom: 12px; z-index: 5000; display: flex; align-items: center; gap: 8px; padding: 9px 14px 9px 10px; border-radius: 14px; background: rgba(28, 18, 9, .86); border: 1px solid rgba(255, 210, 150, .45); color: #ffe2b0; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: 0 6px 18px rgba(0, 0, 0, .5); }
+.mb-notebook-btn:active { transform: scale(.96); }
+.mb-notebook-icon { position: relative; width: 22px; height: 26px; border-radius: 3px 5px 5px 3px; background: linear-gradient(90deg, #6b3a1c 0 22%, #a5612e 22%); box-shadow: inset -2px 0 0 #f3e2c0; }
+.mb-notebook-icon::after { content: ''; position: absolute; left: 9px; right: 5px; top: 8px; height: 2px; background: rgba(255, 236, 200, .7); box-shadow: 0 5px 0 rgba(255, 236, 200, .7); }
+.mb-notebook { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 14px; background: rgba(4, 2, 1, .72); }
+.mb-notebook-card { width: min(96vw, 760px); max-height: 94%; overflow: auto; padding: 16px 18px 18px; border-radius: 20px; background: linear-gradient(170deg, #f1e3c4, #e2cfa6); color: #3a2614; box-shadow: 0 30px 80px rgba(0, 0, 0, .8), inset 0 0 0 1px rgba(90, 60, 30, .25); animation: mbDrop .5s cubic-bezier(.2, 1.4, .4, 1) both; }
+.mb-notebook-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.mb-notebook-head h2 { margin: 0; font-family: Georgia, serif; font-style: italic; font-size: clamp(22px, 4.4vw, 30px); color: #5a2f12; }
+.mb-notebook-close { background: #5a2f12; color: #f6e8cc; border-color: #5a2f12; }
+.mb-notebook-h { margin: 14px 0 8px; font-family: Georgia, serif; font-size: 17px; color: #7a4a22; border-bottom: 1px dashed rgba(90, 60, 30, .35); padding-bottom: 4px; }
+.mb-notebook-week { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+.mb-nb-card { position: relative; padding: 6px 6px 8px; border-radius: 12px; background: rgba(255, 250, 238, .7); border: 1px solid rgba(90, 60, 30, .2); text-align: center; }
+.mb-nb-card img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 9px; }
+.mb-nb-card.is-beaten img { filter: grayscale(.85) brightness(.85); }
+.mb-nb-card.is-locked img { filter: grayscale(1) brightness(.45) blur(1px); }
+.mb-nb-card.is-waiting { border-color: #c8301f; box-shadow: 0 0 0 2px rgba(200, 48, 31, .5); }
+.mb-nb-name { margin: 6px 0 0; font-size: 13px; font-weight: 700; line-height: 1.2; }
+.mb-nb-where { margin: 2px 0 0; font-size: 12px; opacity: .7; }
+.mb-nb-stamp { display: block; margin-top: 6px; font-size: 11.5px; font-weight: 800; line-height: 1.25; color: #7a4a22; }
+.mb-nb-card.is-beaten .mb-nb-stamp { position: absolute; left: 50%; top: 34%; margin: 0; padding: 3px 8px; transform: translate(-50%, -50%) rotate(-14deg); border: 3px solid #b3261a; border-radius: 6px; color: #b3261a; font-size: 15px; letter-spacing: .08em; background: rgba(255, 245, 230, .75); }
+.mb-nb-card.is-waiting .mb-nb-stamp { color: #b3261a; }
+.mb-notebook-records { display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; margin: 0; font-size: 15px; }
+.mb-notebook-records dt { opacity: .8; }
+.mb-notebook-records dd { margin: 0; font-weight: 800; text-align: right; color: #5a2f12; }
 .mb-welcome { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(4, 2, 1, .7); }
 .mb-welcome-card { display: flex; align-items: flex-end; gap: 4px; width: min(94vw, 640px); max-height: 92%; overflow: auto; border-radius: 24px; background: linear-gradient(160deg, #2a1c10, #120c06); border: 1px solid rgba(255, 200, 130, .35); box-shadow: 0 30px 80px rgba(0, 0, 0, .8); animation: mbDrop .6s cubic-bezier(.2, 1.4, .4, 1) both; }
 .mb-welcome-img { width: 38%; max-width: 230px; align-self: flex-end; animation: mbRise .7s ease-out .25s both; }
@@ -284,7 +309,13 @@ img { -webkit-user-drag: none; }
   .mb-welcome-img { width: 46%; align-self: center; }
   .mb-welcome-body { padding: 4px 18px 18px; text-align: center; }
 }
+/* Very narrow phones: the counter matters more than the area name. */
+@media (max-width: 420px) {
+  .mb-area { display: none; }
+  .mb-left { margin-left: auto; }
+}
 @media (prefers-reduced-motion: reduce) {
+  .mb-notebook-card,
   .mb-exit::before, .mb-welcome-card, .mb-welcome-img, .mb-best.is-new, .mb-scarecrow-face.is-hit,
   .mb-slot.is-filled, .mb-tile.is-wrong,
   .mb-scarecrow-face.is-grin, .mb-streak, .mb-pips i, .mb-choice, .mb-choice-row.is-in, .mb-feedback.is-listen,
