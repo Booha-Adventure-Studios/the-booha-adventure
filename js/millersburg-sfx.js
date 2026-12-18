@@ -103,6 +103,9 @@
     wave() { tone(70, 55, 700, 'sawtooth', 0.06); noise(600, 0.05, 300); },
     // The shield breaks: a glassy crack and a soft whoosh outward.
     shield() { tone(1760, 440, 260, 'triangle', 0.08); tone(2640, 880, 180, 'sine', 0.04, 20); noise(260, 0.09, 3200); },
+    // The big one walks in: a deep thud and a low rumble. It calls helpers: a short growl.
+    boss() { tone(90, 45, 900, 'sawtooth', 0.08); noise(800, 0.07, 260); tone(60, 40, 600, 'sine', 0.1, 120); },
+    call() { tone(150, 90, 320, 'sawtooth', 0.05); noise(250, 0.04, 400); },
     caught() { tone(392, 98, 700, 'square', 0.07); noise(300, 0.1, 500); },
     dawn() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0, 380, 'triangle', 0.09, i * 120)); },
     step() { tone(300, 240, 60, 'sine', 0.04); },

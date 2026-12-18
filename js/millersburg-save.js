@@ -13,6 +13,7 @@
      dawns      fights survived until dawn
      bestKills  most scarecrows in one fight
      lastRoom   where the student was, so the next visit starts there
+     bigOnes    big scarecrows beaten (Pass E); its level in the next fight
      cleared    { week, rooms } (Pass D): this week's beaten scarecrows by
                 room; another week's key means none are beaten yet
 
@@ -62,6 +63,7 @@
       runs: count(src.runs),
       dawns: count(src.dawns),
       bestKills: count(src.bestKills),
+      bigOnes: count(src.bigOnes),
       lastRoom: room,
       cleared: normalizeCleared(src.cleared, isRoom)
     };
@@ -110,7 +112,8 @@
     const next = {
       runs: now.runs + 1,
       dawns: now.dawns + (result && result.dawn ? 1 : 0),
-      bestKills: Math.max(now.bestKills, kills)
+      bestKills: Math.max(now.bestKills, kills),
+      bigOnes: now.bigOnes + (result && result.dawn ? 1 : 0)
     };
     write(next);
     return Object.assign({ newBest: kills > now.bestKills && kills > 0 }, next);

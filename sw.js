@@ -562,6 +562,10 @@ const CURRENT_CACHES = {
   // Millersburg Pass D: six scarecrows a week, beaten ones gone for the week
   // (js/millersburg-rooms.js, js/millersburg-save.js, js/millersburg.js, millersburg.html,
   // theme/millersburg.css); network-first, no bump.
+  // Millersburg Pass E: the big one at 60 seconds (js/millersburg-horde.js, js/millersburg.js,
+  // js/millersburg-rooms.js, js/millersburg-save.js, js/millersburg-sfx.js, millersburg.html,
+  // theme/millersburg.css); boss-*.webp are fetched on first use like the other
+  // encounter art. Network-first, no bump.
   assets: 'booha-assets-2026-687',
   // Utsuroba episodes gained vocabulary (8 words per memory per level).
   decks:  'booha-decks-2026-315',

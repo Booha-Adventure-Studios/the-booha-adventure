@@ -138,22 +138,80 @@ assert.deepStrictEqual(H.worldFor(true), { width: 600, height: 900 });
   assert.strictEqual(h.state.status, 'caught', 'without the shield one touch is enough');
 }
 
-// 4c. A touch on the very last tick is still dawn: she lasted the minute.
+// 4c. A touch on the very last tick: the horde turns to straw and the big
+//     one walks in while she is safe, so she is never caught at 60 seconds.
 {
   const h = H.createHorde({ weapon: E.weaponFor(0), rng: seeded(31) });
   h.state.timeMs = H.DURATION_MS - 10;
   const s = h.spawn('town');
   s.x = h.state.player.x; s.y = h.state.player.y;
   h.step(20, null);
-  assert.strictEqual(h.state.status, 'dawn', 'a touch on the last tick is dawn, not caught');
+  assert.strictEqual(h.state.status, 'playing', 'a touch on the last tick does not catch her');
+  assert(h.state.boss, 'the big one walks in');
 }
 {
-  // Caught always leaves time on the clock, so "Dawn was N seconds away" is true.
+  // Caught before the big one leaves time on the clock; caught by it leaves hits.
   for (let seed = 1; seed <= 12; seed++) {
     const h = H.createHorde({ weapon: E.weaponFor(0), rng: seeded(seed) });
     while (h.state.status === 'playing') h.step(50, null);
-    if (h.state.status === 'caught') assert(h.remainingMs > 0, `seed ${seed}: caught with time left`);
+    if (h.state.status === 'caught') assert(h.remainingMs > 0 || h.bossHits > 0, `seed ${seed}: caught with something left`);
   }
+}
+
+// 4d. The big one (Pass E).
+function toBoss(opts) {
+  const h = H.createHorde(Object.assign({ weapon: E.weaponFor(5), rng: seeded(41) }, opts));
+  h.state.timeMs = H.DURATION_MS - 10;
+  for (let i = 0; i < 5; i++) { const s = h.spawn('farm'); s.x = 30 + i * 10; s.y = 30; }
+  h.step(20, null);
+  return h;
+}
+{
+  const h = toBoss({ bossKind: 'groundskeeper', bossTier: 0 });
+  const boss = h.state.boss;
+  assert(boss && boss.boss && boss.sprite === 'boss-groundskeeper', 'the boss art of the scarecrow she bumped into');
+  assert.deepStrictEqual(h.state.scarecrows, [boss], 'the horde turned to straw');
+  assert.strictEqual(h.state.kills, 0, 'the horde wipe gives no takedown credit');
+  assert(h.takeEvents().includes('boss'), 'the big one is heard');
+  assert.strictEqual(boss.maxHp, H.bossFor(0).hp);
+  // No more ordinary scarecrows at level 0.
+  for (let i = 0; i < 100; i++) { boss.x = -500; boss.y = -500; h.step(100, null); }
+  assert.deepStrictEqual(h.state.scarecrows, [boss], 'level 0 calls no helpers and nothing else spawns');
+  assert.strictEqual(h.state.status, 'playing');
+  // Beating it is the win.
+  boss.hp = 0; boss.dead = true;
+  h.step(20, null);
+  assert.strictEqual(h.state.status, 'dawn', 'beating the big one is the win');
+}
+{
+  // Levels: more health and speed, helpers from level 2, capped.
+  assert(H.bossFor(4).hp > H.bossFor(0).hp && H.bossFor(4).speed > H.bossFor(0).speed);
+  assert.strictEqual(H.bossFor(1).calls, 0);
+  assert(H.bossFor(2).calls > 0);
+  assert.deepStrictEqual(H.bossFor(99), H.bossFor(H.BOSS_MAX_TIER), 'the level is capped');
+  const h = toBoss({ bossTier: 3 });
+  h.state.boss.x = -500; h.state.boss.y = -500;
+  for (let i = 0; i < H.BOSS_CALL_MS / 100 + 2; i++) { h.state.boss.x = -500; h.state.boss.y = -500; h.step(100, null); }
+  assert(h.state.scarecrows.length > 1, 'from level 2 it calls in helpers');
+}
+{
+  // Its touch catches her once she is no longer safe; the shield only pushes it.
+  const h = toBoss({ bossTier: 0 });
+  const b = h.state.player;
+  h.state.boss.x = b.x; h.state.boss.y = b.y;
+  h.step(100, null);
+  assert.strictEqual(h.state.status, 'playing', 'safe while it walks in');
+  for (let i = 0; i < 20 && h.state.status === 'playing'; i++) { h.state.boss.x = b.x; h.state.boss.y = b.y; h.step(100, null); }
+  assert.strictEqual(h.state.status, 'caught', 'the big one catches her');
+  assert(h.bossHits > 0);
+  const hs = toBoss({ weapon: E.weaponFor(10), bossTier: 0 });
+  for (let i = 0; i < 14; i++) hs.step(100, null);
+  const bs = hs.state.boss;
+  bs.x = hs.state.player.x + 10; bs.y = hs.state.player.y;
+  const hpBefore = bs.hp;
+  hs.step(20, null);
+  assert.strictEqual(hs.state.status, 'playing');
+  assert(!bs.dead && bs.hp < hpBefore && bs.hp >= 1, 'the shield hurts it but never knocks it out');
 }
 {
   // Reduced motion: without BoohaMotion the device setting is used, so no shake.
@@ -176,11 +234,14 @@ assert.deepStrictEqual(H.worldFor(true), { width: 600, height: 900 });
   // Dawn: every scarecrow still standing turns to straw, then the card.
   const h = H.createHorde({ weapon: E.weaponFor(0), rng: seeded(11) });
   h.state.timeMs = H.DURATION_MS - 20;
+  h.step(40, null);
+  assert(h.state.boss, 'the big one is out');
   for (let i = 0; i < 6; i++) {
     const s = h.spawn('town');
     s.x = 40 + i * 20; s.y = 40;
   }
-  h.step(40, null);
+  h.state.boss.hp = 0; h.state.boss.dead = true;
+  h.step(20, null);
   assert.strictEqual(h.state.status, 'dawn', 'dawn after the last second');
   assert(h.state.ending && h.state.ending.kind === 'dawn' && !h.state.ending.done, 'the dawn ending starts');
   const kills = h.state.kills;
@@ -217,6 +278,8 @@ assert.deepStrictEqual(H.worldFor(true), { width: 600, height: 900 });
   h.state.helper.charge = 1;
   assert(h.summon());
   h.state.timeMs = H.DURATION_MS - 10;
+  h.step(20, null);
+  h.state.boss.hp = 0; h.state.boss.dead = true;
   h.step(20, null);
   assert(!h.state.helper.active, 'Booha is gone at the ending');
 }

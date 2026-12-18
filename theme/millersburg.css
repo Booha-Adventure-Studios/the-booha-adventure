@@ -206,6 +206,10 @@ img { -webkit-user-drag: none; }
 .mb-close-sun { position: absolute; right: -9px; top: 50%; width: 18px; height: 18px; margin-top: -9px; border-radius: 50%; background: #ffd36b; box-shadow: 0 0 12px rgba(255, 211, 107, .8); }
 .mb-close-text { color: #ffcf9a; font-weight: 700; margin-top: 8px; }
 .mb-straw { color: #f6dc7a; font-weight: 700; }
+/* Pass E: the big one. */
+.mb-close.is-boss .mb-close-fill { background: linear-gradient(90deg, #7a2a18, #ff6a3d 70%, #ffb36b); }
+.mb-close.is-boss .mb-close-sun { background: #ff6a3d; box-shadow: 0 0 12px rgba(255, 106, 61, .8); }
+.mb-big-line { color: #ffcf7a; font-weight: 800; font-size: 17px; }
 @keyframes mbCloseGrow { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 #mb-result.is-won h2 { color: #ffe9a8; text-shadow: 0 0 24px rgba(255, 210, 120, .6); }
 

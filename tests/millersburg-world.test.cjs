@@ -92,6 +92,12 @@ assert(exists(R.ART.horde('booha')) && exists(R.ART.october), 'Booha sprite and 
   assert(/if \(won && layout\.some\(sp => sp\.room === roomId\)\) S\.markCleared\(weekKey, roomId\);/.test(js), 'a win beats the room\'s scarecrow');
   assert(/\$\('mb-result-again'\)\.hidden = won;/.test(js), 'a beaten scarecrow cannot be fought again');
   assert(read('millersburg.html').includes('id="mb-left"'), 'the top bar shows how many are left');
+  // Pass E: the big one uses the bumped scarecrow's boss art and the saved level.
+  assert(/bossKind: kind, bossTier: S\.read\(R\.isRoom\)\.bigOnes/.test(js), 'the big one gets its kind and level');
+  assert(/sprites\[`boss-\$\{kind\}`\] = image\(R\.ART\.boss\(kind\)\);/.test(js), 'the boss art is loaded');
+  ['town', 'farm', 'corn', 'groundskeeper'].forEach((k) => {
+    assert(fs.existsSync(path.join(root, 'assets/img/millersburg-encounters', `boss-${k}.webp`)), `boss-${k}.webp on disk`);
+  });
 }
 
 // 4. Save section: normalized, and only its own section is written.
@@ -127,6 +133,8 @@ assert(exists(R.ART.horde('booha')) && exists(R.ART.october), 'Booha sprite and 
   assert.strictEqual(after.welcomed, true);
   assert.strictEqual(after.lastRoom, 'room_07');
   assert.deepStrictEqual([after.runs, after.dawns, after.bestKills], [2, 1, 12]);
+  assert.strictEqual(after.bigOnes, 1, 'a win beats a big one, so the next one is a level up');
+  assert.strictEqual(second.bigOnes, 1);
   assert.deepStrictEqual(store.scores, { keep: 1 }, 'other sections untouched');
 }
 

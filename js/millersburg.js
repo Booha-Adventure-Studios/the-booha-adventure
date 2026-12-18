@@ -1017,6 +1017,7 @@
   function fightArt() {
     const sprites = {};
     ['town', 'farm', 'corn', 'groundskeeper'].forEach(k => { sprites[k] = image(R.ART.horde(k)); });
+    sprites[`boss-${kind}`] = image(R.ART.boss(kind));
     sprites.october = image(OCTOBER_ART.fight);
     sprites.octoberCaught = image(OCTOBER_ART.caught);
     // Her town walk, for moving in the fight (js/millersburg-horde.js).
@@ -1077,8 +1078,11 @@
     const world = H.worldFor(portrait);
     const keeper = kind === 'groundskeeper' ? { keeperFromMs: 8000, keeperEveryMs: 9000 } : {};
     warmArena();   // already loading since the quiz; covers a fight started any other way
+    // The big one (Pass E): the boss art of the scarecrow she bumped into,
+    // one level up for every big one she has beaten.
     horde = H.createHorde(Object.assign({
-      width: world.width, height: world.height, weapon: encounter.weapon(), area: R.areaOf(roomId)
+      width: world.width, height: world.height, weapon: encounter.weapon(), area: R.areaOf(roomId),
+      bossKind: kind, bossTier: S.read(R.isRoom).bigOnes
     }, keeper));
     show('fight');
     ctx = canvas().getContext('2d');
@@ -1113,7 +1117,13 @@
     if (fightUI) fightUI.events(events);
     drawFight();
     const st = horde.state;
-    $('mb-hud-time').textContent = String(Math.ceil(horde.remainingMs / 1000));
+    if (st.boss) {
+      $('mb-hud-time-label').textContent = 'The big one';
+      $('mb-hud-time').textContent = String(Math.max(0, st.boss.hp));
+    } else {
+      $('mb-hud-time-label').textContent = 'Big one in';
+      $('mb-hud-time').textContent = String(Math.ceil(horde.remainingMs / 1000));
+    }
     $('mb-hud-kills').textContent = String(st.kills);
     if (st.status !== 'playing') {
       if (!endCued) {
@@ -1188,14 +1198,29 @@
     $('mb-result-title').textContent = won ? pickCheer() : 'Caught!';
     $('mb-result-detail').textContent =
       `${st.kills} scarecrow${st.kills === 1 ? '' : 's'}  /  ${Math.floor(st.timeMs / 1000)} seconds  /  power ${st.weapon.power}`;
-    // How close: when caught, how far from dawn; at dawn, the ones turned to straw.
+    // How close: caught before the big one, how far away it was; caught by
+    // it, how many hits it had left. At dawn, the ones turned to straw.
     const closeBar = $('mb-result-close');
     if (closeBar) {
-      const msLeft = Math.max(0, H.DURATION_MS - st.timeMs);
-      const secs = Math.max(1, Math.ceil(msLeft / 1000));
       closeBar.hidden = won;
-      $('mb-result-close-fill').style.transform = `scaleX(${Math.min(1, st.timeMs / H.DURATION_MS)})`;
-      $('mb-result-close-text').textContent = won ? '' : `Dawn was ${secs} second${secs === 1 ? '' : 's'} away!`;
+      let fill = Math.min(1, st.timeMs / H.DURATION_MS);
+      let text = '';
+      if (st.boss) {
+        const hits = Math.max(1, st.boss.hp);
+        fill = 1 - hits / st.boss.maxHp;
+        text = `The big one had ${hits} hit${hits === 1 ? '' : 's'} left!`;
+      } else {
+        const secs = Math.max(1, Math.ceil(Math.max(0, H.DURATION_MS - st.timeMs) / 1000));
+        text = `The big one was ${secs} second${secs === 1 ? '' : 's'} away!`;
+      }
+      closeBar.classList.toggle('is-boss', !!st.boss);
+      $('mb-result-close-fill').style.transform = `scaleX(${Math.max(0, fill)})`;
+      $('mb-result-close-text').textContent = won ? '' : text;
+    }
+    const bigLine = $('mb-result-big');
+    if (bigLine) {
+      bigLine.hidden = !won;
+      bigLine.textContent = `You beat the big one! Level ${st.bossTier + 1}. Next one: level ${H.bossTierOf(totals.bigOnes) + 1}.`;
     }
     const straw = st.ending ? st.ending.collapsed : 0;
     const strawLine = $('mb-result-straw');
@@ -1205,7 +1230,7 @@
     }
     $('mb-result-best').textContent = totals.newBest
       ? `New best: ${totals.bestKills} scarecrows!`
-      : `Best: ${totals.bestKills} scarecrows  /  Dawns: ${totals.dawns}`;
+      : `Best: ${totals.bestKills} scarecrows  /  Big ones beaten: ${totals.bigOnes}`;
     $('mb-result-best').classList.toggle('is-new', !!totals.newBest);
     const cheer = $('mb-result-img');
     if (cheer) {

@@ -115,6 +115,7 @@
     wanderer: kind => `assets/img/millersburg-encounters/wanderer-${kind}.webp`,
     portrait: kind => `assets/img/millersburg-encounters/portrait-${kind}.webp`,
     horde: kind => `assets/img/millersburg-encounters/horde-${kind}.webp`,
+    boss: kind => `assets/img/millersburg-encounters/boss-${kind}.webp`,
     october: 'assets/img/millersburg-encounters/october-welcome.webp'
   };
 

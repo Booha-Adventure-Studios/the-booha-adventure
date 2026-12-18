@@ -37,6 +37,14 @@
    are knocked down (no takedown credit), the rest nearby are pushed
    back, and she cannot be caught for a moment while she blinks.
 
+   The big one (Pass E): at 60 seconds the horde turns to straw and one
+   big scarecrow walks in (the boss art of the kind October bumped into).
+   She is safe for a moment while it arrives. Beating it is the win (the
+   sun comes up, status 'dawn'); its touch catches her like any other.
+   Its level (bossTier, from the save: one up per big one beaten, capped)
+   gives it more health and a little more speed, and from level 2 it calls
+   in a few ordinary scarecrows every few seconds.
+
    Waves: every 11 seconds a ring of scarecrows closes in from all sides
    (8, then 11, 14, 17, 20), so standing still is not enough.
 
@@ -92,13 +100,38 @@
   const SHIELD_SAFE_MS = 1600;    // after the shield breaks, nothing can catch her
   const SHIELD_BLAST = 70;        // scarecrows this near when it breaks are knocked down
   const SHIELD_PUSH = 170;        // and these are pushed back
+  const BOSS_R = 42;
+  const BOSS_HP = 30;             // level 0; each level adds BOSS_HP_STEP
+  const BOSS_HP_STEP = 6;
+  const BOSS_SPEED = 0.5;         // share of the base speed; each level adds BOSS_SPEED_STEP
+  const BOSS_SPEED_STEP = 0.03;
+  const BOSS_MAX_TIER = 8;
+  const BOSS_SAFE_MS = 1300;      // October cannot be caught while it walks in
+  const BOSS_CALL_MS = 7000;      // from level 2: how often it calls in helpers
+  const BOSS_BANNER_MS = 1800;
+  const BOSS_KINDS = ['town', 'farm', 'corn', 'groundskeeper'];
 
   const KINDS = {
     town: { r: 15, hp: 1, speed: 1.0, color: '#c9a640' },
     farm: { r: 16, hp: 2, speed: 0.85, color: '#5b78a8' },
     corn: { r: 14, hp: 1, speed: 1.3, color: '#b8743a' },
-    groundskeeper: { r: 23, hp: 7, speed: 0.62, color: '#8e2f22' }
+    groundskeeper: { r: 23, hp: 7, speed: 0.62, color: '#8e2f22' },
+    boss: { r: BOSS_R, hp: BOSS_HP, speed: BOSS_SPEED, color: '#6b2a1a' }
   };
+  function bossTierOf(n) {
+    const t = Math.floor(Number(n) || 0);
+    return Math.max(0, Math.min(BOSS_MAX_TIER, t));
+  }
+  // What a big one of this level is like (also for the page's labels).
+  function bossFor(tier) {
+    const t = bossTierOf(tier);
+    return {
+      tier: t,
+      hp: BOSS_HP + BOSS_HP_STEP * t,
+      speed: BOSS_SPEED + BOSS_SPEED_STEP * t,
+      calls: t >= 2 ? Math.min(6, t) : 0
+    };
+  }
   const AREA_MIX = {
     town: ['town', 'town', 'town', 'farm', 'corn'],
     farm: ['farm', 'farm', 'farm', 'town', 'corn'],
@@ -111,7 +144,8 @@
 
   function lerp(a, b, t) { return a + (b - a) * Math.max(0, Math.min(1, t)); }
 
-  // options: { width, height, weapon, area, rng, keeperFromMs, keeperEveryMs }
+  // options: { width, height, weapon, area, rng, keeperFromMs, keeperEveryMs, bossKind, bossTier }
+  // bossKind: which boss art (the scarecrow October bumped into).
   // keeper*: when the groundskeeper starts coming and how often (a fight
   // started from a groundskeeper wanderer brings him sooner).
   function createHorde(options) {
@@ -122,6 +156,8 @@
     const mix = AREA_MIX[opts.area] || AREA_MIX.town;
     const keeperFromMs = Number.isFinite(opts.keeperFromMs) ? opts.keeperFromMs : 25000;
     const keeperEveryMs = Number.isFinite(opts.keeperEveryMs) ? opts.keeperEveryMs : 12000;
+    const bossKind = BOSS_KINDS.includes(opts.bossKind) ? opts.bossKind : (opts.area === 'farm' || opts.area === 'corn' ? opts.area : 'town');
+    const bossStats = bossFor(opts.bossTier);
 
     const state = {
       world,
@@ -152,6 +188,11 @@
       sinceKeeper: 0,
       sinceWave: 0,
       waves: 0,
+      boss: null,        // the big one, once it has walked in (Pass E)
+      bossKind,
+      bossTier: bossStats.tier,
+      bossMs: 0,         // time since it walked in
+      sinceCall: 0,
       ending: null,      // null while playing; then { kind, ms, total, queue, collapsed, done }
       events: [],
       nextId: 1
@@ -355,7 +396,9 @@
       state.timeMs += ms;
       movePlayer(dt, input);
 
-      if (state.timeMs >= GRACE_MS) {
+      if (!state.boss && state.timeMs >= DURATION_MS) bossArrives();
+      if (state.boss) bossTick(ms);
+      else if (state.timeMs >= GRACE_MS) {
         state.sinceSpawn += ms;
         while (state.sinceSpawn >= spawnInterval()) {
           state.sinceSpawn -= spawnInterval();
@@ -421,13 +464,46 @@
       if (close && !state.wasClose) state.events.push('close');
       state.wasClose = close;
 
-      // Dawn first: lasting the full minute is a win, even if a scarecrow
-      // touches her on that same last tick.
-      if (state.timeMs >= DURATION_MS) { state.status = 'dawn'; return; }
+      // The big one is down: the sun comes up.
+      if (state.boss && state.boss.dead) { state.status = 'dawn'; return; }
       if (b.safeMs > 0) b.safeMs = Math.max(0, b.safeMs - ms);
       if (b.safeMs === 0 && state.scarecrows.some(s => Math.hypot(s.x - b.x, s.y - b.y) < s.r + b.r - TOUCH_LENIENCY)) {
         if (b.shield > 0) breakShield();
         else { state.status = 'caught'; return; }
+      }
+    }
+
+    // At 60 seconds: the horde turns to straw (no takedown credit), and
+    // the big one walks in from the edge farthest from October.
+    function bossArrives() {
+      const b = state.player;
+      state.scarecrows.forEach(s => { knockDown(s, '#ffe66d', s.x - b.x, s.y - b.y); });
+      state.scarecrows = [];
+      const spots = [
+        { x: world.width / 2, y: -BOSS_R }, { x: world.width / 2, y: world.height + BOSS_R },
+        { x: -BOSS_R, y: world.height / 2 }, { x: world.width + BOSS_R, y: world.height / 2 }
+      ];
+      const at = spots.reduce((far, p) => Math.hypot(p.x - b.x, p.y - b.y) > Math.hypot(far.x - b.x, far.y - b.y) ? p : far);
+      const boss = {
+        id: state.nextId++, kind: 'boss', boss: true, sprite: `boss-${bossKind}`,
+        x: at.x, y: at.y, r: BOSS_R, hp: bossStats.hp, maxHp: bossStats.hp,
+        speed: bossStats.speed, wobble: 0, hitFlash: 0
+      };
+      state.scarecrows.push(boss);
+      state.boss = boss;
+      state.bossMs = 0;
+      state.sinceCall = 0;
+      b.safeMs = Math.max(b.safeMs, BOSS_SAFE_MS);
+      state.events.push('boss');
+    }
+    function bossTick(ms) {
+      state.bossMs += ms;
+      if (!bossStats.calls || state.boss.dead) return;
+      state.sinceCall += ms;
+      if (state.sinceCall >= BOSS_CALL_MS) {
+        state.sinceCall = 0;
+        for (let i = 0; i < bossStats.calls; i++) spawn(mix[Math.floor(rng() * mix.length)]);
+        state.events.push('call');
       }
     }
 
@@ -440,7 +516,14 @@
         const dx = s.x - b.x;
         const dy = s.y - b.y;
         const d = Math.hypot(dx, dy) || 1;
-        if (d - s.r < SHIELD_BLAST) {
+        if (s.boss) {
+          // The big one is only pushed back and hurt a little.
+          s.hp = Math.max(1, s.hp - 3);
+          s.hitFlash = 120;
+          const push = Math.max(0, SHIELD_PUSH - (d - s.r));
+          s.x += (dx / d) * push;
+          s.y += (dy / d) * push;
+        } else if (d - s.r < SHIELD_BLAST) {
           s.dead = true;
           knockDown(s, '#7fe8ff', dx, dy);
         } else if (d - s.r < SHIELD_PUSH) {
@@ -473,13 +556,13 @@
     // A takedown, for the eyes only (Math.random, never the fight's rng).
     // dirX/dirY: the way the hit came from, so the body is knocked onward.
     function knockDown(s, color, dirX, dirY) {
-      const big = s.kind === 'groundskeeper';
+      const big = s.kind === 'groundskeeper' || !!s.boss;
       const d = Math.hypot(dirX || 0, dirY || 0) || 1;
       const ux = (dirX || 0) / d;
       const uy = (dirY || 0) / d;
       if (state.downs.length >= MAX_DOWNS) state.downs.shift();
       state.downs.push({
-        x: s.x, y: s.y, x0: s.x, y0: s.y, r: s.r, kind: s.kind, color: color || ZAP_COLORS[0], age: 0,
+        x: s.x, y: s.y, x0: s.x, y0: s.y, r: s.r, kind: s.kind, sprite: s.sprite || s.kind, boss: !!s.boss, color: color || ZAP_COLORS[0], age: 0,
         life: big ? DOWN_MS * 1.5 : DOWN_MS,
         vx: ux * 90 + (Math.random() - 0.5) * 60, vy: uy * 90 - 150,
         spin: (Math.random() < 0.5 ? -1 : 1) * (7 + Math.random() * 5)
@@ -644,15 +727,21 @@
       drawZaps(ctx);
 
       state.scarecrows.forEach(s => {
-        const img = sprites[s.kind];
+        const img = sprites[s.sprite || s.kind];
         const sway = Math.sin(s.wobble) * 0.12;
         if (ready(img)) {
           const size = s.r * 3.2;
           ctx.save();
           ctx.translate(s.x, s.y);
           ctx.rotate(sway);
-          if (s.hitFlash > 0) ctx.globalAlpha = 0.55;
+          // The big one is hit all the time: it flashes brighter, never fades.
+          if (s.hitFlash > 0 && !s.boss) ctx.globalAlpha = 0.55;
           ctx.drawImage(img, -size / 2, -size / 2, size, size);
+          if (s.hitFlash > 0 && s.boss) {
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = 0.35;
+            ctx.drawImage(img, -size / 2, -size / 2, size, size);
+          }
           ctx.restore();
         } else {
           ctx.fillStyle = s.hitFlash > 0 ? '#ffffff' : KINDS[s.kind].color;
@@ -669,7 +758,7 @@
             ctx.stroke();
           });
         }
-        if (s.maxHp > 2) {
+        if (s.maxHp > 2 && !s.boss) {
           ctx.fillStyle = 'rgba(0,0,0,.5)';
           ctx.fillRect(s.x - s.r, s.y - s.r * 1.4 - 8, s.r * 2, 4);
           ctx.fillStyle = '#ff7a59';
@@ -682,7 +771,43 @@
       drawStraw(ctx);
       drawPlayer(ctx, sprites);
       drawHelper(ctx, sprites);
+      drawBoss(ctx);
       drawEnding(ctx);
+      ctx.restore();
+    }
+
+    // The big one's health across the top, and a banner as it walks in.
+    function drawBoss(ctx) {
+      const boss = state.boss;
+      if (!boss || state.status !== 'playing') return;
+      const w = world.width;
+      const barW = Math.min(w - 80, 420);
+      const x = (w - barW) / 2;
+      const y = 18;
+      const left = Math.max(0, boss.hp) / boss.maxHp;
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,.6)';
+      ctx.fillRect(x - 3, y - 3, barW + 6, 18);
+      ctx.fillStyle = '#3a130c';
+      ctx.fillRect(x, y, barW, 12);
+      ctx.fillStyle = boss.hitFlash > 0 ? '#ffd0a0' : '#ff6a3d';
+      ctx.fillRect(x, y, barW * left, 12);
+      ctx.font = 'bold 13px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = '#ffe2b0';
+      ctx.fillText(`THE BIG ONE    LEVEL ${state.bossTier + 1}`, w / 2, y + 18);
+      if (state.bossMs < BOSS_BANNER_MS) {
+        const t = state.bossMs / BOSS_BANNER_MS;
+        ctx.globalAlpha = t < 0.15 ? t / 0.15 : t > 0.75 ? (1 - t) / 0.25 : 1;
+        ctx.font = 'bold 34px Georgia, serif';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = 'rgba(20,8,4,.9)';
+        ctx.strokeText('Here comes the big one!', w / 2, world.height * 0.32);
+        ctx.fillStyle = '#ffcf7a';
+        ctx.fillText('Here comes the big one!', w / 2, world.height * 0.32);
+      }
       ctx.restore();
     }
 
@@ -750,7 +875,7 @@
     function drawDowns(ctx, sprites) {
       state.downs.forEach(dn => {
         const t = dn.age / dn.life;
-        const big = dn.kind === 'groundskeeper';
+        const big = dn.kind === 'groundskeeper' || dn.boss;
         // flash and shock ring stay where it was hit
         if (t < 0.35) {
           const f = t / 0.35;
@@ -763,7 +888,7 @@
         ctx.lineWidth = (big ? 6 : 4) * (1 - t) + 1;
         ctx.beginPath(); ctx.arc(dn.x0, dn.y0, dn.r * (1.2 + t * (big ? 4.5 : 3.2)), 0, Math.PI * 2); ctx.stroke();
         // the body
-        const img = sprites[dn.kind];
+        const img = sprites[dn.sprite || dn.kind];
         const pop = t < 0.15 ? 1 + (t / 0.15) * 0.35 : 1.35 - (t - 0.15) / 0.85 * 1.05;
         const size = dn.r * 3.2 * Math.max(0.2, pop);
         ctx.save();
@@ -911,7 +1036,8 @@
 
     // Cues since the last call, for the page: shot, hit, down, wave, close
     // (a scarecrow came near), boohaReady (Booha meter full), summon, smash
-    // (Booha took one down), helperGone, shield (the shield broke), collapse (a scarecrow turned to
+    // (Booha took one down), helperGone, shield (the shield broke), boss (the
+    // big one walks in), call (it called in helpers), collapse (a scarecrow turned to
     // straw at dawn; every other one, for the sound).
     function takeEvents() {
       const out = state.events;
@@ -926,12 +1052,14 @@
       takeEvents,
       spawn,
       summon,
-      get remainingMs() { return Math.max(0, DURATION_MS - state.timeMs); }
+      get remainingMs() { return Math.max(0, DURATION_MS - state.timeMs); },
+      get bossHits() { return state.boss ? Math.max(0, state.boss.hp) : null; }
     };
   }
 
   const api = {
     DAWN_STAGGER_MS, DAWN_SPREAD_MS, DAWN_SETTLE_MS, CAUGHT_MS, SHIELD_SAFE_MS,
+    BOSS_MAX_TIER, BOSS_SAFE_MS, BOSS_CALL_MS, BOSS_KINDS, bossFor, bossTierOf,
     DURATION_MS, GRACE_MS, LANDSCAPE, PORTRAIT, MAX_SCARECROWS, MAX_BULLETS, KINDS, AREA_MIX,
     PLAYER_R, STEP_MS, STILL_MS, HELPER_MS, CHARGE_KILLS, START_CHARGE_PER_POWER, ZAP_COLORS,
     worldFor, createHorde
