@@ -13,6 +13,8 @@
      dawns      fights survived until dawn
      bestKills  most scarecrows in one fight
      lastRoom   where the student was, so the next visit starts there
+     cleared    { week, rooms } (Pass D): this week's beaten scarecrows by
+                room; another week's key means none are beaten yet
 
    Nothing here is shown to teachers or parents.
    ============================================================ */
@@ -42,6 +44,15 @@
     return out;
   }
 
+  function normalizeCleared(raw, isRoom) {
+    const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    const week = typeof src.week === 'string' ? src.week.slice(0, 80) : '';
+    const rooms = Array.isArray(src.rooms)
+      ? src.rooms.filter((r, i, all) => typeof r === 'string' && (!isRoom || isRoom(r)) && all.indexOf(r) === i).slice(0, 20)
+      : [];
+    return { week, rooms: week ? rooms : [] };
+  }
+
   function normalize(raw, isRoom) {
     const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
     const room = typeof src.lastRoom === 'string' && (!isRoom || isRoom(src.lastRoom)) ? src.lastRoom : null;
@@ -51,7 +62,8 @@
       runs: count(src.runs),
       dawns: count(src.dawns),
       bestKills: count(src.bestKills),
-      lastRoom: room
+      lastRoom: room,
+      cleared: normalizeCleared(src.cleared, isRoom)
     };
   }
 
@@ -77,6 +89,20 @@
   function saveHistory(history) { return write({ history: normalizeHistory(history) }); }
   function saveRoom(roomId) { return write({ lastRoom: String(roomId) }); }
 
+  // This week's beaten rooms (empty when the save holds another week).
+  function clearedFor(weekKey) {
+    const c = read().cleared;
+    return weekKey && c.week === weekKey ? c.rooms.slice() : [];
+  }
+  function markCleared(weekKey, roomId) {
+    if (!weekKey || !roomId) return [];
+    const rooms = clearedFor(weekKey);
+    if (!rooms.includes(roomId)) rooms.push(String(roomId));
+    write({ cleared: { week: weekKey, rooms } });
+    return rooms;
+  }
+  function resetCleared() { return write({ cleared: { week: '', rooms: [] } }); }
+
   // One finished fight. Returns the updated totals and whether it is a new best.
   function recordRun(result) {
     const now = read();
@@ -90,7 +116,10 @@
     return Object.assign({ newBest: kills > now.bestKills && kills > 0 }, next);
   }
 
-  const api = { SECTION, normalize, normalizeHistory, read, markWelcomed, saveHistory, saveRoom, recordRun };
+  const api = {
+    SECTION, normalize, normalizeHistory, normalizeCleared, read, markWelcomed, saveHistory, saveRoom, recordRun,
+    clearedFor, markCleared, resetCleared
+  };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.BoohaMillersburgSave = api;
 })(typeof window !== 'undefined' ? window : null);

@@ -138,6 +138,39 @@ assert.deepStrictEqual(H.worldFor(true), { width: 600, height: 900 });
   assert.strictEqual(h.state.status, 'caught', 'without the shield one touch is enough');
 }
 
+// 4c. A touch on the very last tick is still dawn: she lasted the minute.
+{
+  const h = H.createHorde({ weapon: E.weaponFor(0), rng: seeded(31) });
+  h.state.timeMs = H.DURATION_MS - 10;
+  const s = h.spawn('town');
+  s.x = h.state.player.x; s.y = h.state.player.y;
+  h.step(20, null);
+  assert.strictEqual(h.state.status, 'dawn', 'a touch on the last tick is dawn, not caught');
+}
+{
+  // Caught always leaves time on the clock, so "Dawn was N seconds away" is true.
+  for (let seed = 1; seed <= 12; seed++) {
+    const h = H.createHorde({ weapon: E.weaponFor(0), rng: seeded(seed) });
+    while (h.state.status === 'playing') h.step(50, null);
+    if (h.state.status === 'caught') assert(h.remainingMs > 0, `seed ${seed}: caught with time left`);
+  }
+}
+{
+  // Reduced motion: without BoohaMotion the device setting is used, so no shake.
+  const vm = require('vm');
+  const src = read('js/millersburg-horde.js');
+  const win = { matchMedia: (q) => ({ matches: /reduce/.test(q) }) };
+  vm.runInNewContext(src, { window: win, Math, Object, Number, Array, Set, Map });
+  const HR = win.BoohaMillersburgHorde;
+  const h = HR.createHorde({ weapon: E.weaponFor(10), rng: seeded(32) });
+  h.state.timeMs = H.GRACE_MS + 10;
+  const s = h.spawn('town');
+  s.x = h.state.player.x + 20; s.y = h.state.player.y;
+  h.step(20, null);
+  assert.strictEqual(h.state.player.shield, 0, 'the shield broke');
+  assert.strictEqual(h.state.shakeMs, 0, 'no shake with reduced motion on the device');
+}
+
 // 4b. Endings (Pass A): the fight never stops dead.
 {
   // Dawn: every scarecrow still standing turns to straw, then the card.

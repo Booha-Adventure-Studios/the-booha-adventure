@@ -557,6 +557,11 @@ const CURRENT_CACHES = {
   // Millersburg Pass C: each scarecrow asks its own kind of question; word-order and
   // spelling tiles (js/millersburg-questions.js, js/millersburg-encounter.js,
   // js/millersburg.js, theme/millersburg.css); network-first, no bump.
+  // Millersburg fixes: reduced motion falls back to the device setting; a touch on the
+  // last tick is dawn (js/millersburg-horde.js); network-first, no bump.
+  // Millersburg Pass D: six scarecrows a week, beaten ones gone for the week
+  // (js/millersburg-rooms.js, js/millersburg-save.js, js/millersburg.js, millersburg.html,
+  // theme/millersburg.css); network-first, no bump.
   assets: 'booha-assets-2026-687',
   // Utsuroba episodes gained vocabulary (8 words per memory per level).
   decks:  'booha-decks-2026-315',

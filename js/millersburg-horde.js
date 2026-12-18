@@ -17,7 +17,7 @@
    wiggle, with a short trail, and hits pop. A takedown is a show: a flash
    and shock ring, the scarecrow spins up and away, straw bursts out and
    falls, sparks in the zap's color, and a small shake (none with reduced
-   motion; bigger for a groundskeeper). These are looks only: the wiggle is drawn, not simulated,
+   motion, from BoohaMotion or the device setting; bigger for a groundskeeper). These are looks only: the wiggle is drawn, not simulated,
    and uses Math.random, so the seeded fight (tests/millersburg-horde) plays
    the same as before.
 
@@ -421,12 +421,14 @@
       if (close && !state.wasClose) state.events.push('close');
       state.wasClose = close;
 
+      // Dawn first: lasting the full minute is a win, even if a scarecrow
+      // touches her on that same last tick.
+      if (state.timeMs >= DURATION_MS) { state.status = 'dawn'; return; }
       if (b.safeMs > 0) b.safeMs = Math.max(0, b.safeMs - ms);
       if (b.safeMs === 0 && state.scarecrows.some(s => Math.hypot(s.x - b.x, s.y - b.y) < s.r + b.r - TOUCH_LENIENCY)) {
         if (b.shield > 0) breakShield();
         else { state.status = 'caught'; return; }
       }
-      if (state.timeMs >= DURATION_MS) state.status = 'dawn';
     }
 
     // The shield takes the touch: a blast round October.
@@ -459,9 +461,13 @@
         spin: Math.random() * Math.PI * 2 });
     }
 
+    // BoohaMotion (js/game-motion.js) is not loaded on millersburg.html, so
+    // fall back to the device's own setting.
     function reducedMotion() {
       const m = root && root.BoohaMotion;
-      return !!(m && m.reduced && m.reduced());
+      if (m && typeof m.reduced === 'function') return !!m.reduced();
+      try { return !!(root && root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+      catch (_) { return false; }
     }
 
     // A takedown, for the eyes only (Math.random, never the fight's rng).
@@ -696,7 +702,7 @@
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, w, h);
       } else {
-        const flash = Math.max(0, 1 - e.ms / 220);
+        const flash = reducedMotion() ? 0 : Math.max(0, 1 - e.ms / 220);
         if (flash > 0) {
           ctx.fillStyle = 'rgba(255,70,50,' + (0.35 * flash) + ')';
           ctx.fillRect(0, 0, w, h);
@@ -830,8 +836,9 @@
       const walkImg = b.frame === 1 ? sprites.octoberWalk : sprites.octoberStand;
       const size = b.r * PLAYER_DRAW;
       ctx.save();
-      // Blinking for a moment after the shield breaks.
-      if (!caught && b.safeMs > 0 && Math.floor(b.safeMs / 110) % 2 === 0) ctx.globalAlpha = 0.35;
+      // Blinking for a moment after the shield breaks (steady and faded with
+      // reduced motion).
+      if (!caught && b.safeMs > 0 && (reducedMotion() || Math.floor(b.safeMs / 110) % 2 === 0)) ctx.globalAlpha = reducedMotion() ? 0.55 : 0.35;
       ctx.fillStyle = caught ? 'rgba(230,80,60,.35)' : 'rgba(79,209,197,.32)';
       ctx.beginPath(); ctx.ellipse(b.x, b.y + b.r * 1.2, b.r * 1.3, b.r * 0.5, 0, 0, Math.PI * 2); ctx.fill();
       if (!caught && b.moving && ready(walkImg)) {

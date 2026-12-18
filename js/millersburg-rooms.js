@@ -17,6 +17,15 @@
    01 is the entry (the welcome sign). 06 leads up out of town to the farm,
    10 leads up into the corn. 15 is the farthest room (nine moves).
 
+   The week's scarecrows (Pass D): six a week, placed the same way on
+   every device from the week's key. Easier kinds are near the entry,
+   harder ones farther out:
+     town   2 rooms (never the entry)  corn scarecrows (listen and choose)
+     farm   2 rooms                    farm scarecrows (missing word)
+     corn   2 rooms                    a town scarecrow (word order) and,
+                                       in the farther room, the groundskeeper
+   A room without one (or whose one is beaten) is quiet.
+
    Exit points use one shared set of coordinates for now (like Grimmerglen
    before its DEV walkthrough); the page keeps every arrow on screen, even
    when a phone crops the sides of the room.
@@ -128,9 +137,57 @@
     return exitsOf(id).map(e => e.to);
   }
 
+  /* ── The week's scarecrows (Pass D) ────────────────────────────────── */
+  const WEEKLY_COUNT = 6;
+  // Moves from the entry to every room.
+  const DISTANCE = (() => {
+    const d = { [START]: 0 };
+    const queue = [START];
+    while (queue.length) {
+      const id = queue.shift();
+      neighbours(id).forEach(n => { if (d[n] === undefined) { d[n] = d[id] + 1; queue.push(n); } });
+    }
+    return d;
+  })();
+  function seededFrom(key) {
+    let h = 2166136261;
+    const str = String(key || '');
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    let s = h >>> 0;
+    return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+  }
+  function pickRooms(area, count, rng) {
+    const list = Object.keys(ROOMS).filter(id => ROOMS[id].area === area && id !== START);
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+    return list.slice(0, count).sort((a, b) => DISTANCE[a] - DISTANCE[b] || (a < b ? -1 : 1));
+  }
+  // [{ room, kind }] for the week, nearest first. Same key, same layout.
+  function weeklyLayout(weekKey) {
+    const rng = seededFrom(weekKey);
+    const town = pickRooms('town', 2, rng);
+    const farm = pickRooms('farm', 2, rng);
+    const corn = pickRooms('corn', 2, rng);
+    return [
+      ...town.map(room => ({ room, kind: 'corn' })),
+      ...farm.map(room => ({ room, kind: 'farm' })),
+      { room: corn[0], kind: 'town' },
+      { room: corn[1], kind: 'groundskeeper' }
+    ];
+  }
+  // The scarecrow in this room this week, or null (none, or already beaten).
+  function scarecrowIn(layout, roomId, cleared) {
+    const spot = (layout || []).find(s => s.room === roomId);
+    if (!spot) return null;
+    return cleared && cleared.includes(roomId) ? null : spot.kind;
+  }
+
   const api = {
-    WORLD_W, WORLD_H, START, EXIT_XY, WALK, KEEPER_CHANCE, ROOMS, ART,
+    WORLD_W, WORLD_H, START, EXIT_XY, WALK, KEEPER_CHANCE, ROOMS, ART, WEEKLY_COUNT, DISTANCE,
     isRoom, areaOf, exitsOf, wandererFor, neighbours, roomArtFailed, arenaArtFailed,
+    weeklyLayout, scarecrowIn,
     seasonalLook: () => seasonalLook
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -84,6 +84,9 @@
 
   let bank = null;
   let folder = null;
+  let weekKey = '';                // this week's scarecrows (Pass D); new key, new six
+  let layout = [];                 // [{ room, kind }] from R.weeklyLayout(weekKey)
+  let hasScarecrow = false;        // the current room has one still standing
   let week = 1;
   let roomId = R.START;
   let kind = 'town';
@@ -223,6 +226,9 @@
     });
     folder = pick.folder;
     week = pick.week;
+    // A dev month or week gets its own six, so testing never touches the real week.
+    weekKey = `${cw.occurrenceKey || cw.weekNumber}${pick.override ? `|dev-${folder}-${week}` : ''}`;
+    layout = R.weeklyLayout(weekKey);
     if (pick.override) console.info(`[Millersburg] DEV month: ${folder}, week ${week}`);
     return !!folder;
   }
@@ -417,8 +423,24 @@
     wander.tx = b.x0 + Math.random() * Math.max(1, b.x1 - b.x0);
     wander.ty = b.y0 + Math.random() * Math.max(1, b.y1 - b.y0);
   }
+  // How many of the week's six are still standing, in the top bar.
+  function renderLeft() {
+    const el = $('mb-left');
+    if (!el) return 0;
+    const left = layout.length - S.clearedFor(weekKey).filter(r => layout.some(s => s.room === r)).length;
+    el.textContent = left > 0 ? `Scarecrows left: ${left}` : 'All clear this week!';
+    el.classList.toggle('is-clear', left <= 0);
+    return left;
+  }
+
   function rollWanderer() {
-    kind = R.wandererFor(roomId);
+    renderLeft();
+    const here = R.scarecrowIn(layout, roomId, S.clearedFor(weekKey));
+    hasScarecrow = !!here;
+    $('mb-wanderer').hidden = !here;
+    chasing = false;
+    if (!here) return;
+    kind = here;
     $('mb-wanderer-img').src = R.ART.wanderer(kind);
     $('mb-wanderer').setAttribute('aria-label', kind === 'groundskeeper' ? 'The groundskeeper' : 'A scarecrow');
     const b = walkBounds();
@@ -446,7 +468,7 @@
     W.setTarget(walker, point, W.floorFor(viewBounds()));
   }
   function chaseScarecrow() {
-    if (!walker || leaving || !$('mb-welcome').hidden) return;
+    if (!walker || leaving || !hasScarecrow || !$('mb-welcome').hidden) return;
     sfx('unlock');
     chasing = true;
   }
@@ -509,18 +531,18 @@
     const dt = wanderLast ? Math.min(0.1, (now - wanderLast) / 1000) : 0;
     wanderLast = now;
     wander.t += dt;
-    stepScarecrow(dt);
+    if (hasScarecrow) stepScarecrow(dt);
     const c = cover();
     if (walker && !leaving) {
       const welcomeOpen = !$('mb-welcome').hidden;
       W.step(walker, dt, W.floorFor(viewBounds()), welcomeOpen ? null : {
         keys: keyInput(),
-        chase: chasing ? { x: wander.x, y: wander.y } : null
+        chase: chasing && hasScarecrow ? { x: wander.x, y: wander.y } : null
       });
-      if (!welcomeOpen && W.bumped(walker, wander)) {
+      if (!welcomeOpen && hasScarecrow && W.bumped(walker, wander)) {
         leaving = true;
         drawOctober(c);
-        drawScarecrow(c);
+        if (hasScarecrow) drawScarecrow(c);
         stopWander();
         startEncounter();
         return;
@@ -532,7 +554,7 @@
       }
     }
     if (walker) drawOctober(c);
-    drawScarecrow(c);
+    if (hasScarecrow) drawScarecrow(c);
     wanderRaf = requestAnimationFrame(wanderFrame);
   }
 
@@ -1148,6 +1170,19 @@
     const st = horde.state;
     const won = st.status === 'dawn';
     const totals = S.recordRun({ kills: st.kills, dawn: won });
+    // A win beats this room's scarecrow for the rest of the week (Pass D).
+    if (won && layout.some(sp => sp.room === roomId)) S.markCleared(weekKey, roomId);
+    const left = renderLeft();
+    const leftLine = $('mb-result-left');
+    if (leftLine) {
+      leftLine.hidden = !won;
+      leftLine.textContent = left > 0
+        ? `${left} scarecrow${left === 1 ? '' : 's'} left in Millersburg this week.`
+        : 'Millersburg is clear this week!';
+      leftLine.classList.toggle('is-clear', left <= 0);
+    }
+    // Beaten means gone: only a lost fight can be tried again.
+    $('mb-result-again').hidden = won;
     show('result');
     $('mb-result').classList.toggle('is-won', won);
     $('mb-result-title').textContent = won ? pickCheer() : 'Caught!';
@@ -1284,6 +1319,9 @@
     // in the console fills the Booha meter during a fight.
     if (devMode) {
       window.BoohaMillersburgDev = {
+        // This week's six, and a way to bring them back for testing.
+        scarecrows() { return layout.map(sp => Object.assign({ beaten: S.clearedFor(weekKey).includes(sp.room) }, sp)); },
+        resetWeek() { S.resetCleared(); if (!$('mb-room').hidden) rollWanderer(); else renderLeft(); return true; },
         fillMeter() {
           if (!horde || horde.state.helper.active) return false;
           horde.state.helper.charge = 1;

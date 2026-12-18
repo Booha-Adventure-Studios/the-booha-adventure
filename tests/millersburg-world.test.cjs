@@ -64,6 +64,36 @@ assert(exists(R.ART.horde('booha')) && exists(R.ART.october), 'Booha sprite and 
   assert.strictEqual(R.wandererFor('room_03', () => 0.01), 'groundskeeper');
 }
 
+// Pass D: six scarecrows a week, the same on every device, beaten ones gone.
+{
+  const keys = ['2026-12-06|w1', '2026-12-13|w2', '2026-12-20|w3', '2026-12-27|w4', '2027-01-03|w1'];
+  const seen = new Set();
+  keys.forEach((key) => {
+    const lay = R.weeklyLayout(key);
+    assert.strictEqual(lay.length, R.WEEKLY_COUNT, 'six a week');
+    assert.deepStrictEqual(R.weeklyLayout(key), lay, 'same key, same layout');
+    assert.strictEqual(new Set(lay.map((s) => s.room)).size, 6, 'one per room');
+    assert(lay.every((s) => R.isRoom(s.room) && s.room !== R.START), 'never the entry room');
+    assert.deepStrictEqual(lay.map((s) => R.areaOf(s.room)), ['town', 'town', 'farm', 'farm', 'corn', 'corn']);
+    assert.deepStrictEqual(lay.map((s) => s.kind), ['corn', 'corn', 'farm', 'farm', 'town', 'groundskeeper'], 'easier near the entry');
+    for (let i = 1; i < lay.length; i++) assert(R.DISTANCE[lay[i].room] >= R.DISTANCE[lay[i - 1].room], 'nearest first');
+    seen.add(lay.map((s) => s.room).join());
+    assert.strictEqual(R.scarecrowIn(lay, lay[0].room, []), 'corn');
+    assert.strictEqual(R.scarecrowIn(lay, lay[0].room, [lay[0].room]), null, 'a beaten scarecrow is gone');
+    assert.strictEqual(R.scarecrowIn(lay, R.START, []), null, 'the entry is quiet');
+  });
+  assert(seen.size >= 3, 'the rooms change from week to week');
+
+  const S = loadClassicScript(path.join(root, 'js/millersburg-save.js'));
+  assert.deepStrictEqual(S.normalize({}).cleared, { week: '', rooms: [] });
+  assert.deepStrictEqual(S.normalizeCleared({ week: 'k', rooms: ['room_02', 'room_02', 'nope', 3] }, R.isRoom),
+    { week: 'k', rooms: ['room_02'] }, 'cleared rooms are checked and kept once');
+  const js = read('js/millersburg.js');
+  assert(/if \(won && layout\.some\(sp => sp\.room === roomId\)\) S\.markCleared\(weekKey, roomId\);/.test(js), 'a win beats the room\'s scarecrow');
+  assert(/\$\('mb-result-again'\)\.hidden = won;/.test(js), 'a beaten scarecrow cannot be fought again');
+  assert(read('millersburg.html').includes('id="mb-left"'), 'the top bar shows how many are left');
+}
+
 // 4. Save section: normalized, and only its own section is written.
 {
   let store = { scores: { keep: 1 }, millersburg: { welcomed: 'yes', runs: -3, lastRoom: 'room_99',

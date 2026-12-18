@@ -128,7 +128,7 @@ const walkUntil = (w, floor, max, input, stop) => {
   assert(!/addEventListener\('click', startEncounter\)[^;]*;[^\n]*mb-wanderer/.test(js) &&
     !/\$\('mb-wanderer'\)\.addEventListener\('click', startEncounter\)/.test(js), 'no encounter from a tap alone');
   assert(/walkTo\(exitPointOf\(btn\)\)/.test(js), 'tapping an arrow walks to it');
-  assert(/if \(!welcomeOpen && W\.bumped\(walker, wander\)\) \{/.test(js), 'a bump starts the encounter');
+  assert(/if \(!welcomeOpen && hasScarecrow && W\.bumped\(walker, wander\)\) \{/.test(js), 'a bump starts the encounter');
   assert(/enterRoom\(ex\.to, true, ex\.dir\);/.test(js), 'walking onto an arrow changes rooms');
   assert(/btn\.dataset\.wx = String\(\(x \+ c\.ox\) \/ c\.scale\);/.test(js), 'arrows are walked onto where they show on screen');
   assert(/\.mb-room \{[^}]*isolation: isolate;/.test(css), 'room is its own layer (z-index by feet stays inside it)');
