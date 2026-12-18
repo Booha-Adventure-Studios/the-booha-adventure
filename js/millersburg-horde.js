@@ -580,12 +580,14 @@
         const dy = s.y - b.y;
         const d = Math.hypot(dx, dy) || 1;
         if (s.boss) {
-          // The big one is only pushed back and hurt a little.
-          s.hp = Math.max(1, s.hp - 3);
-          s.hitFlash = 120;
-          const push = Math.max(0, SHIELD_PUSH - (d - s.r));
-          s.x += (dx / d) * push;
-          s.y += (dy / d) * push;
+          // The big one is never knocked down: inside the blast it is hurt a
+          // little and pushed, inside the push range only pushed.
+          if (d - s.r < SHIELD_BLAST) { s.hp = Math.max(1, s.hp - 3); s.hitFlash = 120; }
+          if (d - s.r < SHIELD_PUSH) {
+            const push = SHIELD_PUSH - (d - s.r);
+            s.x += (dx / d) * push;
+            s.y += (dy / d) * push;
+          }
         } else if (d - s.r < SHIELD_BLAST) {
           s.dead = true;
           knockDown(s, '#7fe8ff', dx, dy);

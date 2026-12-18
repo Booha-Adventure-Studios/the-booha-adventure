@@ -107,6 +107,8 @@ assert(exists(R.ART.horde('booha')) && exists(R.ART.october), 'Booha sprite and 
   assert(/\$\('mb-notebook-btn'\)\.hidden = roomId !== R\.START;/.test(js), 'only in the entry room');
   assert(/return !\$\('mb-welcome'\)\.hidden \|\| !\$\('mb-notebook'\)\.hidden;/.test(js), 'no walking while it is open');
   assert(/closest\('\.mb-exit, \.mb-wanderer, \.mb-notebook-btn'\)/.test(js), 'tapping the button does not walk');
+  assert(/el\.inert = true;/.test(js) && /el\.inert = false;/.test(js), 'the room and top bar are inert while it is open');
+  assert(/if \(e\.key === 'Tab'\) \{ e\.preventDefault\(\); \$\('mb-notebook-close'\)\.focus\(\); \}/.test(js), 'Tab stays in the notebook');
   // Pass E: the big one uses the bumped scarecrow's boss art and the saved level.
   assert(/bossKind: kind, bossTier: S\.read\(R\.isRoom\)\.bigOnes/.test(js), 'the big one gets its kind and level');
   assert(/sprites\[`boss-\$\{kind\}`\] = image\(R\.ART\.boss\(kind\)\);/.test(js), 'the boss art is loaded');
@@ -174,6 +176,22 @@ assert(exists(R.ART.horde('booha')) && exists(R.ART.october), 'Booha sprite and 
   save.markFieldBoss('2026-12-27|december-w4|dev-jan-2');
   nb = save.read(R.isRoom);
   assert.strictEqual(nb.weeksCleared, 3, 'a dev week never counts');
+  // Dev weeks never touch the live week's progress.
+  const live = '2027-01-03|january-w1';
+  const dev = '2027-01-03|january-w1|dev-jan-2';
+  save.markCleared(live, 'room_02');
+  save.markFieldBoss(live);
+  const liveCount = save.read(R.isRoom).weeksCleared;
+  save.markCleared(dev, 'room_05');
+  save.markFieldBoss(dev);
+  save.resetCleared(dev);
+  assert.strictEqual(save.clearedFor(live).join(), 'room_02', 'dev play keeps the live clears');
+  assert.strictEqual(save.fieldBossBeaten(live), true, 'dev play keeps the live field boss');
+  assert.strictEqual(save.clearedFor(dev).length, 0, 'the dev reset only resets the dev week');
+  // Clearing the same live week again never counts twice.
+  save.resetCleared(live);
+  save.markFieldBoss(live);
+  assert.strictEqual(save.read(R.isRoom).weeksCleared, liveCount, 'a week counts once, even after a reset');
   assert.strictEqual(second.bigOnes, 1);
   assert.deepStrictEqual(store.scores, { keep: 1 }, 'other sections untouched');
 }

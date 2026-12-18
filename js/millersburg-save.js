@@ -15,6 +15,9 @@
      lastRoom   where the student was, so the next visit starts there
      bigOnes    big scarecrows beaten (Pass E); its level in the next fight
      fieldBoss  the week key of the last field boss beaten (Pass F)
+     devCleared, devFieldBoss  the same two for dev weeks (?month=/?week=
+                with the dev unlock), kept apart so testing never touches
+                the live week
      bestQuiz   best encounter score, 0-10 (Pass G, October's notebook)
      perfects   10/10 quizzes
      weeksCleared  weeks whose field boss was beaten
@@ -72,6 +75,8 @@
       lastRoom: room,
       cleared: normalizeCleared(src.cleared, isRoom),
       fieldBoss: typeof src.fieldBoss === 'string' ? src.fieldBoss.slice(0, 80) : '',
+      devCleared: normalizeCleared(src.devCleared, isRoom),
+      devFieldBoss: typeof src.devFieldBoss === 'string' ? src.devFieldBoss.slice(0, 80) : '',
       bestQuiz: Math.min(10, count(src.bestQuiz)),
       perfects: count(src.perfects),
       weeksCleared: count(src.weeksCleared),
@@ -102,20 +107,29 @@
   function saveHistory(history) { return write({ history: normalizeHistory(history) }); }
   function saveRoom(roomId) { return write({ lastRoom: String(roomId) }); }
 
+  // Dev weeks (a "|dev-" key) live in their own fields.
+  function isDevKey(weekKey) { return String(weekKey || '').includes('|dev-'); }
+  function clearedField(weekKey) { return isDevKey(weekKey) ? 'devCleared' : 'cleared'; }
+  function bossField(weekKey) { return isDevKey(weekKey) ? 'devFieldBoss' : 'fieldBoss'; }
+
   // This week's beaten rooms (empty when the save holds another week).
   function clearedFor(weekKey) {
-    const c = read().cleared;
+    const c = read()[clearedField(weekKey)];
     return weekKey && c.week === weekKey ? c.rooms.slice() : [];
   }
   function markCleared(weekKey, roomId) {
     if (!weekKey || !roomId) return [];
     const rooms = clearedFor(weekKey);
     if (!rooms.includes(roomId)) rooms.push(String(roomId));
-    write({ cleared: { week: weekKey, rooms } });
+    write({ [clearedField(weekKey)]: { week: weekKey, rooms } });
     return rooms;
   }
-  function resetCleared() { return write({ cleared: { week: '', rooms: [] }, fieldBoss: '' }); }
-  function fieldBossBeaten(weekKey) { return !!weekKey && read().fieldBoss === weekKey; }
+  // Dev only: brings back that week's six and its field boss (live or dev).
+  function resetCleared(weekKey) {
+    if (isDevKey(weekKey)) return write({ devCleared: { week: '', rooms: [] }, devFieldBoss: '' });
+    return write({ cleared: { week: '', rooms: [] }, fieldBoss: '' });
+  }
+  function fieldBossBeaten(weekKey) { return !!weekKey && read()[bossField(weekKey)] === weekKey; }
   // The week's start date from its key ("2026-12-13|december-w2"); null for
   // a dev key, which never counts toward a streak.
   function weekStartOf(weekKey) {
@@ -129,10 +143,11 @@
   function markFieldBoss(weekKey) {
     if (!weekKey) return false;
     const now = read();
-    if (now.fieldBoss === weekKey) return true;
-    const patch = { fieldBoss: weekKey };
+    if (now[bossField(weekKey)] === weekKey) return true;
+    const patch = { [bossField(weekKey)]: weekKey };
     const start = weekStartOf(weekKey);
-    if (start !== null) {
+    // Counted once per week, even if the boss record was reset since.
+    if (start !== null && now.lastClearWeek !== weekKey) {
       const last = weekStartOf(now.lastClearWeek);
       patch.weeksCleared = now.weeksCleared + 1;
       patch.weekStreak = last !== null && start - last === 7 * 86400000 ? now.weekStreak + 1 : 1;

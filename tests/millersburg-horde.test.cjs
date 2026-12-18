@@ -212,6 +212,18 @@ function toBoss(opts) {
   hs.step(20, null);
   assert.strictEqual(hs.state.status, 'playing');
   assert(!bs.dead && bs.hp < hpBefore && bs.hp >= 1, 'the shield hurts it but never knocks it out');
+  // Far from the blast, the big one is untouched.
+  const hf = toBoss({ weapon: E.weaponFor(10), bossTier: 0 });
+  for (let i = 0; i < 14; i++) hf.step(100, null);
+  const bf = hf.state.boss;
+  bf.x = hf.state.player.x + 300; bf.y = hf.state.player.y;
+  const farHp = bf.hp;
+  const farX = bf.x;
+  const near = hf.spawn('town');
+  near.x = hf.state.player.x - 10; near.y = hf.state.player.y;
+  hf.step(20, null);
+  assert.strictEqual(hf.state.player.shield, 0, 'a nearby scarecrow broke the shield');
+  assert(bf.hp >= farHp - 1 && bf.x >= farX - 30, 'a far big one is neither hurt by the blast nor pushed');
 }
 {
   // Reduced motion: without BoohaMotion the device setting is used, so no shake.

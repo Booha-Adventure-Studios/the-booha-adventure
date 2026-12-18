@@ -506,11 +506,18 @@
     if (walker) W.setTarget(walker, { x: walker.x, y: walker.y }, W.floorFor(viewBounds()));
     renderNotebook();
     $('mb-notebook').hidden = false;
+    // Nothing behind the notebook can be reached while it is up.
+    notebookBehind().forEach(el => { el.inert = true; el.setAttribute('aria-hidden', 'true'); });
     $('mb-notebook-close').focus();
   }
   function closeNotebook() {
+    if ($('mb-notebook').hidden) return;
     $('mb-notebook').hidden = true;
+    notebookBehind().forEach(el => { el.inert = false; el.removeAttribute('aria-hidden'); });
     $('mb-notebook-btn').focus();
+  }
+  function notebookBehind() {
+    return [document.querySelector('.mb-top'), $('mb-room')].filter(Boolean);
   }
 
   function rollWanderer() {
@@ -1366,7 +1373,12 @@
     $('mb-notebook-btn').addEventListener('click', openNotebook);
     $('mb-notebook-close').addEventListener('click', closeNotebook);
     $('mb-notebook').addEventListener('click', e => { if (e.target === $('mb-notebook')) closeNotebook(); });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('mb-notebook').hidden) closeNotebook(); });
+    document.addEventListener('keydown', e => {
+      if ($('mb-notebook').hidden) return;
+      if (e.key === 'Escape') { closeNotebook(); return; }
+      // Close is the notebook's only control: Tab stays on it.
+      if (e.key === 'Tab') { e.preventDefault(); $('mb-notebook-close').focus(); }
+    });
     $('mb-welcome-ok').addEventListener('click', () => {
       sfx('unlock');
       S.markWelcomed();
@@ -1450,7 +1462,7 @@
       window.BoohaMillersburgDev = {
         // This week's six, and a way to bring them back for testing.
         scarecrows() { return layout.map(sp => Object.assign({ beaten: S.clearedFor(weekKey).includes(sp.room) }, sp)); },
-        resetWeek() { S.resetCleared(); if (!$('mb-room').hidden) rollWanderer(); else renderLeft(); return true; },
+        resetWeek() { S.resetCleared(weekKey); if (!$('mb-room').hidden) rollWanderer(); else renderLeft(); return true; },
         // Beat all six at once, to test the field boss (it waits in room_01).
         beatSix() { layout.forEach(sp => S.markCleared(weekKey, sp.room)); if (!$('mb-room').hidden) rollWanderer(); else renderLeft(); return true; },
         fillMeter() {
