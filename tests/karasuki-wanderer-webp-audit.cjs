@@ -32,6 +32,10 @@ while ((match = framePattern.exec(karasuki))) {
 assert.strictEqual(definitionCount, 36, 'Karasuki should define all 36 wanderers');
 assert.strictEqual(expected.size, 74 + seasonalAssets.size, 'Karasuki frames, Nuppi, and seasonal visitor files should all be tracked');
 
+// Optional map poses are named explicitly in the game definitions.
+const mapPosePattern = /mapPose:\s*'([^']+-map-alt\.webp)'/g;
+while ((match = mapPosePattern.exec(karasuki))) expected.add(match[1]);
+
 // Extra games may use extra poses of a wanderer (Don't Talk to Poopika uses
 // poopika-3). They must name each file in full so it is tracked here too.
 const gamesDir = path.join(root, 'games');

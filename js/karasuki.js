@@ -331,7 +331,11 @@ const HAPPY_HOUSE_PORTAL = {
   }
 
   function getWandererCoordsForRoom(roomId) {
-    return WANDERER_DEFS_WEBP.filter(w => w.roomId === roomId).map(w => ({ x: w.x, y: w.y }));
+    return WANDERER_DEFS_WEBP.filter(w => w.roomId === roomId).flatMap(w => {
+      const original = { x: w.x, y: w.y };
+      const alternate = WANDERER_MAP_POSES[w.frames[0]];
+      return alternate ? [original, alternate] : [original];
+    });
   }
   function getBonusTreeCoordsForRoom(roomId) {
     return BONUS_TREES.filter(t => t.roomId === roomId).map(t => ({ x: t.x, y: t.y }));
@@ -3255,6 +3259,46 @@ const HAPPY_HOUSE_PORTAL = {
   /* ═══════════════════════════════════════════
      WANDERER RUNTIME
   ═══════════════════════════════════════════ */
+  // Alternate centers are authored against the room art and tap targets.
+  const WANDERER_MAP_POSES = {
+    'ichi-1.webp': { x: 515, y: 550, mapPose: 'ichi-map-alt.webp' },
+    'mr_happy-1.webp': { x: 875, y: 590, mapPose: 'mr_happy-map-alt.webp' },
+    'kara-ageha-1.webp': { x: 1190, y: 455, mapPose: 'kara-ageha-map-alt.webp' },
+    'tom_katsu-1.webp': { x: 975, y: 500, mapPose: 'tom_katsu-map-alt.webp' },
+    'denoying-1.webp': { x: 680, y: 520, mapPose: 'denoying-map-alt.webp' },
+    'jinguru-kan-1.webp': { x: 495, y: 700, mapPose: 'jinguru-kan-map-alt.webp' },
+    'uhibon-1.webp': { x: 650, y: 510, mapPose: 'uhibon-map-alt.webp' },
+    'jacki-1.webp': { x: 995, y: 375, mapPose: 'jacki-map-alt.webp' },
+    'tanoshiika-1.webp': { x: 700, y: 470, mapPose: 'tanoshiika-map-alt.webp' },
+    'jamariko-1.webp': { x: 875, y: 450, mapPose: 'jamariko-map-alt.webp' },
+    'san-1.webp': { x: 1120, y: 610, mapPose: 'san-map-alt.webp' },
+    'oboteruyo-1.webp': { x: 505, y: 755, mapPose: 'oboteruyo-map-alt.webp' },
+    'gorogane-1.webp': { x: 945, y: 495, mapPose: 'gorogane-map-alt.webp' },
+    'sumiyo_horaguchi-1.webp': { x: 610, y: 503, mapPose: 'sumiyo_horaguchi-map-alt.webp' },
+    'amekuro-1.webp': { x: 925, y: 505, mapPose: 'amekuro-map-alt.webp' },
+    'snakuma-1.webp': { x: 590, y: 600, mapPose: 'snakuma-map-alt.webp' },
+    'robert-1.webp': { x: 560, y: 530, mapPose: 'robert-map-alt.webp' },
+    'jeffrey-1.webp': { x: 935, y: 455, mapPose: 'jeffrey-map-alt.webp' },
+    'johnny-1.webp': { x: 1240, y: 320, mapPose: 'johnny-map-alt.webp' },
+    'nulvane-1.webp': { x: 940, y: 555, mapPose: 'nulvane-map-alt.webp' },
+    'yukan-1.webp': { x: 540, y: 495, mapPose: 'yukan-map-alt.webp' },
+    'ni-1.webp': { x: 1040, y: 615, mapPose: 'ni-map-alt.webp' },
+    'woozlebock-1.webp': { x: 1015, y: 352, mapPose: 'woozlebock-map-alt.webp' },
+    'mimasayuki-1.webp': { x: 530, y: 520, mapPose: 'mimasayuki-map-alt.webp' },
+    'columbus-1.webp': { x: 625, y: 460, mapPose: 'columbus-map-alt.webp' },
+    'whistler-1.webp': { x: 1030, y: 610, mapPose: 'whistler-map-alt.webp' },
+    'october_moriyama-1.webp': { x: 820, y: 420, mapPose: 'october_moriyama-map-alt.webp' },
+    'poopika-1.webp': { x: 870, y: 630, mapPose: 'poopika-map-alt.webp' },
+    'chillicothe-1.webp': { x: 620, y: 447, mapPose: 'chillicothe-map-alt.webp' },
+    'takachika_green-1.webp': { x: 665, y: 417, mapPose: 'takachika_green-map-alt.webp' },
+    'pugoo-1.webp': { x: 980, y: 590, mapPose: 'pugoo-map-alt.webp' },
+    'ena_yamakage-1.webp': { x: 1015, y: 490, mapPose: 'ena_yamakage-map-alt.webp' },
+    'mouhitome-1.webp': { x: 550, y: 560, mapPose: 'mouhitome-map-alt.webp' },
+    'shoganai-1.webp': { x: 565, y: 280, mapPose: 'shoganai-map-alt.webp' },
+    'tsukigase_jubei-1.webp': { x: 550, y: 490, mapPose: 'tsukigase_jubei-map-alt.webp' },
+    'mikachan-1.webp': { x: 1135, y: 640, mapPose: 'mikachan-map-alt.webp' },
+  };
+  const alternateLayoutByRoom = new Map();
   let activeWanderers  = [];
   const WANDERER_CACHE_BUDGET_BYTES = 48 * 1024 * 1024;
   const WANDERER_TEMP_BYTES = 8 * 1024 * 1024;
@@ -3265,7 +3309,8 @@ const HAPPY_HOUSE_PORTAL = {
   const WANDERER_SIZE  = 22;
 
   function getWandererImage(filename, options = {}) {
-    return wandererImageCache.get(filename, { src: WANDERER_IMG_BASE + filename, ...options });
+    const base = filename.endsWith('-map-alt.webp') ? 'assets/img/wanderers/' : WANDERER_IMG_BASE;
+    return wandererImageCache.get(filename, { src: base + filename, ...options });
   }
 
   function setWandererProtection(w, kind, value) {
@@ -3300,6 +3345,10 @@ const HAPPY_HOUSE_PORTAL = {
     } catch (e) { console.error('[Karasuki] Wanderer read failed:', e); }
     
   }
+  if (!alternateLayoutByRoom.has(state.roomId)) {
+    alternateLayoutByRoom.set(state.roomId, Math.random() < 0.5);
+  }
+  const useAlternateLayout = alternateLayoutByRoom.get(state.roomId);
   const roomDefs = WANDERER_DEFS_WEBP
     .filter(def => def.roomId === state.roomId && unlockedIndices.includes(def.index));
   // Karasuki Cards: the host appears at its usual slot even when this
@@ -3310,10 +3359,15 @@ const HAPPY_HOUSE_PORTAL = {
     ? WANDERER_DEFS_WEBP.find(def => def.roomId === state.roomId && wandererSaveId(def) === cardHost.status.wandererId)
     : null;
   if (hostDef && !roomDefs.includes(hostDef)) roomDefs.push(hostDef);
-  // Several portraits are intentionally large. Loading only the unlocked
-  // wanderers in this room keeps Karasuki responsive on classroom devices.
-  preloadWandererImages(roomDefs);
-  activeWanderers = roomDefs
+  const visitDefs = roomDefs.map(def => {
+    const alternate = useAlternateLayout && WANDERER_MAP_POSES[def.frames[0]];
+    if (!alternate || def === hostDef) return def;
+    const { x, y, mapPose } = alternate;
+    return { ...def, x, y, frames: [...def.frames, mapPose] };
+  });
+  // Keep the original map pose available while the alternate loads.
+  preloadWandererImages(visitDefs);
+  activeWanderers = visitDefs
     .map(def => ({ ...def, rx: def.x, ry: def.y, wobblePhase: Math.random() * Math.PI * 2, hauntAngle: Math.random() * Math.PI * 2, pose: 0, frozen: false, glitter: [], glitterNextAt: 0, images: (def.frames || []).map(getWandererImage).filter(Boolean) }));
   if (hostDef) markCardHost(activeWanderers.find(w => w.index === hostDef.index));
 }
@@ -3560,8 +3614,16 @@ const HAPPY_HOUSE_PORTAL = {
 
   function initWanderers() { refreshWanderersForRoom(); }
   
-  function onRoomChanged() { refreshWanderersForRoom(); onRoomChangedNuppi(); onRoomChangedBarba();
-  KarasukiAtmos.setRoom(state.roomId, getObserverRoomId()); renderOddityClue(); }
+  function onRoomChanged() {
+    if (alternateLayoutByRoom.has(state.roomId)) {
+      alternateLayoutByRoom.set(state.roomId, !alternateLayoutByRoom.get(state.roomId));
+    }
+    refreshWanderersForRoom();
+    onRoomChangedNuppi();
+    onRoomChangedBarba();
+    KarasukiAtmos.setRoom(state.roomId, getObserverRoomId());
+    renderOddityClue();
+  }
 
   function updateWanderers(now) {
     if (!activeWanderers.length) return;
@@ -3690,7 +3752,8 @@ const HAPPY_HOUSE_PORTAL = {
     activeWanderers.forEach(w => {
       if (w.cardMode === 'card') return;   // drawn above everything by drawCardHosts()
       const sz     = w.size || WANDERER_SIZE;
-      const imgIdx = w.pose === 1 ? 1 : 0;
+      const alternate = w.images && w.images[2];
+      const imgIdx = w.pose === 1 ? 1 : alternate && alternate.complete && alternate.naturalWidth > 0 ? 2 : 0;
       const rawImg = w.images && w.images.length > imgIdx ? w.images[imgIdx] : (w.images && w.images[0]);
       const img    = (rawImg && rawImg.complete && rawImg.naturalWidth > 0) ? rawImg : null;
       const pulse  = 0.5 + 0.5 * Math.sin(sec * 1.6 + w.wobblePhase);

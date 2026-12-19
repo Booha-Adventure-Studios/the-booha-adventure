@@ -5,6 +5,7 @@ const assert = require('assert');
 const childProcess = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const loadClassicScript = require('./helpers/load-classic-script.cjs');
 
 const root = path.join(__dirname, '..');
 const imageRoot = path.join(root, 'assets', 'img');
@@ -170,7 +171,7 @@ for (const [directory, budget] of directoryBudgets) {
 // set one look shows (its own files plus the ones it fills from another look).
 const KiB = 1024;
 const MiB = 1024 * 1024;
-const seasonalTable = require(path.join(__dirname, '..', 'js', 'core', 'seasonal-backgrounds.js'));
+const seasonalTable = loadClassicScript(path.join(__dirname, '..', 'js', 'core', 'seasonal-backgrounds.js'));
 const seasonalWorlds = new Map([
   ['karasuki', { defaults: path.join(imageRoot, 'karasuki'), defaultPrefix: 'karasuki/', fileCeiling: 300 * KiB, inPlay: 6.25 * MiB }],
   ['hub', { defaults: imageRoot, fileCeiling: 360 * KiB }],

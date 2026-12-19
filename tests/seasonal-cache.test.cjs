@@ -9,6 +9,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
+const loadClassicScript = require('./helpers/load-classic-script.cjs');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -204,7 +205,7 @@ function loadWorker() {
   }
 
   // Every look the art uses has a cache version.
-  const seasonal = require(path.join(ROOT, 'js/core/seasonal-backgrounds.js'));
+  const seasonal = loadClassicScript(path.join(ROOT, 'js/core/seasonal-backgrounds.js'));
   const versions = vm.runInContext('Object.keys(SEASONAL_ART_VERSIONS)', sw.context);
   assert.deepStrictEqual([...versions].sort(), [...seasonal.LOOK_NAMES].sort(), 'each look has a cache version in sw.js');
 

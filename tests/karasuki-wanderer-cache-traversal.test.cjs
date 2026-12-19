@@ -21,6 +21,11 @@ const defs = [...defsBlock.matchAll(/\{\s*index:(\d+),\s*roomId:'([^']+)'[\s\S]*
   }));
 
 assert.strictEqual(defs.length, 36, 'the sweep must include every Wanderer definition');
+const mapPoses = new Map([...source.matchAll(/'([^']+-1\.webp)':\s*\{[^}]*mapPose:\s*'([^']+)'/g)]
+  .map(match => [match[1], match[2]]));
+for (const def of defs) {
+  assert.ok(mapPoses.has(def.frames[0]), `${def.frames[0]} must have an alternate map pose`);
+}
 const rooms = [...new Set(defs.map(def => def.roomId))]
   .sort((a, b) => Number(a.slice(5)) - Number(b.slice(5)));
 assert.strictEqual(rooms.length, 15, 'the sweep must cover all 15 rooms');
@@ -38,7 +43,7 @@ function decodedBytes(file) {
 
 const frameBytes = new Map();
 for (const def of defs) {
-  for (const frame of def.frames) {
+  for (const frame of [...def.frames, mapPoses.get(def.frames[0])]) {
     const file = path.join(root, 'assets', 'img', 'wanderers', frame);
     assert(fs.existsSync(file), `${frame} must exist for the unlocked sweep`);
     frameBytes.set(frame, decodedBytes(file));
@@ -66,9 +71,14 @@ function evict() {
   }
 }
 
-for (const roomId of rooms) {
+const visits = [
+  ...rooms.map(roomId => ({ roomId, alternate: false })),
+  ...rooms.map(roomId => ({ roomId, alternate: true })),
+];
+for (const { roomId, alternate } of visits) {
   for (const entry of cache.values()) entry.required = false;
-  const frames = defs.filter(def => def.roomId === roomId).flatMap(def => def.frames);
+  const frames = defs.filter(def => def.roomId === roomId)
+    .flatMap(def => alternate ? [...def.frames, mapPoses.get(def.frames[0])] : def.frames);
   for (const frame of frames) {
     let entry = cache.get(frame);
     if (!entry) {
@@ -93,4 +103,4 @@ for (const roomId of rooms) {
 }
 
 assert(peakBytes <= budgetBytes, 'the complete unlocked room sweep must fit the cache budget');
-console.log(`Wanderer traversal passed: ${rooms.length} rooms/${defs.length} definitions; peak retained cache ${peakCount} images/${(peakBytes / 1048576).toFixed(2)} MiB in ${peakRoom}, under 48 MiB.`);
+console.log(`Wanderer traversal passed: ${rooms.length} rooms/${defs.length} definitions, both layouts; peak retained cache ${peakCount} images/${(peakBytes / 1048576).toFixed(2)} MiB in ${peakRoom}, under 48 MiB.`);

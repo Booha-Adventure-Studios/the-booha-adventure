@@ -8,11 +8,12 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
+const loadClassicScript = require('./helpers/load-classic-script.cjs');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
-const L = require(path.join(ROOT, 'js/millersburg-room-loading.js'));
+const L = loadClassicScript(path.join(ROOT, 'js/millersburg-room-loading.js'));
 
 // ── Fake clock and images ────────────────────────────────────────────────
 function makeClock() {

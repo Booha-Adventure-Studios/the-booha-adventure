@@ -9,6 +9,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
+const loadClassicScript = require('./helpers/load-classic-script.cjs');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -27,7 +28,7 @@ vm.createContext(skinsContext);
 vm.runInContext(read('js/core/booha-skins.js'), skinsContext, { filename: 'js/core/booha-skins.js' });
 const skins = skinsContext.window.BoohaSkins;
 
-const seasonal = require(path.join(ROOT, 'js/core/seasonal-backgrounds.js'));
+const seasonal = loadClassicScript(path.join(ROOT, 'js/core/seasonal-backgrounds.js'));
 
 // ── The calendar table: each phase names every world's look ─────────────
 // [date, karasuki, hub, millersburg]; null keeps that world's default art.
