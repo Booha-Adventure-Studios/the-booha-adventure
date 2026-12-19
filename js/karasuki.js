@@ -3211,52 +3211,9 @@ const HAPPY_HOUSE_PORTAL = {
   const DRIFT_SPEED      = 0.28;
   const DRIFT_STOP_DIST  = 90;
 
-  /* ═══════════════════════════════════════════
-     WANDERER GLITTER SYSTEM
-  ═══════════════════════════════════════════ */
-  const GLITTER_MAX      = 6;
-  const GLITTER_SPAWN_MS = 380;
-  const GLITTER_LIFE_MS  = 2200;
-  const GLITTER_SPEED_Y  = 0.18;
-  const GLITTER_WOBBLE   = 0.08;
-
-  function spawnGlitter(w, now) {
-    if (!w.glitter) w.glitter = [];
-    if (!w.glitterNextAt) w.glitterNextAt = now;
-    if (now < w.glitterNextAt) return;
-    if (w.glitter.length >= GLITTER_MAX) return;
-    const sz   = w.size || WANDERER_SIZE;
-    const ox   = (Math.random() - 0.5) * sz * 1.4;
-    const oy   = (Math.random() - 0.8) * sz * 1.2;
-    const roll = Math.random();
-    const color = roll < 0.5 ? '#ffffff' : roll < 0.75 ? '#fff8d0' : w.color;
-    w.glitter.push({ x: w.rx + ox, y: w.ry + oy, vx: (Math.random() - 0.5) * GLITTER_WOBBLE, vy: -(GLITTER_SPEED_Y + Math.random() * 0.12), size: 0.6 + Math.random() * 1.1, color, born: now, phase: Math.random() * Math.PI * 2 });
-    w.glitterNextAt = now + GLITTER_SPAWN_MS + Math.random() * 180;
-  }
-
-  function updateGlitter(w, now) {
-    if (!w.glitter) return;
-    w.glitter = w.glitter.filter(p => (now - p.born) < GLITTER_LIFE_MS);
-    w.glitter.forEach(p => { p.x += p.vx; p.y += p.vy; p.vx += (Math.random() - 0.5) * 0.012; p.vx *= 0.96; });
-  }
-
-  function drawGlitter(w, now) {
-    if (!w.glitter || !w.glitter.length) return;
-    const sec = now / 1000;
-    w.glitter.forEach(p => {
-      const age     = (now - p.born) / GLITTER_LIFE_MS;
-      const fadeIn  = Math.min(1, age * 6);
-      const fadeOut = 1 - Math.pow(age, 1.8);
-      const alpha   = fadeIn * fadeOut;
-      const twinkle = 0.55 + 0.45 * Math.abs(Math.sin(sec * 9 + p.phase));
-      ctx.save();
-      ctx.globalAlpha = alpha * twinkle * 0.88;
-      ctx.shadowBlur = 4 + p.size * 2; ctx.shadowColor = p.color;
-      ctx.fillStyle = p.color;
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
-      ctx.shadowBlur = 0; ctx.restore();
-    });
-  }
+  // Wanderer halo, sprite, glitter and reveal: js/karasuki-wanderer-draw.js.
+  // A page cached before that file existed shows no Wanderers until online.
+  const WDRAW = window.KarasukiWandererDraw;
 
   /* ═══════════════════════════════════════════
      WANDERER RUNTIME
@@ -3273,6 +3230,7 @@ const HAPPY_HOUSE_PORTAL = {
     temporaryBytes: WANDERER_TEMP_BYTES,
   });
   const WANDERER_SIZE  = 22;
+  const WANDERER_READY_CAP_MS = 300;
 
   function getWandererImage(filename, options = {}) {
     return wandererImageCache.get(filename, { src: WANDERER_IMG_BASE + filename, ...options });
@@ -3294,7 +3252,8 @@ const HAPPY_HOUSE_PORTAL = {
     wandererImageCache.evictIfNeeded();
   }
 
- function refreshWanderersForRoom() {
+ // The Wanderers a room shows on this visit, with its current layout.
+ function visitDefsFor(roomId) {
   let unlockedIndices = [];
   if (window.__devAllWanderers) {
     unlockedIndices = WANDERER_DEFS_WEBP.map(d => d.index);
@@ -3310,18 +3269,15 @@ const HAPPY_HOUSE_PORTAL = {
     } catch (e) { console.error('[Karasuki] Wanderer read failed:', e); }
     
   }
-  if (!alternateLayoutByRoom.has(state.roomId)) {
-    alternateLayoutByRoom.set(state.roomId, Math.random() < 0.5);
-  }
-  const useAlternateLayout = alternateLayoutByRoom.get(state.roomId);
+  const useAlternateLayout = !!alternateLayoutByRoom.get(roomId);
   const roomDefs = WANDERER_DEFS_WEBP
-    .filter(def => def.roomId === state.roomId && unlockedIndices.includes(def.index));
+    .filter(def => def.roomId === roomId && unlockedIndices.includes(def.index));
   // Karasuki Cards: the host appears at its usual slot even when this
   // week's roster would not include it. Status is read here only, never in
   // the animation loop.
   readCardHost();
   const hostDef = cardHost
-    ? WANDERER_DEFS_WEBP.find(def => def.roomId === state.roomId && wandererSaveId(def) === cardHost.status.wandererId)
+    ? WANDERER_DEFS_WEBP.find(def => def.roomId === roomId && wandererSaveId(def) === cardHost.status.wandererId)
     : null;
   if (hostDef && !roomDefs.includes(hostDef)) roomDefs.push(hostDef);
   const visitDefs = roomDefs.map(def => {
@@ -3330,11 +3286,25 @@ const HAPPY_HOUSE_PORTAL = {
     const { x, y, mapPose, scale } = alternate;
     return { ...def, x, y, frames: [...def.frames, mapPose], mapPoseScale: scale || 1 };
   });
+  return { visitDefs, hostDef };
+ }
+
+ // `entry` is a walk or page load; any other refresh keeps each reveal.
+ function refreshWanderersForRoom(entry) {
+  if (!alternateLayoutByRoom.has(state.roomId)) {
+    alternateLayoutByRoom.set(state.roomId, Math.random() < 0.5);
+  }
+  const { visitDefs, hostDef } = visitDefsFor(state.roomId);
   // Keep the original map pose available while the alternate loads.
   preloadWandererImages(visitDefs);
+  const previous = new Map(activeWanderers.map(w => [w.index, w]));
   activeWanderers = visitDefs
     .map(def => ({ ...def, rx: def.x, ry: def.y, wobblePhase: Math.random() * Math.PI * 2, hauntAngle: Math.random() * Math.PI * 2, pose: 0, frozen: false, glitter: [], glitterNextAt: 0, images: (def.frames || []).map(getWandererImage).filter(Boolean) }));
   if (hostDef) markCardHost(activeWanderers.find(w => w.index === hostDef.index));
+  if (!WDRAW) return;
+  const fresh = activeWanderers.filter(w => entry || !WDRAW.carry(previous.get(w.index), w));
+  WDRAW.beginEntry(fresh);
+  if (!entry) WDRAW.beginReveal(fresh, performance.now());
 }
 
   /* ── Karasuki Cards host takeover (Pass 2b) ──────────────────────────
@@ -3577,13 +3547,32 @@ const HAPPY_HOUSE_PORTAL = {
     return !!(window.KarasukiCardChallenge && KarasukiCardChallenge.isOpen());
   }
 
-  function initWanderers() { refreshWanderersForRoom(); }
+  function initWanderers() {
+    refreshWanderersForRoom(true);
+    if (WDRAW) WDRAW.beginReveal(activeWanderers, performance.now());
+  }
   
+  // A walk picks the next room's layout as it starts and asks for the
+  // sprites that layout shows, so they load while the screen fades.
+  let layoutEnteredFor = null;
+  function prepareWanderersFor(roomId) {
+    const poses = window.KarasukiWandererPoses;
+    if (!poses) return;
+    poses.enterLayout(alternateLayoutByRoom, roomId, Math.random);
+    layoutEnteredFor = roomId;
+    visitDefsFor(roomId).visitDefs.forEach(def => getWandererImage(def.frames[def.frames.length > 2 ? 2 : 0]));
+  }
+  function whenWanderersReady(capMs) {
+    const poses = window.KarasukiWandererPoses;
+    return poses ? poses.whenReady(activeWanderers.map(poses.shownImage), capMs, window) : Promise.resolve(true);
+  }
+
   function onRoomChanged() {
-    if (alternateLayoutByRoom.has(state.roomId)) {
+    if (layoutEnteredFor !== state.roomId && alternateLayoutByRoom.has(state.roomId)) {
       alternateLayoutByRoom.set(state.roomId, !alternateLayoutByRoom.get(state.roomId));
     }
-    refreshWanderersForRoom();
+    layoutEnteredFor = null;
+    refreshWanderersForRoom(true);
     onRoomChangedNuppi();
     onRoomChangedBarba();
     KarasukiAtmos.setRoom(state.roomId, getObserverRoomId());
@@ -3600,7 +3589,7 @@ const HAPPY_HOUSE_PORTAL = {
         w.rx = w.x + Math.cos(w.hauntAngle) * 55;
         w.ry = w.y + Math.sin(w.hauntAngle) * 28;
       }
-      spawnGlitter(w, now); updateGlitter(w, now);
+      if (WDRAW) WDRAW.tick(w, now, w.size || WANDERER_SIZE);
     });
   }
 
@@ -3720,41 +3709,15 @@ const HAPPY_HOUSE_PORTAL = {
   }
 
   function drawWanderers(now) {
-    if (!activeWanderers.length) return;
-    const sec = now / 1000;
+    if (!activeWanderers.length || !WDRAW) return;
     activeWanderers.forEach(w => {
       if (w.cardMode === 'card') return;   // drawn above everything by drawCardHosts()
-      const sz     = w.size || WANDERER_SIZE;
-      const alternate = w.images && w.images[2];
-      const imgIdx = w.pose === 1 ? 1 : alternate && alternate.complete && alternate.naturalWidth > 0 ? 2 : 0;
-      const rawImg = w.images && w.images.length > imgIdx ? w.images[imgIdx] : (w.images && w.images[0]);
-      const img    = (rawImg && rawImg.complete && rawImg.naturalWidth > 0) ? rawImg : null;
-      const pulse  = 0.5 + 0.5 * Math.sin(sec * 1.6 + w.wobblePhase);
-      const glowR  = sz * 2.4;
-      ctx.save();
-      const halo = ctx.createRadialGradient(w.rx, w.ry, 0, w.rx, w.ry, glowR);
-      halo.addColorStop(0, w.color + '38'); halo.addColorStop(0.5, w.color + '14'); halo.addColorStop(1, 'transparent');
-      ctx.globalAlpha = 0.30 + pulse * 0.18; ctx.fillStyle = halo;
-      ctx.beginPath(); ctx.arc(w.rx, w.ry, glowR, 0, Math.PI * 2); ctx.fill();
-      if (img) {
-        const rat = img.naturalWidth / (img.naturalHeight || 1);
-        const dw = rat >= 1 ? sz * 2 : sz * 2 * rat;
-        const dh = rat >= 1 ? sz * 2 / rat : sz * 2;
-        ctx.globalAlpha = 0.96; ctx.shadowBlur = 14 + pulse * 8; ctx.shadowColor = w.color;
-        const k = imgIdx === 2 ? wandererPoseScale(w) : 1;
-        const sw = dw * k, sh = dh * k;
-        ctx.drawImage(img, w.rx - sw / 2, w.ry + dh / 2 - sh, sw, sh); ctx.shadowBlur = 0;
-      } else {
-        const ig = ctx.createRadialGradient(w.rx - sz * 0.3, w.ry - sz * 0.3, 0, w.rx, w.ry, sz);
-        ig.addColorStop(0, '#ffffff'); ig.addColorStop(0.4, w.color); ig.addColorStop(1, w.color + 'aa');
-        ctx.globalAlpha = 0.88 + pulse * 0.1; ctx.shadowBlur = 16; ctx.shadowColor = w.color;
-        ctx.fillStyle = ig; ctx.beginPath(); ctx.arc(w.rx, w.ry, sz, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
-      }
-      ctx.restore();
+      WDRAW.drawBody(ctx, w, now, w.size || WANDERER_SIZE);
       if (w.cardMode === 'teaser') drawCardTeaser(w, now);
-      drawGlitter(w, now);
+      WDRAW.drawGlitter(ctx, w, now);
     });
   }
+
 
   /* ═══════════════════════════════════════════
      WORLD POPUP — shared shell for every destination
@@ -5609,6 +5572,7 @@ const HAPPY_HOUSE_PORTAL = {
     // walks stay instant and cold-cache walks can spend the fade time loading.
     const nextImage = getImage(exit.to);
     preloadAdjacent(exit.to);
+    prepareWanderersFor(exit.to);
     state.transitioning = true; state.inputLocked = true; state.clickTarget = null;
     const fadeEl = document.getElementById("kara-fade");
     fadeEl.style.transition = `opacity ${FADE_MS/2}ms ease-in`; fadeEl.style.opacity = "1";
@@ -5628,9 +5592,13 @@ const HAPPY_HOUSE_PORTAL = {
         const lh = pinLog.querySelector(".log-header span"); if (lh) lh.textContent = `PINS — ${state.roomId}`;
         renderPinLog();
         await waitForKarasukiImage(nextImage);
+        // Then a short, capped wait for the sprites, so they don't pop in.
+        await whenWanderersReady(WANDERER_READY_CAP_MS);
       } catch (error) {
         console.warn('[Karasuki] Room image readiness failed; revealing fallback room.', error);
       }
+      // The reveal starts as the screen clears, not behind the black.
+      if (WDRAW) WDRAW.beginReveal(activeWanderers, performance.now());
       fadeEl.style.transition = `opacity ${FADE_MS/2}ms ease-out`; fadeEl.style.opacity = "0";
       setTimeout(() => { state.transitioning = false; state.inputLocked = false; startEntryDrift(); }, FADE_MS/2 + 30);
     }, FADE_MS/2 + 20);

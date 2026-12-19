@@ -48,13 +48,16 @@ const fn = name => {
   throw new Error(`unterminated ${name}`);
 };
 assert.strictEqual((k.match(/readCardHost\(\);/g) || []).length, 1, 'readCardHost is called from exactly one place');
-assert.match(fn('refreshWanderersForRoom'), /readCardHost\(\);/);
+// The roster (visitDefsFor) is shared by room refresh and the walk that
+// prepares the next room's sprites; both run outside the animation loop.
+assert.match(fn('visitDefsFor'), /readCardHost\(\);/);
+assert.match(fn('refreshWanderersForRoom'), /visitDefsFor\(state\.roomId\)/);
 for (const hot of ['tick', 'drawFrame', 'drawWanderers', 'drawCardHosts', 'drawCardHost', 'updateWanderers']) {
   assert.ok(!/KarasukiCards\.(current|status|seen|start)\(/.test(fn(hot)), `${hot} must not read card status`);
 }
 
 /* Host injected even when outside this week's roster */
-assert.match(fn('refreshWanderersForRoom'), /if \(hostDef && !roomDefs\.includes\(hostDef\)\) roomDefs\.push\(hostDef\);/);
+assert.match(fn('visitDefsFor'), /if \(hostDef && !roomDefs\.includes\(hostDef\)\) roomDefs\.push\(hostDef\);/);
 assert.match(fn('readCardHost'), /\['card', 'teaser', 'plain'\]\.includes\(st\.map\)/, 'hidden/none states inject nothing');
 
 /* Click: card host is checked before the normal popup */

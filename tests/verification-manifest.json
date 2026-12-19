@@ -241,6 +241,16 @@
       "reason": "Current Wanderer image path contract: every Wanderer image loads from the relative assets path, and no student-facing file uses the absolute github.io address."
     },
     {
+      "path": "tests/karasuki-wanderer-sprite-ready.test.cjs",
+      "status": "verify",
+      "reason": "Current Wanderer sprite readiness contract: walks pick the next layout and ask for its sprites before the fade; the fade waits for them after the background, capped at 300 ms."
+    },
+    {
+      "path": "tests/karasuki-wanderer-reveal.test.cjs",
+      "status": "verify",
+      "reason": "Current Wanderer reveal contract: halo only until the intended sprite is ready and the entry has begun, staggered clock-timed materialize as the screen clears, no replay on refresh, card-host draw order kept."
+    },
+    {
       "path": "tests/output-profile-network.test.cjs",
       "status": "verify",
       "reason": "Current Output profile-network contract."

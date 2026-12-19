@@ -60,6 +60,39 @@
     return alt && alt.complete && alt.naturalWidth > 0 ? w.mapPoseScale : 1;
   }
 
+  // The layout a room shows on this entry: random on the first visit, then
+  // it switches on every re-entry. `layouts` lives for the page visit.
+  function enterLayout(layouts, roomId, random) {
+    const next = layouts.has(roomId) ? !layouts.get(roomId) : random() < 0.5;
+    layouts.set(roomId, next);
+    return next;
+  }
+
+  // The image a Wanderer shows on the map: its map pose when this visit uses
+  // one (frames: first, popup, map pose), otherwise its first pose.
+  function shownImage(w) {
+    const images = (w && w.images) || [];
+    return images[images.length > 2 ? 2 : 0] || null;
+  }
+
+  // Resolves true once every image is loaded and decoded, or false after
+  // capMs, whichever comes first. A broken image never holds anything up.
+  function whenReady(images, capMs, timers) {
+    const list = (images || []).filter(Boolean);
+    const decoded = img => (typeof img.decode === 'function' ? img.decode().catch(() => {}) : Promise.resolve());
+    const one = img => {
+      if (img.complete) return img.naturalWidth > 0 ? decoded(img) : Promise.resolve();
+      return new Promise(done => {
+        img.addEventListener('load', () => decoded(img).then(done), { once: true });
+        img.addEventListener('error', done, { once: true });
+      });
+    };
+    return new Promise(resolve => {
+      const timer = timers.setTimeout(() => resolve(false), capMs);
+      Promise.all(list.map(one)).then(() => { timers.clearTimeout(timer); resolve(true); });
+    });
+  }
+
   window.KARASUKI_WANDERER_MAP_POSES = MAP_POSES;
-  window.KarasukiWandererPoses = Object.freeze({ poseScale });
+  window.KarasukiWandererPoses = Object.freeze({ poseScale, enterLayout, shownImage, whenReady });
 })();

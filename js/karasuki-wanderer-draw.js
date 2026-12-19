@@ -1,0 +1,163 @@
+/*
+ * Karasuki Wanderer drawing: halo, sprite, glitter, and the reveal.
+ *
+ * js/karasuki.js keeps the draw order (card hosts are skipped here and drawn
+ * on top by drawCardHosts) and calls these per Wanderer, passing its canvas.
+ *
+ * Reveal: a Wanderer never shows a pose it is not meant to show. Until its
+ * intended sprite is ready and its entry has begun (the room fade lifts, or
+ * the page first shows), only a faint halo marks the spot. Then the halo
+ * swells and the sprite fades up with a small rise and a few sparkles, each
+ * Wanderer a little after the one before. Timing follows the clock, so
+ * low-power frame skipping changes smoothness, not length. A refresh inside
+ * the same room (a card closing, the weekly reset) carries the reveal over
+ * and never replays it.
+ */
+(function () {
+  'use strict';
+
+  const GLITTER_MAX      = 6;
+  const GLITTER_SPAWN_MS = 380;
+  const GLITTER_LIFE_MS  = 2200;
+  const GLITTER_SPEED_Y  = 0.18;
+  const GLITTER_WOBBLE   = 0.08;
+  const REVEAL_MS        = 420;
+  const REVEAL_STAGGER_MS = 90;
+  const REVEAL_BURST     = 4;
+
+  const poses = () => window.KarasukiWandererPoses;
+  const ready = img => !!(img && img.complete && img.naturalWidth > 0);
+
+  // The image to draw: the popup pose while its popup is open, otherwise the
+  // same image the room preloads (js/karasuki-wanderer-poses.js shownImage).
+  function intendedImage(w) {
+    const images = (w && w.images) || [];
+    if (w && w.pose === 1 && ready(images[1])) return images[1];
+    return poses() ? poses().shownImage(w) : images[0] || null;
+  }
+
+  function noteReady(w, now) {
+    if (w.readyAt == null && ready(intendedImage(w))) w.readyAt = now;
+  }
+
+  // 0 until the entry has begun and the sprite is ready, then 0..1.
+  function progress(w, now) {
+    if (w.revealDone) return 1;
+    const from = w.revealFrom == null ? 0 : w.revealFrom;
+    const start = Math.max(from, w.readyAt == null ? Infinity : w.readyAt);
+    if (!(now >= start)) return 0;
+    const p = Math.min(1, (now - start) / REVEAL_MS);
+    if (p >= 1) w.revealDone = true;
+    return p;
+  }
+
+  // A real entry (walk or page load): hold until beginReveal.
+  function beginEntry(list) {
+    list.forEach(w => {
+      w.revealFrom = Infinity; w.readyAt = null; w.revealDone = false; w.burstDone = false;
+      w.glitter = []; w.glitterNextAt = 0;
+    });
+  }
+
+  // The screen is visible now: start held Wanderers, a little apart.
+  function beginReveal(list, now) {
+    let i = 0;
+    list.forEach(w => { if (w.revealFrom === Infinity) w.revealFrom = now + (i++) * REVEAL_STAGGER_MS; });
+  }
+
+  // A refresh in the same room keeps where the reveal and glitter were.
+  function carry(from, to) {
+    if (!from || !to) return false;
+    ['revealFrom', 'readyAt', 'revealDone', 'burstDone', 'glitter', 'glitterNextAt']
+      .forEach(key => { to[key] = from[key]; });
+    return true;
+  }
+
+  function addGlitter(w, now, sz, spread) {
+    const roll = Math.random();
+    const color = roll < 0.5 ? '#ffffff' : roll < 0.75 ? '#fff8d0' : w.color;
+    w.glitter.push({
+      x: w.rx + (Math.random() - 0.5) * sz * 1.4 * spread,
+      y: w.ry + (Math.random() - 0.8) * sz * 1.2 * spread,
+      vx: (Math.random() - 0.5) * GLITTER_WOBBLE, vy: -(GLITTER_SPEED_Y + Math.random() * 0.12),
+      size: 0.6 + Math.random() * 1.1, color, born: now, phase: Math.random() * Math.PI * 2,
+    });
+  }
+
+  function spawnGlitter(w, now, sz) {
+    if (!w.glitter) w.glitter = [];
+    if (!w.glitterNextAt) w.glitterNextAt = now;
+    if (now < w.glitterNextAt || w.glitter.length >= GLITTER_MAX) return;
+    addGlitter(w, now, sz, 1);
+    w.glitterNextAt = now + GLITTER_SPAWN_MS + Math.random() * 180;
+  }
+
+  function updateGlitter(w, now) {
+    if (!w.glitter) return;
+    w.glitter = w.glitter.filter(p => (now - p.born) < GLITTER_LIFE_MS);
+    w.glitter.forEach(p => { p.x += p.vx; p.y += p.vy; p.vx += (Math.random() - 0.5) * 0.012; p.vx *= 0.96; });
+  }
+
+  // Per frame, before drawing: readiness, the reveal sparkles, glitter.
+  // No glitter before the reveal starts, so a held spot stays quiet.
+  function tick(w, now, sz) {
+    noteReady(w, now);
+    if (progress(w, now) > 0) {
+      if (!w.burstDone) {
+        if (!w.glitter) w.glitter = [];
+        for (let i = 0; i < REVEAL_BURST; i++) addGlitter(w, now, sz, 0.7);
+        w.burstDone = true;
+      }
+      spawnGlitter(w, now, sz);
+    }
+    updateGlitter(w, now);
+  }
+
+  // Halo and sprite. The halo is faint until the reveal, then swells.
+  function drawBody(ctx, w, now, sz) {
+    noteReady(w, now);
+    const raw = intendedImage(w);
+    const img = ready(raw) ? raw : null;
+    const p = img ? progress(w, now) : 0;
+    const e = 1 - Math.pow(1 - p, 3);
+    const pulse = 0.5 + 0.5 * Math.sin(now / 1000 * 1.6 + (w.wobblePhase || 0));
+    const glowR = sz * 2.4 * (0.75 + 0.25 * e) * (1 + 0.18 * Math.sin(Math.PI * p));
+    ctx.save();
+    const halo = ctx.createRadialGradient(w.rx, w.ry, 0, w.rx, w.ry, glowR);
+    halo.addColorStop(0, w.color + '38'); halo.addColorStop(0.5, w.color + '14'); halo.addColorStop(1, 'transparent');
+    ctx.globalAlpha = (0.30 + pulse * 0.18) * (0.35 + 0.65 * e); ctx.fillStyle = halo;
+    ctx.beginPath(); ctx.arc(w.rx, w.ry, glowR, 0, Math.PI * 2); ctx.fill();
+    if (img && p > 0) {
+      const rat = img.naturalWidth / (img.naturalHeight || 1);
+      const dw = rat >= 1 ? sz * 2 : sz * 2 * rat;
+      const dh = rat >= 1 ? sz * 2 / rat : sz * 2;
+      // A scaled map pose grows from the feet (js/karasuki-wanderer-poses.js).
+      const k = w.images && img === w.images[2] && poses() ? poses().poseScale(w) : 1;
+      const sw = dw * k, sh = dh * k, rise = (1 - e) * sz * 0.35;
+      ctx.globalAlpha = 0.96 * e; ctx.shadowBlur = (14 + pulse * 8) * e; ctx.shadowColor = w.color;
+      ctx.drawImage(img, w.rx - sw / 2, w.ry + dh / 2 - sh + rise, sw, sh); ctx.shadowBlur = 0;
+    }
+    ctx.restore();
+  }
+
+  function drawGlitter(ctx, w, now) {
+    if (!w.glitter || !w.glitter.length) return;
+    const sec = now / 1000;
+    w.glitter.forEach(p => {
+      const age     = (now - p.born) / GLITTER_LIFE_MS;
+      const alpha   = Math.min(1, age * 6) * (1 - Math.pow(age, 1.8));
+      const twinkle = 0.55 + 0.45 * Math.abs(Math.sin(sec * 9 + p.phase));
+      ctx.save();
+      ctx.globalAlpha = alpha * twinkle * 0.88;
+      ctx.shadowBlur = 4 + p.size * 2; ctx.shadowColor = p.color;
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0; ctx.restore();
+    });
+  }
+
+  window.KarasukiWandererDraw = Object.freeze({
+    intendedImage, progress, beginEntry, beginReveal, carry, tick, drawBody, drawGlitter,
+    REVEAL_MS, REVEAL_STAGGER_MS,
+  });
+})();

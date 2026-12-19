@@ -273,6 +273,8 @@ const CURRENT_CACHES = {
   // loading line; pages are network-first and an old cached shell keeps the plain fade.
   // Wanderer pose sizes: karasuki.html adds js/karasuki-wanderer-poses.js (map spots,
   // poses, sizes); pages are network-first and an old cached shell keeps the usual spots.
+  // Wanderer reveal: karasuki.html adds js/karasuki-wanderer-draw.js (halo, sprite, glitter,
+  // reveal); network-first like the page, so they arrive together. No bump.
   pages:  'booha-pages-2026-631',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
