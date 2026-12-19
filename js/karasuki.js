@@ -3212,7 +3212,7 @@ const HAPPY_HOUSE_PORTAL = {
   const DRIFT_STOP_DIST  = 90;
 
   // Wanderer halo, sprite, glitter and reveal: js/karasuki-wanderer-draw.js.
-  // A page cached before that file existed shows no Wanderers until online.
+  // If it failed to load, drawWandererPlain shows the intended poses instead.
   const WDRAW = window.KarasukiWandererDraw;
 
   /* ═══════════════════════════════════════════
@@ -3709,13 +3709,27 @@ const HAPPY_HOUSE_PORTAL = {
   }
 
   function drawWanderers(now) {
-    if (!activeWanderers.length || !WDRAW) return;
+    if (!activeWanderers.length) return;
     activeWanderers.forEach(w => {
       if (w.cardMode === 'card') return;   // drawn above everything by drawCardHosts()
-      WDRAW.drawBody(ctx, w, now, w.size || WANDERER_SIZE);
+      const sz = w.size || WANDERER_SIZE;
+      if (WDRAW) WDRAW.drawBody(ctx, w, now, sz); else drawWandererPlain(w, sz);
       if (w.cardMode === 'teaser') drawCardTeaser(w, now);
-      WDRAW.drawGlitter(ctx, w, now);
+      if (WDRAW) WDRAW.drawGlitter(ctx, w, now);
     });
+  }
+
+  // Without the draw file (a page that loaded while it failed): the intended
+  // pose, as before the reveal, so Wanderers are never invisible but tappable.
+  function drawWandererPlain(w, sz) {
+    const ok = i => !!(i && i.complete && i.naturalWidth > 0);
+    const poses = window.KarasukiWandererPoses, images = w.images || [];
+    const img = w.pose === 1 && ok(images[1]) ? images[1] : poses ? poses.shownImage(w) : images[0];
+    if (!ok(img)) return;
+    const rat = img.naturalWidth / (img.naturalHeight || 1);
+    const dw = rat >= 1 ? sz * 2 : sz * 2 * rat, dh = rat >= 1 ? sz * 2 / rat : sz * 2;
+    const k = img === images[2] ? wandererPoseScale(w) : 1;
+    ctx.drawImage(img, w.rx - dw * k / 2, w.ry + dh / 2 - dh * k, dw * k, dh * k);
   }
 
 

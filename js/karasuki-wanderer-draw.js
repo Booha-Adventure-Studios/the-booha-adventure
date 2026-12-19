@@ -41,12 +41,20 @@
   }
 
   // 0 until the entry has begun and the sprite is ready, then 0..1.
+  // The start is fixed once: sprites that arrive together, after their
+  // turn has passed, still start REVEAL_STAGGER_MS apart, in order.
   function progress(w, now) {
     if (w.revealDone) return 1;
-    const from = w.revealFrom == null ? 0 : w.revealFrom;
-    const start = Math.max(from, w.readyAt == null ? Infinity : w.readyAt);
-    if (!(now >= start)) return 0;
-    const p = Math.min(1, (now - start) / REVEAL_MS);
+    if (w.revealStart == null) {
+      const from = w.revealFrom == null ? 0 : w.revealFrom;
+      const start = Math.max(from, w.readyAt == null ? Infinity : w.readyAt);
+      if (!(now >= start)) return 0;
+      const batch = w.revealBatch;
+      w.revealStart = batch ? Math.max(start, batch.last + REVEAL_STAGGER_MS) : start;
+      if (batch) batch.last = w.revealStart;
+    }
+    if (now < w.revealStart) return 0;
+    const p = Math.min(1, (now - w.revealStart) / REVEAL_MS);
     if (p >= 1) w.revealDone = true;
     return p;
   }
@@ -55,20 +63,25 @@
   function beginEntry(list) {
     list.forEach(w => {
       w.revealFrom = Infinity; w.readyAt = null; w.revealDone = false; w.burstDone = false;
+      w.revealStart = null; w.revealBatch = null;
       w.glitter = []; w.glitterNextAt = 0;
     });
   }
 
   // The screen is visible now: start held Wanderers, a little apart.
   function beginReveal(list, now) {
+    const batch = { last: -Infinity };
     let i = 0;
-    list.forEach(w => { if (w.revealFrom === Infinity) w.revealFrom = now + (i++) * REVEAL_STAGGER_MS; });
+    list.forEach(w => {
+      if (w.revealFrom !== Infinity) return;
+      w.revealFrom = now + (i++) * REVEAL_STAGGER_MS; w.revealBatch = batch;
+    });
   }
 
   // A refresh in the same room keeps where the reveal and glitter were.
   function carry(from, to) {
     if (!from || !to) return false;
-    ['revealFrom', 'readyAt', 'revealDone', 'burstDone', 'glitter', 'glitterNextAt']
+    ['revealFrom', 'readyAt', 'revealDone', 'revealStart', 'revealBatch', 'burstDone', 'glitter', 'glitterNextAt']
       .forEach(key => { to[key] = from[key]; });
     return true;
   }

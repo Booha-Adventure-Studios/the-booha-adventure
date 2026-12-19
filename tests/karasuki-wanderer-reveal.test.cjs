@@ -130,6 +130,59 @@ const frame = (w, now, sz = 30) => { const { ctx, calls } = fakeCtx(); D.tick(w,
   assert.strictEqual(D.intendedImage(w), first, 'map pose again once closed');
 }
 
+// 8a. Sprites that arrive together after their turn (a cold first room)
+// still start REVEAL_STAGGER_MS apart, in order; early arrivals keep their
+// planned starts.
+{
+  const late = [0, 1, 2].map(() => { const first = img(); return { first, w: wanderer([first, img(1024)]) }; });
+  D.beginEntry(late.map(x => x.w)); D.beginReveal(late.map(x => x.w), 0);
+  late.forEach(x => frame(x.w, 100));
+  late.forEach(x => finish(x.first));
+  late.forEach(x => frame(x.w, 1000));
+  assert.deepStrictEqual(late.map(x => x.w.revealStart), [1000, 1000 + REVEAL_STAGGER_MS, 1000 + 2 * REVEAL_STAGGER_MS], 'late arrivals keep their stagger');
+  assert.strictEqual(frame(late[2].w, 1000 + REVEAL_STAGGER_MS).length, 0, 'the third waits its turn');
+  const early = [0, 1, 2].map(() => wanderer([img(256), img(1024)]));
+  D.beginEntry(early); early.forEach(w => frame(w, 0)); D.beginReveal(early, 500);
+  for (let t = 500; t <= 800; t += 10) early.forEach(w => frame(w, t));
+  assert.deepStrictEqual(early.map(w => w.revealStart), [500, 500 + REVEAL_STAGGER_MS, 500 + 2 * REVEAL_STAGGER_MS], 'early arrivals start on plan');
+  const kept = wanderer([img(256), img(1024)]);
+  assert(D.carry(early[1], kept) && kept.revealStart === early[1].revealStart, 'a refresh carries the fixed start');
+}
+
+// 8b. A page that loaded while the draw file failed: Karasuki draws the
+// intended pose plainly, so a Wanderer is never invisible but tappable.
+{
+  const fnText = name => {
+    const start = source.indexOf(`function ${name}(`);
+    let depth = 0;
+    for (let i = source.indexOf('{', start); i < source.length; i++) {
+      if (source[i] === '{') depth++;
+      else if (source[i] === '}' && --depth === 0) return source.slice(start, i + 1);
+    }
+    throw new Error(`unterminated ${name}`);
+  };
+  const run = (poses, w) => {
+    const { ctx, calls } = fakeCtx();
+    const box = { ctx, window: { KarasukiWandererPoses: poses }, wandererPoseScale: x => (poses ? poses.poseScale(x) : 1) };
+    vm.createContext(box);
+    vm.runInContext(fnText('drawWandererPlain') + '; this.plain = drawWandererPlain;', box);
+    box.plain(w, 30);
+    return calls;
+  };
+  const P = sandbox.window.KarasukiWandererPoses;
+  const first = img(256), popup = img(1024), alt = img(171);
+  let calls = run(P, wanderer([first, popup, alt], { mapPoseScale: 1.3 }));
+  assert.strictEqual(calls.length, 1, 'one sprite drawn without the draw file');
+  assert.strictEqual(calls[0].image, alt, 'it is the intended map pose');
+  assert(Math.abs(calls[0].h - 60 * 1.3) < 1e-9 && Math.abs(calls[0].y + calls[0].h - 430) < 1e-9, 'sized like the reveal, feet in place');
+  assert.strictEqual(run(P, wanderer([first, popup, img()])).length, 0, 'a pending map pose is never swapped for the first pose');
+  assert.strictEqual(run(P, wanderer([first, popup], { pose: 1 }))[0].image, popup, 'the popup pose while its popup is open');
+  assert.strictEqual(run(undefined, wanderer([first, popup]))[0].image, first, 'with no pose file either, the first pose');
+  const draw = fnText('drawWanderers');
+  assert(draw.includes('if (WDRAW) WDRAW.drawBody(ctx, w, now, sz); else drawWandererPlain(w, sz);'), 'drawWanderers falls back without the draw file');
+  assert(!/!activeWanderers\.length \|\| !WDRAW/.test(draw), 'a missing draw file no longer hides every Wanderer');
+}
+
 // 8. Wiring in js/karasuki.js and karasuki.html.
 const page = read('karasuki.html');
 const at = tag => page.indexOf(`<script src="js/${tag}"></script>`);
