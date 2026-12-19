@@ -41,4 +41,13 @@ window.KARASUKI_CARDS = Object.freeze([
   { no: 10, id: 'poopika',          name: 'Poopika', nameJP: 'プピカ', art: 'assets/img/cards/karasuki-card-poopika-lv1.webp' },
   { no: 11, id: 'sumiyo-horaguchi', name: 'Sumiyo Horaguchi', nameJP: '洞口すみよ', nameFurigana: { "洞口": "ほらぐち" }, art: 'assets/img/cards/karasuki-card-sumiyo-lv1.webp' },
   { no: 12, id: 'jubei-tsukigase',  name: 'Jubei Tsukigase', nameJP: '月ヶ瀬寿兵衛', nameFurigana: { "月ヶ瀬寿兵衛": "つきがせじゅべえ" }, art: 'assets/img/cards/karasuki-card-jubei-tsukigase-lv1.webp' },
+  { no: 13, id: 'ichi',            name: 'Ichi', nameJP: '壱', nameFurigana: { "壱": "いち" }, art: 'assets/img/cards/karasuki-card-ichi-lv1.webp' },
+  { no: 14, id: 'ni',              name: 'Ni', nameJP: '弐', nameFurigana: { "弐": "に" }, art: 'assets/img/cards/karasuki-card-ni-lv1.webp' },
+  { no: 15, id: 'san',             name: 'San', nameJP: '参', nameFurigana: { "参": "さん" }, art: 'assets/img/cards/karasuki-card-san-lv1.webp' },
+  { no: 16, id: 'denoying',        name: 'Denoying', nameJP: 'ディノイング', art: 'assets/img/cards/karasuki-card-denoying-lv1.webp' },
+  { no: 17, id: 'tanoshiika',      name: 'Tanoshiika', nameJP: 'タノシイカ', art: 'assets/img/cards/karasuki-card-tanoshiika-lv1.webp' },
+  { no: 18, id: 'oboteruyo',       name: 'Oboteruyo', nameJP: 'オボテルヨ', art: 'assets/img/cards/karasuki-card-oboteruyo-lv1.webp' },
+  { no: 19, id: 'gorogui',         name: 'Gorogui', nameJP: 'ゴログイ', art: 'assets/img/cards/karasuki-card-gorogui-lv1.webp' },
+  { no: 20, id: 'amekuro',         name: 'Amekuro', nameJP: 'アメクロ', art: 'assets/img/cards/karasuki-card-amekuro-lv1.webp' },
+  { no: 21, id: 'snakuma',         name: 'Snakuma', nameJP: 'スナクマ', art: 'assets/img/cards/karasuki-card-snakuma-lv1.webp' },
 ].map(card => Object.freeze(card)));

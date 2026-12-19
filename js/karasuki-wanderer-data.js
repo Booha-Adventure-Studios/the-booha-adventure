@@ -11,7 +11,7 @@ window.KARASUKI_WANDERER_DATA = {
     id: "ichi",
     en: "Why did you really do that? I'll wait.",
     jp: "本当はなぜそうしたの?待っているよ。",
-    furigana: { "本当": "ほんとう", "そうした": "そうした", "待": "ま" }
+    furigana: { "本当": "ほんとう", "待": "ま" }
   },
   "Mister Happy": {
     id: "mister-happy",
