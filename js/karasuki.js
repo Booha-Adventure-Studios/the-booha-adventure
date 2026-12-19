@@ -3205,7 +3205,9 @@ const HAPPY_HOUSE_PORTAL = {
     });
   }
 
-  const WANDERER_IMG_BASE = 'https://booha-adventure-studios.github.io/the-booha-adventure/assets/img/wanderers/';
+  // Relative, like every other asset: local testing loads local art and the
+  // service worker caches it under the app's own origin.
+  const WANDERER_IMG_BASE = 'assets/img/wanderers/';
   const DRIFT_SPEED      = 0.28;
   const DRIFT_STOP_DIST  = 90;
 
@@ -3273,8 +3275,7 @@ const HAPPY_HOUSE_PORTAL = {
   const WANDERER_SIZE  = 22;
 
   function getWandererImage(filename, options = {}) {
-    const base = filename.endsWith('-map-alt.webp') ? 'assets/img/wanderers/' : WANDERER_IMG_BASE;
-    return wandererImageCache.get(filename, { src: base + filename, ...options });
+    return wandererImageCache.get(filename, { src: WANDERER_IMG_BASE + filename, ...options });
   }
 
   function setWandererProtection(w, kind, value) {

@@ -236,6 +236,11 @@
       "reason": "Current Karasuki map pose size contract: approved size factors, applied only to the loaded map pose, growing from the feet with a matching tap area."
     },
     {
+      "path": "tests/karasuki-wanderer-image-path.test.cjs",
+      "status": "verify",
+      "reason": "Current Wanderer image path contract: every Wanderer image loads from the relative assets path, and no student-facing file uses the absolute github.io address."
+    },
+    {
       "path": "tests/output-profile-network.test.cjs",
       "status": "verify",
       "reason": "Current Output profile-network contract."
