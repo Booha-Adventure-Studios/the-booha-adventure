@@ -21,7 +21,8 @@ const defs = [...defsBlock.matchAll(/\{\s*index:(\d+),\s*roomId:'([^']+)'[\s\S]*
   }));
 
 assert.strictEqual(defs.length, 36, 'the sweep must include every Wanderer definition');
-const mapPoses = new Map([...source.matchAll(/'([^']+-1\.webp)':\s*\{[^}]*mapPose:\s*'([^']+)'/g)]
+const posesSource = fs.readFileSync(path.join(root, 'js', 'karasuki-wanderer-poses.js'), 'utf8');
+const mapPoses = new Map([...posesSource.matchAll(/'([^']+-1\.webp)':\s*\{[^}]*mapPose:\s*'([^']+)'/g)]
   .map(match => [match[1], match[2]]));
 for (const def of defs) {
   assert.ok(mapPoses.has(def.frames[0]), `${def.frames[0]} must have an alternate map pose`);

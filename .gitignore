@@ -25,3 +25,6 @@ _to_delete/
 /Booha outputs/
 # Image-generation downloads; finished art is promoted into assets/ deliberately
 generated_images/
+
+# Stray write-check file (safe to delete)
+.wtest

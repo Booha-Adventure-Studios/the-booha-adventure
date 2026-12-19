@@ -3259,45 +3259,9 @@ const HAPPY_HOUSE_PORTAL = {
   /* ═══════════════════════════════════════════
      WANDERER RUNTIME
   ═══════════════════════════════════════════ */
-  // Alternate centers are authored against the room art and tap targets.
-  const WANDERER_MAP_POSES = {
-    'ichi-1.webp': { x: 515, y: 550, mapPose: 'ichi-map-alt.webp' },
-    'mr_happy-1.webp': { x: 875, y: 590, mapPose: 'mr_happy-map-alt.webp' },
-    'kara-ageha-1.webp': { x: 1190, y: 455, mapPose: 'kara-ageha-map-alt.webp' },
-    'tom_katsu-1.webp': { x: 975, y: 500, mapPose: 'tom_katsu-map-alt.webp' },
-    'denoying-1.webp': { x: 680, y: 520, mapPose: 'denoying-map-alt.webp' },
-    'jinguru-kan-1.webp': { x: 495, y: 700, mapPose: 'jinguru-kan-map-alt.webp' },
-    'uhibon-1.webp': { x: 650, y: 510, mapPose: 'uhibon-map-alt.webp' },
-    'jacki-1.webp': { x: 995, y: 375, mapPose: 'jacki-map-alt.webp' },
-    'tanoshiika-1.webp': { x: 700, y: 470, mapPose: 'tanoshiika-map-alt.webp' },
-    'jamariko-1.webp': { x: 875, y: 450, mapPose: 'jamariko-map-alt.webp' },
-    'san-1.webp': { x: 1120, y: 610, mapPose: 'san-map-alt.webp' },
-    'oboteruyo-1.webp': { x: 505, y: 755, mapPose: 'oboteruyo-map-alt.webp' },
-    'gorogane-1.webp': { x: 945, y: 495, mapPose: 'gorogane-map-alt.webp' },
-    'sumiyo_horaguchi-1.webp': { x: 610, y: 503, mapPose: 'sumiyo_horaguchi-map-alt.webp' },
-    'amekuro-1.webp': { x: 925, y: 505, mapPose: 'amekuro-map-alt.webp' },
-    'snakuma-1.webp': { x: 590, y: 600, mapPose: 'snakuma-map-alt.webp' },
-    'robert-1.webp': { x: 560, y: 530, mapPose: 'robert-map-alt.webp' },
-    'jeffrey-1.webp': { x: 935, y: 455, mapPose: 'jeffrey-map-alt.webp' },
-    'johnny-1.webp': { x: 1240, y: 320, mapPose: 'johnny-map-alt.webp' },
-    'nulvane-1.webp': { x: 940, y: 555, mapPose: 'nulvane-map-alt.webp' },
-    'yukan-1.webp': { x: 540, y: 495, mapPose: 'yukan-map-alt.webp' },
-    'ni-1.webp': { x: 1040, y: 615, mapPose: 'ni-map-alt.webp' },
-    'woozlebock-1.webp': { x: 1015, y: 352, mapPose: 'woozlebock-map-alt.webp' },
-    'mimasayuki-1.webp': { x: 530, y: 520, mapPose: 'mimasayuki-map-alt.webp' },
-    'columbus-1.webp': { x: 625, y: 460, mapPose: 'columbus-map-alt.webp' },
-    'whistler-1.webp': { x: 1030, y: 610, mapPose: 'whistler-map-alt.webp' },
-    'october_moriyama-1.webp': { x: 820, y: 420, mapPose: 'october_moriyama-map-alt.webp' },
-    'poopika-1.webp': { x: 870, y: 630, mapPose: 'poopika-map-alt.webp' },
-    'chillicothe-1.webp': { x: 620, y: 447, mapPose: 'chillicothe-map-alt.webp' },
-    'takachika_green-1.webp': { x: 665, y: 417, mapPose: 'takachika_green-map-alt.webp' },
-    'pugoo-1.webp': { x: 980, y: 590, mapPose: 'pugoo-map-alt.webp' },
-    'ena_yamakage-1.webp': { x: 1015, y: 490, mapPose: 'ena_yamakage-map-alt.webp' },
-    'mouhitome-1.webp': { x: 550, y: 560, mapPose: 'mouhitome-map-alt.webp' },
-    'shoganai-1.webp': { x: 565, y: 280, mapPose: 'shoganai-map-alt.webp' },
-    'tsukigase_jubei-1.webp': { x: 550, y: 490, mapPose: 'tsukigase_jubei-map-alt.webp' },
-    'mikachan-1.webp': { x: 1135, y: 640, mapPose: 'mikachan-map-alt.webp' },
-  };
+  // Alternate map spots, poses and sizes live in js/karasuki-wanderer-poses.js.
+  // A page cached before that file existed simply keeps the usual spots.
+  const WANDERER_MAP_POSES = window.KARASUKI_WANDERER_MAP_POSES || {};
   const alternateLayoutByRoom = new Map();
   let activeWanderers  = [];
   const WANDERER_CACHE_BUDGET_BYTES = 48 * 1024 * 1024;
@@ -3362,8 +3326,8 @@ const HAPPY_HOUSE_PORTAL = {
   const visitDefs = roomDefs.map(def => {
     const alternate = useAlternateLayout && WANDERER_MAP_POSES[def.frames[0]];
     if (!alternate || def === hostDef) return def;
-    const { x, y, mapPose } = alternate;
-    return { ...def, x, y, frames: [...def.frames, mapPose] };
+    const { x, y, mapPose, scale } = alternate;
+    return { ...def, x, y, frames: [...def.frames, mapPose], mapPoseScale: scale || 1 };
   });
   // Keep the original map pose available while the alternate loads.
   preloadWandererImages(visitDefs);
@@ -3741,9 +3705,17 @@ const HAPPY_HOUSE_PORTAL = {
     for (const w of activeWanderers) {
       if (!w.name || !w.frames) continue;
       const sz = w.size || WANDERER_SIZE;
-      if (Math.abs(worldX - w.rx) <= sz * 0.85 && Math.abs(worldY - w.ry) <= sz * 0.85) { openWandererPop(w); return true; }
+      // A scaled map pose grows upward from the feet, so its tap area does too.
+      const k = wandererPoseScale(w);
+      const half = sz * 0.85 * k;
+      const cy = w.ry - (k - 1) * sz * 0.85;
+      if (Math.abs(worldX - w.rx) <= half && Math.abs(worldY - cy) <= half) { openWandererPop(w); return true; }
     }
     return false;
+  }
+
+  function wandererPoseScale(w) {
+    return window.KarasukiWandererPoses ? window.KarasukiWandererPoses.poseScale(w) : 1;
   }
 
   function drawWanderers(now) {
@@ -3768,7 +3740,9 @@ const HAPPY_HOUSE_PORTAL = {
         const dw = rat >= 1 ? sz * 2 : sz * 2 * rat;
         const dh = rat >= 1 ? sz * 2 / rat : sz * 2;
         ctx.globalAlpha = 0.96; ctx.shadowBlur = 14 + pulse * 8; ctx.shadowColor = w.color;
-        ctx.drawImage(img, w.rx - dw / 2, w.ry - dh / 2, dw, dh); ctx.shadowBlur = 0;
+        const k = imgIdx === 2 ? wandererPoseScale(w) : 1;
+        const sw = dw * k, sh = dh * k;
+        ctx.drawImage(img, w.rx - sw / 2, w.ry + dh / 2 - sh, sw, sh); ctx.shadowBlur = 0;
       } else {
         const ig = ctx.createRadialGradient(w.rx - sz * 0.3, w.ry - sz * 0.3, 0, w.rx, w.ry, sz);
         ig.addColorStop(0, '#ffffff'); ig.addColorStop(0.4, w.color); ig.addColorStop(1, w.color + 'aa');

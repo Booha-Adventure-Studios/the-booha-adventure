@@ -231,6 +231,11 @@
       "reason": "Current Karasuki collection and visit-state contract."
     },
     {
+      "path": "tests/karasuki-wanderer-pose-scale.test.cjs",
+      "status": "verify",
+      "reason": "Current Karasuki map pose size contract: approved size factors, applied only to the loaded map pose, growing from the feet with a matching tap area."
+    },
+    {
       "path": "tests/output-profile-network.test.cjs",
       "status": "verify",
       "reason": "Current Output profile-network contract."
