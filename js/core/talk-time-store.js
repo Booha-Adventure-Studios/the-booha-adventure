@@ -10,6 +10,9 @@
  *         many times they saved, and which lines they heard (clips).
  *   tipsWeek: the week (its start day) the drawer's tips last opened by
  *         themselves, so they open once a week. Not practice.
+ *   rooms: { week, items }: the news finished in each room of the Talk Time
+ *         House this week, for its mailbox. Not "saved news": it never counts
+ *         as prepared or as practice.
  * A practice day is a day with a finished listen or an edit. Automatic
  * cues (the drawer greeting, step cues, the first playback of a finished
  * news page) are never recorded; js/talk-time.js only records what the
@@ -147,6 +150,24 @@
     return write(data) ? item : null;
   }
 
+  /* ── The Talk Time House mailbox ── */
+  // weekKey: the calendar's occurrenceKey for the week the news was started in.
+  // The mailbox only ever shows this week, so news from a week that is over is
+  // ignored: finishing Saturday's news on Sunday must not clear Sunday's letters.
+  // entry = { group, lines: [{ id, text }] }.
+  function saveRoomNews(room, weekKey, entry) {
+    if (!key() || !weekKey || !entry || !Array.isArray(entry.lines) || !entry.lines.length) return false;
+    try { if (root.CALENDAR.getCurrentCurriculumWeek().occurrenceKey !== weekKey) return false; } catch (e) {}
+    const data = load();
+    if (!data.rooms || data.rooms.week !== weekKey || !data.rooms.items) data.rooms = { week: weekKey, items: {} };
+    data.rooms.items[room] = { group: String(entry.group || ''), lines: entry.lines.map((l) => ({ id: String(l.id), text: String(l.text) })) };
+    return write(data);
+  }
+  function roomNews(weekKey) {
+    const rooms = load().rooms;
+    return rooms && rooms.week === weekKey && rooms.items ? rooms.items : {};
+  }
+
   /* ── The weekly tips popup ── */
   function tipsSeenThisWeek(now) { return load().tipsWeek === week(now).start; }
   function markTipsSeen(now) {
@@ -177,7 +198,7 @@
   }
 
   root.BoohaTalkTimeStore = Object.freeze({
-    key, load, recordListen, recordEdit, saveNews, weekSummary, ledger, isPracticeDay, tipsSeenThisWeek, markTipsSeen,
+    key, load, recordListen, recordEdit, saveNews, weekSummary, ledger, isPracticeDay, tipsSeenThisWeek, markTipsSeen, saveRoomNews, roomNews,
     today: tokyoDay, week,
   });
 })(typeof window !== 'undefined' ? window : globalThis);

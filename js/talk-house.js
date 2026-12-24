@@ -363,6 +363,10 @@
       showClosed('Coming soon.', 'もうすぐ開きます。お楽しみに。');
       return;
     }
+    if (window.BoohaTalkHouseSave.isGone()) {
+      showClosed('The house is away. It comes back on Sunday!', '家は おでかけ中。日曜日に もどってくるよ！');
+      return;
+    }
     canvas.addEventListener('pointerdown', e => {
       if (e.button) return;
       const box = canvas.getBoundingClientRect();
@@ -407,6 +411,17 @@
     isWeird: i => !!(room && room.data.lamps[i] && room.data.lamps[i].tint),
     setLamp(i, on) { if (room) room.targets[i] = on ? 1 : 0; },
     setFull(on) { if (room) room.fullTarget = on ? 1 : 0; },
+    // Out of the front door, landing at the house on the maze.
+    leave(href) {
+      const house = window.BoohaMazeEntrances.ENTRANCES.find(e => e.id === 'talkHouse');
+      try {
+        sessionStorage.setItem('booha_return_to_checkpoint', '1');
+        sessionStorage.setItem('booha_return_ix', String(house.ix));
+        sessionStorage.setItem('booha_return_iy', String(house.iy));
+      } catch (_) {}
+      changing = true;
+      fade(true).then(() => { window.location.href = href; });
+    },
     // A new week began while the page was open: back to dark, doors too.
     refresh() {
       if (!room) return;

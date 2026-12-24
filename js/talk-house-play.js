@@ -45,7 +45,7 @@
     again: ['おしい！ もういちど きいてみよう', 'Almost! Listen again.'],
     desk: ['「じぶんの ニュース」を タップしてね', 'Tap "My news".'],
     next: ['つぎの へやへ いこう！', 'On to the next room!'],
-    all: ['ぜんぶの へやに あかりが ついた！', 'Every room is lit!'],
+    all: ['ぜんぶ ついた！ …あれ？', 'Every room is lit! ...Wait, what?'],
     yours: ['きみの ばん！ 1つ かえよう', 'Your turn! Tap a line to make it true for you.'],
     pick: ['じぶんに あう文を えらんでね →', 'Now pick one that is true for you.'],
     ready: ['「できた！」を タップしてね', 'Good! Tap Done.'],
@@ -290,6 +290,23 @@
     if (unsaved) say('unsaved');
     else if (!H.isLit()) say(Rooms.ROOMS[id].desk ? 'desk' : 'start');
     else say(left ? 'next' : 'all');
+    if (!left && !unsaved) goHome();
+  }
+  // Every room is lit: the lamps go funny and Booha is taken back to the maze,
+  // where the show plays (js/talk-house-ending.js).
+  let leaving = false;
+  async function goHome() {
+    if (leaving) return;
+    leaving = true;
+    H.hold(true);
+    await wait(1100);
+    H.setFull(false);
+    for (let i = 0; i < 12; i++) {
+      H.setLamp(Math.floor(Math.random() * H.lampCount()), i % 2 === 1);
+      if (i % 3 === 0) Sfx.lamp(i, true);
+      await wait(130);
+    }
+    H.leave('maze.html');
   }
 
   async function crank() {
@@ -459,9 +476,11 @@
     await wait(CRANK_MS);
     while (calm) await wait(200);
     if (mine !== run) return;
-    await playRecord(task.places.map(p => p.item));
+    const news = task.places.map(p => p.item), group = task.group.id;
+    await playRecord(news);
     while (calm) await wait(200);
     if (mine !== run) return;
+    try { window.BoohaTalkTimeStore.saveRoomNews(roomId, week, { group, lines: news }); } catch (_) {}   // for the mailbox
     if (Save.isLit(roomId, week) && Save.isLit(roomId)) { Sfx.play('built'); say('nice'); await wait(2200); }
     else { showTask(false); await lightRoom(roomId, mine, week); }
     if (mine !== run) return;

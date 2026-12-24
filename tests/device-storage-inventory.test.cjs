@@ -46,7 +46,10 @@ const SESSION = {
     'happy_house_return_room', 'karasuki_return_room', 'karasuki_return_wrong_orb',
     'muenba_return_room', 'utsuroba_return_room', 'uhibon-lang',
     // World -> profile -> world round trip (js/core/world-return.js).
-    'booha_world_profile_return'],
+    'booha_world_profile_return',
+    // The week whose Talk Time House show finished but could not be saved, so it is
+    // retried and not replayed (js/talk-house-save.js); holds only the week key.
+    'booha_talk_house_gone_pending'],
   // Sync session restore record, bound to a fingerprint of the current token.
   syncSession: ['booha_sync_session:v1'],
   // Developer switches (session-only, so they never outlive the tab).

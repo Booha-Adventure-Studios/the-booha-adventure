@@ -4,7 +4,9 @@
 
    Which rooms are lit this week. Kept in the synced save as
    meta.talkHouse[roomId] = the calendar's occurrenceKey, so a room goes
-   dark by itself on Sunday and nothing piles up. Not in the parent report.
+   dark by itself on Sunday and nothing piles up. meta.talkHouse.gone is the
+   week whose show has played: the house is away until Sunday. Not in the
+   parent report.
    ============================================================ */
 (function (root) {
   'use strict';
@@ -39,5 +41,28 @@
     return ok;
   }
 
-  root.BoohaTalkHouseSave = Object.freeze({ isLit, markLit, weekKey, thisWeek });
+  // Every room lit this week, and has the house already gone?
+  function allLit() {
+    const rooms = root.BoohaTalkHouseRooms;
+    return !!rooms && Object.keys(rooms.ROOMS).every(id => isLit(id));
+  }
+  // If that save fails, this tab remembers it (session storage), so the show is
+  // not offered again on the next visit to the maze, and it can be retried.
+  function gonePending() {
+    try { return root.sessionStorage.getItem('booha_talk_house_gone_pending') || null; } catch (_) { return null; }
+  }
+  function setPending(week) {
+    try {
+      if (week) root.sessionStorage.setItem('booha_talk_house_gone_pending', week);
+      else root.sessionStorage.removeItem('booha_talk_house_gone_pending');
+    } catch (_) {}
+  }
+  const isGone = () => isLit('gone') || (!!weekKey() && gonePending() === weekKey());
+  function markGone(week) {
+    const key = week || weekKey(), kept = markLit('gone', key);
+    setPending(kept || key !== weekKey() ? null : key);   // a week that is over needs no retry
+    return kept;
+  }
+
+  root.BoohaTalkHouseSave = Object.freeze({ isLit, markLit, weekKey, thisWeek, allLit, isGone, markGone, gonePending });
 })(typeof window !== 'undefined' ? window : globalThis);

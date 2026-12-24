@@ -46,6 +46,10 @@
    On an iPad (no console), open maze.html?talk-house=test instead, and
    maze.html?talk-house=off to go back.
 
+   When every room of the house is lit, js/talk-house-ending.js plays its show
+   and a mailbox stands in its place until Sunday (it takes over through
+   artNow, onArrive and isBusy below).
+
    To add an entrance: add an entry to ENTRANCES. If it reuses a spot in
    maze.html's RETIRED_TREE_SPOTS, remove that spot there.
    ============================================================ */
@@ -165,6 +169,10 @@
       iw: 88,
       hitR: 48,
       get openSrc() { return talkHouseSrc(); },
+      // The mailbox, or nothing while the show has the house: { src, dx, dy, iw, tilt }.
+      artNow: () => (window.BoohaTalkHouseEnding ? window.BoohaTalkHouseEnding.art() : null),
+      besideDistance: (ix, iy) => (window.BoohaTalkHouseEnding ? window.BoohaTalkHouseEnding.distance(ix, iy) : null),
+      onArrive: () => !!window.BoohaTalkHouseEnding && window.BoohaTalkHouseEnding.arrive(),
       href: 'talk-time-house.html?from=maze',
       gate: () => ({ open: true }),
       shown: () => TALK_HOUSE_RELEASED || isTalkHouseDev(),
@@ -234,11 +242,20 @@
     return !!gateState(entrance, force).open;
   }
 
+  // From a tap to an entrance: its middle, or the mailbox standing beside it.
+  function distanceTo(entrance, ix, iy) {
+    const d = Math.hypot(ix - entrance.ix, iy - entrance.iy);
+    const beside = entrance.besideDistance ? entrance.besideDistance(ix, iy) : null;
+    return beside === null ? d : Math.min(d, beside);
+  }
+
   function hitAt(ix, iy) {
     let best = null;
     let bestD = Infinity;
     ENTRANCES.filter(isShown).forEach(entrance => {
-      const d = Math.hypot(ix - entrance.ix, iy - entrance.iy);
+      const beside = entrance.besideDistance ? entrance.besideDistance(ix, iy) : null;
+      const d = distanceTo(entrance, ix, iy);
+      if (beside !== null && beside > 0 && Math.hypot(ix - entrance.ix, iy - entrance.iy) >= entrance.hitR) return;
       if (d < entrance.hitR && d < bestD) { best = entrance; bestD = d; }
     });
     return best;
@@ -414,10 +431,12 @@
   function draw(ctx, now, imgToCSS, scale) {
     ENTRANCES.filter(isShown).forEach(entrance => {
       const open = isOpen(entrance);
-      const img = imageFor(open ? entrance.openSrc : entrance.dormantSrc);
-      if (!ready(img)) return;
-      const { x: cx, y: cy } = imgToCSS(entrance.ix, entrance.iy);
-      const w = entrance.iw * scale;
+      const art = entrance.artNow ? entrance.artNow() : null;
+      if (art && !art.src) return;
+      const img = imageFor(art ? art.src : open ? entrance.openSrc : entrance.dormantSrc);
+      if (!ready(img)) { if (art && ensureImage) ensureImage(img); return; }
+      const { x: cx, y: cy } = imgToCSS(entrance.ix + (art ? art.dx : 0), entrance.iy + (art ? art.dy : 0));
+      const w = (art ? art.iw : entrance.iw) * scale;
       const h = w / (img.naturalWidth / img.naturalHeight);
       const rect = { cx, cy, w, h };
       ctx.save();
@@ -430,14 +449,22 @@
       ctx.ellipse(cx, cy + h * 0.46, w * 0.62, h * 0.12, 0, 0, Math.PI * 2);
       ctx.fill();
       drawFx(ctx, entrance, 'behind', now, rect, open);
-      if (entrance.glow) {
+      if (entrance.glow && !art) {
         const breath = fullMotion() ? 0.5 + 0.5 * Math.sin(now / 1100) : 0.5;
         radial(ctx, cx, cy, w * 0.8, [[0, '#ffc870'], [0.5, 'rgba(232,144,46,.5)'], [1, 'rgba(232,144,46,0)']], 0.16 + breath * 0.1);
       }
       ctx.globalAlpha = open ? 1 : 0.9;
+      if (art) {
+        const breath = fullMotion() ? 0.5 + 0.5 * Math.sin(now / 900) : 0.5;
+        radial(ctx, cx, cy - h * 0.2, w * 0.62, [[0, '#ffc870'], [0.5, 'rgba(232,144,46,.45)'], [1, 'rgba(232,144,46,0)']], 0.45 + breath * 0.25);
+        ctx.globalAlpha = 1;
+        ctx.translate(cx, cy + h / 2); ctx.rotate(art.tilt || 0); ctx.drawImage(img, -w / 2, -h, w, h);
+        ctx.restore();
+        return;
+      }
       ctx.drawImage(img, cx - w / 2, cy - h / 2, w, h);
       drawFx(ctx, entrance, 'front', now, rect, open);
-      if (entrance.glow) {
+      if (entrance.glow && !art) {
         radial(ctx, cx + (entrance.glow[0] - 0.5) * w, cy + (entrance.glow[1] - 0.5) * h, w * 0.16,
           [[0, 'rgba(255,210,120,.9)'], [1, 'rgba(255,210,120,0)']], 0.3);
       }
@@ -524,6 +551,7 @@
   // Opens the door popup for an entrance. onEnter runs when ENTER is tapped
   // on an open door (after the gate is checked once more).
   function showDoor(entrance, onEnter) {
+    if (entrance.onArrive && entrance.onArrive()) return;
     if (!popup) popup = buildPopup();
     const state = gateState(entrance, true);
     const copy = entrance.door;
@@ -587,12 +615,14 @@
   }
 
   function closeMessage() {
+    if (window.BoohaTalkHouseEnding) window.BoohaTalkHouseEnding.close();
     if (popup) popup.classList.remove('show');
     onEnterFn = null;
   }
 
   function isMessageOpen() {
-    return !!(popup && popup.classList.contains('show'));
+    return !!(popup && popup.classList.contains('show')) ||
+      !!(window.BoohaTalkHouseEnding && window.BoohaTalkHouseEnding.isBusy());
   }
 
   window.BoohaMazeEntrances = {
@@ -602,6 +632,7 @@
     requestVisuals,
     draw,
     hitAt,
+    distanceTo,
     isShown,
     isTalkHouseDev,
     devTalkHouse,

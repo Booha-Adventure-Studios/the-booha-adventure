@@ -724,3 +724,40 @@
       .mz-door-lurker{ transform:none; }
       .mz-door-leaves, .mz-door-flash{ display:none; }
     }
+
+/* Talk Time House ending and mailbox (js/talk-house-ending.js). */
+.th-pop{ position:fixed; inset:0; z-index:216; display:flex; align-items:center; justify-content:center; padding:12px; background:rgba(4,2,8,.62); color:#f3e6cf; }
+.th-pop p{ margin:0; }
+.th-pop button{ font:inherit; touch-action:manipulation; cursor:pointer; }
+.th-pop button:focus-visible{ outline:3px solid #fff; outline-offset:3px; }
+.th-pop-card{ width:min(94vw,460px); max-height:calc(100svh - 24px); display:flex; flex-direction:column; align-items:center; padding:18px 20px; border-radius:22px; text-align:center; background:linear-gradient(170deg,#241a30,#100b18); border:1px solid rgba(255,214,140,.5); box-shadow:0 20px 60px rgba(0,0,0,.7); }
+.th-pop-house{ height:min(34svh,210px); animation:thOdd .42s linear infinite; }
+@keyframes thOdd{ 0%,100%{ transform:rotate(-1.6deg) } 25%{ transform:translate(3px,-2px) rotate(1.8deg) scale(1.02,.98) } 50%{ transform:translate(-3px,1px) rotate(-1deg) } 75%{ transform:translate(2px,2px) rotate(2deg) scale(.98,1.03) } }
+.th-pop-jp{ font-size:21px; font-weight:800; color:#ffe2a6; white-space:nowrap; }
+.th-pop-en{ font-size:16px; font-weight:600; white-space:nowrap; }
+.th-pop-btn{ flex:none; min-width:150px; min-height:48px; margin-top:14px; padding:0 26px; border:0; border-radius:999px; font-weight:800 !important; font-size:17px !important; color:#2a1404; background:linear-gradient(180deg,#ffe3a0,#f0a13c); white-space:nowrap; }
+.th-pop-note{ white-space:pre-line; margin-top:8px !important; font-size:14px; font-weight:700; color:#ffb36b; }
+.th-pop-note:empty{ display:none; }
+.th-pop-later{ min-height:44px; margin-top:6px; padding:0 20px; border:0; background:none; color:#f3e6cf; }
+.th-pop.is-mail .th-pop-card{ width:min(94vw,560px); }
+.th-mail-top{ display:flex; align-items:center; gap:14px; text-align:left; }
+.th-mail-top img{ width:78px; }
+.th-mail-back{ font-size:13px; opacity:.85; }
+.th-letters{ width:100%; min-height:0; margin-top:12px; overflow-y:auto; -webkit-overflow-scrolling:touch; display:grid; gap:9px; }
+.th-letter{ display:flex; align-items:center; gap:12px; padding:9px 12px; border-radius:6px; text-align:left; color:#2b1c10; background:linear-gradient(175deg,#f6ebd2,#e6d5b2); }
+.th-letter small{ font-size:12px; font-weight:700; color:#8a4a1e; }
+.th-letter p{ font-size:17px; font-weight:600; line-height:1.3; border-radius:4px; }
+.th-letter p.is-on{ background:#ffd98f; box-shadow:0 0 0 4px #ffd98f; }
+.th-letter-ja{ display:block; font-size:12px; font-weight:500; color:#6a4a26; }
+.th-letter-ja rt{ font-size:.6em; }
+.th-letter-play{ flex:none; width:48px; height:48px; border:0; border-radius:50%; font-size:19px !important; color:#fff; background:#e8557f; }
+.th-letter-play.is-on{ opacity:.35; }
+.th-mail-none{ padding:18px 0; font-size:15px; }
+@media (max-height:480px){
+  .th-pop-card{ padding:10px 16px; }
+  .th-mail-top img{ width:50px; }
+  .th-mail-back{ font-size:12px; }
+  .th-letters{ margin-top:7px; gap:6px; }
+  .th-pop-btn{ min-height:42px; margin-top:8px; }
+}
+@media (prefers-reduced-motion:reduce){ .th-pop-house{ animation:none; } }

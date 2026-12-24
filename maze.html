@@ -222,6 +222,12 @@
 <script src="./js/millersburg-questions.js"></script>
 <script src="./js/core/maze-world-entrances.js"></script>
 <script src="./js/core/maze-arrival.js"></script>
+<!-- Talk Time House: the show when every room is lit, then its mailbox. -->
+<script src="./js/core/talk-time-store.js"></script>
+<script src="./js/talk-house-rooms.js"></script>
+<script src="./js/talk-house-save.js"></script>
+<script src="./js/talk-house-show.js"></script>
+<script src="./js/talk-house-ending.js"></script>
 <script src="./js/core/adventure-performance.js"></script>
 <script src="./js/maze-seasonal-unlock.js"></script>
 <script src="./js/core/level-stars.js"></script>
@@ -1249,6 +1255,8 @@ function drawTrees(now){
 
   // World entrances (Millersburg courthouse)
   if(mazeEntrances)mazeEntrances.draw(ctx,now,imgToCSS,cvScale);
+  // Every room of the Talk Time House is lit: its show starts once the Maze is calm.
+  if(window.BoohaTalkHouseEnding)BoohaTalkHouseEnding.tick(mazeLaunched&&introPhase==='done'&&!ghostLocked&&!popupOpen(),imgToCSS,cvScale,MAZE_REDUCED_MOTION);
 }
 
 function drawFrame(now){
@@ -1493,7 +1501,7 @@ function entranceAt(clientX,clientY,cp){
   const rect=canvas.getBoundingClientRect();const{ix,iy}=cssToImg(clientX-rect.left,clientY-rect.top);
   const ent=mazeEntrances.hitAt(ix,iy);
   if(!ent)return null;
-  if(cp&&Math.hypot(cp.ix-ix,cp.iy-iy)<Math.hypot(ent.ix-ix,ent.iy-iy))return null;
+  if(cp&&Math.hypot(cp.ix-ix,cp.iy-iy)<mazeEntrances.distanceTo(ent,ix,iy))return null;
   return ent;
 }
 function startGhostTravelToEntrance(ent){

@@ -1,0 +1,286 @@
+/* ============================================================
+   Talk Time House: the ending, on the maze
+   js/talk-house-ending.js
+
+   When all five rooms are lit this week, a popup on the maze says something
+   is wrong with the house. OK starts the show (js/talk-house-show.js; the
+   tap also lets iPads play its sound). Then the house is away until Sunday
+   and a crooked mailbox stands in its place, with this week's news inside to
+   practise before class.
+
+   The show counts only when it finishes: close the app halfway and it plays
+   next time. If saving that fails, the mailbox still comes, this tab remembers,
+   and a popup offers to save again; the show is not repeated. The mailbox reads news kept on this device
+   (js/core/talk-time-store.js); its voices need js/talk-time.js and
+   news.json, loaded when it is first opened.
+
+   To watch the show without lighting any rooms: maze.html?talk-house=ending
+   (nothing is saved; reload without it to go back).
+   ============================================================ */
+(function () {
+  'use strict';
+
+  const ART = 'assets/img/talk-time/';
+  const MAILBOX = { src: ART + 'mailbox.webp', dx: -36, dy: 6, iw: 74, tilt: -0.13 };   // beside the spot where Booha lands
+  const NOTHING = { src: null };
+  const CHECK_MS = 1000;
+  const ROOM_ORDER = ['hallway', 'kitchen', 'living-room', 'study', 'attic'];
+
+  let preview = false;
+  try { preview = new URLSearchParams(window.location.search).get('talk-house') === 'ending'; } catch (_) {}
+  let previewGone = false;
+  let state = 'house', checkedAt = -Infinity;
+  let place = null;              // where things are on screen, from the maze's last frame
+  let show = null;               // the show while it plays
+  let popup = null;
+  let unsaved = null;            // the week whose finished show could not be saved
+  let asked = false;             // the Save again popup has been shown on this page
+
+  const Save = () => window.BoohaTalkHouseSave;
+  const house = () => window.BoohaMazeEntrances.ENTRANCES.find(e => e.id === 'talkHouse');
+
+  // 'house' (as usual), 'odd' (all lit, the show is due) or 'gone' (mailbox).
+  function readState() {
+    if (preview) return previewGone ? 'gone' : 'odd';
+    try {
+      if (!window.BoohaMazeEntrances.isShown(house())) return 'house';
+      return Save().isGone() ? 'gone' : Save().allLit() ? 'odd' : 'house';
+    } catch (_) { return 'house'; }
+  }
+  function now(force) {
+    const t = Date.now();
+    if (force || t - checkedAt > CHECK_MS) { state = readState(); checkedAt = t; }
+    return state;
+  }
+
+  /* ── Popups ─────────────────────────────────────────────── */
+  function el(tag, cls, parent, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function openPopup(kind, build) {
+    close();
+    const back = el('div', `th-pop is-${kind}`);
+    back.setAttribute('role', 'dialog'); back.setAttribute('aria-modal', 'true'); back.setAttribute('aria-labelledby', 'thPopTitle');
+    build(el('div', 'th-pop-card', back));
+    document.body.appendChild(back);
+    popup = back;
+    const first = back.querySelector('button');
+    if (first) first.focus({ preventScroll: true });
+    return back;
+  }
+  function close() {
+    if (!popup) return;
+    stopVoice();
+    popup.remove();
+    popup = null;
+  }
+
+  function askOdd() {
+    openPopup('odd', card => {
+      const img = el('img', 'th-pop-house', card); img.alt = ''; img.src = house().openSrc;
+      const title = el('p', 'th-pop-jp', card, '家のようすが おかしい…'); title.id = 'thPopTitle'; title.lang = 'ja';
+      el('p', 'th-pop-en', card, 'Something is wrong with the house...');
+      const ok = el('button', 'th-pop-btn', card, 'OK'); ok.type = 'button';
+      ok.addEventListener('click', start, { once: true });
+    });
+  }
+
+  /* ── The show ───────────────────────────────────────────── */
+  function picture(src) {
+    return new Promise((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i); i.onerror = () => reject(new Error('missing ' + src)); i.src = src;
+    });
+  }
+  let pictures = null;
+  function loadPictures() {
+    if (!pictures) pictures = Promise.all([picture(house().openSrc), picture(MAILBOX.src)]).catch(err => { pictures = null; throw err; });
+    return pictures;
+  }
+  let ready = null;              // loaded before OK can be tapped, so the show starts inside the tap
+  function start() {
+    close();
+    if (!ready || !place) return;
+    const week = Save().weekKey();
+    show = window.BoohaTalkHouseShow.play({ house: ready[0], mailbox: ready[1], spot: place.spot, mail: place.mail, calm: place.calm });
+    show.done.then(how => {
+      if (how === 'done') {
+        if (preview) previewGone = true;
+        else unsaved = Save().markGone(week) ? null : week;
+      }
+      show = null;
+      now(true);
+    });
+  }
+  // The show has played but the save failed: only the save is tried again.
+  function saveAgain() {
+    if (unsaved && Save().markGone(unsaved)) unsaved = null;
+    now(true);
+    return !unsaved;
+  }
+  function saveButton(parent, message, after) {
+    const b = el('button', 'th-pop-btn', parent, 'もういちど ほぞんする Save again'); b.type = 'button';
+    b.addEventListener('click', () => {
+      const ok = saveAgain();
+      message.textContent = ok ? 'ほぞんできたよ！ Saved!' : 'ほぞんできませんでした。先生に おしえてね。\nNot saved. Please tell your teacher.';
+      if (ok) { b.remove(); if (after) after(); }
+    });
+    return b;
+  }
+  function askSave() {
+    asked = true;
+    openPopup('save', card => {
+      const title = el('p', 'th-pop-jp', card, 'まだ ほぞんできていないよ'); title.id = 'thPopTitle'; title.lang = 'ja';
+      el('p', 'th-pop-en', card, 'Not saved yet.');
+      const message = el('p', 'th-pop-note', card, ''); message.setAttribute('role', 'status');
+      saveButton(card, message, () => setTimeout(close, 1200));
+      const later = el('button', 'th-pop-later', card, 'あとで Later'); later.type = 'button';
+      later.addEventListener('click', close);
+    });
+  }
+  // Leaving halfway: it starts again next time.
+  document.addEventListener('visibilitychange', () => { if (document.hidden && show) show.stop(); });
+
+  /* ── The mailbox ────────────────────────────────────────── */
+  let voice = null, turn = 0;
+  function stopVoice() {
+    turn += 1;
+    try { if (voice) { voice.onended = null; voice.onerror = null; voice.pause(); } } catch (_) {}
+  }
+  function script(src) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = src; s.onload = resolve; s.onerror = () => { s.remove(); reject(new Error(src)); };
+      document.head.appendChild(s);
+    });
+  }
+  // Every line's audio and Japanese, by id.
+  let lines = null;
+  function loadLines() {
+    if (!lines) {
+      lines = (window.BoohaTalkTime ? Promise.resolve() : script('js/talk-time.js'))
+        .then(() => window.BoohaTalkTime.loadContent())
+        .then(data => {
+          const map = new Map();
+          [data.shared || {}, ...data.groups].forEach(g => Object.values(g).forEach(list => {
+            if (Array.isArray(list)) list.forEach(o => { if (o && o.id && o.text) map.set(o.id, o); });
+          }));
+          return map;
+        })
+        .catch(err => { lines = null; throw err; });
+    }
+    return lines;
+  }
+  function letters() {
+    const store = window.BoohaTalkTimeStore, rooms = window.BoohaTalkHouseRooms.ROOMS;
+    let items = {};
+    try {
+      items = Object.assign({}, store.roomNews(Save().weekKey()));
+      const mine = store.weekSummary().latest;
+      if (mine) items.attic = mine;
+    } catch (_) {}
+    return ROOM_ORDER.filter(id => items[id]).map(id => ({ room: rooms[id], lines: items[id].lines }));
+  }
+  // One letter at a time, to its end; tapping while it plays does nothing.
+  async function playLetter(letter, btn, rows) {
+    if (btn.classList.contains('is-on') || popup.querySelector('.th-letter-play.is-on')) return;
+    if (!voice) voice = new Audio();
+    // Inside the tap, so iPads let the same player speak once the lines are in.
+    voice.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+    try { const p = voice.play(); if (p && p.catch) p.catch(() => {}); } catch (_) {}
+    const mine = ++turn;
+    btn.classList.add('is-on');
+    try {
+      const map = await loadLines();
+      for (let i = 0; i < letter.lines.length && mine === turn; i++) {
+        const item = map.get(letter.lines[i].id);
+        rows.forEach((r, k) => r.classList.toggle('is-on', k === i));
+        await new Promise(resolve => {
+          if (!item) { setTimeout(resolve, 900); return; }
+          const cap = setTimeout(resolve, 9000), end = () => { clearTimeout(cap); resolve(); };
+          voice.onended = end; voice.onerror = () => setTimeout(end, 900);
+          voice.src = window.BoohaTalkTime.clipUrl(item);
+          const p = voice.play(); if (p && p.catch) p.catch(() => setTimeout(end, 900));
+        });
+        await new Promise(resolve => setTimeout(resolve, 320));
+      }
+    } catch (_) {}
+    rows.forEach(r => r.classList.remove('is-on'));
+    setTimeout(() => btn.classList.remove('is-on'), 1200);
+  }
+  function openMailbox() {
+    const list = letters();
+    const back = openPopup('mail', card => {
+      const top = el('div', 'th-mail-top', card);
+      const img = el('img', '', top); img.alt = ''; img.src = MAILBOX.src;
+      const words = el('div', '', top);
+      const title = el('p', 'th-pop-jp', words, '今週の じぶんのニュース'); title.id = 'thPopTitle'; title.lang = 'ja';
+      el('p', 'th-pop-en', words, 'Your news this week');
+      el('p', 'th-mail-back', words, '家は 日曜日に もどってくるよ！ The house comes back on Sunday.');
+      if (unsaved) {
+        const message = el('p', 'th-pop-note', card, 'まだ ほぞんできていないよ\nNot saved yet.'); message.setAttribute('role', 'status');
+        saveButton(card, message);
+      }
+      const box = el('div', 'th-letters', card);
+      if (!list.length) el('p', 'th-mail-none', box, 'この たんまつには ニュースが ありません。 No news on this device.');
+      list.forEach(letter => {
+        const sheet = el('div', 'th-letter', box);
+        const play = el('button', 'th-letter-play', sheet, '\u25B6\uFE0E'); play.type = 'button';
+        play.setAttribute('aria-label', `きく / Listen: ${letter.room.name}`);
+        const text = el('div', '', sheet);
+        const room = el('small', '', text, `${letter.room.name} `); el('span', '', room, letter.room.jp).lang = 'ja';
+        const rows = letter.lines.map(l => { const p = el('p', '', text, l.text); p.dataset.id = l.id; return p; });
+        play.addEventListener('click', () => playLetter(letter, play, rows));
+      });
+      const ok = el('button', 'th-pop-btn', card, 'とじる Close'); ok.type = 'button';
+      ok.addEventListener('click', close);
+    });
+    back.addEventListener('click', e => { if (e.target === back) close(); });
+    // The Japanese arrives with the lines.
+    loadLines().then(map => back.querySelectorAll('.th-letter p').forEach(p => {
+      const item = map.get(p.dataset.id);
+      if (item && item.ja) { const j = el('span', 'th-letter-ja', p); j.lang = 'ja'; j.innerHTML = window.BoohaTalkTime.ruby(item.ja); }
+    })).catch(() => {});
+  }
+
+  /* ── For the maze ───────────────────────────────────────── */
+  // Every maze frame. calmNow: nothing else is open or moving.
+  function tick(calmNow, imgToCSS, scale, reducedMotion) {
+    const h = house();
+    const spot = imgToCSS(h.ix, h.iy), mail = imgToCSS(h.ix + MAILBOX.dx, h.iy + MAILBOX.dy);
+    place = { spot: { x: spot.x, y: spot.y, w: h.iw * scale }, mail: { x: mail.x, y: mail.y, w: MAILBOX.iw * scale, tilt: MAILBOX.tilt }, calm: !!reducedMotion };
+    const s = now();
+    if (!calmNow || show || popup) return;
+    // Back on the maze after a failed save: try quietly first, then ask, once a page.
+    if (s === 'gone' && !preview && !asked) {
+      if (!unsaved) unsaved = Save().gonePending();
+      if (unsaved && !saveAgain()) askSave();
+    }
+    if (s !== 'odd') return;
+    if (!ready) { loadPictures().then(p => { ready = p; }).catch(() => {}); return; }
+    askOdd();
+  }
+  // Booha has arrived. True when the usual door popup should not open.
+  function arrive() {
+    const s = now(true);
+    if (s === 'gone') openMailbox();
+    return s !== 'house';
+  }
+
+  window.BoohaTalkHouseEnding = Object.freeze({
+    tick, arrive, close,
+    // How far a tap is from the mailbox in maze pixels: 0 on the picture, null when it is not there.
+    distance(ix, iy) {
+      if (show || now() !== 'gone') return null;
+      const h = house(), dx = Math.abs(ix - h.ix - MAILBOX.dx) - MAILBOX.iw * 0.36, dy = Math.abs(iy - h.iy - MAILBOX.dy) - MAILBOX.iw * 0.52;
+      return Math.hypot(Math.max(0, dx), Math.max(0, dy));
+    },
+    art: () => (show ? NOTHING : now() === 'gone' ? MAILBOX : null),
+    isBusy: () => !!(show || popup),
+    state: () => now(true),
+  });
+})();
