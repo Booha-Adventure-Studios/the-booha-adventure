@@ -46,7 +46,7 @@ function game() {
   };
   box.window = box;
   vm.createContext(box);
-  vm.runInContext([read('js/invaders-data.js'), read('js/invaders-boo.js'), engine].join('\n'), box);
+  vm.runInContext([read('js/invaders-data.js'), read('js/invaders-sound.js'), read('js/invaders-march.js'), read('js/invaders-boo.js'), engine].join('\n'), box);
   const run = code => vm.runInContext(code, box);
   run('requestAnimationFrame(tick); startInvadersRun(false);');
   return {

@@ -70,13 +70,14 @@ function updateBoo(dt) {
     if (d.dead || !reached(x, y)) continue;
     d.dead = true;
     addBigExplosion(x, y, "gold");
-    playSfx("rock");
+    playSfx("boom", 1, x);
     sendBack(x, y, 10 * shotScale(), BOO_CONFIG.returnDamage * 2);
   }
   for (const b of bugs) {
     if (!b.alive || boo.touched.has(b) || !reached(b.x + b.w/2, b.y + b.h/2)) continue;
     boo.touched.add(b);
     addSpark(b.x + b.w/2, b.y + b.h/2, 8, "gold");
+    playSfx("dizzy", 1, b.x + b.w/2);
     b.shakeT = 0.25; b.shakeMag = 7;
     b.stunT = b.isBoss ? BOO_CONFIG.bossStunSec : BOO_CONFIG.stunSec;
     b.diveWind = 0;
@@ -114,7 +115,7 @@ function checkNearMiss(shot) {
   if (gap < -player.w * PLAYER_CONFIG.graze || gap > BOO_CONFIG.nearMissGap * Math.max(0.7, shotScale())) return;
   chargeBoo(BOO_CONFIG.perNearMiss);
   addSpark(shot.x, shot.y, 5, "gold");
-  playSfx("nearMiss");
+  playSfx("nearMiss", 1, shot.x);
 }
 
 // ── Drawing ──────────────────────────────────────────────────
@@ -179,6 +180,7 @@ function drawBooWave() {
 function playBooShout() {
   if (muted) return;
   ensureAudio();
+  duckMusic(0.8);
   if (!audioReady || !audioCtx || !audioMaster) return;
   try {
     const now = audioNow(), end = now + 0.95;
@@ -189,8 +191,8 @@ function playBooShout() {
     mouth.frequency.exponentialRampToValueAtTime(420, end);
     const out = audioCtx.createGain();
     out.gain.setValueAtTime(0.0001, now);
-    out.gain.exponentialRampToValueAtTime(0.42, now + 0.05);
-    out.gain.setValueAtTime(0.42, now + 0.35);
+    out.gain.exponentialRampToValueAtTime(0.32, now + 0.05);
+    out.gain.setValueAtTime(0.32, now + 0.35);
     out.gain.exponentialRampToValueAtTime(0.0001, end);
     mouth.connect(out); out.connect(audioMaster);
     const wobble = audioCtx.createOscillator(), depth = audioCtx.createGain();
@@ -208,19 +210,6 @@ function playBooShout() {
     }
     wobble.start(now); wobble.stop(end);
 
-    const gust = audioCtx.createBufferSource();
-    const noise = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * 0.8), audioCtx.sampleRate);
-    const data = noise.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-    gust.buffer = noise;
-    const air = audioCtx.createBiquadFilter(), airGain = audioCtx.createGain();
-    air.type = "bandpass"; air.Q.value = 0.8;
-    air.frequency.setValueAtTime(400, now);
-    air.frequency.exponentialRampToValueAtTime(2600, now + 0.5);
-    airGain.gain.setValueAtTime(0.0001, now);
-    airGain.gain.exponentialRampToValueAtTime(0.22, now + 0.08);
-    airGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.78);
-    gust.connect(air); air.connect(airGain); airGain.connect(audioMaster);
-    gust.start(now);
+    hiss({ f: 400, to: 2600, dur: 0.8, g: 0.24, attack: 0.08 });
   } catch (_) {}
 }

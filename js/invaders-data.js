@@ -59,8 +59,8 @@ const PLAYER_CONFIG = {
 // ── BOSS ─────────────────────────────────────────────────────
 const BOSS_CONFIG = {
   every:       5,          // boss appears every N waves
-  baseHp:      35,
-  hpGainPerBoss: 28,       // +HP per successive boss
+  baseHp:      70,
+  hpGainPerBoss: 40,       // +HP per successive boss
   baseSize:    1.6,        // size multiplier relative to normal bug
   sizeGrowth:  0.35,       // +size per successive boss
   cinematicDur: 2.2,       // seconds for boss intro cinematic
@@ -156,6 +156,19 @@ const WAVE_SCALE = {
   fireCooldownMin:       1.6,   // fastest a bug can fire
   fireCooldownDropPerWave: 0.09, // how much faster each wave gets
   aimedShotChance:       0.28,  // this share of bug shots is aimed at Booha
+};
+
+// ── SOUND ────────────────────────────────────────────────────
+const SOUND_CONFIG = {
+  waveMusic:    "march",  // "march" = made in code; "recorded" = invaders-bgm.mp3
+  master:       0.8,
+  effects:      1.9,
+  music:        1.35,    // the march
+  tempo:        92,       // beats per minute at the start of wave 1
+  tempoPerWave: 1.6,
+  tempoRise:    0.55,     // this much faster by the last bug of a wave
+  dangerEnergy: 25,       // heartbeat from here down
+  maxVoices:    40,
 };
 
 // ── THE BOO ──────────────────────────────────────────────────

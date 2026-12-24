@@ -3,8 +3,8 @@
 // BOOHA INVADERS — Engine
 // js/invaders-engine.js
 //
-// Depends on: js/invaders-data.js, js/invaders-art.js and
-// js/invaders-boo.js (must load first)
+// Depends on (must load first): js/invaders-data.js, -art.js,
+// -sound.js (effects), -march.js (wave music), -boo.js
 // ═══════════════════════════════════════════════════════════
 
 window.addEventListener("error", e => {
@@ -42,8 +42,7 @@ let tiltGamma = 0, tiltSmooth = 0, tiltBaseline = 0, tiltVx = 0;
 
 // Audio
 let bgm = null, bossBgm = null;
-let audioCtx = null, audioMaster = null, audioReady = false;
-let audioRetryTimer = 0, lastFireSfxAt = 0;
+let audioRetryTimer = 0;
 let bossMusicIdx = 0;
 
 // Mute — a per-game preference (matches Booha Destruction's pattern),
@@ -352,127 +351,13 @@ scheduleOrientationGate();
 // ════════════════════════════════════════
 // AUDIO
 // ════════════════════════════════════════
-function audioNow() { return audioCtx ? audioCtx.currentTime : 0; }
-
-function ensureAudio() {
-  try {
-    const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
-    if (AudioContextCtor && !audioCtx) {
-      audioCtx = new AudioContextCtor();
-      audioMaster = audioCtx.createGain();
-      audioMaster.gain.value = 0.52;
-      audioMaster.connect(audioCtx.destination);
-    }
-    if (audioCtx?.state === "suspended") audioCtx.resume().catch(() => {});
-    audioReady = true;
-  } catch (_) {
-    audioReady = false;
-  }
-}
+// Recorded music only (the boss tracks). Effects: invaders-sound.js.
 
 // Audio Pass 4: music volume that also works on iPad (js/booha-sfx.js).
 function setTrackVolume(audio, volume) {
   if (window.BoohaSFX && typeof window.BoohaSFX.setVolume === 'function') window.BoohaSFX.setVolume(audio, volume);
   else audio.volume = volume;
 }
-function playTone(kind, mult = 1) {
-  if (!audioReady || !audioCtx || !audioMaster) return;
-  const now = audioNow();
-  const settings = {
-    fire:         { freq: 420, end: 180, dur: 0.055, type: "square",   gain: 0.045 },
-    hit:          { freq: 180, end: 95,  dur: 0.075, type: "square",   gain: 0.060 },
-    kill:         { freq: 520, end: 760, dur: 0.11,  type: "triangle", gain: 0.070 },
-    booReady:     { freq: 660, end: 1320,dur: 0.26,  type: "triangle", gain: 0.080 },
-    nearMiss:     { freq: 1250,end: 1700,dur: 0.06,  type: "triangle", gain: 0.035 },
-    dive:         { freq: 900, end: 240, dur: 0.38,  type: "triangle", gain: 0.055 },
-    rock:         { freq: 110, end: 65,  dur: 0.12,  type: "sawtooth", gain: 0.075 },
-    player:       { freq: 150, end: 55,  dur: 0.20,  type: "sawtooth", gain: 0.11  },
-    boss:         { freq: 90,  end: 42,  dur: 0.32,  type: "sawtooth", gain: 0.13  },
-    pickup:       { freq: 620, end: 980, dur: 0.16,  type: "triangle", gain: 0.085 },
-    streak:       { freq: 740, end: 1180,dur: 0.22,  type: "square",   gain: 0.075 },
-    waveClear:    { freq: 500, end: 1000,dur: 0.30,  type: "triangle", gain: 0.095 },
-    friendJoin:   { freq: 500, end: 900, dur: 0.20,  type: "triangle", gain: 0.090 },
-    goldClear:    { freq: 340, end: 900, dur: 0.42,  type: "triangle", gain: 0.130 },
-    bossAppear:   { freq: 80,  end: 36,  dur: 0.55,  type: "sawtooth", gain: 0.130 },
-    bossPhase2:   { freq: 200, end: 70,  dur: 0.28,  type: "square",   gain: 0.100 },
-    bossPhase3:   { freq: 260, end: 60,  dur: 0.34,  type: "square",   gain: 0.130 },
-    bossDeathPop: { freq: 300, end: 80,  dur: 0.09,  type: "square",   gain: 0.060 },
-    bossDeathBig: { freq: 130, end: 28,  dur: 0.65,  type: "sawtooth", gain: 0.170 },
-    uiClick:      { freq: 500, end: 650, dur: 0.045, type: "square",   gain: 0.035 },
-    uiConfirm:    { freq: 480, end: 720, dur: 0.09,  type: "triangle", gain: 0.055 },
-  }[kind];
-  if (!settings) return;
-  const freq = settings.freq * mult;
-  const end  = Math.max(30, settings.end * mult);
-  const gain = clamp(settings.gain * mult, 0.01, 0.35);
-  try {
-    const osc = audioCtx.createOscillator();
-    const gainNode = audioCtx.createGain();
-    osc.type = settings.type;
-    osc.frequency.setValueAtTime(freq, now);
-    osc.frequency.exponentialRampToValueAtTime(end, now + settings.dur);
-    gainNode.gain.setValueAtTime(0.0001, now);
-    gainNode.gain.exponentialRampToValueAtTime(gain, now + 0.008);
-    gainNode.gain.exponentialRampToValueAtTime(0.0001, now + settings.dur);
-    osc.connect(gainNode); gainNode.connect(audioMaster);
-    osc.start(now); osc.stop(now + settings.dur + 0.02);
-  } catch (_) {}
-}
-
-// Short ascending note sequence for celebratory events (weapon level-ups,
-// wave milestones) — the single-oscillator sweep above reads as an
-// "impact," this reads as a "reward."
-function playArpeggio(freqs, opts = {}) {
-  if (!audioReady || !audioCtx || !audioMaster) return;
-  const { noteDur = 0.09, gap = 0.055, type = "triangle", gain = 0.08 } = opts;
-  let t = audioNow();
-  for (const f of freqs) {
-    try {
-      const osc = audioCtx.createOscillator();
-      const g = audioCtx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(f, t);
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(gain, t + 0.006);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + noteDur);
-      osc.connect(g); g.connect(audioMaster);
-      osc.start(t); osc.stop(t + noteDur + 0.02);
-    } catch (_) {}
-    t += gap;
-  }
-}
-
-function playWeaponUpgrade(level) {
-  if (muted) return;
-  ensureAudio();
-  // Each weapon level gets its own short arpeggio, transposed up and with
-  // one more note than the last, so a level-4 upgrade is audibly bigger
-  // than a level-2 one rather than just louder.
-  const runs = {
-    2: [520, 660, 820],
-    3: [560, 700, 880, 1040],
-    4: [620, 780, 980, 1180, 1400],
-  };
-  playArpeggio(runs[level] || runs[2], { gain: 0.09 });
-}
-
-function playMilestoneFanfare() {
-  if (muted) return;
-  ensureAudio();
-  playArpeggio([440, 554, 659, 880], { noteDur: 0.11, gap: 0.07, gain: 0.10, type: "triangle" });
-}
-
-function playSfx(kind, mult = 1) {
-  if (muted) return;
-  ensureAudio();
-  if (kind === "fire") {
-    const now = performance.now();
-    if (now - lastFireSfxAt < 85) return;
-    lastFireSfxAt = now;
-  }
-  playTone(kind, mult);
-}
-
 function retryAudioElement(el) {
   if (!el || !started || paused || gameOver) return;
   clearTimeout(audioRetryTimer);
@@ -503,13 +388,6 @@ function setPaused(on) {
   if (paused === on) return;
   paused = on;
   if (paused) pauseAllMusic(); else resumeAllMusic();
-}
-function playCandySfx() {
-  // WebAudio only now — candy-get.mp3 and its clone pool are gone.
-  playSfx("pickup");
-}
-function playLifeloss() {
-  playSfx("player");
 }
 function setBossMusic(on) {
   try {
@@ -723,6 +601,7 @@ function startWave(n) {
   droppers.length = 0;
   dropperTimer = dropperSpawnInterval(n) + rand(2, 5);
   beginGroup();
+  playSfx("waveStart");
   saveInvadersCheckpoint("wave-start");
 }
 function beginGroup() {
@@ -1005,7 +884,7 @@ function hurtPlayer(dmg, shake, sparkKind) {
     playerShield = 0;
     player.hitIFrames = 0.5;
     addSpark(cx, cy, 20, "friend");
-    playSfx("rock", 1.6);
+    playSfx("shield");
     screenFlash.alpha = 0.3; screenFlash.color = "rgba(100,200,255,1)";
     return;
   }
@@ -1023,7 +902,7 @@ function hurtPlayer(dmg, shake, sparkKind) {
   if (lives <= 0) return;
   player.energy = PLAYER_CONFIG.respawnEnergy;
   player.hitIFrames = PLAYER_CONFIG.respawnIFrames;
-  playLifeloss();
+  playSfx("lifeLost");
   doShake(SHAKE_CONFIG.lifeLoss.mag, SHAKE_CONFIG.lifeLoss.dur);
   screenFlash.alpha = 0.9; screenFlash.color = "#ff0000";
   bugShots.length = 0;
@@ -1042,6 +921,7 @@ function spawnDropper() {
   const px = player.x + player.w/2;
   const spread = rand(-DROPPER_CONFIG.aimSpread, DROPPER_CONFIG.aimSpread) * W();
   const tx = clamp(px + spread, sz, W()-sz);
+  playSfx("bomber", 1, tx);
   droppers.push({ x: rand(sz*2, W()-sz*2), y:-sz, tx, w:sz, h:sz, vy:rand(DROPPER_CONFIG.fallSpeedMin, DROPPER_CONFIG.fallSpeedMax), vx:0, dead:false, glowT:0 });
 }
 function updateDroppers(dt) {
@@ -1065,7 +945,7 @@ function updateDroppers(dt) {
         r.hitT = 0.28;
         d.dead = true;
         addBigExplosion(r.x + r.w/2, r.y + r.h/2, "boss");
-        playSfx("rock");
+        playSfx("boom", 1, d.x);
         doShake(SHAKE_CONFIG.dropperRock.mag, SHAKE_CONFIG.dropperRock.dur);
         screenFlash.alpha = 0.25; screenFlash.color = "#ff8844";
         break;
@@ -1213,11 +1093,13 @@ function fireBugShot(b) {
     const flight = Math.max(0.3, (player.y - y) / vy);
     vx = clamp((player.x + player.w/2 - x) / flight, -190*sm, 190*sm);
   }
+  playSfx("bugShot", 1, x);
   bugShots.push({ x, y, vx, vy, r:rand(7,10)*sm, t:0, dead:false, dmg:b.shotDmg||10 });
   b.glow = 0.20;
 }
 function fireBossSpread(b) {
   const cx = b.x + b.w/2, cy = b.y + b.h;
+  playSfx("bossSpit", 1, cx);
   const phase = b.phase;
   const count = phase >= 3 ? 9 : phase === 2 ? 7 : 5;
   const mob   = IS_COARSE ? 0.60 : 1;
@@ -1276,6 +1158,7 @@ function registerKill(points, px, py) {
   }
 }
 function breakCombo() {
+  if (combo >= WEAPON_COMBO_THRESHOLDS.level2) playSfx("comboLost");
   if (combo > 0) { combo = 0; comboTimer = 0; comboDisplay = 0; prevWeaponLevel = 1; }
 }
 
@@ -1439,8 +1322,8 @@ function update(dt) {
 
     if (b.isBoss) {
       const pct = b.hp / b.maxHp;
-      if (b.phase === 1 && pct <= 0.60) { b.phase=2; doShake(SHAKE_CONFIG.bossPhase.mag,SHAKE_CONFIG.bossPhase.dur); b.glow=0.4; screenFlash.alpha=0.3; screenFlash.color="#ff6644"; playSfx("bossPhase2"); dropCandy(b.x+b.w/2, b.y+b.h); }
-      if (b.phase === 2 && pct <= 0.25) { b.phase=3; doShake(SHAKE_CONFIG.bossPhase3.mag,SHAKE_CONFIG.bossPhase3.dur); b.glow=0.6; screenFlash.alpha=0.5; screenFlash.color="#ff2244"; playSfx("bossPhase3"); dropCandy(b.x+b.w/2, b.y+b.h); }
+      if (b.phase === 1 && pct <= 0.60) { b.phase=2; doShake(SHAKE_CONFIG.bossPhase.mag,SHAKE_CONFIG.bossPhase.dur); b.glow=0.4; screenFlash.alpha=0.3; screenFlash.color="#ff6644"; playSfx("bossPhase2", 1, b.x+b.w/2); dropCandy(b.x+b.w/2, b.y+b.h); }
+      if (b.phase === 2 && pct <= 0.25) { b.phase=3; doShake(SHAKE_CONFIG.bossPhase3.mag,SHAKE_CONFIG.bossPhase3.dur); b.glow=0.6; screenFlash.alpha=0.5; screenFlash.color="#ff2244"; playSfx("bossPhase3", 1, b.x+b.w/2); dropCandy(b.x+b.w/2, b.y+b.h); }
     }
     if (!b.isBoss && b.panicking) {
       b.panicT = Math.max(0, b.panicT - dt);
@@ -1578,7 +1461,7 @@ function updateDive(b, dt) {
       b.diveScale = sm; b.diveVy = v;
       b.diveVx = ((player.x + player.w/2) - (b.x + b.w/2)) / Math.max(0.25, flight);
       b.diving = true; b.panicking = false;
-      playSfx("dive");
+      playSfx("dive", 1, b.x + b.w/2);
     }
     return true;
   }
@@ -1587,7 +1470,10 @@ function updateDive(b, dt) {
   if ((WS.wave < DIVE_CONFIG.startWave && !restless) || b.panicking || b.shieldT > 0 || !b.hasShotOnce) return false;
   b.diveCD -= dt;
   const busy = bugs.filter(o => o.alive && (o.diving || o.diveWind > 0)).length;
-  if (b.diveCD <= 0 && busy < Math.min(DIVE_CONFIG.maxAtOnce, 1 + Math.floor(WS.wave / 5))) b.diveWind = DIVE_CONFIG.warnSec;
+  if (b.diveCD <= 0 && busy < Math.min(DIVE_CONFIG.maxAtOnce, 1 + Math.floor(WS.wave / 5))) {
+    b.diveWind = DIVE_CONFIG.warnSec;
+    playSfx("diveWind", 1, b.x + b.w/2);
+  }
   return false;
 }
 
@@ -1627,7 +1513,7 @@ function updateProjectiles(dt) {
       if (s.hitBugs) s.hitBugs.push(b);
       if ((s.pierce || 0) > 0) s.pierce--;
       else s.dead = true;
-      playSfx(b.isBoss ? "boss" : "hit");
+      playSfx(b.isBoss ? "boss" : "hit", 1, b.x+b.w/2);
       addSpark(b.x+b.w/2, b.y+b.h/2, b.isBoss?16:10, s.isFriend?"friend":s.isPink?"pink":"gold");
       if (b.isBoss) {
         chargeBoo(BOO_CONFIG.perBossHit);
@@ -1639,9 +1525,9 @@ function updateProjectiles(dt) {
       }
       if (b.hp <= 0) {
         b.alive = false; WS.killed++;
-        playSfx("kill");
         const pts = b.isBoss ? 500 : 20 + WS.wave * 4;
         registerKill(pts, b.x+b.w/2, b.y+b.h/2);
+        playSfx("kill", 1, b.x+b.w/2);   // after the streak counts it: the note climbs
         chargeBoo(BOO_CONFIG.perKill);
         if (!b.isBoss) countTowardCandy(b.x+b.w/2, b.y+b.h/2);
         if (b.isBoss) {
@@ -1654,7 +1540,7 @@ function updateProjectiles(dt) {
               const oy = rand(-b.h*BOSS_DEATH.popSpread, b.h*BOSS_DEATH.popSpread);
               addBigExplosion(bcx+ox, bcy+oy, "boss");
               doShake(6, 0.08);
-              playSfx("bossDeathPop", 1 + pi * 0.10);
+              playSfx("bossDeathPop", 1 + pi * 0.10, bcx+ox);
             }, pi * BOSS_DEATH.popInterval * 1000);
           }
           setTimeout(() => {
@@ -1697,7 +1583,7 @@ function updateProjectiles(dt) {
       if (aabb(bl.x-bl.r, bl.y-bl.r, bl.r*2, bl.r*2, r.x, r.y, r.w, r.h)) {
         r.hp = Math.max(0, r.hp - ROCK_CONFIG.shotDamage);
         r.hitT = 0.16;
-        bl.dead = true; addSpark(bl.x, bl.y, 4, "slime"); playSfx("rock"); break;
+        bl.dead = true; addSpark(bl.x, bl.y, 4, "slime"); playSfx("rock", 1, bl.x); break;
       }
     }
     if (!bl.dead && player.hitIFrames <= 0) {
@@ -1731,7 +1617,7 @@ function updateCandy(dt) {
     const cs = candySize();
     // A Booha who has just lost his last energy can no longer pick anything up.
     if (player.energy > 0 && aabb(c.x-cs/2, c.y-cs/2, cs, cs, player.x, player.y, player.w, player.h)) {
-      c.dead = true; playCandySfx(); player.glow = 0.14;
+      c.dead = true; playSfx(c.type === "pink" && player.boost === 2 ? "sugar" : c.type); player.glow = 0.14;
       addSpark(player.x+player.w/2, player.y, 24, "pink");
       if (c.type==="pink") {
         player.boost  = clamp((player.boost||0)+1, 0, 3);
@@ -1748,9 +1634,8 @@ function updateCandy(dt) {
       } else if (c.type==="gold") {
         score += 500;
         screenFlash.alpha = 0.7; screenFlash.color = "#ffdd44";
-        playSfx("goldClear");
         candyToast("BUG BOMB!", "むしを ぜんぶ やっつけた！", "rgba(255,221,68,1)");
-        for (const b of bugs) { if (!b.alive || b.isBoss) continue; addBigExplosion(b.x+b.w/2, b.y+b.h/2,"gold"); b.alive=false; WS.killed++; registerKill(20 + WS.wave * 4, b.x+b.w/2, b.y+b.h/2); }
+        for (const b of bugs) { if (!b.alive || b.isBoss) continue; addBigExplosion(b.x+b.w/2, b.y+b.h/2,"gold"); b.alive=false; WS.killed++; registerKill(20 + WS.wave * 4, b.x+b.w/2, b.y+b.h/2); playSfx("kill", 1, b.x+b.w/2); }
       } else if (c.type==="green") {
         playerShield = CANDY_CONFIG.shieldDuration;
         candyToast("SHIELD!", "シールド！", "rgba(140,255,190,1)");
@@ -2778,7 +2663,8 @@ function endRun() {
   window._candyToast=null; window._rewardToast=null; window._friendToast=null; window._scorePopups=[];
   clearTimeout(audioRetryTimer);
   pauseAllMusic();
-  if (!muted) playArpeggio([440, 370, 311, 220], { noteDur:0.22, gap:0.16, gain:0.10 });
+  playSfx("gameOver");
+  if (newHigh) playSfx("newBest");
   if (score > highScore) { highScore=score; try{localStorage.setItem("booha_hiscore",highScore);}catch(_){} }
 }
 function gameOverReady() { return !!gameOver && performance.now() - gameOver.at > 900; }
@@ -2795,6 +2681,7 @@ function tick(ts) {
     const rawDt=Math.min(0.033, (t-last)||0);
     last=t;
     updateShake(rawDt);
+    tickMarch(); tickBossDuck();
 
     // Hit stop — count down in real time but skip gameplay updates
     if (hitStopTimer > 0) {
@@ -2846,7 +2733,8 @@ function startInvadersRun(continueRun) {
     }).catch(()=>{});
   }
 
-  try {
+  // Only when the data file asks for the recorded track instead of the march.
+  if (SOUND_CONFIG.waveMusic !== "march") try {
     bgm = new Audio(ASSET_PATHS.bgm);
     bgm.loop = true;
     bgm.preload = "auto";
