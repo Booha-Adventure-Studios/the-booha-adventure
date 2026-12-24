@@ -554,6 +554,11 @@
       "path": "tests/talk-house.test.cjs",
       "status": "verify",
       "reason": "Talk Time House step 1: hidden from students while TALK_HOUSE_RELEASED is false (not drawn, tapped or loaded; a direct link stays closed), always open once shown, popup without the courthouse steps or scarecrow, room data and exits, the night version of a picture, and taps ignored while Booha is busy."
+    },
+    {
+      "path": "tests/talk-house-task.test.cjs",
+      "status": "verify",
+      "reason": "Talk Time House step 2: news and slips built from the real news.json (no clashing lines, six different slips, enough lines to make it yours), topics taking turns by week, the gramophone's growing rest, Angry Booha's 12 taps in 3 seconds, rooms going dark on Sunday, and slips that never play a voice."
     }
   ]
 }

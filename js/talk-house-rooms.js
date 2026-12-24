@@ -11,6 +11,8 @@
            tint (optional: a weird colour; the light is multiplied by it)
    litOnArrival  how many lamps are already on
    exits   where Booha flies to leave: to = a room id
+   topics  Talk Time topics that take turns here, one a week (a talking
+           task needs a gramophone in props)
    props   sprites standing in the room: x, y = the middle of the feet, h = height
    To add a room: add it here and give another room an exit to it.
    ============================================================ */
@@ -46,6 +48,7 @@
     },
     kitchen: {
       name: 'Kitchen', jp: 'キッチン', src: DIR + 'kitchen.webp',
+      topics: ['ate', 'helped', 'nothing'],
       start: { x: 900, y: 660 },
       litOnArrival: 0,
       lamps: [

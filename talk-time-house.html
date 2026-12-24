@@ -34,6 +34,22 @@
   <a class="th-back" href="maze.html">&larr; Maze <span lang="ja">めいろ</span></a>
   <div class="th-room" aria-live="polite"><span id="th-room-name"></span><small id="th-room-jp" lang="ja"></small></div>
 </header>
+<section id="th-task" class="th-task" aria-label="Talking task" hidden>
+  <div class="th-task-top">
+    <p id="th-topic" class="th-topic"></p>
+    <button id="th-listen" class="th-small th-listen" type="button" aria-label="もういちど きく / Listen again">&#9654;&#xFE0E;</button>
+    <button id="th-mean" class="th-small" type="button" aria-pressed="false" lang="ja" aria-label="日本語 / Japanese">あ</button>
+    <button id="th-stop" class="th-small" type="button" aria-label="やめる / Stop">&times;</button>
+  </div>
+  <ol id="th-places" class="th-places"></ol>
+  <button id="th-done" class="th-done" type="button" hidden><span lang="ja">できた！</span> Done</button>
+  <button id="th-more" class="th-more" type="button" hidden><span lang="ja">ほかの文</span> More lines</button>
+</section>
+<div id="th-slips" class="th-slips" hidden></div>
+<div id="th-carry" class="th-carry" aria-hidden="true" hidden></div>
+<p id="th-cue" class="th-cue" role="status" hidden><span id="th-cue-jp" lang="ja"></span><small id="th-cue-en"></small></p>
+<button id="th-save" class="th-save" type="button" hidden><span lang="ja">もういちど ほぞんする</span> Save again</button>
+<div id="th-angry" class="th-angry" role="alert" hidden><span lang="ja">ブーハーが おこってるよ！ ゆっくりね。</span><small>Booha is angry! Slow down.</small></div>
 <div id="th-fade" class="on"></div>
 <div id="th-loading" class="th-note"><p>Opening the door...</p></div>
 <div id="th-closed" class="th-note" hidden>
@@ -48,9 +64,15 @@
 <script src="./js/core/save-file.js"></script>
 <script src="./js/core/booha-skins.js"></script>
 <script src="./js/sync-client.js"></script>
+<script src="./js/core/media-config.js"></script>
+<script src="./js/talk-time.js"></script>
 <script src="./js/core/maze-world-entrances.js"></script>
 <script src="./js/talk-house-rooms.js"></script>
 <script src="./js/talk-house-lights.js"></script>
+<script src="./js/talk-house-rules.js"></script>
+<script src="./js/talk-house-save.js"></script>
+<script src="./js/talk-house-sfx.js"></script>
 <script src="./js/talk-house.js"></script>
+<script src="./js/talk-house-play.js"></script>
 </body>
 </html>

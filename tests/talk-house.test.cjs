@@ -7,6 +7,7 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const loadClassicScript = require('./helpers/load-classic-script.cjs');   // works under any parent package.json
 
 const root = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
@@ -72,7 +73,7 @@ function maze(released, search) {
 }
 
 // 2. Rooms: files exist, everything is inside the picture, exits lead back.
-const R = require(path.join(root, 'js/talk-house-rooms.js'));
+const R = loadClassicScript(path.join(root, 'js/talk-house-rooms.js'));
 assert.ok(R.isRoom(R.START));
 for (const [id, room] of Object.entries(R.ROOMS)) {
   assert.ok(exists(room.src), `${id}: ${room.src}`);
@@ -84,7 +85,7 @@ for (const [id, room] of Object.entries(R.ROOMS)) {
 }
 
 // 3. Night: lamps go out, dark stays dark, moonlight is blue.
-const L = require(path.join(root, 'js/talk-house-lights.js'));
+const L = loadClassicScript(path.join(root, 'js/talk-house-lights.js'));
 const night = (r, g, b) => Array.from(L.nightPixels(Uint8ClampedArray.from([r, g, b, 255])));
 const flame = night(255, 220, 140), wood = night(60, 40, 28);
 assert.ok(Math.max(...flame.slice(0, 3)) < 90, 'a flame is out');

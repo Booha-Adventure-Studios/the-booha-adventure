@@ -2,10 +2,10 @@
    Talk Time House
    js/talk-house.js
 
-   The student's Booha flies around a dark house. Step 1 (Dec 2026): the
-   hallway and the kitchen, flying and moving between rooms. The talking
-   tasks, sounds and saving come next (rooms: js/talk-house-rooms.js, light:
-   js/talk-house-lights.js).
+   The student's Booha flies around a dark house: the rooms, their light and
+   his flying. The talking task that lights a room is js/talk-house-play.js,
+   which works through window.BoohaTalkHouse below. Rooms:
+   js/talk-house-rooms.js, light: js/talk-house-lights.js.
 
    Booha is the cooldown: he does one thing at a time. While he is flying or
    the room is changing, taps do nothing, so there is nothing to mash.
@@ -39,6 +39,11 @@
   let flight = null;
   let changing = true;                       // loading or fading
   let sparks = [];
+  let held = false;                          // a talking task or Angry Booha has the room
+  let shakeUntil = 0;
+  let playing = false;                       // the gramophone's record is turning
+  const listeners = { room: [], tapProp: [], frame: [] };
+  const tell = (name, ...args) => listeners[name].map(fn => fn(...args)).some(Boolean);
   let raf = 0;
   let last = 0;
 
@@ -137,13 +142,16 @@
     const data = R.ROOMS[id];
     const scene = room ? room.scene : document.createElement('canvas');
     scene.width = R.W; scene.height = R.H;
-    const levels = data.lamps.map((_, i) => (i < data.litOnArrival ? 1 : 0));
-    room = { id, data, art: loaded, scene, levels, targets: levels.slice(), full: 0, fullTarget: 0, dirty: true };
+    const lit = !!(window.BoohaTalkHouseSave && window.BoohaTalkHouseSave.isLit(id));
+    const levels = data.lamps.map((_, i) => (lit || i < data.litOnArrival ? 1 : 0));
+    room = { id, data, art: loaded, scene, levels, targets: levels.slice(), full: lit ? 1 : 0, fullTarget: lit ? 1 : 0, dirty: true };
+    held = false; playing = false;
     booha.x = data.start.x; booha.y = data.start.y;
     flight = null; sparks = [];
     $('th-room-name').textContent = data.name;
     $('th-room-jp').textContent = data.jp;
     renderExits();
+    tell('room', id);
     $('th-loading').hidden = true;
     tidyArt(id);
     if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
@@ -154,17 +162,20 @@
 
   /* ── Booha ──────────────────────────────────────────────── */
   function busy() { return changing || !!flight; }
-  function flyTo(x, y, then) {
+  function flyTo(x, y, then, byTask) {
     if (busy() || !room) return false;
+    if (held && !byTask) return false;
     const tx = Math.max(FLY_AREA.x0, Math.min(FLY_AREA.x1, x));
     const ty = Math.max(FLY_AREA.y0, Math.min(FLY_AREA.y1, y));
     const dist = Math.hypot(tx - booha.x, ty - booha.y);
     const ms = Math.max(FLIGHT_MS.min, Math.min(FLIGHT_MS.max, dist / SPEED));
     if (Math.abs(tx - booha.x) > 8) booha.left = tx < booha.x;
+    if (window.BoohaTalkHouseSfx) window.BoohaTalkHouseSfx.play('whoosh');
     flight = { x0: booha.x, y0: booha.y, x1: tx, y1: ty, t: 0, ms, then: then || null };
     return true;
   }
   function leaveBy(exit) {
+    if (held) return;
     flyTo(exit.x, exit.y, () => { enterRoom(exit.to); });
   }
 
@@ -198,17 +209,29 @@
     }
   }
 
-  function drawProps(c) {
+  // Props are drawn fresh each frame, so the gramophone can shake and glow.
+  function drawProps(c, now) {
     room.art.props.forEach(p => {
       const x = p.x - p.w / 2, y = p.y - p.h;
       c.save();
+      if (p.id === 'gramophone' && playing && !CALM) {
+        c.translate(p.x, p.y); c.rotate(Math.sin(now / 130) * 0.012);
+        c.scale(1 + Math.sin(now / 170) * 0.012, 1 - Math.sin(now / 170) * 0.012); c.translate(-p.x, -p.y);
+      }
+      if (p.id === 'gramophone' && !room.full && !playing && !held) {
+        const g = c.createRadialGradient(p.x, p.y - p.h * 0.55, 0, p.x, p.y - p.h * 0.55, p.h * 0.85);
+        g.addColorStop(0, 'rgba(255,190,90,.55)'); g.addColorStop(1, 'rgba(255,190,90,0)');
+        c.globalAlpha = CALM ? 0.5 : 0.35 + 0.3 * Math.sin(now / 420);
+        c.fillStyle = g; c.fillRect(p.x - p.h, p.y - p.h * 1.5, p.h * 2, p.h * 2);
+        c.globalAlpha = 1;
+      }
       c.fillStyle = 'rgba(0,0,0,.42)';
       c.beginPath(); c.ellipse(p.x, p.y - p.h * 0.05, p.w * 0.42, p.h * 0.07, 0, 0, Math.PI * 2); c.fill();
       c.drawImage(p.dark, x, y, p.w, p.h);
       // A prop is lit by the lamps near it.
       const near = room.data.lamps.reduce((sum, lamp, i) =>
         sum + room.levels[i] * Math.max(0, 1 - Math.hypot(lamp.x - p.x, lamp.y - (p.y - p.h / 2)) / (lamp.r * 1.6)), 0);
-      const lit = Math.max(room.full, Math.min(0.9, near));
+      const lit = Math.max(room.full, Math.min(0.9, near), p.id === 'gramophone' ? (playing ? 0.8 : 0.4) : 0);
       if (lit > 0) { c.globalAlpha = lit; c.drawImage(p.lit, x, y, p.w, p.h); }
       c.restore();
     });
@@ -236,7 +259,6 @@
     if (room.dirty) {
       const s = room.scene.getContext('2d');
       L.compose(s, room.art, room.data.lamps, room.levels, room.full);
-      drawProps(s);
       room.dirty = false;
     }
     const k = view.scale * view.dpr;
@@ -246,6 +268,7 @@
     ctx.setTransform(k, 0, 0, k, view.ox * view.dpr, view.oy * view.dpr);
     ctx.beginPath(); ctx.rect(0, 0, R.W, R.H); ctx.save(); ctx.clip();
     ctx.drawImage(room.scene, 0, 0);
+    drawProps(ctx, now);
     fadeEdges();
     const bob = CALM ? 0 : Math.sin(now / 520) * 9;
     const x = booha.x, y = booha.y + bob;
@@ -270,10 +293,26 @@
       const h = BOOHA_H, w = h * booha.img.naturalWidth / booha.img.naturalHeight;
       const lean = flight && !CALM ? Math.sin(flight.t * Math.PI) * 0.16 * (booha.left ? -1 : 1) : 0;
       ctx.save();
-      ctx.translate(x, y); ctx.rotate(lean);
+      const angry = now < shakeUntil;
+      ctx.translate(x + (angry && !CALM ? Math.sin(now / 22) * 12 : 0), y); ctx.rotate(lean);
+      if (angry) { ctx.scale(1.35, 1.35); ctx.shadowColor = '#ff3b1f'; ctx.shadowBlur = 40; }
       if (booha.left) ctx.scale(-1, 1);
       ctx.drawImage(booha.img, -w / 2, -h / 2, w, h);
+      if (angry) angerMark(w * 0.36, -h * 0.42, w * 0.17);
       ctx.restore();
+    }
+    ctx.restore();
+    tell('frame', now);
+  }
+
+  // The cartoon anger mark: four curved strokes. Fits every Booha skin.
+  function angerMark(x, y, r) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.shadowBlur = 0; ctx.strokeStyle = '#ff3b1f'; ctx.lineWidth = r * 0.34; ctx.lineCap = 'round';
+    for (let i = 0; i < 4; i++) {
+      ctx.rotate(Math.PI / 2);
+      ctx.beginPath(); ctx.moveTo(r * 0.28, r); ctx.quadraticCurveTo(r * 0.28, r * 0.28, r, r * 0.28); ctx.stroke();
     }
     ctx.restore();
   }
@@ -303,7 +342,10 @@
     canvas.addEventListener('pointerdown', e => {
       if (e.button) return;
       const box = canvas.getBoundingClientRect();
-      flyTo((e.clientX - box.left - view.ox) / view.scale, (e.clientY - box.top - view.oy) / view.scale);
+      const x = (e.clientX - box.left - view.ox) / view.scale, y = (e.clientY - box.top - view.oy) / view.scale;
+      const prop = room && room.art.props.find(p => Math.abs(x - p.x) < p.w * 0.6 && y > p.y - p.h * 1.1 && y < p.y + 40);
+      if (prop && tell('tapProp', prop)) return;
+      flyTo(x, y);
     });
     window.addEventListener('resize', resize);
     document.addEventListener('visibilitychange', () => {
@@ -322,6 +364,34 @@
     }
     loadBooha().then(() => enterRoom(R.START));
   }
+
+  /* ── For the talking task (js/talk-house-play.js) ───────── */
+  window.BoohaTalkHouse = {
+    on(name, fn) { listeners[name].push(fn); },
+    room: () => (room ? room.id : null),
+    isLit: () => !!(room && room.fullTarget === 1),
+    busy,
+    // Flies for the task: also while the room is held.
+    fly: (x, y, then) => flyTo(x, y, then, true),
+    // Holds the room: free flying and the exits wait.
+    hold(on) { held = !!on; $('th-exits').classList.toggle('is-held', held); },
+    setPlaying(on) { playing = !!on; },
+    prop: id => (room ? room.art.props.find(p => p.id === id) || null : null),
+    toRoom(clientX, clientY) { return { x: (clientX - view.ox) / view.scale, y: (clientY - view.oy) / view.scale }; },
+    boohaOnScreen: () => ({ x: view.ox + booha.x * view.scale, y: view.oy + booha.y * view.scale, h: BOOHA_H * view.scale }),
+    lampCount: () => (room ? room.data.lamps.length : 0),
+    isWeird: i => !!(room && room.data.lamps[i] && room.data.lamps[i].tint),
+    setLamp(i, on) { if (room) room.targets[i] = on ? 1 : 0; },
+    setFull(on) { if (room) room.fullTarget = on ? 1 : 0; },
+    // Lamps out for ms, then exactly as they were. Nothing is lost.
+    blackout(ms) {
+      if (!room) return;
+      const here = room, was = { targets: here.targets.slice(), full: here.fullTarget };
+      here.targets = here.targets.map(() => 0); here.fullTarget = 0;
+      shakeUntil = performance.now() + ms;
+      setTimeout(() => { here.targets = was.targets; here.fullTarget = was.full; }, ms);
+    },
+  };
 
   if (window.BOOHA_READY) init();
   else document.addEventListener('booha:ready', init, { once: true });
