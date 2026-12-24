@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Booha Dash</title>
+<style>
+* { box-sizing: border-box; }
+:root { color-scheme: dark; font-family: system-ui, sans-serif; color: #fff2de; background: #171329; }
+body { margin: 0; min-height: 100svh; display: grid; place-items: center; padding: 16px; }
+main { width: min(100%, 720px); }
+header, .stats, .controls { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+h1 { font-size: clamp(1.8rem, 7vw, 3rem); letter-spacing: -.065em; margin: 0 0 8px; }
+.stats { padding: 10px 0; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.stats strong { color: #ffd17d; }
+#prompt { margin: 0; padding: 12px; min-height: 50px; display: grid; place-items: center; text-align: center; background: #2e2444; border-radius: 12px 12px 0 0; font-weight: 750; }
+#track { height: clamp(245px, 45svh, 370px); position: relative; overflow: hidden; isolation: isolate; user-select: none; touch-action: manipulation; background: linear-gradient(#18253f, #475b64 75%, #2b463e); }
+#forest { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#track::after { content: ''; position: absolute; inset: auto 0 0; height: 36px; z-index: 0; border-top: 3px solid #8b9160; background: radial-gradient(ellipse at 18px 7px, #b38c61 0 2px, transparent 3px) 0 0 / 61px 18px, radial-gradient(ellipse at 33px 15px, #47362b 0 4px, transparent 5px) 0 0 / 88px 28px, linear-gradient(#87674e, #523e36); background-position-x: var(--scroll, 0px), var(--scroll, 0px), 0; }
+#marker { position: absolute; z-index: 1; left: 23%; bottom: 36px; height: 135px; border-left: 2px dashed #ffe0a05e; }
+#marker.ready { border-color: #ffd17d; filter: drop-shadow(0 0 4px #ffd17d); }
+#obstacle { position: absolute; z-index: 1; left: 0; bottom: 36px; width: 56px; height: 42px; display: grid; place-items: center; }
+#obstacle.high { bottom: 112px; }
+#obstacle.spikes { background: repeating-linear-gradient(115deg, #c0b5c4 0 6px, #897991 6px 12px); clip-path: polygon(0 100%, 16% 13%, 33% 100%, 50% 0, 67% 100%, 83% 13%, 100% 100%); }
+#obstacle.root { border-radius: 65% 45% 10% 10%; height: 31px; background: repeating-linear-gradient(158deg, #68513c 0 8px, #483526 9px 12px); border-top: 4px solid #78804f; }
+#obstacle.ghost { width: 44px; background: #d19dfa; border-radius: 55% 55% 28% 28%; box-shadow: 0 0 16px #bc7cf8aa; color: #282039; font-weight: 900; }
+#obstacle.ghost.high { background: #9bb6fa; animation: hover .72s ease-in-out infinite alternate; }
+#obstacle.pickup { width: 32px; height: 32px; border-radius: 50%; margin-bottom: 4px; font-weight: 900; background: #a4f5c0; color: #162e2b; box-shadow: 0 0 17px #a4f5c0; }
+#obstacle.blast { background: #ffe196; color: #443224; box-shadow: 0 0 21px #ffd17d; }
+#obstacle.crashed { filter: brightness(1.6); }
+#booha.powered { outline: 2px solid #ffd17d; box-shadow: 0 0 25px 8px #ffce6b; }
+.energy { display: grid; gap: 3px; min-width: 90px; }
+.energy meter { width: 100%; height: 9px; }
+.energy meter::-webkit-meter-optimum-value { background: #a4f5c0; }
+.energy meter::-moz-meter-bar { background: #a4f5c0; }
+@keyframes hover { to { translate: 0 -6px; } }
+#booha, .trail { position: absolute; left: 23%; bottom: 36px; width: 38px; height: 39px; margin-left: -19px; background: #fff4dc; border-radius: 55% 55% 27% 27%; }
+#booha { z-index: 2; box-shadow: 0 0 18px #ffdc9655; }
+#booha::before { content: '••'; position: absolute; color: #2f234a; inset: 6px 0 auto; text-align: center; letter-spacing: 4px; padding-left: 4px; }
+.trail { pointer-events: none; opacity: .2; animation: fade .23s linear forwards; }
+.particle { position: absolute; z-index: 2; left: 23%; bottom: 75px; width: 6px; height: 6px; border-radius: 2px; pointer-events: none; animation: burst .44s ease-out forwards; }
+@keyframes fade { to { opacity: 0; } }
+@keyframes burst { to { transform: translate(var(--x),var(--y)); opacity: 0; } }
+#track.shake { animation: shake .16s ease-out; }
+@keyframes shake { 33% { translate: 3px; } 66% { translate: -3px; } }
+#overlay { position: absolute; inset: 0; z-index: 3; display: grid; place-content: center; justify-items: center; padding: 16px; text-align: center; background: #211831ed; }
+#overlay[hidden], #obstacle[hidden] { display: none; }
+h2 { margin: 0; font-size: clamp(1.1rem, 5vw, 1.6rem); }
+#overlay p { margin: 8px 0 13px; max-width: 34ch; font-size: .92rem; }
+button { border: 0; min-height: 44px; padding: 8px 18px; border-radius: 9px; background: #ffd17d; color: #251932; font: inherit; font-weight: 800; cursor: pointer; touch-action: manipulation; }
+button:disabled { opacity: .45; cursor: default; }
+.controls { min-height: 56px; }
+#feedback { margin: 0; font-size: .86rem; color: #ffe0a0; }
+@media (prefers-reduced-motion: reduce) { .particle, .trail { display: none; } #track.shake, #obstacle.ghost.high { animation: none; } }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Booha Dash</h1></header>
+  <div class="stats"><label class="energy"><span id="energyLabel">Energy 100</span><meter id="energy" min="0" max="100" value="100"></meter></label><span><span id="progress">Stage 1</span><strong id="blastTimer" hidden></strong></span><span>Score <strong id="score">0</strong> · <span id="streak">0×</span></span></div>
+  <p id="prompt">Moonlit Trail</p>
+  <div id="track">
+    <canvas id="forest" aria-hidden="true"></canvas>
+    <div id="marker"></div>
+    <div id="obstacle" hidden></div>
+    <div id="booha" aria-hidden="true"></div>
+    <div id="overlay">
+      <h2 id="title">Ready to dash?</h2>
+      <p id="summary">Tap to jump over spikes and ground ghosts. Run under flying ghosts. Collect green energy and jump for gold Blast orbs.</p>
+      <button id="start">Start run</button>
+    </div>
+  </div>
+  <div class="controls">
+    <p id="feedback" role="status">Tap the track or press Space to jump.</p>
+    <button id="jump" disabled>Jump</button>
+  </div>
+</main>
+<script>
+const hazards = {
+  root: { kind: 'root', name: 'Tree root', clearance: 38 },
+  spikes: { kind: 'spikes', name: 'Spikes', clearance: 49 },
+  ghost: { kind: 'ghost', name: 'Trail ghost', clearance: 51, icon: '•ᴗ•' },
+  flyer: { kind: 'ghost', name: 'Flying ghost', high: true, clearance: 34, icon: '•ᴗ•' },
+  energy: { kind: 'pickup', name: 'Energy orb', pickup: 'energy', icon: '+' },
+  blast: { kind: 'pickup blast', name: 'Blast orb', high: true, pickup: 'blast', icon: '✦' },
+};
+
+const stages = [
+  { name: 'Moonlit Trail', pattern: ['root', 'spikes', 'energy', 'ghost', 'blast', 'spikes', 'flyer', 'root'] },
+  { name: 'Ghostwood', pattern: ['ghost', 'flyer', 'spikes', 'energy', 'root', 'blast', 'ghost', 'flyer'] },
+  { name: 'Deep Forest', pattern: ['spikes', 'ghost', 'flyer', 'energy', 'flyer', 'blast', 'spikes', 'ghost'] },
+];
+
+const byId = id => document.getElementById(id);
+const track = byId('track');
+const obstacle = byId('obstacle');
+const marker = byId('marker');
+const booha = byId('booha');
+const overlay = byId('overlay');
+const startButton = byId('start');
+const jumpButton = byId('jump');
+const feedback = byId('feedback');
+
+const forest = byId('forest');
+const scenery = forest.getContext('2d');
+const treeLayers = [
+  { spacing: 51, height: 136, parallax: .20, color: '#526663', phase: 0 },
+  { spacing: 79, height: 196, parallax: .45, color: '#304b46', phase: 19 },
+  { spacing: 126, height: 266, parallax: .72, color: '#213833', phase: 47 },
+];
+const recovery = 0.42;
+const jumpDuration = 0.84;
+const jumpHeight = 105;
+const cueLead = 0.44;
+const targetX = 0.23;
+const stageLength = 8;
+let index = 0, stage = 1, energy = 100, blast = 0, streak = 0, score = 0;
+let running, obstacleTime, jumpTime, lastFrame, trailTime, resolved, hazard, hitAt, distance, pattern;
+
+function updateBlastTimer() {
+  const timer = byId('blastTimer');
+  timer.textContent = ' · Blast ' + Math.ceil(blast) + 's';
+  timer.hidden = blast <= 0;
+}
+
+function updateHUD() {
+  updateBlastTimer();
+  byId('energyLabel').textContent = 'Energy ' + energy;
+  byId('energy').value = energy;
+  byId('score').textContent = score;
+  byId('streak').textContent = streak + '×';
+  booha.classList.toggle('powered', blast > 0);
+}
+
+function drawForest() {
+  const width = track.clientWidth;
+  const height = track.clientHeight;
+  const scale = Math.min(window.devicePixelRatio || 1, 2);
+  if (forest.width !== Math.round(width * scale) || forest.height !== Math.round(height * scale)) {
+    forest.width = Math.round(width * scale);
+    forest.height = Math.round(height * scale);
+  }
+  scenery.setTransform(scale, 0, 0, scale, 0, 0);
+  scenery.clearRect(0, 0, width, height);
+  const ground = height - 35;
+  scenery.fillStyle = '#e6ddb6';
+  scenery.beginPath();
+  scenery.arc(width * .75, height * .22, 19, 0, Math.PI * 2);
+  scenery.fill();
+
+  for (const { spacing, height: treeHeight, parallax, color, phase } of treeLayers) {
+    const period = spacing * 9;
+    const shift = ((distance || 0) * parallax + phase) % period;
+    scenery.fillStyle = color;
+    for (let i = -2; i <= Math.ceil((width + shift) / spacing) + 1; i++) {
+      const variant = (i % 9 + 9) % 9;
+      const x = i * spacing - shift + (variant * 11) % 19;
+      const size = treeHeight * (.75 + (variant * 7 % 10) / 28);
+      const half = spacing * (.29 + variant % 3 * .055);
+      scenery.fillRect(x - half * .12, ground - size * .55, half * .24, size * .55);
+      for (let branch = 0; branch < 3; branch++) {
+        const top = ground - size + branch * size * .19;
+        const spread = half * (.58 + branch * .21);
+        scenery.beginPath();
+        scenery.moveTo(x, top);
+        scenery.lineTo(x + spread, top + size * .45);
+        scenery.lineTo(x - spread, top + size * .45);
+        scenery.closePath();
+        scenery.fill();
+      }
+    }
+  }
+}
+
+function showObstacle() {
+  stage = 1 + Math.floor(index / stageLength);
+  const section = stages[Math.min(stage - 1, stages.length - 1)];
+  const slot = index % stageLength;
+  if (slot === 0) {
+    pattern = [...section.pattern];
+    if (stage > stages.length) {
+      const slots = [0, 1, 2, 4, 6, 7];
+      for (let i = slots.length - 1; i > 0; i--) {
+        const a = slots[i];
+        const b = slots[Math.floor(Math.random() * (i + 1))];
+        [pattern[a], pattern[b]] = [pattern[b], pattern[a]];
+      }
+    }
+  }
+  hazard = hazards[pattern[slot]];
+  hitAt = Math.max(1.02, 2.25 - (stage - 1) * .24 - slot * .045);
+  obstacleTime = 0;
+  resolved = false;
+  byId('progress').textContent = 'Stage ' + stage;
+  byId('prompt').textContent = section.name;
+  obstacle.textContent = hazard.icon || '';
+  obstacle.setAttribute('aria-label', hazard.name);
+  obstacle.className = hazard.kind + (hazard.high ? ' high' : '');
+  obstacle.hidden = false;
+  render();
+}
+
+function start() {
+  feedback.textContent = 'Tap when the line lights up.';
+  index = score = streak = trailTime = distance = blast = 0;
+  energy = 100;
+  jumpTime = Infinity;
+  lastFrame = undefined;
+  running = true;
+  overlay.hidden = true;
+  jumpButton.disabled = false;
+  updateHUD();
+  showObstacle();
+  requestAnimationFrame(frame);
+}
+
+function jump() {
+  if (running && jumpTime >= jumpDuration) jumpTime = 0;
+}
+
+function heightAt(time) {
+  if (time >= jumpDuration) return 0;
+  const phase = time / jumpDuration;
+  return 4 * jumpHeight * phase * (1 - phase);
+}
+
+function render() {
+  const fraction = obstacleTime / hitAt;
+  const hitX = track.clientWidth * targetX - obstacle.offsetWidth / 2;
+  const entryX = track.clientWidth - obstacle.offsetWidth - 9;
+  const obstacleX = hitX + (1 - fraction) * (entryX - hitX);
+  obstacle.style.transform = 'translateX(' + obstacleX + 'px)';
+  marker.classList.toggle('ready', (!hazard.high && !hazard.pickup || hazard.pickup === 'blast') && !resolved && obstacleTime >= hitAt - cueLead);
+  booha.style.transform = 'translateY(' + -heightAt(jumpTime) + 'px)';
+  track.style.setProperty('--scroll', -distance + 'px');
+  drawForest();
+}
+
+function effect(correct) {
+  track.classList.remove('shake');
+  if (!correct) {
+    void track.offsetWidth;
+    track.classList.add('shake');
+  }
+  for (let i = 0; i < 10; i++) {
+    const piece = document.createElement('i');
+    piece.className = 'particle';
+    piece.setAttribute('aria-hidden', 'true');
+    piece.style.bottom = (55 + heightAt(jumpTime)) + 'px';
+    piece.style.background = correct ? '#83f5c3' : '#ffacc2';
+    piece.style.setProperty('--x', (Math.random() * 120 - 60) + 'px');
+    piece.style.setProperty('--y', (Math.random() * -75) + 'px');
+    track.append(piece);
+    setTimeout(() => piece.remove(), 470);
+  }
+}
+
+function resolveObstacle(hitTime) {
+  resolved = true;
+  const height = heightAt(hitTime);
+  if (hazard.pickup) {
+    const collected = hazard.high ? height >= 56 : height < 33;
+    if (!collected) return;
+    obstacle.hidden = true;
+    if (hazard.pickup === 'blast') {
+      blast = 6;
+      feedback.textContent = 'Blast active for 6 seconds!';
+    } else {
+      energy = Math.min(100, energy + 25);
+      feedback.textContent = 'Energy orb collected.';
+    }
+    effect(true);
+    updateHUD();
+    return;
+  }
+
+  const blasted = blast > 0;
+  const cleared = blasted || (hazard.high ? height < hazard.clearance : height >= hazard.clearance);
+  if (cleared) {
+    streak++;
+    const points = 100 * streak;
+    score += points;
+    if (blasted) obstacle.hidden = true;
+    feedback.textContent = (blasted ? 'Blasted! +' : 'Cleared! +') + points;
+  } else {
+    streak = 0;
+    energy = Math.max(0, energy - 25);
+    obstacle.classList.add('crashed');
+    feedback.textContent = '−25 energy. ' + (hazard.high ? 'Stay low for flyers.' : 'Jump when the line lights up.');
+  }
+  effect(cleared);
+  updateHUD();
+}
+
+function finish() {
+  running = false;
+  jumpButton.disabled = true;
+  obstacle.hidden = true;
+  marker.classList.remove('ready');
+  byId('title').textContent = 'Out of energy';
+  byId('summary').textContent = 'Stage ' + stage + ' · Score ' + score;
+  startButton.textContent = 'Run again';
+  overlay.hidden = false;
+}
+
+function frame(now) {
+  if (!running) return;
+  const dt = lastFrame === undefined ? 0 : Math.min((now - lastFrame) / 1000, 0.05);
+  lastFrame = now;
+  obstacleTime += dt;
+  distance += dt * Math.min(315, 125 + (stage - 1) * 27);
+  if (blast > 0) {
+    const seconds = Math.ceil(blast);
+    blast = Math.max(0, blast - dt);
+    if (seconds !== Math.ceil(blast)) updateBlastTimer();
+    if (!blast) {
+      feedback.textContent = 'Blast expired.';
+      updateHUD();
+    }
+  }
+  jumpTime += dt;
+  trailTime += dt;
+  if (jumpTime < jumpDuration && trailTime > 0.07) {
+    trailTime = 0;
+    const trail = document.createElement('i');
+    trail.className = 'trail';
+    trail.setAttribute('aria-hidden', 'true');
+    trail.style.transform = 'translate(-13px,' + -heightAt(jumpTime) + 'px) scale(.8)';
+    track.append(trail);
+    setTimeout(() => trail.remove(), 250);
+  }
+  if (!resolved && obstacleTime >= hitAt) resolveObstacle(jumpTime - (obstacleTime - hitAt));
+  if (obstacleTime >= hitAt + recovery) {
+    if (!energy) return finish();
+    index++;
+    showObstacle();
+  }
+  render();
+  requestAnimationFrame(frame);
+}
+
+startButton.addEventListener('click', start);
+jumpButton.addEventListener('click', jump);
+track.addEventListener('pointerdown', event => {
+  if (event.isPrimary && event.button === 0 && !event.target.closest('button')) jump();
+});
+document.addEventListener('keydown', event => {
+  if (!running || !['Space', 'ArrowUp'].includes(event.code)) return;
+  event.preventDefault();
+  if (!event.repeat) jump();
+});
+updateHUD();
+new ResizeObserver(drawForest).observe(track);
+</script>
+</body>
+</html>
