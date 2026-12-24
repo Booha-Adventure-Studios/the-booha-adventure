@@ -9,6 +9,8 @@
       slide back; listen again as often as you like. No score, no fail.
    3. Change one line so the news is true for you.
    4. The gramophone plays your news and the room's lamps click on.
+   In the attic there is no gramophone: the "My news" button opens Talk Time
+   (js/talk-time.js), and saving this week's news lights the room.
    A lit room stays lit until Sunday; the gramophone still plays new news.
 
    Mashing: slips are silent and Booha carries one thing at a time, so extra
@@ -41,15 +43,19 @@
     build: ['きこえた文は どれ？', 'Which lines did you hear?'],
     replay: ['▶ を タップして きいてね', 'Tap ▶ to listen.'],
     again: ['おしい！ もういちど きいてみよう', 'Almost! Listen again.'],
-    yours: ['1つ かえて、じぶんのことに しよう', 'Change one line to make it true for you.'],
-    pick: ['じぶんに あう文を えらんでね', 'Pick a line that fits you.'],
-    ready: ['これで いい？', 'Ready?'],
+    desk: ['「じぶんの ニュース」を タップしてね', 'Tap "My news".'],
+    next: ['つぎの へやへ いこう！', 'On to the next room!'],
+    all: ['ぜんぶの へやに あかりが ついた！', 'Every room is lit!'],
+    yours: ['きみの ばん！ 1つ かえよう', 'Your turn! Tap a line to make it true for you.'],
+    pick: ['じぶんに あう文を えらんでね →', 'Now pick one that is true for you.'],
+    ready: ['「できた！」を タップしてね', 'Good! Tap Done.'],
     mine: ['きみの ニュース！', 'Your news!'],
     lit: ['あかりが ついた！', 'The lights are on!'],
     nice: ['いいニュースだね！', 'Nice news!'],
     unsaved: ['まだ ほぞんできていないよ', 'Not saved yet.'],
     stillUnsaved: ['ほぞんできませんでした。先生に おしえてね。', 'Not saved. Please tell your teacher.'],
     saved: ['ほぞんできたよ！', 'Saved!'],
+    newWeek: ['あたらしい しゅうに なったよ！', 'A new week has started!'],
     broken: ['読みこめませんでした。あとで ためしてね。', 'Could not load. Try again later.'],
   };
 
@@ -114,12 +120,22 @@
   }
 
   /* ── Words on screen ────────────────────────────────────── */
+  // While the card is up its own line speaks, right above the paper, in a
+  // colour for each kind of job; otherwise the strip at the bottom does.
+  const TONES = { again: 'is-retry', yours: 'is-yours', pick: 'is-yours', ready: 'is-ready' };
   function say(cue) {
     cued = typeof cue === 'string' ? cue : null;
     const [jp, en] = typeof cue === 'string' ? CUES[cue] : cue;
-    $('th-cue-jp').textContent = jp;
-    $('th-cue-en').textContent = en;
-    $('th-cue').hidden = false;
+    const card = !$('th-task').hidden, at = card ? 'th-guide' : 'th-cue';
+    $('th-guide').hidden = !card;
+    $('th-cue').hidden = card;
+    $('th-guide').className = `th-guide ${TONES[cue] || ''}`;
+    $(at + '-jp').textContent = jp;
+    $(at + '-en').textContent = en;
+  }
+  function showTask(on) {
+    $('th-task').hidden = !on;
+    document.body.classList.toggle('th-tasking', on);
   }
   function paper(item, cls) {
     const el = document.createElement('button');
@@ -130,6 +146,20 @@
     el.append(en, jp);
     return el;
   }
+  // One line each: a long line shrinks to fit its paper (to 70% at most, then
+  // it may wrap).
+  function fit() {
+    document.querySelectorAll('#th-places span, #th-slips span').forEach(el => {
+      if (!el.classList.contains('th-en') && !el.classList.contains('th-jp')) return;
+      el.style.fontSize = ''; el.style.whiteSpace = '';
+      const room = el.clientWidth, need = el.scrollWidth;
+      if (!room || need <= room) return;
+      const k = room / need * 0.99;
+      el.style.fontSize = `${parseFloat(getComputedStyle(el).fontSize) * Math.max(0.7, k)}px`;
+      if (k < 0.7) el.style.whiteSpace = 'normal';
+    });
+  }
+  window.addEventListener('resize', fit);
   function renderPlaces() {
     const list = $('th-places');
     list.textContent = '';
@@ -148,6 +178,7 @@
       }
       list.appendChild(li);
     });
+    fit();
   }
   function renderSlips(slips, onTap) {
     const box = $('th-slips');
@@ -159,6 +190,8 @@
       box.appendChild(el);
     });
     box.hidden = !slips.length;
+    box.classList.toggle('is-pick', !!task && task.picking !== null);
+    fit();
   }
   function markPlace(i) {
     Array.from($('th-places').children).forEach((li, k) => li.classList.toggle('is-sounding', k === i));
@@ -167,6 +200,17 @@
     $('th-done').hidden = !(task && task.phase === 'yours' && task.changed !== null && task.picking === null);
     $('th-more').hidden = !(task && task.picking !== null && task.choices.length > CHOICES);
   }
+
+  // Keyboard and screen readers: after each step, focus goes to the next thing
+  // to press. A click with no pointer behind it has detail 0.
+  let byKeys = false;
+  document.addEventListener('click', e => { byKeys = e.detail === 0; }, true);
+  function focusOn(target) {
+    if (!byKeys) return;
+    const el = typeof target === 'string' ? $(target) : target;
+    if (el) el.focus({ preventScroll: true });
+  }
+  const firstSlip = () => document.querySelector('#th-slips .th-slip:not(.is-gone)');
 
   /* ── Booha carries things ───────────────────────────────── */
   const free = () => !calm && !acting && !table.playing() && !H.busy();
@@ -204,17 +248,20 @@
   /* ── The task ───────────────────────────────────────────── */
   function start(data, roomId) {
     const topics = Rooms.ROOMS[roomId].topics;
-    const week = window.CALENDAR.getCurrentCurriculumWeek().weekStart;
-    const topic = Rules.topicFor(topics, week, extra);
+    // The week this news belongs to, kept with the task to the end.
+    const week = Save.thisWeek();
+    catchUp();
+    const topic = Rules.topicFor(topics, week.start, extra);
     const group = data.groups.find(g => g.id === topic) || data.groups.find(g => topics.includes(g.id));
     let curr = null;
     try { curr = window.BoohaSaveFile.load().meta.curriculum || localStorage.getItem('booha_last_curr'); } catch (_) {}
     const steps = Talk._flow.stepsFor(data, group);
     const story = Rules.makeStory(data, steps, curr, Math.random);
-    task = { phase: 'listen', data, group, steps, story, roomId, places: story.lines.map(() => null), changed: null, picking: null, choices: [], at: 0 };
+    task = { phase: 'listen', data, group, steps, story, roomId, week: week.key, places: story.lines.map(() => null), changed: null, picking: null, choices: [], at: 0 };
     $('th-topic').innerHTML = `<span lang="ja">${Talk.ruby(group.label_ja)}</span> <small></small>`;
     $('th-topic').querySelector('small').textContent = group.label;
-    $('th-task').hidden = false;
+    showTask(true);
+    document.body.classList.remove('th-go');
     $('th-save').hidden = true;
     renderPlaces(); renderSlips([], null); buttons();
   }
@@ -223,17 +270,26 @@
     stopVoice();
     task = null; acting = false; carried = false;
     $('th-carry').hidden = true;
-    $('th-task').hidden = true;
+    showTask(false);
     $('th-slips').hidden = true;
     H.hold(false);
     welcome();
+    focusOn(unsaved ? 'th-save' : 'th-gramophone');
+  }
+  // The page can stay open past Saturday midnight: a room lit last week goes dark.
+  function catchUp() {
+    if (H.isLit() && !Save.isLit(H.room())) H.refresh();
   }
   function welcome() {
     const id = H.room();
-    const talks = id && Rooms.ROOMS[id].topics && !H.isLit();
+    if (!id) return;
+    catchUp();
+    const left = Object.keys(Rooms.ROOMS).some(r => !Save.isLit(r));
     $('th-save').hidden = !unsaved;
+    document.body.classList.toggle('th-go', H.isLit() && left);
     if (unsaved) say('unsaved');
-    else if (talks) say('start'); else $('th-cue').hidden = true;
+    else if (!H.isLit()) say(Rooms.ROOMS[id].desk ? 'desk' : 'start');
+    else say(left ? 'next' : 'all');
   }
 
   async function crank() {
@@ -255,7 +311,7 @@
     if (!data) { say('broken'); H.hold(!!task); return; }
     if (!task) start(data, H.room());
     const first = task.phase === 'listen';
-    if (first) say('listen');
+    if (first) { say('listen'); focusOn('th-listen'); }
     const items = task.phase === 'yours' ? task.places.map(p => p.item) : task.story.lines.map(l => l.item);
     const before = cued;
     const whole = await playRecord(items);
@@ -266,6 +322,7 @@
       task.phase = 'build';
       renderSlips(task.story.slips, tapSlip);
       say('build');
+      focusOn(firstSlip());
     }
   }
 
@@ -276,7 +333,7 @@
     if (!(await carry(slip, at))) return;
     task.places[at] = slip;
     renderPlaces();
-    if (task.places.includes(null)) { acting = false; return; }
+    if (task.places.includes(null)) { acting = false; focusOn(firstSlip()); return; }
     const mine = run;
     await wait(480);
     if (mine !== run) return;
@@ -289,6 +346,7 @@
       renderPlaces();
       say('again');
       acting = false;
+      focusOn('th-listen');
       return;
     }
     // In the order they were spoken.
@@ -298,6 +356,7 @@
     Sfx.play('built');
     say('yours');
     acting = false;
+    focusOn(document.querySelector('#th-places .th-line'));
   }
 
   function tapPlace(i) {
@@ -308,6 +367,7 @@
       task.places[i] = null;
       task.places = task.places.filter(Boolean).concat(task.places.filter(s => !s));
       renderPlaces();
+      focusOn(slip.el);
     } else if (task.phase === 'yours') {
       task.picking = task.picking === i ? null : i;
       task.choices = task.picking === null ? []
@@ -315,6 +375,7 @@
       task.at = 0;
       renderPlaces(); renderChoices();
       say(task.picking === null ? (task.changed === null ? 'yours' : 'ready') : 'pick');
+      focusOn(firstSlip() || document.querySelectorAll('#th-places .th-line')[i]);
     }
   }
   function renderChoices() {
@@ -333,7 +394,55 @@
     renderPlaces(); renderSlips([], null); buttons();
     say('ready');
     acting = false;
+    focusOn('th-done');
   }
+
+  // The lamps, one by one, then the save. The room is only fully lit once it
+  // is saved: a failed save keeps it in `unsaved`, with a button to try again.
+  // week: the week the work was started in.
+  async function lightRoom(roomId, mine, week) {
+    $('th-cue').hidden = true;
+    for (let i = 0; i < H.lampCount(); i++) {
+      while (calm) await wait(200);
+      if (mine !== run) return;
+      H.setLamp(i, true);
+      Sfx.lamp(i, H.isWeird(i));
+      await wait(LAMP_GAP_MS);
+    }
+    const kept = Save.markLit(roomId, week);
+    unsaved = kept ? null : { room: roomId, week };
+    while (calm) await wait(200);
+    if (mine !== run) return;
+    if (kept && !Save.isLit(roomId)) { H.refresh(); say('newWeek'); await wait(2800); }
+    else if (kept) { H.setFull(true); Sfx.play('finish'); say('lit'); await wait(2800); }
+  }
+
+  // The attic: Talk Time is open over the room. When it closes with news
+  // saved this week, the attic lights up.
+  $('talkTimeBtn').addEventListener('click', () => {
+    Sfx.wake();
+    const desk = Rooms.ROOMS[H.room()].desk;
+    H.hold(true);
+    if (desk) H.fly(desk.x - 190, desk.y - 40);
+  });
+  document.addEventListener('booha:talkTimeClosed', async () => {
+    const id = H.room(), mine = run;
+    if (!id || !Rooms.ROOMS[id].desk) return;
+    const week = Save.weekKey();
+    catchUp();
+    let ready = false;
+    try { ready = window.BoohaTalkTimeStore.weekSummary().prepared; } catch (_) {}
+    if (ready && !H.isLit() && !acting) {
+      acting = true;
+      while (H.busy()) await wait(100);
+      await lightRoom(id, mine, week);
+      if (mine !== run) return;
+      acting = false;
+    }
+    H.hold(false);
+    welcome();
+    focusOn('talkTimeBtn');
+  });
 
   // Their news on the gramophone, then the lamps.
   async function finish() {
@@ -342,7 +451,7 @@
     acting = true;
     task.phase = 'ending';
     buttons(); renderPlaces();
-    const mine = run, roomId = task.roomId;
+    const mine = run, { roomId, week } = task;
     const g = H.prop('gramophone');
     await fly(g.x + g.w * 0.62, g.y - g.h * 0.45);
     Sfx.play('crank');
@@ -353,26 +462,8 @@
     await playRecord(task.places.map(p => p.item));
     while (calm) await wait(200);
     if (mine !== run) return;
-    if (H.isLit()) { Sfx.play('built'); say('nice'); await wait(2200); }
-    else {
-      $('th-task').hidden = true;
-      $('th-cue').hidden = true;
-      for (let i = 0; i < H.lampCount(); i++) {
-        while (calm) await wait(200);
-        if (mine !== run) return;
-        H.setLamp(i, true);
-        Sfx.lamp(i, H.isWeird(i));
-        await wait(LAMP_GAP_MS);
-      }
-      // The room is only fully lit once it is saved. A failed save keeps the
-      // finished room in `unsaved`, with a button to try again.
-      const week = Save.weekKey();
-      const kept = Save.markLit(roomId, week);
-      unsaved = kept ? null : { room: roomId, week };
-      while (calm) await wait(200);
-      if (mine !== run) return;
-      if (kept) { H.setFull(true); Sfx.play('finish'); say('lit'); await wait(2800); }
-    }
+    if (Save.isLit(roomId, week) && Save.isLit(roomId)) { Sfx.play('built'); say('nice'); await wait(2200); }
+    else { showTask(false); await lightRoom(roomId, mine, week); }
     if (mine !== run) return;
     extra += 1;
     end();
@@ -388,7 +479,7 @@
     const here = H.room() === room && Save.isLit(room);
     if (here) { for (let i = 0; i < H.lampCount(); i++) H.setLamp(i, true); H.setFull(true); }
     Sfx.wake(); Sfx.play('finish');
-    say(here ? 'lit' : 'saved');
+    say(here ? 'lit' : Save.isLit(room) ? 'saved' : 'newWeek');
     const mine = run;
     setTimeout(() => { if (mine === run && !task) welcome(); }, 2800);
   }
@@ -411,7 +502,7 @@
     }, ANGRY_MS);
   }
   document.addEventListener('pointerdown', e => {
-    if (e.target.closest && e.target.closest('.th-back, #th-stop')) return;
+    if (e.target.closest && e.target.closest('.th-back, #th-stop, .tt-root')) return;
     if (!calm && mash.tap()) angry();
   }, true);
 
@@ -424,20 +515,22 @@
   H.on('room', id => {
     run += 1; stopVoice();
     task = null; acting = false; carried = false; extra = 0;
-    $('th-task').hidden = true; $('th-slips').hidden = true; $('th-carry').hidden = true;
+    showTask(false); $('th-slips').hidden = true; $('th-carry').hidden = true;
     if (Rooms.ROOMS[id].topics) Talk.loadContent().catch(() => {});
     setTimeout(() => { if (H.room() === id && !task) welcome(); }, 0);
   });
   const listen = () => { if (!task || ['listen', 'build', 'yours'].includes(task.phase)) crank(); };
   $('th-listen').addEventListener('click', listen);
+  $('th-gramophone').addEventListener('click', listen);
   H.on('frame', () => { $('th-listen').classList.toggle('is-resting', !rest.ready() || acting); });
   $('th-save').addEventListener('click', saveAgain);
   $('th-done').addEventListener('click', finish);
   $('th-stop').addEventListener('click', () => { if (task && task.phase !== 'ending') end(); });
-  $('th-more').addEventListener('click', () => { if (free() && task && task.picking !== null) { task.at += CHOICES; renderChoices(); } });
+  $('th-more').addEventListener('click', () => { if (free() && task && task.picking !== null) { task.at += CHOICES; renderChoices(); focusOn(firstSlip()); } });
   $('th-mean').addEventListener('click', () => {
     japanese = !japanese;
     document.body.classList.toggle('th-show-jp', japanese);
     $('th-mean').setAttribute('aria-pressed', String(japanese));
+    fit();
   });
 })();

@@ -36,8 +36,11 @@
 
    Talk Time House (984,298, by the Week 13 checkpoint) is always open: no
    Daily Check, Blitz or games needed. Its popup only asks "Do you want to
-   practice talking?". Held for testing: TALK_HOUSE_RELEASED is false, so
-   students do not see the house at all. To see it, in the browser console:
+   practice talking?". Its picture follows the season's intro picture
+   (looks.intro in js/core/booha-skins.js), so house and intro match.
+   Released (Dec 2026). Set TALK_HOUSE_RELEASED to false to hold it again:
+   students then do not see the house at all. To see it while held, in the
+   browser console:
      BoohaMazeEntrances.devTalkHouse()        show it (this tab only)
      BoohaMazeEntrances.devTalkHouse(false)   back to the student view
    On an iPad (no console), open maze.html?talk-house=test instead, and
@@ -52,7 +55,7 @@
   const GATE_CACHE_MS = 1000;
   const MILLERSBURG_RELEASED = true;
   const DEV_KEY = 'booha_dev_millersburg';
-  const TALK_HOUSE_RELEASED = false;
+  const TALK_HOUSE_RELEASED = true;
   const TALK_HOUSE_DEV_KEY = 'booha_dev_talk_house';
 
   function devUnlocked() {
@@ -107,6 +110,23 @@
     };
   }
 
+  // The house in this season's look; ?look= previews one. Read once.
+  const TALK_HOUSE_ART = 'assets/img/talk-time/';
+  const TALK_HOUSE_LOOKS = { christmas: 'house-christmas.webp', winter: 'house-winter.webp' };
+  let talkHouseArt = null;
+  function talkHouseSrc() {
+    if (talkHouseArt) return talkHouseArt;
+    let file = 'house.webp';
+    try {
+      const seasons = window.BoohaSeasonalBackgrounds;
+      const look = seasons.previewLook(window.location.search) || seasons.introLookForDate(window.BoohaSkins);
+      const found = (seasons.INTRO_FALLBACK[look] || []).find(l => TALK_HOUSE_LOOKS[l]);
+      if (found) file = TALK_HOUSE_LOOKS[found];
+    } catch (_) {}
+    talkHouseArt = TALK_HOUSE_ART + file;
+    return talkHouseArt;
+  }
+
   const ENTRANCES = [
     {
       id: 'millersburg',
@@ -144,7 +164,7 @@
       iy: 298,
       iw: 88,
       hitR: 48,
-      openSrc: 'assets/img/talk-time/house.webp',
+      get openSrc() { return talkHouseSrc(); },
       href: 'talk-time-house.html?from=maze',
       gate: () => ({ open: true }),
       shown: () => TALK_HOUSE_RELEASED || isTalkHouseDev(),

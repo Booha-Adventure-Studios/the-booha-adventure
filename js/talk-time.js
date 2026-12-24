@@ -4,7 +4,10 @@
  * class (Dec 2026). A student picks one thing from their week and gets it
  * ready to say. Students who already come in ready to talk can skip it.
  *
- * Pass 1: the entry button beside Daily Check opens the drawer screen
+ * Opened from the attic of the Talk Time House (talk-time-house.html); until
+ * the house opened, its button was on the first screen beside Daily Check.
+ *
+ * Pass 1: the entry button opens the drawer screen
  * (nine news tiles on the writing desk, museum tags, prep note) and plays
  * "What's your news this week?".
  * Pass 2: picking a tile opens the building steps (one main line, one or
@@ -969,6 +972,9 @@
       font-weight:700;font-size:1.15rem;color:#2b1c10;background:#beb0dc;}
     .tt-ticket-icon.back{background:#9fcfc8;}
     .tt-ticket rt{font-size:.5em;}
+    @media (max-height:480px){.tt-pop{padding:8px;}.tt-pop-card{max-height:calc(100svh - 16px);padding:12px 20px;gap:4px;}.tt-pop-lines{gap:0;}
+      .tt-pop-icon{width:32px;height:32px;}.tt-pop-title{font-size:1.2rem;}.tt-pop-ja{font-size:1.02rem;line-height:1.75;}
+      .tt-pop-foot{position:sticky;bottom:-12px;margin:0;padding:6px 0;background:#f3ead3;}.tt-root .tt-pop-ok{height:44px;}}
     @media (max-width:480px){.tt-root .tt-hint-open{right:60px;}.tt-tickets{flex-direction:column;}.tt-pop-card{padding:20px 18px 18px;}.tt-pop-ja{font-size:1.08rem;}}
     .tt-root:focus{outline:none;}
     .tt-root button:focus-visible{outline:3px solid #f6ebd6;outline-offset:2px;box-shadow:0 0 0 6px rgba(43,28,16,.65);}
@@ -1463,10 +1469,12 @@
     rootEl = null;
     el.classList.remove('show');
     setTimeout(() => el.remove(), 360);
+    // The Talk Time House attic lights up after news is saved (js/talk-house-play.js).
+    try { document.dispatchEvent(new root.CustomEvent('booha:talkTimeClosed')); } catch (err) {}
     if (isLive(back)) focusEl(back);
   }
 
-  /* ── Entry button (index.html #talkTimeBtn, beside Daily Check) ── */
+  /* ── Entry button (talk-time-house.html #talkTimeBtn, in the attic) ── */
   function wireEntry() {
     const btn = document.getElementById('talkTimeBtn');
     if (!btn || btn.dataset.ttWired) return;

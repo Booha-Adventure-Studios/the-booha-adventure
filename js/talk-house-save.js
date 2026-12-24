@@ -9,28 +9,35 @@
 (function (root) {
   'use strict';
 
-  function weekKey() {
-    try { return root.CALENDAR.getCurrentCurriculumWeek().occurrenceKey || null; } catch (_) { return null; }
+  // This week: { key, start }, read together so they always agree.
+  function thisWeek() {
+    try {
+      const w = root.CALENDAR.getCurrentCurriculumWeek();
+      return { key: w.occurrenceKey || null, start: w.weekStart || '' };
+    } catch (_) { return { key: null, start: '' }; }
   }
+  const weekKey = () => thisWeek().key;
   function saved() {
     try {
       const rooms = root.BoohaSaveFile.load().meta.talkHouse;
       return rooms && typeof rooms === 'object' && !Array.isArray(rooms) ? rooms : {};
     } catch (_) { return {}; }
   }
-  function isLit(room) {
-    const key = weekKey();
+  function isLit(room, week) {
+    const key = week || weekKey();
     return !!key && saved()[room] === key;
   }
-  // key: the week the task was done in, for a retry after a failed save.
+  // week: the week the task was started in, so work begun on Saturday never
+  // lights Sunday's room. It never replaces a room already lit this week.
   function markLit(room, week) {
     const key = week || weekKey();
     if (!key) return false;
+    if (key !== weekKey() && isLit(room)) return true;
     let ok = false;
     try { ok = !!root.BoohaSaveFile.patchDeep('meta', 'talkHouse', { [room]: key }); } catch (_) {}
     if (ok && root.BoohaSync) { try { root.BoohaSync.checkpoint('adventure'); } catch (_) {} }
     return ok;
   }
 
-  root.BoohaTalkHouseSave = Object.freeze({ isLit, markLit, weekKey });
+  root.BoohaTalkHouseSave = Object.freeze({ isLit, markLit, weekKey, thisWeek });
 })(typeof window !== 'undefined' ? window : globalThis);

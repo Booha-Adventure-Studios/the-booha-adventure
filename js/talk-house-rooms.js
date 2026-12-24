@@ -13,6 +13,8 @@
    exits   where Booha flies to leave: to = a room id
    topics  Talk Time topics that take turns here, one a week (a talking
            task needs a gramophone in props)
+   desk    where the "My news" button sits: it opens Talk Time (js/talk-time.js),
+           and saving this week's news lights the room
    props   sprites standing in the room: x, y = the middle of the feet, h = height
    To add a room: add it here and give another room an exit to it.
    ============================================================ */
@@ -30,6 +32,7 @@
   const ROOMS = {
     hallway: {
       name: 'Hallway', jp: 'ろうか', src: DIR + 'hallway.webp',
+      topics: ['went', 'got', 'plans'],
       start: { x: 968, y: 640 },
       litOnArrival: 1,
       lamps: [
@@ -43,8 +46,13 @@
         { x: 1480, y: 280, r: 320 },
         { x: 986, y: 145, r: 620 },
       ],
-      exits: [{ to: 'kitchen', x: 1330, y: 905, dir: 'right' }],
-      props: [],
+      exits: [
+        { to: 'living-room', x: 230, y: 930, dir: 'left' },
+        { to: 'attic', x: 470, y: 330, dir: 'up' },
+        { to: 'study', x: 1300, y: 620, dir: 'right' },
+        { to: 'kitchen', x: 1330, y: 905, dir: 'right' },
+      ],
+      props: [{ id: 'gramophone', src: GRAMOPHONE, x: 640, y: 850, h: 280 }],
     },
     kitchen: {
       name: 'Kitchen', jp: 'キッチン', src: DIR + 'kitchen.webp',
@@ -63,6 +71,63 @@
       ],
       exits: [{ to: 'hallway', x: 300, y: 940, dir: 'left' }],
       props: [{ id: 'gramophone', src: GRAMOPHONE, x: 640, y: 800, h: 300 }],
+    },
+    'living-room': {
+      name: 'Living room', jp: 'リビング', src: DIR + 'living-room.webp',
+      topics: ['watched', 'played', 'funny'],
+      start: { x: 900, y: 690 },
+      litOnArrival: 0,
+      lamps: [
+        { x: 78, y: 440, r: 400 },
+        { x: 149, y: 890, r: 280, tint: '#8fffc0' },
+        { x: 656, y: 385, r: 300 },
+        { x: 845, y: 450, r: 330 },
+        { x: 990, y: 330, r: 280, tint: '#c79bff' },
+        { x: 1200, y: 590, r: 460 },
+        { x: 1200, y: 370, r: 380 },
+        { x: 1462, y: 710, r: 270 },
+        { x: 1465, y: 255, r: 320, tint: '#ff9fd0' },
+        { x: 608, y: 140, r: 640 },
+      ],
+      exits: [{ to: 'hallway', x: 300, y: 940, dir: 'left' }],
+      props: [{ id: 'gramophone', src: GRAMOPHONE, x: 650, y: 830, h: 300 }],
+    },
+    study: {
+      name: 'Study', jp: 'しょさい', src: DIR + 'study.webp',
+      topics: ['school', 'special', 'tough'],
+      start: { x: 900, y: 690 },
+      litOnArrival: 0,
+      lamps: [
+        { x: 127, y: 480, r: 400 },
+        { x: 476, y: 440, r: 330 },
+        { x: 698, y: 290, r: 300 },
+        { x: 972, y: 290, r: 300, tint: '#9fc4ff' },
+        { x: 836, y: 590, r: 460 },
+        { x: 1255, y: 465, r: 380, tint: '#8fffc0' },
+        { x: 1290, y: 300, r: 330, tint: '#ff9fd0' },
+        { x: 805, y: 130, r: 660 },
+      ],
+      exits: [{ to: 'hallway', x: 300, y: 940, dir: 'left' }],
+      props: [{ id: 'gramophone', src: GRAMOPHONE, x: 640, y: 830, h: 300 }],
+    },
+    attic: {
+      name: 'Attic', jp: 'やねうら', src: DIR + 'attic.webp',
+      start: { x: 860, y: 690 },
+      litOnArrival: 0,
+      lamps: [
+        { x: 1344, y: 470, r: 380 },
+        { x: 1192, y: 440, r: 240 },
+        { x: 1038, y: 460, r: 330, tint: '#9fc4ff' },
+        { x: 952, y: 350, r: 300 },
+        { x: 592, y: 350, r: 300, tint: '#c79bff' },
+        { x: 306, y: 435, r: 380 },
+        { x: 45, y: 270, r: 340, tint: '#8fffc0' },
+        { x: 1490, y: 270, r: 340 },
+        { x: 777, y: 150, r: 680 },
+      ],
+      exits: [{ to: 'hallway', x: 300, y: 940, dir: 'left' }],
+      desk: { x: 1300, y: 660 },
+      props: [],
     },
   };
 

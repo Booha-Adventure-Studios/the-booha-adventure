@@ -282,7 +282,10 @@ const CURRENT_CACHES = {
   // Talk Time House step 1 (held for testing): talk-time-house.html and its popup on the maze
   // (theme/maze.css).
   // Talk Time House step 2 (still held for testing): the kitchen's talking task.
-  pages:  'booha-pages-2026-635',
+  // Talk Time House opens: all five rooms, its seasonal picture on the maze; the Talk Time
+  // button leaves the first screen (index.html, theme/hub.css) for the attic. The gramophone
+  // is a real button for keyboards and screen readers.
+  pages:  'booha-pages-2026-636',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first

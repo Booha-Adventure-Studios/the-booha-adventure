@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 
-// Talk Time House, step 1: held for testing (students never see it), always
+// Talk Time House: hidden while held, released now, seasonal picture, always
 // open once shown, its rooms and lights, and Booha doing one thing at a time.
 const assert = require('assert');
 const fs = require('fs');
@@ -72,6 +72,23 @@ function maze(released, search) {
   assert.strictEqual(door.querySelector('.mz-door-lurker').hidden, false);
 }
 
+// Released, and its picture follows the season's intro picture.
+assert.match(read('js/core/maze-world-entrances.js'), /const TALK_HOUSE_RELEASED = true;/);
+{
+  const seasons = loadClassicScript(path.join(root, 'js/core/seasonal-backgrounds.js'));
+  const src = (look, search) => {
+    const window = { location: { search: search || '' }, sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+      BoohaSeasonalBackgrounds: seasons, BoohaSkins: { seasonIdForDate: () => (look ? 's' : null), seasonPhase: () => ({ looks: { intro: look } }) } };
+    vm.runInNewContext(read('js/core/maze-world-entrances.js'), { URLSearchParams, window, document: {}, console });
+    return window.BoohaMazeEntrances.ENTRANCES.find(e => e.id === 'talkHouse').openSrc;
+  };
+  const art = [src(null), src('christmas'), src('new-year'), src('winter'), src(null, '?look=winter')].map(f => path.basename(f, '.webp'));
+  assert.deepStrictEqual(art, ['house', 'house-christmas', 'house-christmas', 'house-winter', 'house-winter']);
+  ['house', 'house-christmas', 'house-winter'].forEach(f => assert.ok(exists(`assets/img/talk-time/${f}.webp`)));
+  const intro = loadClassicScript(path.join(root, 'js/core/intro-config.js'));
+  ['default', 'christmas', 'winter'].forEach(l => assert.strictEqual(intro.pictureLook('talk-time-house', l), l));
+}
+
 // 2. Rooms: files exist, everything is inside the picture, exits lead back.
 const R = loadClassicScript(path.join(root, 'js/talk-house-rooms.js'));
 assert.ok(R.isRoom(R.START));
@@ -79,6 +96,8 @@ for (const [id, room] of Object.entries(R.ROOMS)) {
   assert.ok(exists(room.src), `${id}: ${room.src}`);
   const inside = p => p.x >= 0 && p.x <= R.W && p.y >= 0 && p.y <= R.H;
   [room.start, ...room.lamps, ...room.exits, ...room.props].forEach(p => assert.ok(inside(p), `${id}: ${JSON.stringify(p)}`));
+  assert.ok(id === R.START || R.ROOMS[R.START].exits.some(e => e.to === id), `${id} opens off the hallway`);
+  assert.ok(room.desk || (room.topics.length === 3 && room.props.some(p => p.id === 'gramophone')), `${id} has something to do`);
   assert.ok(room.lamps.some(l => l.tint), `${id}: at least one weird light`);
   room.exits.forEach(e => assert.ok(R.ROOMS[e.to].exits.some(back => back.to === id), `${id} -> ${e.to} has a way back`));
   room.props.forEach(p => assert.ok(exists(p.src)));
@@ -102,4 +121,6 @@ assert.match(main, /if \(busy\(\) \|\| !room\) return false;/, 'taps do nothing 
 assert.match(main, /!entrances\.isShown\(house\)/, 'a direct link does not open a held house');
 for (const m of main.matchAll(/\$\('([\w-]+)'\)/g)) assert.ok(page.includes(`id="${m[1]}"`), `#${m[1]} is on the page`);
 
-console.log('Talk Time House step 1 passed: held for testing, always open once shown, rooms, night lights, and one flight at a time.');
+assert.ok(['hallway', 'kitchen', 'living-room', 'study'].flatMap(id => R.ROOMS[id].topics).length === 12);
+
+console.log('Talk Time House passed: released, hidden if held again, seasonal picture, always open, rooms, night lights, and one flight at a time.');

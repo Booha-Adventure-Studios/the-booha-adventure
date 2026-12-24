@@ -553,7 +553,7 @@
     {
       "path": "tests/talk-house.test.cjs",
       "status": "verify",
-      "reason": "Talk Time House step 1: hidden from students while TALK_HOUSE_RELEASED is false (not drawn, tapped or loaded; a direct link stays closed), always open once shown, popup without the courthouse steps or scarecrow, room data and exits, the night version of a picture, and taps ignored while Booha is busy."
+      "reason": "Talk Time House: released, with its picture following the season's intro look; hidden again if TALK_HOUSE_RELEASED is set to false (not drawn, tapped or loaded; a direct link stays closed), always open once shown, popup without the courthouse steps or scarecrow, room data and exits, the night version of a picture, and taps ignored while Booha is busy."
     },
     {
       "path": "tests/talk-house-task.test.cjs",

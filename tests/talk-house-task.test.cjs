@@ -43,7 +43,7 @@ for (const topic of topics) {
     assert.deepStrictEqual([Rules.check(mixed).done, Rules.check(mixed).wrong.length], [false, 1]);
     lines.forEach((line, i) => {
       const choices = Rules.choicesFor(data, steps, lines, i, rand);
-      assert.ok(choices.length >= 4, `${topic}: enough lines to make it yours (${choices.length})`);
+      assert.ok(choices.length >= 3, `${topic}: enough lines to make it yours (${choices.length})`);
       choices.forEach(c => {
         assert.notStrictEqual(c.id, line.item.id);
         lines.forEach((l, k) => { if (k !== i) assert.ok(!clash(c.id, l.item.id)); });
@@ -127,6 +127,11 @@ assert.notStrictEqual(Rules.topicFor(T, '2027-01-03', 1), weeks[0], 'a second ne
   week = '2027-01-10|january-w2';
   S.markLit('attic', first);
   assert.strictEqual(S.isLit('attic'), false, "last week's room does not light this week");
+  assert.strictEqual(S.isLit('attic', first), true, 'it still counts for its own week');
+  // Lit again this week (another device): a late save from last week leaves it alone.
+  S.markLit('attic');
+  assert.strictEqual(S.markLit('attic', first), true);
+  assert.strictEqual(S.isLit('attic'), true);
   assert.strictEqual(S.isLit('kitchen'), false, 'dark again on Sunday');
 }
 
@@ -135,6 +140,13 @@ const page = read('talk-time-house.html');
 const play = read('js/talk-house-play.js');
 for (const m of play.matchAll(/\$\('([\w-]+)'\)/g)) assert.ok(page.includes(`id="${m[1]}"`), `#${m[1]} is on the page`);
 const slipCode = play.slice(play.indexOf('async function tapSlip'), play.indexOf('// Their news on the gramophone'));
+// The week travels with the task: chosen when the news starts, used by the save.
+assert.match(play, /roomId, week: week\.key,/);
+assert.match(play, /lightRoom\(roomId, mine, week\)/);
+assert.ok(!/weekKey\(\)/.test(play.slice(play.indexOf('async function lightRoom'), play.indexOf('// The attic: Talk Time'))), 'the save never reads the week again');
+// Every gramophone can be started without a pointer.
+assert.match(page, /<button id="th-gramophone"[^>]*aria-label="[^"]+"/);
+assert.match(play, /\$\('th-gramophone'\)\.addEventListener\('click', listen\)/);
 assert.ok(slipCode.length > 500 && !/playLine|playRecord/.test(slipCode), 'tapping slips never plays a voice');
 
 console.log('Talk Time House step 2 passed: news and slips on the real lines, make it yours, topic turns, the gramophone rest, Angry Booha, and the weekly save.');

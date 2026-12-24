@@ -15,8 +15,7 @@
 <link rel="stylesheet" href="theme/talk-time-house.css">
 <title>Talk Time House</title>
 <!-- Talk Time House: Booha flies through a dark house and talking tasks turn
-     on the lights. Entered from the maze. Held for testing: see
-     TALK_HOUSE_RELEASED in js/core/maze-world-entrances.js. -->
+     on the lights. Entered from the maze (js/core/maze-world-entrances.js). -->
 <style>
   html.token-checking,
   html.token-checking body {
@@ -30,6 +29,10 @@
 <body>
 <canvas id="th-canvas" aria-label="Talk Time House"></canvas>
 <div id="th-exits"></div>
+<!-- Over the painted gramophone (js/talk-house.js places it). -->
+<button id="th-gramophone" class="th-gramophone" type="button" aria-label="ちくおんきを きく / Listen to the gramophone" hidden></button>
+<!-- In the attic: opens Talk Time (js/talk-time.js finds it by this id). -->
+<button id="talkTimeBtn" class="th-exit th-desk" type="button" hidden><span class="th-exit-en">My news</span><span class="th-exit-jp" lang="ja">じぶんの ニュース</span></button>
 <header class="th-top">
   <a class="th-back" href="maze.html">&larr; Maze <span lang="ja">めいろ</span></a>
   <div class="th-room" aria-live="polite"><span id="th-room-name"></span><small id="th-room-jp" lang="ja"></small></div>
@@ -41,6 +44,7 @@
     <button id="th-mean" class="th-small" type="button" aria-pressed="false" lang="ja" aria-label="日本語 / Japanese">あ</button>
     <button id="th-stop" class="th-small" type="button" aria-label="やめる / Stop">&times;</button>
   </div>
+  <p id="th-guide" class="th-guide" role="status" hidden><span id="th-guide-jp" lang="ja"></span><small id="th-guide-en"></small></p>
   <ol id="th-places" class="th-places"></ol>
   <button id="th-done" class="th-done" type="button" hidden><span lang="ja">できた！</span> Done</button>
   <button id="th-more" class="th-more" type="button" hidden><span lang="ja">ほかの文</span> More lines</button>
@@ -65,6 +69,7 @@
 <script src="./js/core/booha-skins.js"></script>
 <script src="./js/sync-client.js"></script>
 <script src="./js/core/media-config.js"></script>
+<script src="./js/core/talk-time-store.js"></script>
 <script src="./js/talk-time.js"></script>
 <script src="./js/core/maze-world-entrances.js"></script>
 <script src="./js/talk-house-rooms.js"></script>

@@ -4,7 +4,7 @@
 // Talk Time (Dec 2026): optional home prep for the opening talk of class.
 // Pass 1: the talk_time/ audio URL helper, furigana markup, the news bank in
 // content/talk_time/news.json, the art on disk, the entry button in
-// index.html, and the drawer screen on a small fake DOM.
+// talk-time-house.html, and the drawer screen on a small fake DOM.
 // Pass 2: the building steps (main, one or two details, feeling), plans'
 // own prompts and lines, the quiet-week example, and the notebook playback.
 // Pass 3: optional feeling, lines that clash are never offered together,
@@ -213,12 +213,12 @@ function load({ audioRoot, news, fetchFails, store, userId } = {}) {
   });
 
   /* 4. Entry button and art. */
+  const house = read('talk-time-house.html');
+  assert(/<button id="talkTimeBtn"/.test(house), "the entry button is in the Talk Time House's attic");
+  assert(house.indexOf('js/talk-time.js"') > house.indexOf('js/core/talk-time-store.js"'), 'the record loads before Talk Time');
+  assert(exists('assets/talk_time/desk.webp'));
   const index = read('index.html');
-  assert(/<button id="talkTimeBtn"[^>]*>[\s\S]*?assets\/talk_time\/entry-microphone\.webp/.test(index), 'entry button with the microphone');
-  assert(index.indexOf('id="talkTimeBtn"') > index.indexOf('id="dailyCheckBtn"'), 'Talk Time sits after Daily Check');
-  assert(index.indexOf('<script src="js/talk-time.js">') > index.indexOf('<script src="js/daily-check.js">'), 'script after daily-check.js');
-  ['assets/talk_time/entry-microphone.webp', 'assets/talk_time/desk.webp'].forEach((f) => assert(exists(f), `${f} on disk`));
-  assert(/\.talkTimeBtn\{/.test(read('theme/hub.css')), 'entry button styled in theme/hub.css');
+  assert(!/talkTimeBtn|talk-time/.test(index + read('theme/hub.css')), 'Talk Time is off the first screen');
 
   /* 5. The drawer screen. */
   const env = load({ news });
@@ -552,7 +552,7 @@ function load({ audioRoot, news, fetchFails, store, userId } = {}) {
   eq(fullProfile.api.linesFor({ prepared: true, practiceDays: 0 }).map((l) => l[0]), ['今週のニュースを準備しました'], 'a save without practice');
 
   /* 12. Pass 3 wiring. */
-  assert(index.indexOf('<script src="js/core/talk-time-store.js">') < index.indexOf('<script src="js/talk-time.js">'), 'store loads before Talk Time');
+
   const profile = read('profile.html');
   assert(profile.indexOf('id="talk-time-section"') > -1 && profile.indexOf('id="talk-time-section"') < profile.indexOf('id="juku-report-section"'),
     'Talk Time sits just before Juku Reports');

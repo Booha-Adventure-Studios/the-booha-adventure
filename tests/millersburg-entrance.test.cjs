@@ -209,6 +209,7 @@ for (const c of cases) {
   assert.deepStrictEqual(images.map((i) => i.src).sort(), [
     'assets/img/millersburg-encounters/portal-dormant.webp',
     'assets/img/millersburg-encounters/portal-open.webp',
+    'assets/img/talk-time/house.webp',   // the Talk Time House, open since Dec 2026
   ]);
 }
 

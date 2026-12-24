@@ -11,7 +11,7 @@
    the room is changing, taps do nothing, so there is nothing to mash.
 
    Opened from the maze (js/core/maze-world-entrances.js, id talkHouse).
-   While the house is held for testing, only a tab with the dev switch gets in.
+   If TALK_HOUSE_RELEASED there is false, only a tab with the dev switch gets in.
    ============================================================ */
 (function () {
   'use strict';
@@ -75,10 +75,18 @@
     }
     return art.get(id);
   }
-  // Keep this room and the ones next to it; let the rest go.
+  // Only this room stays decoded: five rooms at once is too much for older
+  // phones. The rooms next door are downloaded ahead, as files.
   function tidyArt(id) {
-    const keep = new Set([id, ...R.ROOMS[id].exits.map(e => e.to)]);
-    Array.from(art.keys()).forEach(key => { if (!keep.has(key)) art.delete(key); });
+    Array.from(art.keys()).forEach(key => { if (key !== id) art.delete(key); });
+  }
+  const fetched = new Set();
+  function fetchAhead(id) {
+    if (fetched.has(id)) return;
+    fetched.add(id);
+    const img = new Image();
+    img.onerror = () => fetched.delete(id);
+    img.src = R.ROOMS[id].src;
   }
 
   /* ── Screen ─────────────────────────────────────────────── */
@@ -92,12 +100,13 @@
     view.scale = Math.min(cover, contain * MAX_CROP);
     view.ox = (w - R.W * view.scale) / 2;
     view.oy = (h - R.H * view.scale) / 2;
+    placeListen();
     placeExits();
   }
   // Exit buttons sit over the picture, but never off the screen.
   function placeExits() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
-    Array.from($('th-exits').children).forEach(btn => {
+    [...$('th-exits').children, $('talkTimeBtn')].forEach(btn => {
       const halfW = btn.offsetWidth / 2 + 12, halfH = btn.offsetHeight / 2 + 12;
       const x = view.ox + Number(btn.dataset.x) * view.scale, y = view.oy + Number(btn.dataset.y) * view.scale;
       btn.style.left = `${Math.max(halfW, Math.min(w - halfW, x))}px`;
@@ -111,7 +120,8 @@
       const to = R.ROOMS[exit.to];
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `th-exit is-${exit.dir}`;
+      const lit = !!(window.BoohaTalkHouseSave && window.BoohaTalkHouseSave.isLit(exit.to));
+      btn.className = `th-exit is-${exit.dir}${lit ? ' is-lit' : ''}`;
       btn.dataset.x = exit.x; btn.dataset.y = exit.y;
       const en = document.createElement('span'); en.className = 'th-exit-en'; en.textContent = to.name;
       const jp = document.createElement('span'); jp.className = 'th-exit-jp'; jp.lang = 'ja'; jp.textContent = to.jp;
@@ -119,7 +129,21 @@
       btn.addEventListener('click', () => leaveBy(exit));
       box.appendChild(btn);
     });
+    const desk = room.data.desk, news = $('talkTimeBtn');
+    news.hidden = !desk;
+    if (desk) { news.dataset.x = desk.x; news.dataset.y = desk.y; }
+    placeListen();
     placeExits();
+  }
+  // A real button over the painted gramophone, for keyboards and screen readers.
+  function placeListen() {
+    const btn = $('th-gramophone'), g = room && room.art.props.find(p => p.id === 'gramophone');
+    btn.hidden = !g;
+    if (!g) return;
+    btn.style.left = `${view.ox + (g.x - g.w / 2) * view.scale}px`;
+    btn.style.top = `${view.oy + (g.y - g.h) * view.scale}px`;
+    btn.style.width = `${g.w * view.scale}px`;
+    btn.style.height = `${g.h * view.scale}px`;
   }
 
   /* ── Rooms ──────────────────────────────────────────────── */
@@ -157,7 +181,7 @@
     if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
     await fade(false);
     changing = false;
-    data.exits.forEach(e => loadRoom(e.to).catch(() => {}));       // ready before he gets there
+    data.exits.forEach(e => fetchAhead(e.to));                     // on the way before he gets there
   }
 
   /* ── Booha ──────────────────────────────────────────────── */
@@ -383,6 +407,13 @@
     isWeird: i => !!(room && room.data.lamps[i] && room.data.lamps[i].tint),
     setLamp(i, on) { if (room) room.targets[i] = on ? 1 : 0; },
     setFull(on) { if (room) room.fullTarget = on ? 1 : 0; },
+    // A new week began while the page was open: back to dark, doors too.
+    refresh() {
+      if (!room) return;
+      room.targets = room.data.lamps.map((_, i) => (i < room.data.litOnArrival ? 1 : 0));
+      room.fullTarget = 0;
+      renderExits();
+    },
     // Lamps out for ms, then exactly as they were. Nothing is lost.
     blackout(ms) {
       if (!room) return;

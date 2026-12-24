@@ -63,7 +63,7 @@ before('study-deck.html', "js/stream-core.js'");
 before('juku.html', "'js/juku-config.js'");
 before('tug_o_war.html', '<script src="js/tug-o-war.js">');
 before('millersburg.html', '<script src="./js/millersburg.js">');
-before('index.html', '<script src="js/talk-time.js">');
+before('talk-time-house.html', '<script src="./js/talk-time.js">');
 // Daily Check reminder pages load daily-check.js too.
 for (const page of ['maze.html', 'curriculum/pb/games-index.html', 'curriculum/br/games-index.html', 'curriculum/bc/games-index.html']) {
   before(page, 'js/daily-check.js');
