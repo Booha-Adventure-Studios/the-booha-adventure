@@ -1,6 +1,6 @@
 /*
  * Intro sounds for worlds that have no recorded cue yet (Millersburg,
- * Grimmerglen, Akiya). Each is built with WebAudio and rendered once, offline,
+ * Grimmerglen, Akiya, Talk Time House). Each is built with WebAudio and rendered once, offline,
  * into an AudioBuffer, so the intro player plays it exactly like a recorded
  * cue. To replace one with a recording, give the world an `audio` file in
  * js/core/intro-config.js instead of its `sting`.
@@ -87,6 +87,30 @@
       });
       for (let i = 0; i < 14; i++) tone(c, out, { t: 1.2 + i * 0.03, f: 1318.5 * Math.pow(2, i * 2 / 12), p: 0.045, d: 0.4 });
       [1975.5, 2637].forEach((f, i) => tone(c, out, { t: 3.9 + i * 0.12, f, p: 0.05, a: 0.2, d: 1.8 }));
+    },
+    // Talk Time House: record crackle, a gramophone waltz that wobbles, lamps
+    // clicking on, a warm chord on the title, one odd note at the end.
+    talkHouse(c, out) {
+      band(c, out, 0, 6.1, 2600, 3000, 0.5, 0.035);
+      for (let i = 0; i < 46; i++) tone(c, out, { t: Math.random() * 5.8, f: 1800 + Math.random() * 2600, a: 0.001, p: 0.03 + Math.random() * 0.03, d: 0.012 });
+      const bass = [130.8, 98, 110, 98], top = [[329.6, 392], [349.2, 392], [329.6, 440], [349.2, 493.9]];
+      for (let bar = 0; bar < 4; bar++) {
+        const t = 0.3 + bar * 1.05;
+        tone(c, out, { t, f: bass[bar], type: 'triangle', lp: 700, p: 0.24, d: 0.6 });
+        [1, 2].forEach(beat => top[bar].forEach(f => {
+          const o = tone(c, out, { t: t + beat * 0.35, f, type: 'triangle', bp: 1100, q: 0.8, p: 0.13, d: 0.3 });
+          const l = c.createOscillator(), lg = c.createGain();
+          l.frequency.value = 5.2; lg.gain.value = f * 0.012; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + 1.4);
+        }));
+      }
+      [659.3, 784, 698.5, 659.3, 587.3, 523.3, 587.3, 659.3].forEach((f, i) =>
+        tone(c, out, { t: 0.3 + i * 0.525, f, bp: 1500, q: 0.7, type: 'sawtooth', p: 0.07, a: 0.03, d: 0.45 }));
+      [1.5, 2.1, 2.6, 3.0, 3.3].forEach((t, i) => {
+        tone(c, out, { t, f: 1500 + i * 160, a: 0.001, p: 0.14, d: 0.03 });
+        tone(c, out, { t: t + 0.02, f: 880 * Math.pow(2, i / 6), p: 0.05, d: 0.7 });
+      });
+      [130.8, 196, 261.6, 329.6, 392].forEach(f => tone(c, out, { t: 1.5, f, type: 'triangle', lp: 1500, a: 0.25, p: 0.07, d: 3 }));
+      tone(c, out, { t: 5.0, f: 622.3, f2: 554.4, glide: 0.6, p: 0.09, d: 0.9 });
     },
     // Empty house: a low drone, a wind chime, a floor creak, a drum on the title, a sliding door.
     akiya(c, out) {

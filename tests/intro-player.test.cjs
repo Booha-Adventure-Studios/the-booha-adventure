@@ -50,7 +50,7 @@ const STINGS = (() => {
   vm.runInContext(read('js/core/intro-stings.js'), ctx);
   return ctx.globalThis.BoohaIntroStings.NAMES;
 })();
-const EXPECTED = ['akiya', 'grimmerglen', 'happyHouse', 'hub', 'karasuki', 'maze', 'millersburg', 'muenba', 'utsuroba'];
+const EXPECTED = ['akiya', 'grimmerglen', 'happyHouse', 'hub', 'karasuki', 'maze', 'millersburg', 'muenba', 'talkHouse', 'utsuroba'];
 assert.deepStrictEqual(Object.keys(C.WORLDS).sort(), EXPECTED);
 {
   const ctx = { globalThis: {} }; ctx.window = ctx.globalThis; vm.createContext(ctx);

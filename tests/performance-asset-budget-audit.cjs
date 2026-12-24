@@ -153,6 +153,7 @@ const directoryBudgets = new Map([
   ['blitz', 1.4 * 1024 * 1024],
   ['menu', 0.5 * 1024 * 1024],
   ['cards', 1 * 1024 * 1024],
+  ['talk-time', 3 * 1024 * 1024],
 ]);
 for (const [directory, budget] of directoryBudgets) {
   const bytes = records
@@ -315,11 +316,12 @@ records
   });
 
 // Smoothness comes from per-file, per-directory, in-play and decode ceilings
-// plus lazy loading. This 76 MiB total includes every deployed seasonal look
+// plus lazy loading. This 79 MiB total includes every deployed seasonal look
 // and bounds a full visit across worlds, not one student's initial download.
-// (Raised from 64 MiB for Millersburg's Christmas and winter rooms, Dec 2026.)
+// (Raised from 64 to 76 MiB for Millersburg's Christmas and winter rooms, and
+// to 79 MiB for the Talk Time House, Dec 2026.)
 const totalBytes = records.reduce((sum, record) => sum + record.bytes, 0) + rasterBytes;
-assert(totalBytes <= 76 * 1024 * 1024, `deployed image payload exceeds the 76 MiB performance budget (got ${totalBytes})`);
+assert(totalBytes <= 79 * 1024 * 1024, `deployed image payload exceeds the 79 MiB performance budget (got ${totalBytes})`);
 
 // Family Room lives outside assets/img, but its images are deployed just the
 // same. Keep the six small authored Genkan overlays lossless for crisp alpha
@@ -357,7 +359,7 @@ assert(familyRoomBytes <= 3 * 1024 * 1024,
 const introRoot = path.join(root, 'assets', 'intro');
 const INTRO_LOOKS = ['default', 'christmas', 'new-year', 'winter'];
 const INTRO_WORLDS = ['akiya', 'grimmerglen', 'happy-house', 'happy-house-inside', 'hub', 'karasuki',
-  'maze', 'millersburg', 'muenba', 'utsuroba'];
+  'maze', 'millersburg', 'muenba', 'talk-time-house', 'utsuroba'];
 const INTRO_AUDIO = ['happy-house.m4a', 'hub.m4a', 'karasuki.m4a', 'maze.m4a', 'muenba.m4a', 'utsuroba.m4a'];
 assert.deepStrictEqual(fs.readdirSync(introRoot).filter(n => !n.startsWith('.')).sort(), [...INTRO_LOOKS, 'audio'].sort(),
   'assets/intro must hold only the named look folders and audio (a new look needs its budget line first)');

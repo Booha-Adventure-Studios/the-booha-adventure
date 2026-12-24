@@ -28,7 +28,7 @@ function load({ week = '2026-11-08|november-w2', withSave = true } = {}) {
 }
 {
   const { V, ctx, data } = load();
-  assert.deepStrictEqual([...V.IDS], ['hub', 'maze', 'karasuki', 'happyHouse', 'utsuroba', 'muenba', 'millersburg', 'grimmerglen', 'akiya']);
+  assert.deepStrictEqual([...V.IDS], ['hub', 'maze', 'karasuki', 'happyHouse', 'utsuroba', 'muenba', 'millersburg', 'grimmerglen', 'akiya', 'talkHouse']);
   for (const id of V.IDS) assert.strictEqual(V.shouldPlay(id), true, `${id}: plays on the first visit of the week`);
   assert.strictEqual(V.markSeen('maze'), true);
   assert.strictEqual(V.shouldPlay('maze'), false, 'skipped later the same week');

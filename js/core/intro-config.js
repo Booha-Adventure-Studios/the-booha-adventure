@@ -71,6 +71,7 @@
     muenba: { default: p(0.5, 0.53, 0.27), 'new-year': p(0.5, 0.55, 0.37), winter: p(0.55, 0.55, 0.73) },
     millersburg: { default: p(0.28, 0.6, 0.87, 0.31), christmas: p(0.32, 0.55, 0.49, 0.34), winter: p(0.3, 0.55, 0.91, 0.32) },
     grimmerglen: { default: p(0.52, 0.4, 1), christmas: p(0.55, 0.42, 0.64), winter: p(0.55, 0.42, 0.85) },
+    'talk-time-house': { default: p(0.505, 0.62, 0.12) },
     akiya: { default: p(0.5, 0.6, 0), 'new-year': p(0.5, 0.6, 0), winter: p(0.5, 0.62, 0.1) },
   });
 
@@ -97,6 +98,8 @@
       sting: 'millersburg', duration: 6.0, titleIn: 1.6, titleOut: 4.4, effect: 'leaves', shots: [{ picture: 'millersburg' }] },
     grimmerglen: { lines: ['GRIMMERGLEN'], size: [0.075],
       sting: 'grimmerglen', duration: 6.0, titleIn: 1.2, titleOut: null, effect: 'sparkles', shots: [{ picture: 'grimmerglen' }] },
+    talkHouse: { lines: ['TALK TIME'], size: [0.1],
+      sting: 'talkHouse', duration: 6.0, titleIn: 1.5, titleOut: null, effect: 'fireflies', shots: [{ picture: 'talk-time-house' }] },
     akiya: { lines: ['AKIYA'], size: [0.12],
       sting: 'akiya', duration: 6.0, titleIn: 2.0, titleOut: null, effect: 'dust', shots: [{ picture: 'akiya' }] },
   });

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" translate="no">
+<head>
+<link rel="icon" type="image/png" href="/the-booha-adventure/icons/icon-192.png">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="google" content="notranslate">
+<link rel="manifest" href="/the-booha-adventure/manifest.json">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Booha Adventure">
+<link rel="apple-touch-icon" href="/the-booha-adventure/icons/icon-512.png">
+<link rel="stylesheet" href="theme/talk-time-house.css">
+<title>Talk Time House</title>
+<!-- Talk Time House: Booha flies through a dark house and talking tasks turn
+     on the lights. Entered from the maze. Held for testing: see
+     TALK_HOUSE_RELEASED in js/core/maze-world-entrances.js. -->
+<style>
+  html.token-checking,
+  html.token-checking body {
+    background: #000;
+    visibility: hidden;
+  }
+</style>
+<script>document.documentElement.classList.add('token-checking');</script>
+<script src="./js/token.js"></script>
+</head>
+<body>
+<canvas id="th-canvas" aria-label="Talk Time House"></canvas>
+<div id="th-exits"></div>
+<header class="th-top">
+  <a class="th-back" href="maze.html">&larr; Maze <span lang="ja">めいろ</span></a>
+  <div class="th-room" aria-live="polite"><span id="th-room-name"></span><small id="th-room-jp" lang="ja"></small></div>
+</header>
+<div id="th-fade" class="on"></div>
+<div id="th-loading" class="th-note"><p>Opening the door...</p></div>
+<div id="th-closed" class="th-note" hidden>
+  <p id="th-closed-en"></p>
+  <p id="th-closed-jp" lang="ja"></p>
+  <a href="maze.html">Back to the maze</a>
+</div>
+<div id="th-rotate" class="th-note"><p lang="ja">よこにしてね！</p><p>Turn your phone sideways.</p></div>
+
+<script src="./js/calendar.js"></script>
+<script src="./js/core/adventure-core.js"></script>
+<script src="./js/core/save-file.js"></script>
+<script src="./js/core/booha-skins.js"></script>
+<script src="./js/sync-client.js"></script>
+<script src="./js/core/maze-world-entrances.js"></script>
+<script src="./js/talk-house-rooms.js"></script>
+<script src="./js/talk-house-lights.js"></script>
+<script src="./js/talk-house.js"></script>
+</body>
+</html>

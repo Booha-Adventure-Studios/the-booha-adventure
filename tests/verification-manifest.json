@@ -549,6 +549,11 @@
       "path": "tests/intro-player.test.cjs",
       "status": "verify",
       "reason": "Intro player: pictures and settings match, timing against the real intro audio, season mapping by date from the shared calendar (each phase's looks.intro; PHASES holds only snow; FALLBACK identical to INTRO_FALLBACK in seasonal-backgrounds.js), and player guarantees (no video, audio clock, reduced motion, indoor shots never snow)."
+    },
+    {
+      "path": "tests/talk-house.test.cjs",
+      "status": "verify",
+      "reason": "Talk Time House step 1: hidden from students while TALK_HOUSE_RELEASED is false (not drawn, tapped or loaded; a direct link stays closed), always open once shown, popup without the courthouse steps or scarecrow, room data and exits, the night version of a picture, and taps ignored while Booha is busy."
     }
   ]
 }

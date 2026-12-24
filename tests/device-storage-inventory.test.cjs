@@ -51,7 +51,8 @@ const SESSION = {
   syncSession: ['booha_sync_session:v1'],
   // Developer switches (session-only, so they never outlive the tab).
   // booha_dev_millersburg: console DEV unlock while Millersburg is held for testing.
-  dev: ['booha_dev_session', 'booha_dev_worlds', 'booha_dev_millersburg'],
+  // booha_dev_talk_house: shows the Talk Time House while it is held for testing.
+  dev: ['booha_dev_session', 'booha_dev_worlds', 'booha_dev_millersburg', 'booha_dev_talk_house'],
 };
 
 // Keys built at runtime: (file, argument up to the first ')') → category. Each one is scoped to

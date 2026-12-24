@@ -1,0 +1,328 @@
+/* ============================================================
+   Talk Time House
+   js/talk-house.js
+
+   The student's Booha flies around a dark house. Step 1 (Dec 2026): the
+   hallway and the kitchen, flying and moving between rooms. The talking
+   tasks, sounds and saving come next (rooms: js/talk-house-rooms.js, light:
+   js/talk-house-lights.js).
+
+   Booha is the cooldown: he does one thing at a time. While he is flying or
+   the room is changing, taps do nothing, so there is nothing to mash.
+
+   Opened from the maze (js/core/maze-world-entrances.js, id talkHouse).
+   While the house is held for testing, only a tab with the dev switch gets in.
+   ============================================================ */
+(function () {
+  'use strict';
+
+  const R = window.BoohaTalkHouseRooms;
+  const L = window.BoohaTalkHouseLights;
+  const $ = id => document.getElementById(id);
+
+  const BOOHA_H = 170;                       // his height in room pixels
+  const SPEED = 1.15;                        // room pixels per millisecond
+  const FLIGHT_MS = { min: 380, max: 1150 };
+  const FLY_AREA = { x0: 90, x1: R.W - 90, y0: 150, y1: R.H - 80 };
+  const FADE_MS = 420;
+  const LAMP_MS = 520;
+  const MAX_CROP = 1.18;                     // at most this much zoom to fill the screen
+  const LOAD_TIMEOUT_MS = 20000;
+  const CALM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  const canvas = $('th-canvas');
+  const ctx = canvas.getContext('2d');
+  const view = { scale: 1, ox: 0, oy: 0, dpr: 1 };
+  const art = new Map();                     // room id -> { lit, dark, props }
+  const booha = { x: R.W / 2, y: R.H / 2, img: null, left: false };
+  let room = null;                           // { id, data, art, scene, levels, targets, full }
+  let flight = null;
+  let changing = true;                       // loading or fading
+  let sparks = [];
+  let raf = 0;
+  let last = 0;
+
+  /* ── Pictures ───────────────────────────────────────────── */
+  function loadImage(src) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      const timer = setTimeout(() => reject(new Error('timeout ' + src)), LOAD_TIMEOUT_MS);
+      img.onload = () => { clearTimeout(timer); resolve(img); };
+      img.onerror = () => { clearTimeout(timer); reject(new Error('missing ' + src)); };
+      img.decoding = 'async';
+      img.src = src;
+    });
+  }
+  function loadRoom(id) {
+    if (!art.has(id)) {
+      const data = R.ROOMS[id];
+      const job = Promise.all([loadImage(data.src), ...data.props.map(p => loadImage(p.src))])
+        .then(([lit, ...sprites]) => ({
+          lit,
+          dark: L.darken(lit, R.W, R.H),
+          props: data.props.map((p, i) => {
+            const h = p.h, w = Math.round(h * sprites[i].naturalWidth / sprites[i].naturalHeight);
+            return Object.assign({ lit: sprites[i], dark: L.darken(sprites[i], w, h), w }, p);
+          }),
+        }))
+        .catch(err => { art.delete(id); throw err; });
+      art.set(id, job);
+    }
+    return art.get(id);
+  }
+  // Keep this room and the ones next to it; let the rest go.
+  function tidyArt(id) {
+    const keep = new Set([id, ...R.ROOMS[id].exits.map(e => e.to)]);
+    Array.from(art.keys()).forEach(key => { if (!keep.has(key)) art.delete(key); });
+  }
+
+  /* ── Screen ─────────────────────────────────────────────── */
+  function resize() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return;
+    view.dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(w * view.dpr);
+    canvas.height = Math.round(h * view.dpr);
+    const contain = Math.min(w / R.W, h / R.H), cover = Math.max(w / R.W, h / R.H);
+    view.scale = Math.min(cover, contain * MAX_CROP);
+    view.ox = (w - R.W * view.scale) / 2;
+    view.oy = (h - R.H * view.scale) / 2;
+    placeExits();
+  }
+  // Exit buttons sit over the picture, but never off the screen.
+  function placeExits() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    Array.from($('th-exits').children).forEach(btn => {
+      const halfW = btn.offsetWidth / 2 + 12, halfH = btn.offsetHeight / 2 + 12;
+      const x = view.ox + Number(btn.dataset.x) * view.scale, y = view.oy + Number(btn.dataset.y) * view.scale;
+      btn.style.left = `${Math.max(halfW, Math.min(w - halfW, x))}px`;
+      btn.style.top = `${Math.max(halfH, Math.min(h - halfH, y))}px`;
+    });
+  }
+  function renderExits() {
+    const box = $('th-exits');
+    box.textContent = '';
+    room.data.exits.forEach(exit => {
+      const to = R.ROOMS[exit.to];
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `th-exit is-${exit.dir}`;
+      btn.dataset.x = exit.x; btn.dataset.y = exit.y;
+      const en = document.createElement('span'); en.className = 'th-exit-en'; en.textContent = to.name;
+      const jp = document.createElement('span'); jp.className = 'th-exit-jp'; jp.lang = 'ja'; jp.textContent = to.jp;
+      btn.append(en, jp);
+      btn.addEventListener('click', () => leaveBy(exit));
+      box.appendChild(btn);
+    });
+    placeExits();
+  }
+
+  /* ── Rooms ──────────────────────────────────────────────── */
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  function fade(on) { $('th-fade').classList.toggle('on', on); return wait(CALM ? 0 : FADE_MS); }
+
+  async function enterRoom(id) {
+    changing = true;
+    await fade(true);
+    $('th-loading').hidden = false;
+    let loaded;
+    try { loaded = await loadRoom(id); }
+    catch (err) {
+      console.error('[TalkHouse]', err);
+      $('th-loading').hidden = true;
+      if (room) { await fade(false); changing = false; return; }   // stay where he is
+      showClosed('The house could not load. Try again later.', '読み込めませんでした。あとでもう一度ためしてください。');
+      return;
+    }
+    const data = R.ROOMS[id];
+    const scene = room ? room.scene : document.createElement('canvas');
+    scene.width = R.W; scene.height = R.H;
+    const levels = data.lamps.map((_, i) => (i < data.litOnArrival ? 1 : 0));
+    room = { id, data, art: loaded, scene, levels, targets: levels.slice(), full: 0, fullTarget: 0, dirty: true };
+    booha.x = data.start.x; booha.y = data.start.y;
+    flight = null; sparks = [];
+    $('th-room-name').textContent = data.name;
+    $('th-room-jp').textContent = data.jp;
+    renderExits();
+    $('th-loading').hidden = true;
+    tidyArt(id);
+    if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
+    await fade(false);
+    changing = false;
+    data.exits.forEach(e => loadRoom(e.to).catch(() => {}));       // ready before he gets there
+  }
+
+  /* ── Booha ──────────────────────────────────────────────── */
+  function busy() { return changing || !!flight; }
+  function flyTo(x, y, then) {
+    if (busy() || !room) return false;
+    const tx = Math.max(FLY_AREA.x0, Math.min(FLY_AREA.x1, x));
+    const ty = Math.max(FLY_AREA.y0, Math.min(FLY_AREA.y1, y));
+    const dist = Math.hypot(tx - booha.x, ty - booha.y);
+    const ms = Math.max(FLIGHT_MS.min, Math.min(FLIGHT_MS.max, dist / SPEED));
+    if (Math.abs(tx - booha.x) > 8) booha.left = tx < booha.x;
+    flight = { x0: booha.x, y0: booha.y, x1: tx, y1: ty, t: 0, ms, then: then || null };
+    return true;
+  }
+  function leaveBy(exit) {
+    flyTo(exit.x, exit.y, () => { enterRoom(exit.to); });
+  }
+
+  /* ── Drawing ────────────────────────────────────────────── */
+  const ease = t => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+
+  function step(dt) {
+    if (flight) {
+      flight.t = Math.min(1, flight.t + dt / flight.ms);
+      const e = ease(flight.t);
+      booha.x = flight.x0 + (flight.x1 - flight.x0) * e;
+      booha.y = flight.y0 + (flight.y1 - flight.y0) * e - Math.sin(e * Math.PI) * 26;
+      if (!CALM && sparks.length < 40 && Math.random() < dt / 40) {
+        sparks.push({ x: booha.x + (Math.random() - 0.5) * 60, y: booha.y + (Math.random() - 0.3) * 70, life: 1, r: 2 + Math.random() * 4 });
+      }
+      if (flight.t >= 1) { const done = flight.then; flight = null; if (done) done(); }
+    }
+    sparks.forEach(s => { s.life -= dt / 900; s.y += dt * 0.02; });
+    sparks = sparks.filter(s => s.life > 0);
+    room.levels.forEach((level, i) => {
+      const target = room.targets[i];
+      if (level === target) return;
+      const move = CALM ? 1 : dt / LAMP_MS;
+      room.levels[i] = level < target ? Math.min(target, level + move) : Math.max(target, level - move);
+      room.dirty = true;
+    });
+    if (room.full !== room.fullTarget) {
+      const move = CALM ? 1 : dt / 1200;
+      room.full = room.full < room.fullTarget ? Math.min(1, room.full + move) : Math.max(0, room.full - move);
+      room.dirty = true;
+    }
+  }
+
+  function drawProps(c) {
+    room.art.props.forEach(p => {
+      const x = p.x - p.w / 2, y = p.y - p.h;
+      c.save();
+      c.fillStyle = 'rgba(0,0,0,.42)';
+      c.beginPath(); c.ellipse(p.x, p.y - p.h * 0.05, p.w * 0.42, p.h * 0.07, 0, 0, Math.PI * 2); c.fill();
+      c.drawImage(p.dark, x, y, p.w, p.h);
+      // A prop is lit by the lamps near it.
+      const near = room.data.lamps.reduce((sum, lamp, i) =>
+        sum + room.levels[i] * Math.max(0, 1 - Math.hypot(lamp.x - p.x, lamp.y - (p.y - p.h / 2)) / (lamp.r * 1.6)), 0);
+      const lit = Math.max(room.full, Math.min(0.9, near));
+      if (lit > 0) { c.globalAlpha = lit; c.drawImage(p.lit, x, y, p.w, p.h); }
+      c.restore();
+    });
+  }
+
+  // Where the picture does not fill the screen (wide phones, upright iPads),
+  // its edges sink into the dark instead of ending in a line.
+  function fadeEdges() {
+    const depth = 130;
+    const edge = (x0, y0, x1, y1, x, y, w, h) => {
+      const g = ctx.createLinearGradient(x0, y0, x1, y1);
+      g.addColorStop(0, '#07060b'); g.addColorStop(1, 'rgba(7,6,11,0)');
+      ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+    };
+    if (view.ox > 1) { edge(0, 0, depth, 0, 0, 0, depth, R.H); edge(R.W, 0, R.W - depth, 0, R.W - depth, 0, depth, R.H); }
+    if (view.oy > 1) { edge(0, 0, 0, depth, 0, 0, R.W, depth); edge(0, R.H, 0, R.H - depth, 0, R.H - depth, R.W, depth); }
+  }
+
+  function frame(now) {
+    raf = requestAnimationFrame(frame);
+    const dt = Math.min(50, Math.max(0, now - last));
+    last = now;
+    if (!room) return;
+    step(dt);
+    if (room.dirty) {
+      const s = room.scene.getContext('2d');
+      L.compose(s, room.art, room.data.lamps, room.levels, room.full);
+      drawProps(s);
+      room.dirty = false;
+    }
+    const k = view.scale * view.dpr;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#07060b';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(k, 0, 0, k, view.ox * view.dpr, view.oy * view.dpr);
+    ctx.beginPath(); ctx.rect(0, 0, R.W, R.H); ctx.save(); ctx.clip();
+    ctx.drawImage(room.scene, 0, 0);
+    fadeEdges();
+    const bob = CALM ? 0 : Math.sin(now / 520) * 9;
+    const x = booha.x, y = booha.y + bob;
+    // He glows a little, so he shows a bit of the painting wherever he goes.
+    if (room.full < 1) L.drawPool(ctx, room.art.lit, { x, y, r: 260 }, 0.55);
+    // Lamps that are on breathe.
+    ctx.globalCompositeOperation = 'lighter';
+    room.data.lamps.forEach((lamp, i) => {
+      if (!(room.levels[i] > 0)) return;
+      const flick = CALM ? 0.8 : 0.7 + 0.2 * Math.sin(now / 310 + i * 2.3) + 0.1 * Math.sin(now / 97 + i);
+      const g = ctx.createRadialGradient(lamp.x, lamp.y, 0, lamp.x, lamp.y, 110);
+      g.addColorStop(0, lamp.tint || '#ffb45e'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = 0.2 * flick * room.levels[i];
+      ctx.fillStyle = g;
+      ctx.fillRect(lamp.x - 110, lamp.y - 110, 220, 220);
+    });
+    ctx.fillStyle = '#ffe9b8';
+    sparks.forEach(s => { ctx.globalAlpha = s.life * 0.7; ctx.beginPath(); ctx.arc(s.x, s.y, s.r * s.life, 0, Math.PI * 2); ctx.fill(); });
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    if (booha.img) {
+      const h = BOOHA_H, w = h * booha.img.naturalWidth / booha.img.naturalHeight;
+      const lean = flight && !CALM ? Math.sin(flight.t * Math.PI) * 0.16 * (booha.left ? -1 : 1) : 0;
+      ctx.save();
+      ctx.translate(x, y); ctx.rotate(lean);
+      if (booha.left) ctx.scale(-1, 1);
+      ctx.drawImage(booha.img, -w / 2, -h / 2, w, h);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  /* ── Start ──────────────────────────────────────────────── */
+  function showClosed(en, jp) {
+    $('th-closed-en').textContent = en;
+    $('th-closed-jp').textContent = jp;
+    $('th-loading').hidden = true;
+    $('th-closed').hidden = false;
+  }
+
+  function loadBooha() {
+    const usual = 'assets/img/booha_ghost.webp';
+    let src = usual;
+    try { src = (window.BoohaSkins && window.BoohaSkins.asset('karasuki')) || usual; } catch (_) {}
+    return loadImage(src).catch(() => loadImage(usual)).then(img => { booha.img = img; }).catch(() => {});
+  }
+
+  function init() {
+    const entrances = window.BoohaMazeEntrances;
+    const house = entrances && entrances.ENTRANCES.find(e => e.id === 'talkHouse');
+    if (!house || !entrances.isShown(house)) {
+      showClosed('Coming soon.', 'もうすぐ開きます。お楽しみに。');
+      return;
+    }
+    canvas.addEventListener('pointerdown', e => {
+      if (e.button) return;
+      const box = canvas.getBoundingClientRect();
+      flyTo((e.clientX - box.left - view.ox) / view.scale, (e.clientY - box.top - view.oy) / view.scale);
+    });
+    window.addEventListener('resize', resize);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { cancelAnimationFrame(raf); raf = 0; }
+      else if (room && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
+    });
+    resize();
+    // Testing only, in a tab with the dev switch on.
+    if (entrances.isTalkHouseDev()) {
+      window.BoohaTalkHouseDev = {
+        lights(n) { if (!room) return false; room.targets = room.data.lamps.map((_, i) => (i < n ? 1 : 0)); room.fullTarget = 0; return true; },
+        finish() { if (!room) return false; room.targets = room.data.lamps.map(() => 1); room.fullTarget = 1; return true; },
+        dark() { return this.lights(0); },
+        state() { return { room: room && room.id, busy: busy(), x: booha.x, y: booha.y }; },
+      };
+    }
+    loadBooha().then(() => enterRoom(R.START));
+  }
+
+  if (window.BOOHA_READY) init();
+  else document.addEventListener('booha:ready', init, { once: true });
+})();

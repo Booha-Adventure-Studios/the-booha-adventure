@@ -279,7 +279,9 @@ const CURRENT_CACHES = {
   // plays; same-Japanese choices never appear together (js/daily-check.js).
   // Daily Check listening: two quiz questions are hear it, pick the Japanese; a check opened
   // last week is saved under the day it was opened (js/daily-check.js).
-  pages:  'booha-pages-2026-633',
+  // Talk Time House step 1 (held for testing): talk-time-house.html and its popup on the maze
+  // (theme/maze.css).
+  pages:  'booha-pages-2026-634',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first

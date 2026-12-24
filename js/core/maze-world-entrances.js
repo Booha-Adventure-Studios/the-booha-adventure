@@ -34,6 +34,15 @@
    leaves swirl. Low-performance and reduced-motion draw the fog and clock
    glow only, without lightning or particles.
 
+   Talk Time House (984,298, by the Week 13 checkpoint) is always open: no
+   Daily Check, Blitz or games needed. Its popup only asks "Do you want to
+   practice talking?". Held for testing: TALK_HOUSE_RELEASED is false, so
+   students do not see the house at all. To see it, in the browser console:
+     BoohaMazeEntrances.devTalkHouse()        show it (this tab only)
+     BoohaMazeEntrances.devTalkHouse(false)   back to the student view
+   On an iPad (no console), open maze.html?talk-house=test instead, and
+   maze.html?talk-house=off to go back.
+
    To add an entrance: add an entry to ENTRANCES. If it reuses a spot in
    maze.html's RETIRED_TREE_SPOTS, remove that spot there.
    ============================================================ */
@@ -43,10 +52,20 @@
   const GATE_CACHE_MS = 1000;
   const MILLERSBURG_RELEASED = true;
   const DEV_KEY = 'booha_dev_millersburg';
+  const TALK_HOUSE_RELEASED = false;
+  const TALK_HOUSE_DEV_KEY = 'booha_dev_talk_house';
 
   function devUnlocked() {
     if (window.__devMillersburg === true || window.__devWorldsSwitch === true) return true;
     try { return window.sessionStorage.getItem(DEV_KEY) === '1'; } catch (_) { return false; }
+  }
+  try {
+    const ask = new URLSearchParams(window.location.search).get('talk-house');
+    if (ask === 'test') window.sessionStorage.setItem(TALK_HOUSE_DEV_KEY, '1');
+    if (ask === 'off') window.sessionStorage.removeItem(TALK_HOUSE_DEV_KEY);
+  } catch (_) {}
+  function isTalkHouseDev() {
+    try { return window.sessionStorage.getItem(TALK_HOUSE_DEV_KEY) === '1'; } catch (_) { return false; }
   }
   const GAMES_NEEDED = 9;
   const CURRICULA = ['pb', 'br', 'bc'];
@@ -118,8 +137,33 @@
         later: 'あとで',
         ok: 'OK'
       }
+    },
+    {
+      id: 'talkHouse',
+      ix: 984,
+      iy: 298,
+      iw: 88,
+      hitR: 48,
+      openSrc: 'assets/img/talk-time/house.webp',
+      href: 'talk-time-house.html?from=maze',
+      gate: () => ({ open: true }),
+      shown: () => TALK_HOUSE_RELEASED || isTalkHouseDev(),
+      glow: [0.5, 0.78],     // the open doorway, as a fraction of the sprite
+      doorClass: 'is-house',
+      door: {
+        title: 'TALK TIME',
+        openEn: 'Do you want to practice talking?',
+        openJp: '英語で話す練習をする？',
+        enter: 'はい Yes',
+        later: 'あとで Not now'
+      }
     }
   ];
+
+  // An entrance held for testing is not drawn, tapped or loaded.
+  function isShown(entrance) {
+    return typeof entrance.shown === 'function' ? !!entrance.shown() : true;
+  }
 
   let makeImage = null;
   let ensureImage = null;
@@ -147,8 +191,8 @@
 
   function requestVisuals() {
     if (!ensureImage) return;
-    ENTRANCES.forEach(entrance => {
-      [entrance.dormantSrc, entrance.openSrc].forEach(src => {
+    ENTRANCES.filter(isShown).forEach(entrance => {
+      [entrance.dormantSrc, entrance.openSrc].filter(Boolean).forEach(src => {
         const img = imageFor(src);
         if (img) ensureImage(img);
       });
@@ -173,7 +217,7 @@
   function hitAt(ix, iy) {
     let best = null;
     let bestD = Infinity;
-    ENTRANCES.forEach(entrance => {
+    ENTRANCES.filter(isShown).forEach(entrance => {
       const d = Math.hypot(ix - entrance.ix, iy - entrance.iy);
       if (d < entrance.hitR && d < bestD) { best = entrance; bestD = d; }
     });
@@ -348,7 +392,7 @@
   }
 
   function draw(ctx, now, imgToCSS, scale) {
-    ENTRANCES.forEach(entrance => {
+    ENTRANCES.filter(isShown).forEach(entrance => {
       const open = isOpen(entrance);
       const img = imageFor(open ? entrance.openSrc : entrance.dormantSrc);
       if (!ready(img)) return;
@@ -366,9 +410,17 @@
       ctx.ellipse(cx, cy + h * 0.46, w * 0.62, h * 0.12, 0, 0, Math.PI * 2);
       ctx.fill();
       drawFx(ctx, entrance, 'behind', now, rect, open);
+      if (entrance.glow) {
+        const breath = fullMotion() ? 0.5 + 0.5 * Math.sin(now / 1100) : 0.5;
+        radial(ctx, cx, cy, w * 0.8, [[0, '#ffc870'], [0.5, 'rgba(232,144,46,.5)'], [1, 'rgba(232,144,46,0)']], 0.16 + breath * 0.1);
+      }
       ctx.globalAlpha = open ? 1 : 0.9;
       ctx.drawImage(img, cx - w / 2, cy - h / 2, w, h);
       drawFx(ctx, entrance, 'front', now, rect, open);
+      if (entrance.glow) {
+        radial(ctx, cx + (entrance.glow[0] - 0.5) * w, cy + (entrance.glow[1] - 0.5) * h, w * 0.16,
+          [[0, 'rgba(255,210,120,.9)'], [1, 'rgba(255,210,120,0)']], 0.3);
+      }
       ctx.restore();
     });
   }
@@ -460,10 +512,13 @@
     const asleep = !open && (soon || state.monthReady === false);
     onEnterFn = open ? () => { if (isOpen(entrance, true) && onEnter) onEnter(); } : null;
 
-    popup.classList.remove('show', 'is-open', 'is-locked');
+    popup.classList.remove('show', 'is-open', 'is-locked', 'is-house');
+    if (entrance.doorClass) popup.classList.add(entrance.doorClass);
     popup.classList.add(open ? 'is-open' : 'is-locked');
     popup.querySelector('.mz-door-house').src = open ? entrance.openSrc : entrance.dormantSrc;
-    popup.querySelector('.mz-door-lurker').src = entrance.lurkerSrc;
+    const lurker = popup.querySelector('.mz-door-lurker');
+    lurker.hidden = !entrance.lurkerSrc;
+    if (entrance.lurkerSrc) lurker.src = entrance.lurkerSrc;
     popup.querySelector('.mz-door-title').textContent = copy.title;
     popup.querySelector('.mz-door-en').textContent =
       open ? copy.openEn : soon ? copy.soonEn : asleep ? copy.notThisMonthEn : copy.lockedEn;
@@ -502,6 +557,15 @@
     return 'Millersburg DEV unlock off.';
   }
 
+  function devTalkHouse(on) {
+    try {
+      if (on === false) window.sessionStorage.removeItem(TALK_HOUSE_DEV_KEY);
+      else window.sessionStorage.setItem(TALK_HOUSE_DEV_KEY, '1');
+    } catch (_) {}
+    requestVisuals();
+    return on === false ? 'Talk Time House hidden again.' : 'Talk Time House is on the maze for this tab.';
+  }
+
   function closeMessage() {
     if (popup) popup.classList.remove('show');
     onEnterFn = null;
@@ -518,6 +582,9 @@
     requestVisuals,
     draw,
     hitAt,
+    isShown,
+    isTalkHouseDev,
+    devTalkHouse,
     isOpen,
     gateState,
     showDoor,
