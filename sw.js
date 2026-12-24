@@ -286,6 +286,8 @@ const CURRENT_CACHES = {
   // button leaves the first screen (index.html, theme/hub.css) for the attic. The gramophone
   // is a real button for keyboards and screen readers.
   // Talk Time House ending: the show and the mailbox on the maze (maze.html, theme/maze.css).
+  // Booha Invaders pass 13: booha_invaders.html adds js/invaders-art.js (trimmed sprites, candy
+  // shapes); network-first like the page, so they arrive together. No bump.
   pages:  'booha-pages-2026-637',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.

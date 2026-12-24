@@ -41,6 +41,8 @@ const PLAYER_CONFIG = {
   respawnEnergy: 40,      // energy restored on life loss (if lives remain)
   iFramesDuration: 0.55,  // seconds of invincibility after a hit
   respawnIFrames:  2.0,   // longer iframes on respawn
+  fireEvery:       0.46,  // seconds between shots, moving or not
+  sugarFireBonus:  0.12,  // each pink candy in a row (up to 3): this much faster fire
 };
 
 // ── BOSS ─────────────────────────────────────────────────────
@@ -51,7 +53,11 @@ const BOSS_CONFIG = {
   baseSize:    1.6,        // size multiplier relative to normal bug
   sizeGrowth:  0.35,       // +size per successive boss
   cinematicDur: 2.2,       // seconds for boss intro cinematic
-  shieldPost:  2.0,        // seconds of post-enter shield
+  shotDamage:  12,         // energy lost per boss bullet (a normal bug's does 10)
+  shotDamageGain: 2,       // +damage per successive boss
+  shotDamageMax: 20,
+  fireEvery:   1.9,        // seconds between attacks in phase 1 (later phases are faster)
+  spiteEvery:  1.4,        // hurting a boss makes it fire back, at most this often
 };
 
 // ── WEAPON LEVELS ────────────────────────────────────────────
@@ -75,7 +81,7 @@ const WEAPON_MODES = {
 const CANDY_TYPES = ["pink", "blue", "gold", "green", "star"];
 
 // Pool of candy types to randomly pick from per wave bracket.
-// pink  = energy + boost
+// pink  = energy + faster fire (stacks to 3, lost when hit)
 // blue  = 30s spread gun
 // star  = 30s pierce gun
 // gold  = score bomb (wipes all normal bugs)
@@ -124,13 +130,31 @@ const WAVE_SCALE = {
   spawnIntervalMin:      0.09,  // fastest possible spawn interval
   spawnIntervalDropPerWave: 0.010, // how much faster each wave gets
 
-  driftBase:             10,    // px/s of idle drift at wave 1
-  driftGainPerWave:      0.6,   // drift increase per wave
-  driftMax:              48,    // hard cap on drift speed
+  // These follow the wave number (and the skill multiplier), so a run
+  // continued at wave 12 is as hard as one that got there on foot.
+  driftBase:             12,    // px of side-to-side drift at wave 1
+  driftGainPerWave:      1.8,   // drift increase per wave
+  driftMax:              62,    // hard cap on drift
 
-  fireCooldownBase:      5.0,   // seconds between bug shots at wave 1
-  fireCooldownMin:       1.2,   // fastest a bug can fire
-  fireCooldownDropPerWave: 0.08, // how much faster each wave gets
+  fireCooldownBase:      3.6,   // seconds between a bug's shots at wave 1
+  fireCooldownMin:       1.6,   // fastest a bug can fire
+  fireCooldownDropPerWave: 0.09, // how much faster each wave gets
+  aimedShotChance:       0.28,  // this share of bug shots is aimed at Booha
+};
+
+// ── DIVES ────────────────────────────────────────────────────
+// A bug shivers, swoops at Booha, leaves by the bottom and comes back on top.
+const DIVE_CONFIG = {
+  startWave:     2,
+  waitMin:       5,     // seconds before a bug wants to dive (again)
+  waitMax:       13,
+  warnSec:       0.55,  // the shiver before it goes
+  maxAtOnce:     3,     // one until wave 5, two until wave 10, then three
+  speedMin:      240,   // px/s at the start of the swoop
+  speedStartMax: 340,
+  accel:         700,
+  speedMax:      820,
+  damage:        15,
 };
 
 // ── SKILL HEAT ───────────────────────────────────────────────
@@ -165,15 +189,14 @@ const FRIENDS_UNLOCK = [
   { wave: 20, id: "purple", src: ASSET_BASE + "purple-boo.webp", color: "rgba(180,100,255,1)", shotColor: "#d4aaff" },
 ];
 
-// ── MILESTONE WAVES ──────────────────────────────────────────
-// Waves that trigger a celebration banner (not boss waves).
-const MILESTONE_WAVES = new Set([5, 10, 15, 20]);
-
+// ── MILESTONES ───────────────────────────────────────────────
+// The banner after a boss goes down, by wave.
 const MILESTONE_TEXT = {
-   5: { en: "WAVE 5!",  jp: "なかまが くるよ！ / Friends incoming!" },
-  10: { en: "WAVE 10!", jp: "もっと なかまが！ / More friends!" },
-  15: { en: "WAVE 15!", jp: "がんばれ！ / Keep going!" },
-  20: { en: "WAVE 20!", jp: "つよすぎ！！ / You're incredible!!" },
+   5: { en: "BOSS DOWN!",       jp: "ボスを たおした！" },
+  10: { en: "TWO BOSSES DOWN!", jp: "２ひきめも たおした！" },
+  15: { en: "UNSTOPPABLE!",     jp: "だれにも とめられない！" },
+  20: { en: "INCREDIBLE!",      jp: "つよすぎ！！" },
+  other: { en: "BOSS DOWN!",    jp: "ボスを たおした！" },
 };
 
 // ── STAR RATING THRESHOLDS ───────────────────────────────────

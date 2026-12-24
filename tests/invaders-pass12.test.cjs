@@ -27,7 +27,8 @@ const ALLOWLIST = new Set([
   'KILLS', 'BEST',                                   // pause/game-over summary lines (JP line follows)
   'SCORE',                                           // "SCORE / スコア" combined label + score headline
   'NEW', 'HIGH', 'SCORE!',                           // "NEW HIGH SCORE" toast (新記録！ follows)
-  'Press', 'Restart',                                // "Press R to Restart" (JP line follows)
+  'RETRY',                                           // game-over button (JP line follows)
+  'SOUND',                                           // pause menu sound switch (JP line follows)
 ]);
 
 // Extract the literal (non-interpolated) text from every ctx.fillText call

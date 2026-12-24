@@ -15,8 +15,7 @@ assert.match(skill, /if \(WS\.wave < 5\) return 0/);
 const start = engine.slice(engine.indexOf('function startInvadersRun'), engine.indexOf('(async function boot'));
 assert.match(start, /runStartedAt=performance\.now\(\)/);
 assert.match(start, /if \(continueRun && restoreInvadersCheckpoint\(\)\)/);
-assert.match(start, /endVideoEl\.muted=true/);
-assert.match(start, /endVideoEl\.style\.opacity="0"/);
+assert.match(start, /gameOver=null/);
 
 const audio = engine.slice(engine.indexOf('function retryAudioElement'), engine.indexOf('// ════════════════════════════════════════\n// ASSETS'));
 assert.match(audio, /catch \(_\) \{ retryAudioElement\(el\); \}/);

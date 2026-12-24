@@ -21,13 +21,12 @@ assert.doesNotMatch(banner, /createLinearGradient/);
 assert.match(banner, /BOSS INCOMING/);
 
 const boot = engine.slice(engine.indexOf('function startInvadersRun'), engine.indexOf('const retryAudioFromGesture'));
-assert.match(boot, /setupEndVideo\(\)/);
-assert.match(boot, /endVideoEl\.muted=true/);
-assert.match(boot, /endVideoEl\.style\.opacity="0"/);
+// Pass 13: losing shows the score screen, so a run no longer warms up the video.
+assert.doesNotMatch(boot, /endVideoEl/);
 assert.match(boot, /startWave\(1\)/);
 assert.match(boot, /restoreInvadersCheckpoint\(\)/);
 
-const end = engine.slice(engine.indexOf('function triggerEndVideo'), engine.indexOf('function tick'));
-assert.match(end, /finishInvadersRun\(false\);\n\s*endPlaying=true/);
+const end = engine.slice(engine.indexOf('function endRun'), engine.indexOf('function tick'));
+assert.match(end, /finishInvadersRun\(false\);\n\s*gameOver = /);
 
 console.log('Booha Invaders pass 4 checks passed.');

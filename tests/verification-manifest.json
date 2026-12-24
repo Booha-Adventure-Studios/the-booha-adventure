@@ -166,6 +166,11 @@
       "reason": "Current Booha Invaders bilingual-copy contract."
     },
     {
+      "path": "tests/invaders-pass13.test.cjs",
+      "status": "verify",
+      "reason": "Booha Invaders rules checked by playing: weapon while moving, dives, shield, wave difficulty, boss banner, game over and retry."
+    },
+    {
       "path": "tests/invaders-pass3.test.cjs",
       "status": "verify",
       "reason": "Current Booha Invaders pass 3 contract."
