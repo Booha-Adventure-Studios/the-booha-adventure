@@ -702,6 +702,7 @@
     $('mb-quiz-feedback').className = 'mb-feedback';
     const list = $('mb-quiz-choices');
     list.textContent = '';
+    $('mb-quiz').scrollTop = 0;
     tiles = null;
     if (item.tiles) renderTiles(item, list);
     item.choices.forEach((choice, i) => {
@@ -1019,6 +1020,7 @@
   function showPower() {
     const weapon = encounter.weapon();
     show('power');
+    $('mb-power').scrollTop = 0;
     // October, hands in pockets and unimpressed, over the room (darkened),
     // so this screen is part of the town like the quiz and the result.
     // (october-fight.webp is a 96 px sprite, too small for here.)
@@ -1142,7 +1144,7 @@
     return fightUI;
   }
   function callBooha() {
-    if (!horde || horde.state.status !== 'playing' || !fightUI) return;
+    if (!horde || horde.state.status !== 'playing' || !fightUI || turnedAway()) return;
     sfx('unlock');
     fightUI.summon(horde);
   }
@@ -1171,6 +1173,32 @@
     };
   }
 
+  // A fight keeps the arena it started with (wide or upright). Turning a
+  // phone or tablet mid-fight would shrink it to a small box, so the fight
+  // holds still and asks the student to turn the device back.
+  function turnedAway() {
+    if (!horde || !window.matchMedia || !window.matchMedia('(any-pointer: coarse)').matches) return false;
+    const world = horde.state.world;
+    return (window.innerHeight > window.innerWidth) !== (world.height > world.width);
+  }
+  function checkTurn() {
+    const away = turnedAway();
+    const wide = !!horde && horde.state.world.width > horde.state.world.height;
+    $('mb-turn-en').textContent = wide ? 'Turn your device sideways!' : 'Turn your device upright!';
+    $('mb-turn-jp').textContent = wide ? '横向きに戻してね。' : '縦向きに戻してね。';
+    $('mb-turn').classList.toggle('is-upright', !wide);
+    $('mb-turn').hidden = !away;
+    if (away) { stopLoop(); pointer = null; keys.clear(); }
+    else resumeLoop();
+  }
+  // Every restart of a held fight comes through here, so a hidden page or a
+  // turned device always keeps it still.
+  function resumeLoop() {
+    if (raf || !horde || document.hidden || document.body.dataset.screen !== 'fight' || turnedAway()) return;
+    last = 0;
+    raf = requestAnimationFrame(loop);
+  }
+
   function startFight() {
     sfx('unlock');
     stopAudio();
@@ -1192,9 +1220,8 @@
     holdMusic(false);
     if (ensureFightUI()) { fightUI.start(); fightUI.meter(horde); }
     playSequence([sharedUrl('hereTheyCome')]);
-    last = 0;
     endCued = false;
-    raf = requestAnimationFrame(loop);
+    checkTurn();
   }
 
   function keyInput() {
@@ -1299,6 +1326,7 @@
     // Beaten means gone: only a lost fight can be tried again.
     $('mb-result-again').hidden = won;
     show('result');
+    $('mb-result').scrollTop = 0;
     $('mb-result').classList.toggle('is-won', won);
     $('mb-result-title').textContent = won ? pickCheer() : 'Caught!';
     $('mb-result-detail').textContent =
@@ -1415,7 +1443,7 @@
         layoutExits();
         if (walker) { const p = clampToFloor(walker.x, walker.y); W.arrive(walker, p); }
       }
-      if (horde && screen === 'fight') { fitCanvas(); drawFight(); }
+      if (horde && screen === 'fight') { fitCanvas(); drawFight(); checkTurn(); }
     });
     document.addEventListener('visibilitychange', () => {
       if (musicOn && music) {
@@ -1426,7 +1454,7 @@
     document.addEventListener('visibilitychange', () => {
       if (document.body.dataset.screen !== 'fight' || !horde || horde.state.status !== 'playing') return;
       if (document.hidden) { stopLoop(); pointer = null; }
-      else if (!raf) { last = 0; raf = requestAnimationFrame(loop); }
+      else checkTurn();
     });
   }
 

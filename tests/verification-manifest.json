@@ -461,6 +461,11 @@
       "reason": "Millersburg Pass 5: listening test shows the room through a lighter layer, lantern-colored answers without color-mix(), answers locked until the question's own audio sequence ends (per-clip stall timers since the audio pass), spark to the power meter, streak, flinch and grin, quiz sounds, music off from the first question until the fight, reduced motion, smaller Booha drawing."
     },
     {
+      "path": "tests/millersburg-mobile-screens.test.cjs",
+      "status": "verify",
+      "reason": "Millersburg on phones: a fight whose device is turned mid-fight holds still behind a turn-back prompt and plays on when turned back (never on a computer, never while the page is hidden); the quiz, power and result screens scroll and keep their buttons in reach."
+    },
+    {
       "path": "tests/millersburg-walker.test.cjs",
       "status": "verify",
       "reason": "Millersburg Pass 6: October walks the rooms. Depth scale, floor narrowed to the visible screen, every arrow reachable, arrival inside the room without bouncing back out, tap and arrow-key walking with alternating frames, exits by walking onto the arrow, scarecrow bump only after the grace time and chasing reaches it, page wiring (tap the scarecrow or an arrow to walk to it, room stacking layer, fade on top)."

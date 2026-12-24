@@ -82,14 +82,20 @@
   </section>
 
   <section id="mb-power" class="mb-screen mb-center mb-plain" hidden>
-    <img id="mb-power-img" class="mb-power-img" alt="" decoding="async">
-    <h2 id="mb-power-title">Powered up!</h2>
-    <div id="mb-power-meter" class="mb-pips mb-pips-big"></div>
-    <p id="mb-power-score" class="mb-big">0 / 10</p>
-    <div id="mb-power-detail" class="mb-chips"></div>
-    <p id="mb-power-warning" class="mb-detail mb-warning" hidden>The groundskeeper is coming. He is big and slow. Keep moving!</p>
-    <p id="mb-power-help" class="mb-detail" hidden>Drag anywhere to move October. She zaps by herself. Do not let a scarecrow touch her. Zap scarecrows to fill the Booha meter, then tap BOOHA. Survive until the big one comes, then beat it.</p>
-    <button type="button" id="mb-power-go" class="mb-btn mb-go">Here they come!</button>
+    <div class="mb-power-side">
+      <img id="mb-power-img" class="mb-power-img" alt="" decoding="async">
+      <h2 id="mb-power-title">Powered up!</h2>
+      <div id="mb-power-meter" class="mb-pips mb-pips-big"></div>
+      <p id="mb-power-score" class="mb-big">0 / 10</p>
+    </div>
+    <div class="mb-power-text">
+      <div id="mb-power-detail" class="mb-chips"></div>
+      <p id="mb-power-warning" class="mb-detail mb-warning" hidden>The groundskeeper is coming. He is big and slow. Keep moving!</p>
+      <p id="mb-power-help" class="mb-detail" hidden>Drag anywhere to move October. She zaps by herself. Do not let a scarecrow touch her. Zap scarecrows to fill the Booha meter, then tap BOOHA. Survive until the big one comes, then beat it.</p>
+      <div class="mb-row">
+        <button type="button" id="mb-power-go" class="mb-btn mb-go">Here they come!</button>
+      </div>
+    </div>
   </section>
 
   <section id="mb-fight" class="mb-screen mb-plain" hidden>
@@ -106,6 +112,11 @@
       <div id="mb-call" class="mb-call" hidden>
         <img id="mb-call-img" alt="" decoding="async">
         <p>Booha, help me!</p>
+      </div>
+      <div id="mb-turn" class="mb-turn" role="status" hidden>
+        <span class="mb-turn-phone" aria-hidden="true"></span>
+        <p id="mb-turn-en" class="mb-turn-en">Turn your device sideways!</p>
+        <p id="mb-turn-jp" class="mb-turn-jp" lang="ja">横向きに戻してね。</p>
       </div>
     </div>
   </section>

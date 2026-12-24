@@ -586,6 +586,8 @@ const CURRENT_CACHES = {
   // js/millersburg-save.js, millersburg.html, theme/millersburg.css); network-first, no bump.
   // Millersburg Pass G: October's notebook in the entry room (js/millersburg.js,
   // js/millersburg-save.js, millersburg.html, theme/millersburg.css); network-first, no bump.
+  // Millersburg on phones: a turn-back prompt mid-fight, and quiz, power and result screens
+  // that scroll (js/millersburg.js, millersburg.html, theme/millersburg.css); network-first, no bump.
   assets: 'booha-assets-2026-687',
   // Utsuroba episodes gained vocabulary (8 words per memory per level).
   decks:  'booha-decks-2026-315',
