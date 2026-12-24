@@ -11,7 +11,7 @@ const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
-const FILES = ['js/invaders-data.js', 'js/invaders-sound.js', 'js/invaders-march.js', 'js/invaders-boo.js', 'js/invaders-rooms.js', 'js/invaders-bugs.js', 'js/invaders-poopika.js', 'js/invaders-engine.js'];
+const FILES = ['js/invaders-data.js', 'js/invaders-sound.js', 'js/invaders-songs.js', 'js/invaders-march.js', 'js/invaders-boo.js', 'js/invaders-rooms.js', 'js/invaders-dark.js', 'js/invaders-flip.js', 'js/invaders-bugs.js', 'js/invaders-poopika.js', 'js/invaders-king.js', 'js/invaders-giant.js', 'js/invaders-ending.js', 'js/invaders-engine.js'];
 const page = read('booha_invaders.html');
 
 function game() {
@@ -146,11 +146,7 @@ const TWO_BUGS = `bugs.length=0; rocks.length=0; dropperTimer=99; WS.phase='run'
   assert.strictEqual(g.run('player.energy'), 0, 'candy does not bring Booha back');
   g.play(0.1);
   assert.ok(g.run('!!gameOver'));
-  // ...and a music retry that was already waiting stays quiet.
-  const before = g.box.plays;
-  g.run('playAudioElement(new Audio())');
-  g.play(2);
-  assert.strictEqual(g.box.plays, before, 'no music over the score screen');
+  assert.ok(!g.run('marchAllowed()'), 'no music over the score screen');
 }
 
 // A lone bug nobody shoots gets restless and dives, even on wave 1.

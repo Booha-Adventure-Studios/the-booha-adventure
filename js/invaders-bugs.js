@@ -28,7 +28,7 @@ function pickBugJob() {
 }
 
 // Called for each new bug: a way in, and sometimes a job.
-function giveBugJob(b) {
+function giveBugJob(b, wanted) {
   if (inMirrorHall()) {                 // out of the nearest mirror, growing
     const left = b.tx + b.w/2 < W()/2;
     b.fromMirror = true;
@@ -36,7 +36,7 @@ function giveBugJob(b) {
     b.sy = H() * 0.40;
     b.x = b.sx; b.y = b.sy;
   }
-  const job = pickBugJob();
+  const job = wanted || pickBugJob();
   if (!job) return;
   const j = BUG_JOBS[job], mid = b.x + b.w/2, w = b.w * j.size;
   b.job = job;
@@ -58,6 +58,7 @@ function sway(b, dt) {
 // True when the job has moved the bug and decided about shooting.
 function updateJob(b, dt) {
   if (b.job === "poopika") { updatePoopika(b, dt); return true; }
+  if (b.job === "king") { updateKing(b, dt); return true; }
   if (!b.job) return false;
   b.jobT += dt;
   if (b.job === "umbrella") updateUmbrella(b, dt);
@@ -140,7 +141,7 @@ function jobBugBeaten(b) {
   } else if (b.job === "conductor") {
     for (const o of bugs) if (o.alive && !o.isBoss) o.stunT = Math.max(o.stunT || 0, BUG_JOBS.conductor.confusedSec);
     playSfx("bandStops", 1, x);
-  }
+  } else if (b.job === "king") kingBeaten();
 }
 
 function booTouches(b) {
@@ -151,13 +152,22 @@ function booTouches(b) {
   if (b.job === "poopika") b.stare = Math.max(0, b.stare - POOPIKA_CONFIG.booCalms);
 }
 
+// One giant candy in the third wave of every room, and now and then a lucky one.
+function giantCandyDue() {
+  if (giantOn() || candies.some(c => c.type === "giant")) return false;
+  const third = (WS.wave - 1) % BOSS_CONFIG.every === 2;
+  if (third && WS.groupIdx === 2 && WS.giantWave !== WS.wave) { WS.giantWave = WS.wave; return true; }
+  return Math.random() < GIANT_CONFIG.luck;
+}
+
 // True when the picture has been drawn here.
 function drawJob(b, x, y) {
   if (!b.job) return false;
   if (b.job === "poopika") return drawPoopika(b, x, y);
+  if (b.job === "king") return drawKing(b, x, y);
   const img = IMG[JOB_ART[b.job]];
   if (!img || (b.job === "umbrella" && !b.umbrella)) {
-    const small = b.w * 0.72, pic = b.stunT > 0 || b.hurtFlash > 0 ? IMG.bugHurt : IMG.bugNormal;
+    const small = b.w * 0.72, pic = dottyArt(b.stunT > 0 || b.hurtFlash > 0 ? "hit" : "normal");
     if (!pic) return false;
     drawSpriteWide(pic, x + (b.w - small)/2, y, small, small * spriteRatio(pic, 0.88));
     return true;

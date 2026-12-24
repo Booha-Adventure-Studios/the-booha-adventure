@@ -41,13 +41,11 @@ assert.match(engine, /ROCK_CONFIG\.shotDamage/);
 assert.match(data, /rockDamage:\s*3/);
 assert.match(data, /shotDamage:\s*1/);
 
-// Audio must have a user-gesture bootstrap, music retry path, and gameplay cues.
-// Pass 15 moved the effects out of the engine into invaders-sound.js.
+// Audio must have a user-gesture bootstrap and gameplay cues. Pass 15 moved the
+// effects into invaders-sound.js; pass 18 removed the recorded music and its retry.
 const sound = fs.readFileSync(path.join(ROOT, 'js/invaders-sound.js'), 'utf8');
 assert.match(sound, /AudioContextCtor/);
 assert.match(sound, /function ensureAudio\(\)/);
-assert.match(engine, /function playAudioElement\(el\)/);
-assert.match(engine, /audioRetryTimer/);
 assert.match(engine, /ensureAudio\(\);\n\s*started=true/);
 for (const cue of ['fire', 'hit', 'kill', 'rock', 'player', 'boss', 'pink']) {
   assert.match(sound, new RegExp(`^  ${cue}\\(`, 'm'), `missing synthesized cue: ${cue}`);

@@ -11,7 +11,7 @@ const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
-const FILES = ['js/invaders-data.js', 'js/invaders-sound.js', 'js/invaders-march.js', 'js/invaders-boo.js', 'js/invaders-rooms.js', 'js/invaders-bugs.js', 'js/invaders-poopika.js', 'js/invaders-engine.js'];
+const FILES = ['js/invaders-data.js', 'js/invaders-sound.js', 'js/invaders-songs.js', 'js/invaders-march.js', 'js/invaders-boo.js', 'js/invaders-rooms.js', 'js/invaders-dark.js', 'js/invaders-flip.js', 'js/invaders-bugs.js', 'js/invaders-poopika.js', 'js/invaders-king.js', 'js/invaders-giant.js', 'js/invaders-ending.js', 'js/invaders-engine.js'];
 const page = read('booha_invaders.html');
 
 function game(search = '') {
@@ -80,7 +80,7 @@ const POOPIKA = `startWave(10); bugs.length=0; rocks.length=0; activeFriends.len
 {
   const g = game();
   const at = w => g.run(`roomForWave(${w}).id`);
-  assert.deepStrictEqual([1, 5, 6, 10, 11, 16].map(at), ['forest', 'forest', 'mirror', 'mirror', 'forest', 'mirror']);
+  assert.deepStrictEqual([1, 5, 6, 10, 11, 16].map(at), ['forest', 'forest', 'mirror', 'mirror', 'dark', 'flip']);
   g.run('startWave(6)');
   assert.ok(g.run('inMirrorHall() && room.titleT > 0'), 'the hall announces itself');
   g.run('resetGame(); startWave(1);');

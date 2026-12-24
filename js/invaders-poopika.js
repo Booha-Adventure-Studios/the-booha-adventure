@@ -111,6 +111,7 @@ function swapWithReflection() {
 
 // How hard a shot hits this bug.
 function shotPower(b, s) {
+  if (giantOn() && b.isBoss) return GIANT_CONFIG.bossPower;
   if (b.job !== "poopika") return 1;
   if (s.fromMirror || s.isReturned) return POOPIKA_CONFIG.mirrorPower;
   return b.ugly ? POOPIKA_CONFIG.uglyArmor : 1;

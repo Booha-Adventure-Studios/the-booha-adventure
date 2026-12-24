@@ -36,7 +36,7 @@ function chargeBoo(amount) {
 // Tapping before the breath is full does nothing at all, so mashing never pays.
 function tryBoo() {
   if (!started || paused || gameOver || !booReady() || boo.waveR > 0) return false;
-  if (player.energy <= 0 || bossCinematic.active) return false;
+  if (player.energy <= 0 || bossCinematic.active || giantOn() || ending.on) return false;
   if (!bugs.some(b => b.alive) && !bugShots.length && !droppers.length) return false;   // don't waste it
   boo.charge = 0;
   boo.used++;
@@ -122,7 +122,7 @@ function checkNearMiss(shot) {
 // ── Drawing ──────────────────────────────────────────────────
 // Booha's breath: an arc of warm light under him that closes into a ring.
 function drawBooMeter() {
-  if (gameOver || boo.poseT > 0) return;
+  if (gameOver || boo.poseT > 0 || giantOn() || ending.on) return;
   const cx = player.x + player.w/2, cy = player.y + player.h/2;
   const r = player.w * 0.74, full = booReady();
   const beat = 0.5 + 0.5 * Math.sin(boo.readyT * 7);

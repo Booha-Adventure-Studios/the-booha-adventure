@@ -4,8 +4,9 @@
 // js/invaders-engine.js
 //
 // Depends on (must load first): js/invaders-data.js, -art.js,
-// -sound.js (effects), -march.js (wave music), -boo.js,
-// -rooms.js, -bugs.js (bugs with a job), -poopika.js
+// -sound.js (effects), -songs.js and -march.js (music), -boo.js,
+// -rooms.js, -dark.js, -flip.js, -bugs.js (bugs with a job),
+// -poopika.js, -king.js, -giant.js, -ending.js
 // ═══════════════════════════════════════════════════════════
 
 window.addEventListener("error", e => {
@@ -41,14 +42,9 @@ const keys = new Set();
 let TILT_ENABLED = false;
 let tiltGamma = 0, tiltSmooth = 0, tiltBaseline = 0, tiltVx = 0;
 
-// Audio
-let bgm = null, bossBgm = null;
-let audioRetryTimer = 0;
-let bossMusicIdx = 0;
-
 // Mute — a per-game preference (matches Booha Destruction's pattern),
 // gated at every playback entry point rather than a volume/gain change so
-// it's an unambiguous on/off.
+// it's an unambiguous on/off. Music follows by itself (marchAllowed).
 const INVADERS_MUTE_KEY = "booha_invaders_muted";
 let muted = false;
 function readMutePreference() {
@@ -58,11 +54,7 @@ function readMutePreference() {
 function toggleMute() {
   muted = !muted;
   try { window.localStorage?.setItem(INVADERS_MUTE_KEY, muted ? "1" : "0"); } catch (_) {}
-  if (muted) {
-    pauseAllMusic();
-  } else if (started && !paused) {
-    resumeAllMusic();
-  }
+  if (!muted) ensureAudio();
 }
 
 // Boss
@@ -77,6 +69,7 @@ const PAUSE_SAVE_BTN = { x: 0, y: 0, w: 0, h: 0 };
 const PAUSE_MUTE_BTN = { x: 0, y: 0, w: 0, h: 0 };
 const OVER_RETRY_BTN = { x: 0, y: 0, w: 0, h: 0 };
 const OVER_EXIT_BTN = { x: 0, y: 0, w: 0, h: 0 };
+const OVER_FIRST_BTN = { x: 0, y: 0, w: 0, h: 0 };
 function inBtn(b, x, y) { return x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h; }
 
 // Lives / score / combo
@@ -177,6 +170,7 @@ function normalizeInvadersRecord(raw) {
         totalKills: Math.floor(Math.max(0, Number(cp.totalKills) || 0)),
         lives: Math.floor(clamp(Number(cp.lives) || 1, 1, PLAYER_CONFIG.maxLives)),
         maxCombo: Math.floor(Math.max(0, Number(cp.maxCombo) || 0)),
+        full: cp.full !== false, won: cp.won === true,
         savedAt: Number(cp.savedAt) || 0,
       };
     } else out.checkpoint = null;
@@ -208,9 +202,10 @@ function saveInvadersCheckpoint(reason) {
   record.active = true;
   record.bestWave = Math.max(record.bestWave || 0, WS.wave);
   record.bestCombo = Math.max(record.bestCombo || 0, maxCombo);
-  record.highScore = Math.max(record.highScore || 0, score);
+  if (thisRun.full) record.highScore = Math.max(record.highScore || 0, score);
   record.checkpoint = {
     wave: WS.wave, score, totalKills, lives, maxCombo,
+    full: thisRun.full, won: thisRun.won,
     savedAt: Date.now(), reason: reason || "checkpoint",
   };
   const ok = saveInvadersRecord(record);
@@ -221,20 +216,22 @@ function finishInvadersRun(completed=false) {
   if ((!runStartedAt && !started) || PREVIEW_WAVE) return;
   const record = loadInvadersRecord();
   const runScore = Math.max(0, Math.floor(score));
-  record.active = false;
-  record.checkpoint = null;
+  // A lost run leaves a bookmark at the start of the room it reached.
+  const from = completed ? 1 : roomStart(WS.wave);
+  record.active = from > 1;
+  record.checkpoint = from > 1 ? { wave:from, score:0, totalKills:0, lives:PLAYER_CONFIG.maxLives, maxCombo:0, full:false, won:false, savedAt:Date.now() } : null;
   record.totalRuns = (record.totalRuns || 0) + 1;
   if (!completed) record.totalDeaths = (record.totalDeaths || 0) + 1;
   record.totalScore = (record.totalScore || 0) + runScore;
   record.totalKills = (record.totalKills || 0) + totalKills;
   record.bestWave = Math.max(record.bestWave || 0, WS.wave);
   record.bestCombo = Math.max(record.bestCombo || 0, maxCombo);
-  record.highScore = Math.max(record.highScore || 0, runScore);
+  if (thisRun.full) record.highScore = Math.max(record.highScore || 0, runScore);
   record.lastRun = { score:runScore, wave:WS.wave, kills:totalKills, maxCombo, completed, playedAt:Date.now() };
   saveInvadersRecord(record);
   try {
     const scores = window.BoohaScoreSystem || window.BoohaAdventure?.scores;
-    if (scores && typeof scores.submit === "function") {
+    if (thisRun.full && scores && typeof scores.submit === "function") {
       scores.submit(INVADERS_SAVE_ID, runScore, {
         completed, maxCombo,
         recentRun: { wave:WS.wave, kills:totalKills, lives, completed },
@@ -274,6 +271,7 @@ function restoreInvadersCheckpoint() {
   if (!cp) return false;
   resetGame();
   score = cp.score; totalKills = cp.totalKills; lives = cp.lives; maxCombo = cp.maxCombo;
+  thisRun.full = cp.full; thisRun.won = cp.won;
   highScore = Math.max(highScore, loadInvadersRecord().highScore || 0);
   startWave(cp.wave);
   return true;
@@ -339,8 +337,8 @@ function updateOrientationGate() {
   if (rotateOverlay) rotateOverlay.style.display = need ? "flex" : "none";
   if (started) {
     if (gameOver) return;
-    if (need) { paused = true;  pauseAllMusic(); }
-    else      { paused = false; resumeAllMusic(); }
+    paused = need;
+    if (!need) ensureAudio();
   }
 }
 function scheduleOrientationGate() {
@@ -349,71 +347,10 @@ function scheduleOrientationGate() {
 }
 scheduleOrientationGate();
 
-// ════════════════════════════════════════
-// AUDIO
-// ════════════════════════════════════════
-// Recorded music only (the boss tracks). Effects: invaders-sound.js.
-
-// Audio Pass 4: music volume that also works on iPad (js/booha-sfx.js).
-function setTrackVolume(audio, volume) {
-  if (window.BoohaSFX && typeof window.BoohaSFX.setVolume === 'function') window.BoohaSFX.setVolume(audio, volume);
-  else audio.volume = volume;
-}
-function retryAudioElement(el) {
-  if (!el || !started || paused || gameOver) return;
-  clearTimeout(audioRetryTimer);
-  audioRetryTimer = setTimeout(() => playAudioElement(el), 900);
-}
-function playAudioElement(el) {
-  if (gameOver) return;   // a late retry must not start music over the score screen
-  if (!el || paused || muted) return;
-  try {
-    const promise = el.play();
-    if (promise?.catch) promise.catch(() => retryAudioElement(el));
-  } catch (_) { retryAudioElement(el); }
-}
-
-function pauseAllMusic() {
-  try { if (bgm    && !bgm.paused)    bgm.pause();    } catch (_) {}
-  try { if (bossBgm && !bossBgm.paused) bossBgm.pause(); } catch (_) {}
-}
-function resumeAllMusic() {
-  if (gameOver) return;
-  ensureAudio();
-  try {
-    if (bossAlive && bossBgm) { playAudioElement(bossBgm); return; }
-  } catch (_) {}
-  try { if (bgm) playAudioElement(bgm); } catch (_) {}
-}
 function setPaused(on) {
   if (paused === on) return;
   paused = on;
-  if (paused) pauseAllMusic(); else resumeAllMusic();
-}
-function setBossMusic(on) {
-  try {
-    if (on) {
-      if (bgm) { bgm.pause(); bgm.currentTime = 0; }
-      const src = ASSET_PATHS.bossMusic[bossMusicIdx % ASSET_PATHS.bossMusic.length];
-      if (!bossBgm || bossBgm._src !== src) {
-        if (bossBgm) { try { bossBgm.pause(); } catch (_) {} }
-        bossBgm = new Audio(src);
-        bossBgm.loop = true; bossBgm.preload = "auto"; setTrackVolume(bossBgm, 0.9); bossBgm._src = src;
-        bossBgm.addEventListener("error", () => {
-          if (started && !paused) {
-            retryAudioElement(bossBgm);
-          }
-        });
-      } else {
-        bossBgm.pause(); bossBgm.currentTime = 0;
-      }
-      if (!paused) playAudioElement(bossBgm);
-    } else {
-      if (bossBgm) { bossBgm.pause(); bossBgm.currentTime = 0; }
-      bossMusicIdx = (bossMusicIdx + 1) % ASSET_PATHS.bossMusic.length;
-      if (bgm && !paused) playAudioElement(bgm);
-    }
-  } catch (_) {}
+  if (!paused) ensureAudio();
 }
 
 // ════════════════════════════════════════
@@ -571,9 +508,7 @@ function groupCountForWave(wave, gi) {
   const tier  = tierForWave(wave);
   const base  = tier.groups[gi] ?? tier.groups[tier.groups.length - 1];
   const tp    = tierProgress01(wave);
-  const w     = wave;
-  const addMax = w <= 4 ? 0 : w <= 10 ? 4 : w <= 20 ? 8 : w <= 30 ? 12 : 16;
-  return base + Math.round(tp * addMax);
+  return base + Math.round(tp * (tier.extra || 0));
 }
 function spawnRocks(wave) {
   wave = wave || 1;
@@ -644,7 +579,7 @@ function updateWaveSystem(dt) {
   if (WS.phase === "boss") {
     const boss = bugs.find(b => b.alive && b.isBoss);
     if (!boss) {
-      setBossMusic(false); bossAlive = false;
+      bossAlive = false;
       WS.phase = "run_done"; WS.phaseT = 0; WS.bossDown = true;
       awardWaveClear();
     }
@@ -653,7 +588,9 @@ function updateWaveSystem(dt) {
   if (WS.phase === "run_done") {
     // After a boss: let the explosion finish, celebrate, then move on.
     if (WS.bossDown && WS.phaseT > 0.9) { WS.bossDown = false; triggerMilestone(WS.wave); }
-    if (WS.phaseT > (isBossWave(WS.wave) ? 3.2 : 1.5)) startWave(WS.wave + 1);
+    if (WS.phaseT > (isBossWave(WS.wave) ? 3.2 : 1.5)) {
+      if (WS.wave === FINAL_WAVE && !thisRun.won) startEnding(); else startWave(WS.wave + 1);
+    }
     return;
   }
   if (WS.phase === "intro")    { if (WS.phaseT >= WAVE_SCALE.introDelaySec) { WS.phase = "card"; WS.phaseT = 0; } return; }
@@ -679,7 +616,6 @@ function triggerBossCinematic() {
   screenFlash.color = `hsl(${(bgHue + 120) % 360},100%,70%)`;
   doShake(SHAKE_CONFIG.bossCinematic.mag, SHAKE_CONFIG.bossCinematic.dur);
   playSfx("bossAppear");
-  pauseAllMusic();
 }
 function updateBossCinematic(dt) {
   if (!bossCinematic.active) return;
@@ -687,8 +623,7 @@ function updateBossCinematic(dt) {
   if (bossCinematic.phase === "flash" && bossCinematic.t > 0.3) bossCinematic.phase = "text";
   if (bossCinematic.phase === "text"  && bossCinematic.t > 1.8) {
     bossCinematic.phase = "spawn";
-    if (room.now.boss === "poopika") spawnPoopika(); else spawnBossDotty();
-    setBossMusic(true);
+    ({ poopika: spawnPoopika, king: spawnKing }[room.now.boss] || spawnBossDotty)();
   }
   if (bossCinematic.phase === "spawn" && bossCinematic.t > BOSS_CONFIG.cinematicDur) {
     bossCinematic.active = false;
@@ -842,7 +777,7 @@ function pickFormationSlot(bw, bh, groupIdx, spawnedInGroup, totalInGroup) {
   return { tx: cx(W()*0.5 - bw*0.5), ty: rows[0] };
 }
 
-function spawnBug() {
+function spawnBug(job) {
   const bw = clamp(U() * 0.16, 36, 72) * worldScale();
   const bh = bw * spriteRatio(IMG.bugNormal, 0.88);
   const slot = pickFormationSlot(bw, bh, WS.groupIdx, WS.spawned, WS.targetCount);
@@ -874,7 +809,7 @@ function spawnBug() {
     hurtFlash:0,
     isBoss:false,
   });
-  giveBugJob(bugs[bugs.length - 1]);
+  giveBugJob(bugs[bugs.length - 1], job);
 }
 
 // ════════════════════════════════════════
@@ -1024,6 +959,7 @@ function dropCandy(x, y, wanted) {
   candies.push({ x:clamp(x, 60, W()-60), y, vx:rand(-35,35), vy:-120*fall, fall:rand(120,150)*fall, type, dead:false });
 }
 function countTowardCandy(x, y) {
+  if (giantCandyDue()) { dropCandy(x, y, "giant"); return; }
   candyIn--;
   if (candyIn > 0 || candies.length >= CANDY_CONFIG.maxOnScreen) return;
   dropCandy(x, y);
@@ -1309,6 +1245,7 @@ function update(dt) {
 
   updateBoo(dt);
   updateRoom(dt);
+  updateGiant(dt);
   player.hurtT = Math.max(0, player.hurtT - dt);
   // How fast Booha is really gliding, smoothed: decides when he leans.
   player.lean += (((player.x - prevX) / Math.max(dt, 0.001)) / player.w - player.lean) * Math.min(1, dt * 12);
@@ -1352,6 +1289,7 @@ function update(dt) {
       continue;
     }
 
+    if (giantPulls(b, dt)) continue;
     if (b.stunT > 0) {   // seeing stars after a BOO: no moving, no shooting
       b.stunT -= dt;
       b.moveSpeed = 0;
@@ -1520,6 +1458,7 @@ function updateProjectiles(dt) {
       b.hp -= dmg; b.hitsTaken = (b.hitsTaken||0) + 1;
       b.shakeT = b.isBoss ? 0.18 : 0.10; b.shakeMag = b.isBoss ? 8 : 4;
       b.hurtFlash = DOTTY_SPRITES.hurtFlashDur; // trigger hurt sprite
+      lightUp(b.x+b.w/2, b.y+b.h/2);
       if (s.hitBugs) s.hitBugs.push(b);
       if ((s.pierce || 0) > 0) s.pierce--;
       else s.dead = true;
@@ -1643,6 +1582,9 @@ function updateCandy(dt) {
         timedWeapon.level = 4; timedWeapon.mode = "pierce"; timedWeapon.remaining = CANDY_CONFIG.timedWeaponSecs;
         player.energy = Math.min(100, player.energy + 15);
         candyToast(`PIERCE GUN: ${CANDY_CONFIG.timedWeaponSecs}s`, "かんつう じゅう！", "rgba(210,165,255,1)");
+      } else if (c.type==="giant") {
+        startGiant();
+        player.energy = Math.min(100, player.energy + 20);
       } else if (c.type==="gold") {
         score += 500;
         screenFlash.alpha = 0.7; screenFlash.color = "#ffdd44";
@@ -1723,6 +1665,7 @@ function drawBackground() {
 // ════════════════════════════════════════
 function drawBilingual(en, jp, x, y, enSize, jpSize, color, jpColor) {
   ctx.save();
+  uprightText(y, enSize*1.05 + (jpSize || enSize*0.58));
   ctx.textAlign = "center"; ctx.textBaseline = "top";
   ctx.font = `900 ${enSize}px system-ui,sans-serif`;
   ctx.fillStyle = color || "#fff"; ctx.fillText(en, x, y);
@@ -1761,6 +1704,7 @@ function drawWaveCounter() {
   ctx.restore();
 }
 
+function bestShown() { return thisRun.full ? Math.max(score, highScore) : highScore; }
 function drawScoreHUD() {
   if (!started) return;
   const rx = W() - SAFE.right - HUD_PAD, by = SAFE.top + HUD_PAD;
@@ -1773,7 +1717,7 @@ function drawScoreHUD() {
   ctx.fillText(score.toLocaleString(), rx, by);
   ctx.font = `700 ${hsz}px system-ui,sans-serif`;
   ctx.shadowBlur = 0; ctx.fillStyle = "rgba(255,255,255,0.45)";
-  ctx.fillText(`BEST: ${Math.max(score,highScore).toLocaleString()}`, rx, by+sz+3);
+  ctx.fillText(`BEST: ${bestShown().toLocaleString()}`, rx, by+sz+3);
   ctx.font = `700 ${Math.max(8,hsz*0.72)}px system-ui,sans-serif`;
   ctx.fillStyle = "rgba(255,255,255,0.34)";
   ctx.fillText(`ベスト`, rx, by+sz+hsz+3);
@@ -1827,7 +1771,7 @@ function drawBossCinematic() {
   const textA = clamp((t - 0.3) / 0.4, 0, 1);
   if (textA <= 0) return;
   const k = bossIndexForWave(WS.wave);
-  const who = room.now.boss === "poopika" ? { en:"POOPIKA", jp:"プピカ" } : { en:`DOTTY BOSS #${k}`, jp:`ドッティ ボス ${k}` };
+  const who = BOSS_NAMES[room.now.boss];
   const bigSize = clamp(W()*0.090, 40, 88);
   const subSize = clamp(W()*0.040, 18, 36);
   const vig = ctx.createRadialGradient(W()/2,H()/2,H()*0.2,W()/2,H()/2,H()*0.8);
@@ -1907,8 +1851,9 @@ function drawComboHUD() {
   const idlePulse   = comboPop < 0.05 ? (1 + 0.06*Math.sin(t*5)) : 1;
   const finalScale  = impactScale * idlePulse;
   // Top center; during a boss it moves to the left, clear of the boss.
-  const cx = bossAlive ? Math.max(70, W()*0.11) : W()/2;
-  const cy = SAFE.top + HUD_PAD + (bossAlive ? 100 : 46);
+  const aside = bossAlive || flipRoom();
+  const cx = aside ? Math.max(70, W()*0.11) : W()/2;
+  const cy = SAFE.top + HUD_PAD + (aside ? 116 : 46);
   const wlColors = ["#fff","#ffee22","#ff7700","#ff2299","#cc22ff"];
   const col  = wlColors[Math.min(wl-1,4)];
   const big  = clamp(W()*0.058, 24, 44);
@@ -2008,7 +1953,7 @@ function drawTimedWeaponHUD() {
   const isStar  = timedWeapon.mode === "pierce";
   const col   = isStar ? "rgba(210,165,255,1)" : "rgba(100,200,255,1)";
   const glow  = isStar ? "rgba(190,120,255,0.7)" : "rgba(100,200,255,0.7)";
-  const bx = 16, by = SAFE.top + HUD_PAD + 56, barW = 100;
+  const bx = 16, by = SAFE.top + HUD_PAD + (WS.skillDisplay >= 1.05 ? 72 : 56), barW = 100;   // below the heat label
   const pct  = timedWeapon.remaining / CANDY_CONFIG.timedWeaponSecs;
   const secs = Math.ceil(timedWeapon.remaining);
   ctx.save();
@@ -2077,7 +2022,7 @@ function drawScorePopups() {
     ctx.save(); ctx.globalAlpha=a; ctx.textAlign="center"; ctx.textBaseline="middle";
     ctx.font=`900 ${clamp(W()*0.030,13,20)}px system-ui,sans-serif`;
     ctx.shadowBlur=12; ctx.shadowColor="rgba(255,220,80,0.9)"; ctx.fillStyle="rgba(255,220,80,1)";
-    ctx.fillText(p.val, p.x, p.y); ctx.restore();
+    ctx.fillText(p.val, p.x, screenY(p.y)); ctx.restore();
   }
 }
 
@@ -2261,27 +2206,25 @@ function drawGameOver() {
     line("NEW HIGH SCORE!",26,`rgba(255,${Math.round(200+55*Math.sin(t*5))},120,1)`,3,"rgba(255,220,80,1)");
     line("新記録！",16,"rgba(255,240,180,0.85)",12);
   } else {
-    line("SCORE / スコア",15,"rgba(255,255,255,0.62)",26);
+    line(thisRun.full ? "SCORE / スコア" : "SCORE / スコア（ハイスコアは ウェーブ１から）",15,"rgba(255,255,255,0.62)",26);
   }
-  line(`WAVE ${WS.wave}  •  KILLS ${totalKills}  •  BEST ${Math.max(score,highScore).toLocaleString()}`,18,"rgba(255,255,255,0.7)",3);
+  line(`WAVE ${WS.wave}  •  KILLS ${totalKills}  •  BEST ${bestShown().toLocaleString()}`,18,"rgba(255,255,255,0.7)",3);
   line(`ウェーブ ${WS.wave}  •  キル ${totalKills}  •  最大れんぞく ${maxCombo}`,15,"rgba(220,255,230,0.65)",22);
-  const gap=14, bw=clamp(W()*0.24,150,250), bh=clamp(H()*0.125,46,60), by=Math.min(y,H()-bh-10);
-  Object.assign(OVER_RETRY_BTN, { x:cx-bw-gap/2, y:by, w:bw, h:bh });
-  Object.assign(OVER_EXIT_BTN,  { x:cx+gap/2,    y:by, w:bw, h:bh });
+  const again = roomStart(WS.wave) > 1, count = again ? 3 : 2;
+  const gap=12, bw=clamp((W()-40-gap*(count-1))/count,130,250), bh=clamp(H()*0.125,46,60), by=Math.min(y,H()-bh-10);
+  const place = (b, i) => Object.assign(b, { x:cx-(bw*count+gap*(count-1))/2+i*(bw+gap), y:by, w:bw, h:bh });
   // Dim until the buttons wake up, so frantic tapping can't skip this screen.
   ctx.globalAlpha = gameOverReady() ? 1 : 0.35;
-  drawOverButton(OVER_RETRY_BTN, "#ffcc44", "#1a1020");
-  ctx.fillText("RETRY",cx-bw/2-gap/2,by+bh*0.36);
-  ctx.font="700 12px system-ui,sans-serif"; ctx.fillText("もういちど",cx-bw/2-gap/2,by+bh*0.74);
-  drawOverButton(OVER_EXIT_BTN, "rgba(255,255,255,0.14)", "rgba(255,255,255,0.92)");
-  ctx.fillText("EXIT",cx+bw/2+gap/2,by+bh*0.36);
-  ctx.font="700 12px system-ui,sans-serif"; ctx.fillText("カラスキーに もどる",cx+bw/2+gap/2,by+bh*0.74);
+  const button = (b, en, jp, fill, ink) => { drawOverButton(b, fill, ink); drawBilingual(en, jp, b.x+bw/2, by+bh*0.16, 18, 12, ink, ink); };
+  button(place(OVER_RETRY_BTN,0), again ? `RETRY: WAVE ${roomStart(WS.wave)}` : "RETRY", again ? "この へやから もういちど" : "もういちど", "#ffcc44", "#1a1020");
+  if (again) button(place(OVER_FIRST_BTN,1), "START OVER", "さいしょから", "#8fe0ff", "#0c2036");
+  else OVER_FIRST_BTN.w = 0;
+  button(place(OVER_EXIT_BTN,count-1), "EXIT", "カラスキーに もどる", "rgba(255,255,255,0.14)", "rgba(255,255,255,0.92)");
   ctx.restore();
 }
 function drawOverButton(b, fill, ink) {
   ctx.shadowBlur=0; ctx.fillStyle=fill; roundRect(b.x,b.y,b.w,b.h,b.h/2); ctx.fill();
   ctx.strokeStyle="rgba(255,255,255,0.45)"; ctx.lineWidth=1.5; ctx.stroke();
-  ctx.fillStyle=ink; ctx.font="900 18px system-ui,sans-serif";
 }
 
 function drawScreenFlash() {
@@ -2294,6 +2237,7 @@ function drawScreenFlash() {
 // ════════════════════════════════════════
 // Which picture of Booha to show; the reflection copies it.
 function boohaPose() {
+  if (giantOn() || giant.size > 1.15) return giantPose();
   if (boo.poseT > 0) return { name:"booScream", flip:false, big: 1.25 + 0.45 * Math.sin(Math.PI * clamp(1 - boo.poseT / BOO_CONFIG.poseSec, 0, 1)) };
   if (player.hurtT > 0) return { name:"booHurt", flip:false, big:1 };
   if (Math.abs(player.lean) > 2.2) return { name:"booLean", flip:player.lean < 0, big:1 };   // Booha-widths per second
@@ -2308,7 +2252,9 @@ function draw() {
     sy = rand(-shakeY, shakeY) * envelope;
   }
   ctx.save(); ctx.translate(sx,sy);
-  drawBackground();
+  if (flipScale() < 0.999) { ctx.fillStyle = "#07050f"; ctx.fillRect(-40, -40, W()+80, H()+80); }   // behind the turning room
+  ctx.save(); flipWorld(false); drawBackground(); ctx.restore();
+  flipWorld(true); inWorld = true;
 
   // Rocks
   for (const r of rocks) {
@@ -2372,10 +2318,8 @@ function draw() {
     // Boss:        phase >= 2      → bugBoss,  else bugNormal
     // Fallback:    bugNormal if specific sprite missing
     const isHurt = (b.hurtFlash||0) > 0 || b.stunT > 0;
-    let sprite = IMG.bugNormal;
-    if (b.isBoss) { if (b.phase >= 2) sprite = IMG.bugBoss; }
-    else if (b.diving || b.diveWind > 0) sprite = IMG.bugDive;
-    else if (isHurt) sprite = IMG.bugHurt;
+    const sprite = b.isBoss ? (b.phase >= 2 || lightsOut() ? dottyArt("boss") : dottyArt("normal"))
+      : b.diving || b.diveWind > 0 ? dottyArt("dive") : isHurt ? dottyArt("hit") : dottyArt("normal");
 
     const rising = b.fromMirror && b.enterT < b.enterDur;   // stepping out of a mirror
     if (rising) {
@@ -2413,7 +2357,6 @@ function draw() {
     }
   }
 
-  drawBossHealthBar();
   drawDroppers();
 
   // Bug shots
@@ -2442,7 +2385,8 @@ function draw() {
   // Candy
   for (const c of candies) {
     if (c.dead) continue;
-    const cs=candySize();
+    const cs=candySize() * (c.type==="giant" ? 1.5 + 0.1*Math.sin(stageTime*8) : 1);
+    if (c.type==="giant") drawGlow(c.x,c.y,cs*0.9,0.4,"rgba(255,235,150,.9)");
     if (c.type==="blue")  { ctx.save(); ctx.globalCompositeOperation="lighter"; drawGlow(c.x,c.y,22,0.22,"rgba(100,200,255,.65)"); ctx.restore(); }
     else if (c.type==="gold") { ctx.save(); ctx.globalCompositeOperation="lighter"; drawGlow(c.x,c.y,24,0.25,"rgba(255,220,80,.7)"); ctx.restore(); }
     else if (c.type==="green") { ctx.save(); ctx.globalCompositeOperation="lighter"; drawGlow(c.x,c.y,22,0.22,"rgba(80,255,140,.65)"); ctx.restore(); }
@@ -2501,7 +2445,7 @@ function draw() {
   const wl = weaponLevel();
   drawReflection();
   drawBooMeter();
-  if (player.hitIFrames > 0 && boo.poseT <= 0) ctx.globalAlpha = 0.75;
+  if (player.hitIFrames > 0 && boo.poseT <= 0 && !giantOn()) ctx.globalAlpha = 0.75;
   if (!IMG.booIdle) { ctx.fillStyle="#ff7eb9"; ctx.fillRect(player.x,player.y,player.w,player.h); }
   else {
     const pose = boohaPose(), ph = player.h * pose.big;
@@ -2517,14 +2461,17 @@ function draw() {
     }
   }
 
+  drawDarkness();
   drawBooWave();
+  inWorld = false;
   ctx.restore(); // end shake
 
   drawScreenFlash();
   if (bossCinematic.active) drawBossCinematic();
   drawMilestone();
 
-  if (started) {
+  if (started && !ending.on) {
+    drawBossHealthBar();
     drawEnergyBar();
     drawTimedWeaponHUD();
     drawCandyToast();
@@ -2538,11 +2485,13 @@ function draw() {
     drawFriendUnlockToast();
     drawPoopikaTalk();
     drawRoomTitle();
+    drawFlipWarning();
     drawScorePopups();
   }
 
   if (started && paused)                        drawPauseOverlay();
   if (gameOver) drawGameOver();
+  drawEnding();
 }
 
 // ════════════════════════════════════════
@@ -2576,12 +2525,13 @@ if (IS_COARSE && mobileControls) {
         return;
       }
       if (e.clientX>=ex.x&&e.clientX<=ex.x+ex.w&&e.clientY>=ex.y&&e.clientY<=ex.y+ex.h) {
-        setPaused(false); started=false; pauseAllMusic(); resetGame(); window.location.href="karasuki.html";
+        setPaused(false); started=false; resetGame(); window.location.href="karasuki.html";
       } else { setPaused(false); }
       return;
     }
     if (!started) return;
     e.preventDefault();
+    if (hitPauseBtn(e.clientX, e.clientY)) { setPaused(true); return; }
     if (pointerDown) { tryBoo(); return; }   // a second finger while steering
     dragId=e.pointerId; startTap(e);
     pointerDown=true; pointerX=e.clientX;
@@ -2594,6 +2544,7 @@ if (IS_COARSE && mobileControls) {
 }
 
 canvas.addEventListener("pointerdown", (e) => {
+  if (ending.on) { e.preventDefault(); tapEnding(e.clientX, e.clientY); return; }
   if (gameOver) { e.preventDefault(); tapGameOver(e.clientX, e.clientY); return; }
   if (IS_COARSE && inEdgeZone(e.clientX,30)) return;
   if (IS_COARSE && !paused && !hitPauseBtn(e.clientX,e.clientY)) { if (started) { e.preventDefault(); tryBoo(); } return; }
@@ -2609,7 +2560,7 @@ canvas.addEventListener("pointerdown", (e) => {
       return;
     }
     if (e.clientX>=ex.x&&e.clientX<=ex.x+ex.w&&e.clientY>=ex.y&&e.clientY<=ex.y+ex.h) {
-      setPaused(false); started=false; pauseAllMusic(); resetGame(); window.location.href="karasuki.html"; return;
+      setPaused(false); started=false; resetGame(); window.location.href="karasuki.html"; return;
     }
     setPaused(false); return;
   }
@@ -2626,9 +2577,9 @@ canvas.addEventListener("pointercancel",()  => { if (IS_COARSE) return; pointerD
 addEventListener("mousemove", (e) => { if (!pointerDown) return; pointerX=e.clientX; });
 
 addEventListener("keydown", (e) => {
-  if (gameOver) { if ((e.key==="r"||e.key==="R"||e.key==="Enter") && gameOverReady()) { e.preventDefault(); startInvadersRun(false); } return; }
+  if (gameOver) { if ((e.key==="r"||e.key==="R"||e.key==="Enter") && gameOverReady()) { e.preventDefault(); startInvadersRun(false, roomStart(WS.wave)); } return; }
   if (started && player.energy>0) { if (e.key==="p"||e.key==="P") { e.preventDefault(); setPaused(!paused); return; } }
-  if (paused) return;
+  if (paused || ending.on) return;
   if (e.key===" " && started) { e.preventDefault(); if (!e.repeat) tryBoo(); return; }
   if (e.key==="ArrowLeft"||e.key==="ArrowRight") { e.preventDefault(); pointerX=null; }
   keys.add(e.key);
@@ -2651,7 +2602,7 @@ addEventListener("keyup", (e) => keys.delete(e.key));
 })(canvas);
 
 history.pushState(null,"",location.href);
-window.addEventListener("popstate",()=>{ history.pushState(null,"",location.href); if(started&&!paused&&!gameOver) setPaused(true); });
+window.addEventListener("popstate",()=>{ history.pushState(null,"",location.href); if(started&&!paused&&!gameOver&&!ending.on) setPaused(true); });
 
 function handleTiltEvent(e) {
   const beta=typeof e.beta==="number"?e.beta:0, gamma=typeof e.gamma==="number"?e.gamma:0;
@@ -2665,12 +2616,13 @@ function handleTiltEvent(e) {
 // RESET
 // ════════════════════════════════════════
 function resetGame() {
-  if (score > highScore) { highScore=score; try{localStorage.setItem("booha_hiscore",highScore);}catch(_){} }
+  if (thisRun.full && score > highScore) { highScore=score; try{localStorage.setItem("booha_hiscore",highScore);}catch(_){} }
   resize();
   const bw = clamp(U()*0.17, 38, 68) * worldScale();
   player.w=bw; player.h=bw*spriteRatio(IMG.booIdle,1.07); player.x=W()/2-player.w/2; player.y=playerFloor();
   player.energy=100; player.glow=0; player.hitIFrames=0; player.boost=0; player.hurtT=0; player.lean=0;
-  resetBoo(); leaveRooms();
+  resetBoo(); leaveRooms(); resetFlip(); resetGiant();
+  ending.on=false; thisRun.full=true; thisRun.won=false;
   spawnRocks(1);
   bugs.length=0; booShots.length=0; bugShots.length=0; sparkles.length=0; candies.length=0;
   droppers.length=0; dropperTimer=0;
@@ -2678,7 +2630,7 @@ function resetGame() {
   combo=0; maxCombo=0; comboTimer=0; comboDisplay=0; comboPop=0; prevWeaponLevel=1;
   score=0; totalKills=0; lives=PLAYER_CONFIG.maxLives;
   playerShield=0; timedWeapon.level=0; timedWeapon.mode=null; timedWeapon.remaining=0;
-  stageTime=0; candyIn=CANDY_CONFIG.firstAfterKills; bossAlive=false; bossMusicIdx=0;
+  stageTime=0; candyIn=CANDY_CONFIG.firstAfterKills; bossAlive=false;
   WS.skillMult=1.0; WS.skillDisplay=1.0; WS.skillHeat=0; WS.groupStartT=0;
   booFireTimer=0; booAutoCD=0; shakeDecay=0; shakeDuration=0; shakeX=0; shakeY=0; hitStopTimer=0;
   screenFlash.alpha=0;
@@ -2696,22 +2648,21 @@ function resetGame() {
 // the game can be won; losing goes straight to the score and a quick retry.
 function endRun() {
   if (gameOver) return;
-  const newHigh = score > 0 && score > highScore;
+  const newHigh = thisRun.full && score > 0 && score > highScore;
   finishInvadersRun(false);
   gameOver = { at: performance.now(), newHigh };
   if (IS_COARSE && mobileControls) mobileControls.style.display="none";
   pointerDown=false; pointerX=null; dragId=null; tapStart=null; keys.clear();
   window._candyToast=null; window._rewardToast=null; window._friendToast=null; window._scorePopups=[];
-  clearTimeout(audioRetryTimer);
-  pauseAllMusic();
   playSfx("gameOver");
   if (newHigh) playSfx("newBest");
-  if (score > highScore) { highScore=score; try{localStorage.setItem("booha_hiscore",highScore);}catch(_){} }
+  if (thisRun.full && score > highScore) { highScore=score; try{localStorage.setItem("booha_hiscore",highScore);}catch(_){} }
 }
 function gameOverReady() { return !!gameOver && performance.now() - gameOver.at > 900; }
 function tapGameOver(x, y) {
   if (!gameOverReady()) return;
-  if (inBtn(OVER_RETRY_BTN, x, y)) { playSfx("uiConfirm"); startInvadersRun(false); }
+  if (inBtn(OVER_RETRY_BTN, x, y)) { playSfx("uiConfirm"); startInvadersRun(false, roomStart(WS.wave)); }
+  else if (OVER_FIRST_BTN.w && inBtn(OVER_FIRST_BTN, x, y)) { playSfx("uiConfirm"); startInvadersRun(false); }
   else if (inBtn(OVER_EXIT_BTN, x, y)) { playSfx("uiClick"); window.location.href = "karasuki.html?room=room_07"; }
 }
 
@@ -2722,7 +2673,9 @@ function tick(ts) {
     const rawDt=Math.min(0.033, (t-last)||0);
     last=t;
     updateShake(rawDt);
-    tickMarch(); tickBossDuck();
+    tickMarch();
+
+    if (ending.on) { tickEnding(rawDt); draw(); return; }
 
     // Hit stop — count down in real time but skip gameplay updates
     if (hitStopTimer > 0) {
@@ -2747,7 +2700,7 @@ function tick(ts) {
 // ════════════════════════════════════════
 // BOOT
 // ════════════════════════════════════════
-function startInvadersRun(continueRun) {
+function startInvadersRun(continueRun, fromWave = 1) {
   ensureAudio();
   started=true; gameOver=null;
   runStartedAt=performance.now();
@@ -2758,9 +2711,9 @@ function startInvadersRun(continueRun) {
     window._rewardToast = { en:"RUN RESTORED", jp:"つづきから スタート！", detail:"", color:"#a8f5c4", t:2.0 };
   } else {
     resetGame(); startWave(1);
-    if (PREVIEW_WAVE) startWave(PREVIEW_WAVE);
+    const jump = fromWave > 1 ? fromWave : PREVIEW_WAVE;
+    if (jump > 1) { thisRun.full = false; startWave(jump); }
   }
-  try { resumeAllMusic(); } catch(_){}
 }
 
 (async function boot() {
@@ -2775,18 +2728,6 @@ function startInvadersRun(continueRun) {
     }).catch(()=>{});
   }
 
-  // Only when the data file asks for the recorded track instead of the march.
-  if (SOUND_CONFIG.waveMusic !== "march") try {
-    bgm = new Audio(ASSET_PATHS.bgm);
-    bgm.loop = true;
-    bgm.preload = "auto";
-    setTrackVolume(bgm, 0.6);
-    bgm.addEventListener("error", () => {
-      if (started && !paused) {
-        retryAudioElement(bgm);
-      }
-    });
-  } catch(_){}
   try {
     const { trim, trimSet, silhouette } = InvadersArt;
     const P = ASSET_PATHS, types = Object.keys(P.candies);
@@ -2796,15 +2737,18 @@ function startInvadersRun(continueRun) {
       loadImg(P.background), one(P.booIdle), one(P.booShoot), one(P.booScream), one(P.booHurt), one(P.booLean),
       one(P.bugNormal), one(P.bugDive), one(P.bugHurt), one(P.bugBoss),
     ]);
-    const sweets = await Promise.all(types.map(t => one(P.candies[t])));
+    types.push("giant");
+    const sweets = await Promise.all(types.map(t => one(t === "giant" ? P.giantCandy : P.candies[t])));
     IMG.candies = Object.fromEntries(types.map((t, i) => [t, sweets[i]]));
     IMG.rocks = trimSet(await Promise.all(P.rocks.map(loadImg)));
     IMG.rockFlash=IMG.rocks.map(r => silhouette(r, "#fff1b0"));
-    IMG.mirrored = Object.fromEntries(["booIdle","booShoot","booScream","booHurt","booLean"].map(n => [n, InvadersArt.moonlit(IMG[n], "#a9cdf5")]));
+    IMG.booStuffed = await one(P.booStuffed);
+    IMG.mirrored = Object.fromEntries(["booIdle","booShoot","booScream","booHurt","booLean","booStuffed"].map(n => [n, InvadersArt.moonlit(IMG[n], "#a9cdf5")]));
     // Later rooms load while the first waves are played.
     IMG.rooms = {};
     for (const [id, src] of Object.entries(P.rooms)) loadImg(src).then(img => { IMG.rooms[id] = img; }).catch(() => {});
     for (const [name, src] of Object.entries(P.later)) one(src).then(img => { IMG[name] = img; }).catch(() => {});
+    dressDotties(one);
   } catch(err) { console.warn("Asset load:", err); }
 
   resetGame();
@@ -2822,17 +2766,16 @@ function startInvadersRun(continueRun) {
   const saveMenuBtn = document.getElementById("invadersSaveMenuBtn");
   if (saveMenuBtn) saveMenuBtn.addEventListener("click", () => { playSfx("uiClick"); if (window.BoohaSaveMenu) BoohaSaveMenu.open(); });
 
-  // If a browser rejected music during a background/visibility transition,
+  // If the sound was interrupted (a call, another app),
   // the next real user gesture gives us a safe opportunity to resume it.
   const retryAudioFromGesture = () => {
     if (!started) return;
     ensureAudio();
-    if (!paused) resumeAllMusic();
   };
   addEventListener("pointerdown", retryAudioFromGesture, { passive: true });
   addEventListener("keydown", retryAudioFromGesture, { passive: true });
   addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && started && !paused) resumeAllMusic();
+    if (document.visibilityState === "visible" && started && !paused) ensureAudio();
   });
 
  document.getElementById("startExitBtn")?.addEventListener("pointerdown", e => {

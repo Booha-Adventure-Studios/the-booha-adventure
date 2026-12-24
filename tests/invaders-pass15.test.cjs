@@ -12,7 +12,7 @@ const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
-const NAMES = ['data', 'sound', 'march', 'boo', 'rooms', 'bugs', 'poopika', 'engine'].map(n => `js/invaders-${n}.js`);
+const NAMES = ['data', 'sound', 'songs', 'march', 'boo', 'rooms', 'dark', 'flip', 'bugs', 'poopika', 'king', 'giant', 'ending', 'engine'].map(n => `js/invaders-${n}.js`);
 const page = read('booha_invaders.html');
 
 function game() {
@@ -84,7 +84,7 @@ const quiet = 'bugs.length=0; bugShots.length=0; booShots.length=0; candies.leng
 {
   const g = game();
   assert.ok(g.run('audioCtx') === g.context, 'uses the app\'s shared audio context');
-  assert.ok(!g.box.audioFiles.some(f => /bgm/.test(f)), 'the recorded wave track is not downloaded');
+  assert.deepStrictEqual(g.box.audioFiles, [], 'no recorded music is downloaded');
 }
 
 // Every sound the engine asks for exists, and each one makes a sound.
@@ -123,7 +123,7 @@ const quiet = 'bugs.length=0; bugShots.length=0; booShots.length=0; candies.leng
   assert.ok((g.run('paused=false'), g.play(1, () => { g.run(quiet); }), g.heard.length) > 0);
   assert.strictEqual(count('muted=true'), 0, 'silent when the sound is off');
   g.run('muted=false; bossAlive=true;');
-  assert.strictEqual(g.run('marchAllowed()'), false, 'boss music has the stage to itself');
+  assert.strictEqual(g.run('currentSong()'), 'bigDotty', 'a boss brings its own song');
   g.run('bossAlive=false; lives=0; player.energy=0;');
   g.play(3);
   const after = g.heard.length; g.play(2);
@@ -147,7 +147,7 @@ const quiet = 'bugs.length=0; bugShots.length=0; booShots.length=0; candies.leng
   assert.ok(g.run('voicesNow <= SOUND_CONFIG.maxVoices'));
 }
 
-const order = ['data', 'art', 'sound', 'march', 'boo', 'engine'].map(n => page.indexOf(`js/invaders-${n}.js`));
+const order = ['data', 'art', 'sound', 'songs', 'march', 'boo', 'engine'].map(n => page.indexOf(`js/invaders-${n}.js`));
 order.forEach((at, i) => assert.ok(at > 0 && (!i || at > order[i - 1]), 'scripts load in order'));
 
 console.log('Booha Invaders pass 15 checks passed.');

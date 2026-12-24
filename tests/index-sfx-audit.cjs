@@ -131,7 +131,6 @@ for (const g of ['vocab-speed.js', 'sentence-speed.js']) {
     'js/grimmerglen.js': ['setTrackVolume(grimmerglenMusic', 'setTrackVolume(grimmerglenDance', 'setTrackVolume(boohaChangeAudio, 0)'],
     'js/utsuroba.js': ['setTrackVolume(music, 0.65)', 'setTrackVolume(booDance'],
     'js/karasuki.js': ['setTrackVolume(music, 0.65)'],
-    'js/invaders-engine.js': ['setTrackVolume(bossBgm, 0.9)', 'setTrackVolume(bgm, 0.6)'],
     'booha_blocks.html': ['setTrackVolume(bgmAudio,0.28)', 'setTrackVolume(dangerAudio,0.55)', 'setTrackVolume(goAudio,0.95)'],
     'happy_house.html': ['setTrackVolume(bgm, 0.65)'],
   };

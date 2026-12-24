@@ -17,11 +17,9 @@ assert.match(start, /runStartedAt=performance\.now\(\)/);
 assert.match(start, /if \(continueRun && restoreInvadersCheckpoint\(\)\)/);
 assert.match(start, /gameOver=null/);
 
-const audio = engine.slice(engine.indexOf('function retryAudioElement'), engine.indexOf('// ════════════════════════════════════════\n// ASSETS'));
-assert.match(audio, /catch \(_\) \{ retryAudioElement\(el\); \}/);
-// Pass 10 added a `|| muted` arm to this same early-return — still the
-// same "no element, paused, or (now) muted → don't play" guard.
-assert.match(audio, /if \(!el \|\| paused(?: \|\| muted)?\) return/);
+// Pass 10's sound switch and pause both silence the music (pass 18: made in code).
+const march = fs.readFileSync(path.join(ROOT, 'js/invaders-march.js'), 'utf8');
+assert.match(march, /return started && !paused && !muted && !gameOver/);
 
 assert.match(data, /introDelaySec:\s*0\.35/);
 assert.match(data, /waveCardSec:\s*1\.15/);

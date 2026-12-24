@@ -21,7 +21,9 @@
  *
  * opts: season ({look, snow}, default: today's phase or ?intro-season=),
  *       container (element to play inside, default: the whole page),
- *       keep (true: leave the black layer up; default true).
+ *       keep (true: leave the black layer up; default true),
+ *       silent (true: play without sound, for a page whose sound is off).
+ * An entry with captions (config: OUTROS) shows them near the bottom.
  * BoohaIntroPlayer.configure({ root, fonts, audioExt }) changes asset paths.
  */
 (function (root) {
@@ -121,7 +123,9 @@
 .bi-k{display:block;font-size:calc(var(--bi-w)*.032);font-weight:600;letter-spacing:.32em;padding-left:.32em;color:#d9c9a3;opacity:0;margin-bottom:.35em;filter:drop-shadow(0 .06em .12em rgba(0,0,0,.9))}
 .bi-l{display:block;font-size:calc(var(--bi-w)*var(--bi-fs));font-weight:900;white-space:nowrap;filter:drop-shadow(0 .03em 0 #1a120a) drop-shadow(0 .06em .16em rgba(0,0,0,.85)) drop-shadow(0 0 .35em rgba(150,185,215,.22))}
 .bi-c{display:inline-block;opacity:0;will-change:transform,opacity,filter;background:linear-gradient(180deg,#fdf6e4 0%,#eadbb6 42%,#b9955a 78%,#7d5c2e 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:#eadbb6}
-.bi-s{display:inline-block;width:.3em}`;
+.bi-s{display:inline-block;width:.3em}
+.bi-cap{position:absolute;left:0;right:0;bottom:max(7%,env(safe-area-inset-bottom));text-align:center;pointer-events:none;opacity:0;white-space:nowrap;line-height:1.3;color:#fff;font-family:system-ui,-apple-system,'Hiragino Maru Gothic ProN','Noto Sans JP',sans-serif;font-weight:800;text-shadow:0 .06em .12em #000,0 0 .5em rgba(0,0,0,.85),0 0 1.1em rgba(0,0,0,.6)}
+.bi-cap span{display:block}`;
     const tag = document.createElement('style');
     tag.textContent = css;
     document.head.appendChild(tag);
@@ -144,12 +148,12 @@
   }
 
   function preload(id, season) {
-    const world = C && C.WORLDS[id];
+    const world = C && C.entry(id);
     if (!world) return Promise.resolve();
     const look = (season || currentSeason()).look;
     const shots = C.shotsFor(id, look);
     return Promise.all([fonts(), soundFor(world).catch(() => null),
-      ...shots.map(s => picture(C.pictureSrc(s.picture, look, paths.root)).ready)]).catch(() => {});
+      ...shots.map(s => picture(C.shotSrc(s, look, paths.root)).ready)]).catch(() => {});
   }
 
   // Cover the stage with the picture, centred on (x, y), at zoom z (>= 1).
@@ -251,7 +255,7 @@
     const imgs = shots.map(s => {
       const img = document.createElement('img');
       img.className = 'bi-shot'; img.alt = ''; img.draggable = false;
-      img.src = C.pictureSrc(s.picture, look, paths.root);
+      img.src = C.shotSrc(s, look, paths.root);
       layer.appendChild(img);
       return img;
     });
@@ -265,14 +269,20 @@
     });
     title.innerHTML = html;
     const veil = document.createElement('div'); veil.className = 'bi-veil';
-    layer.append(fx, glow, title, veil);
+    if (world.titleY) {
+      title.style.top = `${world.titleY * 100}%`;
+      glow.style.transform = `translateY(${(world.titleY - 0.5) * 100}%)`;
+    }
+    const cap = document.createElement('div'); cap.className = 'bi-cap';
+    cap.innerHTML = '<span></span><span></span>';
+    layer.append(fx, glow, title, cap, veil);
     holder.appendChild(layer);
-    return { layer, imgs, fx, g: fx.getContext('2d'), glow, title, veil,
+    return { layer, imgs, fx, g: fx.getContext('2d'), glow, title, cap, veil,
       kicker: title.querySelector('.bi-k'), lines: [...title.querySelectorAll('.bi-l')] };
   }
 
   function play(id, opts = {}) {
-    const world = C && C.WORLDS[id];
+    const world = C && C.entry(id);
     if (!world || typeof document === 'undefined') return Promise.resolve('error');
     unlock();
     close();
@@ -329,10 +339,12 @@
       document.addEventListener('visibilitychange', onVisibility);
 
       const timeout = new Promise(r => setTimeout(() => r('timeout'), LOAD_TIMEOUT_MS));
+      // A story still makes sense without its music, so it does not wait long.
+      const soundWait = new Promise(r => setTimeout(() => r(null), LOAD_TIMEOUT_MS * 0.7));
       const loads = Promise.all([
-        soundFor(world).catch(() => null),
+        opts.silent ? null : Promise.race([soundFor(world).catch(() => null), ...(world.captions ? [soundWait] : [])]),
         fonts(),
-        ...shots.map(s => picture(C.pictureSrc(s.picture, season.look, paths.root)).ready),
+        ...shots.map(s => picture(C.shotSrc(s, season.look, paths.root)).ready),
       ]);
       Promise.race([loads, timeout]).then(result => {
         if (run.finished) return;
@@ -411,12 +423,27 @@
         const end = world.duration;
         ui.veil.style.opacity = Math.max(t < cam.fadeIn ? 1 - t / cam.fadeIn : 0, t > end - cam.fadeOut ? clamp((t - (end - cam.fadeOut)) / cam.fadeOut) : 0);
         title(t, glow);
+        if (world.captions) caption(t, w, h);
         ui.g.clearRect(0, 0, w, h);
         if (!still) {
           const shot = shots[current];
           const kind = shot.indoor ? 'dust' : season.snow ? `snow-${season.snow}` : world.effect;
           drawEffect(ui.g, kind, t, w, h, emit);
         }
+      }
+
+      // One line each, sized so the longest sentence never wraps.
+      let shownCap = null;
+      function caption(t, w, h) {
+        const c = world.captions.find(x => t >= x.from && t < x.to) || null;
+        if (c && c !== shownCap) {
+          const [en, jp] = ui.cap.children;
+          en.textContent = c.en; jp.textContent = c.jp;
+          en.style.fontSize = `${Math.min(w * 0.05, h * 0.085, w * 0.92 / (c.en.length * 0.56)).toFixed(1)}px`;
+          jp.style.fontSize = `${Math.min(w * 0.034, h * 0.058, w * 0.92 / (c.jp.length * 1.05)).toFixed(1)}px`;
+          shownCap = c;
+        }
+        ui.cap.style.opacity = c ? Math.min(clamp((t - c.from) / 0.3), clamp((c.to - t) / 0.3)).toFixed(3) : 0;
       }
 
       function title(t, glow) {

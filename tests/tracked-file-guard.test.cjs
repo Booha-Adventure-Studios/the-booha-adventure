@@ -31,9 +31,7 @@ const OTHER_MAX = 5 * MiB;
 
 // Named exceptions carry their own ceiling so they cannot grow silently.
 const allowlistedOversized = new Map([
-  // Invaders end screen: 1080p, ~35 s, plays once at the end of the game and
-  // is deferred (preload="none", never precached). ~15.9 MiB today.
-  ['assets/invaders/b-i-endscreen.mp4', 16 * MiB],
+  // None today: the Invaders end video became an outro on the intro player.
 ]);
 
 function capFor(relative) {
@@ -74,10 +72,8 @@ for (const ext of ['.wav', '.aif', '.aiff', '.mov']) {
 assert.strictEqual(checkTrackedPath('probe.mp3', fixed(4 * MiB)).length, 0, '4 MiB audio passes');
 assert.strictEqual(checkTrackedPath('probe.mp3', fixed(6 * MiB)).length, 1, '6 MiB audio fails');
 assert.strictEqual(checkTrackedPath('probe.mp4', fixed(9 * MiB)).length, 0, '9 MiB video passes');
-assert.strictEqual(checkTrackedPath('probe.mp4', fixed(16 * MiB)).length, 1, 'a second 16 MiB video fails');
+assert.strictEqual(checkTrackedPath('probe.mp4', fixed(16 * MiB)).length, 1, 'a 16 MiB video fails');
 assert.strictEqual(checkTrackedPath('probe.webp', fixed(6 * MiB)).length, 1, '6 MiB non-media file fails');
-assert.strictEqual(checkTrackedPath('assets/invaders/b-i-endscreen.mp4', fixed(15.9 * MiB)).length, 0, 'end screen passes at its size');
-assert.strictEqual(checkTrackedPath('assets/invaders/b-i-endscreen.mp4', fixed(17 * MiB)).length, 1, 'end screen cannot grow past its own ceiling');
 
 const tracked = childProcess.execFileSync('git', ['ls-files', '-z'], {
   cwd: root,

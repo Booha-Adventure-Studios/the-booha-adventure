@@ -104,6 +104,31 @@
       sting: 'akiya', duration: 6.0, titleIn: 2.0, titleOut: null, effect: 'dust', shots: [{ picture: 'akiya' }] },
   });
 
+  // Outros use the same player but are not worlds: no weekly rule, no seasonal
+  // looks. Their pictures are named by path (src), and captions tell a story:
+  // en and jp, shown from "from" to "to" seconds. titleY moves the title off
+  // a face (0 top, 1 bottom; the middle when left out).
+  const OUTROS = Object.freeze({
+    invadersOutro: { kicker: 'Booha Invaders', lines: ['THE END'], size: [0.12],
+      sting: 'invadersOutro', duration: 31, titleIn: 25.4, titleOut: null, titleY: 0.72, effect: 'sparkles',
+      shots: [
+        { src: 'assets/invaders/outro-booha.webp', until: 9.2, x: 0.5, y: 0.52, glow: 0 },
+        { src: 'assets/invaders/outro-meadow.webp', until: 16.4, x: 0.5, y: 0.42, glow: 0 },
+        { src: 'assets/invaders/outro-candy.webp', until: 23.6, x: 0.5, y: 0.6, glow: 0 },
+        { src: 'assets/invaders/outro-friends.webp', x: 0.5, y: 0.5, glow: 0.9 },
+      ],
+      captions: [
+        { from: 1.0, to: 3.8, en: 'Wow, that was wild!', jp: 'すごかった〜！' },
+        { from: 4.4, to: 8.9, en: 'Do you know why Booha and Dotty started fighting?', jp: 'ブーハーとドッティは、どうして戦いはじめたと思う？' },
+        { from: 9.8, to: 12.7, en: "You'll never, ever, ever guess!", jp: 'ぜったい、ぜったい、ぜったい当たらないよ！' },
+        { from: 13.2, to: 16.1, en: "Okay, I'll give you a hint.", jp: 'じゃあ、ヒントをあげるね。' },
+        { from: 17.0, to: 19.6, en: 'Look at the ground...', jp: '地面を見て……' },
+        { from: 20.0, to: 23.4, en: "They're fighting over candy!!", jp: 'キャンディを取り合ってたんだ！！' },
+        { from: 26.4, to: 30.8, en: '', jp: 'おしまい' },
+      ] },
+  });
+  const entry = id => WORLDS[id] || OUTROS[id];
+
   // phase: a dated phase from booha-skins.js (its id picks the snow, its
   // looks.intro the pictures). A phase with neither keeps the default.
   function seasonForPhase(phase) {
@@ -143,16 +168,19 @@
     return used ? `${root}/${used}/${picture}.webp` : null;
   }
 
+  // Where a shot's picture is: its own path, or the look's folder.
+  function shotSrc(shot, look, root = ROOT) { return shot.src || pictureSrc(shot.picture, look, root); }
+
   // The shots of one intro for a look, with their times and camera points.
   function shotsFor(id, look) {
-    const world = WORLDS[id];
+    const world = entry(id);
     if (!world) return [];
     let start = 0;
     return world.shots.map((shot, index) => {
       const end = index === world.shots.length - 1 ? world.duration : shot.until;
-      const used = pictureLook(shot.picture, look);
-      const point = PICTURES[shot.picture][used];
-      const result = { picture: shot.picture, look: used, t0: start, t1: end, indoor: !!shot.indoor,
+      const used = shot.src ? 'default' : pictureLook(shot.picture, look);
+      const point = shot.src ? p(shot.x, shot.y, shot.glow) : PICTURES[shot.picture][used];
+      const result = { picture: shot.picture, src: shot.src || null, look: used, t0: start, t1: end, indoor: !!shot.indoor,
         x: point.x, y: point.y, lx: point.lx, glow: point.glow };
       start = end;
       return result;
@@ -160,7 +188,7 @@
   }
 
   return Object.freeze({
-    ROOT, LOOKS, FALLBACK, CAMERA, PHASES, DEFAULT_PHASES, DEFAULT_SEASON, PREVIEW, PICTURES, WORLDS,
-    seasonForPhase, seasonFor, previewSeason, pictureLook, pictureSrc, shotsFor,
+    ROOT, LOOKS, FALLBACK, CAMERA, PHASES, DEFAULT_PHASES, DEFAULT_SEASON, PREVIEW, PICTURES, WORLDS, OUTROS,
+    entry, seasonForPhase, seasonFor, previewSeason, pictureLook, pictureSrc, shotSrc, shotsFor,
   });
 });

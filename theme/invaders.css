@@ -199,16 +199,3 @@ canvas {
 #mobileHoldControls .zone { position: absolute; top: 0; bottom: 0; width: 50%; }
 #mobileHoldControls .zone.left { left: 0; }
 #mobileHoldControls .zone.right { right: 0; }
-
-/* ── END VIDEO ── */
-#endVideo {
-  position: fixed; inset: 0;
-  width: 100vw; height: 100vh;
-  max-width: 92vw; max-height: 92vh;
-  margin: auto;
-  object-fit: contain; object-position: center;
-  background: #000;
-  opacity: 0; pointer-events: none;
-  z-index: 99998;
-  transition: opacity 900ms ease;
-}

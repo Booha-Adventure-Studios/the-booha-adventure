@@ -17,10 +17,12 @@ const ASSET_PATHS = {
   booShoot:    ASSET_BASE + "booha-invad-2.webp",
   booScream:   ASSET_BASE + "booha-scream.webp",   // the BOO
   booHurt:     ASSET_BASE + "booha-hurt.webp",
+  booStuffed:  ASSET_BASE + "booha-stuffed.webp",  // Giant Booha
   booLean:     ASSET_BASE + "booha-leaning.webp",  // faces right; mirrored for left
   bugNormal:   ASSET_BASE + "dotty-normal.webp",
   bugDive:     ASSET_BASE + "dotty-diving.webp",
   bugHurt:     ASSET_BASE + "dotty-hit.webp",      // hit flash, and while stunned
+  giantCandy:  ASSET_BASE + "candy-rainbow-gobstopper.webp",
   bugBoss:     ASSET_BASE + "bug-3.webp",   // angry boss sprite (phase 2 + 3)
   candies: {
     pink:  ASSET_BASE + "candy-pink-swirl.webp",
@@ -30,8 +32,20 @@ const ASSET_PATHS = {
     green: ASSET_BASE + "candy-green-jawbreaker.webp",
   },
   // Loaded while the first waves are played.
-  rooms: { mirror: ASSET_BASE + "haunted-mirror-hall.webp" },
+  rooms: {
+    mirror: ASSET_BASE + "haunted-mirror-hall.webp",
+    dark:   "assets/img/muenba/room_06.webp",
+    flip:   "assets/img/utsuroba/room_14.webp",
+  },
+  // A Dotty for each room. A pose without a picture (boss, here) gets the
+  // room's own colors instead (ROOMS[...].hueShift).
+  dotty: {
+    mirror: { normal: ASSET_BASE + "dotty-mirror-normal.webp",  dive: ASSET_BASE + "dotty-mirror-diving.webp",  hit: ASSET_BASE + "dotty-mirror-hit.webp" },
+    dark:   { normal: ASSET_BASE + "dotty-lantern-normal.webp", dive: ASSET_BASE + "dotty-lantern-diving.webp", hit: ASSET_BASE + "dotty-lantern-hit.webp" },
+    flip:   { normal: ASSET_BASE + "dotty-bat-normal.webp",     dive: ASSET_BASE + "dotty-bat-diving.webp",     hit: ASSET_BASE + "dotty-bat-hit.webp" },
+  },
   later: {
+    king:         ASSET_BASE + "dotty-king.webp",
     bugThief:     ASSET_BASE + "dotty-thief.webp",
     bugUmbrella:  ASSET_BASE + "dotty-umbrella.webp",
     bugConductor: ASSET_BASE + "dotty-conductor.webp",
@@ -44,13 +58,6 @@ const ASSET_PATHS = {
     ASSET_BASE + "rock3.webp",
     ASSET_BASE + "rock4.webp",
   ],
-  bgm:         ASSET_BASE + "invaders-bgm.mp3",
-  bossMusic:   [
-    ASSET_BASE + "dotty-boss-1.mp3",
-    ASSET_BASE + "dotty-boss-2.mp3",
-    ASSET_BASE + "dotty-boss-3.mp3",
-  ],
-  endVideo:    ASSET_BASE + "b-i-endscreen.mp4",
 };
 
 // ── PLAYER ───────────────────────────────────────────────────
@@ -82,18 +89,67 @@ const BOSS_CONFIG = {
 
 // ── ROOMS ────────────────────────────────────────────────────
 // Five waves each, boss included, then the next; after the last, from the top.
-const ROOM_ORDER = ["forest", "mirror"];
+const ROOM_ORDER = ["forest", "mirror", "dark", "flip"];
+const FINAL_WAVE = 20;       // beating this boss wins the game; after that it goes on for ever
 const ROOMS = {
   forest: { id: "forest", boss: "dotty" },
   mirror: {
-    id: "mirror", boss: "poopika", hue: 32,
+    id: "mirror", boss: "poopika", hue: 32, hueShift: 140,
     reflection: true,
     mendSec: 4.5,            // how long a broken reflection stays away
     title: { en: "MIRROR HALL", jp: "かがみの ろうか" },
     hint:  { en: "Your reflection fights too!", jp: "かがみの ブーハーも たたかうよ！" },
   },
+  dark: {
+    id: "dark", boss: "dotty", hue: 225, hueShift: 200,
+    dark: true,
+    title: { en: "LIGHTS OUT", jp: "まっくら" },
+    hint:  { en: "Your shots light the way!", jp: "うった ひかりで さがそう！" },
+  },
+  flip: {
+    id: "flip", boss: "king", hue: 275, hueShift: -45,
+    flips: true,
+    title: { en: "UPSIDE DOWN", jp: "さかさまの みち" },
+    hint:  { en: "Hold on tight!", jp: "しっかり つかまってね！" },
+  },
 };
 const ROOM_TITLE_SEC = 3.8;
+
+const BOSS_NAMES = {
+  dotty:   { en: "BIG DOTTY",  jp: "ビッグ ドッティ" },
+  poopika: { en: "POOPIKA",    jp: "プピカ" },
+  king:    { en: "KING DOTTY", jp: "キング ドッティ" },
+};
+const DARK_CONFIG = {
+  depth:       0.93,   // how black: 0 = normal light, 1 = pitch black
+  booLightSec: 2.4,    // a BOO lights the room this long
+  blownLamp:   0.38,   // Booha's light after the boss blows on it
+  blownSec:    3,
+  blowEvery:   8,
+};
+const FLIP_CONFIG = {
+  firstAfter: 6,       // seconds into the room
+  every:      [11, 16],
+  warnSec:    1.1,
+  turnSec:    0.8,
+  drop:       58,      // px a hanging Booha is lowered, to clear the score
+};
+const KING_CONFIG = {
+  hp:            240,
+  hpGainPerBoss: 60,
+  damage:        12,
+  fireEvery:     1.9,
+  callEvery:     7,
+  maxHelpers:    2,
+};
+const GIANT_CONFIG = {
+  size:      2.5,
+  eatSec:    5,
+  fullSec:   1.3,      // sitting there stuffed, before the burp
+  atOnce:    4,        // bugs in the air at the same time
+  bossPower: 2,        // his shots on a boss meanwhile
+  luck:      0.012,    // chance per beaten bug, besides one sure one in each room
+};
 
 // ── POOPIKA ──────────────────────────────────────────────────
 const POOPIKA_CONFIG = {
@@ -179,21 +235,13 @@ const CANDY_CONFIG = {
 const WAVE_TIERS = [
   // The first four waves are the onboarding runway. Keep four formations,
   // but make them small enough that the player reaches the first boss quickly.
-  { from:  1, to:  4,  groups: [2,  3,  4,  4]  },
-  { from:  5, to: 10,  groups: [4,  8, 12, 16]  },
-  { from: 11, to: 20,  groups: [6, 12, 18, 24]  },
-  { from: 21, to: 30,  groups: [10, 18, 26, 34] },
-  { from: 31, to: 50,  groups: [14, 22, 32, 42] },
+  // "extra" bugs per group are added little by little over the tier.
+  { from:  1, to:  4,  groups: [2,  3,  4,  4],  extra: 0  },
+  { from:  5, to: 10,  groups: [4,  6,  8,  10], extra: 3  },
+  { from: 11, to: 20,  groups: [5,  8,  10, 13], extra: 4  },
+  { from: 21, to: 30,  groups: [8,  13, 18, 24], extra: 10 },
+  { from: 31, to: 50,  groups: [12, 20, 28, 36], extra: 14 },
 ];
-
-// Extra bugs added based on tier progress (0 = start of tier, max = end)
-const WAVE_EXTRA_BUGS = {
-  tier1: 0,   // waves 1–4: no extras
-  tier2: 4,   // waves 5–10
-  tier3: 8,   // waves 11–20
-  tier4: 12,  // waves 21–30
-  tier5: 16,  // waves 31–50
-};
 
 // ── WAVE PACING ──────────────────────────────────────────────
 const WAVE_SCALE = {
@@ -218,13 +266,12 @@ const WAVE_SCALE = {
 
 // ── SOUND ────────────────────────────────────────────────────
 const SOUND_CONFIG = {
-  waveMusic:    "march",  // "march" = made in code; "recorded" = invaders-bgm.mp3
   master:       0.8,
   effects:      1.9,
   music:        1.35,    // the march
-  tempo:        92,       // beats per minute at the start of wave 1
-  tempoPerWave: 1.6,
+  tempoPerWave: 1.6,      // beats per minute added each wave (songs set their own start)
   tempoRise:    0.55,     // this much faster by the last bug of a wave
+  bossTempoRise: 0.32,    // and by a boss's last bit of health
   dangerEnergy: 25,       // heartbeat from here down
   maxVoices:    40,
 };

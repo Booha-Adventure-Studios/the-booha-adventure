@@ -26,6 +26,9 @@ function enterRoom(wave) {
   room.now = next;
   room.fade = room.before ? 0 : 1;
   reflection.brokenT = 0;
+  dark.lamp = 1; dark.blownT = 0; dark.sparks.length = 0;
+  resetFlip();
+  steerAnywhere(next.flips === true);
   room.titleT = next.title ? ROOM_TITLE_SEC : 0;
   if (next.title) playSfx("roomEnter");
 }
@@ -35,10 +38,37 @@ function updateRoom(dt) {
   room.fade = Math.min(1, room.fade + dt / 1.3);
   room.titleT = Math.max(0, room.titleT - dt);
   reflection.shineT = Math.max(0, reflection.shineT - dt);
+  if (lightsOut()) updateDark(dt);
+  updateFlip(dt);
   if (reflection.brokenT > 0) {
     reflection.brokenT -= dt;
     if (reflection.brokenT <= 0) { reflection.shineT = 0.6; playSfx("mirrorBack"); }
   }
+}
+
+// Upside down, a thumb on the lower screen would cover the bugs, so the whole
+// screen steers there.
+function steerAnywhere(on) {
+  const zone = document.getElementById("mobileHoldControls");
+  if (zone) zone.style.height = on ? "100%" : "";
+}
+
+// ── A Dotty for each room ────────────────────────────────────
+// Pictures come from ASSET_PATHS.dotty[room]; a room without them gets the
+// normal Dotty in its own colors (ROOMS[room].hueShift).
+function dottyArt(pose) {
+  const plain = { normal: IMG.bugNormal, dive: IMG.bugDive, hit: IMG.bugHurt, boss: IMG.bugBoss }[pose];
+  return (IMG.dotty && room.now && IMG.dotty[room.now.id] && IMG.dotty[room.now.id][pose]) || plain;
+}
+function dressDotties(load) {
+  IMG.dotty = {};
+  ROOM_ORDER.forEach((id, i) => setTimeout(() => {
+    const looks = IMG.dotty[id] = {}, own = ASSET_PATHS.dotty[id] || {}, turn = ROOMS[id].hueShift;
+    for (const [pose, plain] of [["normal", IMG.bugNormal], ["dive", IMG.bugDive], ["hit", IMG.bugHurt], ["boss", IMG.bugBoss]]) {
+      if (own[pose]) load(own[pose]).then(img => { looks[pose] = img; }).catch(() => {});
+      else if (turn && plain) looks[pose] = InvadersArt.shift(plain, turn, 1.1);
+    }
+  }, 60 * i));
 }
 
 // ── The reflection ───────────────────────────────────────────

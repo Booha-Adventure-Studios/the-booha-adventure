@@ -294,6 +294,10 @@ const CURRENT_CACHES = {
   // longer download invaders-bgm.mp3. No bump.
   // Booha Invaders pass 16: Mirror Hall; adds js/invaders-rooms.js, js/invaders-bugs.js and
   // js/invaders-poopika.js. No bump.
+  // Booha Invaders pass 17: Lights Out, Upside Down, Giant Booha, King Dotty and the ending; adds
+  // js/invaders-dark.js, -flip.js, -king.js, -giant.js and -ending.js. No bump.
+  // Booha Invaders pass 18: a Dotty for each room, all music made in code (js/invaders-songs.js)
+  // and an outro on the intro player; the recorded music and end video are gone. No bump.
   pages:  'booha-pages-2026-637',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.

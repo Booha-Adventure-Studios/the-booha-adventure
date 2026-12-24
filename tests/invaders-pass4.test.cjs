@@ -8,12 +8,10 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const engine = fs.readFileSync(path.join(ROOT, 'js/invaders-engine.js'), 'utf8');
 
-assert.match(engine, /function retryAudioElement\(el\)/);
-assert.match(engine, /try \{\n\s*const promise = el\.play\(\)/);
-assert.match(engine, /promise\.catch\(\(\) => retryAudioElement\(el\)\)/);
-assert.match(engine, /catch \(_\) \{ retryAudioElement\(el\); \}/);
-assert.match(engine, /retryAudioElement\(bgm\)/);
-assert.match(engine, /retryAudioElement\(bossBgm\)/);
+// Pass 18: all music is made in code, so nothing has to load or be retried.
+// A tap or coming back to the page only wakes the sound.
+assert.doesNotMatch(engine, /new Audio\(/);
+assert.match(engine, /retryAudioFromGesture = \(\) => \{[\s\S]{0,80}ensureAudio\(\);/);
 
 const banner = engine.slice(engine.indexOf('function drawWaveBanner'), engine.indexOf('function drawBossCinematic'));
 assert.doesNotMatch(banner, /Legacy full-screen card/);

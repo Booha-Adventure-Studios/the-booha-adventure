@@ -47,7 +47,7 @@ function game() {
   box.window = box;
   vm.createContext(box);
   // One file at a time, in page order, the way a browser does it.
-  for (const code of [read('js/invaders-data.js'), read('js/invaders-sound.js'), read('js/invaders-march.js'), read('js/invaders-boo.js'), read('js/invaders-rooms.js'), read('js/invaders-bugs.js'), read('js/invaders-poopika.js'), engine]) vm.runInContext(code, box);
+  for (const code of [read('js/invaders-data.js'), read('js/invaders-sound.js'), read('js/invaders-songs.js'), read('js/invaders-march.js'), read('js/invaders-boo.js'), read('js/invaders-rooms.js'), read('js/invaders-dark.js'), read('js/invaders-flip.js'), read('js/invaders-bugs.js'), read('js/invaders-poopika.js'), read('js/invaders-king.js'), read('js/invaders-giant.js'), read('js/invaders-ending.js'), engine]) vm.runInContext(code, box);
   const run = code => vm.runInContext(code, box);
   run('requestAnimationFrame(tick); startInvadersRun(false);');
   return {
@@ -170,7 +170,7 @@ const ONE_BUG = `bugs.length=0; WS.phase='run'; WS.targetCount=99; WS.spawned=99
 // iPads ignore ctx.filter, so nothing may depend on it.
 assert.ok(!/ctx\.filter/.test(engine), 'no canvas filters');
 assert.ok(page.indexOf('js/invaders-art.js') > 0 && page.indexOf('js/invaders-art.js') < page.indexOf('js/invaders-engine.js'), 'art helper loads before the engine');
-assert.match(page, /<video id="endVideo"[^>]*preload="none"/, 'the saved end video is not downloaded');
+assert.ok(!/<video/.test(page), 'the ending is an outro on the intro player, not a video (pass 18)');
 
 // No emoji in the game or on its title page.
 const shown = (engine + page).replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*\/\/.*$/gm, '');

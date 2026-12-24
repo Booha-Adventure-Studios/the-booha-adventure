@@ -11,7 +11,7 @@ const engine = fs.readFileSync(path.join(ROOT, 'js/invaders-engine.js'), 'utf8')
 // Each Dotty needs a stable per-bug seed and flee-direction fields so its
 // panic reaction doesn't depend on its own (fast-moving) position.
 const spawn = (() => {
-  const from = engine.indexOf('function spawnBug()');
+  const from = engine.indexOf('function spawnBug(');
   assert.notStrictEqual(from, -1, 'missing spawnBug()');
   const to = engine.indexOf('\n}', from);
   return engine.slice(from, to);

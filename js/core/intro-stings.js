@@ -5,13 +5,15 @@
  * cue. To replace one with a recording, give the world an `audio` file in
  * js/core/intro-config.js instead of its `sting`.
  *
- * BoohaIntroStings.render(name) -> Promise<AudioBuffer> (6.2 s, stereo)
+ * BoohaIntroStings.render(name) -> Promise<AudioBuffer> (stereo; 6.2 s, or the
+ * outro's own length in LENGTHS)
  */
 (function (root) {
   'use strict';
 
   const SR = 44100;
   const LENGTH = 6.2;
+  const LENGTHS = Object.freeze({ invadersOutro: 31.5 });
 
   function ir(c, sec, dec) {
     const n = Math.round(c.sampleRate * sec), b = c.createBuffer(2, n, c.sampleRate);
@@ -112,6 +114,40 @@
       [130.8, 196, 261.6, 329.6, 392].forEach(f => tone(c, out, { t: 1.5, f, type: 'triangle', lp: 1500, a: 0.25, p: 0.07, d: 3 }));
       tone(c, out, { t: 5.0, f: 622.3, f2: 554.4, glide: 0.6, p: 0.09, d: 0.9 });
     },
+    // Booha Invaders outro: a music box tells the story. Sleepy at first,
+    // tiptoeing at the hint, a burst of candy, then the game's march, happy
+    // at last (invaders-songs.js, "party") under the title.
+    invadersOutro(c, out) {
+      const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+      const box = (t, m, p = 0.12, d = 1.3) => { tone(c, out, { t, f: hz(m), type: 'triangle', p, d }); tone(c, out, { t, f: hz(m) * 3.01, p: p * 0.22, d: d * 0.35 }); };
+      const pad = (t, notes, d, p = 0.035) => notes.forEach(m => [-5, 5].forEach(det => tone(c, out, { t, f: hz(m), det, type: 'sawtooth', lp: 900, a: 1.1, p, d })));
+      const low = (t, m, p = 0.2, d = 0.6) => tone(c, out, { t, f: hz(m), type: 'triangle', lp: 900, p, d });
+      band(c, out, 0, 24, 900, 1400, 0.6, 0.03);
+      // Wow, that was wild. Do you know why?
+      pad(0.1, [50, 57, 62, 66], 4); pad(4.4, [47, 55, 62, 67], 4.2);
+      [[0.5, 78], [1.0, 81], [1.5, 86], [2.5, 83], [3.0, 81], [3.5, 78], [4.6, 79], [5.1, 83], [5.6, 86], [6.6, 85], [7.1, 81], [7.6, 76]].forEach(([t, m]) => box(t, m));
+      [[8.3, 81], [8.6, 85]].forEach(([t, m]) => box(t, m, 0.1, 0.8));
+      // You'll never guess: cheeky plucks. A hint: tiptoe.
+      for (let i = 0; i < 12; i++) low(9.6 + i * 0.29, i % 2 ? 57 : [50, 50, 55, 55, 57, 57][i >> 1], 0.19, 0.22);
+      [74, 78, 81, 78, 79, 83, 79, 76, 73, 76, 69].forEach((m, i) => box(9.75 + i * 0.29, m, 0.1, 0.5));
+      for (let i = 0; i < 8; i++) { low(13.3 + i * 0.36, [50, 51, 52, 53, 54, 55, 56, 57][i], 0.2, 0.18); box(13.48 + i * 0.36, 74 + i, 0.05, 0.25); }
+      // Look at the ground: it slows, it shines... candy!
+      pad(16.4, [49, 57, 64, 69], 3.4, 0.045);
+      for (let i = 0; i < 16; i++) box(17 + i * 0.17, 73 + [0, 3, 6, 8][i % 4] + 12 * (i >> 3), 0.05 + i * 0.003, 0.6);
+      tone(c, out, { t: 20, f: 120, f2: 40, glide: 0.4, p: 0.45, d: 0.6 });
+      [62, 66, 69, 74, 78, 81, 86].forEach((m, i) => tone(c, out, { t: 20 + i * 0.03, f: hz(m), type: 'sawtooth', lp: 2600, p: 0.07, d: 1.6 }));
+      for (let i = 0; i < 26; i++) tone(c, out, { t: 20.1 + i * 0.11, f: 1700 + Math.random() * 2600, p: 0.05, d: 0.22 });
+      // Friends: the march in a good mood.
+      const tune = [74, 0, 78, 76, 74, 0, 69, 0, 71, 0, 74, 0, 79, 0, 74, 0, 76, 0, 79, 0, 73, 0, 76, 0, 74, 0, 0, 0, 86, 0, 0, 0];
+      const chords = [[38, 62, 66, 69], [43, 62, 67, 71], [45, 61, 64, 69], [38, 62, 66, 69]];
+      tune.forEach((m, i) => {
+        const t = 23.5 + i * 0.205, ch = chords[i >> 3], s = i % 8;
+        if (m) box(t, m, 0.15, 0.7);
+        if (s === 0 || s === 4) { low(t, ch[0] + (s ? 7 : 12), 0.26, 0.35); tone(c, out, { t, f: 150, f2: 55, glide: 0.1, p: 0.25, d: 0.12 }); }
+        if (s === 2 || s === 6) ch.slice(1).forEach(n => tone(c, out, { t, f: hz(n), type: 'square', lp: 1600, p: 0.035, d: 0.14 }));
+      });
+      [62, 66, 69, 74].forEach(m => tone(c, out, { t: 29.9, f: hz(m), type: 'triangle', a: 0.02, p: 0.08, d: 1.3 }));
+    },
     // Empty house: a low drone, a wind chime, a floor creak, a drum on the title, a sliding door.
     akiya(c, out) {
       [55, 55.8].forEach(f => tone(c, out, { t: 0, f, a: 1.5, p: 0.18, d: 4.6 }));
@@ -134,19 +170,21 @@
     const build = STINGS[name];
     const OAC = root.OfflineAudioContext || root.webkitOfflineAudioContext;
     if (!build || !OAC) return Promise.reject(new Error(`no intro sting ${name}`));
-    const c = new OAC(2, Math.round(SR * LENGTH), SR);
+    const rate = LENGTHS[name] ? SR / 2 : SR;     // a long one is made at half rate, for old iPads
+    const c = new OAC(2, Math.round(rate * (LENGTHS[name] || LENGTH)), rate);
     const comp = c.createDynamicsCompressor();
     comp.threshold.value = -14; comp.ratio.value = 3; comp.connect(c.destination);
     const dry = c.createGain(); dry.gain.value = 0.85; dry.connect(comp);
     const rv = c.createConvolver(); rv.buffer = ir(c, name === 'akiya' ? 2.2 : 3.2, name === 'grimmerglen' ? 2 : 3);
     const wet = c.createGain(); wet.gain.value = name === 'grimmerglen' ? 0.5 : 0.32;
     rv.connect(wet); wet.connect(comp);
-    const bus = c.createGain(); bus.connect(dry); bus.connect(rv);
+    const bus = c.createGain(); bus.gain.value = name === 'invadersOutro' ? 1.7 : 1;   // as loud as the game before it
+    bus.connect(dry); bus.connect(rv);
     build(c, bus);
     const done = c.startRendering();
     if (done && typeof done.then === 'function') return done;
     return new Promise(resolve => { c.oncomplete = e => resolve(e.renderedBuffer); });
   }
 
-  root.BoohaIntroStings = Object.freeze({ NAMES: Object.freeze(Object.keys(STINGS)), render });
+  root.BoohaIntroStings = Object.freeze({ NAMES: Object.freeze(Object.keys(STINGS)), LENGTHS, render });
 })(typeof window !== 'undefined' ? window : globalThis);

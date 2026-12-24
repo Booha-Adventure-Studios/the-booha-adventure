@@ -90,11 +90,6 @@
 
 <div id="gameWrap"><canvas id="c"></canvas></div>
 
-<!-- Kept for winning the game (no win yet). preload="none": not downloaded. -->
-<video id="endVideo" playsinline preload="none">
-  <source src="assets/invaders/b-i-endscreen.mp4" type="video/mp4">
-</video>
-
 <div id="mobileHoldControls" aria-hidden="true">
   <div class="zone left"></div>
   <div class="zone right"></div>
@@ -165,14 +160,25 @@
 <!-- tilt overlay kept as empty placeholder (engine may reference it) -->
 <div id="tiltOverlay" style="display:none"></div>
 
+<!-- The outro after winning plays on the shared intro player. -->
+<script src="js/core/intro-config.js"></script>
+<script src="js/core/intro-stings.js"></script>
+<script src="js/core/intro-player.js"></script>
+
 <script src="js/invaders-data.js"></script>
 <script src="js/invaders-art.js"></script>
 <script src="js/invaders-sound.js"></script>
+<script src="js/invaders-songs.js"></script>
 <script src="js/invaders-march.js"></script>
 <script src="js/invaders-boo.js"></script>
 <script src="js/invaders-rooms.js"></script>
+<script src="js/invaders-dark.js"></script>
+<script src="js/invaders-flip.js"></script>
 <script src="js/invaders-bugs.js"></script>
 <script src="js/invaders-poopika.js"></script>
+<script src="js/invaders-king.js"></script>
+<script src="js/invaders-giant.js"></script>
+<script src="js/invaders-ending.js"></script>
 <script src="js/invaders-engine.js"></script>
 
 <script>

@@ -1,10 +1,11 @@
 /* Booha Invaders: getting the pictures ready.
 
-   Runs once while the game loads. It does three jobs:
+   Runs once while the game loads. It does four jobs:
    1. trims the empty space around each sprite, so what you see is what
       gets hit (new art can be dropped in without measuring anything);
    2. makes the light copy of a rock that shows when it is hit;
-   3. makes the cool blue copies used for Booha's reflection.
+   3. makes the cool blue copies used for Booha's reflection;
+   4. recolors Dotty for rooms that have no Dotty picture of their own.
 
    Everything is painted into small canvases, because iPads ignore
    ctx.filter. Talks to: invaders-engine.js, which calls InvadersArt. */
@@ -77,5 +78,26 @@
     return c;
   }
 
-  root.InvadersArt = { trim, trimSet, silhouette, moonlit };
+  // The same sprite with its colors turned around the color wheel: a quick
+  // new look for a bug that has no picture of its own yet.
+  function shift(sprite, degrees, strength) {
+    const c = sheet(sprite.width, sprite.height);
+    const g = c.getContext('2d');
+    g.drawImage(sprite, 0, 0);
+    const img = g.getImageData(0, 0, c.width, c.height), px = img.data;
+    const a = degrees * Math.PI / 180, cos = Math.cos(a), sin = Math.sin(a), k = strength || 1;
+    const third = (1 - cos) / 3, root3 = Math.sqrt(1/3) * sin;
+    const m0 = cos + third, m1 = third - root3, m2 = third + root3;
+    for (let i = 0; i < px.length; i += 4) {
+      if (!px[i + 3]) continue;
+      const R = px[i], G = px[i + 1], B = px[i + 2], grey = (R + G + B) / 3;
+      px[i]     = grey + (R*m0 + G*m1 + B*m2 - grey) * k;
+      px[i + 1] = grey + (R*m2 + G*m0 + B*m1 - grey) * k;
+      px[i + 2] = grey + (R*m1 + G*m2 + B*m0 - grey) * k;
+    }
+    g.putImageData(img, 0, 0);
+    return c;
+  }
+
+  root.InvadersArt = { trim, trimSet, silhouette, moonlit, shift };
 })(window);

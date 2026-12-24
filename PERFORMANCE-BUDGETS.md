@@ -206,6 +206,11 @@ intro look and its fallbacks (`INTRO_FALLBACK` in
 `FALLBACK` by tests/intro-player.test.cjs), so a page that never plays an
 intro can't clear the intro's season.
 
+Outros (`OUTROS` in `js/core/intro-config.js`) use the same player with story
+captions. Their pictures stay with their own game (Booha Invaders:
+`assets/invaders/outro-*.webp`, 1600×900, about 0.7 MiB) under the same
+480 KiB per-picture ceiling, and their sound is made in code.
+
 `tools/intro-art.py SOURCE_DIR` builds the pictures from PNGs named
 `<world>_<look>.png` (`year_end` and `new_year` fill the new-year slot,
 `happy_house_<look>_interior.png` is the hall) into the ignored
