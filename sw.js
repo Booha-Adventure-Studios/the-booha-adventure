@@ -275,7 +275,9 @@ const CURRENT_CACHES = {
   // poses, sizes); pages are network-first and an old cached shell keeps the usual spots.
   // Wanderer reveal: karasuki.html adds js/karasuki-wanderer-draw.js (halo, sprite, glitter,
   // reveal); network-first like the page, so they arrive together. No bump.
-  pages:  'booha-pages-2026-631',
+  // Daily Check deal: any three finished checks cover the week's 15 cards; ▶ rests between
+  // plays; same-Japanese choices never appear together (js/daily-check.js).
+  pages:  'booha-pages-2026-632',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first

@@ -341,7 +341,9 @@ window.BoohaDailyCheck = (function () {
       monthSlug: cw.monthSlug,
       weekNumber: wk,
       weekId: cw.weekId,
-      weekStart: cw.weekStart
+      weekStart: cw.weekStart,
+      // Tells a repeated fifth week apart from the Week 4 it repeats.
+      occurrenceKey: cw.occurrenceKey || `${cw.weekStart}|${cw.weekId}`
     };
   }
   function weekInfoWeeksAgo(current, weeksAgo) {
@@ -398,40 +400,81 @@ window.BoohaDailyCheck = (function () {
     return { curr, monCode, week: wi, sets: out, spacedReview };
   }
 
+  /* ── The week's deal (Dec 2026) ─────────────────────────────────────────
+     Each class's 15 cards of a type are dealt like a deck: the first check of
+     the week shows five, the second five new ones, the third the last five.
+     Then a fresh shuffle is dealt the same way. So any three finished checks
+     cover all 15, whichever days they fall on. The shuffle is the same for the
+     whole class; how far a student is through it is their own.
+
+     dealPosition = dates this week, strictly before today, with a finished
+     check in this class. Today never counts, so a retake shows the same cards.
+     Retakes are read too: a second class finished on the same date (an old
+     tab, a second device) is stored there, and each date counts once a class. */
+  function finishedClassOn(rec, curr) {
+    if (!isObj(rec) || rec.st !== 'done') return false;
+    const same = r => isObj(r) && (!r.curr || r.curr === curr);
+    return same(rec) || (Array.isArray(rec.retries) && rec.retries.some(same));
+  }
+  function dealPosition(curr, weekStart) {
+    const today = todayKey();
+    const log = _meta().checkIn;
+    return Object.keys(log).filter(day =>
+      day >= weekStart && day < today && finishedClassOn(log[day], curr)).length;
+  }
+  function dealCards(cards, position, seed) {
+    const hands = Math.max(1, Math.ceil(cards.length / PER_STEP));
+    const deck = seededShuffle(cards, seed + '|round' + Math.floor(position / hands));
+    const start = (position % hands) * PER_STEP;
+    const hand = deck.slice(start, start + PER_STEP);
+    // A week with fewer than 15 cards: fill the last hand from the top.
+    return hand.concat(deck.slice(0, Math.min(start, PER_STEP - hand.length)));
+  }
+
   /* Build the day's picks: 5 of each type + a 5-item MIXED quiz drawn from
      those same 15 (so students are tested on exactly what they just reviewed).
      Direction is Japanese → English: prompt = hira (PB) / jp (BR·BC), the four
      choices are English. Distractors are drawn from the SAME type's week pool
      — a one-word vocab answer never sits beside full-sentence distractors,
-     which would give the answer away by length.
-     Seed = todayKey + curr → fresh daily mix, identical on that student's
-     devices, different Mon vs Fri. */
+     which would give the answer away by length. Two cards that show the same
+     Japanese (city / town = まち) are never offered together: both would be right.
+     Cards come from the week's deal above; the quiz seed = todayKey + curr, so
+     a retake on the same day is the same check. */
   function buildDay(content) {
     const seedBase = todayKey() + '|' + content.curr;
     const promptKey = content.curr === 'pb' ? 'hira' : 'jp';
+    const shownJp = c => c[promptKey] || c.jp || c.en;
+    const jpKey = c => String(shownJp(c) || '').replace(/\s+/g, '');
+    const position = dealPosition(content.curr, content.week.weekStart);
 
     // 5 of each type, tagged with their source type for the quiz + audio path.
     const pick = {};
     const pool = [];
     for (const type of TYPES) {
-      const chosen = seededShuffle(content.sets[type], seedBase + '|' + type)
-        .slice(0, PER_STEP)
+      const chosen = dealCards(content.sets[type], position,
+        [content.week.occurrenceKey, content.curr, type].join('|'))
         .map(c => ({ ...c, _type: type }));
       pick[type] = chosen;
       pool.push(...chosen);
     }
 
     function makeQuizItem(item, sameType, type, seed) {
+      const used = new Set([jpKey(item)]);
       const distractors = seededShuffle(
         sameType.filter(c => c.n !== item.n), seed + '|d'
-      ).slice(0, QUIZ_CHOICES - 1);
+      ).filter(c => {
+        const key = jpKey(c);
+        if (used.has(key)) return false;
+        used.add(key);
+        return true;
+      }).slice(0, QUIZ_CHOICES - 1);
       if (distractors.length < QUIZ_CHOICES - 1) return null;
       const choices = seededShuffle(
         [item, ...distractors], seed + '|c'
       ).map(c => ({ n: c.n, label: c.en }));
       return {
         type,
-        prompt: item[promptKey] || item.jp || item.en, // Japanese shown
+        prompt: shownJp(item), // Japanese shown
         mp3: item.mp3,
         answerN: item.n,
         choices,
@@ -493,6 +536,8 @@ window.BoohaDailyCheck = (function () {
   const SAY_MIN_MS = 1000, SAY_MAX_MS = 4000;
   const NAG_COOLDOWN_MS = 2500;
   const TAP_GRACE_MS = 450;          // laggy double-taps right after a card appears are ignored
+  const PLAY_START_MS = 2500;        // a ▶ tap with no sound yet may be tried again after this
+  const PLAY_REST_MS = 1500;         // ▶ rests this long after each clip
   const SILENT_WAV = 'data:audio/wav;base64,UklGRnQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YVAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
   const POP_CSS = `
     @keyframes dcCardIn{0%{opacity:0;transform:translateY(26px) scale(.86)}
@@ -820,6 +865,32 @@ window.BoohaDailyCheck = (function () {
     let p = null;
     try { p = a.play(); } catch (e) { failed(e); return; }
     if (p && typeof p.catch === 'function') p.catch(failed);
+  }
+  /* ▶ cooldown (Dec 2026): mashing ▶ used to restart the clip on every tap.
+     Now a clip always plays through: taps do nothing while it is loading or
+     playing, and ▶ rests for a moment (dimmed) after it ends. A clip that
+     fails makes no sound, so ▶ is ready again at once. wait(fn, ms) is the
+     card's own timer; onState hears 'idle' | 'starting' | 'playing' | 'rest'. */
+  function createPlayGate(wait, onState) {
+    let state = 'idle', token = 0;
+    function to(next, ms, after) {
+      state = next;
+      const t = ++token;
+      onState(next);
+      if (ms) wait(() => { if (t === token) after(); }, ms);
+    }
+    const idle = () => to('idle');
+    const rest = () => to('rest', PLAY_REST_MS, idle);
+    return {
+      begin() {
+        if (state !== 'idle') return false;
+        to('starting', PLAY_START_MS, idle);
+        return true;
+      },
+      playing() { if (state !== 'playing') to('playing', GATE_CAP_MS, rest); },
+      ended() { if (state !== 'rest') rest(); },
+      failed: idle
+    };
   }
   // Unlock the shared <audio> inside a tap so the first card can autoplay
   // after the content loads (iOS needs a gesture-started play()).
@@ -1164,8 +1235,12 @@ window.BoohaDailyCheck = (function () {
           later(() => audioDone(Math.round(ms / 2)), ms);    // shorter "say it" beat with no voice to copy
         }
         let startAt = 0;
+        const gate = createPlayGate(later, s => {
+          audioBtn.classList.toggle('locked', s === 'rest');
+          audioBtn.setAttribute('aria-disabled', s === 'idle' ? 'false' : 'true');
+        });
         const hook = {
-          playing() { if (!live()) return; startAt = startAt || Date.now(); audioBtn.classList.remove('nudge'); audioBtn.classList.add('playing'); },
+          playing() { if (!live()) return; gate.playing(); startAt = startAt || Date.now(); audioBtn.classList.remove('nudge'); audioBtn.classList.add('playing'); },
           time(a) {
             if (!live()) return;
             const d = a.duration;
@@ -1176,15 +1251,17 @@ window.BoohaDailyCheck = (function () {
           },
           ended(a) {
             if (!live()) return;
+            gate.ended();
             audioBtn.classList.remove('playing');
             const d = a && a.duration && isFinite(a.duration) ? a.duration * 1000 : 0;
             audioDone(d || (startAt ? Date.now() - startAt : 1500));
           },
-          error() { fallback(); }
+          error() { if (live()) gate.failed(); fallback(); }
         };
 
         audioBtn.addEventListener('click', () => {
           sfxWake();
+          if (!gate.begin()) return;                             // mashing: let the clip play
           if (state === 'listen') hook.fellBack = false;
           playUrl(url, hook);
         });
@@ -1220,7 +1297,7 @@ window.BoohaDailyCheck = (function () {
         // Section start: banner first, then the voice.
         const begin = () => {
           if (!live()) return;
-          playUrl(url, hook);
+          if (gate.begin()) playUrl(url, hook);                  // ▶ may already have been tapped
           later(() => audioDone(GATE_CAP_MS), GATE_CAP_MS);      // never stuck
         };
         if (ci === 0) { sectionBanner(type); later(begin, reducedMotion() ? 0 : 650); }
