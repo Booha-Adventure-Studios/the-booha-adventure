@@ -187,6 +187,27 @@ const SFX = {
     hiss({ f: 3000, to: 120, dur: 0.95, g: 0.28, at: 0.08 });
   },
 
+  // Mirror Hall
+  roomEnter() { [93, 89, 86, 81, 77, 74].forEach((m, i) => bell(m, { at: i*0.11, g: 0.10, dur: 0.6 })); hiss({ f: 300, to: 1600, dur: 0.95, g: 0.10, attack: 0.5 }); },
+  glass(m, x) { for (let i = 0; i < 9; i++) note({ f: rand(1900, 5200), dur: rand(0.05, 0.2), type: "sine", g: 0.06, at: i*0.018, x }); hiss({ f: 5200, to: 2400, dur: 0.22, g: 0.18, x }); },
+  mirrorBack() { run([81, 86, 93], 0.05, { g: 0.07 }); },
+  swapWarn() { [0, 0.2, 0.4].forEach(at => note({ f: hz(80), to: hz(86), dur: 0.12, type: "sine", g: 0.10, at })); },
+  swap() { note({ f: 300, via: 1900, to: 420, dur: 0.4, type: "sine", g: 0.14 }); hiss({ f: 800, to: 5000, dur: 0.3, g: 0.12 }); },
+
+  // Bugs with a job
+  umbrella(m, x) { note({ f: rand(1500, 1800), to: 1250, dur: 0.07, g: 0.05, x }); note({ f: 190, to: 130, dur: 0.05, g: 0.06, x }); },
+  thiefGrab(m, x) { note({ f: 500, to: 1500, dur: 0.12, type: "square", mouth: 2400, g: 0.10, x }); },
+  thiefLaugh(m, x) { [0, 0.11, 0.22, 0.35].forEach((at, i) => note({ f: 900 - i*70, to: 640 - i*60, dur: 0.09, type: "square", mouth: 1800, g: 0.09, at, x })); },
+  baton(m, x) { note({ f: 1150, to: 900, dur: 0.04, type: "square", mouth: 2600, g: 0.12, x }); hiss({ f: 2600, dur: 0.025, g: 0.12, x }); },
+  bandStops(m, x) { [62, 66, 69, 73].forEach((n, i) => note({ f: hz(n), to: hz(n - 9), dur: 0.7, type: "sawtooth", mouth: 1100, wobble: [6 + i, 14], g: 0.07, x })); },
+
+  // Poopika: sweet, then not
+  poopikaCute(m, x) { [0, 0.1, 0.2, 0.32].forEach((at, i) => note({ f: hz(86 + (i % 2) * 3), to: hz(89 + i), dur: 0.09, type: "sine", g: 0.12, at, x })); },
+  poopikaUgly(m, x) { note({ f: hz(86), to: hz(45), dur: 0.7, type: "sawtooth", mouth: 1300, wobble: [19, 40], g: 0.22, x }); note({ f: 85, to: 55, dur: 0.8, type: "sawtooth", mouth: 500, wobble: [27, 12], g: 0.30, x }); },
+  poopikaHit(m, x) { note({ f: rand(900, 1200), to: 620, dur: 0.08, type: "square", mouth: 2000, g: 0.09, x }); hiss({ f: 1300, dur: 0.04, g: 0.07, x }); },
+  kiss(m, x) { hiss({ f: 2600, dur: 0.05, g: 0.16, q: 3, x }); note({ f: 1100, to: 1800, dur: 0.09, type: "sine", g: 0.09, at: 0.03, x }); },
+  shards(m, x) { for (let i = 0; i < 6; i++) note({ f: 3600 - i*330, dur: 0.09, type: "sine", g: 0.055, at: i*0.022, x }); hiss({ f: 3800, to: 1200, dur: 0.18, g: 0.14, x }); },
+
   // Candy: each one sounds like what it is
   pink() { note({ f: 300, to: 900, dur: 0.13, type: "sine", g: 0.13 }); note({ f: 380, to: 1200, dur: 0.12, type: "sine", g: 0.12, at: 0.11 }); },
   sugar() { run([74, 77, 81, 86, 89, 93], 0.045, { g: 0.10 }); },
@@ -209,7 +230,7 @@ const SFX = {
 };
 
 // Sounds that can come in crowds, and the shortest wait between two of them.
-const SFX_GAPS = { fire: 0.085, hit: 0.045, boss: 0.06, bugShot: 0.13, rock: 0.05, dizzy: 0.12, nearMiss: 0.06, bossSpit: 0.12, bossDeathPop: 0.04 };
+const SFX_GAPS = { fire: 0.085, hit: 0.045, boss: 0.06, bugShot: 0.13, rock: 0.05, dizzy: 0.12, nearMiss: 0.06, bossSpit: 0.12, bossDeathPop: 0.04, umbrella: 0.07, poopikaHit: 0.06 };
 
 function playSfx(kind, mult = 1, x = null) {
   if (muted || !SFX[kind]) return;

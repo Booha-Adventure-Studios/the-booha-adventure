@@ -81,6 +81,7 @@ function updateBoo(dt) {
     b.shakeT = 0.25; b.shakeMag = 7;
     b.stunT = b.isBoss ? BOO_CONFIG.bossStunSec : BOO_CONFIG.stunSec;
     b.diveWind = 0;
+    booTouches(b);
     if (b.diving) {               // knocked back up to its place
       b.diving = false;
       b.diveCD = rand(DIVE_CONFIG.waitMin, DIVE_CONFIG.waitMax);

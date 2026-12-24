@@ -29,6 +29,15 @@ const ASSET_PATHS = {
     gold:  ASSET_BASE + "candy-gold-coins.webp",
     green: ASSET_BASE + "candy-green-jawbreaker.webp",
   },
+  // Loaded while the first waves are played.
+  rooms: { mirror: ASSET_BASE + "haunted-mirror-hall.webp" },
+  later: {
+    bugThief:     ASSET_BASE + "dotty-thief.webp",
+    bugUmbrella:  ASSET_BASE + "dotty-umbrella.webp",
+    bugConductor: ASSET_BASE + "dotty-conductor.webp",
+    poopikaCute:  ASSET_BASE + "poopika-stage-1.webp",
+    poopikaUgly:  ASSET_BASE + "poopika-stage-2.webp",
+  },
   rocks:       [
     ASSET_BASE + "rock1.webp",
     ASSET_BASE + "rock2.webp",
@@ -59,16 +68,65 @@ const PLAYER_CONFIG = {
 // ── BOSS ─────────────────────────────────────────────────────
 const BOSS_CONFIG = {
   every:       5,          // boss appears every N waves
-  baseHp:      70,
-  hpGainPerBoss: 40,       // +HP per successive boss
+  baseHp:      55,
+  hpGainPerBoss: 45,       // +HP per successive boss
   baseSize:    1.6,        // size multiplier relative to normal bug
   sizeGrowth:  0.35,       // +size per successive boss
   cinematicDur: 2.2,       // seconds for boss intro cinematic
-  shotDamage:  12,         // energy lost per boss bullet (a normal bug's does 10)
+  shotDamage:  10,         // energy lost per boss bullet (a normal bug's does 10)
   shotDamageGain: 2,       // +damage per successive boss
   shotDamageMax: 20,
   fireEvery:   1.9,        // seconds between attacks in phase 1 (later phases are faster)
   spiteEvery:  1.4,        // hurting a boss makes it fire back, at most this often
+};
+
+// ── ROOMS ────────────────────────────────────────────────────
+// Five waves each, boss included, then the next; after the last, from the top.
+const ROOM_ORDER = ["forest", "mirror"];
+const ROOMS = {
+  forest: { id: "forest", boss: "dotty" },
+  mirror: {
+    id: "mirror", boss: "poopika", hue: 32,
+    reflection: true,
+    mendSec: 4.5,            // how long a broken reflection stays away
+    title: { en: "MIRROR HALL", jp: "かがみの ろうか" },
+    hint:  { en: "Your reflection fights too!", jp: "かがみの ブーハーも たたかうよ！" },
+  },
+};
+const ROOM_TITLE_SEC = 3.8;
+
+// ── POOPIKA ──────────────────────────────────────────────────
+const POOPIKA_CONFIG = {
+  hp:            130,
+  hpGainPerBoss: 45,
+  damage:        12,
+  swellSec:      1.8,        // staring this long makes her as big and ugly as she gets
+  calmSec:       2.4,        // and looking away this long makes her small again
+  swell:         0.55,       // how much bigger
+  uglyArmor:     0.25,       // Booha's own shots while she is ugly
+  mirrorPower:   2,          // the reflection's shots, and shots sent back by a BOO
+  booCalms:      0.6,
+  kissEvery:     1.7,
+  shardEvery:    1.5,
+  swapEvery:     9,
+  swapWarn:      0.9,
+  hintSec:       5,
+};
+const POOPIKA_LINES = {
+  cute: [{ en: "Am I cute?", jp: "かわいい？" }, { en: "Look at me!", jp: "わたしを みて！" }, { en: "Am I cute? Am I cute?", jp: "ねえ、かわいい？" }],
+  ugly: [{ en: "Keep looking...", jp: "もっと みて…" }, { en: "Why did you stop smiling?", jp: "どうして わらわないの？" }],
+  swap: [{ en: "Switch!", jp: "いれかわれ！" }],
+};
+
+// ── BUGS WITH A JOB ──────────────────────────────────────────
+// from = first wave; minGroup = only in groups this big; max = at once.
+const BUG_JOBS = {
+  thief:     { from: 6, chance: 0.08, minGroup: 4, max: 1, size: 1.25, ratio: 0.97, extraHp: 2,
+               staySec: 11, runSpeed: 170, chaseSpeed: 300, fleeSpeed: 260, drops: ["star", "gold", "green", "blue"] },
+  umbrella:  { from: 7, chance: 0.14, minGroup: 4, max: 4, size: 1.30, ratio: 1.11, extraHp: 0,
+               openSec: 2.6, foldedSec: 1.8 },
+  conductor: { from: 8, chance: 0.10, minGroup: 8, max: 1, size: 1.50, ratio: 1.07, extraHp: 5,
+               beats: 8, volley: 8, confusedSec: 1.6 },
 };
 
 // ── WEAPON LEVELS ────────────────────────────────────────────

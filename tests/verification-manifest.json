@@ -181,6 +181,11 @@
       "reason": "Booha Invaders sound made in code: every cue sounds, kills climb, the march follows the game and stops when it should."
     },
     {
+      "path": "tests/invaders-pass16.test.cjs",
+      "status": "verify",
+      "reason": "Booha Invaders Mirror Hall: the reflection, Umbrella, Thief and Conductor bugs, Poopika, and the preview link that saves nothing."
+    },
+    {
       "path": "tests/invaders-pass3.test.cjs",
       "status": "verify",
       "reason": "Current Booha Invaders pass 3 contract."

@@ -12,7 +12,7 @@ const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
-const NAMES = ['data', 'sound', 'march', 'boo', 'engine'].map(n => `js/invaders-${n}.js`);
+const NAMES = ['data', 'sound', 'march', 'boo', 'rooms', 'bugs', 'poopika', 'engine'].map(n => `js/invaders-${n}.js`);
 const page = read('booha_invaders.html');
 
 function game() {
@@ -61,7 +61,7 @@ function game() {
   box.Audio = function (src) { box.audioFiles.push(src); return element(); };
   box.window = box;
   vm.createContext(box);
-  vm.runInContext(NAMES.map(read).join('\n'), box);
+  NAMES.forEach(file => vm.runInContext(read(file), box));   // one at a time, like a browser
   const run = code => vm.runInContext(code, box);
   run('requestAnimationFrame(tick); startInvadersRun(false);');
   return {

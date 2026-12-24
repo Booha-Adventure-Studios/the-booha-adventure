@@ -11,7 +11,7 @@ const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
-const FILES = ['js/invaders-data.js', 'js/invaders-sound.js', 'js/invaders-march.js', 'js/invaders-boo.js', 'js/invaders-engine.js'];
+const FILES = ['js/invaders-data.js', 'js/invaders-sound.js', 'js/invaders-march.js', 'js/invaders-boo.js', 'js/invaders-rooms.js', 'js/invaders-bugs.js', 'js/invaders-poopika.js', 'js/invaders-engine.js'];
 const page = read('booha_invaders.html');
 
 function game() {
@@ -49,7 +49,7 @@ function game() {
   };
   box.window = box;
   vm.createContext(box);
-  vm.runInContext(FILES.map(read).join('\n'), box);
+  FILES.forEach(file => vm.runInContext(read(file), box));   // one at a time, like a browser
   const run = code => vm.runInContext(code, box);
   run('requestAnimationFrame(tick); startInvadersRun(false);');
   return {

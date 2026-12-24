@@ -292,6 +292,8 @@ const CURRENT_CACHES = {
   // (new filenames, cached on first use). No bump.
   // Booha Invaders pass 15: adds js/invaders-sound.js and js/invaders-march.js; the waves no
   // longer download invaders-bgm.mp3. No bump.
+  // Booha Invaders pass 16: Mirror Hall; adds js/invaders-rooms.js, js/invaders-bugs.js and
+  // js/invaders-poopika.js. No bump.
   pages:  'booha-pages-2026-637',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.

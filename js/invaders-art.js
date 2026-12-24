@@ -1,9 +1,10 @@
 /* Booha Invaders: getting the pictures ready.
 
-   Runs once while the game loads. It does two jobs:
+   Runs once while the game loads. It does three jobs:
    1. trims the empty space around each sprite, so what you see is what
       gets hit (new art can be dropped in without measuring anything);
-   2. makes the light copy of a rock that shows when it is hit.
+   2. makes the light copy of a rock that shows when it is hit;
+   3. makes the cool blue copies used for Booha's reflection.
 
    Everything is painted into small canvases, because iPads ignore
    ctx.filter. Talks to: invaders-engine.js, which calls InvadersArt. */
@@ -63,5 +64,18 @@
     return c;
   }
 
-  root.InvadersArt = { trim, trimSet, silhouette };
+  // The same sprite in one cool color, keeping its light and shade.
+  function moonlit(sprite, color) {
+    const c = sheet(sprite.width, sprite.height);
+    const g = c.getContext('2d');
+    g.drawImage(sprite, 0, 0);
+    g.globalCompositeOperation = 'color';
+    g.fillStyle = color;
+    g.fillRect(0, 0, c.width, c.height);
+    g.globalCompositeOperation = 'destination-in';   // back to the sprite's outline
+    g.drawImage(sprite, 0, 0);
+    return c;
+  }
+
+  root.InvadersArt = { trim, trimSet, silhouette, moonlit };
 })(window);

@@ -79,7 +79,11 @@ function tickMarch() {
 }
 
 function playMarchStep(step, when, len) {
-  const s = step % 8, chord = MARCH_CHORDS[Math.floor(step / 8)];
+  // In Mirror Hall the tune runs backwards, over the chords in reverse, and
+  // the music box always plays along.
+  const backwards = inMirrorHall(), s = step % 8, bar = Math.floor(step / 8);
+  const chord = MARCH_CHORDS[backwards ? 7 - bar : bar];
+  const tune = MARCH_TUNE[backwards ? MARCH_TUNE.length - 1 - step : step];
   const band = weaponLevel(), out = march.tone;
   const say = o => note({ when, out, ...o });
   const tap = o => hiss({ when, out, ...o });
@@ -96,7 +100,7 @@ function playMarchStep(step, when, len) {
     }
     if (s % 2) tap({ f: 6500, dur: 0.025, g: s === 7 ? 0.10 : 0.06 });   // clock tick
 
-    if (band >= 2 && MARCH_TUNE[step]) bell(MARCH_TUNE[step], { when, out, dur: len * 2.2, g: 0.19 });
+    if ((band >= 2 || backwards) && tune) bell(tune, { when, out, dur: len * 2.2, g: 0.19 });
     if (band >= 3) {
       if (s === 2 || s === 6) tap({ f: 1900, dur: 0.10, g: 0.26 });
       if (s === 7) [0, 0.34, 0.67].forEach(p => tap({ f: 2100, dur: 0.04, g: 0.14, at: p * len }));
