@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en" translate="no" class="notranslate">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="google" content="notranslate">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0d1230">
+<title>Booha Dash</title>
+<!-- Standalone build. index.html is the first prototype. -->
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1230; color: #fff3dc; font-family: system-ui, -apple-system, 'Hiragino Sans', sans-serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; overscroll-behavior: none; }
+[hidden] { display: none !important; }
+#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+.hud { position: fixed; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 14px; padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left)); pointer-events: none; }
+.bar { width: clamp(90px, 22vw, 210px); height: 20px; border-radius: 10px; padding: 3px; background: rgba(8, 5, 18, .7); border: 2px solid rgba(255, 230, 180, .6); }
+#fill { display: block; height: 100%; border-radius: 6px; transform-origin: 0 50%; background: linear-gradient(90deg, #6fe39a, #d6ff9a); transition: transform .2s; }
+#fill.low { background: linear-gradient(90deg, #ff5a48, #ffb36b); }
+.score { font-size: clamp(20px, 4.4vw, 30px); font-weight: 900; font-variant-numeric: tabular-nums; text-shadow: 0 2px 8px #000; }
+.mult { font-size: clamp(17px, 3.6vw, 24px); font-weight: 900; color: #ffd27a; text-shadow: 0 2px 8px #000; }
+.m5, .m6 { color: #ff9df0; } .m7, .m8 { color: #9dffe4; }
+#night { font-size: 13px; opacity: .8; white-space: nowrap; }
+.hud button { margin-left: auto; pointer-events: auto; }
+button { min-height: 44px; padding: 8px 16px; border-radius: 22px; border: 2px solid rgba(255, 230, 180, .55); background: rgba(14, 8, 26, .8); color: #fff3dc; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; touch-action: manipulation; }
+.card { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 14px; text-align: center; background: rgba(8, 5, 20, .5); }
+.card h1 { margin: 0; font: 900 clamp(40px, min(12vw, 17vh), 92px)/1 Georgia, serif; color: #ffd27a; text-shadow: 0 5px 0 #5b1f3c, 0 12px 30px #000; }
+.card p { margin: 0; font-size: clamp(16px, 3.6vw, 20px); font-weight: 700; text-shadow: 0 2px 6px #000; }
+.card .big { font-size: clamp(38px, 11vw, 66px); font-weight: 900; }
+.go { margin: 6px 0; padding: 10px 26px; border-radius: 30px; background: linear-gradient(#ffe9a8, #ffb347); color: #2a1404; font-size: clamp(20px, 4.6vw, 28px); font-weight: 900; animation: beat .536s ease-out infinite; }
+.doors { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; max-width: 640px; }
+.doors button { min-height: 40px; padding: 6px 12px; font-size: 13px; }
+@keyframes beat { from { transform: scale(1.06); } to { transform: none; } }
+@media (max-height: 420px) { .card { gap: 6px; } .go { padding: 6px 22px; margin: 2px 0; } }
+@media (prefers-reduced-motion: reduce) { .go { animation: none; } }
+</style>
+<!-- Token gate, as on every page. Skipped only for a file opened straight from this computer. -->
+<style>html.token-checking, html.token-checking body { visibility: hidden; }</style>
+<script>
+if (location.protocol !== 'file:') {
+  document.documentElement.classList.add('token-checking');
+  document.write('<script src="../js/token.js"><\/script>');
+}
+</script>
+</head>
+<body>
+<canvas id="stage" aria-label="Booha Dash"></canvas>
+
+<div class="hud">
+  <div class="bar" role="img" aria-label="Energy"><span id="fill"></span></div>
+  <span id="score" class="score">0</span>
+  <span id="mult" class="mult">×1</span>
+  <span id="night">Night 1</span>
+  <button type="button" id="pauseBtn" hidden>Pause</button>
+</div>
+
+<div id="start" class="card">
+  <h1>Booha Dash</h1>
+  <p lang="ja">タップでジャンプ！空中でもう1回！</p>
+  <div class="go">TAP!</div>
+  <div class="doors">
+    <button type="button" data-door="flip">Upside down</button>
+    <button type="button" data-door="giant">Giant</button>
+    <button type="button" data-door="float">Float (hold)</button>
+    <button type="button" data-door="five">Five ghosts</button>
+    <button type="button" data-door="shadow">Behind you</button>
+    <button type="button" id="muteBtn" aria-pressed="false">Sound on</button>
+  </div>
+</div>
+
+<div id="over" class="card" hidden>
+  <p id="overTitle">Boo... hoo.</p>
+  <div id="overScore" class="big">0</div>
+  <p id="overBest"></p>
+  <div class="go">AGAIN!</div>
+  <div id="fullRun" class="doors"><button type="button" data-door="">Full run</button></div>
+</div>
+
+<div id="pause" class="card" hidden>
+  <h1>Pause</h1>
+  <div class="go">TAP!</div>
+</div>
+
+<script src="dash-course.js"></script>
+<script src="dash-engine.js"></script>
+<script src="dash-music.js"></script>
+<script src="dash-draw.js"></script>
+<script src="dash-main.js"></script>
+</body>
+</html>

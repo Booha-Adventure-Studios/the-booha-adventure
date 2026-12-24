@@ -53,6 +53,14 @@ button:disabled { opacity: .45; cursor: default; }
 #feedback { margin: 0; font-size: .86rem; color: #ffe0a0; }
 @media (prefers-reduced-motion: reduce) { .particle, .trail { display: none; } #track.shake, #obstacle.ghost.high { animation: none; } }
 </style>
+<!-- Token gate, as on every page. Skipped only for a file opened straight from this computer. -->
+<style>html.token-checking, html.token-checking body { visibility: hidden; }</style>
+<script>
+if (location.protocol !== 'file:') {
+  document.documentElement.classList.add('token-checking');
+  document.write('<script src="../js/token.js"><\/script>');
+}
+</script>
 </head>
 <body>
 <main>
