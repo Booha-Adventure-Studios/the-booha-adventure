@@ -42,11 +42,11 @@ function game() {
     setTimeout: (f, ms = 0) => { timers.push({ f, at: now + ms }); return timers.length; }, clearTimeout: noop,
     history: { pushState: noop }, location: { href: '' }, screen: {},
     localStorage: { getItem: () => null, setItem: noop },
-    Image: function () {}, Audio: function () { return element(); }
+    InvadersArt: {}, Image: function () {}, Audio: function () { return element(); }
   };
   box.window = box;
   vm.createContext(box);
-  vm.runInContext(read('js/invaders-data.js') + '\n' + engine, box);
+  vm.runInContext([read('js/invaders-data.js'), read('js/invaders-boo.js'), engine].join('\n'), box);
   const run = code => vm.runInContext(code, box);
   run('requestAnimationFrame(tick); startInvadersRun(false);');
   return {

@@ -15,10 +15,20 @@ const ASSET_PATHS = {
   background:  ASSET_BASE + "background.webp",
   booIdle:     ASSET_BASE + "booha-invad-1.webp",
   booShoot:    ASSET_BASE + "booha-invad-2.webp",
-  bugNormal:   ASSET_BASE + "bug-1.webp",   // default Dotty
-  bugHurt:     ASSET_BASE + "bug-2.webp",   // hit-flash sprite (shown briefly on damage)
+  booScream:   ASSET_BASE + "booha-scream.webp",   // the BOO
+  booHurt:     ASSET_BASE + "booha-hurt.webp",
+  booLean:     ASSET_BASE + "booha-leaning.webp",  // faces right; mirrored for left
+  bugNormal:   ASSET_BASE + "dotty-normal.webp",
+  bugDive:     ASSET_BASE + "dotty-diving.webp",
+  bugHurt:     ASSET_BASE + "dotty-hit.webp",      // hit flash, and while stunned
   bugBoss:     ASSET_BASE + "bug-3.webp",   // angry boss sprite (phase 2 + 3)
-  candy:       ASSET_BASE + "candy.webp",
+  candies: {
+    pink:  ASSET_BASE + "candy-pink-swirl.webp",
+    blue:  ASSET_BASE + "candy-blue-wrapped.webp",
+    star:  ASSET_BASE + "candy-purple-star.webp",
+    gold:  ASSET_BASE + "candy-gold-coins.webp",
+    green: ASSET_BASE + "candy-green-jawbreaker.webp",
+  },
   rocks:       [
     ASSET_BASE + "rock1.webp",
     ASSET_BASE + "rock2.webp",
@@ -41,6 +51,7 @@ const PLAYER_CONFIG = {
   respawnEnergy: 40,      // energy restored on life loss (if lives remain)
   iFramesDuration: 0.55,  // seconds of invincibility after a hit
   respawnIFrames:  2.0,   // longer iframes on respawn
+  graze:           0.15,  // shots that only touch this outer edge of Booha don't hurt
   fireEvery:       0.46,  // seconds between shots, moving or not
   sugarFireBonus:  0.12,  // each pink candy in a row (up to 3): this much faster fire
 };
@@ -96,7 +107,12 @@ const CANDY_WEIGHTS = {
 const CANDY_CONFIG = {
   shieldDuration:   8.0,   // seconds shield lasts
   timedWeaponSecs:  30,    // seconds timed weapons last
-  spawnInterval:    [7, 11], // [min, max] seconds between candy drops
+  // Candy falls out of beaten bugs, never from the sky.
+  firstAfterKills:  3,       // bugs to beat for the first candy of a run
+  killsBetween:     [5, 8],  // then one candy per this many bugs (+1 every 4 waves)
+  bossHitsPerCandy: 14,      // bosses drop one this often, and at each phase
+  maxOnScreen:      2,
+  mercyEnergy:      30,      // with this little energy left, the candy is always pink
 };
 
 // ── WAVE TIERS ───────────────────────────────────────────────
@@ -142,12 +158,31 @@ const WAVE_SCALE = {
   aimedShotChance:       0.28,  // this share of bug shots is aimed at Booha
 };
 
+// ── THE BOO ──────────────────────────────────────────────────
+// Booha's shout (js/invaders-boo.js). 100 breath = one BOO.
+const BOO_CONFIG = {
+  startCharge:   40,
+  perKill:       7,
+  perBossHit:    1.5,
+  perNearMiss:   9,      // a shot that just misses Booha
+  nearMissGap:   34,     // px between Booha and that shot
+  poseSec:       0.75,   // how long he screams
+  crossSec:      0.55,   // seconds for the wave to cross the whole screen
+  safeSec:       0.7,    // nothing hurts him while he shouts
+  stunSec:       1.8,
+  bossStunSec:   1.0,
+  returnSpeed:   820,    // px/s of a shot sent back
+  returnDamage:  2,
+  hintShouts:    2,      // show the TAP hint until he has shouted this often
+};
+
 // ── DIVES ────────────────────────────────────────────────────
 // A bug shivers, swoops at Booha, leaves by the bottom and comes back on top.
 const DIVE_CONFIG = {
   startWave:     2,
   waitMin:       5,     // seconds before a bug wants to dive (again)
   waitMax:       13,
+  restlessSec:   22,    // a group not beaten by then dives on any wave
   warnSec:       0.55,  // the shiver before it goes
   maxAtOnce:     3,     // one until wave 5, two until wave 10, then three
   speedMin:      240,   // px/s at the start of the swoop
@@ -271,6 +306,7 @@ const SHAKE_CONFIG = {
   dropperRock:  { mag:  4, dur: 0.10 }, // small impact cue when a bomber damages a rock
   dropperPlayer:{ mag: 10, dur: 0.30 },
   bossCinematic:{ mag: 25, dur: 1.00 },
+  boo:          { mag: 14, dur: 0.45 },
 };
 
 // ── TILT CONTROLS ────────────────────────────────────────────

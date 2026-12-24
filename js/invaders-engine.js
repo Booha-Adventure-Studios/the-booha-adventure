@@ -3,7 +3,8 @@
 // BOOHA INVADERS — Engine
 // js/invaders-engine.js
 //
-// Depends on: js/invaders-data.js and js/invaders-art.js (must load first)
+// Depends on: js/invaders-data.js, js/invaders-art.js and
+// js/invaders-boo.js (must load first)
 // ═══════════════════════════════════════════════════════════
 
 window.addEventListener("error", e => {
@@ -31,6 +32,7 @@ let _needRotateLast = null, _gateTimer = 0;
 
 // Input
 let pointerDown = false, pointerX = null, dragOffsetX = 0;
+let dragId = null, tapStart = null;   // the finger that steers; where and when it came down
 let playerMoving = false;
 const keys = new Set();
 
@@ -380,6 +382,8 @@ function playTone(kind, mult = 1) {
     fire:         { freq: 420, end: 180, dur: 0.055, type: "square",   gain: 0.045 },
     hit:          { freq: 180, end: 95,  dur: 0.075, type: "square",   gain: 0.060 },
     kill:         { freq: 520, end: 760, dur: 0.11,  type: "triangle", gain: 0.070 },
+    booReady:     { freq: 660, end: 1320,dur: 0.26,  type: "triangle", gain: 0.080 },
+    nearMiss:     { freq: 1250,end: 1700,dur: 0.06,  type: "triangle", gain: 0.035 },
     dive:         { freq: 900, end: 240, dur: 0.38,  type: "triangle", gain: 0.055 },
     rock:         { freq: 110, end: 65,  dur: 0.12,  type: "sawtooth", gain: 0.075 },
     player:       { freq: 150, end: 55,  dur: 0.20,  type: "sawtooth", gain: 0.11  },
@@ -475,6 +479,7 @@ function retryAudioElement(el) {
   audioRetryTimer = setTimeout(() => playAudioElement(el), 900);
 }
 function playAudioElement(el) {
+  if (gameOver) return;   // a late retry must not start music over the score screen
   if (!el || paused || muted) return;
   try {
     const promise = el.play();
@@ -550,17 +555,24 @@ function loadImg(src) {
 // ════════════════════════════════════════
 // Sprites are trimmed at load, so a sprite's own shape is its hit box.
 function spriteRatio(img, fallback) { return img ? img.height / img.width : fallback; }
-function drawSprite(img, x, y, w, h) {   // full height, own proportions, centered
+function drawSprite(img, x, y, w, h, flip) {   // full height, own proportions, centered
   const dw = h * img.width / img.height;
-  ctx.drawImage(img, x + (w - dw) / 2, y, dw, h);
+  if (!flip) { ctx.drawImage(img, x + (w - dw) / 2, y, dw, h); return; }
+  ctx.save(); ctx.translate(x + w/2, y); ctx.scale(-1, 1);
+  ctx.drawImage(img, -dw/2, 0, dw, h); ctx.restore();
 }
-const player = { x:0, y:0, w:80, h:80, energy:100, glow:0, hitIFrames:0, boost:0 };
+function playerFloor() { return H() - player.h - Math.max(14, player.w * 0.32); }   // room for the breath ring
+function drawSpriteWide(img, x, y, w, h) {     // full width, own proportions, centered
+  const dh = w * img.height / img.width;
+  ctx.drawImage(img, x, y + (h - dh) / 2, w, dh);
+}
+const player = { x:0, y:0, w:80, h:80, energy:100, glow:0, hitIFrames:0, boost:0, hurtT:0, lean:0 };
 const rocks = [], bugs = [], booShots = [], bugShots = [], sparkles = [], candies = [];
 const droppers = [];
 
 let booFireTimer = 0, booAutoCD = 0;
 let dropperTimer = 0;
-let candyTimer   = 4.5;
+let candyIn      = CANDY_CONFIG.firstAfterKills;   // bugs to beat until the next candy
 
 // Shake
 let shakeX = 0, shakeY = 0, shakeDecay = 0, shakeDuration = 0;
@@ -914,7 +926,7 @@ function pickFormationSlot(bw, bh, groupIdx, spawnedInGroup, totalInGroup) {
   const laneW = W() / lanes;
   const mobileYOff = (IS_COARSE && isLandscape()) ? -U() * 0.04 : 0;
   const baseY = clamp(U() * 0.18 + mobileYOff, 62, 130);
-  const rows  = [0, 1, 2, 3].map(i => baseY + i * bw * 0.76);
+  const rows  = [0, 1, 2, 3].map(i => baseY + i * bw * 0.90);
   const pad   = 8;
   function cx(tx) { return clamp(tx, pad, W()-bw-pad); }
   const formation = groupIdx % 4;
@@ -950,7 +962,7 @@ function pickFormationSlot(bw, bh, groupIdx, spawnedInGroup, totalInGroup) {
 
 function spawnBug() {
   const bw = clamp(U() * 0.16, 36, 72) * worldScale();
-  const bh = bw * spriteRatio(IMG.bugNormal, 0.70);
+  const bh = bw * spriteRatio(IMG.bugNormal, 0.88);
   const slot = pickFormationSlot(bw, bh, WS.groupIdx, WS.spawned, WS.targetCount);
   const { tx, ty } = slot;
   const startX    = clamp(tx + rand(-W()*0.06, W()*0.06), 4, W()-bw-4);
@@ -999,6 +1011,7 @@ function hurtPlayer(dmg, shake, sparkKind) {
   }
   player.energy = Math.max(0, player.energy - dmg);
   player.hitIFrames = PLAYER_CONFIG.iFramesDuration;
+  player.hurtT = 0.5;
   player.boost = 0;
   breakCombo();
   addSpark(cx, cy, 16, sparkKind);
@@ -1119,10 +1132,18 @@ function addBigExplosion(x, y, color="gold") {
     sparkles.push({ x, y, vx:Math.cos(a)*spd, vy:Math.sin(a)*spd, life:0, ttl:rand(0.3,0.8), size:rand(3,7), kind:color });
   }
 }
-function dropCandy(forcedType) {
+// Candy pops out of what was hit and falls, so beating bugs is what feeds you.
+function dropCandy(x, y) {
   const pool = candyWeight(WS.wave);
-  const type = forcedType || pool[Math.floor(Math.random() * pool.length)];
-  candies.push({ x:rand(60, W()-60), y:-30, vx:rand(-25,25), vy:rand(65,95), spin:rand(-2,2), type, dead:false });
+  const type = player.energy <= CANDY_CONFIG.mercyEnergy ? "pink" : pool[Math.floor(Math.random() * pool.length)];
+  const fall = clamp(H() / 820, 0.6, 1);
+  candies.push({ x:clamp(x, 60, W()-60), y, vx:rand(-35,35), vy:-120*fall, fall:rand(120,150)*fall, type, dead:false });
+}
+function countTowardCandy(x, y) {
+  candyIn--;
+  if (candyIn > 0 || candies.length >= CANDY_CONFIG.maxOnScreen) return;
+  dropCandy(x, y);
+  candyIn = Math.round(rand(CANDY_CONFIG.killsBetween[0], CANDY_CONFIG.killsBetween[1])) + Math.floor(WS.wave / 4);
 }
 
 // ════════════════════════════════════════
@@ -1387,7 +1408,7 @@ function update(dt) {
   }
   player.x = clamp(player.x, 0, W() - player.w);
   playerMoving = Math.abs(player.x - prevX) > 0.35;
-  player.y = H() - player.h - 14;
+  player.y = playerFloor();
   player.glow        = Math.max(0, player.glow - dt*2.5);
   player.hitIFrames  = Math.max(0, player.hitIFrames - dt);
 
@@ -1397,12 +1418,10 @@ function update(dt) {
     window._scorePopups = window._scorePopups.filter(p => p.life < p.t);
   }
 
-  // Candy timer
-  candyTimer -= dt;
-  if (candyTimer <= 0 && candies.length === 0) {
-    dropCandy();
-    candyTimer = rand(CANDY_CONFIG.spawnInterval[0], CANDY_CONFIG.spawnInterval[1]);
-  }
+  updateBoo(dt);
+  player.hurtT = Math.max(0, player.hurtT - dt);
+  // How fast Booha is really gliding, smoothed: decides when he leans.
+  player.lean += (((player.x - prevX) / Math.max(dt, 0.001)) / player.w - player.lean) * Math.min(1, dt * 12);
 
   updateFriends(dt);
 
@@ -1420,8 +1439,8 @@ function update(dt) {
 
     if (b.isBoss) {
       const pct = b.hp / b.maxHp;
-      if (b.phase === 1 && pct <= 0.60) { b.phase=2; doShake(SHAKE_CONFIG.bossPhase.mag,SHAKE_CONFIG.bossPhase.dur); b.glow=0.4; screenFlash.alpha=0.3; screenFlash.color="#ff6644"; playSfx("bossPhase2"); }
-      if (b.phase === 2 && pct <= 0.25) { b.phase=3; doShake(SHAKE_CONFIG.bossPhase3.mag,SHAKE_CONFIG.bossPhase3.dur); b.glow=0.6; screenFlash.alpha=0.5; screenFlash.color="#ff2244"; playSfx("bossPhase3"); }
+      if (b.phase === 1 && pct <= 0.60) { b.phase=2; doShake(SHAKE_CONFIG.bossPhase.mag,SHAKE_CONFIG.bossPhase.dur); b.glow=0.4; screenFlash.alpha=0.3; screenFlash.color="#ff6644"; playSfx("bossPhase2"); dropCandy(b.x+b.w/2, b.y+b.h); }
+      if (b.phase === 2 && pct <= 0.25) { b.phase=3; doShake(SHAKE_CONFIG.bossPhase3.mag,SHAKE_CONFIG.bossPhase3.dur); b.glow=0.6; screenFlash.alpha=0.5; screenFlash.color="#ff2244"; playSfx("bossPhase3"); dropCandy(b.x+b.w/2, b.y+b.h); }
     }
     if (!b.isBoss && b.panicking) {
       b.panicT = Math.max(0, b.panicT - dt);
@@ -1440,6 +1459,13 @@ function update(dt) {
         doShake(18, 0.35);
         screenFlash.alpha = 0.22; screenFlash.color = "rgba(255,80,80,1)";
       }
+      continue;
+    }
+
+    if (b.stunT > 0) {   // seeing stars after a BOO: no moving, no shooting
+      b.stunT -= dt;
+      b.moveSpeed = 0;
+      b.x = clamp(b.x + Math.cos(b.stunT * 22) * 60 * dt, 4, W()-b.w-4);
       continue;
     }
 
@@ -1556,7 +1582,9 @@ function updateDive(b, dt) {
     }
     return true;
   }
-  if (WS.wave < DIVE_CONFIG.startWave || b.panicking || b.shieldT > 0 || !b.hasShotOnce) return false;
+  // Bugs left hanging around too long dive on any wave, so a wave never stalls.
+  const restless = stageTime - WS.groupStartT > DIVE_CONFIG.restlessSec;
+  if ((WS.wave < DIVE_CONFIG.startWave && !restless) || b.panicking || b.shieldT > 0 || !b.hasShotOnce) return false;
   b.diveCD -= dt;
   const busy = bugs.filter(o => o.alive && (o.diving || o.diveWind > 0)).length;
   if (b.diveCD <= 0 && busy < Math.min(DIVE_CONFIG.maxAtOnce, 1 + Math.floor(WS.wave / 5))) b.diveWind = DIVE_CONFIG.warnSec;
@@ -1602,8 +1630,10 @@ function updateProjectiles(dt) {
       playSfx(b.isBoss ? "boss" : "hit");
       addSpark(b.x+b.w/2, b.y+b.h/2, b.isBoss?16:10, s.isFriend?"friend":s.isPink?"pink":"gold");
       if (b.isBoss) {
+        chargeBoo(BOO_CONFIG.perBossHit);
+        if (b.hitsTaken % CANDY_CONFIG.bossHitsPerCandy === 0 && b.hp > 0) dropCandy(b.x+b.w/2, b.y+b.h);
         hitStopTimer = Math.max(hitStopTimer, HIT_STOP.bossHit);
-        if (b.hitsTaken % 3 === 0 && b.spiteCD <= 0) { b.spiteCD = BOSS_CONFIG.spiteEvery; fireBossSpread(b); }
+        if (b.hitsTaken % 3 === 0 && b.spiteCD <= 0 && !(b.stunT > 0)) { b.spiteCD = BOSS_CONFIG.spiteEvery; fireBossSpread(b); }
       } else {
         hitStopTimer = Math.max(hitStopTimer, HIT_STOP.normalKill * 0.5); // half-stop on normal hit
       }
@@ -1612,6 +1642,8 @@ function updateProjectiles(dt) {
         playSfx("kill");
         const pts = b.isBoss ? 500 : 20 + WS.wave * 4;
         registerKill(pts, b.x+b.w/2, b.y+b.h/2);
+        chargeBoo(BOO_CONFIG.perKill);
+        if (!b.isBoss) countTowardCandy(b.x+b.w/2, b.y+b.h/2);
         if (b.isBoss) {
           // Staged boss death — small pops then the big bang
           hitStopTimer = Math.max(hitStopTimer, HIT_STOP.bossDeath);
@@ -1669,11 +1701,12 @@ function updateProjectiles(dt) {
       }
     }
     if (!bl.dead && player.hitIFrames <= 0) {
-      if (aabb(bl.x-bl.r, bl.y-bl.r, bl.r*2, bl.r*2, player.x, player.y, player.w, player.h)) {
+      if (aabb(bl.x-bl.r, bl.y-bl.r, bl.r*2, bl.r*2, player.x+player.w*PLAYER_CONFIG.graze, player.y+player.h*PLAYER_CONFIG.graze, player.w*(1-2*PLAYER_CONFIG.graze), player.h*(1-2*PLAYER_CONFIG.graze))) {
         bl.dead = true;
         hurtPlayer(bl.dmg || 10, SHAKE_CONFIG.bugHit, "slime");
       }
     }
+    checkNearMiss(bl);
     if (bl.y > H()+80) bl.dead = true;
   }
 
@@ -1688,14 +1721,16 @@ function updateCandy(dt) {
   const doTrail = ((updateCandy._f = (updateCandy._f||0)+1) % 3 === 0);
   for (const c of candies) {
     if (c.dead) continue;
-    c.x += c.vx * dt; c.y += c.vy * dt;
+    c.vy = Math.min(c.fall, c.vy + 340 * dt);
+    c.x = clamp(c.x + c.vx * dt, 24, W()-24); c.y += c.vy * dt;
     if (doTrail) {
       if (c.type==="pink")                   addSpark(c.x, c.y, 1, "pink");
       else if (c.type==="blue")              addSpark(c.x, c.y, 1, "friend");
       else if (c.type==="gold"||c.type==="star") addSpark(c.x, c.y, 1, "gold");
     }
     const cs = candySize();
-    if (aabb(c.x-cs/2, c.y-cs/2, cs, cs, player.x, player.y, player.w, player.h)) {
+    // A Booha who has just lost his last energy can no longer pick anything up.
+    if (player.energy > 0 && aabb(c.x-cs/2, c.y-cs/2, cs, cs, player.x, player.y, player.w, player.h)) {
       c.dead = true; playCandySfx(); player.glow = 0.14;
       addSpark(player.x+player.w/2, player.y, 24, "pink");
       if (c.type==="pink") {
@@ -2416,24 +2451,20 @@ function draw() {
     // Normal bug:  hurtFlash active → bugHurt, else bugNormal
     // Boss:        phase >= 2      → bugBoss,  else bugNormal
     // Fallback:    bugNormal if specific sprite missing
-    const isHurt = (b.hurtFlash||0) > 0;
-    let sprite;
-    if (b.isBoss) {
-      sprite = (b.phase >= 2 && IMG.bugBoss) ? IMG.bugBoss : (IMG.bugNormal || IMG.bugBoss);
-    } else {
-      sprite = (isHurt && IMG.bugHurt) ? IMG.bugHurt : (IMG.bugNormal || IMG.bugHurt);
-    }
+    const isHurt = (b.hurtFlash||0) > 0 || b.stunT > 0;
+    let sprite = IMG.bugNormal;
+    if (b.isBoss) { if (b.phase >= 2) sprite = IMG.bugBoss; }
+    else if (b.diving || b.diveWind > 0) sprite = IMG.bugDive;
+    else if (isHurt) sprite = IMG.bugHurt;
 
     if (sprite) {
-      ctx.save();
       if (b.diving) {
-        const angle = Math.atan2(b.diveVy, b.diveVx||0.001) - Math.PI/2;
-        ctx.translate(bcx,bcy); ctx.rotate(angle); ctx.translate(-b.w/2,-b.h/2);
-        ctx.drawImage(sprite, 0, 0, b.w, b.h);
-      } else {
-        ctx.drawImage(sprite, bx, by, b.w, b.h);
-      }
-      ctx.restore();
+        ctx.save();
+        ctx.translate(bcx, bcy);
+        ctx.rotate(Math.atan2(b.diveVy, b.diveVx||0.001) - Math.PI/2);
+        drawSpriteWide(sprite, -b.w*0.65, -b.h/2, b.w*1.3, b.h);   // wings reach past the body
+        ctx.restore();
+      } else drawSpriteWide(sprite, bx, by, b.w, b.h);
     } else {
       ctx.fillStyle = b.isBoss ? "#ff4466" : b.diving ? "#ff2222" : "#44ff88";
       ctx.fillRect(bx, by, b.w, b.h);
@@ -2467,6 +2498,11 @@ function draw() {
   // Player shots
   for (const s of booShots) {
     if (s.dead) continue;
+    if (s.isReturned) {
+      drawGlow(s.x,s.y,s.r*3.2,0.30,"rgba(255,210,90,.8)");
+      ctx.fillStyle=s.color; ctx.beginPath(); ctx.arc(s.x,s.y,s.r*1.1,0,Math.PI*2); ctx.fill();
+      continue;
+    }
     const sm=shotScale(), piercing=!!s.isPiercing, r=(piercing?20:16)*sm, w=(piercing?7:4)*sm, h=(piercing?22:14)*sm;
     const col=s.color||(s.isFriend?"#a8e8ff":s.isPink?"#ffd1ef":"#fff2c7");
     const gc=piercing?"rgba(210,150,255,.8)":s.isFriend?"rgba(100,200,255,.6)":s.isPink?"rgba(255,100,220,.6)":"rgba(255,200,80,.6)";
@@ -2487,7 +2523,10 @@ function draw() {
       drawGlow(c.x,c.y,28,0.18+p*0.12,"rgba(255,255,80,.8)"); drawGlow(c.x,c.y,16,0.25+p*0.1,"rgba(255,200,255,.9)"); ctx.restore();
     }
     const pic = IMG.candies?.[c.type];
-    if (pic) ctx.drawImage(pic, c.x-cs/2, c.y-cs/2, cs, cs);
+    if (pic) {   // same visual size for tall, wide and round candies
+      const k = cs / Math.sqrt(pic.width * pic.height);
+      ctx.drawImage(pic, c.x-pic.width*k/2, c.y-pic.height*k/2, pic.width*k, pic.height*k);
+    }
     else {
       const cols={pink:"#ff88cc",blue:"#88ddff",gold:"#ffdd44",green:"#88ffaa",star:"#d2a5ff"};
       ctx.fillStyle=cols[c.type]||"#ff88cc"; ctx.beginPath(); ctx.arc(c.x,c.y,cs*0.4,0,Math.PI*2); ctx.fill();
@@ -2531,11 +2570,19 @@ function draw() {
 
   // Player sprite
   const wl = weaponLevel();
+  drawBooMeter();
   const isShoot = booFireTimer > 0 && booFireTimer < 0.10;
-  const pimg = isShoot ? IMG.booShoot : IMG.booIdle;
-  if (player.hitIFrames > 0) ctx.globalAlpha = 0.75;
-  if (pimg) drawSprite(pimg,player.x,player.y,player.w,player.h);
-  else { ctx.fillStyle="#ff7eb9"; ctx.fillRect(player.x,player.y,player.w,player.h); }
+  const leaning = Math.abs(player.lean) > 2.2;   // Booha-widths per second
+  if (player.hitIFrames > 0 && boo.poseT <= 0) ctx.globalAlpha = 0.75;
+  if (!IMG.booIdle) { ctx.fillStyle="#ff7eb9"; ctx.fillRect(player.x,player.y,player.w,player.h); }
+  else if (boo.poseT > 0) {
+    const big = 1.25 + 0.45 * Math.sin(Math.PI * clamp(1 - boo.poseT / BOO_CONFIG.poseSec, 0, 1));
+    const bh = player.h * big;
+    drawSprite(IMG.booScream, player.x, player.y + player.h - bh, player.w, bh);
+  }
+  else if (player.hurtT > 0) drawSprite(IMG.booHurt, player.x, player.y, player.w, player.h);
+  else if (leaning) drawSprite(IMG.booLean, player.x, player.y, player.w, player.h, player.lean < 0);
+  else drawSprite(isShoot ? IMG.booShoot : IMG.booIdle, player.x, player.y, player.w, player.h);
   ctx.globalAlpha = 1;
 
   if (wl >= 4) {
@@ -2546,6 +2593,7 @@ function draw() {
     }
   }
 
+  drawBooWave();
   ctx.restore(); // end shake
 
   drawScreenFlash();
@@ -2579,6 +2627,13 @@ function hitPauseBtn(mx, my) {
 }
 function inEdgeZone(cx, ep=30) { return cx <= ep || cx >= vW() - ep; }
 
+// A quick touch that doesn't travel is a tap: BOO. Holding or sliding steers.
+function startTap(e) { tapStart = { x:e.clientX, y:e.clientY, at:performance.now() }; }
+function endTap(e) {
+  const t = tapStart; tapStart = null;
+  if (t && performance.now() - t.at < 260 && Math.hypot(e.clientX-t.x, e.clientY-t.y) < 14) tryBoo();
+}
+
 const mobileControls = document.getElementById("mobileHoldControls");
 if (IS_COARSE && mobileControls) {
   mobileControls.addEventListener("pointerdown", (e) => {
@@ -2601,19 +2656,21 @@ if (IS_COARSE && mobileControls) {
     }
     if (!started) return;
     e.preventDefault();
+    if (pointerDown) { tryBoo(); return; }   // a second finger while steering
+    dragId=e.pointerId; startTap(e);
     pointerDown=true; pointerX=e.clientX;
     dragOffsetX=pointerX-(player.x+player.w/2);
     try { mobileControls.setPointerCapture(e.pointerId); } catch(_){}
   }, { passive:false });
-  mobileControls.addEventListener("pointermove", (e) => { if (!pointerDown) return; e.preventDefault(); pointerX=e.clientX; }, { passive:false });
-  mobileControls.addEventListener("pointerup",   () => { pointerDown=false; pointerX=null; });
-  mobileControls.addEventListener("pointercancel",()=> { pointerDown=false; pointerX=null; });
+  mobileControls.addEventListener("pointermove", (e) => { if (!pointerDown || e.pointerId!==dragId) return; e.preventDefault(); pointerX=e.clientX; }, { passive:false });
+  mobileControls.addEventListener("pointerup",   (e) => { if (e.pointerId!==dragId) return; pointerDown=false; pointerX=null; dragId=null; endTap(e); });
+  mobileControls.addEventListener("pointercancel",(e)=> { if (e.pointerId!==dragId) return; pointerDown=false; pointerX=null; dragId=null; });
 }
 
 canvas.addEventListener("pointerdown", (e) => {
   if (gameOver) { e.preventDefault(); tapGameOver(e.clientX, e.clientY); return; }
   if (IS_COARSE && inEdgeZone(e.clientX,30)) return;
-  if (IS_COARSE && !paused && !hitPauseBtn(e.clientX,e.clientY)) return;
+  if (IS_COARSE && !paused && !hitPauseBtn(e.clientX,e.clientY)) { if (started) { e.preventDefault(); tryBoo(); } return; }
   if (paused) {
     e.preventDefault();
     const ex=PAUSE_EXIT_BTN, sv=PAUSE_SAVE_BTN, mt=PAUSE_MUTE_BTN;
@@ -2632,13 +2689,13 @@ canvas.addEventListener("pointerdown", (e) => {
   }
   if (started && player.energy>0 && hitPauseBtn(e.clientX,e.clientY)) { e.preventDefault(); setPaused(true); return; }
   if (!IS_COARSE) {
-    e.preventDefault(); pointerDown=true; pointerX=e.clientX;
+    e.preventDefault(); startTap(e); pointerDown=true; pointerX=e.clientX;
     dragOffsetX=pointerX-(player.x+player.w/2);
     try { canvas.setPointerCapture(e.pointerId); } catch(_){}
   }
 }, { passive:false });
 canvas.addEventListener("pointermove",  (e) => { if (IS_COARSE) return; if (!pointerDown) return; e.preventDefault(); pointerX=e.clientX; }, { passive:false });
-canvas.addEventListener("pointerup",    (e) => { if (IS_COARSE) return; pointerDown=false; pointerX=null; try{canvas.releasePointerCapture(e.pointerId);}catch(_){} });
+canvas.addEventListener("pointerup",    (e) => { if (IS_COARSE) return; pointerDown=false; pointerX=null; endTap(e); try{canvas.releasePointerCapture(e.pointerId);}catch(_){} });
 canvas.addEventListener("pointercancel",()  => { if (IS_COARSE) return; pointerDown=false; pointerX=null; });
 addEventListener("mousemove", (e) => { if (!pointerDown) return; pointerX=e.clientX; });
 
@@ -2646,6 +2703,7 @@ addEventListener("keydown", (e) => {
   if (gameOver) { if ((e.key==="r"||e.key==="R"||e.key==="Enter") && gameOverReady()) { e.preventDefault(); startInvadersRun(false); } return; }
   if (started && player.energy>0) { if (e.key==="p"||e.key==="P") { e.preventDefault(); setPaused(!paused); return; } }
   if (paused) return;
+  if (e.key===" " && started) { e.preventDefault(); if (!e.repeat) tryBoo(); return; }
   if (e.key==="ArrowLeft"||e.key==="ArrowRight") { e.preventDefault(); pointerX=null; }
   keys.add(e.key);
 }, { passive:false });
@@ -2684,8 +2742,9 @@ function resetGame() {
   if (score > highScore) { highScore=score; try{localStorage.setItem("booha_hiscore",highScore);}catch(_){} }
   resize();
   const bw = clamp(U()*0.17, 38, 68) * worldScale();
-  player.w=bw; player.h=bw*spriteRatio(IMG.booIdle,1.07); player.x=W()/2-player.w/2; player.y=H()-player.h-14;
-  player.energy=100; player.glow=0; player.hitIFrames=0; player.boost=0;
+  player.w=bw; player.h=bw*spriteRatio(IMG.booIdle,1.07); player.x=W()/2-player.w/2; player.y=playerFloor();
+  player.energy=100; player.glow=0; player.hitIFrames=0; player.boost=0; player.hurtT=0; player.lean=0;
+  resetBoo();
   spawnRocks(1);
   bugs.length=0; booShots.length=0; bugShots.length=0; sparkles.length=0; candies.length=0;
   droppers.length=0; dropperTimer=0;
@@ -2693,7 +2752,7 @@ function resetGame() {
   combo=0; maxCombo=0; comboTimer=0; comboDisplay=0; comboPop=0; prevWeaponLevel=1;
   score=0; totalKills=0; lives=PLAYER_CONFIG.maxLives;
   playerShield=0; timedWeapon.level=0; timedWeapon.mode=null; timedWeapon.remaining=0;
-  stageTime=0; candyTimer=4.5; bossAlive=false; bossMusicIdx=0;
+  stageTime=0; candyIn=CANDY_CONFIG.firstAfterKills; bossAlive=false; bossMusicIdx=0;
   WS.skillMult=1.0; WS.skillDisplay=1.0; WS.skillHeat=0; WS.groupStartT=0;
   booFireTimer=0; booAutoCD=0; shakeDecay=0; shakeDuration=0; shakeX=0; shakeY=0; hitStopTimer=0;
   screenFlash.alpha=0;
@@ -2715,8 +2774,9 @@ function endRun() {
   finishInvadersRun(false);
   gameOver = { at: performance.now(), newHigh };
   if (IS_COARSE && mobileControls) mobileControls.style.display="none";
-  pointerDown=false; pointerX=null; keys.clear();
+  pointerDown=false; pointerX=null; dragId=null; tapStart=null; keys.clear();
   window._candyToast=null; window._rewardToast=null; window._friendToast=null; window._scorePopups=[];
+  clearTimeout(audioRetryTimer);
   pauseAllMusic();
   if (!muted) playArpeggio([440, 370, 311, 220], { noteDur:0.22, gap:0.16, gain:0.10 });
   if (score > highScore) { highScore=score; try{localStorage.setItem("booha_hiscore",highScore);}catch(_){} }
@@ -2798,21 +2858,17 @@ function startInvadersRun(continueRun) {
     });
   } catch(_){}
   try {
-    const [bg,b1,b2,bugN,bugH,bugB,candy,r1,r2,r3,r4] = await Promise.all([
-      loadImg(ASSET_PATHS.background),
-      loadImg(ASSET_PATHS.booIdle),
-      loadImg(ASSET_PATHS.booShoot),
-      loadImg(ASSET_PATHS.bugNormal),
-      loadImg(ASSET_PATHS.bugHurt),
-      loadImg(ASSET_PATHS.bugBoss),
-      loadImg(ASSET_PATHS.candy),
-      ...ASSET_PATHS.rocks.map(loadImg),
+    const { trim, trimSet, silhouette } = InvadersArt;
+    const P = ASSET_PATHS, types = Object.keys(P.candies);
+    const one = src => loadImg(src).then(img => trim(img));
+    [ IMG.bg, IMG.booIdle, IMG.booShoot, IMG.booScream, IMG.booHurt, IMG.booLean,
+      IMG.bugNormal, IMG.bugDive, IMG.bugHurt, IMG.bugBoss ] = await Promise.all([
+      loadImg(P.background), one(P.booIdle), one(P.booShoot), one(P.booScream), one(P.booHurt), one(P.booLean),
+      one(P.bugNormal), one(P.bugDive), one(P.bugHurt), one(P.bugBoss),
     ]);
-    const { trim, trimSet, silhouette, candies: makeCandies } = InvadersArt;
-    IMG.bg=bg; IMG.booIdle=trim(b1); IMG.booShoot=trim(b2);
-    IMG.bugNormal=trim(bugN); IMG.bugHurt=trim(bugH); IMG.bugBoss=trim(bugB);
-    IMG.candies=makeCandies(candy);
-    IMG.rocks=trimSet([r1,r2,r3,r4]);
+    const sweets = await Promise.all(types.map(t => one(P.candies[t])));
+    IMG.candies = Object.fromEntries(types.map((t, i) => [t, sweets[i]]));
+    IMG.rocks = trimSet(await Promise.all(P.rocks.map(loadImg)));
     IMG.rockFlash=IMG.rocks.map(r => silhouette(r, "#fff1b0"));
   } catch(err) { console.warn("Asset load:", err); }
 

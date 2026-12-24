@@ -288,6 +288,8 @@ const CURRENT_CACHES = {
   // Talk Time House ending: the show and the mailbox on the maze (maze.html, theme/maze.css).
   // Booha Invaders pass 13: booha_invaders.html adds js/invaders-art.js (trimmed sprites, candy
   // shapes); network-first like the page, so they arrive together. No bump.
+  // Booha Invaders pass 14: adds js/invaders-boo.js and the new Dotty, Booha and candy art
+  // (new filenames, cached on first use). No bump.
   pages:  'booha-pages-2026-637',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.

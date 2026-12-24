@@ -171,6 +171,11 @@
       "reason": "Booha Invaders rules checked by playing: weapon while moving, dives, shield, wave difficulty, boss banner, game over and retry."
     },
     {
+      "path": "tests/invaders-pass14.test.cjs",
+      "status": "verify",
+      "reason": "Booha Invaders BOO, tap and drag controls, candy from bugs, art files, and the two game-over edge cases, checked by playing."
+    },
+    {
       "path": "tests/invaders-pass3.test.cjs",
       "status": "verify",
       "reason": "Current Booha Invaders pass 3 contract."
