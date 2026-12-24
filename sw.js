@@ -277,7 +277,9 @@ const CURRENT_CACHES = {
   // reveal); network-first like the page, so they arrive together. No bump.
   // Daily Check deal: any three finished checks cover the week's 15 cards; ▶ rests between
   // plays; same-Japanese choices never appear together (js/daily-check.js).
-  pages:  'booha-pages-2026-632',
+  // Daily Check listening: two quiz questions are hear it, pick the Japanese; a check opened
+  // last week is saved under the day it was opened (js/daily-check.js).
+  pages:  'booha-pages-2026-633',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first

@@ -9,6 +9,7 @@
 
    Flow (≈3–4 min, all tap, no typing):
      5 vocab (tap-through, audio) → 5 sentences → 5 questions → 5-item quiz
+     (2 listening: hear it, pick the Japanese; 2 reading; 1 older word)
      → stamp + small celebration → fade straight to hub.
 
    Records to  booha_save.meta.checkIn[<todayKey>]  =
@@ -239,8 +240,17 @@ window.BoohaDailyCheck = (function () {
     const rec = key ? recordFor(key) : null;
     return Object.assign({ key, st: rec ? rec.st : null, state: todayState() }, summarizeRecord(rec));
   }
-  function write(st, pct, curr) {
-    const k = todayKey();
+  /* The day a finished check is saved under: today, except when the check was
+     opened in an earlier week (started Saturday, finished after midnight).
+     It showed last week's cards, so it is saved as the day it was opened and
+     the new week's deal starts clean on the student's next check. */
+  function saveDay(content) {
+    if (!content || !content.day || !content.week) return todayKey();
+    return CALENDAR.getCurrentCurriculumWeek().weekStart === content.week.weekStart
+      ? todayKey() : content.day;
+  }
+  function write(st, pct, curr, day) {
+    const k = day || todayKey();
     if (!k) {
       console.error('[DailyCheck] CALENDAR missing — not recorded.');
       return false;
@@ -381,6 +391,7 @@ window.BoohaDailyCheck = (function () {
     }
   }
   async function loadContent(curr) {
+    const day = todayKey();                           // the day this check was opened
     const wi = weekInfo();
     const spacedReviewPromise = loadSpacedReview(curr, wi);
     const monCode = MON_CODE[wi.monthSlug] || 'jan';
@@ -397,7 +408,7 @@ window.BoohaDailyCheck = (function () {
     const out = {};
     entries.forEach(entry => { out[entry[0]] = entry[1]; });
     const spacedReview = await spacedReviewPromise;
-    return { curr, monCode, week: wi, sets: out, spacedReview };
+    return { curr, day, monCode, week: wi, sets: out, spacedReview };
   }
 
   /* ── The week's deal (Dec 2026) ─────────────────────────────────────────
@@ -416,8 +427,7 @@ window.BoohaDailyCheck = (function () {
     const same = r => isObj(r) && (!r.curr || r.curr === curr);
     return same(rec) || (Array.isArray(rec.retries) && rec.retries.some(same));
   }
-  function dealPosition(curr, weekStart) {
-    const today = todayKey();
+  function dealPosition(curr, weekStart, today) {
     const log = _meta().checkIn;
     return Object.keys(log).filter(day =>
       day >= weekStart && day < today && finishedClassOn(log[day], curr)).length;
@@ -433,19 +443,22 @@ window.BoohaDailyCheck = (function () {
 
   /* Build the day's picks: 5 of each type + a 5-item MIXED quiz drawn from
      those same 15 (so students are tested on exactly what they just reviewed).
-     Direction is Japanese → English: prompt = hira (PB) / jp (BR·BC), the four
-     choices are English. Distractors are drawn from the SAME type's week pool
+     Two are listening: hear the English, pick the Japanese (one word, and one
+     sentence or question). The rest are reading, Japanese → English: prompt =
+     hira (PB) / jp (BR·BC), the four choices are English. Every item carries
+     both, so a listening one whose clip fails becomes reading. Distractors are drawn from the SAME type's week pool
      — a one-word vocab answer never sits beside full-sentence distractors,
      which would give the answer away by length. Two cards that show the same
      Japanese (city / town = まち) are never offered together: both would be right.
      Cards come from the week's deal above; the quiz seed = todayKey + curr, so
      a retake on the same day is the same check. */
   function buildDay(content) {
-    const seedBase = todayKey() + '|' + content.curr;
+    const today = content.day || todayKey();
+    const seedBase = today + '|' + content.curr;
     const promptKey = content.curr === 'pb' ? 'hira' : 'jp';
     const shownJp = c => c[promptKey] || c.jp || c.en;
     const jpKey = c => String(shownJp(c) || '').replace(/\s+/g, '');
-    const position = dealPosition(content.curr, content.week.weekStart);
+    const position = dealPosition(content.curr, content.week.weekStart, today);
 
     // 5 of each type, tagged with their source type for the quiz + audio path.
     const pick = {};
@@ -471,10 +484,12 @@ window.BoohaDailyCheck = (function () {
       if (distractors.length < QUIZ_CHOICES - 1) return null;
       const choices = seededShuffle(
         [item, ...distractors], seed + '|c'
-      ).map(c => ({ n: c.n, label: c.en }));
+      ).map(c => ({ n: c.n, label: c.en, jp: shownJp(c) }));
       return {
         type,
+        mode: 'read',
         prompt: shownJp(item), // Japanese shown
+        en: item.en,
         mp3: item.mp3,
         answerN: item.n,
         choices,
@@ -482,13 +497,20 @@ window.BoohaDailyCheck = (function () {
     }
 
     // Quiz: 5 mixed items sampled from the 15 the student just saw.
-    const quizItems = seededShuffle(pool, seedBase + '|quiz').slice(0, QUIZ_LEN).map(item =>
-      makeQuizItem(item, content.sets[item._type], item._type,
-        seedBase + '|quiz|' + item._type + item.n)
-    );
+    const quizItem = item => makeQuizItem(item, content.sets[item._type], item._type,
+      seedBase + '|quiz|' + item._type + item.n);
+    const mixed = seededShuffle(pool, seedBase + '|quiz');
+    const heard = [
+      mixed.find(c => c._type === 'vocab' && c.mp3),
+      mixed.find(c => c._type !== 'vocab' && c.mp3)
+    ].filter(Boolean);
+    const listening = heard.map(quizItem).filter(Boolean);
+    listening.forEach(q => { q.mode = 'listen'; });
+    const reading = mixed.filter(c => !heard.includes(c))
+      .slice(0, QUIZ_LEN - listening.length).map(quizItem);
 
-    // Keep study time fixed: one quiz slot revisits an older vocabulary word
-    // instead of adding another card to the three review sections.
+    // Keep study time fixed: one reading slot revisits an older vocabulary
+    // word instead of adding another card to the three review sections.
     if (content.spacedReview) {
       const review = content.spacedReview;
       const spaced = makeQuizItem(review.item, review.cards, 'vocab',
@@ -496,10 +518,10 @@ window.BoohaDailyCheck = (function () {
       if (spaced) {
         spaced.isSpacedReview = true;
         spaced.reviewWeeksAgo = review.weeksAgo;
-        const slot = Math.floor(rng(seedBase + '|spaced-slot')() * quizItems.length);
-        quizItems[slot] = spaced;
+        reading[reading.length - 1] = spaced;
       }
     }
+    const quizItems = seededShuffle(listening.concat(reading), seedBase + '|order');
 
     return { picks: pick, quiz: quizItems, promptKey };
   }
@@ -538,6 +560,7 @@ window.BoohaDailyCheck = (function () {
   const TAP_GRACE_MS = 450;          // laggy double-taps right after a card appears are ignored
   const PLAY_START_MS = 2500;        // a ▶ tap with no sound yet may be tried again after this
   const PLAY_REST_MS = 1500;         // ▶ rests this long after each clip
+  const LISTEN_STALL_MS = 8000;      // a listening clip with no progress this long becomes reading
   const SILENT_WAV = 'data:audio/wav;base64,UklGRnQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YVAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
   const POP_CSS = `
     @keyframes dcCardIn{0%{opacity:0;transform:translateY(26px) scale(.86)}
@@ -604,6 +627,13 @@ window.BoohaDailyCheck = (function () {
     @keyframes dcBanner{0%{opacity:0;transform:scale(2.6)}22%{opacity:1;transform:scale(.92)}
       34%{transform:scale(1.04)}78%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.8) translateY(-30px)}}
     .dc-choice{transition:transform .1s,background .2s,border-color .2s,opacity .2s;}
+    .dc-choice.locked{opacity:.7;}
+    .dc-cue{font-weight:800;font-size:1.15rem;line-height:1.4;}
+    .dc-cue small{display:block;font-size:.86rem;font-weight:700;color:var(--muted,rgba(255,255,255,.75));}
+    .dc-listen .dc-audio{width:84px;height:84px;font-size:2rem;}
+    .dc-listen .dc-en{margin-top:12px;font-size:1.25rem;font-weight:700;color:#fff;}
+    .dc-listen.said{display:flex;align-items:center;justify-content:center;}
+    .dc-listen.said .dc-en{margin-top:0;}
     .dc-choice.right{animation:dcRight .5s cubic-bezier(.3,1.8,.5,1) both;
       box-shadow:0 0 0 3px rgba(56,224,138,.35),0 0 22px rgba(56,224,138,.45);}
     .dc-choice.wrong{animation:dcShake .4s ease both;}
@@ -626,6 +656,7 @@ window.BoohaDailyCheck = (function () {
       .dc-dots{margin-bottom:8px;} .dc-banner{font-size:1.8rem;}
       .dc-turn{top:-14px;font-size:.86rem;padding:5px 12px;}
       .dc-nag{top:10%;} .dc-nag img{width:56px;height:56px;}
+      .dc-listen .dc-audio{width:56px;height:56px;font-size:1.5rem;} .dc-listen .dc-en{margin-top:6px;font-size:1.05rem;}
     }
     @media (prefers-reduced-motion: reduce){
       .dc-card,.dc-dot.on,.dc-audio.playing,.dc-audio.nudge,.dc-turn,.dc-btn.ready,.dc-nag,.dc-nag img,
@@ -744,11 +775,11 @@ window.BoohaDailyCheck = (function () {
     .dc-tile .tj{font-size:.85rem;color:var(--muted,rgba(255,255,255,.75));}
     .dc-choices{display:flex;flex-direction:column;gap:11px;width:min(92vw,520px);margin-top:18px;}
     .dc-choice{padding:15px 18px;border-radius:15px;border:1.5px solid rgba(255,255,255,.25);
-      background:rgba(255,255,255,.06);color:#fff;font-size:1.02rem;line-height:1.35;cursor:pointer;
+      background:rgba(20,6,24,.72);color:#fff;font-size:1.02rem;line-height:1.35;cursor:pointer;
       text-align:left;transition:transform .1s,background .2s,border-color .2s;}
     .dc-choice:active{transform:scale(.99);}
-    .dc-choice.right{border-color:#38e08a;background:rgba(56,224,138,.22);}
-    .dc-choice.wrong{border-color:#ff5a7a;background:rgba(255,90,122,.2);}
+    .dc-choice.right{border-color:#38e08a;background:linear-gradient(rgba(56,224,138,.28),rgba(56,224,138,.28)),rgba(20,6,24,.72);}
+    .dc-choice.wrong{border-color:#ff5a7a;background:linear-gradient(rgba(255,90,122,.28),rgba(255,90,122,.28)),rgba(20,6,24,.72);}
     .dc-choice.dim{opacity:.4;}
     .dc-count{position:absolute;top:calc(14px + var(--safe-top,0px));right:18px;
       color:var(--muted,rgba(255,255,255,.6));font-size:.85rem;font-weight:700;}
@@ -860,7 +891,9 @@ window.BoohaDailyCheck = (function () {
     const failed = (err) => {
       if (seq !== playSeq || audioHook !== hook || !hook) return;
       if (err && err.name === 'AbortError') return;          // replaced by a newer play
-      if (typeof hook.error === 'function') hook.error(a);
+      // Autoplay refused (needs a tap) is not a broken clip.
+      if (err && err.name === 'NotAllowedError' && typeof hook.blocked === 'function') hook.blocked(a);
+      else if (typeof hook.error === 'function') hook.error(a);
     };
     let p = null;
     try { p = a.play(); } catch (e) { failed(e); return; }
@@ -1317,19 +1350,120 @@ window.BoohaDailyCheck = (function () {
         return audioUrl(content.curr, q.type, q.mp3, q.isSpacedReview ? reviewMon : content.monCode);
       }
 
-      function showQ() {
+      /* Listening question: ▶ and no text. The choices open once the clip has
+         played to its end. Three ways it can go wrong, kept apart:
+           autoplay refused, or the clip paused → stay here and wait for a tap
+             on ▶ (waiting is never a way to skip the listening)
+           broken file                          → the same question as reading
+           no progress for LISTEN_STALL_MS      → the same question as reading
+         ui: { box, live, onHeard, onFail }. */
+      function listenPanel(q, ui) {
+        ui.box.classList.add('dc-listen');
+        const cue = document.createElement('div'); cue.className = 'dc-cue';
+        const cueText = (jp, en) => {
+          cue.textContent = jp;
+          const sm = document.createElement('small'); sm.textContent = en;
+          cue.appendChild(sm);
+        };
+        cueText('きいて、えらんでね！', 'Listen and choose.');
+        ui.box.appendChild(cue);
+        const btn = document.createElement('button');
+        btn.className = 'dc-audio'; btn.type = 'button';
+        btn.setAttribute('aria-label', 'きく / Play'); btn.textContent = '▶';
+        ui.box.appendChild(btn);
+
+        let heard = false, stallToken = 0;
+        const gate = createPlayGate(later, s => {
+          btn.classList.toggle('locked', s === 'rest');
+          btn.setAttribute('aria-disabled', s === 'idle' ? 'false' : 'true');
+        });
+        const stopStall = () => { stallToken++; };
+        function waitForTap() {
+          stopStall();
+          gate.failed();
+          btn.classList.remove('playing');
+          btn.classList.add('nudge');
+          cueText('▶ を おしてね！', 'Tap ▶ to listen.');
+        }
+        function watchStall() {
+          const t = ++stallToken;
+          later(() => {
+            if (t !== stallToken || heard || !ui.live()) return;
+            if (getAudio().paused) waitForTap();                 // a call, headphones out, app in the background
+            else ui.onFail();
+          }, LISTEN_STALL_MS);
+        }
+        let lastTime = 0;
+        const hook = {
+          playing() {
+            if (!ui.live()) return;
+            gate.playing();
+            btn.classList.remove('nudge'); btn.classList.add('playing');
+          },
+          time(a) {
+            if (heard || !ui.live() || a.currentTime === lastTime) return;
+            lastTime = a.currentTime;
+            watchStall();
+          },
+          ended() {
+            if (!ui.live()) return;
+            gate.ended();
+            btn.classList.remove('playing');
+            if (heard) return;
+            heard = true;
+            stopStall();
+            sfx('unlock');
+            ui.onHeard();
+          },
+          blocked() { if (ui.live()) waitForTap(); },
+          error() {
+            if (!ui.live()) return;
+            btn.classList.remove('playing');
+            if (heard) gate.failed();                            // only a replay: the choices are open
+            else { stopStall(); ui.onFail(); }
+          }
+        };
+        const url = quizAudioUrl(q);
+        function play() {
+          if (!ui.live() || !gate.begin()) return;
+          if (!heard) watchStall();
+          playUrl(url, hook);
+        }
+        btn.addEventListener('click', () => { sfxWake(); play(); });
+        return {
+          play,
+          // Answered: ▶ goes, and the English that was spoken appears.
+          reveal() {
+            stopStall();
+            // Keep the box its size, so the choices do not jump under the finger.
+            if (ui.box.offsetHeight) ui.box.style.minHeight = ui.box.offsetHeight + 'px';
+            ui.box.classList.add('said');
+            btn.remove(); cue.remove();
+            const en = document.createElement('div'); en.className = 'dc-en';
+            en.textContent = q.en;
+            ui.box.appendChild(en);
+          }
+        };
+      }
+
+      function showQ(afterFail) {
         clear();
         addClose(bailToCancel);
         const q = day.quiz[qi];
+        const listen = q.mode === 'listen';
+        const shownAt = Date.now();
+        let open = !listen, panel = null;
 
         const count = document.createElement('div'); count.className = 'dc-count';
         count.textContent = `クイズ ${qi + 1}/${day.quiz.length}`;
         root.appendChild(count);
 
         const box = document.createElement('div'); box.className = 'dc-card';
-        const jp = document.createElement('div'); jp.className = 'dc-jp';
-        jp.textContent = q.prompt;                    // Japanese prompt
-        box.appendChild(jp);
+        if (!listen) {
+          const jp = document.createElement('div'); jp.className = 'dc-jp';
+          jp.textContent = q.prompt;                  // Japanese prompt
+          box.appendChild(jp);
+        }
         root.appendChild(box);
 
         const list = document.createElement('div'); list.className = 'dc-choices';
@@ -1337,10 +1471,21 @@ window.BoohaDailyCheck = (function () {
         const tok = ++qToken;
         q.choices.forEach(choice => {
           const b = document.createElement('button');
-          b.className = 'dc-choice'; b.type = 'button';
-          b.textContent = choice.label;               // English options
+          b.className = 'dc-choice' + (open ? '' : ' locked'); b.type = 'button';
+          b.textContent = listen ? choice.jp : choice.label;   // listening: Japanese; reading: English
+          if (listen) b.lang = 'ja';
+          if (!open) b.setAttribute('aria-disabled', 'true');
           b.addEventListener('click', (ev) => {
-            if (answered) return; answered = true;
+            if (answered) return;
+            if (!open) {                              // not heard yet
+              const now = Date.now();
+              if (now - shownAt > TAP_GRACE_MS && now - lastNagAt > NAG_COOLDOWN_MS) { lastNagAt = now; nag(false); }
+              return;
+            }
+            // The choices just changed under the finger: ignore a tap meant for the old ones.
+            if (afterFail && Date.now() - shownAt < TAP_GRACE_MS) return;
+            answered = true;
+            if (panel) panel.reveal();
             const isRight = choice.n === q.answerN;
             if (isRight) {
               correct++;
@@ -1389,6 +1534,28 @@ window.BoohaDailyCheck = (function () {
           list.appendChild(b);
         });
         root.appendChild(list);
+
+        if (listen) {
+          const live = () => tok === qToken && !closed && !answered;
+          panel = listenPanel(q, {
+            box, live,
+            onHeard() {
+              open = true;
+              Array.from(list.children).forEach(cb => {
+                cb.classList.remove('locked');
+                cb.setAttribute('aria-disabled', 'false');
+              });
+            },
+            onFail() {
+              if (!live()) return;
+              audioHook = null;
+              try { getAudio().pause(); } catch (e) {}
+              q.mode = 'read';
+              showQ(true);
+            }
+          });
+          later(() => { if (live()) panel.play(); }, 350);
+        }
       }
 
       function finish() {
@@ -1468,7 +1635,7 @@ window.BoohaDailyCheck = (function () {
         function persistResult() {
           if (saving) return;
           saving = true;
-          if (write('done', pct, content.curr)) {
+          if (write('done', pct, content.curr, saveDay(content))) {
             renderSuccess();
           } else {
             saving = false;

@@ -96,11 +96,17 @@ class FakeAudio extends FakeElement {
   }
 
   pause() { this.paused = true; }
-  play() { this.paused = false; FakeAudio.plays += 1; FakeAudio.last = this; return Promise.resolve(); }
+  play() {
+    FakeAudio.plays += 1; FakeAudio.last = this;
+    if (FakeAudio.refuse) return Promise.reject(Object.assign(new Error('refused'), { name: FakeAudio.refuse }));
+    this.paused = false;
+    return Promise.resolve();
+  }
   emit(type) { for (const handler of this.listeners[type] || []) handler(); }
 }
 
 FakeAudio.plays = 0;
+FakeAudio.refuse = null;
 
 function makeStorage() {
   const values = new Map([['booha_last_curr', 'pb']]);
@@ -188,9 +194,13 @@ function advance(ms) {
   clock.now = end;
 }
 
+class ClockDate extends Date {
+  static now() { return clock ? 1e12 + clock.now : Date.now(); }
+}
+
 const context = {
   console,
-  Date,
+  Date: ClockDate,
   document,
   localStorage: makeStorage(),
   // Like the real page: identity ready, tab session storage available
@@ -289,16 +299,21 @@ const daily = context.window.BoohaDailyCheck;
   for (let i = 0; i < 15; i += 1) {
     const next = root.children.find(child => child.classList.contains('dc-btn'));
     assert.ok(next, `review card ${i + 1} must expose a next button; children: ${root.children.map(child => child.className).join(',')}`);
+    if (i === 14) clock = { now: 0, timers: [] };   // the quiz runs on the hand-driven clock
     next.click();
   }
 
-  // The five quiz choices advance through the real timer callback (immediate
-  // in this harness), regardless of whether the first choice is correct.
+  // The five quiz choices advance through the real timer callbacks,
+  // regardless of whether the first choice is correct.
   for (let i = 0; i < 5; i += 1) {
+    advance(400);
+    FakeAudio.last.emit('ended');   // a listening question opens once its clip has played
     const choice = findDescendant(root, child => child.classList.contains('dc-choice'));
     assert.ok(choice, `quiz question ${i + 1} must expose choices; children: ${root.children.map(child => child.className).join(',')}`);
     choice.click();
+    advance(6000);
   }
+  clock = null;
 
   const finish = root.children.find(child => child.classList.contains('dc-btn'));
   assert.ok(finish, 'completed quiz must expose its completion button');
@@ -315,7 +330,7 @@ const daily = context.window.BoohaDailyCheck;
   const shown = (curr, date, log) => {
     todayKey = date;
     save.meta.checkIn = log;
-    const built = daily.buildDay(asClass(curr));
+    const built = daily.buildDay(Object.assign(asClass(curr), { day: date }));
     return Object.fromEntries(TYPES.map(type => [type, Array.from(built.picks[type], card => card.n)]));
   };
   const sorted = list => list.slice().sort((a, b) => a - b);
@@ -392,6 +407,173 @@ const daily = context.window.BoohaDailyCheck;
   }
   assert.strictEqual(sharedWeeks, 6, 'these weeks must really contain same-Japanese pairs, or this check proves nothing');
 
+  /* ── Two listening, two reading, one older word ── */
+  for (const curr of ['pb', 'br', 'bc']) for (let i = 0; i < 200; i += 1) {
+    todayKey = new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10);
+    save.meta.checkIn = {};
+    const built = daily.buildDay(Object.assign({}, content, { curr, day: todayKey }));
+    const listening = built.quiz.filter(q => q.mode === 'listen');
+    assert.strictEqual(built.quiz.length, 5);
+    assert.strictEqual(listening.length, 2);
+    assert.strictEqual(listening.filter(q => q.type === 'vocab').length, 1, 'one listening word, one sentence or question');
+    assert.ok(listening.every(q => q.mp3 && q.en && !q.isSpacedReview));
+    assert.strictEqual(built.quiz.filter(q => q.isSpacedReview).length, 1);
+    const own = built.quiz.filter(q => !q.isSpacedReview).map(q => q.type + q.answerN);
+    assert.strictEqual(new Set(own).size, own.length, 'no card is asked twice');
+    const plain = daily.buildDay(Object.assign({}, content, { curr, day: todayKey, spacedReview: null }));
+    assert.strictEqual(plain.quiz.filter(q => q.mode === 'read').length, 3, 'without an older word, a third reading question');
+  }
+
+  /* ── The listening screen ── */
+  const settle = async () => { for (let i = 0; i < 4; i += 1) await new Promise(resolve => setImmediate(resolve)); };
+  const overlayNow = () => body.children.find(child => child.className.includes('dc-root'));
+  const choicesNow = () => {
+    const list = overlayNow().children.find(child => child.classList.contains('dc-choices'));
+    return list ? list.children.slice() : [];
+  };
+  const playNow = () => findDescendant(overlayNow(), child => child.classList.contains('dc-audio'));
+  const isListening = () => !!findDescendant(overlayNow(), child => child.classList.contains('dc-listen'));
+  const japanese = text => /[ぁ-ん一-龠]/.test(text);
+  async function openQuiz() {
+    clock = { now: 0, timers: [] };
+    let result = null;
+    daily.run({ curr: 'pb', recordSkipOnCancel: false, onDone(pct) { result = pct; } });
+    await settle();
+    for (let i = 0; i < 15; i += 1) {
+      advance(700);
+      FakeAudio.last.emit('ended');
+      advance(5000);
+      overlayNow().children.find(child => child.classList.contains('dc-btn')).click();
+    }
+    return { result: () => result };
+  }
+  // Answers questions until the next listening one (or the end).
+  function skipToListening() {
+    while (choicesNow().length && !isListening()) {
+      const answered = choicesNow()[0];
+      answered.click();
+      // Small steps, so the listening question is caught before its clip starts.
+      for (let ms = 0; ms < 7000 && choicesNow()[0] === answered; ms += 50) advance(50);
+    }
+    assert.ok(choicesNow().length, 'a listening question must come up');
+  }
+  function finishQuiz() {
+    for (let i = 0; i < 5 && choicesNow().length; i += 1) {
+      advance(400);
+      if (isListening()) FakeAudio.last.emit('ended');
+      choicesNow()[0].click();
+      advance(6000);
+    }
+    const end = overlayNow().children.find(child => child.classList.contains('dc-btn'));
+    assert.ok(end, 'the quiz must reach its result');
+    end.click();
+    clock = null;
+  }
+
+  currentWeek = { monthSlug: 'september', weekNumber: 1, weekId: 'september-w1', weekStart: '2026-09-20', occurrenceKey: '2026-09-20|september-w1' };
+  todayKey = '2026-09-22';
+  save.meta.checkIn = {};
+  let quizRun = await openQuiz();
+  skipToListening();
+  const heardAt = () => FakeAudio.plays;
+  let before = heardAt();
+  assert.ok(choicesNow().every(c => c.classList.contains('locked') && japanese(c.textContent)), 'the choices are Japanese and closed');
+  advance(400);
+  assert.strictEqual(heardAt(), before + 1, 'the clip plays by itself');
+  choicesNow()[0].click();
+  assert.ok(isListening() && !choicesNow().some(c => /right|wrong/.test(c.className)), 'no answer before the clip has played');
+  FakeAudio.last.emit('playing');
+  for (let i = 0; i < 10; i += 1) playNow().click();
+  assert.strictEqual(heardAt(), before + 1, 'mashing does not restart it');
+  FakeAudio.last.emit('ended');
+  assert.ok(choicesNow().every(c => !c.classList.contains('locked')), 'the choices open when it ends');
+  advance(1600);
+  playNow().click();
+  assert.strictEqual(heardAt(), before + 2, 'it can be replayed');
+  choicesNow()[0].click();
+  const said = findDescendant(overlayNow(), child => child.classList.contains('dc-en'));
+  assert.ok(said && / answer \d+$/.test(said.textContent), 'the English appears after the answer');
+  assert.ok(!playNow());
+  advance(6000);
+  finishQuiz();
+  assert.strictEqual(typeof quizRun.result(), 'number');
+
+  // Autoplay refused: still listening, however long they wait.
+  quizRun = await openQuiz();
+  skipToListening();
+  FakeAudio.refuse = 'NotAllowedError';
+  advance(400);
+  await settle();
+  assert.ok(playNow().classList.contains('nudge'), '▶ asks for a tap');
+  advance(120000);
+  assert.ok(isListening() && choicesNow().every(c => c.classList.contains('locked')), 'waiting never turns it into reading');
+  FakeAudio.refuse = null;
+  playNow().click();
+  FakeAudio.last.emit('ended');
+  assert.ok(choicesNow().every(c => !c.classList.contains('locked')));
+  choicesNow()[0].click();
+  advance(6000);
+  finishQuiz();
+
+  // Paused part way (a call, the app in the background): wait for a tap.
+  quizRun = await openQuiz();
+  skipToListening();
+  advance(400);
+  FakeAudio.last.emit('playing');
+  FakeAudio.last.pause();
+  advance(60000);
+  assert.ok(isListening() && playNow().classList.contains('nudge'), 'a paused clip waits; it is not a stall');
+  playNow().click();
+  FakeAudio.last.emit('ended');
+  finishQuiz();
+
+  // A broken file and a stall both become reading, and the quiz still finishes.
+  for (const how of ['error', 'unsupported', 'stall']) {
+    quizRun = await openQuiz();
+    skipToListening();
+    if (how === 'unsupported') FakeAudio.refuse = 'NotSupportedError';
+    advance(400);
+    await settle();
+    if (how === 'error') FakeAudio.last.emit('error');
+    if (how === 'stall') {
+      FakeAudio.last.emit('playing');
+      advance(6000);
+      FakeAudio.last.currentTime = 0.5;
+      FakeAudio.last.emit('timeupdate');
+      advance(6000);
+      assert.ok(isListening(), 'a slow clip that is still moving is not a stall');
+      advance(2100);
+    }
+    FakeAudio.refuse = null;
+    assert.ok(!isListening(), `${how}: becomes a reading question`);
+    assert.strictEqual(choicesNow().length, 4);
+    assert.ok(choicesNow().every(c => !c.classList.contains('locked') && !japanese(c.textContent)), 'reading choices are English and open');
+    choicesNow()[0].click();
+    assert.ok(!choicesNow().some(c => /right|wrong/.test(c.className)), 'a tap meant for the old choices is ignored');
+    advance(500);
+    finishQuiz();
+    assert.strictEqual(typeof quizRun.result(), 'number', `${how}: the check still finishes`);
+  }
+
+  /* ── Finished after midnight ── */
+  const nextWeek = { monthSlug: 'september', weekNumber: 1, weekId: 'september-w1', weekStart: '2026-09-27', occurrenceKey: '2026-09-27|september-w1' };
+  const thisWeek = currentWeek;
+  todayKey = '2026-09-26';
+  save.meta.checkIn = {};
+  await openQuiz();
+  todayKey = '2026-09-27';
+  currentWeek = nextWeek;
+  finishQuiz();
+  assert.deepStrictEqual(Object.keys(save.meta.checkIn), ['2026-09-26'], 'opened Saturday, finished Sunday: saved as Saturday');
+  assert.strictEqual(daily.todayState(), 'pending', 'Sunday still has its own check');
+  currentWeek = thisWeek;
+  todayKey = '2026-09-22';
+  save.meta.checkIn = {};
+  await openQuiz();
+  todayKey = '2026-09-23';
+  finishQuiz();
+  assert.deepStrictEqual(Object.keys(save.meta.checkIn), ['2026-09-23'], 'midnight inside a week: saved as today, as before');
+
   /* ── ▶ cooldown ── */
   todayKey = '2026-09-28';
   save.meta.checkIn = {};
@@ -421,7 +603,7 @@ const daily = context.window.BoohaDailyCheck;
   assert.strictEqual(mash(), 4, 'a clip that never starts can be tried again');
   clock = null;
 
-  console.log('Daily Check runtime passed: content loading, day construction, skip/first-attempt/retake records, full 15-card runner, five-question quiz, completion, sync checkpoint, the three-check deal, same-Japanese choices, and the play-button cooldown hold.');
+  console.log('Daily Check runtime passed: content loading, day construction, skip/first-attempt/retake records, full 15-card runner, five-question quiz, completion, sync checkpoint, the three-check deal, same-Japanese choices, the listening questions and their fallbacks, the week change at midnight, and the play-button cooldown hold.');
 })().catch(error => {
   console.error(error);
   process.exitCode = 1;
