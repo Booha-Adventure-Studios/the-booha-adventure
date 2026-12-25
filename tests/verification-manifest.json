@@ -291,6 +291,11 @@
       "reason": "Booha Destruction: every sound and song made in code, ten ghost voices, sound that rebuilds itself, and the pop words."
     },
     {
+      "path": "tests/destruction-pass5.test.cjs",
+      "status": "verify",
+      "reason": "Booha Destruction: the tap tricks and exits of Princess, Rainbow, Nightmare (two taps), Monster and Ultimate."
+    },
+    {
       "path": "tests/destruction-pass4.test.cjs",
       "status": "verify",
       "reason": "Booha Destruction: the tap tricks and exits of Yellow, Heavy, Rock, Ice and Fire, and the TAP! hint that stops after two taps."

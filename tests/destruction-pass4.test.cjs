@@ -25,8 +25,6 @@ for (const who of FIVE) {
   g.wait(0.25); g.tap(); assert.ok(g.gs.booha.tapped, `${who} is tapped`);
   assert.ok(!g.tricks.tap(g.gs.booha), 'no second tap');
 }
-field(g, [far()], ['princess', 'booha']); g.release('princess', 0.5); g.wait(0.3); g.tap();
-assert.ok(!g.gs.booha.tapped, 'the other five wait for the next pass');
 field(g, [far()], ['booha', 'booha']); fly(g, 'booha', 500, 602, 3, 0); g.tap(); assert.ok(!g.gs.booha.tapped, 'not while rolling');
 
 // 2) BOO throws what is near, up and away, and leaves the rest alone.

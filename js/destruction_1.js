@@ -34,7 +34,7 @@
   // calm. Counted in physics steps (60 a second), so every device agrees.
   const AFTER_MIN  = 26;
   const AFTER_MAX  = 240;
-  const ULTIMATE_REACH = 220;
+  const ULTIMATE_REACH = 165;
   const ULTIMATE_FUSE  = 16;
   const HIT_COOL   = 130;
   const ROLL_MIN_SPEED = 0.55, ROLL_MAX_SPEED = 11;
@@ -193,27 +193,27 @@
     { id:'princess', name:'Princess Booha', jpName:'プリンセスブーハー',
       img:'./assets/destruction/optimized/princess_booha_512.webp',
       thumb:'./assets/destruction/optimized/princess_booha_256.webp',
-      power:'princess', trick:'Splits into three', trickJP:'３つに わかれる',
+      power:'princess', trick:'Tap: one, two, three!', trickJP:'タップで ３にんに わかれる',
       conf:{cols:['#f8c','#fae','#c4a','#fde','#fff','#fbd'],sh:['heart','star','sparkle','circle'],sz:[4,11],burst:125,spin:true}},
     { id:'rainbow', name:'Rainbow Booha', jpName:'レインボーブーハー',
       img:'./assets/destruction/optimized/rainbow_booha_512.webp',
       thumb:'./assets/destruction/optimized/rainbow_booha_256.webp',
-      power:'rainbow', trick:'Turns blocks into glass', trickJP:'ブロックを ガラスに かえる',
+      power:'rainbow', trick:'Tap: bubbles!', trickJP:'タップで ブロックが あわに なる',
       conf:{cols:['#f06','#f80','#ff0','#0f6','#08f','#80f','#f0f'],sh:['sparkle','star','crystal'],sz:[5,13],burst:130,spin:true}},
     { id:'nightmare', name:'Nightmare Booha', jpName:'ナイトメアブーハー',
       img:'./assets/destruction/optimized/nightmare_booha_512.webp',
       thumb:'./assets/destruction/optimized/nightmare_booha_256.webp',
-      power:'nightmare', trick:'Vanishes and hits from behind', trickJP:'きえて うしろから あたる',
+      power:'nightmare', trick:'Tap: gone! Tap: back!', trickJP:'タップで きえて もういちどで でる',
       conf:{cols:['#508','#80c','#b0f','#d4f','#304','#f0f'],sh:['shard','star','sparkle'],sz:[4,13],burst:88,spin:true}},
     { id:'monster', name:'Monster Booha', jpName:'モンスターブーハー',
       img:'./assets/destruction/optimized/monster_booha_512.webp',
       thumb:'./assets/destruction/optimized/monster_booha_256.webp',
-      power:'monster', trick:'Grows when it bounces', trickJP:'はねると おおきくなる',
+      power:'monster', trick:'Tap: eats blocks', trickJP:'タップで ブロックを たべる',
       conf:{cols:['#0c4','#4f8','#cf0','#0f6','#3a0','#8f0'],sh:['chunk','circle','sparkle'],sz:[6,16],burst:95,spin:false}},
     { id:'ultimate', name:'Ultimate Booha', jpName:'アルティメットブーハー',
       img:'./assets/destruction/optimized/ultimate_booha_512.webp',
       thumb:'./assets/destruction/optimized/ultimate_booha_256.webp',
-      power:'ultimate', trick:'Hits, then BOOM!', trickJP:'あたると だいばくはつ',
+      power:'ultimate', trick:'Tap: pulls in, then BOOM!', trickJP:'タップで すいこんで だいばくはつ',
       conf:{cols:['#f08','#f80','#ff0','#0fa','#08f','#c0f','#f48','#4fc'],sh:['star','heart','crystal','sparkle','flame'],sz:[5,16],burst:170,spin:true}},
   ];
 
@@ -246,9 +246,7 @@
     bounces: 0,
     isLastBooha: false,
     timeScale: 1,
-    nightmareFlicker: false,
-    nightmareFlickerTimer: 0,
-    monsterExplodeStage: 0,
+    dim: 0,                            // the lights go down, 0 to 1 (Nightmare leaving)
     damageConfetti: [],
     after: null,
     tapHint: false,                    // TAP! floats beside the ghost
@@ -575,175 +573,62 @@ function traitGlowColor(block) {
     return '#dddddd';
   }
 
-  // ── How each ghost leaves ────────────────────────────
-  function triggerDeathExplosion(b) {
-    const x = b.x, y = b.y, power = b.power, ri = b.ri;
-    const isLast  = gs.isLastBooha;
-    const scale   = (isLast ? 1.6 : 1) * BURST_SCALE;
-    const token   = gs.roundToken;
-    Sound.play('leave', { who:ROSTER[ri].id, x });
-
-    switch (power) {
-      case 'princess': {
-        addShake(4 * scale);
-        for (let i = 0; i < ~~(70 * scale); i++) {
-          const spread = rnd(-0.9,0.9), floatSpd = rnd(2.5,8);
-          pushCapped(confetti, CAP.confetti, {
-            x:x+rnd(-25,25), y, vx:spread*rnd(1,4), vy:-floatSpd,
-            life:1, decay:rnd(0.008,0.016), r:rnd(5,12),
-            col:pick(['#f8c','#fae','#c4a','#fde','#fff','#fbd','#ff88aa']), sh:'heart',
-            grav:-0.04, gravRamp:0,
-            rot:rnd(0,Math.PI*2), rotV:rnd(-0.12,0.12),
-            wob:rnd(0,Math.PI*2), wobS:rnd(0.05,0.1), wobA:rnd(1,2.5),
-            pls:rnd(0,Math.PI*2), plsS:rnd(0.12,0.22),
-            popAt:rnd(0.4,0.75), popped:false,
-          });
-        }
-        pushCapped(waves, CAP.waves, {x, y, r:4, maxR:55*scale, life:1, col:'#ff88cc'});
-        break;
+  // ── The only real explosion ──────────────────────────
+  // Ultimate's. The others leave in their own ways (destruction-tricks.js).
+  function detonate(b) {
+    const x = b.x, y = b.y, scale = (gs.isLastBooha ? 1.6 : 1) * BURST_SCALE;
+    Sound.play('leave', { who:ROSTER[b.ri].id, x });
+    addShake(18 * scale);
+    gs.blocks.forEach((block, idx) => {
+    if (block.broken) return;
+    // Measured to the nearest edge, so long planks count too.
+    const nearX = clamp(x, block.x - block.w/2, block.x + block.w/2);
+    const nearY = clamp(y, block.y - block.h/2, block.y + block.h/2);
+    if (!block.held && dist(x, y, nearX, nearY) > ULTIMATE_REACH) return;
+    block.held = null;
+    if (powerBlocked(block, 'ultimate', 'hit')) return;
+      const m = MAT[block.material] || MAT.wood;
+      const cnt = ~~(rnd(8,18));
+      for (let i = 0; i < cnt; i++) {
+        const ang = rnd(0, Math.PI*2), mag = rnd(4,16);
+        const dc = {
+          x:block.x+rnd(-block.w*0.5,block.w*0.5),
+          y:block.y+rnd(-block.h*0.5,block.h*0.5),
+          vx:Math.cos(ang)*mag, vy:Math.sin(ang)*mag-rnd(1,6),
+          life:1, decay:rnd(0.006,0.014), r:rnd(4,12),
+          col:pick([m.base,m.mid,m.spark,m.chip]),
+          sh:pick(['chunk','shard','rect','sparkle']), grav:rnd(0.15,0.3),
+          rot:rnd(0,Math.PI*2), rotV:rnd(-0.25,0.25),
+          wob:rnd(0,Math.PI*2), wobS:rnd(0.06,0.14), wobA:rnd(0.5,2),
+          pls:rnd(0,Math.PI*2), plsS:rnd(0.12,0.22),
+          damaging:true, hitOnce:false, bounce:0.28, bounced:false, power:'ultimate',
+        };
+        pushCapped(gs.damageConfetti, CAP.damageConfetti, dc);
       }
-      case 'rainbow': {
-        addShake(7 * scale);
-        const hues = [0, 30, 60, 120, 200, 270, 320];
-        hues.forEach((h, i) => {
-          setTimeout(() => {
-            if (gs.roundToken !== token) return;
-            pushCapped(waves, CAP.waves, {x, y, r:4, maxR:(80+i*12)*scale, life:1, col:`hsl(${h},100%,65%)`, thick:5-i*0.5});
-          }, i * 18);
-        });
-        setTimeout(() => {
-          if (gs.roundToken !== token) return;
-          const cnt = ~~(90 * scale);
-          for (let i = 0; i < cnt; i++) {
-            const ang = rnd(-Math.PI, 0), mag = rnd(6,16), hue = rnd(0,360);
-            const dc = {
-              x:x+rnd(-18,18), y, vx:Math.cos(ang)*mag, vy:Math.sin(ang)*mag-rnd(2,6),
-              life:1, decay:rnd(0.007,0.016), r:rnd(4,11),
-              col:`hsl(${hue},100%,65%)`, sh:pick(['sparkle','star','crystal']),
-              grav:rnd(0.12,0.22), rot:rnd(0,Math.PI*2), rotV:rnd(-0.2,0.2),
-              wob:rnd(0,Math.PI*2), wobS:rnd(0.06,0.14), wobA:rnd(0.5,2.5),
-              pls:rnd(0,Math.PI*2), plsS:rnd(0.12,0.22),
-              damaging:rnd()<0.25, hitOnce:false, bounce:0.25, bounced:false,
-            };
-            if (dc.damaging) pushCapped(gs.damageConfetti, CAP.damageConfetti, dc);
-            else             pushCapped(confetti, CAP.confetti, dc);
-          }
-        }, 130);
-        break;
-      }
-      case 'nightmare': {
-        gs.nightmareFlicker = true;
-        gs.nightmareFlickerTimer = 45;
-        setTimeout(() => {
-          if (gs.roundToken !== token) return;
-          gs.nightmareFlicker = false;
-          gs.flash = 1.8;
-          addShake(9 * scale);
-          const bx = gs.blocks.filter(bl => !bl.broken).map(bl => bl.x);
-          const spawnX = bx.length ? Math.max(...bx) + 40 : W * 0.75;
-          const spawnY = FLOOR_Y - 80;
-          for (let i = 0; i < ~~(70 * scale); i++) {
-            const ang = rnd(-Math.PI*0.9, -Math.PI*0.1), mag = rnd(5,18);
-            pushCapped(confetti, CAP.confetti, {
-              x:spawnX+rnd(-20,20), y:spawnY,
-              vx:Math.cos(ang)*mag, vy:Math.sin(ang)*mag,
-              life:1, decay:rnd(0.007,0.016), r:rnd(4,12),
-              col:pick(['#508','#80c','#b0f','#d4f','#304','#f0f','#fff']),
-              sh:pick(['shard','star','sparkle']), grav:rnd(0.14,0.28),
-              rot:rnd(0,Math.PI*2), rotV:rnd(-0.2,0.2),
-              wob:rnd(0,Math.PI*2), wobS:rnd(0.06,0.14), wobA:rnd(0.5,2.5),
-              pls:rnd(0,Math.PI*2), plsS:rnd(0.12,0.22),
-              bounce:0.25, bounced:false,
-            });
-          }
-          spawnTeleport(spawnX, spawnY);
-        }, 480);
-        return;
-      }
-      case 'monster': {
-        const stages = [
-          {delay:0,   count:20, magMax:10, rMax:8,  shakeV:5},
-          {delay:180, count:35, magMax:18, rMax:13, shakeV:9},
-          {delay:380, count:~~(60*scale), magMax:28, rMax:20, shakeV:14},
-        ];
-        stages.forEach(({delay, count, magMax, rMax, shakeV}) => {
-          setTimeout(() => {
-            if (gs.roundToken !== token) return;
-            addShake(shakeV);
-            for (let i = 0; i < count; i++) {
-              const ang = rnd(-Math.PI,0), mag = rnd(3, magMax);
-              pushCapped(confetti, CAP.confetti, {
-                x:x+rnd(-20,20), y,
-                vx:Math.cos(ang)*mag, vy:Math.sin(ang)*mag-rnd(1,5),
-                life:1, decay:rnd(0.006,0.014), r:rnd(4, rMax),
-                col:pick(['#0c4','#4f8','#cf0','#0f6','#3a0','#8f0','#44ff88']),
-                sh:pick(['chunk','circle','sparkle']), grav:rnd(0.18,0.32),
-                rot:rnd(0,Math.PI*2), rotV:rnd(-0.2,0.2),
-                wob:rnd(0,Math.PI*2), wobS:rnd(0.06,0.14), wobA:rnd(0.5,2.5),
-                pls:rnd(0,Math.PI*2), plsS:rnd(0.12,0.22),
-                bounce:0.35, bounced:false,
-              });
-            }
-            pushCapped(waves, CAP.waves, {x, y, r:4, maxR:(50+count)*scale, life:1, col:'#44ff88'});
-          }, delay);
-        });
-        break;
-      }
-      case 'ultimate': {
-        addShake(18 * scale);
-         
-        gs.blocks.forEach((block, idx) => {
-        if (block.broken) return;
-        // Measured to the nearest edge, so long planks count too.
-        const nearX = clamp(x, block.x - block.w/2, block.x + block.w/2);
-        const nearY = clamp(y, block.y - block.h/2, block.y + block.h/2);
-        if (dist(x, y, nearX, nearY) > ULTIMATE_REACH) return;
-        if (powerBlocked(block, 'ultimate', 'hit')) return;
-           
-          const m = MAT[block.material] || MAT.wood;
-          const cnt = ~~(rnd(8,18));
-          for (let i = 0; i < cnt; i++) {
-            const ang = rnd(0, Math.PI*2), mag = rnd(4,16);
-            const dc = {
-              x:block.x+rnd(-block.w*0.5,block.w*0.5),
-              y:block.y+rnd(-block.h*0.5,block.h*0.5),
-              vx:Math.cos(ang)*mag, vy:Math.sin(ang)*mag-rnd(1,6),
-              life:1, decay:rnd(0.006,0.014), r:rnd(4,12),
-              col:pick([m.base,m.mid,m.spark,m.chip]),
-              sh:pick(['chunk','shard','rect','sparkle']), grav:rnd(0.15,0.3),
-              rot:rnd(0,Math.PI*2), rotV:rnd(-0.25,0.25),
-              wob:rnd(0,Math.PI*2), wobS:rnd(0.06,0.14), wobA:rnd(0.5,2),
-              pls:rnd(0,Math.PI*2), plsS:rnd(0.12,0.22),
-              damaging:true, hitOnce:false, bounce:0.28, bounced:false, power:'ultimate',
-            };
-            pushCapped(gs.damageConfetti, CAP.damageConfetti, dc);
-          }
-          damageBlock(block, block.hp, block.x, block.y, 20, idx, false, 'ultimate');
-        });
-        gs.pct = (gs.brokenBlocks / gs.totalBlocks) * 100;
-        const cnt2 = ~~(130 * scale);
-        for (let i = 0; i < cnt2; i++) {
-          const ang = rnd(-Math.PI,0), mag = rnd(8,26);
-          pushCapped(confetti, CAP.confetti, {
-            x:x+rnd(-30,30), y, vx:Math.cos(ang)*mag, vy:Math.sin(ang)*mag-rnd(2,8),
-            life:1, decay:rnd(0.005,0.013), r:rnd(5,16),
-            col:pick(['#f08','#f80','#ff0','#0fa','#08f','#c0f','#f48','#4fc','#fff']),
-            sh:pick(['star','heart','crystal','sparkle','flame']), grav:rnd(0.14,0.26),
-            rot:rnd(0,Math.PI*2), rotV:rnd(-0.25,0.25),
-            wob:rnd(0,Math.PI*2), wobS:rnd(0.06,0.14), wobA:rnd(0.5,2.5),
-            pls:rnd(0,Math.PI*2), plsS:rnd(0.12,0.22),
-            bounce:0.3, bounced:false,
-          });
-        }
-        spawnDetonation(x, y);
-        break;
-      }
+      damageBlock(block, block.hp, block.x, block.y, 20, idx, false, 'ultimate');
+    });
+    gs.pct = (gs.brokenBlocks / gs.totalBlocks) * 100;
+    const cnt2 = ~~(130 * scale);
+    for (let i = 0; i < cnt2; i++) {
+      const ang = rnd(-Math.PI,0), mag = rnd(8,26);
+      pushCapped(confetti, CAP.confetti, {
+        x:x+rnd(-30,30), y, vx:Math.cos(ang)*mag, vy:Math.sin(ang)*mag-rnd(2,8),
+        life:1, decay:rnd(0.005,0.013), r:rnd(5,16),
+        col:pick(['#f08','#f80','#ff0','#0fa','#08f','#c0f','#f48','#4fc','#fff']),
+        sh:pick(['star','heart','crystal','sparkle','flame']), grav:rnd(0.14,0.26),
+        rot:rnd(0,Math.PI*2), rotV:rnd(-0.25,0.25),
+        wob:rnd(0,Math.PI*2), wobS:rnd(0.06,0.14), wobA:rnd(0.5,2.5),
+        pls:rnd(0,Math.PI*2), plsS:rnd(0.12,0.22),
+        bounce:0.3, bounced:false,
+      });
     }
+    spawnDetonation(x, y);
+    markIndexDirty(); checkSupport();
   }
 
   // ── Pre-explosion tell ───────────────────────────────
   function initTell(b) {
-    if (Tricks.leave(b)) return;
+    if (Tricks.leave(b)) return;               // all but Ultimate, who takes a breath first
     b.tell = {phase:'squash', t:0, maxT:8};
     b.tellScaleX = 1; b.tellScaleY = 1; b.tellGlow = 0;
     addShake(2.5);
@@ -794,7 +679,7 @@ function traitGlowColor(block) {
     for (let i = 0; i < gs.blocks.length; i++) {
       if (i === idx) continue;
       const other = gs.blocks[i];
-      if (other.broken || other.falling) continue;
+      if (other.broken || other.falling || Tricks.adrift(other)) continue;
       const otherTop = other.y - other.h / 2;
       if (Math.abs(otherTop - myBottom) > 16) continue;
       const oLeft  = other.x - other.w / 2;
@@ -835,7 +720,7 @@ function traitGlowColor(block) {
       changed = false;
       for (let i = 0; i < gs.blocks.length; i++) {
         const block = gs.blocks[i];
-        if (block.broken || block.falling || block.clump) continue;
+        if (block.broken || block.falling || block.clump || Tricks.adrift(block)) continue;
         if (!isBlockSupported(block, i)) {
           block.falling = true;
           gs.collapseCount++;
@@ -1008,7 +893,7 @@ function traitGlowColor(block) {
     gs.debTimer=0; gs.shotLock=false; gs.flash=0; gs.hitStop=0;
     gs.fireTrail=[]; gs.minis=[]; gs.frozen=new Map(); gs.bounces=0;
     gs.isLastBooha=false; gs.timeScale=1; gs.after=null; gs.tapHint=false;
-    gs.nightmareFlicker=false; gs.nightmareFlickerTimer=0;
+    gs.dim=0;
     gs.damageConfetti=[];
     blockIndexDirty = false;
   }
@@ -1113,10 +998,9 @@ function traitGlowColor(block) {
       radius, baseRadius:radius,
       settledF:0, confettiFired:false, damageThisShot:0,
       ri, power:r.power,
-      spawnedMinis:false, tapped:false, leaving:null, look:null,
+      tapped:false, leaving:null, look:null,
       trailTimer:0, lifeFrames:0, maxLifeFrames:420,
       tell:null, tellScaleX:1, tellScaleY:1, tellGlow:0,
-      _teleported:false,
       impactCompress:0, impactCompressDir:0,
     };
   }
@@ -1174,6 +1058,7 @@ function traitGlowColor(block) {
     if (block.broken) return;
     if (block.clump) { Tricks.shatter(hx, hy); return; }
     if (block.frozen) return;
+    if (block.bubble) { amount=block.hp; power=null; }
 
     // Check full immunity first
     if (power && powerBlocked(block, power, 'hit')) {
@@ -1232,22 +1117,6 @@ function traitGlowColor(block) {
   }
 
    
-  // Nightmare flies where it is aimed. As it reaches its first block it
-  // vanishes and comes back at that block from the far side, at that height.
-  function teleportBehind(b, block) {
-    b._teleported=true;
-    const from=b.x;
-    spawnTeleport(b.x,b.y);
-    const clear=x=>!gs.blocks.some(bl=>!bl.broken&&
-      dist(x,b.y,clamp(x,bl.x-bl.w/2,bl.x+bl.w/2),clamp(b.y,bl.y-bl.h/2,bl.y+bl.h/2))<b.radius+2);
-    let x=block.x+block.w/2+b.radius+4;
-    while(x<W-b.radius&&!clear(x)) x+=6;
-    const speed=Math.max(14,Math.hypot(b.vx,b.vy)*1.3);
-    b.x=Math.min(x,W-b.radius); b.vx=-speed; b.vy=Math.min(b.vy,0)*0.3-1;
-    Sound.play('vanish', { x:from, to:b.x });
-    spawnTeleport(b.x,b.y);
-  }
-
  // ── v4: Block collision ─────────────────────────────
   function blockCollide(block, idx) {
     const b=gs.booha; if(!b||!b.launched||block.broken) return;
@@ -1259,7 +1128,6 @@ function traitGlowColor(block) {
     const spd=Math.hypot(b.vx,b.vy);
     if (spd<MIN_IMPACT) return;
     if (Tricks.touch(b, block, idx, cx, cy, spd)) return;
-    if (b.power==='nightmare'&&!b._teleported) { teleportBehind(b, block); return; }
     if (b.power==='ultimate'&&!b.fuse) { b.fuse=ULTIMATE_FUSE; Sound.play('fuse', { x:b.x }); }
     sndHit(block.material, spd, cx);
     const power=b.power;
@@ -1316,36 +1184,12 @@ function traitGlowColor(block) {
       block.frozen=true; gs.frozen.set(idx,45); Sound.play('freeze', { x:cx });
       spawnWave(cx,cy,'#aaeeff',50); spawnSparks(cx,cy,'ice',spd,10); addShake(4);
     }
-    if (power==='rainbow') {
-      if (block.material!=='glass') { block.material='glass'; block.hp=1; block.maxHp=1; }
-      spawnWave(cx,cy,'#ff88ff',55);
-      Sound.play('colors', { x:cx });
-      // "Convert a whole wall" — everything nearby that isn't already
-      // glass and isn't marked convertimmune turns fragile too, so one
-      // shot primes a cluster instead of softening a single block.
-      const RAINBOW_RADIUS = 130;
-      const RAINBOW_COLORS = ['#f06','#f80','#ff0','#0f6','#08f','#80f','#f0f'];
-      gs.blocks.forEach((blk,j)=>{
-        if (j===idx || blk.broken || blk.material==='glass') return;
-        if (dist(blk.x,blk.y,cx,cy) > RAINBOW_RADIUS) return;
-        if (powerBlocked(blk,'rainbow','convert')) return;
-        blk.material='glass'; blk.hp=1; blk.maxHp=1;
-        spawnWave(blk.x,blk.y,RAINBOW_COLORS[j % RAINBOW_COLORS.length],40);
-      });
-    }
-    if (power==='princess' && !b.spawnedMinis) {
-      b.spawnedMinis=true;
-      Sound.play('split', { x:cx });
-      for (let m=0;m<3;m++) {
-        const ang=-Math.PI*0.5+rnd(-0.6,0.6);
-        gs.minis.push({isMini:true, x:cx, y:cy, vx:Math.cos(ang)*rnd(8,14), vy:Math.sin(ang)*rnd(8,14)-rnd(3,6), radius:B_RADIUS*0.45, launched:true, life:1, ri:b.ri});
-      }
-    }
+    if (power==='rainbow'&&Tricks.bubble(block)) { Sound.play('colors', { x:cx }); markIndexDirty(); checkSupport(); }
 
     // Damage
     let dmg=0;
     if      (power==='heavy')  dmg=2;
-    else if (power==='ice')    dmg=0;
+    else if (power==='ice'||power==='rainbow') dmg=0;
     else dmg = block.material==='stone'?(spd>11?1:0) : block.material==='glass'?1 : block.material==='soft'?(spd>5?1:0) : (spd>7?1:0);
     if (dmg>0) damageBlock(block,dmg,cx,cy,spd,idx,true,power);
 
@@ -1428,7 +1272,7 @@ function traitGlowColor(block) {
           for (let j = 0; j < gs.blocks.length; j++) {
             if (i === j) continue;
             const other = gs.blocks[j];
-            if (other.broken || other.falling) continue;
+            if (other.broken || other.falling || Tricks.adrift(other)) continue;
 
             const otherTop    = other.y - other.h / 2;
             const blockBottom = block.y + block.h / 2;
@@ -1472,7 +1316,7 @@ function traitGlowColor(block) {
     }
 
     if (gs.debTimer > 0) { if (gs.debTimer === 18 && gs.chain >= 3) Sound.play('rubble'); gs.debTimer--; }
-    Tricks.burn();
+    Tricks.blocks();
     updateFrozen();
 
     for (let i = scorchMarks.length - 1; i >= 0; i--) {
@@ -1491,21 +1335,15 @@ function traitGlowColor(block) {
       if(m.life<=0)gs.minis.splice(i,1);
     }
   }
-  function updateNightmareFlicker() {
-    if(!gs.nightmareFlicker)return;
-    gs.nightmareFlickerTimer--;
-    if(gs.nightmareFlickerTimer<=0)gs.nightmareFlicker=false;
-  }
-
   // ── Between shots ────────────────────────────────────
-  // Falling blocks and ice about to shatter always finish first. Fire, minis and
-  // burning bits only hold things up when this was the last ghost and they could
+  // Falling blocks, bubbles, sisters and ice about to shatter always finish first.
+  // Fire and flying bits only hold things up when this was the last ghost and they could
   // still win the round.
   function waitForCalm(least) { gs.after={least, steps:0}; }
   function fieldIsBusy() {
-    if (gs.frozen.size>0 || gs.blocks.some(bl=>!bl.broken&&bl.falling)) return true;
+    if (gs.frozen.size>0 || gs.blocks.some(bl=>!bl.broken&&(bl.falling||bl.bubble))||gs.minis.length>0) return true;
     if (bst.stocks.some(n=>n>0)) return false;
-    return gs.minis.length>0 || gs.damageConfetti.some(c=>!c.hitOnce&&!c.bounced) ||
+    return gs.damageConfetti.some(c=>!c.hitOnce&&!c.bounced) ||
       gs.blocks.some(bl=>!bl.broken&&bl.burning);
   }
   function updateAfterShot() {
@@ -1538,17 +1376,14 @@ function traitGlowColor(block) {
     if(b.tell){
       Sound.endFall();
       const fire=updateTell(b);
-      if(fire){ b.confettiFired=true; triggerDeathExplosion(b); waitForCalm(b.power==='rainbow'?AFTER_MIN+18:AFTER_MIN); }
+      if(fire){ b.confettiFired=true; detonate(b); waitForCalm(AFTER_MIN); }
       return;
     }
     if(b.launched&&!b.confettiFired&&!gs.shotLock){
       b.lifeFrames++;
       if(b.lifeFrames>=b.maxLifeFrames){
         b.y=FLOOR_Y-b.radius; b.vx=0; b.vy=0;
-        if(b.power==='nightmare'){
-          b.confettiFired=true; triggerDeathExplosion(b);
-          waitForCalm(AFTER_MIN+30);
-        } else { initTell(b); }
+        initTell(b);
         return;
       }
     }
@@ -1566,7 +1401,7 @@ function traitGlowColor(block) {
       case 'ice':       if(tt%3===0)spawnIceVapor(b.x,b.y); break;
       case 'fire':      if(rnd()<0.45)spawnEmber(b.x,b.y); break;
       case 'rainbow':   if(tt%2===0){const so=Math.sin(tt*0.18)*12;spawnRainbow(b.x,b.y+so);} break;
-      case 'nightmare': if(tt%5===0)spawnGhostTrail(b.x-b.vx*3,b.y-b.vy*3,b.ri); break;
+      case 'nightmare': if(tt%5===0&&!b.gone)spawnGhostTrail(b.x-b.vx*3,b.y-b.vy*3,b.ri); break;
       case 'monster':   if(tt%3===0){const thk=1+gs.bounces*0.5;for(let i=0;i<thk;i++)spawnEmber(b.x+rnd(-4,4),b.y+rnd(-4,4));} break;
       case 'princess':  if(tt%4===0)pushCapped(sparks,CAP.sparks,{x:b.x+rnd(-8,8),y:b.y+rnd(-8,8),vx:rnd(-1,1),vy:rnd(-1,0.5),life:0.8,r:rnd(2,5),col:pick(['#f8c','#fae','#fff']),type:'dot',grav:0.02,rot:0,rotV:0,decay:rnd(0.025,0.045)}); break;
     }
@@ -1591,12 +1426,7 @@ function traitGlowColor(block) {
     if(spd<REST_THR&&onFloor){
       b.vx*=0.985; b.vy*=0.985; b.settledF++;
       if(!b.confettiFired&&b.settledF>=SETTLE_NEED){
-        if(!b.tell&&b.power!=='nightmare'){
-          initTell(b);
-        } else if(b.power==='nightmare'&&!b.confettiFired){
-          b.confettiFired=true; triggerDeathExplosion(b);
-          waitForCalm(AFTER_MIN+30);
-        }
+        initTell(b);
       }
     } else b.settledF=0;
     if(gs.tapHint)gs.timeScale=0.5;           // time to read TAP!
@@ -1647,7 +1477,7 @@ function traitGlowColor(block) {
     shake.v*=shake.decay;
     updateConfetti();
     updateMinis();
-    updateNightmareFlicker();
+    if(gs.dim>0)gs.dim=Math.max(0,gs.dim-0.02);
   }
 
   // ── Input ────────────────────────────────────────────
@@ -1665,7 +1495,9 @@ function traitGlowColor(block) {
 
   // One tap in the air: the ghost's trick.
   function tapGhost(){
-    if(gs.phase!==P.PLAY||gs.paused||!Tricks.tap(gs.booha))return;
+    if(gs.phase!==P.PLAY||gs.paused)return;
+    const did=Tricks.tap(gs.booha);
+    if(!did||did==='more')return;             // Nightmare: TAP! comes up again
     if(gs.tapHint){ gs.tapHint=false; gs.timeScale=1; }
     Save.tapped();
   }
@@ -1773,16 +1605,17 @@ function traitGlowColor(block) {
   }
   function drawBooha(){
     const b=gs.booha; if(!b)return;
-    if(b.power==='nightmare'&&gs.nightmareFlicker)return;
-    if(b.power==='monster'&&gs.bounces>0){ctx.save();ctx.globalAlpha=0.28;ctx.strokeStyle='#44ff44';ctx.lineWidth=5;ctx.beginPath();ctx.arc(b.x,b.y,b.radius+5,0,Math.PI*2);ctx.stroke();ctx.restore();}
+    Tricks.under(ctx,b);
+    if(b.power==='monster'&&gs.bounces>0&&!b.leaving){ctx.save();ctx.globalAlpha=0.28;ctx.strokeStyle='#44ff44';ctx.lineWidth=5;ctx.beginPath();ctx.arc(b.x,b.y,b.radius+5,0,Math.PI*2);ctx.stroke();ctx.restore();}
     if(b.power==='ice'&&!b.leaving){ctx.save();ctx.globalAlpha=0.35;ctx.beginPath();ctx.arc(b.x,b.y,b.radius+4,0,Math.PI*2);ctx.fillStyle='#aaeeff';ctx.fill();ctx.restore();}
-    if(b.power==='rainbow'){ctx.save();ctx.globalAlpha=0.38;ctx.strokeStyle='#d68cff';ctx.lineWidth=5;ctx.beginPath();ctx.arc(b.x,b.y,b.radius+6,0,Math.PI*2);ctx.stroke();ctx.restore();}
+    if(b.power==='rainbow'&&!b.leaving){ctx.save();ctx.globalAlpha=0.38;ctx.strokeStyle='#d68cff';ctx.lineWidth=5;ctx.beginPath();ctx.arc(b.x,b.y,b.radius+6,0,Math.PI*2);ctx.stroke();ctx.restore();}
     if(b.tellGlow>0){ctx.save();ctx.globalAlpha=b.tellGlow*0.85;ctx.strokeStyle='#ffffff';ctx.lineWidth=4;ctx.beginPath();ctx.arc(b.x,b.y,b.radius*b.tellScaleX*1.1,0,Math.PI*2);ctx.stroke();ctx.restore();}
     if(gs.isLastBooha&&b.launched&&!b.leaving){const pulse=0.5+0.5*Math.sin(performance.now()*0.006);ctx.save();ctx.globalAlpha=0.3*pulse;ctx.strokeStyle='#ffdd44';ctx.lineWidth=5;ctx.beginPath();ctx.arc(b.x,b.y,b.radius+10,0,Math.PI*2);ctx.stroke();ctx.restore();}
-    if(b.confettiFired&&b.leaving)return;
+    if(b.confettiFired)return;
     const img=bst.imgs[b.ri], look=b.look||{};
     ctx.save();
     if(look.sink){ctx.beginPath();ctx.rect(b.x-200,-SCENE_Y,400,FLOOR_Y+SCENE_Y);ctx.clip();}
+    if(b.gone)ctx.globalAlpha=0.16;
     if(look.alpha!=null)ctx.globalAlpha=clamp(look.alpha,0,1);
     ctx.translate(b.x+(look.x||0),b.y+(look.y||0));
     if(b.drill)ctx.rotate(b.trailTimer*0.75);
@@ -1794,7 +1627,7 @@ function traitGlowColor(block) {
     if(b.flare||b.stuck){const g=1+0.09*Math.sin(b.trailTimer*0.9+(b.stuck?.t||0)*0.6);ctx.scale(g,g*1.06);}
     if(b.anvil)ctx.scale(0.88,1.2);
     if(b.impactCompress>0){const ic=b.impactCompress;ctx.scale(1+ic*0.3,1-ic*0.2);}
-    if(img){drawImageContain(img,-b.radius*1.4,-b.radius*1.4,b.radius*2.8,b.radius*2.8);}
+    if(img){drawImageContain(img,-b.radius*1.4,-b.radius*1.4,b.radius*2.8,b.radius*2.8);Tricks.over(ctx,b);}
     else{ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,0,b.radius,Math.PI,0,false);ctx.lineTo(b.radius,22);ctx.quadraticCurveTo(0,b.radius+12,-b.radius,22);ctx.closePath();ctx.fill();}
     ctx.restore();
   }
@@ -1810,7 +1643,7 @@ function traitGlowColor(block) {
   }
   function drawMinis(){
     for(const m of gs.minis){
-      ctx.globalAlpha=clamp(m.life,0,1)*0.85;
+      ctx.globalAlpha=clamp(m.life*3,0,1);
       const img=bst.imgs[m.ri];
       if(img)drawImageContain(img,m.x-m.radius*1.4,m.y-m.radius*1.4,m.radius*2.8,m.radius*2.8);
       else{ctx.fillStyle='#ffaacc';ctx.beginPath();ctx.arc(m.x,m.y,m.radius,0,Math.PI*2);ctx.fill();}
@@ -1927,6 +1760,7 @@ function traitGlowColor(block) {
     const glowTime=performance.now();
     for(let i=0;i<gs.blocks.length;i++){
       const block=gs.blocks[i];
+      if(block.eaten)continue;
       if(offscreen(block.x,block.y,Math.max(block.w,block.h)))continue;
       const sx=block.shake ? (rnd()-0.5)*8*block.shake : 0;
       const sy=block.shake ? (rnd()-0.5)*6*block.shake : 0;
@@ -1948,7 +1782,7 @@ function traitGlowColor(block) {
         ctx.fillStyle='#c0f0ff';ctx.strokeStyle='#88ddff';ctx.lineWidth=2;rr(ctx,bx,by,bw,bh,8,true,true);
         ctx.globalAlpha*=0.5;ctx.fillStyle='rgba(170,240,255,0.4)';rr(ctx,bx,by,bw,bh,8,true,false);ctx.restore();continue;
       }
-      if(!block.broken&&!block.falling){
+      if(!block.broken&&!block.falling&&!Tricks.adrift(block)){
         ctx.save();ctx.globalAlpha=0.22;ctx.fillStyle='#071014';
         ctx.beginPath();ctx.ellipse(block.x,by+bh+3,Math.max(8,bw*0.34),3,0,0,Math.PI*2);ctx.fill();ctx.restore();
       }
@@ -1980,6 +1814,7 @@ function traitGlowColor(block) {
       }
       ctx.restore();
       if(!block.broken)drawCracks(block,i);
+      if(block.bubble&&!block.broken)Tricks.bubbleOn(ctx,block);
     }
   }
 
@@ -2070,7 +1905,8 @@ function traitGlowColor(block) {
     ctx.translate(SCENE_X,SCENE_Y);
     ctx.save();
     if(sx||sy)ctx.translate(sx,sy);
-    if(gs.nightmareFlicker&&gs.nightmareFlickerTimer%8<4){ctx.fillStyle='rgba(50,0,90,0.3)';ctx.fillRect(-SCENE_X,-SCENE_Y,VIEW_W,VIEW_H);}
+    // One slow dimming, never a flicker: fast full-screen flashes can hurt some children.
+    if(gs.dim>0){ctx.fillStyle=`rgba(14,0,30,${(gs.dim*0.6).toFixed(3)})`;ctx.fillRect(-SCENE_X,-SCENE_Y,VIEW_W,VIEW_H);}
     drawFXBehind();
     drawTraj();drawBlocks();drawProofs();drawSling();drawBooha();drawMinis();
     drawFXFront();drawConfetti();drawFlash();
@@ -2147,6 +1983,10 @@ function traitGlowColor(block) {
       wave:spawnWave, shake:addShake, dust:spawnDust, ice:spawnIce, ember:spawnEmber, vapor:spawnIceVapor, chips:spawnChipTrail, scorch:spawnScorch,
       sparkle:(x,y,col)=>spark({x,y,vx:rnd(-1,1),vy:rnd(-1.6,-0.4),r:rnd(2,4),col,type:'dot',grav:0,decay:0.03}),
       pebble:(x,y)=>spark({x,y,vx:rnd(-4,4),vy:rnd(-5,-1),r:rnd(5,10),col:pick(['#8a939f','#6d7580','#b0bac5']),type:'chip',grav:0.45,decay:0.018}),
+      heart:(x,y)=>pushCapped(confetti,CAP.confetti,{x,y,vx:rnd(-0.6,0.6),vy:rnd(-2.6,-1.2),life:1,decay:0.022,r:rnd(9,15),col:pick(['#ff7ac0','#ffa9d8','#ffd3ea']),sh:'heart',grav:-0.03,rot:rnd(-0.3,0.3),rotV:0,wob:rnd(0,6),wobS:0.09,wobA:0.8,pls:0,popped:true}),
+      poof:spawnTeleport, dim:u=>{ gs.dim=u; },
+      sister:(b,vx,vy)=>gs.minis.push({x:b.x,y:b.y,vx,vy,radius:b.radius*0.9,life:1,ri:b.ri}),
+      spit:(x,y,n)=>{ for(let i=0;i<n;i++){ const a=rnd(-Math.PI*0.95,-Math.PI*0.05),m=rnd(8,19); pushCapped(gs.damageConfetti,CAP.damageConfetti,{x,y,vx:Math.cos(a)*m,vy:Math.sin(a)*m,life:1,decay:0.011,r:rnd(7,13),col:pick(['#c9834f','#a9b2bd','#ffb7dc','#b7ecff']),sh:'chunk',grav:0.4,rot:rnd(0,6),rotV:rnd(-0.3,0.3),bounce:0.3,bounced:false,hitOnce:false}); } },
       support:()=>{ markIndexDirty(); checkSupport(); },
       blocked:powerBlocked, damage:damageBlock, hit:sndHit, leave:initTell, id:b=>ROSTER[b.ri].id,
     });

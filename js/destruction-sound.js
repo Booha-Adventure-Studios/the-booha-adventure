@@ -200,7 +200,7 @@
     princess(x) { [0, 2, 4, 5, 7, 9].forEach((n, i) => { bell(step(n), { at: i * 0.06, g: 0.09, dur: 0.4, x }); note({ f: 900 + i * 120, to: 1600 + i * 120, dur: 0.05, type: 'sine', g: 0.08, at: 0.3 + i * 0.07, x }); }); },
     rainbow(x) { [0, 2, 4, 5, 7, 9, 10].forEach((n, i) => note({ f: hz(step(n)), via: hz(step(n) + 0.4), to: hz(step(n)), dur: 0.7 - i * 0.05, type: 'sine', g: 0.075, at: i * 0.03, x })); hiss({ f: 1200, to: 6500, dur: 0.6, g: 0.08, attack: 0.3, x }); },
     nightmare(x) { hiss({ f: 220, to: 3600, dur: 0.46, g: 0.34, attack: 0.42, x }); note({ f: 60, to: 420, dur: 0.46, type: 'sawtooth', mouth: 500, mouthTo: 1800, g: 0.16, attack: 0.4, x }); note({ f: 98, to: 40, dur: 0.5, type: 'sine', g: 0.5, at: 0.48, x }); note({ f: 139, to: 57, dur: 0.6, type: 'sawtooth', mouth: 600, g: 0.16, at: 0.48, x }); },
-    monster(x) { sing(94, 130, 52, 0.85, { x, wobble: [29, 26], mouth: 700, mouthTo: 300, q: 6, g: 0.5 }); note({ f: 188, via: 250, to: 110, dur: 0.75, type: 'square', mouth: 900, wobble: [26, 22], g: 0.12, x }); hiss({ f: 340, to: 140, dur: 0.6, g: 0.15, x }); },
+    monster(x) { sing(120, 96, 150, 0.22, { x, mouth: 400, g: 0.2, attack: 0.1 }); sing(88, 150, 58, 0.5, { x, at: 0.23, wobble: [27, 34], mouth: 620, mouthTo: 1100, q: 6, g: 0.55, attack: 0.02 }); note({ f: 170, via: 130, to: 74, dur: 0.46, type: 'square', mouth: 700, wobble: [23, 30], g: 0.2, at: 0.23, x }); hiss({ f: 420, to: 160, dur: 0.4, g: 0.24, at: 0.23, x }); },
     ultimate(x) { note({ f: 190, to: 26, dur: 1.1, type: 'sine', g: 0.8, x }); hiss({ f: 3200, to: 110, dur: 0.95, kind: 'lowpass', g: 0.6, x }); hiss({ f: 700, to: 90, dur: 0.8, g: 0.34, at: 0.07, x }); chord(0.05, 0.9, 0.07); times(7, i => bell(step(12 - i), { at: 0.25 + i * 0.07, g: 0.06, x })); }
   };
 
@@ -258,7 +258,7 @@
     ignite(o) { hiss({ f: 500, to: 2600, dur: 0.26, g: 0.2, attack: 0.07, x: o.x }); times(3, i => hiss({ f: rand(2500, 5000), dur: 0.02, g: 0.13, at: 0.1 + i * 0.06, x: o.x })); },
     colors(o) { times(6, i => note({ f: hz(step(i * 2)), dur: 0.2, type: 'sine', g: 0.07, at: i * 0.028, x: o.x })); },
     split(o) { [0, 0.06, 0.12].forEach((at, i) => note({ f: 500 + i * 160, to: 1200 + i * 240, dur: 0.09, type: 'sine', g: 0.17, at, x: o.x })); },
-    vanish(o) { note({ f: 1500, to: 90, dur: 0.2, type: 'sawtooth', mouth: 2600, mouthTo: 300, g: 0.18, x: o.x }); note({ f: 90, to: 1300, dur: 0.16, type: 'sawtooth', mouth: 500, mouthTo: 2600, g: 0.18, at: 0.16, x: o.to }); },
+    vanish(o) { note({ f: 1500, to: 90, dur: 0.26, type: 'sawtooth', mouth: 2600, mouthTo: 300, g: 0.18, x: o.x }); hiss({ f: 3000, to: 260, dur: 0.3, g: 0.2, x: o.x }); },
     grow(o) { const f = 90 + 14 * o.n; note({ f, via: f * 1.9, to: f * 1.5, dur: 0.22, type: 'sawtooth', mouth: 700, wobble: [22, 16], g: 0.2, x: o.x }); },
     fuse(o) { times(5, i => note({ f: 700 + i * 190, dur: 0.035, type: 'square', mouth: 2600, g: 0.13, at: i * 0.052, x: o.x })); note({ f: 80, to: 380, dur: 0.5, type: 'sawtooth', mouth: 500, mouthTo: 2200, g: 0.18, attack: 0.3, x: o.x }); },
 
@@ -272,6 +272,12 @@
     drill(o) { note({ f: 118, to: 150, dur: 0.17, type: 'sawtooth', mouth: 1500, wobble: [55, 34], g: 0.24, x: o.x }); hiss({ f: 1900, to: 2700, dur: 0.16, g: 0.16, x: o.x }); },
     shatter(o) { hiss({ f: 7000, to: 2600, dur: 0.3, g: 0.34, x: o.x }); times(12, i => { const f = rand(1300, 4600); note({ f, to: f * 0.9, dur: 0.18, type: 'sine', g: 0.085, at: i * 0.026, x: o.x }); }); note({ f: 210, to: 60, dur: 0.2, type: 'sine', g: 0.4, x: o.x }); },
     flare(o) { hiss({ f: 260, to: 3000, dur: 0.42, g: 0.36, attack: 0.12, x: o.x }); note({ f: 120, to: 420, dur: 0.34, type: 'sawtooth', mouth: 700, mouthTo: 2400, wobble: [24, 18], g: 0.18, x: o.x }); },
+    bubbles(o) { times(9, i => { const f = 420 + i * 120 + rand(0, 90); note({ f, to: f * 1.8, dur: 0.09, type: 'sine', g: 0.13, at: i * 0.036, x: o.x }); }); bell(step(7), { at: 0.12, g: 0.07, dur: 0.5, x: o.x }); },
+    pop(o) { const f = rand(620, 980); note({ f, to: f * 2.3, dur: 0.05, type: 'sine', g: 0.24, x: o.x }); hiss({ f: 4200, dur: 0.02, g: 0.12, at: 0.03, x: o.x }); },
+    appear(o) { hiss({ f: 300, to: 3400, dur: 0.12, g: 0.3, x: o.x }); sing(180, 520, 240, 0.4, { x: o.x, at: 0.06, mouth: 600, mouthTo: 1700, wobble: [9, 18], g: 0.36, attack: 0.02 }); note({ f: 150, to: 42, dur: 0.32, type: 'sine', g: 0.5, at: 0.06, x: o.x }); },
+    open(o) { sing(110, 240, 200, 0.45, { x: o.x, wobble: [24, 18], mouth: 380, mouthTo: 1500, q: 6, g: 0.36 }); },
+    chomp(o) { hiss({ f: 2600, to: 700, dur: 0.05, g: 0.36, x: o.x }); note({ f: 150 - o.n * 9, to: 62, dur: 0.12, type: 'square', mouth: 900, g: 0.3, x: o.x }); note({ f: 300 - o.n * 22, via: 170, to: 330 - o.n * 22, dur: 0.12, type: 'sine', g: 0.24, at: 0.07, x: o.x }); },
+    pull(o) { hiss({ f: 200, to: 4200, dur: 0.72, g: 0.4, attack: 0.6, x: o.x }); note({ f: 55, to: 330, dur: 0.72, type: 'sawtooth', mouth: 300, mouthTo: 2400, wobble: [13, 16], g: 0.24, attack: 0.5, x: o.x }); times(8, i => bell(step(i + 2), { at: i * 0.085, g: 0.06, dur: 0.12, x: o.x })); },
     climb(o) { note({ f: hz(step(o.n * 2) - 12), via: hz(step(o.n * 2)), to: hz(step(o.n * 2)), dur: 0.16, type: 'sawtooth', mouth: 1700, g: 0.13, x: o.x }); hiss({ f: 900 + o.n * 350, to: 2600, dur: 0.18, g: 0.18, attack: 0.05, x: o.x }); },
 
     // The round
@@ -305,7 +311,7 @@
   };
   // Seconds before the same sound may play again. Breaks are short on purpose:
   // a whole tower going at once becomes a quick run up the scale.
-  const GAPS = { hit: 0.09, break: 0.028, land: 0.045, bounce: 0.07, roll: 0.075, stretch: 0.05, rubble: 0.26, ignite: 0.12, freeze: 0.1, colors: 0.1, nope: 0.1, grow: 0.1, click: 0.05 };
+  const GAPS = { hit: 0.09, break: 0.028, land: 0.045, bounce: 0.07, roll: 0.075, stretch: 0.05, rubble: 0.26, ignite: 0.12, freeze: 0.1, colors: 0.1, nope: 0.1, grow: 0.1, pop: 0.03, chomp: 0.05, click: 0.05 };
 
   function play(kind, options) {
     if (muted || !SFX[kind] || !wake() || !effects) return;

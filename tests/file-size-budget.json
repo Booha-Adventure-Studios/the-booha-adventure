@@ -36,8 +36,8 @@
     },
     "js/destruction_1.js": {
       "kind": "exception",
-      "ceiling": 2286,
-      "listedAt": 2186,
+      "ceiling": 2126,
+      "listedAt": 2026,
       "reason": "Arcade game (Booha Destruction): being rebuilt in passes; sound, music, pop words, menus, levels, saves and tap tricks have their own files."
     },
     "js/grimmerglen.js": {

@@ -38,23 +38,23 @@
     { tower: 20, boohas: { heavy: 1, rock: 1, ice: 1, fire: 1 }, gold: 17 },
     // Greenhouse: Princess, then Rainbow
     { tower: 23, boohas: { booha: 2, heavy: 1, ice: 1, princess: 1 }, gold: 16 },
-    { tower: 22, boohas: { heavy: 2, fire: 1, princess: 2 }, gold: 2 },
+    { tower: 22, boohas: { heavy: 2, fire: 1, princess: 2 }, gold: 18 },
     { tower: 21, boohas: { booha: 1, heavy: 2, fire: 1, rainbow: 1 }, gold: 4 },
     { tower: 24, boohas: { booha: 1, ice: 1, princess: 1, rainbow: 2 }, gold: 15 },
-    { tower: 27, boohas: { booha: 2, princess: 2, rainbow: 1 }, gold: 5 },
-    { tower: 30, boohas: { booha: 1, rock: 1, rainbow: 2 }, gold: 11 },
+    { tower: 27, boohas: { booha: 1, heavy: 1, ice: 1, princess: 1, rainbow: 1 }, gold: 15 },
+    { tower: 30, boohas: { booha: 1, rock: 2, princess: 1, rainbow: 1 }, gold: 11 },
     // Clock Tower: Nightmare, then Monster
     { tower: 38, boohas: { booha: 1, heavy: 1, ice: 2, nightmare: 1 }, gold: 0 },
-    { tower: 34, boohas: { fire: 1, rainbow: 2, nightmare: 1 }, gold: 0 },
-    { tower: 33, boohas: { booha: 1, heavy: 1, rock: 1, fire: 1, monster: 1 }, gold: 5 },
+    { tower: 34, boohas: { fire: 1, rainbow: 2, nightmare: 1 }, gold: 7 },
+    { tower: 33, boohas: { booha: 1, heavy: 1, rock: 1, fire: 1, monster: 1 }, gold: 0 },
     { tower: 31, boohas: { booha: 1, heavy: 1, ice: 1, princess: 1, nightmare: 1 }, gold: 16 },
     { tower: 37, boohas: { rock: 1, ice: 1, rainbow: 3 }, gold: 0 },
-    { tower: 40, boohas: { booha: 2, rock: 1, rainbow: 1, nightmare: 1 }, gold: 4 },
+    { tower: 40, boohas: { heavy: 1, ice: 1, princess: 1, rainbow: 1, monster: 1 }, gold: 4 },
     // Midnight Feast: Ultimate
-    { tower: 41, boohas: { ice: 1, nightmare: 1, monster: 1, ultimate: 1 }, gold: 3 },
-    { tower: 42, boohas: { booha: 1, ice: 2, nightmare: 1, ultimate: 1 }, gold: 2 },
-    { tower: 46, boohas: { rock: 1, nightmare: 2, ultimate: 1 }, gold: 17 },
-    { tower: 44, boohas: { ice: 1, fire: 2, ultimate: 1 }, gold: 4 },
+    { tower: 41, boohas: { ice: 1, nightmare: 1, monster: 1, ultimate: 1 }, gold: 22 },
+    { tower: 42, boohas: { rock: 1, princess: 1, rainbow: 1, nightmare: 1, monster: 1 }, gold: 2 },
+    { tower: 46, boohas: { nightmare: 1, monster: 1, ultimate: 2 }, gold: 17 },
+    { tower: 44, boohas: { ice: 1, fire: 2, ultimate: 1 }, gold: 2 },
     { tower: 48, boohas: { rock: 1, princess: 1, monster: 2, ultimate: 1 }, gold: 5 },
     { tower: 50, boohas: { ice: 1, fire: 1, rainbow: 1, nightmare: 1, ultimate: 1 }, gold: 4 }
   ];
