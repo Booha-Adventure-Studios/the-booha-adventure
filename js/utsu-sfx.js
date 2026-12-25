@@ -455,6 +455,20 @@
       tone(659.25 * pitch, { type: 'sine', gain: 0.055, dur: 0.16, delay: 0.1 });
       tone(783.99 * pitch, { type: 'sine', gain: 0.05, dur: 0.26, delay: 0.2 });
     },
+    /* The memory return: one warm bell for each clue that goes home, rising;
+       then all of them together when the memory is whole. */
+    memoryNote: function (step, motif) {
+      var f = [392, 493.88, 587.33][step % 3] * motifPitch(motif);
+      tone(f, { type: 'sine', gain: 0.07, dur: 0.9 });
+      tone(f * 2, { type: 'triangle', gain: 0.03, dur: 0.6, delay: 0.02 });
+      tone(f * 3, { type: 'sine', gain: 0.014, dur: 0.35, delay: 0.03 });
+    },
+    memoryWhole: function (motif) {
+      var pitch = motifPitch(motif);
+      [392, 493.88, 587.33, 783.99, 987.77].forEach(function (f, i) {
+        tone(f * pitch, { type: i > 2 ? 'triangle' : 'sine', gain: 0.05, dur: 1.5, delay: i * 0.07 });
+      });
+    },
     /* Pass 20F — first Wanderer discovery: a small, bright four-note
        rise. It is celebratory without competing with Karasuki's music. */
     wandererFound: function () {

@@ -695,6 +695,8 @@
     drifterImgs[d.id] = {
       img1: makeUtsurobaDeferredImage(d.sprite1),
       img2: makeUtsurobaDeferredImage(d.sprite2),
+      speaking: makeUtsurobaDeferredImage(d.spriteSpeaking),   // asked for by the dance only
+      reacting: makeUtsurobaDeferredImage(d.spriteReacting),
     };
   });
 
@@ -702,8 +704,7 @@
     const visibleIds = new Set(driftersForRoom(roomId).map(drifter => drifter.id));
     Object.entries(drifterImgs).forEach(([id, images]) => {
       if (visibleIds.has(id)) return;
-      releaseUtsurobaImage(images.img1);
-      releaseUtsurobaImage(images.img2);
+      Object.values(images).forEach(releaseUtsurobaImage);
     });
   }
 
@@ -2728,7 +2729,7 @@
       if (quest.episodeId && window.UtsurobaReading) { startReadingChallenge(drifter, quest); return; }
       closeDrifterPanel();
       const convergenceBeat = shouldShowConvergenceBeat(drifter.id);
-      if (completeMemory(drifter.id, quest.memIdx)) startCelebration(drifter, { convergenceBeat });
+      if (completeMemory(drifter.id, quest.memIdx)) returnMemory(drifter, quest, { convergenceBeat });
       return;
     }
     closeDrifterPanel();
@@ -2758,6 +2759,32 @@
     });
   }
 
+  /* The reward (js/utsuroba-return.js): the clues go home, the Drifter says
+     what came back, and however the scene is closed, the dance follows. */
+  let afterDrifterScene = null;
+  function returnMemory(drifter, quest, options) {
+    const episode = window.UTSUROBA_EPISODES_RESOLVE?.(quest.episodeId, quest.readingDifficulty);
+    const clues = (episode?.trail || []).map(clue => clue.text);
+    const motif = window.UtsuCard?.motifForDrifter(drifter);
+    showDrifterScene(drifter, {
+      look: 'return',
+      calmTaps: true,
+      eyebrow: `The memory is back / ${furiJP('記憶が戻った', { '記憶': 'きおく', '戻': 'もど' })}`,
+      intro: el => window.UtsurobaReturn.play(el, {
+        clues,
+        boohaSrc: ghostImg.src,
+        note: i => window.UtsuSfx?.memoryNote(i, motif),
+        last: () => window.UtsuSfx?.memoryWhole(motif),
+        calm: REDUCED_MOTION,
+      }),
+      lines: (window.UTSUROBA_LEGACY_DIALOGUE?.[drifter.id]?.restored || []).map(dialogueLineFor),
+      actions: [{ html: `Dance! / ${furiJP('おどろう！', {})}`, yes: true, run: closeDrifterPanel }],
+      pose: 'spriteReacting',
+      restPose: 'spriteReacting',
+    });
+    afterDrifterScene = () => startCelebration(drifter, options);
+  }
+
   function closeDrifterPanel() {
     if (window.UtsuSfx) window.UtsuSfx.panelClose();
     drifterPanelCooldown = performance.now() + POPUP_COOLDOWN_MS;
@@ -2768,12 +2795,15 @@
     drifterPanel.setAttribute('aria-hidden', 'true');
     const previousFocus = drifterPanelPreviousFocus;
     drifterPanelPreviousFocus = null;
-    setTimeout(() => { state.inputLocked = false; }, PANEL_SLIDE_MS);
+    setTimeout(() => { if (!state.celebrating && !drifterPanelOpen) state.inputLocked = false; }, PANEL_SLIDE_MS);
     if (previousFocus && document.contains(previousFocus) && typeof previousFocus.focus === 'function') {
       try { previousFocus.focus({ preventScroll: true }); } catch (_) { previousFocus.focus(); }
     }
     scheduleUtsurobaFrame();
     try { playUtsurobaMusic(); } catch(_) {}
+    const then = afterDrifterScene;
+    afterDrifterScene = null;
+    if (then) then();
   }
 
   function persistQuestPatch(patch) {
@@ -2822,7 +2852,7 @@
           refreshReadingJournalButton();
           refreshReadingChallengeButton();
           refreshMemoryEchoes();
-          startCelebration(drifter, { convergenceBeat });
+          returnMemory(drifter, quest, { convergenceBeat });
         }
       }
     });
@@ -2879,6 +2909,7 @@
     state.celebrateConvergence = options.convergenceBeat === true;
     danceSparkles            = [];
     DANCE_FRAMES.forEach(frame => ensureUtsurobaImage(frame.img));
+    Object.values(drifterImgs[drifter.id]).forEach(ensureUtsurobaImage);
     try { music.pause(); } catch(_) {}
     try {
       const danceAudio = ensureUtsurobaDanceAudio();
@@ -2902,6 +2933,8 @@
         state.celebrating       = false;
         state.celebrateConvergence = false;
         danceSparkles           = [];
+        releaseUtsurobaImage(drifterImgs[drifter.id].speaking);
+        releaseUtsurobaImage(drifterImgs[drifter.id].reacting);
         state.x = state.celebrateOrbitX;
         state.y = state.celebrateOrbitY;
         stopBooDance();
@@ -2923,6 +2956,7 @@
       eyebrow: `Memory delivered / ${furiJP('届いたよ', { '届': 'とど' })}`,
       lines: thanks ? [dialogueLineFor(thanks)] : [],
       actions: [drifterAction('close', drifter)],
+      calmTaps: true,
       pose: 'spriteReacting',
       restPose: 'sprite2',
     });
@@ -3417,9 +3451,6 @@
       const img         = ensureUtsurobaImage(useImg2 ? imgs.img2 : imgs.img1);
       const pos         = drifterWorldPos(drifter, state.roomId);
 
-      const scale = (useImg2 && drifter.scale2) || drifter.scale;
-      const dw = img.naturalWidth  * scale;
-      const dh = img.naturalHeight * scale;
 
       /* Round 2 Pass 13: the drifter receiving the memory now visibly
          reacts during Booha's celebration dance too — a small beat-
@@ -3428,6 +3459,13 @@
          gold glow, instead of standing there as a static portrait
          while Booha does all the celebrating alone. */
       const isCelebratingDrifter = state.celebrating && state.celebrateDrifter && state.celebrateDrifter.id === drifter.id;
+      const dance = isCelebratingDrifter
+        ? window.UtsurobaReturn.dancePose((now - state.celebrateSpinStart) / 1000, state.celebrateSettling, REDUCED_MOTION) : null;
+      const danceImg = dance && imgs[{ sprite1: 'img1', sprite2: 'img2', spriteSpeaking: 'speaking', spriteReacting: 'reacting' }[dance.key]].img;
+      const art = danceImg && danceImg.complete && danceImg.naturalWidth ? danceImg : img;
+      const scale = (art === imgs.img2.img && drifter.scale2) || drifter.scale;
+      const dw = art.naturalWidth  * scale;
+      const dh = art.naturalHeight * scale;
       const bounceY = isCelebratingDrifter
         ? -Math.abs(Math.sin(((now - state.celebrateSpinStart) / 1000) * 6.2)) * dh * 0.06
         : 0;
@@ -3478,7 +3516,7 @@
 
       ctx.save();
       ctx.globalAlpha = alpha;
-      if (img.complete && img.naturalWidth > 0) {
+      if (art.complete && art.naturalWidth > 0) {
         if (shadowsEnabled && (hasMemories || hasRestoredMemory || drifter.memoryCount === 0)) {
           ctx.shadowBlur  = (questActive || isCelebratingDrifter || hasRestoredMemory) ? 28 : 18;
           ctx.shadowColor = isCelebratingDrifter
@@ -3489,7 +3527,13 @@
                 ? '#9fe4ba'
                 : '#d8c0f8';
         }
-        ctx.drawImage(img, pos.x-dw/2, pos.y-dh+bounceY, dw, dh);
+        if (dance) {
+          ctx.translate(pos.x, pos.y);
+          ctx.rotate(dance.lean);
+          if (dance.flip) ctx.scale(-1, 1);
+          ctx.translate(-pos.x, -pos.y);
+        }
+        ctx.drawImage(art, pos.x-dw/2, pos.y-dh+bounceY, dw, dh);
         ctx.shadowBlur = 0;
       } else {
         ctx.fillStyle = '#c090e8';

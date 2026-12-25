@@ -306,7 +306,8 @@ const CURRENT_CACHES = {
   // Pass 2: spoken conversations with a large Drifter (js/utsuroba-conversation.js).
   // Drifter voices pass 3: karasuki.html loads the conversation scene and
   // js/karasuki-clue.js for voiced memory clues.
-  pages:  'booha-pages-2026-640',
+  // Drifter voices pass 4: utsuroba.html loads js/utsuroba-return.js, the memory return.
+  pages:  'booha-pages-2026-641',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first
@@ -696,14 +697,7 @@ const CORE_FILES = [
   `${BASE}/booha_invaders.html`,
   `${BASE}/feed_booha.html`,
   `${BASE}/booha_destruction.html`,
-  // Booha Dash is a small standalone arcade bundle.
-  `${BASE}/booha-dash/index.html`,
-  `${BASE}/booha-dash/play.html`,
-  `${BASE}/booha-dash/dash-course.js`,
-  `${BASE}/booha-dash/dash-engine.js`,
-  `${BASE}/booha-dash/dash-draw.js`,
-  `${BASE}/booha-dash/dash-music.js`,
-  `${BASE}/booha-dash/dash-main.js`,
+  // Dash loads on first use through the HTML, script and art runtime routes.
   `${BASE}/game.html`,
   `${BASE}/homework.html`,
   `${BASE}/karasuki.html`,
@@ -763,27 +757,6 @@ const CORE_FILES = [
 // Keep only the small, always-needed shell here: the world's own scripts,
 // stylesheet, and default sprite.
 const CORE_ASSETS = [
-  // Dash sprites, parallax layers and the runner it shares with Invaders.
-  `${BASE}/booha-dash/art/candle.webp`,
-  `${BASE}/booha-dash/art/cases.webp`,
-  `${BASE}/booha-dash/art/clock.webp`,
-  `${BASE}/booha-dash/art/door.webp`,
-  `${BASE}/booha-dash/art/far-scene.webp`,
-  `${BASE}/booha-dash/art/grave.webp`,
-  `${BASE}/booha-dash/art/lantern.webp`,
-  `${BASE}/booha-dash/art/root.webp`,
-  `${BASE}/booha-dash/art/shadow.webp`,
-  `${BASE}/booha-dash/art/teapot.webp`,
-  `${BASE}/booha-dash/art/teeth-closed.webp`,
-  `${BASE}/booha-dash/art/teeth-open.webp`,
-  `${BASE}/booha-dash/art/trees.webp`,
-  `${BASE}/booha-dash/art/umbrella.webp`,
-  `${BASE}/assets/invaders/booha-invad-1.webp`,
-  `${BASE}/assets/invaders/green-boo.webp`,
-  `${BASE}/assets/invaders/purple-boo.webp`,
-  `${BASE}/assets/invaders/blue-boo.webp`,
-  `${BASE}/assets/invaders/pink-boo.webp`,
-  `${BASE}/assets/feed/boo-sad.webp`,
   `${BASE}/family-room.css`,
   `${BASE}/family-room.js`,
   `${BASE}/family-room-rooms.js`,
@@ -993,7 +966,10 @@ self.addEventListener('fetch', (event) => {
     path.endsWith('.html') ||
     path === `${BASE}/`
   ) {
-    event.respondWith(networkFirst(request, PAGE_CACHE));
+    // Dash uses query parameters for its return destination and practice mode,
+    // but serves the same HTML at every entry point.
+    const matchOptions = path === `${BASE}/booha-dash/play.html` ? { ignoreSearch: true } : undefined;
+    event.respondWith(networkFirst(request, PAGE_CACHE, matchOptions));
     return;
   }
 
@@ -1040,7 +1016,7 @@ async function cacheFirst(request, cacheName) {
   }
 }
 
-async function networkFirst(request, cacheName) {
+async function networkFirst(request, cacheName, matchOptions) {
   const cache = await caches.open(cacheName);
 
   try {
@@ -1048,9 +1024,9 @@ async function networkFirst(request, cacheName) {
     if (response.ok) cache.put(request, response.clone());
     return response;
   } catch {
-    const cached = await cache.match(request);
+    const cached = await cache.match(request, matchOptions);
     // Precached page styles live in the page cache; look there too.
-    return cached || (await caches.match(request)) || offlineFallback(request);
+    return cached || (await caches.match(request, matchOptions)) || offlineFallback(request);
   }
 }
 

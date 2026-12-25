@@ -77,7 +77,9 @@
           onClose(), calm }
      view: { drifter, nameJP, eyebrow, trackHTML, lines: [{ en, jpHTML }],
              actions: [{ html, yes, run }], pose, restPose, ring, glow,
-             look: 'memory' (a clue in Karasuki), typeMs }
+             look: 'memory' (a clue in Karasuki) or 'return', typeMs,
+             intro(el): plays first and returns its length in ms,
+             calmTaps: a reward, where excited tapping is no mash }
      Poses are the Drifter's sprite keys: sprite1, sprite2, spriteSpeaking,
      spriteReacting. */
   function createScene(d) {
@@ -102,7 +104,7 @@
 
     el.addEventListener('pointerdown', event => {
       if (!view || event.target.closest('.dp-close-x')) return;
-      if (d.mash.tap()) d.onMash(id());
+      if (!view.calmTaps && d.mash.tap()) d.onMash(id());
     }, true);
     el.addEventListener('click', event => {
       if (!view) return;
@@ -332,16 +334,18 @@
       done = false;
       phase = 'idle';
       const { drifter } = view;
-      const standing = same ? poseWanted : drifter[view.pose || view.restPose || 'sprite1'];
+      const standing = same ? poseWanted : drifter[(!view.intro && (view.pose || view.restPose)) || 'sprite1'];
       el.classList.remove('can-replay', 'is-resting');
       el.classList.toggle('is-memory', view.look === 'memory');
+      el.classList.toggle('is-return', view.look === 'return');
+      el.classList.toggle('is-intro', !!view.intro);
       el.style.setProperty('--card-ring', view.ring || '#c8b48a');
       el.style.setProperty('--card-glow', view.glow || 'transparent');
       el.innerHTML = `
         <div class="us-figure is-${drifter.id}" aria-hidden="true"><div class="us-breath"><div class="us-sway">
           <img class="us-pose is-on" alt="" src="${escapeHTML(standing)}"><img class="us-pose" alt="">
         </div></div></div>
-        <div class="us-card${view.lines.length > 2 ? ' is-long' : ''}">
+        <div class="us-card${view.lines.length > 2 ? ' is-long' : ''}" style="--lines:${view.lines.length}">
           <button class="dp-close-x" type="button" aria-label="Close / 閉じる">✕</button>
           ${view.eyebrow ? `<p class="us-eyebrow">${view.eyebrow}</p>` : ''}
           <p class="dp-name-en">${escapeHTML(drifter.name)}</p>
@@ -355,10 +359,15 @@
       poseWanted = standing;
       if (!same) art.clear();
       ['spriteSpeaking', view.restPose || 'sprite1'].forEach(key => load(drifter[key]));
-      if (view.pose) pose(view.pose);
+      const begin = () => {
+        el.classList.remove('is-intro');
+        if (view.pose) pose(view.pose);
+        later(next, view.pose ? REACT_MS : FIRST_MS);
+      };
       if (view.lines[0]) voice.prepare(drifter.id, view.lines[0].en);
       if (view.lines.every(free)) showActions();
-      later(next, view.pose ? REACT_MS : FIRST_MS);
+      if (view.intro) later(begin, view.intro(el));
+      else begin();
       later(() => load(drifter.spriteReacting), 1500);
       const close = $('.dp-close-x');
       if (close) try { close.focus({ preventScroll: true }); } catch (_) {}
@@ -420,7 +429,7 @@
       padding:16px 20px 16px;border-radius:18px;border:2px solid var(--card-ring,#c8b48a);
       background:linear-gradient(180deg,#f7f2e8 0%,#ede5d0 100%);
       box-shadow:0 14px 40px rgba(0,0,0,.55),0 0 26px var(--card-glow,transparent);}
-    .us-card.is-long{height:min(calc(100% - 24px),660px);}  /* doesn't grow line by line */
+    .us-card.is-long{height:min(calc(100% - 24px),660px,calc(var(--lines) * 86px + 200px));}  /* doesn't grow line by line */
     .us-card>*{flex:0 0 auto;}
     .us-card .dp-close-x{position:absolute;top:4px;right:4px;width:48px;height:48px;font-size:1.15rem;color:#7a5a30;z-index:2;}
     .us-card .us-eyebrow{margin:0 40px 6px 0;font-size:.8rem;letter-spacing:.06em;color:#7a5a30;}

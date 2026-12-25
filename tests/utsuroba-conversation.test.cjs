@@ -6,10 +6,11 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
+const loadClassicScript = require('./helpers/load-classic-script.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
-const { planFor, loudness, GAP_MS } = require('../js/utsuroba-conversation.js');
+const { planFor, loudness, GAP_MS } = loadClassicScript(path.join(__dirname, '..', 'js', 'utsuroba-conversation.js'));
 
 const base = { id: 'ks', quest: null, weekStatus: '', hasMemories: true, unfinished: true, restoredEver: false };
 const plan = change => { const p = planFor({ ...base, ...change }); return [p.mode, p.quest, p.actions.join(' ')]; };

@@ -153,7 +153,113 @@ assert.doesNotMatch(page, /data-door=/);
 assert.doesNotMatch(page, /day-record\.js/);
 assert.match(read('booha-dash/index.html'), /url=play\.html/);
 const serviceWorker = read('sw.js');
-for (const name of fs.readdirSync(path.join(ROOT,'booha-dash/art'))) {
-  assert.ok(serviceWorker.includes('/booha-dash/art/' + name), name + ' must be precached');
+
+async function runtimeCacheAudit() {
+  const origin = 'https://local-test.invalid';
+  const base = '/the-booha-adventure/';
+  const handlers = {};
+  const stores = new Map();
+  const downloads = [];
+  let online = true;
+  const urlOf = input => new URL(typeof input === 'string' ? input : input.url, origin);
+
+  function store(name) {
+    if (!stores.has(name)) {
+      const entries = new Map();
+      stores.set(name, {
+        async put(request, response) { entries.set(urlOf(request).href, response.clone()); },
+        async match(request, options) {
+          const url = urlOf(request);
+          if (!options?.ignoreSearch) return entries.get(url.href)?.clone();
+          for (const [key, response] of entries) {
+            const cached = new URL(key);
+            if (cached.origin === url.origin && cached.pathname === url.pathname) return response.clone();
+          }
+        }
+      });
+    }
+    return stores.get(name);
+  }
+
+  const caches = {
+    async open(name) { return store(name); },
+    async match(request, options) {
+      for (const cache of stores.values()) {
+        const response = await cache.match(request, options);
+        if (response) return response;
+      }
+    }
+  };
+  const worker = {
+    self: { addEventListener(type, handler) { handlers[type] = handler; }, skipWaiting() {} },
+    location: { origin },
+    caches, URL, Response,
+    async fetch(request) {
+      if (!online) throw new Error('Offline');
+      const url = urlOf(request);
+      downloads.push(url.pathname);
+      return new Response(url.pathname);
+    },
+    console: { log() {}, warn() {} }
+  };
+  vm.createContext(worker);
+  vm.runInContext(serviceWorker, worker, { filename: 'sw.js' });
+
+  let installation;
+  handlers.install({ waitUntil(promise) { installation = promise; } });
+  await installation;
+
+  // Every install should omit the entire optional Dash bundle and its shared
+  // sprites. The regular hardening audit still enforces the 2 MiB byte limit.
+  const files = [
+    'booha-dash/index.html', 'booha-dash/play.html',
+    'booha-dash/dash-course.js', 'booha-dash/dash-engine.js',
+    'booha-dash/dash-draw.js', 'booha-dash/dash-music.js', 'booha-dash/dash-main.js',
+    ...fs.readdirSync(path.join(ROOT, 'booha-dash/art')).map(name => 'booha-dash/art/' + name),
+    'assets/invaders/booha-invad-1.webp', 'assets/invaders/green-boo.webp',
+    'assets/invaders/purple-boo.webp', 'assets/invaders/blue-boo.webp',
+    'assets/invaders/pink-boo.webp', 'assets/feed/boo-sad.webp'
+  ];
+  for (const file of files) {
+    assert.ok(fs.existsSync(path.join(ROOT, file)), file + ' must exist');
+    assert.ok(!downloads.includes(base + file), file + ' must not download at install');
+  }
+
+  async function open(relative) {
+    const request = new Request(origin + base + relative, {
+      headers: { accept: relative.includes('.html') ? 'text/html' : '*/*' }
+    });
+    let result;
+    handlers.fetch({ request, respondWith(promise) { result = promise; } });
+    assert.ok(result, relative + ' must be handled by the worker');
+    return (await result).text();
+  }
+
+  // An offline device that has never loaded Dash gets the existing fallback.
+  online = false;
+  assert.equal(await open('booha-dash/play.html'), base + 'index.html');
+  online = true;
+
+  // First launch from the tree downloads and caches its HTML/scripts and art.
+  for (const file of files) {
+    const request = file === 'booha-dash/play.html' ? file + '?from=karasuki' : file;
+    assert.equal(await open(request), base + file);
+  }
+  const networkCount = downloads.length;
+  assert.equal(await open('booha-dash/art/far-scene.webp'), base + 'booha-dash/art/far-scene.webp');
+  assert.equal(downloads.length, networkCount, 'art is cache-first after the initial visit');
+
+  online = false;
+  for (const file of files) {
+    assert.equal(await open(file), base + file, file + ' must work once cached');
+  }
+  assert.equal(await open('booha-dash/play.html?door=giant'), base + 'booha-dash/play.html',
+    'offline entry parameters must reuse the already cached Dash HTML');
 }
-console.log('Booha Dash integration: weekly qualification and backfill, profile cabinet, gate/one score per run, practice exclusion, rollover, portal and cache passed.');
+
+runtimeCacheAudit().then(() => {
+  console.log('Booha Dash integration: weekly qualification and backfill, profile cabinet, gate/one score per run, practice exclusion, rollover, portal and on-demand/offline cache passed.');
+}).catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
