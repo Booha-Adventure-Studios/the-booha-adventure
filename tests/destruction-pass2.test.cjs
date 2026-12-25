@@ -21,7 +21,7 @@ assert.deepStrictEqual(walk(path.join(ROOT, 'assets/destruction')).filter(f => /
 assert.ok(!/createOscillator|new AudioC/.test(engine), 'the engine makes no sound itself');
 const order = ['booha-sfx', ...FILES, 'destruction_1'].map(f => page.indexOf(`src="./js/${f}.js"`));
 assert.ok(order.every((at, i) => at > 0 && (!i || at > order[i - 1])), 'load order');
-for (const font of page.match(/assets\/fonts\/[\w-]+\.woff2/g)) assert.ok(fs.existsSync(path.join(ROOT, font)), font);
+for (const font of (page + read("theme/destruction.css")).match(/assets\/fonts\/[\w-]+\.woff2/g)) assert.ok(fs.existsSync(path.join(ROOT, font)), font);
 
 // 2) A pretend sound system.
 let clock = 0, started = [], wave = 0;

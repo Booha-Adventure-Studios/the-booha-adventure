@@ -34,12 +34,13 @@ assert.doesNotMatch(destructionRest, /booha_destruction_round_records_v1|booha_d
   'Destruction progress must not use device-wide legacy storage keys');
 assert.doesNotMatch(destruction, /localStorage[^\n]*(ROUND_RECORD|ROSTER_UNLOCK)/,
   'Destruction progress must not read device-wide localStorage');
-assert.match(destruction, /page\?\.roundRecords/,
-  'Destruction round records must load from identity-scoped page state');
-assert.match(destruction, /api\.patch\('pageState',[\s\S]{0,200}?roundRecords/,
-  'Destruction round records must be patched into identity-scoped page state');
-assert.match(destruction, /save\?\.patch\?\.\('unlocks'/,
-  'Destruction roster unlocks must remain in the identity-scoped save');
+const destructionSave = fs.readFileSync(path.join(root, 'js', 'destruction-save.js'), 'utf8');
+assert.match(destructionSave, /save\.patch\('pageState', \{ \[PAGE\]: data \}\)/,
+  'Destruction progress must be patched into identity-scoped page state');
+assert.match(destructionSave, /save\.key && save\.key\(\)/,
+  'Destruction progress needs a signed-in student');
+assert.doesNotMatch(destructionSave, /(local|session)Storage/,
+  'Destruction progress must never touch device-wide storage');
 
 assert.match(destruction, /AUDIO_PREF_KEY/,
   'The shared mute preference remains an explicit device-wide preference');

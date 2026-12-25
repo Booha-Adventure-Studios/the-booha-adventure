@@ -31,18 +31,18 @@
 
   // enter: swoop from below, drop letter by letter, ripple, or swell.
   const EVENTS = {
-    round:  { en: 'ROUND',         jp: 'ラウンド',           color: 'mint',    enter: 'swoop',  rank: 1, size: 92,  hold: 0.5 },
-    boss:   { en: 'BOSS ROUND!',   jp: 'ボスラウンド！',     color: 'red',     enter: 'drop',   rank: 1, size: 100, hold: 0.7 },
+    level:  { en: 'LEVEL',         jp: 'レベル',             color: 'mint',    enter: 'swoop',  rank: 1, size: 92,  hold: 0.5 },
+    boss:   { en: 'BOSS TOWER!',   jp: 'ボスタワー！',       color: 'red',     enter: 'drop',   rank: 1, size: 100, hold: 0.7 },
     miss:   { en: 'WHOOSH!',       jp: 'スカッ！',           color: 'lilac',   enter: 'swoop',  rank: 2, size: 84,  hold: 0.25, sad: true },
     last:   { en: 'LAST BOOHA!',   jp: 'さいごのブーハー！', color: 'red',     enter: 'swell',  rank: 2, size: 88,  hold: 0.5, wait: true },
     crash:  { en: 'CRASH!',        jp: 'ガシャーン！',       color: 'gold',    enter: 'drop',   rank: 3, size: 104, hold: 0.35 },
     smash:  { en: 'SMASH!',        jp: 'バキバキ！',         color: 'orange',  enter: 'ripple', rank: 4, size: 116, hold: 0.4 },
     kaboom: { en: 'KABOOM!',       jp: 'ドッカーン！',       color: 'pink',    enter: 'swell',  rank: 5, size: 126, hold: 0.5 },
     mayhem: { en: 'TOTAL MAYHEM!', jp: 'めちゃくちゃ！',     color: 'rainbow', enter: 'drop',   rank: 6, size: 110, hold: 0.6 },
+    gold:   { en: 'GOLD FIRST!',   jp: 'きんを ゲット！',    color: 'gold',    enter: 'swell',  rank: 7, size: 104, hold: 0.6 },
     won:    { en: 'FLATTENED!',    jp: 'ぜんぶ こわした！',  color: 'rainbow', enter: 'ripple', rank: 8, size: 124, hold: 0.9 },
     close:  { en: 'SO CLOSE!',     jp: 'おしい！',           color: 'lilac',   enter: 'drop',   rank: 7, size: 104, hold: 0.6, sad: true },
-    lost:   { en: 'OH NO!',        jp: 'ざんねん！',         color: 'red',     enter: 'drop',   rank: 7, size: 110, hold: 0.6, sad: true },
-    time:   { en: 'TIME UP!',      jp: 'じかんぎれ！',       color: 'red',     enter: 'swell',  rank: 7, size: 110, hold: 0.6, sad: true }
+    lost:   { en: 'OH NO!',        jp: 'ざんねん！',         color: 'red',     enter: 'drop',   rank: 7, size: 110, hold: 0.6, sad: true }
   };
   const COUNTS = [[12, 'mayhem'], [8, 'kaboom'], [5, 'smash'], [3, 'crash']];
 
@@ -56,8 +56,8 @@
   function init(options) {
     if (options && options.sounds) sounds = Object.assign(sounds, options.sounds);
     if (document.fonts && document.fonts.load) {
-      document.fonts.load('40px "Booha Pop"', 'KABOOM! ROUND 10').catch(() => {});
-      document.fonts.load('24px "Booha Pop JP"', 'ドッカーン！ラウンド').catch(() => {});
+      document.fonts.load('40px "Booha Pop"', 'KABOOM! LEVEL 10').catch(() => {});
+      document.fonts.load('24px "Booha Pop JP"', 'ドッカーン！レベル').catch(() => {});
     }
   }
 
@@ -66,7 +66,7 @@
   function say(kind, opts) {
     const event = EVENTS[kind];
     if (!event) return;
-    const n = opts && opts.number, tail = kind === 'round' ? ` ${n}` : '';
+    const n = opts && opts.number, tail = kind === 'level' ? ` ${n}` : '';
     const letters = Array.from(event.en + tail);
     const gap = letters.length > 9 ? 0.034 : 0.045;
     const p = Object.assign({}, event, { kind, letters, gap, t: 0, landed: 0, thumped: false, waited: 0, jp: event.jp + tail, pitch: event.rank });

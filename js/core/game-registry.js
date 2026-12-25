@@ -127,8 +127,8 @@ const BoohaGameRegistry = (() => {
       name:           'Booha Destruction',
       file:           'booha_destruction.html',
       category:       'bonus',
-      scoreMax:       100000,
-      starThresholds: [15000, 40000, 80000],
+      scoreMax:       90000,            // 1,000 for each of the 90 stars
+      starThresholds: [10000, 45000, 80000],
       saveId:         'bonus:booha_destruction',
       bonus:          true,
     },

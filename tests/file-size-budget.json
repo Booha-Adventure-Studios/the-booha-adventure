@@ -36,9 +36,9 @@
     },
     "js/destruction_1.js": {
       "kind": "exception",
-      "ceiling": 3897,
-      "listedAt": 3797,
-      "reason": "Arcade game (Booha Destruction): being rebuilt in passes; sound, music and pop words have moved to their own files."
+      "ceiling": 2365,
+      "listedAt": 2265,
+      "reason": "Arcade game (Booha Destruction): being rebuilt in passes; sound, music, pop words, menus, levels and saves have their own files."
     },
     "js/grimmerglen.js": {
       "kind": "split-later",
@@ -51,12 +51,6 @@
       "ceiling": 2336,
       "listedAt": 2236,
       "reason": "Arcade game (Booha Invaders): self-contained, rarely changed."
-    },
-    "js/destruction_levels_1.js": {
-      "kind": "exception",
-      "ceiling": 2427,
-      "listedAt": 2327,
-      "reason": "Arcade game level data for Booha Destruction."
     }
   }
 }

@@ -1,0 +1,278 @@
+/* Booha Destruction: the menus and the bar on top. The markup is in
+   booha_destruction.html, the look in theme/destruction.css.
+
+   One card at a time: home, room, win, miss, pause, help, meet (a new ghost),
+   boohas (all ten). Help and boohas open over another card and give it back.
+   The engine says what happened (win, miss, goals...) and is told what was
+   pressed through init({ play, retry, skip, resume, home, pause, select, ... }). */
+(function () {
+  'use strict';
+
+  const $ = id => document.getElementById(id);
+  const IDS = ['homeCard', 'roomCard', 'winCard', 'missCard', 'pauseCard', 'helpCard', 'meetCard', 'boohasCard'];
+  const COLORS = ['gold', 'pink', 'mint', 'blue', 'orange', 'lilac'];
+  const GOALS = [
+    { en: 'Knock it all down', jp: 'ぜんぶ たおす' },
+    { en: 'Save one Booha',    jp: 'ブーハーを ひとり のこす' },
+    { en: 'Gold block first',  jp: 'さいしょに きんの ブロック' }
+  ];
+  const RANKS = [
+    { title: 'CRACKED IT!',  jp: 'やったね！' },
+    { title: 'SMASHED IT!',  jp: 'すごい！' },
+    { title: 'TOTAL WRECK!', jp: 'かんぺき！' }
+  ];
+  let on = {}, open = null, under = null, timers = [], shownRoom = 0, goalState = '';
+
+  const el = (tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  };
+  function label(node, en, jp) { node.replaceChildren(document.createTextNode(en), el('small', '', jp)); }
+  function picture(src, className) { const img = el('img', className); img.src = src; img.alt = ''; img.draggable = false; return img; }
+
+  // Big letters that drop in one after another and keep bobbing.
+  function title(card, text) {
+    const box = $(card).querySelector('.pop-title');
+    box.setAttribute('aria-label', text);
+    box.replaceChildren();
+    let n = 0;
+    text.split(' ').forEach(word => {
+      const group = el('span', 'pop-word');
+      Array.from(word).forEach(letter => {
+        const node = el('span', `pop-letter is-${COLORS[n % COLORS.length]}`, letter);
+        node.style.setProperty('--n', n++);
+        group.append(node);
+      });
+      box.append(group);
+    });
+  }
+  function starRow(count) {
+    const row = el('span', 'star-row');
+    [0, 1, 2].forEach(i => row.append(el('i', i < count ? 'on' : '', '★')));
+    return row;
+  }
+
+  function show(id, focusId) {
+    timers.forEach(clearTimeout); timers = [];
+    IDS.forEach(other => { $(other).hidden = other !== id; });
+    open = id;
+    document.body.classList.toggle('has-card', !!id);
+    if (focusId) later(0, () => $(focusId).focus({ preventScroll: true }));
+  }
+  function later(ms, fn) { timers.push(setTimeout(fn, ms)); }
+  function hide() { under = null; show(null); }
+  function cover(id, focusId) { if (id !== open) { under = open; show(id, focusId); } }
+  function uncover() { const back = under; under = null; show(back); }
+
+  // ── Start screen ───────────────────────────────────────────
+  function home() {
+    const save = on.save, next = save.current();
+    title('homeCard', 'BOOHA DESTRUCTION');
+    if (save.started()) label($('startBtn'), 'CONTINUE', `つづき：レベル ${next + 1}`); else label($('startBtn'), 'PLAY', 'スタート');
+    $('homeStars').textContent = `★ ${save.stars()} / ${on.levels.length * 3}`;
+    const box = $('homeRooms');
+    box.replaceChildren();
+    on.rooms.forEach((room, index) => {
+      const mine = on.levels.filter(l => l.room === index), first = on.levels.indexOf(mine[0]);
+      const opened = save.isOpen(first), got = mine.reduce((n, l) => n + save.starsIn(save.goals(l.id)), 0);
+      const button = el('button', 'room-tile' + (opened ? '' : ' is-locked'));
+      button.type = 'button';
+      button.disabled = !opened;
+      button.style.backgroundImage = `url("${room.thumb}")`;
+      const name = el('strong');
+      if (opened) {
+        label(name, room.en, room.jp);
+        button.append(name, el('em', '', `★ ${got} / ${mine.length * 3}`));
+        button.addEventListener('click', () => { on.sound('confirm'); roomCard(index); });
+      } else {
+        name.textContent = '?';
+        button.setAttribute('aria-label', 'Not open yet / まだ はいれない');
+        button.append(name);
+      }
+      box.append(button);
+    });
+    show('homeCard');
+  }
+
+  // ── A room and its six levels ──────────────────────────────
+  function roomCard(index) {
+    const room = on.rooms[index], save = on.save;
+    shownRoom = index;
+    title('roomCard', room.en);
+    $('roomJp').textContent = room.jp;
+    on.preview(index);
+    const shelf = $('levelShelf');
+    shelf.replaceChildren();
+    on.levels.forEach((level, i) => {
+      if (level.room !== index) return;
+      const got = save.starsIn(save.goals(level.id)), opened = save.isOpen(i);
+      const button = el('button', 'shelf-level' + (got === 3 ? ' is-full' : '') + (level.boss ? ' is-boss' : '') + (opened && !got ? ' is-next' : ''));
+      button.type = 'button';
+      button.disabled = !opened;
+      button.setAttribute('aria-label', opened ? `Level ${i + 1}, ${got} of 3 stars` : `Level ${i + 1}, not open yet`);
+      button.append(el('strong', '', String(i + 1)), starRow(got));
+      if (level.boss) button.append(el('small', '', 'BOSS'));
+      button.addEventListener('click', () => { on.sound('confirm'); start(i); });
+      shelf.append(button);
+    });
+    [['prevRoomBtn', index - 1], ['nextRoomBtn', index + 1]].forEach(([id, to]) => {
+      const first = on.levels.findIndex(l => l.room === to);
+      $(id).disabled = first < 0 || !save.isOpen(first);
+    });
+    show('roomCard');
+  }
+  function start(index) { hide(); on.play(index); }
+
+  function goalRow(goal, state) {
+    const row = el('li', `goal is-${state}`), words = el('span');
+    label(words, goal.en, goal.jp);
+    row.append(el('i', '', '★'), words);
+    return row;
+  }
+
+  // ── After a win ────────────────────────────────────────────
+  // data: { number, earned, before, now, last, all, stars, roomOpened }; earned,
+  // before and now hold one bit for each goal.
+  function win(data) {
+    const got = on.save.starsIn(data.earned);
+    title('winCard', data.all ? 'ALL FLATTENED!' : RANKS[got - 1].title);
+    $('winJp').textContent = data.all ? 'ぜんぶの タワーを こわした！' : RANKS[got - 1].jp;
+    const list = $('winGoals');
+    list.replaceChildren();
+    GOALS.forEach((goal, i) => {
+      const bit = 1 << i, now = data.earned & bit, had = data.before & bit;
+      const row = goalRow(goal, now ? 'wait' : had ? 'yes' : 'no');
+      if (now && !had) row.append(el('b', '', 'NEW'));
+      else if (had && !now) row.append(el('b', 'is-kept', 'GOT IT'));
+      list.append(row);
+    });
+    const news = $('winNews');
+    news.hidden = !data.roomOpened;
+    if (data.roomOpened) label(news, `New room: ${data.roomOpened.en}`, `あたらしい へや：${data.roomOpened.jp}`);
+    if (data.last) label($('nextBtn'), 'Rooms', 'へやを えらぶ'); else label($('nextBtn'), 'NEXT', 'つぎへ');
+    $('nextBtn').onclick = () => { on.sound('confirm'); if (data.last) on.home(); else start(data.number); };
+    show('winCard', 'nextBtn');
+    if (data.roomOpened) later(1700, () => on.sound('unlock'));
+    // The stars slam down one by one. (Booked after show(), which clears timers.)
+    let n = 0;
+    Array.from(list.children).forEach((row, i) => {
+      if (!(data.earned & (1 << i))) return;
+      const place = n++;
+      later(350 + place * 380, () => { row.className = 'goal is-yes is-slam'; on.sound('star', { i: place }); });
+    });
+  }
+
+  // ── After a miss ───────────────────────────────────────────
+  function miss(data) {
+    title('missCard', data.blocks <= 2 ? 'SO CLOSE!' : 'TRY AGAIN?');
+    $('missJp').textContent = data.blocks <= 2 ? 'おしい！ もういちど？' : 'もういちど？';
+    $('missFill').style.width = `${data.pct}%`;
+    label($('missLine'), data.blocks === 1 ? '1 block left' : `${data.blocks} blocks left`, `のこり ${data.blocks}こ`);
+    $('skipBtn').hidden = !data.skip;
+    show('missCard', 'retryBtn');
+  }
+
+  // ── Ghosts ─────────────────────────────────────────────────
+  function ghostTile(ghost, known) {
+    const tile = el('li', 'ghost-tile' + (known ? '' : ' is-unknown')), name = el('strong'), trick = el('span');
+    tile.append(picture(ghost.thumb));
+    if (known) { label(name, ghost.name, ghost.jpName); label(trick, ghost.trick, ghost.trickJP); tile.append(name, trick); }
+    else { name.textContent = '?'; tile.append(name); }
+    return tile;
+  }
+  function meet(ghosts, then) {
+    title('meetCard', ghosts.length > 1 ? 'YOUR BOOHAS!' : 'NEW BOOHA!');
+    $('meetList').replaceChildren(...ghosts.map(g => ghostTile(g, true)));
+    $('meetBtn').onclick = () => { on.sound('confirm'); hide(); then(); };
+    show('meetCard', 'meetBtn');
+  }
+  function boohas() {
+    title('boohasCard', 'MY BOOHAS');
+    $('boohasList').replaceChildren(...on.roster.map(g => ghostTile(g, on.save.hasMet(g.id))));
+    cover('boohasCard', 'closeBoohasBtn');
+  }
+
+  // ── While playing ──────────────────────────────────────────
+  function play(data) {
+    hide();
+    $('levelNumber').textContent = String(data.number);
+    goalState = '';
+    hint(!!data.hint);
+  }
+  // states: 'maybe', 'yes' or 'no' for each goal; pct of the tower that is down.
+  function goals(states, pct) {
+    const now = states.join() + Math.floor(pct);
+    if (now === goalState) return;
+    goalState = now;
+    Array.from($('goalBar').children).forEach((node, i) => { node.className = `goal is-${states[i]}`; });
+    $('downFill').style.width = `${pct}%`;
+  }
+  function ghosts(list, selected) {
+    const box = $('ghostBar');
+    box.replaceChildren(...list.map(g => {
+      const button = el('button', 'ghost-pick' + (g.index === selected && g.left ? ' is-on' : ''));
+      button.type = 'button';
+      button.disabled = !g.left;
+      button.setAttribute('aria-label', `${g.name}, ${g.left} left`);
+      button.append(picture(g.thumb), el('b', '', `×${g.left}`));
+      button.addEventListener('click', () => on.select(g.index));
+      return button;
+    }));
+  }
+  function hint(visible) { $('pullHint').hidden = !visible; }
+  function pause(data) { title('pauseCard', 'PAUSE'); label($('pauseLine'), `Level ${data.number}`, `レベル ${data.number}`); show('pauseCard', 'resumeBtn'); }
+
+  function setRoom(room) {
+    const box = $('roomBackdrop'), art = `url("${room.art}")`;
+    if (box.dataset.room === room.id) return;
+    box.dataset.room = room.id;
+    box.style.backgroundImage = art;
+    box.classList.remove('room-in'); void box.offsetWidth; box.classList.add('room-in');
+  }
+  function sound(isOn) {
+    ['soundBtn', 'homeSoundBtn'].forEach(id => { $(id).classList.toggle('is-off', !isOn); $(id).setAttribute('aria-pressed', String(isOn)); });
+  }
+
+  function init(handlers) {
+    on = handlers;
+    const press = (id, kind, fn) => $(id).addEventListener('click', () => { if (kind) on.sound(kind); fn(); });
+    press('startBtn', 'confirm', () => start(on.save.current()));
+    press('boohasBtn', 'click', boohas);
+    press('homeHelpBtn', 'click', () => help());
+    press('exitBtn', 'click', () => on.exit());
+    press('homeSoundBtn', '', () => on.mute());
+    press('soundBtn', '', () => on.mute());
+    press('pauseBtn', 'click', () => on.pause());
+    press('roomBackBtn', 'click', () => on.home());
+    press('prevRoomBtn', 'click', () => roomCard(shownRoom - 1));
+    press('nextRoomBtn', 'click', () => roomCard(shownRoom + 1));
+    press('winAgainBtn', 'click', () => { hide(); on.retry(); });
+    press('winRoomsBtn', 'click', () => on.home());
+    press('retryBtn', 'confirm', () => { hide(); on.retry(); });
+    press('skipBtn', 'click', () => { hide(); on.skip(); });
+    press('missRoomsBtn', 'click', () => on.home());
+    press('resumeBtn', 'confirm', () => { hide(); on.resume(); });
+    press('restartBtn', 'click', () => { hide(); on.retry(); });
+    press('pauseHelpBtn', 'click', () => help());
+    press('pauseRoomsBtn', 'click', () => on.home());
+    press('closeHelpBtn', 'confirm', uncover);
+    press('closeBoohasBtn', 'confirm', uncover);
+    $('homeBooha').addEventListener('click', () => {
+      const ghost = $('homeBooha');
+      on.sound('shout', { who: 'booha', x: 640 });
+      ghost.classList.remove('is-boo'); void ghost.offsetWidth; ghost.classList.add('is-boo');
+    });
+    ['goalBar', 'roomGoals', 'helpGoals'].forEach(id => $(id).replaceChildren(...GOALS.map(goal => goalRow(goal, id === 'goalBar' ? 'maybe' : 'yes'))));
+    $('goalBar').children[0].append(el('u', '')); $('goalBar').children[0].lastChild.id = 'downFill';
+    document.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  function help() { title('helpCard', 'HOW TO PLAY'); cover('helpCard', 'closeHelpBtn'); }
+
+  window.DestructionCards = {
+    init, home, room: roomCard, win, miss, meet, pause, play, goals, ghosts, hint, setRoom, sound, help,
+    fit(scale) { document.documentElement.style.setProperty('--u', `${scale}px`); },
+    current: () => open, GOALS
+  };
+})();

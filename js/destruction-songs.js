@@ -1,4 +1,4 @@
-/* Booha Destruction: five songs, one for each chapter (later, each room).
+/* Booha Destruction: five songs, one for each room.
 
    chords  one per bar: C, Cm, C#, Bdim...
    tune    one line per bar, one word per half beat; a dot is a rest.

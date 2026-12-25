@@ -266,7 +266,6 @@
     start() { hiss({ f: 400, to: 2600, dur: 0.28, g: 0.11, attack: 0.18 }); [0, 2, 5].forEach((n, i) => bell(step(n), { g: 0.09, at: 0.1 + i * 0.07 })); },
     boss() { [0, 0.22, 0.44].forEach((at, i) => { note({ f: 72 - i * 6, to: 50, dur: 0.24, type: 'sawtooth', mouth: 420, g: 0.36, at }); hiss({ f: 260, dur: 0.12, kind: 'lowpass', g: 0.3, at }); }); sing(110, 98, 55, 0.9, { at: 0.66, wobble: [6, 5], g: 0.2 }); },
     lastone() { [0, 0.16].forEach(at => note({ f: 88, to: 58, dur: 0.12, type: 'sine', g: 0.5, at })); [0.4, 0.56].forEach(at => note({ f: 88, to: 58, dur: 0.12, type: 'sine', g: 0.4, at })); },
-    clock(o) { note({ f: o.n % 2 ? 1150 : 1500, dur: 0.05, type: 'square', mouth: 3200, g: 0.34 }); },
     win() {
       [0, 0.13, 0.26].forEach(t => chord(t, 0.11, 0.055)); chord(0.4, 0.95, 0.065);
       [0, 2, 3, 5, 7, 8, 10].forEach((n, i) => bell(step(n), { at: 0.4 + i * 0.075, g: 0.1, dur: 0.5 }));
@@ -275,6 +274,11 @@
     finale() { SFX.win(); [0, 0.13, 0.26].forEach(t => chord(1.4 + t, 0.11, 0.055)); chord(1.8, 1.7, 0.06); times(14, i => bell(step(i), { at: 1.8 + i * 0.07, g: 0.09, dur: 0.6 })); },
     lose() { [0, 0.2, 0.4].forEach((at, i) => note({ f: hz(64 + home - i), to: hz(63 + home - i - (i === 2 ? 5 : 0)), dur: i === 2 ? 0.6 : 0.18, type: 'sawtooth', mouth: 500, mouthTo: 1300, wobble: [6, i === 2 ? 14 : 4], g: 0.2, at })); },
     close() { sing(520, 640, 300, 0.7, { wobble: [6, 9], g: 0.2 }); },
+    gold(o) { [0, 2, 4, 7].forEach((n, i) => bell(step(5 + n), { at: i * 0.055, g: 0.12, dur: 0.5, x: o.x })); times(6, i => note({ f: rand(3000, 5600), dur: 0.1, type: 'sine', g: 0.03, at: 0.1 + i * 0.04, x: o.x })); },
+    star(o) {                            // slam! each one higher
+      note({ f: 190 + o.i * 30, to: 62, dur: 0.14, type: 'sine', g: 0.24 }); hiss({ f: 2200, dur: 0.05, g: 0.1 });
+      bell(step(4 + o.i * 2), { g: 0.13, dur: 0.45 }); bell(step(6 + o.i * 2), { g: 0.07, dur: 0.4, at: 0.04 });
+    },
     miss() { hiss({ f: 3000, to: 500, dur: 0.3, g: 0.16, attack: 0.05 }); note({ f: 420, to: 250, dur: 0.22, type: 'sawtooth', mouth: 700, g: 0.12, at: 0.2 }); },
     unlock() { times(8, i => bell(step(i + (i % 2) * 2), { at: i * 0.08, g: 0.1, dur: 0.4 })); chord(0.66, 0.8, 0.05); },
 

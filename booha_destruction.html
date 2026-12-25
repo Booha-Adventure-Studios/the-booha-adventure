@@ -1,13 +1,14 @@
 
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" translate="no">
 <head>
 <link rel="icon" type="image/png" href="/the-booha-adventure/icons/icon-192.png">
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Booha Destruction</title>
-  <meta name="theme-color" content="#000000" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="google" content="notranslate" />
+  <title>Booha Destruction / ブーハー・デストラクション</title>
+  <meta name="theme-color" content="#0d0a14" />
 
 
 <!-- ═══ TOKEN GATE ════════════════════════════════════════ -->
@@ -44,14 +45,6 @@
   <script src="./js/core/score-system.js"></script>
   <script src="./js/core/unlock-system.js"></script>
 
-  <!-- Adventure Save panel — same save/memory-code system as
-       adventure-profile.html. day-record.js above stays excluded;
-       none of these touch it. -->
-  <script src="./js/core/save-utils.js"></script>
-  <script src="./js/core/save-code.js"></script>
-  <script src="./js/ui/memory-code-ui.js"></script>
-  <script src="./js/ui/save-menu.js"></script>
-
   <script>
     (function () {
       'use strict';
@@ -84,80 +77,115 @@
 
 
   
-  <link rel="preload" href="./assets/destruction/destruction-1.webp" as="image" />
-  <link rel="stylesheet" href="./theme/save-ui.css" />
-  <style>
-    @font-face {
-      font-family: "Booha Pop"; font-weight: 100 900; font-display: swap;
-      src: url("./assets/fonts/lilita-one-400.woff2") format("woff2");
-    }
-    @font-face {
-      font-family: "Booha Pop JP"; font-weight: 100 900; font-display: swap;
-      src: url("./assets/fonts/mochiy-pop-one-kana.woff2") format("woff2");
-    }
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body {
-      width: 100%; height: 100%;
-      background: #000;
-      overflow: hidden;
-      /* Prevent pull-to-refresh on mobile */
-      overscroll-behavior: none;
-    }
-    #gameCanvas {
-      display: block;
-      position: fixed;
-      top: 0; left: 0;
-      width: 100%; height: 100%;
-      touch-action: none;
-      cursor: crosshair;
-    }
-    /* Portrait lock overlay */
-    #rotateOverlay {
-      display: none;
-      position: fixed; inset: 0;
-      background: #000;
-      color: #fff;
-      font-family: system-ui, sans-serif;
-      align-items: center; justify-content: center;
-      text-align: center; z-index: 9999;
-    }
-    #rotateOverlay.show { display: flex; }
-    #rotateOverlay p { font-size: 18px; opacity: 0.8; margin-top: 8px; }
-  </style>
+  <link rel="stylesheet" href="./theme/destruction.css" />
 </head>
-<body>
+<body class="has-card">
+  <!-- The room's picture, and the game on clear glass over it. -->
+  <div id="roomBackdrop" aria-hidden="true"></div>
   <canvas id="gameCanvas" aria-label="Booha Destruction"></canvas>
 
-  <div id="rotateOverlay">
-    <div>
-      <div style="font-size:48px">↺</div>
-      <p>Please rotate to landscape</p>
-      <p style="font-size:13px;margin-top:4px;opacity:0.5">横向きでつかってください</p>
+  <!-- While playing (js/destruction-cards.js fills in the goals and ghosts) -->
+  <header class="hud">
+    <div class="level-chip">LEVEL<strong id="levelNumber">1</strong></div>
+    <ul id="goalBar" class="goal-list" aria-label="Goals / もくひょう"></ul>
+    <button id="soundBtn" class="round-btn" type="button" aria-label="Sound on or off / おとの オン・オフ" aria-pressed="true">&#9835;</button>
+    <button id="pauseBtn" class="round-btn round-btn--pause" type="button" aria-label="Pause / ちょっと まって"><span class="pause-bars"></span></button>
+  </header>
+  <p id="pullHint" hidden>Pull back, let go!<small>ひっぱって はなそう！</small></p>
+  <nav id="ghostBar" aria-label="Your Boohas / ブーハーを えらぶ"></nav>
+
+  <!-- Cards. One at a time; hidden is the closed state. -->
+  <section id="homeCard" class="card home" aria-label="Start screen / スタート" hidden>
+    <h1 class="pop-title" aria-label="Booha Destruction"></h1>
+    <div class="home-tools">
+      <button id="homeSoundBtn" class="round-btn" type="button" aria-label="Sound on or off / おとの オン・オフ" aria-pressed="true">&#9835;</button>
+      <button id="homeHelpBtn" class="round-btn" type="button" aria-label="How to play / あそびかた">?</button>
+      <button id="exitBtn" class="round-btn round-btn--exit" type="button">Exit<small>おわる</small></button>
     </div>
-  </div>
+    <button id="homeBooha" class="home-booha" type="button" aria-label="Booha / ブーハー"><img src="./assets/destruction/optimized/booha_helmet_512.webp" alt="" draggable="false"></button>
+    <div class="home-play">
+      <button id="startBtn" class="big-btn big-btn--pink" type="button">PLAY</button>
+      <p id="homeStars" class="home-stars"></p>
+      <button id="boohasBtn" class="big-btn big-btn--small" type="button">My Boohas<small>なかまの ブーハー</small></button>
+      <p class="home-note">Your game saves by itself<br>じどうで セーブされるよ</p>
+    </div>
+    <div id="homeRooms" class="home-rooms" aria-label="Rooms / へや"></div>
+  </section>
 
-  <script>
-    window.BOOHA_CFG = {
-      canvasId: 'gameCanvas',
-      assets: {
-        bg: './assets/destruction/destruction-1.webp'
-      },
-      gameplay: {
-        ghostsPerRound: 3,
-        targetPercent:  100
-      }
-    };
+  <section id="roomCard" class="card" role="dialog" aria-modal="true" aria-label="Room / へや" hidden>
+    <h2 class="pop-title"></h2>
+    <p id="roomJp" class="card-jp"></p>
+    <div class="room-body">
+      <button id="prevRoomBtn" class="big-btn big-btn--arrow" type="button" aria-label="Room before / まえの へや">&#9664;&#xFE0E;</button>
+      <div id="levelShelf"></div>
+      <button id="nextRoomBtn" class="big-btn big-btn--arrow" type="button" aria-label="Next room / つぎの へや">&#9654;&#xFE0E;</button>
+    </div>
+    <ul id="roomGoals" class="goal-list goal-row"></ul>
+    <div class="card-buttons"><button id="roomBackBtn" class="big-btn big-btn--small" type="button">Back<small>もどる</small></button></div>
+  </section>
 
-    // Portrait detection
-    function checkRotate() {
-      const ro = document.getElementById('rotateOverlay');
-      const portrait = window.innerWidth < 600 && window.innerHeight > window.innerWidth;
-      ro.classList.toggle('show', portrait);
-    }
-    window.addEventListener('resize', checkRotate);
-    checkRotate();
-  </script>
+  <section id="winCard" class="card" role="dialog" aria-modal="true" aria-label="Level clear / クリア" hidden>
+    <h2 class="pop-title"></h2>
+    <p id="winJp" class="card-jp"></p>
+    <ul id="winGoals" class="goal-list"></ul>
+    <p id="winNews" class="card-line" hidden></p>
+    <div class="card-buttons">
+      <button id="winRoomsBtn" class="big-btn big-btn--small" type="button">Rooms<small>へやを えらぶ</small></button>
+      <button id="nextBtn" class="big-btn big-btn--mint" type="button">NEXT</button>
+      <button id="winAgainBtn" class="big-btn big-btn--small" type="button">Play again<small>もういちど</small></button>
+    </div>
+  </section>
 
+  <section id="missCard" class="card" role="dialog" aria-modal="true" aria-label="Try again / もういちど" hidden>
+    <h2 class="pop-title"></h2>
+    <p id="missJp" class="card-jp"></p>
+    <div class="miss-bar"><div id="missFill"></div></div>
+    <p id="missLine" class="card-line"></p>
+    <div class="card-buttons">
+      <button id="missRoomsBtn" class="big-btn big-btn--small" type="button">Rooms<small>へやを えらぶ</small></button>
+      <button id="retryBtn" class="big-btn big-btn--mint" type="button">RETRY<small>もういちど</small></button>
+      <button id="skipBtn" class="big-btn big-btn--small big-btn--gold" type="button">Skip for now<small>あとで やる</small></button>
+    </div>
+  </section>
+
+  <section id="pauseCard" class="card" role="dialog" aria-modal="true" aria-label="Pause / ちょっと まって" hidden>
+    <h2 class="pop-title"></h2>
+    <p id="pauseLine" class="card-line"></p>
+    <button id="resumeBtn" class="big-btn big-btn--mint" type="button">RESUME<small>つづける</small></button>
+    <button id="restartBtn" class="big-btn big-btn--gold" type="button">RESTART<small>はじめから</small></button>
+    <div class="card-buttons">
+      <button id="pauseHelpBtn" class="big-btn big-btn--small" type="button">How to play<small>あそびかた</small></button>
+      <button id="pauseRoomsBtn" class="big-btn big-btn--small" type="button">Rooms<small>へやを えらぶ</small></button>
+    </div>
+  </section>
+
+  <section id="helpCard" class="card" role="dialog" aria-modal="true" aria-label="How to play / あそびかた" hidden>
+    <h2 class="pop-title"></h2>
+    <ul class="help-steps">
+      <li><span class="help-pic help-pic--pull"><img src="./assets/destruction/optimized/booha_helmet_256.webp" alt=""></span>Pull back<small>ひっぱる</small></li>
+      <li><span class="help-pic help-pic--go"><img src="./assets/destruction/optimized/booha_helmet_256.webp" alt=""></span>Let go!<small>はなす！</small></li>
+      <li><span class="help-pic help-pic--fall"><s></s><s></s><s></s><img src="./assets/destruction/optimized/booha_helmet_256.webp" alt=""></span>Knock it down<small>たおす</small></li>
+    </ul>
+    <p class="card-line">Each goal is a star<small>もくひょう ひとつで スター ひとつ</small></p>
+    <ul id="helpGoals" class="goal-list goal-row"></ul>
+    <div class="card-buttons"><button id="closeHelpBtn" class="big-btn big-btn--mint" type="button">Got it!<small>わかった！</small></button></div>
+  </section>
+
+  <section id="meetCard" class="card" role="dialog" aria-modal="true" aria-label="New Booha / あたらしい ブーハー" hidden>
+    <h2 class="pop-title"></h2>
+    <ul id="meetList" class="ghost-list"></ul>
+    <div class="card-buttons"><button id="meetBtn" class="big-btn big-btn--pink" type="button">LET&rsquo;S GO!<small>いこう！</small></button></div>
+  </section>
+
+  <section id="boohasCard" class="card" role="dialog" aria-modal="true" aria-label="My Boohas / なかまの ブーハー" hidden>
+    <h2 class="pop-title"></h2>
+    <ul id="boohasList" class="ghost-list"></ul>
+    <div class="card-buttons"><button id="closeBoohasBtn" class="big-btn big-btn--mint" type="button">Back<small>もどる</small></button></div>
+  </section>
+
+  <div id="rotateCard"><i></i><p>Turn me sideways!<small>よこむきに してね</small></p></div>
+
+  <script>window.BOOHA_CFG = { canvasId: 'gameCanvas' };</script>
   <!-- Sound first: the band and the pop words use it, the engine uses all of them. -->
   <script src="./js/booha-sfx.js"></script>
   <script src="./js/destruction-sound.js"></script>
@@ -165,21 +193,9 @@
   <script src="./js/destruction-music.js"></script>
   <script src="./js/destruction-pop.js"></script>
   <script src="./js/destruction_levels_1.js"></script>
+  <script src="./js/destruction-rooms.js"></script>
+  <script src="./js/destruction-save.js"></script>
+  <script src="./js/destruction-cards.js"></script>
   <script src="./js/destruction_1.js"></script>
-
-  <script>
-    // Inject the save panel once the core stack is up, but skip the
-    // floating 💾 toggle button it normally adds — Destruction has its
-    // own canvas buttons for this (title screen + pause menu) so a
-    // second, DOM-level button floating over the canvas would be
-    // redundant and could eat touch input meant for the sling.
-    document.addEventListener('booha:ready', function () {
-      if (!window.BoohaSaveMenu) return;
-      BoohaSaveMenu.init().then(function () {
-        var toggle = document.getElementById('booha-save-toggle');
-        if (toggle) toggle.remove();
-      });
-    });
-  </script>
 </body>
 </html>

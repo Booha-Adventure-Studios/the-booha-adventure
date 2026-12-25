@@ -283,12 +283,17 @@
     {
       "path": "tests/destruction-pass1.test.cjs",
       "status": "verify",
-      "reason": "Booha Destruction: records survive NEXT, starting over asks first, short waits, and Ultimate and Nightmare do what they say."
+      "reason": "Booha Destruction: short waits, and Ultimate and Nightmare do what they say."
     },
     {
       "path": "tests/destruction-pass2.test.cjs",
       "status": "verify",
       "reason": "Booha Destruction: every sound and song made in code, ten ghost voices, sound that rebuilds itself, and the pop words."
+    },
+    {
+      "path": "tests/destruction-pass3.test.cjs",
+      "status": "verify",
+      "reason": "Booha Destruction: thirty levels that random shots almost never win, three goals, saves, skip and the menus."
     },
     {
       "path": "tests/invaders-pass3.test.cjs",

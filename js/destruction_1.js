@@ -1,23 +1,20 @@
 
 /* =====================================================
-   BOOHA DESTRUCTION  —  destruction_1.js  (v4)
+   BOOHA DESTRUCTION: the engine
+   The sling, the ghosts, the blocks and how they fall, and drawing them.
 
-   CHANGES FROM v3:
-   1. Block traits & resist system
-      - cloneBlock() reads def.traits[] and def.resist{}
-      - hasTrait(), getResist(), powerBlocked() helpers
-      - damageBlock() accepts power param; skips/scales damage
-      - blockCollide() passes power; checks immune before FX
-      - updateBurning() checks burnimmune before tick
-   2. Visual feedback on resistant/immune blocks
-      - drawBlocks() renders a tinted border on blocks with traits
-      - Colour-coded per dominant immunity type
+   Around this file: destruction-rooms.js (rooms, levels, the three goals),
+   destruction-save.js (what a student has done), destruction-cards.js (menus and
+   the bar on top), destruction-sound.js / -songs.js / -music.js, and
+   destruction-pop.js (big words). destruction_levels_1.js holds the towers.
+
+   Blocks can carry traits (proof against one ghost) and resist (hurt less by
+   one): hasTrait, getResist, powerBlocked.
    ===================================================== */
 (() => {
   'use strict';
 
   const CFG    = window.BOOHA_CFG   || {};
-  const ASSETS = CFG.assets         || {};
 
   // ── Layout constants ────────────────────────────────
   const W = 1280, H = 720;
@@ -41,8 +38,6 @@
   const HIT_COOL   = 130;
   const ROLL_MIN_SPEED = 0.55, ROLL_MAX_SPEED = 11;
   const FIXED_STEP = 1000 / 60;
-  const MAX_RUN_LIVES = 3;
-  const GAME_ID = 'bonus:booha_destruction';
 
   // A block should feel seated, not magically supported by a tiny corner.
   // 42% still allows intentional leaning stacks without making the support
@@ -53,7 +48,6 @@
 
   const IS_MOBILE = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)
     || window.innerWidth < 768;
-  const POP_FONT = '"Booha Pop","Booha Pop JP",system-ui,sans-serif';
   const REDUCED_MOTION = !!(window.matchMedia &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const LOW_POWER = IS_MOBILE || REDUCED_MOTION ||
@@ -74,35 +68,18 @@
     maxFrameMs: 0,
     qualityChanges: 0,
   };
-  let needsRender = true;
-  let staticRenderKey = '';
-  let toastWasVisible = false;
-  let exitConfirmOpen = false;
-  let startOverOpen = false;
-  let pauseOpen = false;
-  let hallReturnState = null;
-
   // ── Canvas ──────────────────────────────────────────
   const canvas = document.getElementById(CFG.canvasId || 'gameCanvas');
   if (!canvas) { console.error('Booha: no canvas'); return; }
   const ctx = canvas.getContext('2d');
   canvas.width  = W;
   canvas.height = H;
-  let backgroundCache = null;
-  let playBackgroundCache = null;
-  const tintedBackgroundCache = new Map();
-  let viewportBackdropCache = null;
-  let viewportBackdropHeight = 0;
-  let hudMeterGradient = null;
-  let hudMeterGradientWidth = 0;
-  let goalGradient = null;
-  let goalGradientWidth = 0;
-  let VIEW_H = H;
-  let SCENE_Y = 0;
-  let FULL_BLEED = false;
+  // What the screen shows of the stage, in stage units. The stage stands at the
+  // bottom in the middle; the room's picture (#roomBackdrop) fills the rest.
+  let VIEW_W = W, VIEW_H = H, SCENE_X = 0, SCENE_Y = 0, SHARP = 1;
 
   // ── Phase enum ──────────────────────────────────────
-  const P = { TITLE:'title', HALL:'hall', BRIEF:'brief', PLAY:'play', WIN:'win', FAIL:'fail' };
+  const P = { HOME:'home', PLAY:'play', CARD:'card' };
 
   // ── FX pools ────────────────────────────────────────
   const sparks      = [];
@@ -149,40 +126,12 @@
   // Useful during device testing without adding an on-screen debug panel.
   window.__BOOHA_DESTRUCTION_PERF = PERF;
 
-  // ── Landscape lock overlay ───────────────────────────
-  let rotateOverlay = null;
-  function ensureRotateOverlay() {
-    if (rotateOverlay) return;
-    rotateOverlay = document.createElement('div');
-    rotateOverlay.id = 'booha-rotate';
-    Object.assign(rotateOverlay.style, {
-      position:'fixed',top:'0',left:'0',width:'100%',height:'100%',
-      background:'#0c0a12',display:'flex',flexDirection:'column',
-      alignItems:'center',justifyContent:'center',zIndex:'9999',
-      fontFamily:'system-ui,sans-serif',color:'#fff',gap:'24px'
-    });
-    rotateOverlay.innerHTML = `
-      <div style="font-size:72px;animation:rotSpin 2s ease-in-out infinite alternate">📱</div>
-      <div style="font-size:22px;font-weight:bold;letter-spacing:2px">ROTATE TO PLAY</div>
-      <div style="font-size:14px;opacity:0.5">Booha Destruction requires landscape mode</div>
-      <style>@keyframes rotSpin{0%{transform:rotate(-90deg)}100%{transform:rotate(0deg)}}</style>
-    `;
-    document.body.appendChild(rotateOverlay);
-  }
-  function checkOrientation() {
-    const isPortrait = window.innerHeight > window.innerWidth;
-    if (isPortrait) { ensureRotateOverlay(); rotateOverlay.style.display = 'flex'; }
-    else if (rotateOverlay) rotateOverlay.style.display = 'none';
-  }
-  window.addEventListener('resize', checkOrientation);
-  window.addEventListener('orientationchange', checkOrientation);
-  checkOrientation();
-
   // ── Sound ────────────────────────────────────────────
   // Every sound and the music are made in code: destruction-sound.js,
   // destruction-songs.js and destruction-music.js. Words that pop up are in
   // destruction-pop.js. This file only says what happened.
   const Sound = window.DestructionSound, Music = window.DestructionMusic, Pop = window.DestructionPop;
+  const Cards = window.DestructionCards, Save = window.DestructionSave;
   const AUDIO_PREF_KEY = 'booha_destruction_muted';
   Pop.init({ sounds: {
     letter: (i, p) => Sound.play('letter', { i, sad:p.sad, pitch:p.pitch }),
@@ -198,7 +147,7 @@
     Sound.setMuted(!Sound.isMuted());
     try { window.localStorage?.setItem(AUDIO_PREF_KEY, Sound.isMuted() ? '1' : '0'); }
     catch (e) {}
-    setToast(Sound.isMuted() ? 'Sound off / 音声オフ' : 'Sound on / 音声オン', Sound.isMuted() ? '#aaa' : '#7cfff8');
+    Cards.sound(!Sound.isMuted());
     Sound.play('confirm');
   }
 
@@ -206,14 +155,11 @@
   function tickMusic() {
     const playing = gs.phase===P.PLAY;
     let mood = playing ? 'play' : 'menu';
-    if (pauseOpen||exitConfirmOpen||startOverOpen||helpOpen) mood='menu';
+    if (gs.paused) mood='menu';
     else if (performance.now() < gs.hushUntil) mood='rest';
     else if (playing&&gs.after?.lost) mood='down';
     else if (playing&&gs.dragging) mood='aim';
-    Music.tick({
-      on:!document.hidden, mood, song:(currentLevel().chapter||1)-1, pct:gs.pct,
-      hurry:playing&&(gs.isLastBooha||(currentRule()?.type==='time_attack'&&gs.ruleTime<15)),
-    });
+    Music.tick({ on:!document.hidden, mood, song:currentLevel().room, pct:gs.pct, hurry:playing&&gs.isLastBooha });
   }
 
   // ── Booha roster ────────────────────────────────────
@@ -221,164 +167,78 @@
     { id:'booha', name:'Yellow Booha', jpName:'イエローブーハー',
       img:'./assets/destruction/optimized/booha_helmet_512.webp',
       thumb:'./assets/destruction/optimized/booha_helmet_256.webp',
-      stock:5, power:'normal',
-      desc:'Classic. Reliable. Friendly.',
-      jp:'ベーシックであんていしたブーハーです。',
-      tip:'Aim for the middle of tall stacks — the ricochet does the work.',
+      power:'normal', trick:'Bounces off everything', trickJP:'なんでも はねかえる',
       conf:{cols:['#fff','#ffe','#ddf','#fdd','#dfd','#ffd'],sh:['circle','star','sparkle'],sz:[4,10],burst:65,spin:true}},
     { id:'heavy', name:'Heavy Booha', jpName:'ヘビーブーハー',
       img:'./assets/destruction/optimized/heavy_booha_512.webp',
       thumb:'./assets/destruction/optimized/heavy_booha_256.webp',
-      stock:3, power:'heavy',
-      desc:'2× damage. Craters on landing.',
-      jp:'とても強く、かたいブロックをこわします。',
-      tip:'Drop it from high up — vertical hits compress blocks hardest.',
+      power:'heavy', trick:'Hits twice as hard', trickJP:'２ばい つよい',
       conf:{cols:['#f60','#f90','#fc0','#f40','#fa0','#c30'],sh:['chunk','rect','circle'],sz:[7,18],burst:90,spin:false}},
     { id:'rock', name:'Rock Booha', jpName:'ロックブーハー',
       img:'./assets/destruction/optimized/rock_booha_512.webp',
       thumb:'./assets/destruction/optimized/rock_booha_256.webp',
-      stock:2, power:'rock',
-      desc:'Pierces one block. Keeps going.',
-      jp:'ブロックをつきぬけて、さらに進みます。',
-      tip:'Angle through multiple blocks in a line for chain damage.',
+      power:'rock', trick:'Goes right through a block', trickJP:'ブロックを つきぬける',
       conf:{cols:['#9ab','#cde','#678','#e0e','#456','#abc'],sh:['shard','rect','crystal'],sz:[5,13],burst:58,spin:true}},
     { id:'ice', name:'Ice Booha', jpName:'アイスブーハー',
       img:'./assets/destruction/optimized/ice_booha_512.webp',
       thumb:'./assets/destruction/optimized/ice_booha_256.webp',
-      stock:2, power:'ice',
-      desc:'Freezes blocks. They shatter.',
-      jp:'ブロックをこおらせます。こおったブロックはこわれやすいです。',
-      tip:'Freeze a structural base block — when it shatters, everything above falls.',
+      power:'ice', trick:'Freezes, then shatters', trickJP:'こおらせて くだく',
       conf:{cols:['#aef','#dff','#8df','#fff','#bcf','#6df'],sh:['crystal','sparkle','star'],sz:[4,12],burst:80,spin:true}},
     { id:'fire', name:'Fire Booha', jpName:'ファイアブーハー',
       img:'./assets/destruction/optimized/fire_booha_512.webp',
       thumb:'./assets/destruction/optimized/fire_booha_256.webp',
-      stock:2, power:'fire',
-      desc:'Burns nearby blocks over time.',
-      jp:'まわりのブロックをだんだんもやします。',
-      tip:'Hit a central block — the burn spreads to everything within range.',
+      power:'fire', trick:'Hit twice and it burns', trickJP:'２かい あてると もえる',
       conf:{cols:['#f22','#f70','#fa0','#fe0','#f50','#f33'],sh:['flame','circle','sparkle'],sz:[5,14],burst:105,spin:false}},
     { id:'princess', name:'Princess Booha', jpName:'プリンセスブーハー',
       img:'./assets/destruction/optimized/princess_booha_512.webp',
       thumb:'./assets/destruction/optimized/princess_booha_256.webp',
-      stock:1, power:'princess',
-      desc:'Light & bouncy. Spawns 3 minis on first hit!',
-      jp:'あたると、ちいさいブーハーに３つに分かれます。',
-      tip:'The minis scatter unpredictably — hit a dense cluster for max chaos.',
+      power:'princess', trick:'Splits into three', trickJP:'３つに わかれる',
       conf:{cols:['#f8c','#fae','#c4a','#fde','#fff','#fbd'],sh:['heart','star','sparkle','circle'],sz:[4,11],burst:125,spin:true}},
     { id:'rainbow', name:'Rainbow Booha', jpName:'レインボーブーハー',
       img:'./assets/destruction/optimized/rainbow_booha_512.webp',
       thumb:'./assets/destruction/optimized/rainbow_booha_256.webp',
-      stock:1, power:'rainbow',
-      desc:'Turns blocks to glass. Shimmer trail.',
-      jp:'ブロックをガラスに変えます。',
-      tip:'Glass breaks with one hit — convert a whole wall, then finish it off.',
+      power:'rainbow', trick:'Turns blocks into glass', trickJP:'ブロックを ガラスに かえる',
       conf:{cols:['#f06','#f80','#ff0','#0f6','#08f','#80f','#f0f'],sh:['sparkle','star','crystal'],sz:[5,13],burst:130,spin:true}},
     { id:'nightmare', name:'Nightmare Booha', jpName:'ナイトメアブーハー',
       img:'./assets/destruction/optimized/nightmare_booha_512.webp',
       thumb:'./assets/destruction/optimized/nightmare_booha_256.webp',
-      stock:1, power:'nightmare',
-      desc:'Vanishes, then hits from behind!',
-      jp:'きえて、ブロックの うしろから あたります。',
-      tip:'Aim at a block you cannot reach from behind. It comes back at the same height.',
+      power:'nightmare', trick:'Vanishes and hits from behind', trickJP:'きえて うしろから あたる',
       conf:{cols:['#508','#80c','#b0f','#d4f','#304','#f0f'],sh:['shard','star','sparkle'],sz:[4,13],burst:88,spin:true}},
     { id:'monster', name:'Monster Booha', jpName:'モンスターブーハー',
       img:'./assets/destruction/optimized/monster_booha_512.webp',
       thumb:'./assets/destruction/optimized/monster_booha_256.webp',
-      stock:1, power:'monster',
-      desc:'Grows with every bounce. HUGE settle.',
-      jp:'はねるたびに大きくなります。',
-      tip:'Let it bounce off the floor a few times before it hits the blocks.',
+      power:'monster', trick:'Grows when it bounces', trickJP:'はねると おおきくなる',
       conf:{cols:['#0c4','#4f8','#cf0','#0f6','#3a0','#8f0'],sh:['chunk','circle','sparkle'],sz:[6,16],burst:95,spin:false}},
     { id:'ultimate', name:'Ultimate Booha', jpName:'アルティメットブーハー',
       img:'./assets/destruction/optimized/ultimate_booha_512.webp',
       thumb:'./assets/destruction/optimized/ultimate_booha_256.webp',
-      stock:1, power:'ultimate',
-      desc:'Hits, then BOOM! Everything near it breaks.',
-      jp:'あたると ばくはつして、まわりを ぜんぶ こわします。',
-      tip:'Hit the middle of the stack. Magenta blocks can take the blast.',
+      power:'ultimate', trick:'Hits, then BOOM!', trickJP:'あたると だいばくはつ',
       conf:{cols:['#f08','#f80','#ff0','#0fa','#08f','#c0f','#f48','#4fc'],sh:['star','heart','crystal','sparkle','flame'],sz:[5,16],burst:170,spin:true}},
   ];
 
-  const ROSTER_UNLOCK_KEY = 'booha_destruction:roster:';
-  const ROSTER_UNLOCKS = [
-    { unlockEN:'Starter Booha', unlockJP:'最初から使えます' },
-    { unlockEN:'Clear 1 round', unlockJP:'1ラウンドをクリア', test:p=>p.rounds>=1 },
-    { unlockEN:'Clear 3 rounds', unlockJP:'3ラウンドをクリア', test:p=>p.rounds>=3 },
-    { unlockEN:'Clear 5 rounds', unlockJP:'5ラウンドをクリア', test:p=>p.rounds>=5 },
-    { unlockEN:'Clear 10 rounds', unlockJP:'10ラウンドをクリア', test:p=>p.rounds>=10 },
-    { unlockEN:'Clear Chapter 1', unlockJP:'チャプター1をクリア', test:p=>p.chapters>=1 },
-    { unlockEN:'Earn 3 medals', unlockJP:'メダルを3こ獲得', test:p=>p.medals>=3 },
-    { unlockEN:'Clear Chapter 2', unlockJP:'チャプター2をクリア', test:p=>p.chapters>=2 },
-    { unlockEN:'Clear 3 boss rounds', unlockJP:'ボスラウンドを3回クリア', test:p=>p.bosses>=3 },
-    { unlockEN:'Clear the final round', unlockJP:'さいごのラウンドをクリア', test:p=>p.finalRound },
-  ];
-  const SEL_CARD_W=72, SEL_CARD_H=52, SEL_GAP=7;
   const bst = {
     sel: 0,
-    unlocked: ROSTER.map((_, i) => i === 0),
-    stocks: ROSTER.map((b, i) => i === 0 ? b.stock : 0),
+    stocks: ROSTER.map(() => 0),        // how many of each are left in this level
     imgs: new Array(ROSTER.length).fill(null),
     thumbs: new Array(ROSTER.length).fill(null),
-    totalShots() { return ROSTER.reduce((a,b) => a + b.stock, 0); }
+    left() { return bst.stocks.reduce((a, n) => a + n, 0); }
   };
 
   // ── Main game state ─────────────────────────────────
   const gs = {
-    phase: P.TITLE,
-    titleCheckpoint: null,
-    round: 0, roundN: 1,
-    running: false,
+    phase: P.HOME,
+    paused: false,
+    round: 0,                          // the level, counted from 0
+    goldFirst: false, goldGone: false, shotsUsed: 0,   // for the goals
     dragging: false,
-    lastHit: 0, flash: 0, bestShot: 0,
+    lastHit: 0, flash: 0,
     hitStop: 0,
     pct: 0, totalBlocks: 0, brokenBlocks: 0,
     goalReached: false,
-    ghostsLeft: 0,
     shotLock: false,
     booha: null,
     blocks: [],
     debTimer: 0,
-    cardTitle: '', cardSub: '', cardAccent: '#fff',
-    cardIntro: 0,
-    cardMeta: '', cardMetaGood: false,
-    roundBestScore: 0,
-    roundBestShots: 0,
-    roundMedal: 0,
-    roundClears: 0,
-    roundNewBest: false,
-    roundMedalUp: false,
-    cardUnlock: '',
-    cardChapter: '',
-    comboPulse: 0,
-    nearMiss: false,
-    toast: '',
-    toastAccent: '#fff',
-    toastUntil: 0,
-    scale: 1, offX: 0, offY: 0,
-    runScore: 0,
-    roundScore: 0,
-    roundMultiplier: 1,
-    roundShotBonus: 0,
-    roundDestructionScore: 0,
-    shotsUsed: 0,
-    collapseCount: 0,
-    powerUsed: new Set(),
-    contractComplete: false,
-    contractBonus: 0,
-    ruleComplete: false,
-    ruleBonus: 0,
-    ruleFailed: false,
-    ruleTime: 0,
-    markedTargetIndex: -1,
-    combo: 0,
-    lives: MAX_RUN_LIVES,
-    runStartedAt: 0,
-    campaignActive: false,
-    campaignComplete: false,
-    highScore: 0,
-    lastScoreIsBest: false,
-    imgs: { bg: null },
     fireTrail: [],
     minis: [],
     frozen: new Map(),
@@ -405,15 +265,13 @@
     }, delay);
   }
 
-  const LEVELS = window.BOOHA_DESTRUCTION_LEVELS || [];
-  const CHAPTERS = window.BOOHA_DESTRUCTION_CHAPTERS || [];
-  let roundRecords = {};
+  const LEVELS = window.DESTRUCTION_LEVELS || [], ROOMS = window.DESTRUCTION_ROOMS || [];
   if (!LEVELS.length) console.error('Booha: no levels');
 
   // Retired Nov 2026: round records and roster unlocks used to be device-wide,
   // so one student's progress showed for the next on shared iPads. Progress now
-  // lives in the signed-in student's save. Remove the old keys without reading
-  // their values; the ambiguous shared records are intentionally not migrated.
+  // lives in the signed-in student's save (destruction-save.js). Remove the old
+  // keys without reading them.
   ['booha_destruction_round_records_v1', 'booha_destruction_roster_unlocks_v1'].forEach((key) => {
     try { window.localStorage && window.localStorage.removeItem(key); } catch (_) {}
   });
@@ -423,292 +281,7 @@
   const clamp = (n, mn, mx) => Math.max(mn, Math.min(mx, n));
   const dist  = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
   const pick  = arr => arr[Math.floor(Math.random() * arr.length)];
-  const scoreText = n => Math.round(n || 0).toLocaleString('en-US');
-
-  function fitText(text, maxWidth) {
-    const value = String(text || '');
-    if (ctx.measureText(value).width <= maxWidth) return value;
-    let end = value.length;
-    while (end > 1 && ctx.measureText(`${value.slice(0, end - 1)}…`).width > maxWidth) end--;
-    return `${value.slice(0, Math.max(1, end - 1))}…`;
-  }
-
-  function simpleJapanese(text) {
-    const value = String(text || '');
-    let match = value.match(/^Clear in (\d+) shots or fewer$/i);
-    if (match) return `${match[1]}発以内でクリア`;
-    match = value.match(/^Launch ([A-Z]+) Booha once$/i);
-    if (match) return `${match[1]}ブーハーを1回使う`;
-    match = value.match(/^Trigger (\d+) unsupported blocks$/i);
-    if (match) return `支えのないブロックを${match[1]}個落とす`;
-    match = value.match(/^Use (\d+) different powers$/i);
-    if (match) return `ちがうパワーを${match[1]}つ使う`;
-    if (/Break the marked target/i.test(value)) return '光るターゲットをこわしてボーナス';
-    if (/Break the glowing target block/i.test(value)) return '光るブロックをこわしてボーナス';
-    match = value.match(/^Use ([A-Z]+) Booha for a bonus$/i);
-    if (match) return `${match[1]}ブーハーを使ってボーナス`;
-    match = value.match(/^Clear the structure in (\d+) seconds$/i);
-    if (match) return `${match[1]}秒以内にクリア`;
-    return '';
-  }
-
-  function bilingualParts(text, explicitJP='') {
-    const parts = String(text || '').split(' / ');
-    return {
-      en: parts[0] || '',
-      jp: parts.slice(1).join(' / ') || explicitJP || simpleJapanese(text),
-    };
-  }
-
-  function setToast(message, accent='#fff', duration=2800) {
-    gs.toast = message;
-    gs.toastAccent = accent;
-    gs.toastUntil = performance.now() + duration;
-    needsRender = true;
-  }
-
-  function drawToast() {
-    if (!gs.toast || performance.now() >= gs.toastUntil) return;
-    ctx.save();
-    ctx.globalAlpha = clamp((gs.toastUntil - performance.now()) / 500, 0, 1);
-    ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillStyle='rgba(5,5,12,0.9)';ctx.strokeStyle=gs.toastAccent;ctx.lineWidth=2;
-    rr(ctx,W/2-220,H-72,440,42,14,true,true);
-    ctx.fillStyle='#fff';ctx.font='bold 16px system-ui,sans-serif';ctx.fillText(gs.toast,W/2,H-51);
-    ctx.restore();
-  }
-
-  function currentLevel() { return LEVELS[gs.round] || {}; }
-  function currentChapter() {
-    return CHAPTERS[(currentLevel().chapter || 1) - 1] || {};
-  }
-
-  function loadRoundRecords() {
-    const api = destructionSaveApi();
-    if (!api) { roundRecords = {}; return; }
-    try {
-      const data = api.load();
-      const page = data?.pageState?.[DESTRUCTION_PAGE_ID];
-      const parsed = page?.roundRecords;
-      roundRecords = parsed && typeof parsed === 'object' ? parsed : {};
-    } catch (_) { roundRecords = {}; }
-  }
-
-  function saveRoundRecords() {
-    const api = destructionSaveApi();
-    if (!api) return false;
-    try {
-      const data = api.load();
-      const previous = data?.pageState?.[DESTRUCTION_PAGE_ID];
-      return api.patch('pageState', {
-        [DESTRUCTION_PAGE_ID]: {
-          ...(previous && typeof previous === 'object' ? previous : {}),
-          roundRecords,
-        },
-      });
-    } catch (_) { return false; }
-  }
-
-  function medalThresholds(level) {
-    const bronze = 1800 + Math.min(2200, (level.blocks || []).length * 70);
-    return { bronze, silver:Math.round(bronze * 1.28), gold:Math.round(bronze * 1.62) };
-  }
-
-  function medalForScore(level, score) {
-    const t = medalThresholds(level);
-    return score >= t.gold ? 3 : score >= t.silver ? 2 : score >= t.bronze ? 1 : 0;
-  }
-
-  function medalText(medal) { return medal > 0 ? '★'.repeat(medal) : '—'; }
-
-  function getRoundRecord(level = currentLevel()) {
-    const record = roundRecords[String(level.id)] || {};
-    return {
-      best: Number(record.best) || 0,
-      medal: Number(record.medal) || 0,
-      clears: Number(record.clears) || 0,
-      contractClears: Number(record.contractClears) || 0,
-      ruleClears: Number(record.ruleClears) || 0,
-      bestShots: Number(record.bestShots) || 0,
-    };
-  }
-
-  function rosterProgress() {
-    const records = LEVELS.map(level => getRoundRecord(level));
-    const rounds = records.filter(record => record.clears > 0).length;
-    const medals = records.reduce((sum, record) => sum + record.medal, 0);
-    const bosses = LEVELS.filter(level => level.boss && getRoundRecord(level).clears > 0).length;
-    let chapters = 0;
-    for (let chapter = 0; chapter < 5; chapter++) {
-      const complete = LEVELS.slice(chapter * 10, chapter * 10 + 10)
-        .every(level => getRoundRecord(level).clears > 0);
-      if (complete) chapters++;
-    }
-    return { rounds, medals, bosses, chapters, finalRound:getRoundRecord(LEVELS[LEVELS.length - 1]).clears > 0 };
-  }
-
-  function isChapterComplete(chapterNumber) {
-    return LEVELS.slice((chapterNumber - 1) * 10, chapterNumber * 10)
-      .every(level => getRoundRecord(level).clears > 0);
-  }
-
-  function hallStats() {
-    const records = LEVELS.map(level => getRoundRecord(level));
-    return {
-      rounds: records.filter(record => record.clears > 0).length,
-      medals: records.reduce((sum, record) => sum + record.medal, 0),
-      contractClears: records.reduce((sum, record) => sum + record.contractClears, 0),
-      ruleClears: records.reduce((sum, record) => sum + record.ruleClears, 0),
-      unlocked: bst.unlocked.filter(Boolean).length,
-    };
-  }
-
-  function loadRosterUnlocks() {
-    let saved = {};
-    try {
-      const data = window.BoohaAdventure?.save?.load?.();
-      saved = data?.unlocks || {};
-    } catch (e) {}
-    bst.unlocked = ROSTER.map((booha, index) => index === 0 || !!saved[ROSTER_UNLOCK_KEY + booha.id]);
-  }
-
-  function persistRosterUnlock(index) {
-    const booha = ROSTER[index];
-    const item = { unlockedAt:Date.now(), source:'booha_destruction' };
-    try {
-      window.BoohaAdventure?.save?.patch?.('unlocks', { [ROSTER_UNLOCK_KEY + booha.id]:item });
-    } catch (e) {}
-  }
-
-  function syncRosterUnlocks() {
-    const progress = rosterProgress();
-    const newlyUnlocked = [];
-    ROSTER.forEach((booha, index) => {
-      if (bst.unlocked[index] || !ROSTER_UNLOCKS[index]?.test) return;
-      if (ROSTER_UNLOCKS[index].test(progress)) {
-        bst.unlocked[index] = true;
-        persistRosterUnlock(index);
-        newlyUnlocked.push(booha);
-      }
-    });
-    return newlyUnlocked;
-  }
-
-  function isBoohaUnlocked(index) { return !!bst.unlocked[index]; }
-
-  function unlockRequirement(index) {
-    const requirement = ROSTER_UNLOCKS[index];
-    return requirement ? `${requirement.unlockEN} / ${requirement.unlockJP}` : 'Clear more rounds / もっとラウンドをクリア';
-  }
-
-  function nextRosterUnlock() {
-    const index = ROSTER.findIndex((_, i) => i > 0 && !bst.unlocked[i]);
-    if (index < 0) return null;
-    return { index, booha:ROSTER[index], requirement:ROSTER_UNLOCKS[index] };
-  }
-
-  function recordRoundResult(level, score, contractComplete, ruleComplete, shotsUsed) {
-    const key = String(level.id);
-    const previous = getRoundRecord(level);
-    const medal = medalForScore(level, score);
-    const next = {
-      best: Math.max(previous.best, Math.round(score)),
-      medal: Math.max(previous.medal, medal),
-      clears: previous.clears + 1,
-      contractClears: previous.contractClears + (contractComplete ? 1 : 0),
-      ruleClears: previous.ruleClears + (ruleComplete ? 1 : 0),
-      bestShots: previous.bestShots && previous.bestShots <= shotsUsed
-        ? previous.bestShots : shotsUsed,
-    };
-    roundRecords[key] = next;
-    saveRoundRecords();
-    return {
-      ...next,
-      isNewBest: score > previous.best,
-      isNewFewestShots: !previous.bestShots || shotsUsed < previous.bestShots,
-      medalUp: medal > previous.medal,
-      medal,
-      thresholds: medalThresholds(level),
-    };
-  }
-
-  function contractProgress(level = currentLevel()) {
-    const c = level.contract;
-    if (!c) return '';
-    if (c.maxShots != null) return `${gs.shotsUsed}/${c.maxShots} shots`;
-    if (c.power) return gs.powerUsed.has(c.power) ? 'READY' : `NEED ${c.power.toUpperCase()}`;
-    if (c.minCollapses != null) return `${Math.min(gs.collapseCount, c.minCollapses)}/${c.minCollapses} falls`;
-    if (c.minPowers != null) return `${Math.min(gs.powerUsed.size, c.minPowers)}/${c.minPowers} powers`;
-    return 'READY';
-  }
-
-  function currentRule() { return currentLevel().rule || null; }
-
-  function ruleProgress(level = currentLevel()) {
-    const rule = level.rule;
-    if (!rule) return '';
-    if (rule.type === 'time_attack') return `${Math.ceil(Math.max(0, gs.ruleTime))}s left`;
-    if (rule.type === 'spotlight') return gs.powerUsed.has(rule.power) ? 'READY' : `NEED ${rule.power.toUpperCase()}`;
-    if (rule.type === 'marked_target') {
-      const target = gs.blocks[gs.markedTargetIndex];
-      return target && target.broken ? 'BROKEN' : 'GLOWING';
-    }
-    return 'READY';
-  }
-
-  function evaluateRule() {
-    const rule = currentRule();
-    if (!rule) return { complete:false, bonus:0, label:'' };
-    let complete = false;
-    if (rule.type === 'time_attack') complete = !gs.ruleFailed;
-    if (rule.type === 'spotlight') complete = gs.powerUsed.has(rule.power);
-    if (rule.type === 'marked_target') complete = !!gs.blocks[gs.markedTargetIndex]?.broken;
-    gs.ruleComplete = complete;
-    gs.ruleBonus = complete ? (rule.bonus || 0) : 0;
-    return { ...rule, complete, bonus:gs.ruleBonus };
-  }
-
-  function ruleResultText(rule) {
-    if (!rule) return '';
-    return rule.complete
-      ? `◆ CHALLENGE EARNED · ${rule.label} +${scoreText(rule.bonus)}`
-      : `◆ CHALLENGE TO TRY · ${rule.label}`;
-  }
-
-  function evaluateContract(shotsLeft) {
-    const contract = currentLevel().contract;
-    if (!contract) return { complete:false, bonus:0, label:'NO CONTRACT' };
-    const checks = [];
-    if (contract.maxShots != null) checks.push(gs.shotsUsed <= contract.maxShots);
-    if (contract.power) checks.push(gs.powerUsed.has(contract.power));
-    if (contract.minCollapses != null) checks.push(gs.collapseCount >= contract.minCollapses);
-    if (contract.minPowers != null) checks.push(gs.powerUsed.size >= contract.minPowers);
-    const complete = checks.every(Boolean);
-    gs.contractComplete = complete;
-    gs.contractBonus = complete ? (contract.bonus || 0) : 0;
-    return {
-      ...contract,
-      complete,
-      bonus: gs.contractBonus,
-      shotsLeft,
-    };
-  }
-
-  function contractResultText(contract) {
-    if (!contract || contract.label === 'NO CONTRACT') return '';
-    return contract.complete
-      ? `✦ BONUS EARNED · ${contract.label} +${scoreText(contract.bonus)}`
-      : `✦ BONUS TO TRY · ${contract.label}`;
-  }
-
-  function readHighScore() {
-    try {
-      const scores = window.BoohaScoreSystem ||
-        (window.BoohaAdventure && BoohaAdventure.scores);
-      return scores && typeof scores.getHighScore === 'function'
-        ? scores.getHighScore(GAME_ID) || 0 : 0;
-    } catch (e) { return 0; }
-  }
+  const currentLevel = () => LEVELS[gs.round] || {};
 
   function adaptPerformance(frameMs, updateMs=0, renderMs=0) {
     PERF.frameMs = PERF.frameMs ? PERF.frameMs * 0.85 + frameMs * 0.15 : frameMs;
@@ -739,127 +312,8 @@
     }
   }
 
-  function beginCampaign() {
-    gs.runScore = 0;
-    gs.roundScore = 0;
-    gs.lives = MAX_RUN_LIVES;
-    gs.combo = 0;
-    gs.lastScoreIsBest = false;
-    gs.nearMiss = false;
-    gs.runStartedAt = performance.now();
-    gs.campaignActive = true;
-    gs.campaignComplete = false;
-  }
-
-  // ── Continue system ─────────────────────────────────
-  // Mirrors Invaders' checkpoint pattern exactly: a checkpoint is written at
-  // every safe round-boundary (loadRound) and cleared only when a run is
-  // actually finalized (submitRunScore, on lives-out or campaign clear).
-  // Deliberately exiting mid-campaign does neither — see performExit().
-  const DESTRUCTION_PAGE_ID = "booha_destruction";
-
-  function destructionSaveApi() {
-    try {
-      const api = window.BoohaAdventure && window.BoohaAdventure.save;
-      return api && typeof api.load === "function" && typeof api.patch === "function" &&
-        typeof api.key === "function" && api.key() ? api : null;
-    } catch (_) { return null; }
-  }
-  function loadDestructionCheckpoint() {
-    const api = destructionSaveApi();
-    if (!api) return null;
-    try {
-      const data = api.load();
-      const cp = data.pageState && data.pageState[DESTRUCTION_PAGE_ID] && data.pageState[DESTRUCTION_PAGE_ID].checkpoint;
-      if (!cp || typeof cp !== "object") return null;
-      const round = Math.floor(Number(cp.round));
-      if (!Number.isFinite(round) || round < 0 || round >= LEVELS.length) return null;
-      return {
-        round,
-        runScore: Math.max(0, Math.floor(Number(cp.runScore) || 0)),
-        lives: Math.floor(clamp(Number(cp.lives) || 1, 1, MAX_RUN_LIVES)),
-        combo: Math.max(0, Math.floor(Number(cp.combo) || 0)),
-        savedAt: Number(cp.savedAt) || 0,
-      };
-    } catch (_) { return null; }
-  }
-  // patch() replaces this game's whole page, so carry the round records along.
-  // Without that, every NEXT erased the student's rounds and medals.
-  function patchCheckpoint(api, checkpoint) {
-    const page = api.load()?.pageState?.[DESTRUCTION_PAGE_ID];
-    return api.patch("pageState", { [DESTRUCTION_PAGE_ID]: {
-      ...(page && typeof page === "object" ? page : {}), checkpoint,
-    } });
-  }
-  function saveDestructionCheckpoint() {
-    const api = destructionSaveApi();
-    if (!api) return false;
-    try {
-      return patchCheckpoint(api, {
-        round: gs.round, runScore: gs.runScore, lives: gs.lives, combo: gs.combo,
-        savedAt: Date.now(),
-      });
-    } catch (_) { return false; }
-  }
-  function clearDestructionCheckpoint() {
-    const api = destructionSaveApi();
-    if (!api) return false;
-    try {
-      return patchCheckpoint(api, null);
-    } catch (_) { return false; }
-  }
-  function restoreDestructionCheckpoint() {
-    const cp = loadDestructionCheckpoint();
-    if (!cp) return false;
-    beginCampaign();
-    gs.runScore = cp.runScore;
-    gs.lives = cp.lives;
-    gs.combo = cp.combo;
-    loadRound(cp.round);
-    showBriefing();
-    return true;
-  }
-
-  function submitRunScore(completed) {
-    if (!gs.campaignActive) return null;
-    const score = Math.max(0, Math.round(gs.runScore));
-    const elapsed = gs.runStartedAt ? Math.max(0, performance.now() - gs.runStartedAt) : null;
-    let result = null;
-    try {
-      const scores = window.BoohaScoreSystem ||
-        (window.BoohaAdventure && BoohaAdventure.scores);
-      if (scores && typeof scores.submit === 'function' && (score > 0 || completed)) {
-        result = scores.submit(GAME_ID, score, { completed, time: elapsed });
-        gs.highScore = Math.max(gs.highScore, scores.getHighScore(GAME_ID) || score);
-        gs.lastScoreIsBest = !!(result && result.isHighScore);
-      }
-    } catch (e) {
-      console.warn('[Booha Destruction] Score could not be saved:', e);
-    }
-    gs.campaignActive = false;
-    gs.campaignComplete = !!completed;
-    clearDestructionCheckpoint();
-    return result;
-  }
-
-  function awardRoundScore(shotsLeft, contract, rule) {
-    gs.combo++;
-    gs.comboPulse=1;
-    const destruction = Math.round(gs.pct * 8);
-    const shotBonus = shotsLeft * 140;
-    const contractBonus = contract && contract.complete ? contract.bonus : 0;
-    const ruleBonus = rule && rule.complete ? rule.bonus : 0;
-    const bossBonus = currentLevel().boss ? (currentLevel().bossBonus || 0) : 0;
-    const comboMultiplier = 1 + Math.min(1.5, (gs.combo - 1) * 0.08);
-    gs.roundMultiplier = comboMultiplier;
-    gs.roundShotBonus = shotBonus;
-    gs.roundDestructionScore = destruction;
-    gs.roundScore = Math.round((1000 + destruction + shotBonus + contractBonus + ruleBonus + bossBonus) * comboMultiplier);
-    gs.runScore += gs.roundScore;
-  }
-
   function offscreen(x, y, r=0) {
-    return x + r < -20 || x - r > W + 20 || y + r < -20 || y - r > H + 100;
+    return x + r < -20-SCENE_X || x - r > W + 20 + SCENE_X || y + r < -20-SCENE_Y || y - r > H + 100;
   }
 
   function hexRGB(hex) {
@@ -880,6 +334,7 @@
     ice:   {base:'#d0f8ff',mid:'#80d8f8',dark:'#3898cc',edge:'#eeffff',spark:'#ccf8ff',chip:'#a0e8f8',grain:false},
     fire:  {base:'#ff9944',mid:'#cc5500',dark:'#882200',edge:'#ffbb66',spark:'#ffcc44',chip:'#ff8833',grain:false},
   };
+  const GOLD = {base:'#ffc93d',mid:'#ffc93d',dark:'#b87408',edge:'#fff0a8',spark:'#fff0a8',chip:'#ffc93d',grain:false};
  // ── Resist glow colours (per power) ─────────────────
   const RESIST_COLORS = {
     fire:     '#ff4400',
@@ -893,6 +348,7 @@
 
    
   function matFill(block) {
+    if (block.gold) return '#ffc93d';
     if (block.frozen) return '#b8f0ff';
     const m = MAT[block.material] || MAT.wood;
     if (!block.maxHp || block.maxHp <= 1) return m.base;
@@ -925,30 +381,20 @@
     bst.thumbs[index] = img;
     return img;
   }
-  async function preload() {
-    const bgPromise = loadImg(ASSETS.bg);
-    // The selector is visible as soon as a round starts, so every available
-    // Booha needs to be ready before the first frame. Lazy loading here made
-    // the roster look like broken placeholders on fast transitions.
-    const rosterPromise = Promise.all(ROSTER.map((_, index) => Promise.all([
-      ensureRosterImage(index), ensureRosterThumb(index)
-    ])));
-    gs.imgs.bg = await bgPromise;
-    await rosterPromise;
-    buildBackgroundCache();
+  // Pictures of the ghosts in this level, ready before the first shot.
+  function loadGhosts() {
+    ROSTER.forEach((_, i) => { if (bst.stocks[i]) { ensureRosterImage(i); ensureRosterThumb(i); } });
   }
 
   function maybeReachGoal() {
-    const target = currentLevel().targetPercent || 100;
-    if (gs.phase !== P.PLAY || gs.goalReached || gs.pct < target) return;
+    if (gs.phase !== P.PLAY || gs.goalReached || gs.brokenBlocks < gs.totalBlocks) return;
     gs.goalReached = true;
     Pop.say('won');
     gs.hushUntil=performance.now()+2600;
     Sound.play(gs.round>=LEVELS.length-1?'finale':'win');
     addShake(3);
-    // Let the final break and collapse read for a beat, then resolve the
-    // round. Previously 100% looked inert until the shot happened to settle.
-    queueNextRound(() => finishShot(), 1500);
+    showGoals();
+    queueNextRound(winLevel, 1500);
   }
 
   // ── What happened, for the ears ──────────────────────
@@ -1127,25 +573,6 @@ function traitGlowColor(block) {
     return '#dddddd';
   }
 
-  function traitBadge(block) {
-    if (hasTrait(block, 'ultimateproof')) return 'ULT';
-    if (hasTrait(block, 'fireproof')) return 'FIRE';
-    if (hasTrait(block, 'iceproof')) return 'ICE';
-    if (hasTrait(block, 'heavyproof')) return 'HEAVY';
-    if (hasTrait(block, 'rockproof')) return 'ROCK';
-    if (hasTrait(block, 'rainbowproof')) return 'RAINBOW';
-    if (hasTrait(block, 'burnimmune')) return 'BURN';
-    if (hasTrait(block, 'freezeimmune')) return 'FREEZE';
-    if (hasTrait(block, 'convertimmune')) return 'CONVERT';
-    if (block.resist) {
-      const keys = Object.keys(block.resist);
-      if (keys.length) {
-        const dominant = keys.reduce((a, b) => block.resist[a] <= block.resist[b] ? a : b);
-        return dominant.toUpperCase();
-      }
-    }
-    return '';
-  }
   // ── How each ghost leaves ────────────────────────────
   function triggerDeathExplosion(b) {
     const x = b.x, y = b.y, power = b.power, ri = b.ri;
@@ -1640,96 +1067,108 @@ function traitGlowColor(block) {
     ctx.restore();
   }
 
-  // ── Atomic round management ──────────────────────────
+  // ── Levels ───────────────────────────────────────────
   function resetRound() {
-    Sound.endFall();
+    Sound.endFall(); Pop.clear();
     sparks.length=0; waves.length=0; impactBursts.length=0; dusts.length=0; confetti.length=0;
     powers.length=0; scorchMarks.length=0;
     CRACKS.clear(); shake.v=0;
-    gs.dragging=false; gs.bestShot=0; gs.pct=0; gs.brokenBlocks=0; gs.goalReached=false;
-    gs.roundScore=0;
-    gs.roundMultiplier=1; gs.roundShotBonus=0; gs.roundDestructionScore=0;
-    gs.shotsUsed=0; gs.collapseCount=0; gs.powerUsed=new Set();
-    gs.contractComplete=false; gs.contractBonus=0; gs.cardUnlock=''; gs.cardChapter='';
-    gs.ruleComplete=false; gs.ruleBonus=0; gs.ruleFailed=false; gs.ruleTime=0; gs.markedTargetIndex=-1;
-    gs.nearMiss=false; gs.chain=0; gs.hushUntil=0; Pop.clear();
-    gs.comboPulse=0;
-    gs.debTimer=0; gs.shotLock=false; gs.flash=0; gs.hitStop=0; gs.cardIntro=0;
+    gs.dragging=false; gs.pct=0; gs.brokenBlocks=0; gs.goalReached=false;
+    gs.shotsUsed=0; gs.goldFirst=false; gs.goldGone=false; gs.collapseCount=0; gs.chain=0; gs.hushUntil=0;
+    gs.debTimer=0; gs.shotLock=false; gs.flash=0; gs.hitStop=0;
     gs.fireTrail=[]; gs.minis=[]; gs.frozen=new Map(); gs.bounces=0;
     gs.isLastBooha=false; gs.timeScale=1; gs.after=null;
     gs.nightmareFlicker=false; gs.nightmareFlickerTimer=0;
     gs.damageConfetti=[];
-    bst.stocks=ROSTER.map((b, i) => isBoohaUnlocked(i) ? b.stock : 0);
-    bst.sel=ROSTER.findIndex((_, i) => isBoohaUnlocked(i));
-    if (bst.sel < 0) bst.sel = 0;
-    gs.ghostsLeft=bst.totalShots();
     blockIndexDirty = false;
   }
 
+  // Builds the tower and hands out the ghosts.
   function loadRound(idx) {
     clearTimeout(gs.roundTransitionTimer);
     gs.roundTransitionTimer = null;
     gs.roundToken++;
-
     resetRound();
-    gs.round  = clamp(idx, 0, LEVELS.length - 1);
-    gs.roundN = gs.round + 1;
-    const record = getRoundRecord(LEVELS[gs.round]);
-    gs.roundBestScore = record.best;
-    gs.roundBestShots = record.bestShots;
-    gs.roundMedal = record.medal;
-    gs.roundClears = record.clears;
-    gs.roundNewBest = false;
-    gs.roundMedalUp = false;
-
-    const lvl = LEVELS[gs.round];
-    gs.blocks      = lvl.blocks.map((def, i) => cloneBlock(def, i));
+    gs.round = clamp(idx, 0, LEVELS.length - 1);
+    const level = currentLevel();
+    gs.blocks      = level.blocks.map((def, i) => cloneBlock(def, i));
     gs.totalBlocks = gs.blocks.length;
-    if (lvl.rule?.type === 'time_attack') gs.ruleTime = lvl.rule.timeLimit || 55;
-    if (lvl.rule?.type === 'marked_target') {
-      gs.markedTargetIndex = gs.blocks.reduce((best, block, i) => {
-        if (best < 0) return i;
-        return block.y < gs.blocks[best].y ? i : best;
-      }, -1);
-      if (gs.markedTargetIndex >= 0) gs.blocks[gs.markedTargetIndex].marked = true;
-    }
+    if (gs.blocks[level.gold]) gs.blocks[level.gold].gold = true;
+    bst.stocks = ROSTER.map(r => level.boohas[r.id] || 0);
+    bst.sel = bst.stocks.findIndex(n => n > 0);
     buildBlockIndex();
-    gs.booha   = makeBooha();
-    gs.running = false;
-    if (gs.campaignActive) saveDestructionCheckpoint();
+    loadGhosts();
+    gs.booha = makeBooha();
+    Cards.setRoom(ROOMS[level.room]);
   }
 
-  function showBriefing() {
-    gs.phase = P.BRIEF;
-    gs.running = false;
-    gs.booha = makeBooha();
+  // A level begins: first meet any ghost that is new, then straight in.
+  function openLevel(idx) {
+    loadRound(idx);
+    const level = currentLevel();
+    const fresh = ROSTER.filter(r => level.boohas[r.id] && !Save.hasMet(r.id));
+    if (fresh.length) {
+      gs.phase = P.CARD;
+      Cards.meet(fresh, () => { Save.meet(fresh.map(r => r.id)); startRound(); });
+      Sound.play('unlock');
+    } else startRound();
   }
 
   function startRound() {
-    gs.running=true; gs.phase=P.PLAY;
-    const boss=!!currentLevel().boss;
-    Pop.say(boss?'boss':'round', { number:gs.roundN });
-    Sound.play(boss?'boss':'start');
+    const level = currentLevel();
+    gs.phase = P.PLAY; gs.paused = false;
+    Save.setCurrent(gs.round);
+    Cards.play({ number:gs.round+1, room:ROOMS[level.room], hint:gs.round===0&&!Save.goals(level.id) });
+    showGoals(); showGhosts();
+    Pop.say(level.boss?'boss':'level', { number:gs.round+1 });
+    Sound.play(level.boss?'boss':'start');
   }
 
-  function showCard(phase, title, sub, accent) {
-    gs.phase    = phase;
-    Pop.clear();
-    gs.cardTitle= title; gs.cardSub=sub; gs.cardAccent=accent;
-    gs.cardIntro=18;
-    gs.flash = phase===P.WIN ? 1.1 : 0.35;
-    gs.cardMeta=''; gs.cardMetaGood=false;
-    gs.running  = false;
-    gs.booha    = null; gs.minis=[]; gs.damageConfetti=[];
-    gs.fireTrail= []; gs.frozen=new Map();
-    sparks.length=0; waves.length=0; impactBursts.length=0; dusts.length=0;
-    scorchMarks.length=0; shake.v=0;
+  // The bar on top: how each goal is going. 'no' means this try can't earn it.
+  function showGoals() {
+    const left = bst.left();
+    Cards.goals([
+      gs.goalReached ? 'yes' : 'maybe',
+      gs.goalReached ? (left > 0 ? 'yes' : 'no') : (left > 0 ? 'maybe' : 'no'),
+      gs.goldFirst ? 'yes' : (gs.goldGone || gs.shotsUsed > 1 || (gs.shotsUsed === 1 && !gs.booha?.launched) ? 'no' : 'maybe'),
+    ], gs.pct);
+  }
+  function showGhosts() {
+    Cards.ghosts(ROSTER.map((r, i) => ({ index:i, id:r.id, name:r.name, thumb:r.thumb, left:bst.stocks[i] }))
+      .filter(g => currentLevel().boohas[g.id]), bst.sel);
   }
 
-  function advanceRound() {
-    if (gs.round >= LEVELS.length - 1) return;
-    loadRound(gs.round + 1);
-    showBriefing();
+  function winLevel() {
+    if (gs.phase !== P.PLAY) return;
+    const level = currentLevel(), before = Save.goals(level.id);
+    const earned = 1 + (bst.left() > 0 ? 2 : 0) + (gs.goldFirst ? 4 : 0);
+    const result = Save.win(gs.round, earned);
+    leavePlay();
+    Cards.win({
+      number:gs.round+1, earned, before, now:Save.goals(level.id),
+      last:gs.round>=LEVELS.length-1, all:result.all, stars:Save.stars(),
+      roomOpened:gs.round+1<LEVELS.length&&LEVELS[gs.round+1].room!==level.room&&result.opened ? ROOMS[LEVELS[gs.round+1].room] : null,
+    });
+  }
+  function loseLevel() {
+    const level = currentLevel();
+    Save.miss(level.id);
+    leavePlay();
+    Cards.miss({ number:gs.round+1, pct:Math.floor(gs.pct), blocks:gs.totalBlocks-gs.brokenBlocks, skip:Save.canSkip(gs.round) });
+  }
+  function leavePlay() {
+    clearTimeout(gs.roundTransitionTimer); gs.roundToken++;
+    gs.phase = P.CARD; gs.paused = false; gs.dragging = false; gs.after = null;
+    Pop.clear(); Sound.endFall();
+  }
+
+  function goHome() { leavePlay(); gs.phase = P.HOME; loadRound(Save.current()); Cards.home(); }
+  function pause() {
+    if (gs.phase !== P.PLAY || gs.paused || gs.goalReached) return;
+    gs.paused = true;
+    if (gs.dragging) { gs.dragging = false; if (gs.booha&&!gs.booha.launched) gs.booha = makeBooha(); }
+    Sound.endFall();
+    Cards.pause({ number:gs.round+1 });
   }
 
   // ── Game objects ────────────────────────────────────
@@ -1760,7 +1199,6 @@ function traitGlowColor(block) {
       x:def.x, y, w:def.w, h:def.h, material:def.material||'wood',
       hp:def.hp||1, maxHp:def.hp||1,
       broken:false,
-      marked:false,
       falling:false,
       shake:0, vy:0, fallen:false, hitFlash:0,
       frozen:false, burning:false, burnTimer:0, ringCrack:false, compressY:0,
@@ -1768,6 +1206,7 @@ function traitGlowColor(block) {
       // v4: trait & resist system
       traits: Array.isArray(def.traits) ? [...def.traits] : [],
       resist: def.resist ? {...def.resist} : {},
+      gold: false,
       burnBoost: def.burnBoost === true,
       burnStacks: 0,
     };
@@ -1874,7 +1313,7 @@ function traitGlowColor(block) {
     if (actualAmount <= 0) return;
 
     const load=supportLoad(block,idx);
-    const weakHit=block.marked||load>1;
+    const weakHit=load>1;
     block.hp -= actualAmount;
     if (gs.booha) gs.booha.damageThisShot=Math.max(gs.booha.damageThisShot,actualAmount);
     block.shake=weakHit?1.45:1.15; block.hitFlash=1;
@@ -1893,7 +1332,7 @@ function traitGlowColor(block) {
       block.broken=true; gs.brokenBlocks++;
       gs.pct=(gs.brokenBlocks/gs.totalBlocks)*100;
       maybeReachGoal();
-      if (gs.booha) { gs.booha.damageThisShot=gs.pct; gs.bestShot=Math.max(gs.bestShot,gs.pct); }
+      if (gs.booha) gs.booha.damageThisShot=gs.pct;
       if (mat==='glass') { spawnGlass(block.x,block.y,block.w,block.h); spawnWave(block.x,block.y,'#b7ecff',70); }
       else { spawnSparks(block.x,block.y,mat,spd+4,20); spawnWave(block.x,block.y,m.spark,60); }
       if (gs.pct>50 && rnd()<0.35) {
@@ -1903,6 +1342,11 @@ function traitGlowColor(block) {
       gs.hitStop=Math.max(gs.hitStop, spd>12 ? 5 : 3);
       addShake(Math.min(10, spd*0.6+4));
       countBreak(block, mat);
+      if (block.gold) {
+        gs.goldGone=true;
+        if (gs.shotsUsed===1) { gs.goldFirst=true; Pop.say('gold'); Sound.play('gold', { x:block.x }); }
+      }
+      showGoals();
       gs.debTimer=18;
       markIndexDirty();
       checkSupport();
@@ -2193,13 +1637,12 @@ function traitGlowColor(block) {
     after.steps++;
     if(after.steps<after.least||(!after.lost&&after.steps<AFTER_MAX&&fieldIsBusy()))return;
     // A lost round gets its word before the card covers it.
-    const target=currentLevel().targetPercent||100;
-    if(!after.lost&&gs.phase===P.PLAY&&!bst.stocks.some(n=>n>0)&&gs.pct<target){
-      sayLost(gs.pct>=target-10?'close':'lost');
+    if(!after.lost&&gs.phase===P.PLAY&&!bst.left()){
+      sayLost(gs.totalBlocks-gs.brokenBlocks<=2?'close':'lost');
       return;
     }
     gs.after=null;
-    finishShot();
+    if(after.lost) loseLevel(); else finishShot();
   }
   function sayLost(kind) {
     Pop.say(kind); Sound.play(kind==='close'?'close':'lose');
@@ -2275,122 +1718,26 @@ function traitGlowColor(block) {
     if((b.y>H+200||b.x<-200||b.x>W+200)&&!gs.shotLock)finishShot();
   }
 
-  // ── finishShot ───────────────────────────────────────
+  // ── The next ghost ───────────────────────────────────
   function finishShot() {
-    if (gs.shotLock) return;
-    gs.after=null;
-    gs.shotLock=true;
+    if (gs.shotLock || gs.goalReached) return;
     Sound.endFall();
     gs.timeScale=1;
-    const shotsLeft=bst.stocks.reduce((a,v)=>a+v,0);
-    gs.ghostsLeft=shotsLeft;
-    gs.pct=(gs.brokenBlocks/Math.max(1,gs.totalBlocks))*100;
-    const level = currentLevel();
-    const ruleFailed = gs.ruleFailed;
-    const target=(level.targetPercent)||100;
-    if (!ruleFailed && gs.pct>=target) {
-      const contract = evaluateContract(shotsLeft);
-      const rule = evaluateRule();
-      awardRoundScore(shotsLeft, contract, rule);
-      const chapterWasComplete = isChapterComplete(level.chapter);
-      const roundResult = recordRoundResult(level, gs.roundScore, contract.complete, rule.complete, gs.shotsUsed);
-      const newlyUnlocked = syncRosterUnlocks();
-      gs.cardUnlock = newlyUnlocked.map(booha => `${booha.name} / ${booha.jpName}`).join(' · ');
-      gs.cardChapter = !chapterWasComplete && isChapterComplete(level.chapter)
-        ? `${level.chapterName} / チャプター${level.chapter} CLEAR`
-        : '';
-      gs.roundBestScore = roundResult.best;
-      gs.roundMedal = roundResult.medal;
-      gs.roundClears = roundResult.clears;
-      gs.roundNewBest = roundResult.isNewBest;
-      gs.roundMedalUp = roundResult.medalUp;
-      if (newlyUnlocked.length || gs.cardChapter) Sound.play('unlock');
-      const r=ROSTER[bst.sel], cfg=r.conf, cnt=~~(cfg.burst*1.4*BURST_SCALE);
-      for(let i=0;i<cnt;i++){
-        const ang=rnd(-Math.PI*0.85,-Math.PI*0.15), mag=rnd(4,20);
-        pushCapped(confetti,CAP.confetti,{
-          x:W/2+rnd(-60,60),y:H*0.28,vx:Math.cos(ang)*mag,vy:Math.sin(ang)*mag,
-          life:1,decay:rnd(0.006,0.014),r:rnd(cfg.sz[0],cfg.sz[1]),
-          col:pick(cfg.cols),sh:pick(cfg.sh),grav:rnd(0.14,0.28),
-          rot:rnd(0,Math.PI*2),rotV:cfg.spin?rnd(-0.2,0.2):0,
-          wob:rnd(0,Math.PI*2),wobS:rnd(0.06,0.14),wobA:rnd(0.5,2.5),
-          pls:rnd(0,Math.PI*2),plsS:rnd(0.12,0.22),
-          bounce:rnd(0.2,0.45),bounced:false,
-        });
-      }
-      const finalRound = gs.round >= LEVELS.length - 1;
-      if (finalRound) {
-        submitRunScore(true);
-        const streakNote = gs.combo > 1 ? ` · STREAK / れんぞく ×${gs.combo}` : '';
-        showCard(P.WIN, 'CAMPAIGN CLEAR!', `${LEVELS.length} rounds smashed · ${scoreText(gs.runScore)} points${streakNote}`, '#ffdd44');
-      } else {
-        const streakNote = gs.combo > 1 ? ` · STREAK / れんぞく ×${gs.combo}` : '';
-        showCard(P.WIN, gs.cardChapter ? `CHAPTER ${level.chapter} CLEAR!` : (level.boss ? `BOSS ${gs.roundN} CLEARED!` : `ROUND ${gs.roundN} COMPLETE!`), `+${scoreText(gs.roundScore)} points · ${scoreText(gs.runScore)} total${streakNote}`, '#ffdd44');
-      }
-      const recordTag = roundResult.isNewBest ? 'NEW ROUND BEST' : `BEST ${scoreText(roundResult.best)}`;
-      const medalTag = roundResult.medal ? `${medalText(roundResult.medal)} MEDAL` : 'MEDAL TO EARN';
-      const shotTag = roundResult.isNewFewestShots ? `NEW SHOT RECORD · ${gs.shotsUsed} SHOTS` : `FEWEST ${roundResult.bestShots} SHOTS`;
-      const streakTag = gs.combo > 1 ? `STREAK ×${gs.combo} · SCORE ×${gs.roundMultiplier.toFixed(2)}` : 'STREAK STARTED';
-      gs.cardMeta = [contractResultText(contract), ruleResultText(rule), medalTag, shotTag, streakTag, recordTag]
-        .filter(Boolean).join('  ·  ');
-      gs.cardMetaGood = contract.complete || rule.complete || roundResult.isNewBest || roundResult.medalUp;
-    } else if (ruleFailed || shotsLeft<=0) {
-      const lostStreak = gs.combo;
-      gs.combo=0;
-      gs.nearMiss = gs.pct >= Math.max(0, target - 10);
-      gs.lives=Math.max(0,gs.lives-1);
-      if (gs.lives===0) {
-        submitRunScore(false);
-        showCard(P.FAIL, 'RUN OVER', `${Math.round(gs.pct)}% destruction · ${scoreText(gs.runScore)} points`, '#ff6666');
-      } else {
-        showCard(P.FAIL, ruleFailed ? 'TIME UP!' : (gs.nearMiss ? 'SO CLOSE!' : (level.boss ? 'BOSS ROUND OVER' : 'ROUND OVER')), `${Math.round(gs.pct)}% destruction · ${gs.lives} lives left`, ruleFailed ? '#ff9f7f' : (gs.nearMiss ? '#ffcf70' : '#ff6666'));
-      }
-      const failMeta = ruleFailed
-        ? `TIME ATTACK FAILED · ${Math.ceil(Math.max(0, gs.ruleTime))}s remaining`
-        : gs.nearMiss
-        ? `NEAR MISS · ${Math.round(target - gs.pct)}% more damage needed`
-        : `${level.contract?.label || 'CONTRACT'} · ${contractProgress(level)}`;
-      gs.cardMeta = [failMeta, lostStreak > 1 ? `STREAK ENDED ×${lostStreak}` : ''].filter(Boolean).join('  ·  ');
-      gs.cardMetaGood = gs.nearMiss;
-    } else {
-      if (gs.booha && gs.booha.damageThisShot <= 0) {
-        Pop.say('miss'); Sound.play('miss');
-      }
-      gs.shotLock=false;
-      advanceSelector();
-      const remaining=bst.stocks.reduce((a,v)=>a+v,0);
-      gs.isLastBooha=remaining<=1; gs.timeScale=1;
-      if (remaining===1) { Pop.say('last'); Sound.play('lastone'); }
-      gs.booha=makeBooha(); gs.bounces=0;
-      gs.fireTrail=[]; gs.minis=[]; gs.frozen=new Map(); gs.damageConfetti=[];
-    }
+    if (!bst.left()) { sayLost('lost'); gs.booha=null; return; }
+    if (gs.booha && gs.booha.damageThisShot <= 0) { Pop.say('miss'); Sound.play('miss'); }
+    advanceSelector();
+    gs.isLastBooha=bst.left()===1;
+    if (gs.isLastBooha) { Pop.say('last'); Sound.play('lastone'); }
+    gs.booha=makeBooha(); gs.bounces=0;
+    gs.fireTrail=[]; gs.minis=[]; gs.frozen=new Map(); gs.damageConfetti=[];
+    showGoals(); showGhosts();
   }
   function advanceSelector() {
     for(let i=0;i<ROSTER.length;i++){const t=(bst.sel+i)%ROSTER.length;if(bst.stocks[t]>0){bst.sel=t;return;}}
   }
 
-  function updateRuleTimer() {
-    const rule = currentRule();
-    if (gs.phase !== P.PLAY || !rule || rule.type !== 'time_attack' || gs.ruleFailed || gs.goalReached || gs.shotLock) return;
-    const before = Math.ceil(gs.ruleTime);
-    gs.ruleTime = Math.max(0, gs.ruleTime - FIXED_STEP / 1000);
-    if (Math.ceil(gs.ruleTime) < before && gs.ruleTime > 0 && gs.ruleTime <= 10) Sound.play('clock', { n:before });
-    if (gs.ruleTime <= 0) {
-      gs.ruleFailed = gs.pct < (currentLevel().targetPercent || 100);
-      if (!gs.ruleFailed) { finishShot(); return; }
-      gs.dragging = false; gs.booha = null;
-      sayLost('time');
-    }
-  }
-
   // ── FX update ────────────────────────────────────────
   function updateFX() {
-    gs.comboPulse *= 0.92;
-    if (gs.cardIntro > 0) gs.cardIntro--;
-    if (gs.phase === P.WIN || gs.phase === P.FAIL) {
-      updateConfetti();
-      return;
-    }
     for(let i=sparks.length-1;i>=0;i--){
       const p=sparks[i];
       p.vy+=p.grav; p.x+=p.vx; p.y+=p.vy; p.vx*=0.97;
@@ -2419,201 +1766,23 @@ function traitGlowColor(block) {
 
   // ── Input ────────────────────────────────────────────
   function worldPt(evt) {
-    const r=canvas.getBoundingClientRect();
-    const cx=evt.touches?evt.touches[0].clientX:evt.clientX;
-    const cy=evt.touches?evt.touches[0].clientY:evt.clientY;
-    return {x:(cx-r.left)*(W/r.width), y:(cy-r.top)*(VIEW_H/r.height)-SCENE_Y};
-  }
-  function selectorLayout() {
-    const total = ROSTER.length * SEL_CARD_W + (ROSTER.length - 1) * SEL_GAP;
-    return {
-      x: Math.max(14, (W - total) / 2),
-      y: FULL_BLEED ? H + 12 : H - SEL_CARD_H - 8,
-    };
-  }
-  const ACTION_RECT = { x: W / 2 - 145, y: H / 2 + 105, w: 290, h: 58 };
-  const EXIT_MODAL = { x: W / 2 - 250, y: H / 2 - 104, w: 500, h: 208 };
-  const PAUSE_MODAL = { x: W / 2 - 220, y: H / 2 - 222, w: 440, h: 444 };
-  const CONTROL_DOCK = [
-    { id:'hall',  label:'★ HALL', w:70 },
-    { id:'mute',  label:'♪',      w:36 },
-    { id:'help',  label:'?',      w:36 },
-    { id:'exit',  label:'EXIT',   w:58 },
-  ];
-  function controlDockLayout() {
-    const gap = 6;
-    const total = CONTROL_DOCK.reduce((sum, item) => sum + item.w, 0) + gap * (CONTROL_DOCK.length - 1);
-    let x = W - 14 - total;
-    return CONTROL_DOCK.map(item => {
-      // Reserve the right end of the bottom strip for navigation. It stays
-      // out of the playfield and clear of the selectable Booha cards.
-      const rect = { ...item, x, y:H - SEL_CARD_H - 8, h:36 };
-      x += item.w + gap;
-      return rect;
-    });
-  }
-  function controlDockHit(px, py) {
-    return controlDockLayout().find(item => px >= item.x && px <= item.x + item.w && py >= item.y && py <= item.y + item.h)?.id || '';
-  }
-  function selHit(px,py){
-    const layout=selectorLayout();
-    for(let i=0;i<ROSTER.length;i++){
-      const sx=layout.x+i*(SEL_CARD_W+SEL_GAP);
-      if(px>=sx&&px<=sx+SEL_CARD_W&&py>=layout.y&&py<=layout.y+SEL_CARD_H)return i;
-    }
-    return -1;
-  }
-  // With a saved run the big gold button is CONTINUE and starting over is the
-  // small one below it; without one, START is the big button.
-  const TITLE_BIG = { x:W/2-140, y:H/2+10, w:280, h:70 };
-  const TITLE_SMALL = { x:W/2-110, y:H/2+92, w:220, h:46 };
-  const inRect = (px, py, q) => px>=q.x&&px<=q.x+q.w&&py>=q.y&&py<=q.y+q.h;
-  function htContinue(px,py){return !!gs.titleCheckpoint&&inRect(px,py,TITLE_BIG);}
-  function htStart(px,py){return inRect(px,py,gs.titleCheckpoint?TITLE_SMALL:TITLE_BIG);}
-  function startNewRun(){ beginCampaign(); loadRound(0); showBriefing(); }
-  function htSave(px,py){const off=gs.titleCheckpoint?70:0;const bx=W/2-95,by=H/2+128+off;return px>=bx&&px<=bx+190&&py>=by&&py<=by+44;}
-  function htAction(px,py){return px>=ACTION_RECT.x&&px<=ACTION_RECT.x+ACTION_RECT.w&&py>=ACTION_RECT.y&&py<=ACTION_RECT.y+ACTION_RECT.h;}
-  function showHall(){
-    hallReturnState = {
-      phase:gs.phase, round:gs.round, roundN:gs.roundN, running:gs.running,
-      dragging:gs.dragging, booha:gs.booha, campaignActive:gs.campaignActive,
-      campaignComplete:gs.campaignComplete, shotLock:gs.shotLock,
-      isLastBooha:gs.isLastBooha, timeScale:gs.timeScale, goalReached:gs.goalReached,
-    };
-    gs.phase=P.HALL;gs.running=false;gs.booha=null;gs.dragging=false;
-    gs.campaignActive=false;
-    ROSTER.forEach((_, index) => { if (isBoohaUnlocked(index)) ensureRosterThumb(index); });
-    needsRender=true;
-  }
-  function returnFromHall() {
-    if (hallReturnState) Object.assign(gs, hallReturnState);
-    else { gs.phase=P.TITLE; gs.titleCheckpoint = loadDestructionCheckpoint(); }
-    hallReturnState=null;
-    needsRender=true;
-  }
-  function performExit() {
-    // Hall is a temporary view. Restore the run before saving so exiting from
-    // Hall cannot silently discard the active campaign state.
-    if (hallReturnState) {
-      Object.assign(gs, hallReturnState);
-      hallReturnState=null;
-    }
-    // Exiting mid-campaign no longer finalizes the run: the checkpoint
-    // saveDestructionCheckpoint() last wrote (at the most recent round
-    // boundary) stays in place, so Continue can pick it back up. Only
-    // running out of lives or clearing the campaign calls submitRunScore.
-    window.location.href='karasuki.html?room=room_12';
-  }
-  function leaveGame() {
-    exitConfirmOpen=true;
-    needsRender=true;
-  }
-  function exitModalHit(px, py, choice) {
-    const y=EXIT_MODAL.y+132, h=46;
-    const cancel={x:EXIT_MODAL.x+82,y,w:150,h};
-    const exit={x:EXIT_MODAL.x+268,y,w:150,h};
-    const hit=choice==='exit'?exit:cancel;
-    return px>=hit.x&&px<=hit.x+hit.w&&py>=hit.y&&py<=hit.y+hit.h;
+    const r=canvas.getBoundingClientRect(), at=evt.touches?evt.touches[0]:evt;
+    return {x:(at.clientX-r.left)*(VIEW_W/r.width)-SCENE_X, y:(at.clientY-r.top)*(VIEW_H/r.height)-SCENE_Y};
   }
 
-  // ── Pause menu ─────────────────────────────────────────
-  // A real pause: unlike the old exit-only dialog, opening this does not
-  // leave the sim running behind it — see tick(), which now checks
-  // pauseOpen before stepping physics/FX at all.
-  function openPause() {
-    if (gs.phase !== P.PLAY) return;
-    pauseOpen = true;
-    gs.dragging = false;
-    Sound.endFall();
-    needsRender = true;
-  }
-  function closePause() {
-    pauseOpen = false;
-    needsRender = true;
-  }
-  function pauseLayout() {
-    const m = PAUSE_MODAL, bw = m.w - 60, bh = 56, gap = 14;
-    const startY = m.y + 128;
-    const rows = [
-      { id:'resume',  en:'RESUME',        jp:'つづける',       accent:true  },
-      { id:'restart', en:'RESTART ROUND', jp:'ラウンドをやりなおす', accent:false },
-      { id:'save',    en:'SAVE',          jp:'セーブ',         accent:false },
-      { id:'exit',    en:'EXIT',          jp:'おわる',         accent:false, danger:true },
-    ];
-    return rows.map((row, i) => ({ ...row, x:m.x+30, y:startY+i*(bh+gap), w:bw, h:bh }));
-  }
-  function pauseHit(px, py) {
-    return pauseLayout().find(b => px>=b.x&&px<=b.x+b.w&&py>=b.y&&py<=b.y+b.h)?.id || '';
+  function selectGhost(i) {
+    if (gs.phase!==P.PLAY||gs.paused||!bst.stocks[i]||!gs.booha||gs.booha.launched||gs.shotLock) return;
+    bst.sel=i; gs.dragging=false; gs.booha=makeBooha();
+    Sound.play('pick', { n:i });
+    showGhosts();
   }
 
   function onDown(evt){
-    const p=worldPt(evt);
-    if(exitConfirmOpen){
-      if(exitModalHit(p.x,p.y,'cancel')){exitConfirmOpen=false;needsRender=true;}
-      else if(exitModalHit(p.x,p.y,'exit')){exitConfirmOpen=false;performExit();}
-      evt.preventDefault();return;
-    }
-    if(startOverOpen){
-      if(exitModalHit(p.x,p.y,'cancel')){startOverOpen=false;needsRender=true;}
-      else if(exitModalHit(p.x,p.y,'exit')){startOverOpen=false;startNewRun();}
-      evt.preventDefault();return;
-    }
-    if(pauseOpen){
-      const hit = pauseHit(p.x,p.y);
-      if(hit) Sound.play('click');
-      if(hit === 'resume') closePause();
-      else if(hit === 'restart'){ closePause(); loadRound(gs.round); showBriefing(); }
-      else if(hit === 'save'){ if(window.BoohaSaveMenu) BoohaSaveMenu.open(); }
-      else if(hit === 'exit'){ closePause(); leaveGame(); }
-      evt.preventDefault();return;
-    }
-    const dockAction = controlDockHit(p.x, p.y);
-    if(dockAction && dockAction !== 'mute') Sound.play('click');
-
-    if(dockAction === 'mute'){toggleMute();evt.preventDefault();return;}
-    if(dockAction === 'help'){openHelp();evt.preventDefault();return;}
-    if(dockAction === 'hall' && gs.phase !== P.HALL){showHall();evt.preventDefault();return;}
-    if(dockAction === 'exit'){ if(gs.phase===P.PLAY) openPause(); else leaveGame(); evt.preventDefault();return;}
-    if(dockAction === 'hall' && gs.phase === P.HALL){returnFromHall();evt.preventDefault();return;}
+    if(gs.phase!==P.PLAY||gs.paused)return;
     Sound.wake();
-
-    if(gs.phase===P.TITLE){
-      if(htContinue(p.x,p.y)){ Sound.play('confirm'); restoreDestructionCheckpoint(); }
-      else if(htStart(p.x,p.y)){ Sound.play('confirm'); if(gs.titleCheckpoint){startOverOpen=true;needsRender=true;} else startNewRun(); }
-      else if(htSave(p.x,p.y)){ Sound.play('click'); if(window.BoohaSaveMenu) BoohaSaveMenu.open(); }
-      evt.preventDefault();return;
-    }
-    if(gs.phase===P.HALL){
-      evt.preventDefault();return;
-    }
-    if(gs.phase===P.BRIEF){
-      if(htAction(p.x,p.y)){ Sound.play('confirm'); startRound(); }
-      evt.preventDefault();return;
-    }
-    if(gs.phase===P.WIN||gs.phase===P.FAIL){
-      if(htAction(p.x,p.y)){
-        Sound.play('confirm');
-        if(gs.phase===P.WIN && !gs.campaignComplete) advanceRound();
-        else if(gs.phase===P.FAIL && gs.campaignActive){loadRound(gs.round);showBriefing();}
-        else {beginCampaign();loadRound(0);showBriefing();}
-      }
-      evt.preventDefault();return;
-    }
-     
-    const slot=selHit(p.x,p.y);
-    if(slot!==-1&&!isBoohaUnlocked(slot)){
-      setToast(`${ROSTER[slot].name}: ${unlockRequirement(slot)}`, '#ffdf80', 4200);
-      evt.preventDefault();evt.stopPropagation();return;
-    }
-    if(slot!==-1&&bst.stocks[slot]>0&&!gs.shotLock){
-      bst.sel=slot;if(gs.booha&&!gs.booha.launched)gs.booha=makeBooha();
-      ensureRosterImage(slot);
-      Sound.play('pick', { n:slot });
-      evt.preventDefault();evt.stopPropagation();return;
-    }
+    const p=worldPt(evt);
     if(!gs.booha||gs.booha.launched||gs.shotLock||gs.goalReached)return;
-    if(!gs.running)startRound();
-    if(dist(p.x,p.y,gs.booha.x,gs.booha.y)>gs.booha.radius+24)return;
+    if(dist(p.x,p.y,gs.booha.x,gs.booha.y)>gs.booha.radius+34)return;
     gs.dragging=true;gs.stretchAt=0;Sound.play('grab');
     evt.preventDefault();evt.stopPropagation();
   }
@@ -2637,10 +1806,9 @@ function traitGlowColor(block) {
     gs.chain=0;
     bst.stocks[bst.sel]=Math.max(0,bst.stocks[bst.sel]-1);
     gs.shotsUsed++;
-    gs.powerUsed.add(gs.booha.power);
     gs.booha.vx=dx*0.19;gs.booha.vy=dy*0.19;gs.booha.launched=true;gs.booha.damageThisShot=0;
-    const remaining=bst.stocks.reduce((a,v)=>a+v,0);
-    gs.isLastBooha=remaining===0;
+    gs.isLastBooha=bst.left()===0;
+    showGoals(); showGhosts(); Cards.hint(false);
     if(gs.isLastBooha){addShake(5);gs.timeScale=0.8;}
     spawnWave(SLING_X,SLING_Y,ROSTER[bst.sel]?.conf?.cols?.[0]||'#7cfff8',26);
     Sound.play('shout', { who:ROSTER[bst.sel].id });
@@ -2663,73 +1831,6 @@ function traitGlowColor(block) {
     c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();c.clip();
   }
 
-  // ── Draw: Background ─────────────────────────────────
-  function buildBackgroundCache(){
-    if (backgroundCache) return;
-    backgroundCache=document.createElement('canvas');
-    backgroundCache.width=W;backgroundCache.height=H;
-    const c=backgroundCache.getContext('2d');
-    if(gs.imgs.bg)c.drawImage(gs.imgs.bg,0,0,W,H);
-    else{
-      const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1e1c2a');g.addColorStop(1,'#0c0a12');
-      c.fillStyle=g;c.fillRect(0,0,W,H);
-    }
-    c.fillStyle='rgba(0,0,0,0.18)';c.fillRect(0,H-80,W,80);
-
-    // The playfield uses a quieter version of the same art. Bake that veil
-    // once instead of painting a full-screen translucent rectangle every
-    // frame on the iPad-sized canvas.
-    playBackgroundCache=document.createElement('canvas');
-    playBackgroundCache.width=W;playBackgroundCache.height=H;
-    const play=playBackgroundCache.getContext('2d');
-    play.drawImage(backgroundCache,0,0);
-    play.fillStyle='rgba(5,10,10,0.28)';play.fillRect(0,0,W,H);
-    const vignette=play.createRadialGradient(W*0.52,H*0.46,140,W*0.52,H*0.46,780);
-    vignette.addColorStop(0,'rgba(0,0,0,0)');
-    vignette.addColorStop(0.72,'rgba(0,0,0,0.05)');
-    vignette.addColorStop(1,'rgba(0,0,0,0.28)');
-    play.fillStyle=vignette;play.fillRect(0,0,W,H);
-  }
-  function drawBG(){
-    buildBackgroundCache();
-    const isPlay=gs.phase===P.PLAY;
-    const tint=gs.phase!==P.TITLE&&gs.phase!==P.HALL ? currentLevel().chapterTint : '';
-    const base=isPlay ? playBackgroundCache : backgroundCache;
-    if (tint) {
-      const key=`${isPlay?'play':'base'}:${tint}`;
-      let tinted=tintedBackgroundCache.get(key);
-      if (!tinted) {
-        tinted=document.createElement('canvas');tinted.width=W;tinted.height=H;
-        const c=tinted.getContext('2d');c.drawImage(base,0,0);c.fillStyle=tint;c.fillRect(0,0,W,H);
-        tintedBackgroundCache.set(key,tinted);
-      }
-      ctx.drawImage(tinted,0,0);
-    } else {
-      ctx.drawImage(base,0,0);
-    }
-    if(gs.nightmareFlicker){
-      const flk=(gs.nightmareFlickerTimer%8<4)?0.18:0;
-      if(flk>0){ctx.fillStyle=`rgba(80,0,128,${flk})`;ctx.fillRect(0,0,W,H);}
-    }
-  }
-  function drawViewportBackdrop(){
-    if(!FULL_BLEED)return;
-    if (!viewportBackdropCache || viewportBackdropHeight !== VIEW_H) {
-      viewportBackdropCache=document.createElement('canvas');
-      viewportBackdropCache.width=W;viewportBackdropCache.height=VIEW_H;
-      viewportBackdropHeight=VIEW_H;
-      const c=viewportBackdropCache.getContext('2d');
-      c.fillStyle='#081014';c.fillRect(0,0,W,VIEW_H);
-      const g=c.createLinearGradient(0,0,0,VIEW_H);
-      g.addColorStop(0,'rgba(10,22,25,0.95)');
-      g.addColorStop(0.5,'rgba(3,8,12,0.5)');
-      g.addColorStop(1,'rgba(8,15,18,0.95)');
-      c.fillStyle=g;c.fillRect(0,0,W,VIEW_H);
-      c.fillStyle='rgba(124,255,248,0.09)';
-      c.fillRect(0,SCENE_Y,W,1);c.fillRect(0,SCENE_Y+H-1,W,1);
-    }
-    ctx.drawImage(viewportBackdropCache,0,0);
-  }
   function drawScorchMarks(){
     for(const s of scorchMarks){
       if(offscreen(s.x,s.y,s.r))continue;
@@ -2824,15 +1925,16 @@ function traitGlowColor(block) {
   }
   function getBlockTexture(block) {
     const fill = matFill(block);
-    const key = [block.material, fill, Math.round(block.w), Math.round(block.h)].join('|');
+    const key = [block.gold ? 'gold' : block.material, fill, Math.round(block.w), Math.round(block.h)].join('|');
     if (BLOCK_TEXTURE_CACHE.has(key)) return BLOCK_TEXTURE_CACHE.get(key);
 
     const w = Math.max(1, Math.ceil(block.w));
     const h = Math.max(1, Math.ceil(block.h));
     const out = document.createElement('canvas');
-    out.width = w; out.height = h;
+    out.width = w * 2; out.height = h * 2;             // twice as fine: screens are sharper than the stage
     const c = out.getContext('2d');
-    const m = MAT[block.material] || MAT.wood;
+    c.scale(2, 2);
+    const m = block.gold ? GOLD : MAT[block.material] || MAT.wood;
     const fg = c.createLinearGradient(0, 0, 0, h);
     fg.addColorStop(0, lighten(fill, 0.12));
     fg.addColorStop(0.5, fill);
@@ -2842,7 +1944,7 @@ function traitGlowColor(block) {
     c.lineWidth = 2;
     rr(c, 0, 0, w, h, 8, true, true);
 
-    if (block.material === 'glass') {
+    if (block.material === 'glass' || block.gold) {
       const sg = c.createLinearGradient(0, 0, w * 0.7, h * 0.7);
       sg.addColorStop(0, 'rgba(255,255,255,0.9)');
       sg.addColorStop(0.5, 'rgba(255,255,255,0)');
@@ -2898,6 +2000,22 @@ function traitGlowColor(block) {
     return out;
   }
 
+  // A block one of this level's ghosts can't hurt wears that ghost's face, crossed out.
+  const PROOF = { heavy:'heavyproof', rock:'rockproof', ice:'iceproof', fire:'fireproof', rainbow:'rainbowproof', ultimate:'ultimateproof' };
+  function drawProof(block, bx, by, bw) {
+    let n = 0;
+    ROSTER.forEach((r, i) => {
+      if (!PROOF[r.power] || !currentLevel().boohas[r.id] || !hasTrait(block, PROOF[r.power])) return;
+      const x = bx + bw - 8 - n * 34, y = by; n++;
+      ctx.save();
+      ctx.beginPath(); ctx.arc(x, y, 18, 0, Math.PI * 2);
+      ctx.fillStyle = '#f7ead0'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#e0263f'; ctx.stroke();
+      if (bst.thumbs[i]) drawImageContain(bst.thumbs[i], x - 15, y - 15, 30, 30);
+      ctx.beginPath(); ctx.moveTo(x - 13, y + 13); ctx.lineTo(x + 13, y - 13); ctx.stroke();
+      ctx.restore();
+    });
+  }
+
   // v4: drawBlocks — adds trait glow border on immune/resistant blocks
   function drawBlocks(){
     const glowTime=performance.now();
@@ -2908,7 +2026,6 @@ function traitGlowColor(block) {
       const sy=block.shake ? (rnd()-0.5)*6*block.shake : 0;
       const compY=block.compressY||0;
       const bx=block.x-block.w/2,by=block.y-block.h/2+compY,bw=block.w,bh=block.h-compY;
-      const load=supportLoad(block,i);
 
       ctx.save();
       ctx.globalAlpha = block.broken ? 0.28 : (block.falling ? 0.88 : 1);
@@ -2929,13 +2046,6 @@ function traitGlowColor(block) {
         ctx.save();ctx.globalAlpha=0.22;ctx.fillStyle='#071014';
         ctx.beginPath();ctx.ellipse(block.x,by+bh+3,Math.max(8,bw*0.34),3,0,0,Math.PI*2);ctx.fill();ctx.restore();
       }
-      if(load>0&&!block.broken){
-        const emphasis=gs.dragging||load>1;
-        ctx.save();ctx.globalAlpha=emphasis?0.78:0.42;
-        ctx.fillStyle=load>1?'#ffcf70':'#7cfff8';
-        rr(ctx,bx+8,by+bh+6,Math.min(bw-16,12+load*18),3,2,true,false);
-        ctx.restore();
-      }
       if(block.burning&&!block.broken){ctx.save();ctx.globalAlpha=(block.burnTimer/120)*0.4;ctx.fillStyle='#ff6600';rr(ctx,bx-2,by-2,bw+4,bh+4,10,true,false);ctx.restore();}
       ctx.drawImage(getBlockTexture(block), bx, by, bw, bh);
       if(!block.broken&&block.maxHp>1){
@@ -2952,52 +2062,22 @@ function traitGlowColor(block) {
       }
       ctx.strokeStyle='rgba(0,0,0,0.25)';ctx.lineWidth=1.5;rr(ctx,bx+1.5,by+1.5,bw-3,bh-3,7,false,true);
 
-      // v4: trait glow — pulsing coloured border signals immunity to player
-      if (!block.broken) {
-        const glowCol = traitGlowColor(block);
-        if (glowCol) {
-          const pulse = LOW_POWER ? 0.62 : 0.45 + 0.35 * Math.sin(glowTime * 0.004 + i);
-          ctx.save();
-          ctx.globalAlpha = pulse * 0.72;
-          ctx.strokeStyle = glowCol;
-          ctx.lineWidth = 3.5;
-          rr(ctx, bx - 1, by - 1, bw + 2, bh + 2, 9, false, true);
-          ctx.restore();
-        }
-        if (block.marked) {
-          const pulse = REDUCED_MOTION ? 0.75 : 0.55 + 0.35 * Math.sin(performance.now() * 0.006);
-          ctx.save();
-          ctx.globalAlpha = pulse;
-          ctx.strokeStyle = '#ffe66d';
-          ctx.lineWidth = 2.5;
-          ctx.setLineDash([8, 5]);
-          rr(ctx, bx - 6, by - 6, bw + 12, bh + 12, 12, false, true);
-          ctx.setLineDash([]);
-          ctx.fillStyle = '#ffe66d';
-          ctx.font = 'bold 13px system-ui,sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText('◆', block.x, by - 14);
-          ctx.restore();
-        }
-        const badge=traitBadge(block);
-        if (badge && block.w>=46 && block.h>=24) {
-          const badgeW=Math.min(block.w-6,Math.max(30,badge.length*6.2+10));
-          const badgeX=block.x-badgeW/2;
-          const badgeY=Math.max(5,by-14);
-          ctx.save();
-          ctx.fillStyle='rgba(4,7,12,0.9)';ctx.strokeStyle=glowCol||'#fff';ctx.lineWidth=1;
-          rr(ctx,badgeX,badgeY,badgeW,13,5,true,true);
-          ctx.fillStyle='#fff';ctx.font='bold 8px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-          ctx.fillText(badge,block.x,badgeY+6.5);
-          ctx.restore();
-        }
+      if (!block.broken && block.gold) {
+        ctx.save();
+        ctx.globalAlpha = REDUCED_MOTION ? 0.8 : 0.6 + 0.35 * Math.sin(glowTime * 0.006);
+        ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = 4;
+        rr(ctx, bx - 3, by - 3, bw + 6, bh + 6, 11, false, true);
+        ctx.restore();
+        const size = Math.min(34, Math.max(18, Math.min(bw, bh) * 0.8));
+        ctx.font = `${size}px system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#8a4a00'; ctx.fillText('★', block.x, by + bh / 2 + 1);
       }
-
       ctx.restore();
       if(!block.broken)drawCracks(block,i);
     }
   }
+
+  function drawProofs(){ for(const b of gs.blocks) if(!b.broken) drawProof(b,b.x-b.w/2,b.y-b.h/2,b.w); }
 
   const TRAJ_POINTS = Array.from({length:22}, () => ({x:0,y:0}));
   function drawTraj(){
@@ -3025,24 +2105,7 @@ function traitGlowColor(block) {
       ctx.beginPath();ctx.arc(end.x,end.y,11,0,Math.PI*2);ctx.stroke();
       ctx.globalAlpha=0.5;ctx.beginPath();ctx.moveTo(end.x-17,end.y);ctx.lineTo(end.x+17,end.y);ctx.moveTo(end.x,end.y-17);ctx.lineTo(end.x,end.y+17);ctx.stroke();
     }
-    const pull=clamp(Math.hypot(b.x-SLING_X,b.y-SLING_Y)/MAX_PULL,0,1);
-    const meterX=SLING_X+64,meterY=FLOOR_Y-58,meterW=138,meterH=28;
-    ctx.globalAlpha=0.9;ctx.fillStyle='rgba(5,8,14,0.84)';ctx.strokeStyle='rgba(255,255,255,0.28)';ctx.lineWidth=1;
-    rr(ctx,meterX,meterY,meterW,meterH,9,true,true);
-    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='rgba(255,255,255,0.86)';ctx.font='bold 9px system-ui,sans-serif';
-    ctx.fillText('POWER / ちから',meterX+meterW/2,meterY+8);
-    ctx.fillStyle='rgba(255,255,255,0.16)';rr(ctx,meterX+10,meterY+16,meterW-20,5,3,true,false);
-    if (!hudMeterGradient || hudMeterGradientWidth !== meterW) {
-      hudMeterGradient=ctx.createLinearGradient(meterX+10,0,meterX+meterW-10,0);
-      hudMeterGradient.addColorStop(0,'#44ffcc');hudMeterGradient.addColorStop(0.7,'#ffdf44');hudMeterGradient.addColorStop(1,'#ff5555');
-      hudMeterGradientWidth=meterW;
-    }
-    ctx.fillStyle=hudMeterGradient;rr(ctx,meterX+10,meterY+16,(meterW-20)*pull,5,3,true,false);
     ctx.restore();
-  }
-  function drawGround(){
-    ctx.fillStyle='rgba(255,255,255,0.18)';ctx.fillRect(0,FLOOR_Y-6,W,3);
-    ctx.fillStyle='rgba(255,255,255,0.06)';ctx.fillRect(0,FLOOR_Y-3,W,7);
   }
   function drawFXBehind(){
     for(const d of dusts){if(offscreen(d.x,d.y||0,d.r))continue;ctx.globalAlpha=d.life*0.22;ctx.beginPath();ctx.arc(d.x,d.y||0,d.r,0,Math.PI*2);ctx.fillStyle='rgba(200,190,180,0.5)';ctx.fill();}
@@ -3087,549 +2150,62 @@ function traitGlowColor(block) {
   }
   function drawFlash(){
     if(gs.flash<=0)return;
-    ctx.save();ctx.fillStyle=`rgba(255,255,255,${0.11*gs.flash})`;ctx.fillRect(0,0,W,H);ctx.restore();
+    ctx.save();ctx.fillStyle=`rgba(255,255,255,${0.11*gs.flash})`;ctx.fillRect(-SCENE_X,-SCENE_Y,VIEW_W,VIEW_H);ctx.restore();
     gs.flash*=0.74;
   }
 
-  function drawControlDock(){
-    const items = controlDockLayout();
-    ctx.save();
-    ctx.textAlign='center';ctx.textBaseline='middle';
-    for (const item of items) {
-      const isBack = item.id === 'hall' && gs.phase === P.HALL;
-      const isExit = item.id === 'exit';
-      const isPauseBtn = isExit && gs.phase === P.PLAY;
-      ctx.fillStyle = isPauseBtn ? 'rgba(124,255,248,0.14)' : isExit ? 'rgba(255,108,108,0.16)' : 'rgba(5,8,14,0.84)';
-      ctx.strokeStyle = isPauseBtn ? 'rgba(124,255,248,0.55)' : isExit ? 'rgba(255,150,150,0.64)' : 'rgba(255,255,255,0.35)';
-      ctx.lineWidth = 1.5;
-      rr(ctx,item.x,item.y,item.w,item.h,10,true,true);
-      ctx.fillStyle = isPauseBtn ? '#7cfff8' : isExit ? '#ffb0a8' : (item.id === 'mute' && !Sound.isMuted() ? '#7cfff8' : '#fff');
-      ctx.font = `bold ${item.id === 'hall' ? 11 : isPauseBtn ? 15 : 13}px system-ui,sans-serif`;
-      const label = isBack ? 'BACK' : isPauseBtn ? '❚❚' : (item.id === 'mute' && Sound.isMuted() ? '×' : item.label);
-      ctx.fillText(label, item.x + item.w / 2, item.y + item.h / 2);
-    }
-    ctx.restore();
-  }
-
-  function drawSelector(){
-    const layout=selectorLayout();
-    const total=ROSTER.length*SEL_CARD_W+(ROSTER.length-1)*SEL_GAP;
-    ctx.save();
-    ctx.fillStyle='rgba(5,8,12,0.82)';ctx.strokeStyle='rgba(124,255,248,0.2)';ctx.lineWidth=1;
-    rr(ctx,layout.x-10,layout.y-8,total+20,SEL_CARD_H+16,14,true,true);
-    ctx.restore();
-    ctx.save();
-    for(let i=0;i<ROSTER.length;i++){
-      const sx=layout.x+i*(SEL_CARD_W+SEL_GAP),sy=layout.y;
-      const unlocked=isBoohaUnlocked(i),stock=bst.stocks[i],isSel=i===bst.sel,isAvail=unlocked&&stock>0;
-      ctx.save();ctx.globalAlpha=isSel?0.96:(unlocked?0.72:0.52);
-      ctx.fillStyle=isSel?'rgba(255,255,255,0.2)':(unlocked?'rgba(8,6,16,0.7)':'rgba(8,6,16,0.86)');
-      ctx.strokeStyle=isSel?'#7cfff8':(unlocked?'rgba(255,255,255,0.12)':'rgba(255,223,128,0.25)');ctx.lineWidth=isSel?2.5:1;
-      rr(ctx,sx,sy,SEL_CARD_W,SEL_CARD_H,10,true,true);ctx.restore();
-      const img=bst.thumbs[i] || bst.imgs[i];
-      ctx.save();ctx.globalAlpha=isAvail?(isSel?1:0.72):0.16;
-      if(!unlocked){
-        ctx.fillStyle='#ffdf80';ctx.font='bold 18px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('🔒',sx+SEL_CARD_W/2,sy+SEL_CARD_H/2-3);
-      } else if(img)drawImageContain(img,sx+5,sy+3,SEL_CARD_W-10,SEL_CARD_H-16);
-      else{ctx.beginPath();ctx.arc(sx+SEL_CARD_W/2,sy+SEL_CARD_H/2-5,14,0,Math.PI*2);ctx.fillStyle='#aaa';ctx.fill();}
-      ctx.restore();
-      const bw=stock>=10?30:26;
-      ctx.save();ctx.globalAlpha=unlocked?1:0.55;
-      ctx.fillStyle=unlocked?(isSel?'#fff':'rgba(255,255,255,0.55)'):'rgba(255,223,128,0.22)';
-      ctx.strokeStyle='rgba(0,0,0,0.4)';ctx.lineWidth=1;rr(ctx,sx+SEL_CARD_W-bw-2,sy+SEL_CARD_H-14,bw,12,6,true,true);
-      ctx.fillStyle=unlocked?(isSel?'#111':'#333'):'#ffdf80';ctx.font='bold 9px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-      ctx.fillText(unlocked?`×${stock}`:'LOCK',sx+SEL_CARD_W-bw*0.5-2,sy+SEL_CARD_H-8);ctx.restore();
-      if(isSel&&unlocked){
-        const pulse=REDUCED_MOTION?0.65:0.5+0.5*Math.sin(performance.now()*0.004);
-        ctx.save();ctx.globalAlpha=0.25*pulse;ctx.strokeStyle='#fff';ctx.lineWidth=3;rr(ctx,sx-2,sy-2,SEL_CARD_W+4,SEL_CARD_H+4,12,false,true);ctx.restore();
-      }
-    }
-    ctx.restore();
-  }
-  function drawHUD(){
-    const level=currentLevel(), chapter=currentChapter(), rule=currentRule();
-    const panels=[];
-    const addPanel=(en,jp,value,accent)=>panels.push({en,jp,value,accent});
-    addPanel('SCORE','スコア',scoreText(gs.runScore),'#ffdf80');
-    addPanel('SHOTS','のこり',String(gs.ghostsLeft),gs.isLastBooha?'#ff5555':'#ff9f7f');
-    addPanel('LIVES','いのち',`${gs.lives}/${MAX_RUN_LIVES}`,gs.lives<=1?'#ff5555':'#ffcf70');
-    addPanel('DAMAGE','はかい',`${Math.round(gs.pct)}%`,'#7cfff8');
-    if(gs.phase!==P.PLAY) addPanel('GOAL','もくひょう',`${level.targetPercent||100}%`,'#ffdf80');
-    if(rule?.type==='time_attack') addPanel('TIME','じかん',`${Math.ceil(Math.max(0,gs.ruleTime))}s`,gs.ruleTime<10?'#ff5555':'#ff9f7f');
-
-    if(gs.isLastBooha&&gs.phase===P.PLAY){
-      const pulse=REDUCED_MOTION?0.65:0.5+0.5*Math.sin(performance.now()*0.005);
-      ctx.save();ctx.globalAlpha=0.22*pulse;ctx.strokeStyle='#ff4444';ctx.lineWidth=6;ctx.strokeRect(0,0,W,H);ctx.restore();
-    }
-    if(level.boss){
-      const pulse=REDUCED_MOTION?0.6:0.45+0.2*Math.sin(performance.now()*0.004);
-      ctx.save();ctx.globalAlpha=pulse;ctx.strokeStyle=level.bossProfile?.accent || chapter.accent || '#ffdf80';ctx.lineWidth=3;ctx.strokeRect(8,10,W-16,H-18);ctx.restore();
-    }
-
-    const pw=112,ph=62,gap=6;
-    const statsWidth=panels.length*pw+(panels.length-1)*gap;
-    const statsX=W-14-statsWidth;
-    const barX=118,barW=Math.max(300,Math.min(500,statsX-barX-28)),barY=92;
-    const headerW=Math.max(260,statsX-112);
-    ctx.save();ctx.fillStyle='rgba(5,8,14,0.82)';ctx.strokeStyle='rgba(255,255,255,0.24)';ctx.lineWidth=1.5;rr(ctx,104,10,headerW,80,12,true,true);ctx.restore();
-    ctx.save();ctx.fillStyle='rgba(0,0,0,0.42)';ctx.strokeStyle='rgba(255,255,255,0.2)';ctx.lineWidth=1;rr(ctx,barX-4,barY-3,barW+8,15,7,true,true);
-    ctx.fillStyle='rgba(255,255,255,0.2)';rr(ctx,barX,barY,barW,9,5,true,false);
-    if (!goalGradient || goalGradientWidth !== barW) {
-      goalGradient=ctx.createLinearGradient(barX,0,barX+barW,0);
-      goalGradient.addColorStop(0,'#ff7cfb');goalGradient.addColorStop(0.5,'#7cfff8');goalGradient.addColorStop(1,'#ffdf80');
-      goalGradientWidth=barW;
-    }
-    ctx.fillStyle=goalGradient;rr(ctx,barX,barY,barW*clamp(gs.pct/100,0,1),9,5,true,false);ctx.restore();
-
-    ctx.save();ctx.fillStyle='rgba(8,6,16,0.86)';ctx.strokeStyle='rgba(255,255,255,0.22)';ctx.lineWidth=1.5;rr(ctx,14,12,84,62,12,true,true);ctx.restore();
-    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='rgba(255,255,255,0.6)';ctx.font='bold 9px system-ui,sans-serif';ctx.fillText('ROUND / ラウンド',56,27);
-    ctx.fillStyle='#fff';ctx.font='bold 24px system-ui,sans-serif';ctx.fillText(String(gs.roundN),56,53);
-
-    ctx.textAlign='left';ctx.fillStyle=chapter.accent||'#fff';ctx.font='bold 14px system-ui,sans-serif';
-    ctx.fillText(`CHAPTER ${level.chapter||1} · ${level.chapterName||'CAMPAIGN'}`,112,28);
-    ctx.fillStyle='#fff';ctx.font='bold 20px system-ui,sans-serif';ctx.fillText(fitText(`${level.name||''}`, headerW-24),112,53);
-    const selected=ROSTER[bst.sel]||ROSTER[0];
-    ctx.fillStyle='rgba(255,255,255,0.78)';ctx.font='13px system-ui,sans-serif';
-    ctx.fillText(`BOOHA · ${selected.name}`,112,75);
-    ctx.fillStyle='rgba(255,255,255,0.54)';ctx.font='11px system-ui,sans-serif';
-    ctx.fillStyle=gs.goalReached?'#ffe66d':'rgba(255,255,255,0.54)';
-    ctx.fillText(gs.goalReached ? 'GOAL REACHED! · CLEARING…' : `DAMAGE ${Math.round(gs.pct)}% / ${level.targetPercent||100}%`,barX,barY+25);
-
-    let px=statsX;
-    for(const panel of panels){
-      ctx.save();ctx.fillStyle='rgba(8,6,16,0.88)';ctx.strokeStyle='rgba(255,255,255,0.18)';ctx.lineWidth=1.5;rr(ctx,px,12,pw,ph,12,true,true);ctx.restore();
-      ctx.textAlign='center';ctx.fillStyle='rgba(255,255,255,0.78)';ctx.font='bold 11px system-ui,sans-serif';ctx.fillText(panel.en,px+pw/2,27);
-      ctx.fillStyle='rgba(255,255,255,0.62)';ctx.font='11px system-ui,sans-serif';ctx.fillText(panel.jp,px+pw/2,40);
-      ctx.fillStyle=panel.accent;ctx.font='bold 22px system-ui,sans-serif';ctx.fillText(panel.value,px+pw/2,61);px+=pw+gap;
-    }
-
-    if(gs.combo>0&&gs.phase===P.PLAY){
-      ctx.textAlign='left';ctx.globalAlpha=0.7+gs.comboPulse*0.3;ctx.fillStyle='#ffcf70';ctx.font='bold 13px system-ui,sans-serif';
-      ctx.fillText(`STREAK / れんぞく ×${gs.combo}`,barX+barW-150,barY+25);ctx.globalAlpha=1;
-    }
-    ctx.textAlign='left';
-    drawSelector();
-    drawControlDock();
-  }
-
-  function drawTitle(){
-    const t=performance.now();
-
-    // Atmospheric vignette instead of a flat dim, so the background art and
-    // the rising embers (see tick()) actually read, while text stays legible.
-    const vg=ctx.createRadialGradient(W/2,H*0.42,60,W/2,H*0.42,W*0.62);
-    vg.addColorStop(0,'rgba(24,12,4,0.30)');vg.addColorStop(0.6,'rgba(6,4,10,0.56)');vg.addColorStop(1,'rgba(2,1,4,0.82)');
-    ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
-
-    ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';
-
-    // A slow shockwave — one cyan ring, one ember-orange ring — pulses out
-    // from behind the wordmark on a loop. A preview of "impact" before
-    // you've thrown anything yet.
-    const cyc=(t%2600)/2600;
-    for(let i=0;i<2;i++){
-      const ph=(cyc+i*0.5)%1, r=40+ph*230;
-      ctx.save();ctx.globalAlpha=(1-ph)*0.28;ctx.strokeStyle=i===0?'#7cfff8':'#ffaa33';ctx.lineWidth=2.5;
-      ctx.beginPath();ctx.arc(W/2,H/2-86,r,0,Math.PI*2);ctx.stroke();ctx.restore();
-    }
-
-    const glowPulse=0.5+0.5*Math.sin(t*0.0016);
-    ctx.font=`76px ${POP_FONT}`;ctx.fillStyle='#fff';
-    ctx.shadowColor='#aaa';ctx.shadowBlur=10+glowPulse*6;ctx.fillText('BOOHA',W/2,H/2-115);ctx.shadowBlur=0;
-    ctx.font=`40px ${POP_FONT}`;ctx.fillStyle='#ffdd44';ctx.shadowColor='#ffaa00';ctx.shadowBlur=10+glowPulse*8;
-    ctx.fillText('DESTRUCTION',W/2,H/2-58);ctx.shadowBlur=0;
-
-    ctx.strokeStyle='rgba(124,255,248,0.4)';ctx.lineWidth=1.5;
-    ctx.beginPath();ctx.moveTo(W/2-80,H/2-34);ctx.lineTo(W/2+80,H/2-34);ctx.stroke();
-
-    ctx.font='15px system-ui,sans-serif';ctx.fillStyle='rgba(255,255,255,0.6)';
-    ctx.fillText('Pull back and let fly! / ひっぱって、はなそう！',W/2,H/2-16);
-    const cp=gs.titleCheckpoint;
-    const contOffset=cp?70:0;
-    const {x:bx,y:by,w:bw,h:bh}=TITLE_BIG;
-    const bg=ctx.createLinearGradient(bx,by,bx,by+bh);bg.addColorStop(0,'#ffe566');bg.addColorStop(1,'#ff9900');
-    ctx.shadowColor='#ffdd44';ctx.shadowBlur=16+glowPulse*10;
-    ctx.fillStyle=bg;rr(ctx,bx,by,bw,bh,18,true,false);ctx.shadowBlur=0;
-    ctx.strokeStyle='rgba(255,255,255,0.35)';ctx.lineWidth=2;rr(ctx,bx,by,bw,bh,18,false,true);
-    ctx.fillStyle='#1a0e00';
-    if(cp){
-      ctx.font='bold 24px system-ui,sans-serif';ctx.fillText('CONTINUE / つづき',W/2,by+26);
-      ctx.font='bold 16px system-ui,sans-serif';ctx.fillText(`ROUND ${cp.round+1} / ラウンド${cp.round+1}`,W/2,by+52);
-      const q=TITLE_SMALL;
-      ctx.fillStyle='rgba(5,8,14,0.72)';ctx.strokeStyle='rgba(255,255,255,0.5)';ctx.lineWidth=1.5;
-      rr(ctx,q.x,q.y,q.w,q.h,14,true,true);
-      ctx.fillStyle='#fff';ctx.font='bold 16px system-ui,sans-serif';ctx.fillText('START OVER / はじめから',W/2,q.y+q.h/2);
-    } else {
-      ctx.font='bold 25px system-ui,sans-serif';ctx.fillText('START / はじめる',W/2,by+bh/2);
-    }
-    ctx.font='13px system-ui,sans-serif';ctx.fillStyle='rgba(255,255,255,0.62)';
-    ctx.fillText(`${CHAPTERS.length || 5} chapters · ${LEVELS.length} rounds · Best ${scoreText(gs.highScore)}`,W/2,H/2+100+contOffset);
-
-    const sbx=W/2-95,sby=H/2+128+contOffset,sbw=190,sbh=44;
-    ctx.fillStyle='rgba(124,255,248,0.1)';ctx.strokeStyle='rgba(124,255,248,0.5)';ctx.lineWidth=1.5;
-    rr(ctx,sbx,sby,sbw,sbh,14,true,true);
-    ctx.fillStyle='#7cfff8';ctx.font='bold 15px system-ui,sans-serif';
-    ctx.fillText('💾 SAVE / セーブ',W/2,sby+sbh/2);
-
-    ctx.restore();
-    drawControlDock();
-  }
-
-  function drawHall(){
-    const stats=hallStats();
-    ctx.fillStyle='rgba(5,4,14,0.94)';ctx.fillRect(0,0,W,H);
-    ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillStyle='#ffdf80';ctx.font=`34px ${POP_FONT}`;ctx.fillText('HALL OF FAME / 殿堂',W/2,30);
-    ctx.fillStyle='rgba(255,255,255,0.5)';ctx.font='12px system-ui,sans-serif';ctx.fillText(`Your records / きろく · Contracts ${stats.contractClears} · Rules ${stats.ruleClears}`,W/2,54);
-    const summary=[
-      ['BEST / ベスト',scoreText(gs.highScore),'#ffdf80'],
-      ['ROUNDS / ラウンド',`${stats.rounds}/${LEVELS.length}`,'#7cfff8'],
-      ['MEDALS / メダル',`${stats.medals}`,'#ffe66d'],
-      ['BOOHA / ブーハー',`${stats.unlocked}/${ROSTER.length}`,'#ff9f7f'],
-    ];
-    const sw=176,sg=12;let sx=(W-summary.length*(sw+sg)+sg)/2;
-    for(const item of summary){
-      ctx.save();ctx.fillStyle='rgba(255,255,255,0.07)';ctx.strokeStyle='rgba(255,255,255,0.18)';ctx.lineWidth=1;rr(ctx,sx,68,sw,48,10,true,true);ctx.restore();
-      ctx.fillStyle='rgba(255,255,255,0.55)';ctx.font='bold 9px system-ui,sans-serif';ctx.fillText(item[0],sx+sw/2,81);
-      ctx.fillStyle=item[2];ctx.font='bold 18px system-ui,sans-serif';ctx.fillText(item[1],sx+sw/2,101);sx+=sw+sg;
-    }
-
-    ctx.textAlign='left';
-    for(let chapterIndex=0;chapterIndex<5;chapterIndex++){
-      const chapter=CHAPTERS[chapterIndex]||{};
-      const y=130+chapterIndex*62;
-      const levels=LEVELS.slice(chapterIndex*10,chapterIndex*10+10);
-      const cleared=levels.filter(level=>getRoundRecord(level).clears>0).length;
-      const complete=cleared===10;
-      ctx.save();ctx.fillStyle='rgba(255,255,255,0.055)';ctx.strokeStyle=complete?(chapter.accent||'#7cfff8'):'rgba(255,255,255,0.12)';ctx.lineWidth=complete?1.5:1;rr(ctx,28,y,1224,52,10,true,true);ctx.restore();
-      ctx.fillStyle=chapter.accent||'#fff';ctx.font='bold 11px system-ui,sans-serif';ctx.fillText(`CH ${chapterIndex+1} / チャプター${chapterIndex+1}`,44,y+16);
-      ctx.fillStyle='#fff';ctx.font='bold 13px system-ui,sans-serif';ctx.fillText(chapter.name||'',44,y+34);
-      ctx.fillStyle='rgba(255,255,255,0.48)';ctx.font='10px system-ui,sans-serif';ctx.fillText(`${cleared}/10 cleared · ${complete?'COMPLETE / クリア':'IN PROGRESS / ちょうせん中'}`,196,y+27);
-      for(let round=0;round<10;round++){
-        const level=levels[round],record=getRoundRecord(level),x=390+round*84;
-        ctx.save();ctx.fillStyle=record.clears>0?'rgba(124,255,248,0.13)':'rgba(0,0,0,0.25)';ctx.strokeStyle=record.clears>0?(chapter.accent||'#7cfff8'):'rgba(255,255,255,0.12)';ctx.lineWidth=1;rr(ctx,x,y+7,76,38,7,true,true);ctx.restore();
-        ctx.textAlign='center';ctx.fillStyle='rgba(255,255,255,0.55)';ctx.font='9px system-ui,sans-serif';ctx.fillText(`R${level.id}`,x+38,y+17);
-        ctx.fillStyle=record.clears>0?'#fff':'rgba(255,255,255,0.28)';ctx.font='bold 11px system-ui,sans-serif';
-        const shortScore=record.best>=1000?`${(record.best/1000).toFixed(1)}k`:String(record.best||'—');ctx.fillText(shortScore,x+38,y+31);
-        ctx.fillStyle=record.medal? '#ffe66d':'rgba(255,255,255,0.24)';ctx.font='10px system-ui,sans-serif';
-        ctx.fillText(fitText(medalText(record.medal),24),x+59,y+17);
-        ctx.fillStyle=record.contractClears?'#7cfff8':'rgba(255,255,255,0.2)';ctx.font='bold 8px system-ui,sans-serif';ctx.fillText(record.contractClears?'C':'',x+12,y+44);
-        ctx.fillStyle=record.ruleClears?'#ffe66d':'rgba(255,255,255,0.2)';ctx.fillText(record.ruleClears?'◆':'',x+26,y+44);
-        ctx.textAlign='left';
-      }
-    }
-
-    ctx.textAlign='left';ctx.fillStyle='#ffdf80';ctx.font='bold 14px system-ui,sans-serif';ctx.fillText('BOOHA COLLECTION / ブーハーコレクション',34,456);
-    for(let index=0;index<ROSTER.length;index++){
-      const col=index%5,row=Math.floor(index/5),x=34+col*247,y=468+row*76,booha=ROSTER[index],unlocked=isBoohaUnlocked(index);
-      ctx.save();ctx.fillStyle=unlocked?'rgba(124,255,248,0.1)':'rgba(255,255,255,0.045)';ctx.strokeStyle=unlocked?'rgba(124,255,248,0.4)':'rgba(255,223,128,0.24)';ctx.lineWidth=1;rr(ctx,x,y,232,64,10,true,true);ctx.restore();
-      if(unlocked&&(bst.thumbs[index]||bst.imgs[index]))ctx.drawImage(bst.thumbs[index]||bst.imgs[index],x+8,y+7,50,50);
-      else {ctx.fillStyle='#ffdf80';ctx.font='bold 20px system-ui,sans-serif';ctx.textAlign='center';ctx.fillText('🔒',x+33,y+31);}
-      ctx.textAlign='left';ctx.fillStyle=unlocked?'#fff':'rgba(255,255,255,0.5)';ctx.font='bold 11px system-ui,sans-serif';
-      ctx.fillText(fitText(`${unlocked?'':'LOCKED · '}${booha.name}`,158),x+66,y+23);
-      ctx.fillStyle=unlocked?'#7cfff8':'rgba(255,223,128,0.68)';ctx.font='10px system-ui,sans-serif';
-      ctx.fillText(fitText(unlocked?booha.jpName:unlockRequirement(index),158),x+66,y+41);
-    }
-
-    drawControlDock();
-    ctx.restore();
-  }
-
-  function drawBriefing(){
-    const level = currentLevel();
-    const chapter = currentChapter();
-    ctx.save();
-    ctx.fillStyle='rgba(7,5,18,0.82)';ctx.fillRect(0,0,W,H);
-    ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillStyle=chapter.accent || '#ffdf80';ctx.font='bold 15px system-ui,sans-serif';
-    ctx.fillText(`CHAPTER ${level.chapter || 1} · ${level.chapterName || 'CAMPAIGN'}`,W/2,H/2-145);
-    ctx.fillStyle='#fff';ctx.font=`44px ${POP_FONT}`;
-    ctx.fillText(level.boss ? `BOSS ROUND ${gs.roundN} · ボスラウンド` : `ROUND ${gs.roundN} · ラウンド`,W/2,H/2-96);
-    ctx.fillStyle='rgba(255,255,255,0.82)';ctx.font='bold 21px system-ui,sans-serif';
-    ctx.fillText(level.name || '',W/2,H/2-58);
-    const panelX=W/2-300,panelY=H/2-46,panelW=600,panelH=140;
-    ctx.save();ctx.fillStyle='rgba(255,255,255,0.08)';ctx.strokeStyle=level.boss ? (chapter.accent || '#ffdf80') : 'rgba(255,255,255,0.18)';ctx.lineWidth=1.5;
-    rr(ctx,panelX,panelY,panelW,panelH,16,true,true);ctx.restore();
-    ctx.fillStyle=level.boss ? '#ffdf80' : '#7cfff8';ctx.font='bold 13px system-ui,sans-serif';
-    ctx.fillText(`✦ BONUS · ${level.contract?.label || 'CLEAR THE STACK'}`,W/2,panelY+18);
-    const contractLines=bilingualParts(level.contract?.detail || 'Break every block.');
-    ctx.fillStyle='rgba(255,255,255,0.86)';ctx.font='13px system-ui,sans-serif';
-    ctx.fillText(fitText(contractLines.en,520),W/2,panelY+37);
-    ctx.fillStyle='rgba(255,255,255,0.58)';ctx.font='11px system-ui,sans-serif';
-    ctx.fillText(fitText(contractLines.jp || 'ブロックをぜんぶこわそう',520),W/2,panelY+51);
-    const focusLines=bilingualParts(level.focus || 'Find the weak point.', level.focusJP || 'よわいところをみつけよう');
-    ctx.fillStyle='rgba(255,255,255,0.78)';ctx.font='bold 12px system-ui,sans-serif';
-    ctx.fillText(fitText(`AIM · ${focusLines.en}`,520),W/2,panelY+73);
-    ctx.fillStyle='rgba(255,255,255,0.58)';ctx.font='11px system-ui,sans-serif';
-    ctx.fillText(fitText(focusLines.jp || 'ねらいをさだめよう',520),W/2,panelY+87);
-    ctx.fillStyle='#ffe66d';ctx.font='bold 10px system-ui,sans-serif';
-    const challenge = level.rule ? `CHALLENGE · ${level.rule.label}` : `BEST · ${scoreText(gs.roundBestScore)}  ·  MEDAL · ${medalText(gs.roundMedal)}`;
-    ctx.fillText(fitText(challenge, 520),W/2,panelY+108);
-    const bx=ACTION_RECT.x,by=ACTION_RECT.y,bw=ACTION_RECT.w,bh=ACTION_RECT.h;
-    const bg=ctx.createLinearGradient(bx,by,bx,by+bh);bg.addColorStop(0,level.boss?'#ffdf80':'#44ffcc');bg.addColorStop(1,level.boss?'#ff8c44':'#009977');
-    ctx.shadowColor=level.boss?'#ffcf70':'#44ffcc';ctx.shadowBlur=18;ctx.fillStyle=bg;rr(ctx,bx,by,bw,bh,16,true,false);ctx.shadowBlur=0;
-    ctx.fillStyle='#07121a';ctx.font='bold 18px system-ui,sans-serif';ctx.fillText('BEGIN / はじめる →',W/2,by+bh/2);
-    ctx.restore();
-  }
-
-  function drawCard(){
-    const win=gs.phase===P.WIN;
-    const cardNow=performance.now();
-    ctx.fillStyle=win?'rgba(0,18,0,0.62)':'rgba(28,0,0,0.62)';ctx.fillRect(0,0,W,H);
-    ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';
-    const panelX=W/2-470,panelY=H/2-220,panelW=940,panelH=410;
-    ctx.fillStyle=win?'rgba(4,18,15,0.92)':'rgba(22,8,12,0.92)';
-    ctx.strokeStyle=win?'rgba(255,221,68,0.72)':'rgba(255,120,110,0.58)';ctx.lineWidth=2;
-    rr(ctx,panelX,panelY,panelW,panelH,24,true,true);
-
-    // Chapter Clear gets a second, pulsing halo outside the panel border —
-    // visibly a bigger moment than an ordinary round win, not just the same
-    // chrome with an extra line of text.
-    if (gs.cardChapter) {
-      const hp=0.4+0.35*Math.sin(cardNow*0.0035);
-      ctx.save();ctx.globalAlpha=hp;ctx.strokeStyle='#ffcf70';ctx.lineWidth=3;
-      rr(ctx,panelX-7,panelY-7,panelW+14,panelH+14,28,false,true);
-      ctx.restore();
-    }
-
-    // Defeat gets its own identity too, instead of being a duller copy of
-    // the win panel — a couple of small crack lines at the top corners.
-    if (!win) {
-      ctx.save();ctx.strokeStyle='rgba(255,150,130,0.5)';ctx.lineWidth=1.5;
-      ctx.beginPath();
-      ctx.moveTo(panelX+26,panelY+2);ctx.lineTo(panelX+38,panelY+22);ctx.lineTo(panelX+30,panelY+30);ctx.lineTo(panelX+46,panelY+50);
-      ctx.moveTo(panelX+panelW-26,panelY+2);ctx.lineTo(panelX+panelW-40,panelY+20);ctx.lineTo(panelX+panelW-30,panelY+28);ctx.lineTo(panelX+panelW-48,panelY+48);
-      ctx.stroke();ctx.restore();
-    }
-
-    if(win){
-      const pulse=0.55+0.45*Math.sin(performance.now()*0.004);
-      ctx.save();ctx.globalAlpha=0.32+0.18*pulse;ctx.strokeStyle='#ffdf44';ctx.lineWidth=2;
-      for(let i=0;i<10;i++){
-        const a=i*Math.PI/5+performance.now()*0.00035;
-        const r1=158,r2=186;
-        ctx.beginPath();ctx.moveTo(W/2+Math.cos(a)*r1,H/2-126+Math.sin(a)*r1*0.38);ctx.lineTo(W/2+Math.cos(a)*r2,H/2-126+Math.sin(a)*r2*0.38);ctx.stroke();
-      }
-      ctx.restore();
-      ctx.fillStyle='#ffdf44';ctx.font='bold 13px system-ui,sans-serif';
-      ctx.fillText('✦ ROUND COMPLETE · ラウンドクリア ✦',W/2,panelY+30);
-    } else {
-      ctx.fillStyle='#ff9f7f';ctx.font='bold 13px system-ui,sans-serif';
-      ctx.fillText('TRY AGAIN · もういちど',W/2,panelY+30);
-    }
-    const introP=1-clamp(gs.cardIntro/18,0,1);
-    const titleScale=0.84+introP*0.16;
-    ctx.save();ctx.globalAlpha=0.35+introP*0.65;ctx.translate(W/2,H/2-110);ctx.scale(titleScale,titleScale);
-    ctx.font=`70px ${POP_FONT}`;ctx.fillStyle=gs.cardAccent;
-    ctx.shadowColor=gs.cardAccent;ctx.shadowBlur=18;ctx.fillText(gs.cardTitle,0,0);ctx.restore();
-    ctx.font='20px system-ui,sans-serif';ctx.fillStyle='rgba(255,255,255,0.75)';ctx.fillText(fitText(gs.cardSub, 860),W/2,H/2-54);
-    ctx.font='14px system-ui,sans-serif';ctx.fillStyle='rgba(255,255,255,0.45)';
-    ctx.fillText(`${Math.round(gs.pct)}% clear  ·  SCORE ${scoreText(gs.runScore)}  ·  BEST ${scoreText(gs.highScore)}`,W/2,H/2-20);
-    if (gs.cardMeta) {
-      ctx.font='13px system-ui,sans-serif';
-      ctx.fillStyle=gs.cardMetaGood?'#7cfff8':'rgba(255,255,255,0.5)';
-      ctx.fillText(fitText(gs.cardMeta, 820),W/2,H/2+8);
-    }
-    if (gs.cardUnlock) {
-      // New-unlock spotlight — a soft violet glow behind the line, so a new
-      // roster member reads as its own reveal rather than another gold line.
-      ctx.save();
-      const sg=ctx.createRadialGradient(W/2,H/2+36,4,W/2,H/2+36,150);
-      sg.addColorStop(0,'rgba(216,140,255,0.28)');sg.addColorStop(1,'rgba(216,140,255,0)');
-      ctx.fillStyle=sg;ctx.fillRect(W/2-150,H/2-14,300,100);
-      ctx.restore();
-      const unlockText=`✦ NEW BOOHA / あたらしいブーハー · ${gs.cardUnlock}`;
-      ctx.font='bold 13px system-ui,sans-serif';
-      ctx.fillStyle='#e8b8ff';
-      ctx.fillText(fitText(unlockText, 820),W/2,H/2+36);
-    } else if (win) {
-      const next = nextRosterUnlock();
-      if (next) {
-        const nextText=`NEXT BOOHA / つぎのブーハー · ${next.booha.name} · ${next.requirement.unlockEN}`;
-        ctx.font='12px system-ui,sans-serif';
-        ctx.fillStyle='rgba(255,223,128,0.82)';
-        ctx.fillText(fitText(nextText, 820),W/2,H/2+36);
-      }
-    }
-    if (gs.cardChapter) {
-      ctx.font='bold 13px system-ui,sans-serif';ctx.fillStyle='#ffcf70';
-      ctx.fillText(fitText(`★ CHAPTER CLEAR / チャプタークリア · ${gs.cardChapter}`, 820),W/2,H/2+58);
-    }
-    if (gs.lastScoreIsBest && gs.runScore > 0) {
-      ctx.font='bold 13px system-ui,sans-serif';ctx.fillStyle='#ffdf80';
-      ctx.fillText(fitText('✦ NEW HIGH SCORE · ハイスコア更新 ✦', 820),W/2,H/2+62);
-      // Fixed twinkling sparkles around the line — positions come from
-      // detRand (same deterministic hash as the block textures), so they
-      // only fade in and out, never jump around.
-      ctx.save();
-      for (let i=0;i<6;i++){
-        const ang=detRand(i,7.3)*Math.PI*2;
-        const rad=70+detRand(i,3.1)*60;
-        const sx=W/2+Math.cos(ang)*rad, sy=H/2+62+Math.sin(ang)*rad*0.4;
-        const tw=0.4+0.6*Math.abs(Math.sin(cardNow*0.003+i*1.7));
-        ctx.globalAlpha=tw;ctx.fillStyle='#fff4c2';ctx.font=`${10+detRand(i,9)*6}px system-ui,sans-serif`;
-        ctx.fillText('✦',sx,sy);
-      }
-      ctx.restore();
-    }
-    const bx=ACTION_RECT.x,by=ACTION_RECT.y,bw=ACTION_RECT.w,bh=ACTION_RECT.h;
-    const bg=ctx.createLinearGradient(bx,by,bx,by+bh);
-    bg.addColorStop(0,win?'#44ff88':'#ff9944');bg.addColorStop(1,win?'#009944':'#cc4400');
-    ctx.shadowColor=win?'#44ff88':'#ff6600';ctx.shadowBlur=16;
-    ctx.fillStyle=bg;rr(ctx,bx,by,bw,bh,16,true,false);ctx.shadowBlur=0;
-    ctx.strokeStyle='rgba(255,255,255,0.3)';ctx.lineWidth=1.5;rr(ctx,bx,by,bw,bh,16,false,true);
-    ctx.fillStyle='#fff';ctx.font='bold 24px system-ui,sans-serif';
-    const actionLabel = win
-      ? (gs.campaignComplete ? 'PLAY AGAIN / もういちど →' : 'NEXT / つぎへ →')
-      : (gs.campaignActive ? 'RETRY / もういちど' : 'NEW RUN / あたらしいラン');
-    ctx.fillText(actionLabel,W/2,by+bh/2);
-
-
-    ctx.restore();
-  }
-
-  function drawExitConfirm(){
-    if(!exitConfirmOpen&&!startOverOpen)return;
-    const ask=startOverOpen
-      ? {en:'START OVER?',jp:'はじめから やりなおしますか？',
-         note:`You will lose your place at Round ${(gs.titleCheckpoint?.round||0)+1}. / いまの ばしょは きえます`,yes:'START OVER / はい'}
-      : {en:'EXIT GAME?',jp:'ゲームを終了しますか？',
-         note:'Your current run will be saved. / げんざいのランは ほぞんされます',yes:'EXIT / はい'};
-    const m=EXIT_MODAL;
-    ctx.save();
-    ctx.fillStyle='rgba(0,0,0,0.64)';ctx.fillRect(0,0,W,H);
-    ctx.fillStyle='rgba(8,10,18,0.97)';ctx.strokeStyle='rgba(255,159,127,0.82)';ctx.lineWidth=2;
-    rr(ctx,m.x,m.y,m.w,m.h,18,true,true);
-    ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillStyle='#ffb0a8';ctx.font='bold 22px system-ui,sans-serif';ctx.fillText(ask.en,W/2,m.y+43);
-    ctx.fillStyle='rgba(255,255,255,0.92)';ctx.font='bold 15px system-ui,sans-serif';ctx.fillText(ask.jp,W/2,m.y+76);
-    ctx.fillStyle='rgba(255,255,255,0.52)';ctx.font='11px system-ui,sans-serif';
-    ctx.fillText(fitText(ask.note,m.w-40),W/2,m.y+99);
-    const y=m.y+132;
-    ctx.fillStyle='rgba(255,105,105,0.18)';ctx.strokeStyle='rgba(255,150,150,0.72)';ctx.lineWidth=1.5;rr(ctx,m.x+268,y,150,46,10,true,true);
-    ctx.fillStyle='rgba(255,255,255,0.08)';ctx.strokeStyle='rgba(255,255,255,0.34)';rr(ctx,m.x+82,y,150,46,10,true,true);
-    ctx.font='bold 13px system-ui,sans-serif';ctx.fillStyle='#fff';ctx.fillText('CANCEL / いいえ',m.x+157,y+23);
-    ctx.fillStyle='#ffb0a8';ctx.fillText(ask.yes,m.x+343,y+23);
-    ctx.restore();
-  }
-
-  function drawPause(){
-    if(!pauseOpen)return;
-    const m=PAUSE_MODAL;
-    ctx.save();
-    ctx.fillStyle='rgba(0,0,0,0.66)';ctx.fillRect(0,0,W,H);
-    ctx.fillStyle='rgba(8,10,18,0.97)';ctx.strokeStyle='rgba(124,255,248,0.55)';ctx.lineWidth=2;
-    rr(ctx,m.x,m.y,m.w,m.h,20,true,true);
-    ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillStyle='#7cfff8';ctx.font=`26px ${POP_FONT}`;ctx.fillText('PAUSED',W/2,m.y+50);
-    ctx.fillStyle='rgba(255,255,255,0.6)';ctx.font='13px system-ui,sans-serif';ctx.fillText('いちじていし',W/2,m.y+76);
-
-    for (const b of pauseLayout()){
-      const danger=b.danger, dim=b.disabled;
-      ctx.save();
-      if (dim) ctx.globalAlpha=0.42;
-      ctx.fillStyle = b.accent ? 'rgba(124,255,248,0.16)' : danger ? 'rgba(255,105,105,0.14)' : 'rgba(255,255,255,0.06)';
-      ctx.strokeStyle = b.accent ? 'rgba(124,255,248,0.75)' : danger ? 'rgba(255,150,150,0.55)' : 'rgba(255,255,255,0.24)';
-      ctx.lineWidth=1.5;
-      rr(ctx,b.x,b.y,b.w,b.h,12,true,true);
-      ctx.fillStyle = b.accent ? '#7cfff8' : danger ? '#ffb0a8' : '#fff';
-      ctx.font='bold 15px system-ui,sans-serif';
-      ctx.fillText(b.en, W/2, b.y+b.h/2-10);
-      ctx.fillStyle='rgba(255,255,255,0.5)';ctx.font='11px system-ui,sans-serif';
-      ctx.fillText(b.jp, W/2, b.y+b.h/2+11);
-      ctx.restore();
-    }
-    ctx.restore();
-  }
-
   // ── Render ───────────────────────────────────────────
+  // The canvas is clear glass over the room's picture.
   function render(){
     const sx=shake.v>0.3?(rnd()-0.5)*shake.v*2:0,sy=shake.v>0.3?(rnd()-0.5)*shake.v*1.4:0;
-    ctx.clearRect(0,0,W,VIEW_H);
-    drawViewportBackdrop();
+    ctx.setTransform(SHARP,0,0,SHARP,0,0);
+    ctx.clearRect(0,0,VIEW_W,VIEW_H);
+    if(gs.phase===P.HOME)return;
+    ctx.translate(SCENE_X,SCENE_Y);
     ctx.save();
-    ctx.translate(0,SCENE_Y);
     if(sx||sy)ctx.translate(sx,sy);
-    drawBG();
+    if(gs.nightmareFlicker&&gs.nightmareFlickerTimer%8<4){ctx.fillStyle='rgba(50,0,90,0.3)';ctx.fillRect(-SCENE_X,-SCENE_Y,VIEW_W,VIEW_H);}
     drawFXBehind();
-    if(gs.phase!==P.TITLE&&gs.phase!==P.HALL){drawTraj();drawBlocks();drawGround();drawSling();drawBooha();drawMinis();}
+    drawTraj();drawBlocks();drawProofs();drawSling();drawBooha();drawMinis();
     drawFXFront();drawConfetti();drawFlash();
     ctx.restore();
-
-    ctx.save();
-    ctx.translate(0,SCENE_Y);
-    if(gs.phase===P.TITLE)drawTitle();
-    else if(gs.phase===P.HALL)drawHall();
-    else if(gs.phase===P.BRIEF){drawHUD();drawBriefing();}
-    else if(gs.phase===P.WIN||gs.phase===P.FAIL){drawHUD();drawCard();}
-    else drawHUD();
     if(gs.phase===P.PLAY) Pop.draw(ctx,W,H);
-    drawToast();
-    drawPause();
-    drawExitConfirm();
-    ctx.restore();
   }
 
   // ── Main loop ────────────────────────────────────────
   let lastT=0;
   let physicsCarry=0;
+  let lastStill='';
   function tick(now){
     const frameMs = lastT ? Math.min(now-lastT,50) : FIXED_STEP;
     lastT=now;
     const workStart = performance.now();
 
-    if(gs.phase===P.PLAY && !pauseOpen) Pop.update(frameMs/1000);
+    const live=gs.phase===P.PLAY&&!gs.paused;
+    if(live) Pop.update(frameMs/1000);
     Sound.check(now/1000);
     tickMusic();
-    if(gs.phase===P.PLAY && !pauseOpen){
+    if(live){
       physicsCarry=Math.min(FIXED_STEP*4,physicsCarry+frameMs);
       let steps=0;
       while(physicsCarry>=FIXED_STEP&&steps<4){
-        updateRuleTimer();
-        if(gs.phase!==P.PLAY){physicsCarry=0;break;}
         updateFX();
         if(gs.hitStop>0) gs.hitStop--;
         else { updateBlocks(); updateBooha(); }
         physicsCarry-=FIXED_STEP;steps++;
         if(gs.phase!==P.PLAY){physicsCarry=0;break;}
       }
-    } else if (gs.phase===P.PLAY && pauseOpen) {
-      // Paused: freeze the sim entirely, including FX. Don't let carry build
-      // up while paused either, or resuming dumps a stutter-step of queued
-      // physics in one frame.
-      physicsCarry=0;
-    } else if (gs.phase===P.WIN || gs.phase===P.FAIL) {
-      physicsCarry=0;
-      updateFX();
-    } else if (gs.phase===P.TITLE) {
-      // The title screen gets its own light ambient motion — rising embers,
-      // out of the same spark pool the game already uses — so it keeps
-      // animating every frame like PLAY/WIN/FAIL do below.
-      physicsCarry=0;
-      gs.titleEmberTimer = (gs.titleEmberTimer||0) + 1;
-      if (gs.titleEmberTimer % 24 === 0) spawnEmber(rnd(W*0.12,W*0.88), H+8);
-      updateFX();
-    } else {
-      physicsCarry=0;
-      // Menus and briefings are static. Only keep the loop alive while a
-      // toast is fading; otherwise they cost a full canvas render every frame.
-      if (gs.toast && performance.now() < gs.toastUntil) updateFX();
-    }
+    } else physicsCarry=0;
     const updateMs = performance.now() - workStart;
-    const animated = gs.phase===P.PLAY || gs.phase===P.WIN || gs.phase===P.FAIL || gs.phase===P.TITLE;
-    const renderKey = `${gs.phase}:${gs.roundN}:${gs.cardTitle}`;
-    const toastVisible = !!(gs.toast && performance.now() < gs.toastUntil);
-    const shouldRender = animated || needsRender || staticRenderKey !== renderKey ||
-      toastVisible || toastWasVisible;
+    // Behind a card nothing moves, so it is drawn once.
+    const still=live?'':`${gs.phase}:${gs.round}:${gs.paused}:${VIEW_W}:${VIEW_H}:${SHARP}`;
     let renderMs = 0;
-    if (shouldRender) {
+    if (live || still!==lastStill) {
       const renderStart = performance.now();
       render();
       renderMs = performance.now() - renderStart;
-      needsRender = false;
-      staticRenderKey = renderKey;
     }
-    toastWasVisible = toastVisible;
+    lastStill=still;
     PERF.frames++;
     PERF.maxFrameMs=Math.max(PERF.maxFrameMs,frameMs);
     adaptPerformance(frameMs, updateMs, renderMs);
@@ -3637,146 +2213,37 @@ function traitGlowColor(block) {
   }
 
   // ── Resize ───────────────────────────────────────────
+  // The canvas covers the screen. The stage keeps its size and stands at the
+  // bottom in the middle, so a shot flies the same on every device.
   function resize(){
-    const vw=window.innerWidth,vh=window.innerHeight;
-    const viewportRatio=vw/Math.max(1,vh);
-    viewportBackdropCache=null;
-    viewportBackdropHeight=0;
-    hudMeterGradient=null;
-    hudMeterGradientWidth=0;
-    goalGradient=null;
-    goalGradientWidth=0;
-    needsRender=true;
-    FULL_BLEED=viewportRatio < W/H;
-    if(FULL_BLEED){
-      VIEW_H=Math.max(H,Math.round(W/viewportRatio));
-      SCENE_Y=Math.round((VIEW_H-H)/2);
-      canvas.width=W;canvas.height=VIEW_H;
-      canvas.style.width=vw+'px';canvas.style.height=vh+'px';
-      canvas.style.left='0px';canvas.style.top='0px';
-      gs.scale=vw/W;
-    } else {
-      const scale=Math.min(vw/W,vh/H);
-      VIEW_H=H;SCENE_Y=0;
-      canvas.width=W;canvas.height=H;
-      canvas.style.width=W*scale+'px';canvas.style.height=H*scale+'px';
-      canvas.style.left=((vw-W*scale)/2)+'px';canvas.style.top=((vh-H*scale)/2)+'px';
-      gs.scale=scale;
-    }
-  }
-
-  // ── Help modal ───────────────────────────────────────
-  let helpOpen = false;
-  let helpIdx  = 0;
-  let helpEl   = null;
-
-  function buildHelpModal() {
-    if (helpEl) return;
-    helpEl = document.createElement('div');
-    helpEl.id = 'booha-help';
-    Object.assign(helpEl.style, {
-      position:'fixed', inset:'0', background:'rgba(8,5,20,0.88)',
-      display:'none', alignItems:'center', justifyContent:'center',
-      zIndex:'8888', fontFamily:'system-ui,sans-serif',
-    });
-    helpEl.innerHTML = `
-      <div id="bh-panel" style="
-        background:linear-gradient(160deg,#1a1230,#0d0820);
-        border:1px solid rgba(255,255,255,0.14);
-        border-radius:20px;padding:32px 28px;width:340px;max-width:90vw;
-        box-shadow:0 0 60px rgba(0,0,0,0.7);position:relative;text-align:center;
-      ">
-        <button id="bh-close" style="
-          position:absolute;top:12px;right:14px;background:none;border:none;
-          color:rgba(255,255,255,0.5);font-size:22px;cursor:pointer;line-height:1;
-        ">✕</button>
-        <div style="font-size:11px;letter-spacing:3px;color:rgba(255,255,255,0.35);margin-bottom:18px;text-transform:uppercase">Booha Guide</div>
-        <img id="bh-img" src="" style="width:90px;height:90px;object-fit:contain;margin-bottom:12px;" />
-        <div id="bh-name" style="font-size:26px;font-weight:800;color:#fff;line-height:1.1;margin-bottom:2px;"></div>
-        <div id="bh-jp-name" style="font-size:13px;color:rgba(255,255,255,0.68);margin-bottom:8px;letter-spacing:0.5px;"></div>
-        <div id="bh-power" style="font-size:12px;letter-spacing:2px;color:#aaa;text-transform:uppercase;margin-bottom:14px;"></div>
-        <div id="bh-desc" style="font-size:14px;color:rgba(255,255,255,0.75);margin-bottom:10px;line-height:1.5;"></div>
-        <div id="bh-tip" style="
-          font-size:12px;color:#ffdd88;background:rgba(255,200,0,0.08);
-          border:1px solid rgba(255,200,0,0.2);border-radius:8px;
-          padding:8px 12px;margin-bottom:22px;line-height:1.5;
-        "></div>
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <button id="bh-prev" style="
-            background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);
-            color:#fff;font-size:20px;border-radius:10px;width:44px;height:44px;
-            cursor:pointer;display:flex;align-items:center;justify-content:center;
-          ">‹</button>
-          <div id="bh-dots" style="display:flex;gap:6px;"></div>
-          <button id="bh-next" style="
-            background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);
-            color:#fff;font-size:20px;border-radius:10px;width:44px;height:44px;
-            cursor:pointer;display:flex;align-items:center;justify-content:center;
-          ">›</button>
-        </div>
-      </div>
-    `;
-    document.body.appendChild(helpEl);
-    document.getElementById('bh-close').onclick = closeHelp;
-    document.getElementById('bh-prev').onclick  = () => { helpIdx=(helpIdx-1+ROSTER.length)%ROSTER.length; refreshHelp(); };
-    document.getElementById('bh-next').onclick  = () => { helpIdx=(helpIdx+1)%ROSTER.length; refreshHelp(); };
-    helpEl.addEventListener('click', e => { if(e.target===helpEl) closeHelp(); });
-    document.addEventListener('keydown', onHelpKey);
-  }
-  function onHelpKey(e) {
-    if (!helpOpen) return;
-    if (e.key==='ArrowLeft')  { helpIdx=(helpIdx-1+ROSTER.length)%ROSTER.length; refreshHelp(); }
-    if (e.key==='ArrowRight') { helpIdx=(helpIdx+1)%ROSTER.length; refreshHelp(); }
-    if (e.key==='Escape')     closeHelp();
-  }
-  function refreshHelp() {
-    const r = ROSTER[helpIdx];
-    const imgEl    = document.getElementById('bh-img');
-    const nameEl   = document.getElementById('bh-name');
-    const jpNameEl = document.getElementById('bh-jp-name');
-    const powerEl  = document.getElementById('bh-power');
-    const descEl   = document.getElementById('bh-desc');
-    const tipEl    = document.getElementById('bh-tip');
-    const dotsEl   = document.getElementById('bh-dots');
-    if (r.img) { imgEl.src = r.img; imgEl.style.display = ''; }
-    else        { imgEl.style.display = 'none'; }
-    nameEl.textContent   = r.name;
-    if (jpNameEl) jpNameEl.textContent = r.jpName || '';
-    powerEl.textContent  = r.power.toUpperCase();
-    descEl.innerHTML     = r.desc + '<br><span style="font-size:12px;opacity:0.7;">' + (r.jp || '') + '</span>';
-    tipEl.textContent    = '\u{1F4A1} ' + (r.tip || '');
-    dotsEl.innerHTML = '';
-    ROSTER.forEach((_, i) => {
-      const dot = document.createElement('div');
-      Object.assign(dot.style, {
-        width:'6px', height:'6px', borderRadius:'50%',
-        background: i === helpIdx ? '#fff' : 'rgba(255,255,255,0.25)',
-        cursor:'pointer', transition:'background 0.15s',
-      });
-      dot.onclick = () => { helpIdx = i; refreshHelp(); };
-      dotsEl.appendChild(dot);
-    });
-  }
-  function openHelp() {
-    buildHelpModal();
-    helpIdx = bst.sel;
-    refreshHelp();
-    helpEl.style.display = 'flex';
-    helpOpen = true;
-  }
-  function closeHelp() {
-    if (helpEl) helpEl.style.display = 'none';
-    helpOpen = false;
+    const vw=Math.max(1,window.innerWidth), vh=Math.max(1,window.innerHeight);
+    const scale=Math.min(vw/W,vh/H);
+    VIEW_W=vw/scale; VIEW_H=vh/scale;
+    SCENE_X=(VIEW_W-W)/2; SCENE_Y=VIEW_H-H;
+    const fine=Math.max(1,Math.min(2,window.devicePixelRatio||1,Math.sqrt(2.4e6/(vw*vh))));   // old iPads: full Retina is too much
+    canvas.width=Math.round(vw*fine); canvas.height=Math.round(vh*fine);
+    SHARP=scale*fine;
+    lastStill='';
+    Cards.fit(scale);
+    if(vh>vw) pause();                 // turned upright: the page asks to turn it back
   }
 
   // ── Boot ─────────────────────────────────────────────
-  async function boot(){
-    resize();
+  function boot(){
+    Cards.init({
+      levels:LEVELS, rooms:ROOMS, roster:ROSTER, save:Save,
+      sound:(kind, o) => { Sound.wake(); Sound.play(kind, o); },
+      play:openLevel,
+      retry:() => { loadRound(gs.round); startRound(); },
+      skip:() => { Save.skip(gs.round); openLevel(gs.round+1); },
+      resume:() => { gs.paused=false; },
+      home:goHome, pause, select:selectGhost, mute:toggleMute,
+      preview:room => Cards.setRoom(ROOMS[room]),
+      exit:() => { window.location.href='karasuki.html?room=room_12'; },
+    });
     readMutePreference();
-    loadRoundRecords();
-    loadRosterUnlocks();
-    syncRosterUnlocks();
-    gs.highScore=readHighScore();
+    Cards.sound(!Sound.isMuted());
+    resize();
     window.addEventListener('resize',resize);
     canvas.addEventListener('mousedown',  onDown);
     window.addEventListener('mousemove',  onMove);
@@ -3786,10 +2253,11 @@ function traitGlowColor(block) {
     window.addEventListener('touchend',   onUp,   {passive:false});
     canvas.addEventListener('touchcancel', onUp,  {passive:false});
     window.addEventListener('blur', () => { if (gs.dragging) onUp({preventDefault(){}}); });
-    await preload();
-    loadRound(0);
-    gs.phase=P.TITLE;
-    gs.titleCheckpoint = loadDestructionCheckpoint();
+    document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+    // The student's save is ready once the core has booted.
+    const open=() => { Save.load(); goHome(); };
+    if (!window.BoohaAdventure || window.BOOHA_READY) open();
+    else document.addEventListener('booha:ready', open, { once:true });
     requestAnimationFrame(tick);
   }
 
