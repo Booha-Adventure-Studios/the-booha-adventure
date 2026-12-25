@@ -283,6 +283,8 @@ const CURRENT_CACHES = {
   // and an outro on the intro player; the recorded music and end video are gone. No bump.
   // Booha Invaders pass 19: adds js/invaders-pop.js (all popup words) and two fonts in
   // assets/fonts/ (cached on first use). No bump.
+  // Booha Invaders pass 20: new start screen and How to Play (js/invaders-menu.js); sound that
+  // rebuilds itself if it dies. No bump.
   // Drifter voices pass 1: utsuroba.html and karasuki.html load the voice files
   // (js/utsuroba-voice.js, js/utsuroba-voice-lines.js) and Talk Time House's tap
   // rules; Karasuki clues follow the quest's reading level (js/karasuki.js).

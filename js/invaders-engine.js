@@ -6,7 +6,8 @@
 // Depends on (must load first): js/invaders-data.js, -art.js,
 // -sound.js (effects), -songs.js and -march.js (music), -boo.js,
 // -rooms.js, -dark.js, -flip.js, -bugs.js (bugs with a job),
-// -poopika.js, -king.js, -giant.js, -ending.js
+// -poopika.js, -king.js, -giant.js, -ending.js. After it: -menu.js
+// (start screen).
 // ═══════════════════════════════════════════════════════════
 
 window.addEventListener("error", e => {
@@ -252,20 +253,12 @@ function updateInvadersSaveOverlay() {
     const scores = window.BoohaScoreSystem || window.BoohaAdventure?.scores;
     if (scores && typeof scores.getHighScore === "function") highScore = Math.max(highScore, scores.getHighScore(INVADERS_SAVE_ID) || 0);
   } catch (_) {}
-  const cp = record.checkpoint;
-  continueBtn.style.display = cp && record.active ? "" : "none";   // its own style beats "hidden"
-  if (cp && record.active) {
-    continueBtn.hidden = false;
-    continueBtn.querySelector(".save-en").textContent = `CONTINUE: WAVE ${cp.wave}`;
-    continueBtn.querySelector(".save-jp").textContent = `つづきから：ウェーブ ${cp.wave}`;
-    status.innerHTML = `Checkpoint saved · ${cp.score.toLocaleString()} points<br><span>セーブずみ · ${cp.score.toLocaleString()}ポイント</span>`;
-  } else {
-    continueBtn.hidden = true;
-    const best = Math.max(record.highScore || 0, highScore || 0);
-    status.innerHTML = best > 0
-      ? `Best run: ${best.toLocaleString()} points<br><span>ベストスコア：${best.toLocaleString()}ポイント</span>`
-      : `Auto-save ready<br><span>じどうセーブの準備 OK</span>`;
-  }
+  const cp = record.checkpoint, saved = !!(cp && record.active);
+  document.getElementById("startOverlay")?.classList?.toggle("has-save", saved);
+  continueBtn.hidden = !saved;
+  if (saved) continueBtn.querySelector(".save-jp").textContent = `つづきから ・ ウェーブ ${cp.wave}`;
+  const best = Math.max(record.highScore || 0, highScore || 0);
+  status.innerHTML = best > 0 ? `BEST ${best.toLocaleString()}<span>ベスト</span>` : `Auto-save ready<span>オートセーブ OK</span>`;
 }
 function restoreInvadersCheckpoint() {
   const cp = loadInvadersRecord().checkpoint;

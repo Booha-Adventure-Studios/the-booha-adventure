@@ -173,7 +173,7 @@ function drawBooWave() {
 function playBooShout() {
   if (muted) return;
   ensureAudio();
-  duckMusic(0.8);
+  duckMusic(0.4);
   if (!audioReady || !audioCtx || !audioMaster) return;
   try {
     const now = audioNow(), end = now + 0.95;
@@ -184,8 +184,8 @@ function playBooShout() {
     mouth.frequency.exponentialRampToValueAtTime(420, end);
     const out = audioCtx.createGain();
     out.gain.setValueAtTime(0.0001, now);
-    out.gain.exponentialRampToValueAtTime(0.32, now + 0.05);
-    out.gain.setValueAtTime(0.32, now + 0.35);
+    out.gain.exponentialRampToValueAtTime(SOUND_CONFIG.boo, now + 0.05);
+    out.gain.setValueAtTime(SOUND_CONFIG.boo, now + 0.35);
     out.gain.exponentialRampToValueAtTime(0.0001, end);
     mouth.connect(out); out.connect(audioMaster);
     const wobble = audioCtx.createOscillator(), depth = audioCtx.createGain();

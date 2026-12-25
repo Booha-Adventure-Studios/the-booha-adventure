@@ -5,12 +5,15 @@
    Two instruments do nearly everything: note() is a pitched voice that can
    slide, hiss() is shaped noise (wind, crackle, thuds).
 
-   The march that plays under the waves is in invaders-march.js.
+   The music is in invaders-march.js. checkAudio() rebuilds the sound if it dies.
    Volumes are in invaders-data.js (SOUND_CONFIG). */
 
 let audioCtx = null, audioReady = false;
 let audioMaster = null;          // effects go in here
-let audioOut = null;             // effects and march meet here, then the limiter
+let audioMusic = null;           // the band goes in here
+let audioOut = null;             // both meet here, each already limited: the mute knob
+let audioEar = null;             // listens to the result for checkAudio()
+let audioWoke = false;           // the context has run at least once
 let noiseBuf = null;
 let voicesNow = 0;               // voices sounding; old iPads get a ceiling
 let lastPlayed = {};             // when each crowded sound last played
@@ -28,25 +31,82 @@ function ensureAudio() {
       if (audioCtx) buildAudio();
     }
     if (audioCtx && audioCtx.state !== "running" && audioCtx.state !== "closed") audioCtx.resume().catch(() => {});
-    audioReady = !!audioCtx;
+    // While a call or another app holds the sound, the clock stands still:
+    // anything booked then would pile up and burst out later. The very first
+    // tap is different, its sound may wait for the context to start.
+    audioReady = !!audioCtx && (audioCtx.state === "running" || !audioWoke);
   } catch (_) {
     audioReady = false;
   }
 }
 
+function limiter(threshold, ratio, knee, release) {
+  const l = audioCtx.createDynamicsCompressor();
+  l.threshold.value = threshold; l.ratio.value = ratio; l.knee.value = knee;
+  l.attack.value = 0.003; l.release.value = release;
+  return l;
+}
+
+// Effects and music have a limiter each, so a loud BOO can't push the music
+// down. No filter may live in this shared path: a filter remembers, and one
+// broken number in it silences the whole game (Safari, December 2026).
 function buildAudio() {
-  const limiter = audioCtx.createDynamicsCompressor();
-  limiter.threshold.value = -12; limiter.ratio.value = 10; limiter.knee.value = 8;
-  limiter.attack.value = 0.003; limiter.release.value = 0.14;
+  const last = limiter(-3, 20, 0, 0.1);
   audioOut = audioCtx.createGain();
   audioOut.gain.value = muted ? 0 : SOUND_CONFIG.master;
-  audioOut.connect(limiter); limiter.connect(audioCtx.destination);
+  audioOut.connect(last); last.connect(audioCtx.destination);
   audioMaster = audioCtx.createGain();
   audioMaster.gain.value = SOUND_CONFIG.effects;
-  audioMaster.connect(audioOut);
+  const fx = limiter(-12, 10, 8, 0.14);
+  audioMaster.connect(fx); fx.connect(audioOut);
+  audioMusic = limiter(-12, 6, 8, 0.2);
+  audioMusic.connect(audioOut);
+  audioEar = null;
+  if (audioCtx.createAnalyser) {
+    audioEar = audioCtx.createAnalyser();
+    audioEar.fftSize = 2048;
+    if (audioEar.getFloatTimeDomainData) last.connect(audioEar); else audioEar = null;
+  }
+  if (noiseBuf) return;
   noiseBuf = audioCtx.createBuffer(1, audioCtx.sampleRate, audioCtx.sampleRate);
   const data = noiseBuf.getChannelData(0);
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+}
+
+// ── The safety net ───────────────────────────────────────────
+// Twice a second: is the sound still alive? If not, build it again.
+const heart = { nextAt: 0, wave: null, dead: 0, ends: [], clock: -1, stuck: 0 };   // ends: when each voice should be over
+
+function checkAudio(wall) {              // wall = seconds on the page's own clock
+  if (!audioCtx || !audioOut || audioCtx.state !== "running") { heart.clock = -1; heart.stuck = heart.dead = 0; return; }
+  audioWoke = true;
+  if (wall < heart.nextAt) return;
+  heart.nextAt = wall + 0.5;
+  // Says it runs, but its clock stands still: wake it up properly.
+  heart.stuck = audioCtx.currentTime === heart.clock ? heart.stuck + 1 : 0;
+  heart.clock = audioCtx.currentTime;
+  if (heart.stuck >= 3) {
+    heart.stuck = 0;
+    try { audioCtx.suspend().then(() => audioCtx.resume()).catch(() => {}); } catch (_) {}
+    return;
+  }
+  // Voices that never report their end would fill the ceiling: forget them.
+  heart.ends = heart.ends.filter(t => t > audioNow());
+  if (voicesNow > heart.ends.length + 4) voicesNow = heart.ends.length;
+  if (!audioEar || muted) { heart.dead = 0; return; }
+  heart.wave = heart.wave || new Float32Array(audioEar.fftSize);
+  audioEar.getFloatTimeDomainData(heart.wave);
+  let broken = false, silent = true;
+  for (const v of heart.wave) { if (!Number.isFinite(v)) { broken = true; break; } if (v !== 0) silent = false; }
+  heart.dead = !broken && silent && voicesNow > 2 ? heart.dead + 1 : 0;
+  if (broken || heart.dead >= 3) rebuildAudio();
+}
+function rebuildAudio() {
+  heart.dead = 0;
+  for (const old of [audioOut, audioMaster, audioMusic, march.gain]) { try { old?.disconnect(); } catch (_) {} }
+  voicesNow = 0; lastPlayed = {}; killNoteAt = 0;
+  forgetMarch();                         // it joins the new sound by itself
+  buildAudio();
 }
 
 const hz = midi => 440 * Math.pow(2, (midi - 69) / 12);
@@ -64,6 +124,7 @@ function finish(source, gain, o, start, dur) {
   last.connect(out);
   voicesNow++;
   source.onended = () => { voicesNow = Math.max(0, voicesNow - 1); try { last.disconnect(); } catch (_) {} };
+  heart.ends.push(start + dur + 0.03);
   source.start(start);
   source.stop(start + dur + 0.03);
 }
@@ -72,8 +133,10 @@ function envelope(g, start, dur, level, attack) {
   g.gain.exponentialRampToValueAtTime(Math.max(0.0002, level), start + attack);
   g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
 }
+// A crowd of effects leaves a few voices free, so the tune keeps its notes.
+function full(o) { return voicesNow >= SOUND_CONFIG.maxVoices - (o.out ? 0 : SOUND_CONFIG.keptForMusic); }
 function note(o) {
-  if (!audioCtx || voicesNow >= SOUND_CONFIG.maxVoices) return;
+  if (!audioCtx || full(o)) return;
   const start = (o.when ?? audioNow()) + (o.at || 0), dur = o.dur || 0.12;
   const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
   osc.type = o.type || "triangle";
@@ -95,7 +158,7 @@ function note(o) {
   finish(osc, g, o, start, dur);
 }
 function hiss(o) {
-  if (!audioCtx || voicesNow >= SOUND_CONFIG.maxVoices) return;
+  if (!audioCtx || full(o)) return;
   const start = (o.when ?? audioNow()) + (o.at || 0), dur = Math.min(0.95, o.dur || 0.1);
   const src = audioCtx.createBufferSource(), band = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
   src.buffer = noiseBuf;
@@ -173,6 +236,12 @@ const SFX = {
     note({ f: hz(50), to: hz(49), dur: 1.6, type: "sawtooth", mouth: 700, g: 0.13, attack: 0.3 });
     note({ f: hz(56), to: hz(55), dur: 1.6, type: "sawtooth", mouth: 700, g: 0.13, attack: 0.3 });
     hiss({ f: 90, to: 500, dur: 0.95, g: 0.25, kind: "lowpass", attack: 0.6 });
+    SFX.drone();
+  },
+  drone() {                             // holds the room while the band is quiet
+    const dur = BOSS_CONFIG.cinematicDur + 0.7;
+    [38, 38.12, 45].forEach((m, i) => note({ f: hz(m + 12), to: hz(m + 11.7), dur, type: "sawtooth", mouth: 620, q: 3, wobble: [3 + i, 2.5], g: 0.13, attack: 0.7 }));
+    [0.9, 1.15, 1.7, 1.95].forEach((at, i) => note({ f: 190, to: 58, dur: 0.2, g: i % 2 ? 0.16 : 0.26, at }));   // a slow heartbeat
   },
   bossPhase2(m, x) { note({ f: 95, via: 190, to: 52, dur: 0.75, type: "sawtooth", mouth: 750, wobble: [24, 16], g: 0.34, x }); },
   bossPhase3(m, x) {
@@ -263,7 +332,7 @@ function playSfx(kind, mult = 1, x = null) {
 function playWeaponUpgrade(level) {     // each step up is a longer, higher run
   if (muted) return;
   ensureAudio();
-  if (!audioMaster) return;
+  if (!audioReady || !audioMaster) return;
   const steps = { 2: [74, 77, 81], 3: [74, 77, 81, 86], 4: [74, 77, 81, 86, 89, 93] };
   try { run(steps[level] || steps[2], 0.055, { g: 0.11 }); } catch (_) {}
 }
@@ -271,7 +340,7 @@ function playWeaponUpgrade(level) {     // each step up is a longer, higher run
 function playMilestoneFanfare() {       // the only bright, major moment
   if (muted) return;
   ensureAudio();
-  if (!audioMaster) return;
+  if (!audioReady || !audioMaster) return;
   try {
     [[62, 0], [62, 0.14], [62, 0.21], [66, 0.28], [69, 0.42], [74, 0.56]].forEach(([m, at], i) => {
       const dur = i === 5 ? 0.9 : 0.16;

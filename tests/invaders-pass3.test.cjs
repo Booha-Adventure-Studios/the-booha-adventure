@@ -30,7 +30,7 @@ assert.match(engine, /startInvadersRun\(true\)/);
 assert.match(page, /id="invadersSavePanel"/);
 assert.match(page, /id="invadersContinueBtn"/);
 assert.match(page, /Auto-save ready/);
-assert.match(css, /#invadersContinueBtn/);
+assert.match(css, /#invadersSavePanel/);
 assert.match(registry, /saveId:\s*'bonus:booha_invaders'/);
 
 console.log('Booha Invaders pass 3 checks passed.');

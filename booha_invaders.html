@@ -104,57 +104,56 @@
 </div>
 
 <div id="startOverlay">
-  <div class="panel">
-    <div class="start-logo">BOOHA</div>
-    <div class="start-title-en">INVADERS</div>
-    <div class="start-title-jp">ブーハー・インベーダーズ</div>
-    <button id="startBtn" type="button">
-      <span class="jp">スタート！</span>
-      <span class="en">LET'S GO!</span>
+  <div class="start-bugs" aria-hidden="true"><img src="./assets/invaders/dotty-normal.webp" alt=""><img src="./assets/invaders/dotty-normal.webp" alt=""><img src="./assets/invaders/dotty-normal.webp" alt=""><img src="./assets/invaders/dotty-normal.webp" alt=""><img src="./assets/invaders/dotty-normal.webp" alt=""><img src="./assets/invaders/dotty-normal.webp" alt=""><img src="./assets/invaders/dotty-normal.webp" alt=""></div>
+
+  <h1 class="start-title" aria-label="Booha Invaders">
+    <span class="title-booha" aria-hidden="true"><span style="--n:0">B</span><span style="--n:1">O</span><span style="--n:2">O</span><span style="--n:3">H</span><span style="--n:4">A</span></span>
+    <span class="title-invaders" aria-hidden="true"><span style="--n:3">I</span><span style="--n:4">N</span><span style="--n:5">V</span><span style="--n:6">A</span><span style="--n:7">D</span><span style="--n:8">E</span><span style="--n:9">R</span><span style="--n:10">S</span></span>
+    <span class="title-jp">ブーハー・インベーダーズ</span>
+  </h1>
+
+  <img class="start-booha" src="./assets/invaders/booha-scream.webp" alt="">
+  <img class="start-diver" src="./assets/invaders/dotty-diving.webp" alt="">
+
+  <!-- With a saved run Continue is the big button; without one, Play is.
+       The engine puts has-save on #startOverlay. -->
+  <div id="invadersSavePanel">
+    <button id="invadersContinueBtn" class="inv-btn inv-btn--main" type="button" hidden>
+      <span class="save-en">CONTINUE</span>
+      <span class="save-jp">つづきから</span>
     </button>
-    <div id="invadersSavePanel" aria-live="polite">
-      <div id="invadersSaveStatus">Auto-save ready<br><span>じどうセーブの準備 OK</span></div>
-      <button id="invadersContinueBtn" type="button" hidden>
-        <span class="save-en">CONTINUE</span>
-        <span class="save-jp">つづきから</span>
+    <button id="startBtn" class="inv-btn" type="button">
+      <span class="when-new">PLAY!<small>スタート！</small></span>
+      <span class="when-saved">NEW GAME<small>さいしょから</small></span>
+    </button>
+    <div class="start-row">
+      <button id="howToBtn" class="inv-btn inv-btn--small" type="button">HOW TO PLAY<small>あそびかた</small></button>
+      <button id="invadersSaveMenuBtn" class="inv-btn inv-btn--small" type="button">
+        <span class="save-en">SAVE</span>
+        <span class="save-jp">セーブ</span>
       </button>
-      <button id="invadersSaveMenuBtn" type="button">
-        <span class="save-en">SAVE MENU</span>
-        <span class="save-jp">セーブメニュー</span>
-      </button>
     </div>
-    <div class="start-rules">
-      <div class="rule-row">
-        <span class="rule-icon">&#8596;</span>
-        <span class="rule-text"><b>Move to dodge shots!</b><span class="jp">左右に動いて よけよう！</span></span>
-      </div>
-      <div class="rule-row">
-        <span class="rule-icon">&gt;&gt;</span>
-        <span class="rule-text"><b>Auto-fire: build your combo!</b><span class="jp">自動で撃つ！コンボをつなごう！</span></span>
-      </div>
-      <div class="rule-row">
-        <span class="rule-icon">!!</span>
-        <span class="rule-text"><b>Ring full? Tap to BOO!</b><span class="jp">わっかが たまったら タップで「ばあっ！」弾（たま）を はねかえせ！</span></span>
-      </div>
-      <div class="rule-row">
-        <span class="rule-icon">&#9679;</span>
-        <span class="rule-text"><b>Beat bugs for candy power-ups!</b><span class="jp">虫（むし）を たおして 飴（あめ）を ゲット！</span></span>
-      </div>
-      <div class="rule-row">
-        <span class="rule-icon">!!</span>
-        <span class="rule-text"><b>Boss every 5 waves!</b><span class="jp">５ウェーブごとにボス登場！気をつけて！</span></span>
-      </div>
-      <div class="rule-row">
-        <span class="rule-icon">!</span>
-        <span class="rule-text"><b>Dodge ! bombers. They destroy your rocks!</b><span class="jp">「！」爆弾をよけよう！岩（いわ）が壊される！</span></span>
-      </div>
-    </div>
-    <div class="start-friends">
-      <span class="friends-text">Your Booha Friends join the fight!</span>
-      <span class="friends-jp">なかまが くわわるよ！仲間（なかま）と戦え！</span>
-    </div>
-    <button id="startExitBtn" type="button" style="margin-top:14px;background:none;border:none;color:rgba(255,255,255,.28);font-size:.72rem;cursor:pointer;letter-spacing:.06em;">✕ カラスキーに戻る · Exit</button>
   </div>
+
+  <button id="startExitBtn" class="inv-btn inv-btn--small inv-btn--red" type="button">EXIT<small>もどる</small></button>
+  <button id="startSoundBtn" class="inv-btn inv-btn--small" type="button" aria-label="Sound / サウンド">
+    <svg viewBox="0 0 34 34" aria-hidden="true"><path class="horn" d="M5 13h6l8-7v22l-8-7H5z"/><path class="waves" d="M24 12c3 3 3 7 0 10M28 8c5 5 5 13 0 18"/><path class="cross" d="M24 13l7 8M31 13l-7 8"/></svg>
+  </button>
+  <div id="invadersSaveStatus" aria-live="polite">Auto-save ready<span>オートセーブ OK</span></div>
+
+  <section id="howCard" role="dialog" aria-modal="true" aria-label="How to play / あそびかた" hidden>
+    <h2>HOW TO PLAY<small>あそびかた</small></h2>
+    <ul class="how-steps">
+      <li><span class="how-pic how-pic--move"><b>&lsaquo;</b><img src="./assets/invaders/booha-leaning.webp" alt=""><b>&rsaquo;</b></span>Move and dodge<small>よこに うごいて よけよう</small></li>
+      <li><span class="how-pic how-pic--streak"><b>×12</b></span>Keep your streak<small>れんぞくで あてると つよくなる</small></li>
+      <li><span class="how-pic how-pic--boo"><i></i><img src="./assets/invaders/booha-scream.webp" alt=""></span><span class="for-touch">Ring full? Tap to BOO!</span><span class="for-keys">Ring full? Space to BOO!</span><small>わっかが いっぱいで ばあっ！</small></li>
+      <li><span class="how-pic how-pic--candy"><img src="./assets/invaders/candy-pink-swirl.webp" alt=""><img src="./assets/invaders/candy-purple-star.webp" alt=""><img src="./assets/invaders/candy-blue-wrapped.webp" alt=""></span>Catch the candy<small>キャンディで パワーアップ</small></li>
+      <li><span class="how-pic how-pic--boss"><img src="./assets/invaders/bug-3.webp" alt=""></span>A boss every 5 waves<small>5ウェーブごとに ボス</small></li>
+      <li><span class="how-pic how-pic--bomb"><i></i><b>!</b></span>Dodge the ! bombs<small>「！」の ばくだんを よけよう</small></li>
+    </ul>
+    <p class="how-friends"><img src="./assets/invaders/pink-boo.webp" alt=""><img src="./assets/invaders/blue-boo.webp" alt=""><span>Booha's friends join the fight!<small>なかまも くわわるよ！</small></span><img src="./assets/invaders/green-boo.webp" alt=""><img src="./assets/invaders/purple-boo.webp" alt=""></p>
+    <button id="howCloseBtn" class="inv-btn inv-btn--main" type="button">OK!<small>わかった！</small></button>
+  </section>
 </div>
 
 <!-- tilt overlay kept as empty placeholder (engine may reference it) -->
@@ -181,6 +180,7 @@
 <script src="js/invaders-giant.js"></script>
 <script src="js/invaders-ending.js"></script>
 <script src="js/invaders-engine.js"></script>
+<script src="js/invaders-menu.js"></script>
 
 <script>
   // Inject the save panel once the core stack is up, but skip the

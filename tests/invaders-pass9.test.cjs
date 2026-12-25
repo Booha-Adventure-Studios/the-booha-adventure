@@ -36,7 +36,7 @@ assert.match(page, /booha-save-toggle/);
 // Title screen: a SAVE MENU button lives beside Continue and opens the
 // panel directly (not gated behind having a checkpoint).
 assert.match(page, /id="invadersSaveMenuBtn"/);
-const savePanelHtml = page.slice(page.indexOf('id="invadersSavePanel"'), page.indexOf('</div>\n    <div class="start-rules">', page.indexOf('id="invadersSavePanel"')));
+const savePanelHtml = page.slice(page.indexOf('id="invadersSavePanel"'), page.indexOf('id="startExitBtn"'));
 assert.match(savePanelHtml, /id="invadersSaveMenuBtn"/, 'save menu button must be inside #invadersSavePanel');
 assert.doesNotMatch(savePanelHtml.match(/<button[^>]*id="invadersSaveMenuBtn"[^>]*>/)[0], /hidden/,
   'save menu button should not be hidden the way the checkpoint-only Continue button is');

@@ -8,8 +8,9 @@
   font-family: "Booha Pop JP"; font-weight: 100 900; font-display: swap;
   src: url("../assets/fonts/mochiy-pop-one-kana.woff2") format("woff2");
 }
-.start-logo, .start-title-en, .start-title-jp, #startBtn, #invadersContinueBtn, #invadersSaveMenuBtn {
-  font-family: "Booha Pop", "Booha Pop JP", system-ui, sans-serif !important;
+:root {
+  --pop: "Booha Pop", "Booha Pop JP", system-ui, sans-serif;
+  --edge: #16091f;               /* the dark outline round every word and button */
 }
 
 
@@ -73,120 +74,155 @@ canvas {
   touch-action: none;
 }
 
-/* ── START OVERLAY ── */
+/* ── BUTTONS ── thick edge, a lit top and a side that goes down when pressed */
+.inv-btn {
+  --face: #6d3f8c; --side: #4d2b66;
+  display: block; padding: 0.35em 0.7em 0.5em;
+  border: 4px solid var(--edge); border-radius: 22px;
+  background: var(--face); color: #fff;
+  box-shadow: inset 0 3px 0 rgba(255,255,255,.35), inset 0 -7px 0 var(--side), 0 6px 0 var(--edge);
+  font: 400 clamp(20px, 3.7vh, 30px)/1.05 var(--pop);
+  text-align: center; text-shadow: 0 2px 0 rgba(0,0,0,.35);
+  cursor: pointer; touch-action: manipulation;
+  -webkit-user-select: none; user-select: none;
+}
+.inv-btn[hidden] { display: none; }
+.inv-btn:active { transform: translateY(5px); box-shadow: inset 0 -3px 0 var(--side), 0 1px 0 var(--edge); animation: none; }
+.inv-btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.inv-btn small, .inv-btn .save-jp { display: block; margin-top: 3px; font-size: max(12px, .5em); }
+.inv-btn .save-en { display: block; }
+.inv-btn--main { --face: #ff4fa3; --side: #b8246c; border-width: 5px; border-radius: 28px; font-size: clamp(30px, 5.8vh, 48px); animation: invBeat 1.8s ease-in-out infinite; }
+.inv-btn--main small, .inv-btn--main .save-jp { font-size: max(13px, .38em); }
+.inv-btn--small { border-radius: 18px; font-size: clamp(16px, 2.6vh, 21px); }
+.inv-btn--small small, .inv-btn--small .save-jp { font-size: max(12px, .62em); }
+.inv-btn--red { --face: #a03048; --side: #6e1c30; }
+@keyframes invBeat { 50% { transform: scale(1.035); } }
+
+/* ── START SCREEN ── the game itself: Dotties on top, Booha below */
 #startOverlay {
-  position: fixed; inset: 0; z-index: 9999;
-  display: flex; align-items: center; justify-content: center;
-  padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
-  background: radial-gradient(ellipse 140% 100% at 50% 20%, rgba(255,80,180,.30), rgba(0,0,0,.97));
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  position: fixed; inset: 0; z-index: 9999; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center;
+  gap: clamp(6px, 2.4vh, 22px);
+  padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: radial-gradient(ellipse at 50% 42%, rgba(18,6,28,.1), rgba(18,6,28,.74)), #0d1a18 url("../assets/invaders/background.webp") center / cover;
+  color: #fff; font-family: var(--pop); font-weight: 400;
+  -webkit-user-select: none; user-select: none;
 }
-#startOverlay .panel {
-  width: min(520px, 96vw);
-  border-radius: 24px;
-  padding: clamp(14px,3vw,24px) clamp(12px,3vw,22px) clamp(14px,3vw,20px);
-  background: linear-gradient(160deg, rgba(14,8,30,.92), rgba(6,4,20,.96));
-  border: 1.5px solid rgba(255,80,180,.45);
-  box-shadow: 0 0 50px rgba(255,80,180,.30), 0 0 100px rgba(255,80,180,.12), inset 0 1px 0 rgba(255,255,255,.08);
-  text-align: center;
-  font-family: system-ui, -apple-system, 'Noto Sans JP', sans-serif;
-  color: #fff;
-  max-height: calc(100dvh - 24px);
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-}
-.start-logo {
-  font-size: clamp(22px,6vw,34px);
-  font-weight: 900; line-height: 1; margin-bottom: 2px; letter-spacing: 0.12em;
-  background: linear-gradient(90deg, #ff6fca, #ffcc44);
-  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
-}
-.start-title-en {
-  font-weight: 900; font-size: clamp(20px,6vw,34px); letter-spacing: 0.04em;
-  background: linear-gradient(90deg, #ff6fca, #ffcc44, #ff6fca);
-  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
-  line-height: 1.1;
-}
-.start-title-jp {
-  font-weight: 800; font-size: clamp(11px,3vw,16px);
-  opacity: .80; margin-top: 3px; letter-spacing: 0.06em;
-  -webkit-text-fill-color: #fff;
-}
-.start-rules {
-  margin: clamp(10px,2.5vw,16px) 0;
-  text-align: left; display: flex; flex-direction: column;
-  gap: clamp(6px,1.5vw,10px);
-}
-.rule-row {
-  display: flex; align-items: flex-start; gap: 8px;
-  background: rgba(255,255,255,.05); border-radius: 12px;
-  padding: clamp(6px,1.5vw,10px) clamp(8px,2vw,12px);
-  border: 1px solid rgba(255,255,255,.08);
-}
-.rule-icon { font-size: clamp(16px,4vw,22px); flex-shrink: 0; line-height: 1.3; }
-.rule-text { display: flex; flex-direction: column; gap: 2px; }
-.rule-text b { font-size: clamp(11px,2.8vw,14px); color: #fff; font-weight: 800; }
-.rule-text .jp { font-size: clamp(9px,2.2vw,12px); color: rgba(255,220,120,.85); font-weight: 600; }
-.start-friends {
-  margin: clamp(8px,2vw,14px) 0;
-  padding: clamp(8px,2vw,12px);
-  border-radius: 14px;
-  background: rgba(100,200,255,.08);
-  border: 1px solid rgba(100,200,255,.20);
-  display: flex; align-items: center; justify-content: center;
-  gap: 8px; flex-wrap: wrap;
-}
-.start-friends span:first-child { font-size: clamp(18px,5vw,26px); }
-.friends-text { font-weight: 800; font-size: clamp(11px,2.8vw,15px); color: rgba(180,230,255,.95); }
-.friends-jp { font-size: clamp(9px,2.2vw,12px); color: rgba(100,200,255,.80); width: 100%; text-align: center; margin-top: 2px; }
+#startOverlay img { pointer-events: none; -webkit-user-drag: none; }
+.start-bugs { display: flex; justify-content: space-between; width: min(72vw, 860px); animation: invSway 5s ease-in-out infinite; }
+.start-bugs img { width: clamp(44px, 11.5vh, 98px); height: clamp(44px, 11.5vh, 98px); }
+@keyframes invSway { 0%, 100% { transform: translateX(-13px); } 50% { transform: translateX(13px); } }
 
-#invadersSavePanel {
-  margin: 10px 0 2px; padding: 9px 10px;
-  border: 1px solid rgba(168,245,196,.22); border-radius: 13px;
-  background: rgba(168,245,196,.06); text-align: center;
+.start-title { margin: 0; text-align: center; font-weight: 400; line-height: .98; transform: rotate(-3deg); }
+.title-booha, .title-invaders { display: block; white-space: nowrap; }
+.title-booha { font-size: min(15.5vh, 14vw); color: #ffc93d; }
+.title-invaders { font-size: min(20vh, 15.5vw); color: #ff6fbd; }
+.title-booha span, .title-invaders span {
+  display: inline-block;
+  -webkit-text-stroke: .19em var(--edge); paint-order: stroke fill; text-shadow: 0 .07em 0 var(--edge);
+  animation:
+    invDrop .5s cubic-bezier(.3,1.6,.5,1) calc(var(--n) * .045s) both,
+    invHop 2.6s ease-in-out calc(.7s + var(--n) * .15s) infinite;
 }
-#invadersSaveStatus { color: rgba(220,255,230,.78); font-size: clamp(9px,2.2vw,12px); line-height: 1.45; font-weight: 700; }
-#invadersSaveStatus span { color: rgba(168,245,196,.62); font-size: .92em; }
-#invadersContinueBtn {
-  display: block; width: min(360px,90vw); margin: 8px auto 0;
-  border: 1px solid rgba(168,245,196,.55); border-radius: 999px;
-  padding: 8px 14px; cursor: pointer; color: #071b16;
-  background: linear-gradient(90deg, #a8f5c4, #74d9ff);
-  box-shadow: 0 0 22px rgba(168,245,196,.25); font-family: inherit;
-}
-#invadersContinueBtn .save-en, #invadersContinueBtn .save-jp { display: block; font-weight: 900; }
-#invadersContinueBtn .save-en { font-size: clamp(11px,2.8vw,14px); letter-spacing: .04em; }
-#invadersContinueBtn .save-jp { font-size: clamp(10px,2.4vw,12px); margin-top: 2px; }
-#invadersContinueBtn:active { transform: scale(.97); }
+.title-jp { display: block; margin-top: .5em; font-size: clamp(15px, 3.2vh, 27px); -webkit-text-stroke: .28em var(--edge); paint-order: stroke fill; }
+@keyframes invDrop { from { opacity: 0; transform: translateY(-.9em) rotate(-25deg) scale(1.5); } }
+@keyframes invHop { 0%, 100% { transform: none; } 50% { transform: translateY(-.06em) rotate(2.5deg); } }
 
-/* Secondary to Continue — outline style so Continue stays the one
-   obvious call-to-action when a checkpoint exists. */
-#invadersSaveMenuBtn {
-  display: block; width: min(360px,90vw); margin: 8px auto 0;
-  border: 1px solid rgba(168,245,196,.35); border-radius: 999px;
-  padding: 7px 14px; cursor: pointer; color: rgba(220,255,230,.85);
-  background: rgba(168,245,196,.05); font-family: inherit;
-}
-#invadersSaveMenuBtn .save-en, #invadersSaveMenuBtn .save-jp { display: block; font-weight: 800; }
-#invadersSaveMenuBtn .save-en { font-size: clamp(10px,2.5vw,13px); letter-spacing: .04em; }
-#invadersSaveMenuBtn .save-jp { font-size: clamp(9px,2.2vw,11px); margin-top: 2px; opacity: .85; }
-#invadersSaveMenuBtn:active { transform: scale(.97); }
+#invadersSavePanel { position: relative; z-index: 2; width: clamp(290px, 36vw, 420px); margin: auto 0; display: flex; flex-direction: column; gap: clamp(9px, 1.9vh, 16px); }
+.start-row { display: flex; gap: 12px; }
+.start-row .inv-btn { flex: 1 1 0; padding-left: 4px; padding-right: 4px; }
+/* No saved run: Play is the big pink button. */
+#startOverlay:not(.has-save) .when-saved, #startOverlay.has-save .when-new { display: none; }
+#startOverlay:not(.has-save) #startBtn { --face: #ff4fa3; --side: #b8246c; border-width: 5px; border-radius: 28px; font-size: clamp(36px, 7.4vh, 60px); animation: invBeat 1.8s ease-in-out infinite; }
+#startOverlay:not(.has-save) #startBtn:active { animation: none; }
+#startOverlay:not(.has-save) #startBtn small { font-size: max(14px, .36em); }
+#startOverlay.has-save #startBtn { --face: #14784a; --side: #0c5031; }
 
-#startBtn {
-  display: block; width: min(360px,90vw); margin: clamp(10px,2.5vw,16px) auto 0;
-  border: none; border-radius: 999px;
-  padding: clamp(12px,3vw,16px) 20px clamp(10px,2.5vw,14px);
-  cursor: pointer;
-  background: linear-gradient(90deg, rgba(255,80,180,.95), rgba(255,200,60,.98));
-  box-shadow: 0 0 30px rgba(255,80,180,.55), 0 4px 20px rgba(0,0,0,.4);
-  font-family: inherit;
-  transition: transform .1s, box-shadow .1s;
-  -webkit-tap-highlight-color: transparent;
+.start-booha { position: absolute; left: max(3vw, env(safe-area-inset-left)); bottom: 2vh; width: min(41vh, 29vw); animation: invBeat 1.8s ease-in-out infinite; }
+.start-diver { position: absolute; right: 8vw; bottom: 24vh; width: min(19vh, 14vw); animation: invDive 3.4s ease-in-out infinite; }
+@keyframes invDive { 0%, 100% { transform: rotate(14deg); } 50% { transform: translate(-14px, 16px) rotate(4deg); } }
+
+#startExitBtn, #startSoundBtn { position: absolute; z-index: 2; top: max(14px, env(safe-area-inset-top)); min-height: 50px; }
+#startExitBtn { left: max(16px, env(safe-area-inset-left)); }
+#startSoundBtn { right: max(16px, env(safe-area-inset-right)); padding: 4px 11px 7px; }
+#startSoundBtn svg { display: block; width: 30px; height: 30px; fill: none; stroke: #fff; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+#startSoundBtn .horn { fill: #fff; }
+#startSoundBtn:not(.is-off) .cross, #startSoundBtn.is-off .waves { display: none; }
+#startSoundBtn.is-off { --face: #4a4152; --side: #302938; }
+#invadersSaveStatus {
+  position: absolute; right: max(20px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom));
+  text-align: right; font-size: clamp(17px, 3.3vh, 27px); line-height: 1; color: #ffd94a;
+  -webkit-text-stroke: .26em var(--edge); paint-order: stroke fill;
 }
-#startBtn:active { transform: scale(.97); }
-#startBtn .jp { display: block; font-weight: 900; font-size: clamp(18px,5vw,26px); color: #000; letter-spacing: .04em; }
-#startBtn .en { display: block; font-weight: 900; font-size: clamp(11px,2.8vw,14px); color: rgba(0,0,0,.75); margin-top: 2px; letter-spacing: .06em; }
+#invadersSaveStatus span { display: block; margin-top: 5px; font-size: max(12px, .55em); color: #fff; }
+
+/* ── HOW TO PLAY ── six pictures, no scrolling */
+#howCard {
+  position: absolute; inset: 0; z-index: 5;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: clamp(6px, 2.2vh, 20px);
+  padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: rgba(18,6,28,.93); text-align: center;
+}
+#howCard[hidden] { display: none; }
+#howCard h2 { margin: 0; font-weight: 400; font-size: clamp(26px, 7.4vh, 62px); line-height: 1; color: #63eeb0; -webkit-text-stroke: .19em var(--edge); paint-order: stroke fill; }
+#howCard h2 small { margin-left: .5em; font-size: .4em; color: #fff; }
+.how-steps { list-style: none; margin: 0; padding: 0; width: min(100%, 980px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(6px, 2vh, 18px) clamp(10px, 2vw, 22px); }
+.how-steps li { font-size: clamp(15px, 2.7vh, 22px); line-height: 1.1; }
+.how-steps small, .how-friends small { display: block; margin-top: 2px; font-size: max(12px, .72em); color: #ffe28a; }
+.how-pic {
+  position: relative; display: flex; align-items: center; justify-content: center; gap: 4%;
+  height: clamp(60px, 18vh, 150px); margin-bottom: 6px; overflow: hidden;
+  border: 4px solid var(--edge); border-radius: 20px; box-shadow: 0 5px 0 var(--edge);
+  background: #0d1a18 url("../assets/invaders/background.webp") center / 220%;
+}
+.how-pic img { height: 74%; width: auto; }
+.how-pic b { font-weight: 400; font-size: clamp(34px, 9vh, 74px); line-height: 1; color: #ffc93d; -webkit-text-stroke: .17em var(--edge); paint-order: stroke fill; }
+.how-pic--move img { animation: howSlide 2.4s ease-in-out infinite; }
+@keyframes howSlide { 0%, 100% { transform: translateX(-22%); } 50% { transform: translateX(22%); } }
+.how-pic--streak b { color: #ff9a3d; transform: rotate(-4deg); animation: invBeat .9s ease-in-out infinite; }
+.how-pic--boo i { position: absolute; left: 50%; top: 50%; height: 92%; aspect-ratio: 1; transform: translate(-50%, -50%); border: 6px solid #ffe28a; border-radius: 50%; box-shadow: 0 0 20px #ffc93d; }
+.how-pic--boo img { height: 66%; }
+.how-pic--candy img { height: 52%; }
+.how-pic--boss img { height: 118%; }
+.how-pic--bomb i { position: absolute; left: 50%; top: 50%; height: 52%; aspect-ratio: 1; margin: 0; background: #ff5a24; border: 4px solid var(--edge); border-radius: 12px; transform: translate(-50%, -50%) rotate(45deg); box-shadow: 0 0 22px #ff7a2a; }
+.how-pic--bomb b { position: relative; color: #fff; font-size: clamp(28px, 7.4vh, 60px); }
+.for-keys { display: none; }
+@media (hover: hover) and (pointer: fine) { .for-keys { display: inline; } .for-touch { display: none; } }
+.how-friends { margin: 0; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: clamp(15px, 2.6vh, 21px); line-height: 1.1; }
+.how-friends img { height: clamp(30px, 6.4vh, 54px); }
+#howCloseBtn { min-width: 200px; }
+
+/* Phones held sideways */
+@media (orientation: landscape) and (max-height: 520px) {
+  #startOverlay { gap: 5px; }
+  .start-title { margin-top: 2px; }
+  .title-booha, .title-invaders { display: inline-block; }
+  .title-booha { font-size: min(18vh, 8.4vw); margin-right: .22em; }
+  .title-invaders { font-size: min(20.5vh, 9.6vw); }
+  .title-jp { margin-top: .2em; }
+  #invadersSavePanel { width: 330px; gap: 8px; margin: auto 0 0; }
+  .inv-btn { border-width: 4px; border-radius: 17px; box-shadow: inset 0 2px 0 rgba(255,255,255,.35), inset 0 -5px 0 var(--side), 0 4px 0 var(--edge); font-size: 19px; }
+  .inv-btn--main { font-size: 28px; }
+  .inv-btn--small { font-size: 16px; }
+  #startOverlay:not(.has-save) #startBtn { font-size: 40px; }
+  .start-booha { width: min(46vh, 24vw); }
+  #howCard h2 { font-size: 24px; }
+  .how-pic { height: 17vh; margin-bottom: 3px; border-width: 3px; border-radius: 14px; }
+  .how-friends { display: none; }
+  #howCloseBtn { font-size: 22px; }
+}
+/* A tall, narrow window */
+@media (orientation: portrait) {
+  #startOverlay { padding-top: 78px; }
+  #invadersSavePanel { width: min(84vw, 420px); margin: 0; }
+  .start-booha { left: 50%; margin-left: -17vh; width: 34vh; bottom: 7vh; }
+  .start-diver { display: none; }
+  .how-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #startOverlay *, .inv-btn { animation: none !important; }
+}
 
 /* ── ROTATE OVERLAY ── */
 #rotateOverlay {

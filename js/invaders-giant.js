@@ -17,7 +17,7 @@ function startGiant() {
   giant.t = GIANT_CONFIG.eatSec + GIANT_CONFIG.fullSec;
   giant.eaten = 0;
   player.hurtT = 0;
-  duckMusic(1);
+  duckMusic(0.7);
   doShake(12, 0.4);
   popSide("GIANT BOOHA!", "ジャイアント ブーハー！", "gold");
 }
@@ -68,7 +68,7 @@ function letGo() { for (const b of bugs) if (b.sucked) { b.sucked = false; b.sx 
 function burp() {
   letGo();
   playSfx("burp");
-  duckMusic(0.7);
+  duckMusic(0.5);
   doShake(14, 0.5);
   boo.x = player.x + player.w/2; boo.y = player.y; boo.waveR = player.w; boo.touched.clear();
 }

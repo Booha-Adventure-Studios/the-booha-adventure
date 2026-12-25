@@ -269,11 +269,15 @@ const SOUND_CONFIG = {
   master:       0.8,
   effects:      1.9,
   music:        1.35,    // the march
+  boo:          0.17,    // the shout, before "effects" makes it louder
+  duckTo:       0.5,     // how far the music steps back for a BOO (1 = not at all)
+  bookAhead:    0.3,     // seconds of music booked ahead; hides short stutters
   tempoPerWave: 1.6,      // beats per minute added each wave (songs set their own start)
   tempoRise:    0.55,     // this much faster by the last bug of a wave
   bossTempoRise: 0.32,    // and by a boss's last bit of health
   dangerEnergy: 25,       // heartbeat from here down
-  maxVoices:    40,
+  maxVoices:    44,
+  keptForMusic: 8,       // of those, never used by effects
 };
 
 // ── THE BOO ──────────────────────────────────────────────────

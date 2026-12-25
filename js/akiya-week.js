@@ -22,33 +22,57 @@
   const TEST = /[?&]test=1(&|$)/.test(window.location.search);
   let testing = { captures: 0, escapes: 0 };
   let testCharges = 3;
+  let pending = null;
+  let lastOccurrence = '';
   const whole = v => (Number.isFinite(Number(v)) ? Math.max(0, Math.floor(Number(v))) : 0);
   const store = () => window.BoohaAdventure && window.BoohaAdventure.save;
 
+  function counters(data) {
+    const worlds = data.weekly && data.weekly.worlds;
+    const saved = worlds && worlds.akiya;
+    const occurrence = (worlds && worlds.occurrenceKey) || '';
+    lastOccurrence = occurrence;
+    if (pending && pending.occurrence !== occurrence) pending = null;
+    return {
+      captures: Math.max(whole(saved && saved.captures), pending ? pending.captures : 0),
+      escapes: Math.max(whole(saved && saved.escapes), pending ? pending.escapes : 0),
+    };
+  }
   function read() {
     if (TEST) return { ...testing };
-    try {
-      const data = store().load();
-      const saved = data.weekly && data.weekly.worlds && data.weekly.worlds.akiya;
-      return { captures: whole(saved && saved.captures), escapes: whole(saved && saved.escapes) };
-    } catch (_) { return { ...testing }; }
+    try { testing = counters(store().load()); return { ...testing }; }
+    catch (_) { return { ...testing }; }
   }
   const Charms = window.BoohaAkiyaCharms;
   if (TEST) Charms.pretend({});
   function add(what, charm) {
-    const now = read(); now[what] += 1;
-    testing = { ...now };                                 // still counts if the save will not take it
-    if (TEST) { if (charm) { const box = { akiya: { charms: Charms.owned() } }; Charms.addTo(box, charm, Date.now()); Charms.pretend(box.akiya.charms); } return now; }
-    try {
-      const data = store().load();
-      const weekly = data.weekly || (data.weekly = {});
-      const worlds = weekly.worlds || (weekly.worlds = {});
-      const house = worlds.akiya || (worlds.akiya = {});
-      house.captures = now.captures; house.escapes = now.escapes;
-      if (charm) Charms.addTo(data, charm, Date.now());
-      store().save(data);
-      if (window.BoohaSync && window.BoohaSync.checkpoint) window.BoohaSync.checkpoint('adventure');
-    } catch (err) { console.warn('[Akiya] not saved', err); }
+    if (TEST) {
+      testing[what] += 1;
+      if (charm) {
+        const box = { akiya: { charms: Charms.owned() } };
+        Charms.addTo(box, charm, Date.now()); Charms.pretend(box.akiya.charms);
+      }
+      return { ...testing };
+    }
+    let data;
+    try { data = store().load(); }
+    catch (err) { console.warn('[Akiya] could not load save', err); }
+    const now = data ? counters(data) : { ...testing };
+    now[what] += 1;
+    testing = { ...now };
+    pending = { ...now, occurrence: lastOccurrence, charm: pending && pending.charm || charm };
+    if (data) {
+      try {
+        const weekly = data.weekly || (data.weekly = {});
+        const worlds = weekly.worlds || (weekly.worlds = {});
+        const house = worlds.akiya || (worlds.akiya = {});
+        house.captures = now.captures; house.escapes = now.escapes;
+        if (pending.charm) Charms.addTo(data, pending.charm, Date.now());
+        if (store().save(data) === false) return now;
+        pending = null;
+        if (window.BoohaSync && window.BoohaSync.checkpoint) window.BoohaSync.checkpoint('adventure');
+      } catch (err) { console.warn('[Akiya] not saved', err); }
+    }
     return now;
   }
 
@@ -82,7 +106,7 @@
     escape: charm => add('escapes', charm),
     // The charm waiting in tonight's last box, or null once this week's is won.
     charmTonight: () => (read().escapes ? null : Charms.next(Charms.owned())),
-    locked: () => read().captures >= LIMIT,
+    locked: () => !TEST && read().captures >= LIMIT,
     // Test mode only: open the house again.
     reset() { testing = { captures: 0, escapes: 0 }; },
   };

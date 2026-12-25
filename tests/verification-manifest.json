@@ -271,6 +271,11 @@
       "reason": "Booha Invaders: every popup word in one place, one big message at a time, and the game's own two fonts."
     },
     {
+      "path": "tests/invaders-pass20.test.cjs",
+      "status": "verify",
+      "reason": "Booha Invaders: sound that rebuilds itself if it dies, nothing booked during a phone call, and the new start screen."
+    },
+    {
       "path": "tests/invaders-pass3.test.cjs",
       "status": "verify",
       "reason": "Current Booha Invaders pass 3 contract."

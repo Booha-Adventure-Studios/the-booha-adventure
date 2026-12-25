@@ -7,9 +7,10 @@
    - with little energy left it goes dull and a heartbeat joins in;
    - it steps back while Booha shouts, and stops for pause and mute.
 
-   The engine calls tickMarch() every frame; it books notes a moment ahead. */
+   The engine calls tickMarch() every frame; it books notes a moment ahead, so
+   a short stutter on screen is not heard. */
 
-const march = { song: null, step: 0, nextAt: null, tempo: 0, gain: null, tone: null, dull: false, playing: false, duckedUntil: 0 };
+const march = { song: null, step: 0, nextAt: null, tempo: 0, gain: null, dull: false, playing: false, duckedUntil: 0 };
 
 function currentSong() {
   if (ending.on) return ending.t > 2.6 ? "party" : null;      // after the win fanfare
@@ -36,14 +37,14 @@ function marchAllowed() {
 }
 
 function buildMarch() {
-  march.tone = audioCtx.createBiquadFilter();
-  march.tone.type = "lowpass"; march.tone.frequency.value = 9000;
   march.gain = audioCtx.createGain();
   march.gain.gain.value = SOUND_CONFIG.music;
-  march.tone.connect(march.gain); march.gain.connect(audioOut);
+  march.gain.connect(audioMusic);
 }
+function forgetMarch() { march.gain = null; march.nextAt = null; march.playing = false; }
 
 function tickMarch() {
+  checkAudio(performance.now() / 1000);
   if (!audioCtx || !audioOut || audioCtx.state !== "running") { march.nextAt = null; return; }
   if (!march.gain) buildMarch();
   const now = audioNow(), allowed = marchAllowed();
@@ -54,45 +55,43 @@ function tickMarch() {
   }
   if (!allowed) { march.nextAt = null; march.tempo = 0; return; }
 
-  const dull = player.energy <= SOUND_CONFIG.dangerEnergy && !ending.on;
-  if (dull !== march.dull) {
-    march.dull = dull;
-    march.tone.frequency.setTargetAtTime(dull ? 650 : 9000, now, 0.25);
-  }
+  march.dull = player.energy <= SOUND_CONFIG.dangerEnergy && !ending.on;
 
   const name = currentSong(), song = SONGS[name], length = song.steps * song.chords.length;
   if (name !== march.song) { march.song = name; march.step = 0; march.nextAt = null; march.tempo = 0; }
-  if (march.nextAt == null || march.nextAt < now - 0.2) {   // (re)start on a bar line
+  if (march.nextAt == null || march.nextAt < now - 2) {     // (re)start on a bar line
     march.nextAt = now + 0.06;
     march.step = Math.ceil(march.step / song.steps) * song.steps % length;
   }
   const want = marchTempo();
   march.tempo = march.tempo ? march.tempo + (want - march.tempo) * 0.03 : want;
-  while (march.nextAt < now + 0.12) {
+  while (march.nextAt < now + SOUND_CONFIG.bookAhead) {
     const len = 30 / march.tempo;                            // half a beat
-    playMarchStep(march.step, march.nextAt, len, name);
+    if (march.nextAt >= now) playMarchStep(march.step, march.nextAt, len, name);   // late after a freeze: skip it, keep the beat
     march.nextAt += len;
     march.step = (march.step + 1) % length;
   }
 }
 
 function playMarchStep(step, when, len, name = currentSong() || "forest") {
-  const song = SONGS[name], out = march.tone;
+  const song = SONGS[name], out = march.gain, dull = march.dull;
   const s = step % song.steps, bar = Math.floor(step / song.steps);
-  const say = o => note({ when, out, ...o });
-  const tap = o => hiss({ when, out, ...o });
-  const ring = (midi, o) => bell(midi, { when, out, ...o });
+  // Nearly out of energy: every note sounds as if through a wall.
+  const wall = o => dull ? { ...o, mouth: Math.min(o.mouth || 650, 650), q: 0.7 } : o;
+  const say = o => note({ when, out, ...wall(o) });
+  const tap = o => hiss({ when, out, ...o, ...(dull ? { f: Math.min(o.f, 700), to: Math.min(o.to || o.f, 500), g: o.g * 0.5 } : {}) });
+  const ring = (midi, o) => bell(midi, { when, out, ...wall(o) });
   try {
     song.play({ step, s, bar, len, band: weaponLevel(), chord: song.chords[bar], tune: song.tune[step] || 0, say, tap, ring });
     if (march.dull && (s === 0 || s === 1)) say({ f: 170, to: 55, dur: 0.17, type: "triangle", g: s ? 0.5 : 0.75 });
   } catch (_) {}
 }
 
-// Make room for the BOO.
+// Step back for a moment, never away: the tune must stay audible.
 function duckMusic(seconds) {
   if (!audioCtx || !march.gain || !march.playing) return;
   const now = audioNow();
   march.gain.gain.cancelScheduledValues(now);
-  march.gain.gain.setTargetAtTime(SOUND_CONFIG.music * 0.12, now, 0.02);
-  march.gain.gain.setTargetAtTime(SOUND_CONFIG.music, now + seconds, 0.22);
+  march.gain.gain.setTargetAtTime(SOUND_CONFIG.music * SOUND_CONFIG.duckTo, now, 0.03);
+  march.gain.gain.setTargetAtTime(SOUND_CONFIG.music, now + seconds, 0.15);
 }

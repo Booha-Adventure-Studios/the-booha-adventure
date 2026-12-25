@@ -8,11 +8,15 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const need = file => require(path.join(ROOT, 'js', file));
-const R = need('akiya-rooms.js');
-const P = need('akiya-puzzles.js');
-const X = need('akiya-shadow.js');
-const C = need('akiya-charms.js');
+const scripts = vm.createContext({});
+const need = (file, name) => {
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'js', file), 'utf8'), scripts, { filename: file });
+  return scripts[name];
+};
+const R = need('akiya-rooms.js', 'BoohaAkiyaRooms');
+const P = need('akiya-puzzles.js', 'BoohaAkiyaPuzzles');
+const X = need('akiya-shadow.js', 'BoohaAkiyaShadow');
+const C = need('akiya-charms.js', 'BoohaAkiyaCharms');
 const art = file => fs.existsSync(path.join(ROOT, 'assets/img/akiya', file));
 let seed = 20261225;
 const rng = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -114,6 +118,30 @@ assert.strictEqual(store.weekly.worlds.akiya.flashlightCharges, 3, 'the rest of 
 assert.deepStrictEqual([Week.spend(), Week.charges()], [true, 2], 'a flash spends one of the charges Nuppi gives');
 assert.strictEqual(Object.keys(store.akiya.charms).length, 12, 'charms survive Sunday');
 assert.strictEqual(saves, 16, 'every capture, escape and flash is written at once');
+
+// A rejected write cannot erase a capture in the current page, and a later
+// successful write carries the outstanding captures into the stored record.
+store.weekly = { worlds: { occurrenceKey: 'week-a', akiya: {} } };
+const save = page.BoohaAdventure.save.save;
+page.BoohaAdventure.save.save = () => false;
+Week.capture(); Week.capture();
+assert.strictEqual(Week.read().captures, 2);
+page.BoohaAdventure.save.save = save;
+Week.capture();
+assert.strictEqual(Week.locked(), true);
+assert.strictEqual(store.weekly.worlds.akiya.captures, 3);
+page.BoohaAdventure.save.save = () => false;
+Week.capture();
+store.weekly = { worlds: { occurrenceKey: 'week-b', akiya: {} } };
+assert.strictEqual(Week.read().captures, 0, 'pending captures expire on Sunday');
+page.BoohaAdventure.save.save = save;
+
+const testPage = { location: { search: '?test=1' }, BoohaAkiyaCharms: null };
+const testContext = vm.createContext({ window: testPage, console });
+['akiya-charms.js', 'akiya-week.js'].forEach(f => vm.runInContext(fs.readFileSync(path.join(ROOT, 'js', f), 'utf8'), testContext, { filename: f }));
+for (let i = 0; i < 4; i++) testPage.BoohaAkiyaWeek.capture();
+assert.strictEqual(testPage.BoohaAkiyaWeek.locked(), false, 'test mode stays open');
+
 
 // Both pages load what they need, in order.
 const order = (file, names) => { const html = fs.readFileSync(path.join(ROOT, file), 'utf8'); names.reduce((from, n) => { const at = html.indexOf(n, from); assert.ok(at > from, `${file}: ${n}`); return at; }, 0); };

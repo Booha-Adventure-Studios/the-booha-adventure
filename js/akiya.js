@@ -410,7 +410,7 @@
     grabbed.t += dt;
     if (grabbed.told || grabbed.t < 1500) return;
     grabbed.told = true;
-    if (grabbed.week.captures >= Week.LIMIT) { lockUp(); return; }
+    if (!Week.TEST && grabbed.week.captures >= Week.LIMIT) { lockUp(); return; }
     [...$('ak-candles').children].forEach((c, i) => c.classList.toggle('is-out', i < grabbed.week.captures));
     $('ak-caught').hidden = false;
     $('ak-retry').focus({ preventScroll: true });
@@ -738,6 +738,13 @@
   async function init() {
     Charms.sound = (name, o) => { S.wake(); if (name === 'hush') S.hush(2600); else S.play(name, o); };
     listen();
+    if (!Week.TEST && !window.BoohaUnlockSystem?.isBonusGameUnlocked('akiya')) {
+      $('ak-title').hidden = false;
+      $('ak-enter').hidden = true;
+      $('ak-say').innerHTML = '今週、迷路の9つのゲームで、それぞれ星を2つ以上集めてね。<span lang="en">Earn at least 2 stars on each of the 9 Maze games this week to open Akiya.</span>';
+      $('ak-fade').classList.remove('on');
+      return;
+    }
     resize();
     await loadBooha();
     try { picture = await pictureOf(R.START); }
