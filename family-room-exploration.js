@@ -14,7 +14,64 @@
     const images = new Map();
     const clueImages = new Map();
     const cacheRequested = new Set();
-    const ghosts = window.FamilyRoomGhosts.create(api);
+    const warning = document.getElementById('house-orientation');
+    const warningShadow = document.getElementById('orientation-shadow');
+    const warningText = document.getElementById('orientation-count');
+    const chaseText = document.getElementById('house-chase');
+    const defense = document.getElementById('house-defense');
+    let portraitMs = 0;
+    let portraitFrame = null;
+    let captured = false;
+    let captureFrame = null;
+    const ghosts = window.FamilyRoomGhosts.create({ ...api, onCapture: capture });
+
+    function capture() {
+      if (captured) return;
+      captured = true;
+      captureFrame = null;
+      api.releasePointerInteraction();
+      warning.hidden = false;
+      warningShadow.style.transform = 'scale(3.4)';
+      warningText.textContent = 'IT FOUND YOU / みつかった';
+      warning.classList.add('caught');
+    }
+
+    function portrait() {
+      const { width, height } = api.snapshot();
+      return width > 0 && height > width;
+    }
+
+    function orientation(time) {
+      const { paused } = api.snapshot();
+      if (captured) {
+        if (captureFrame === null) captureFrame = time;
+        if (time - captureFrame >= 1200) api.exitHouse();
+        return true;
+      }
+      if (!portrait()) {
+        warning.hidden = true;
+        portraitMs = 0;
+        portraitFrame = null;
+        return false;
+      }
+      warning.hidden = false;
+      if (!paused && portraitFrame !== null) portraitMs += clamp(time - portraitFrame, 0, 100);
+      portraitFrame = paused ? null : time;
+      ghosts.pause();
+      const progress = Math.min(1, portraitMs / 12000);
+      warningShadow.style.transform = `scale(${.45 + progress * 2.7})`;
+      warningShadow.style.opacity = String(.42 + progress * .56);
+      warningText.textContent = `TURN SIDEWAYS BEFORE IT REACHES YOU · ${Math.ceil((12000 - portraitMs) / 1000)} / よこに して！`;
+      if (progress >= 1) capture();
+      return true;
+    }
+
+    function defend() {
+      if (captured || portrait() || !ghosts.pursuing() || !api.consumeCharge()) return;
+      ghosts.defend();
+      draw();
+    }
+
     let collected = 0;
     let roomId = 'genkan';
     let loading = false;
@@ -104,7 +161,7 @@
     function nearbyEvidence() {
       const { state, exitConfirmOpen, booha } = api.snapshot();
       const clue = api.evidence[collected];
-      if (state !== 'exploring' || exitConfirmOpen || loading || clue?.room !== roomId || !api.imageReady(clueImages.get(clue.id))) return null;
+      if (captured || portrait() || ghosts.pursuing() || state !== 'exploring' || exitConfirmOpen || loading || clue?.room !== roomId || !api.imageReady(clueImages.get(clue.id))) return null;
       const [u, v, radius] = anomalyFor(clue).target;
       const [x, y] = api.roomPoint([u, v]);
       return Math.hypot(booha.x - x, booha.y - y) <= api.roomMinDimension() * Math.min(radius, .13) ? clue : null;
@@ -125,7 +182,11 @@
 
     function draw() {
       const { state, exitConfirmOpen, width, height, roomCamera } = api.snapshot();
-      doorButton.hidden = state !== 'exploring' || loading || exitConfirmOpen;
+      doorButton.hidden = captured || portrait() || state !== 'exploring' || loading || exitConfirmOpen;
+      chaseText.hidden = doorButton.hidden || !ghosts.pursuing();
+      defense.hidden = chaseText.hidden;
+      defense.disabled = api.charges() < 1;
+      defense.textContent = `FLASHLIGHT · ${api.charges()} / フラッシュライト`;
       investigation.hidden = state !== 'exploring' || exitConfirmOpen;
       investigateButton.hidden = !nearbyEvidence();
       if (doorButton.hidden) return;
@@ -138,7 +199,7 @@
 
     function approach() {
       const { state, exitConfirmOpen, booha } = api.snapshot();
-      if (state !== 'exploring' || loading || exitConfirmOpen) return;
+      if (captured || portrait() || state !== 'exploring' || loading || exitConfirmOpen) return;
       retryRequired = false;
       [booha.targetX, booha.targetY] = api.roomPoint(api.doors[roomId].point);
     }
@@ -182,7 +243,7 @@
     }
 
     function start() {
-      if (api.snapshot().state !== 'title' || loading) return;
+      if (portrait() || captured || api.snapshot().state !== 'title' || loading) return;
       retryRequired = false;
       restoreEvidence();
       updateNotes();
@@ -193,19 +254,19 @@
     function update(time) {
       const { state, exitConfirmOpen, paused, booha } = api.snapshot();
       if (state !== 'exploring' || loading || exitConfirmOpen || paused) { ghosts.pause(); return; }
-      ghosts.update(time);
       const door = api.doors[roomId];
       const [x, y] = api.roomPoint(door.point);
       const near = Math.hypot(booha.x - x, booha.y - y) < api.roomMinDimension() * .055;
       if (!near) retryRequired = false;
       if (near && !retryRequired) load(door.to);
-      else draw();
+      else { ghosts.update(time); draw(); }
     }
 
     doorButton.addEventListener('click', approach);
     investigateButton.addEventListener('click', investigate);
-    return { start, approach, investigate, update, draw, drawEvidence,
-      drawGhosts: ghosts.draw, ghostLightScale: ghosts.lightScale, pauseGhosts: ghosts.pause,
+    defense.addEventListener('click', defend);
+    return { start, approach, investigate, update, draw, drawEvidence, orientation, defend, get blocked() { return portrait() || captured; },
+      drawGhosts: ghosts.draw, ghostLightScale: ghosts.lightScale, pauseGhosts: () => { ghosts.pause(); portraitFrame = null; },
       get loading() { return loading; } };
   }
 

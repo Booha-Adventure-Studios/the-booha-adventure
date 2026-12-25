@@ -2385,7 +2385,6 @@
     window.UtsurobaReading.start({
       drifter,
       reviewOnly: true,
-      skipOnboarding: true,
       adaptiveMode,
       quest: { episodeId: reviewEntry.episodeId, readingDifficulty: readingMode(reviewEntry.difficulty || 'start'), readingIndex: 0, mechanicIndex: 0, postcard: reviewEntry.postcard || null },
       onClose: () => { state.inputLocked = false; scheduleUtsurobaFrame(); },
@@ -2826,12 +2825,6 @@
     return ok;
   }
 
-  function persistReadingOnboarding(patch) {
-    const data = loadSave();
-    data.utsuroba.readingOnboarding = { ...(data.utsuroba.readingOnboarding || {}), ...patch };
-    return writeSave(data);
-  }
-
   /* Pass 2 adapter: quest code supplies state callbacks; the reading module
      owns the episode loading, transcript UI, and comprehension interaction. */
   function startReadingChallenge(drifter, quest) {
@@ -2844,8 +2837,6 @@
       quest,
       persist: persistQuestPatch,
       adaptiveMode: readUtsuroba().readingOnboarding?.calibration || 'guided',
-      onboarding: readUtsuroba().readingOnboarding,
-      persistOnboarding: persistReadingOnboarding,
       onReadingEvent: recordWeeklyReadingEvent,
       onMash: () => boohaEndsQuest(drifter.id),
       onClose: () => {

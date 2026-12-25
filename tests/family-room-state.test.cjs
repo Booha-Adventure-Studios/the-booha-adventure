@@ -219,7 +219,7 @@ function element(id) {
   };
 }
 
-const ids = ['room-canvas', 'controls', 'start-panel', 'study-panel', 'study-title', 'study-start-button', 'study-back-button', 'message-panel', 'message-kicker', 'message-title', 'message-copy', 'message-button', 'message-kicker-en', 'message-kicker-jp', 'message-title-en', 'message-title-jp', 'message-copy-en', 'message-copy-jp', 'message-button-en', 'message-button-jp', 'transition-curtain', 'observation-note', 'observation-en', 'observation-jp', 'andon', 'clue-card', 'clue-close', 'clue-en', 'clue-jp', 'sound-toggle', 'sound-state', 'sound-state-jp', 'start-button', 'practice-button', 'house-doorway', 'house-location', 'house-status', 'house-investigation', 'house-investigate', 'house-notes-summary', 'house-notes', 'house-latest', 'back-button', 'fly-away-button', 'leave-button', 'leave-en', 'leave-jp', 'undo-button', 'mark-confirm-panel', 'mark-confirm-title-en', 'mark-confirm-title-jp', 'mark-confirm-object-en', 'mark-confirm-object-jp', 'mark-yes-button', 'mark-no-button', 'start-case-kicker-en', 'start-case-kicker-jp', 'study-case-kicker-en', 'study-case-kicker-jp', 'exit-button', 'exit-confirm-panel', 'exit-yes-button', 'exit-no-button'];
+const ids = ['room-canvas', 'controls', 'start-panel', 'study-panel', 'study-title', 'study-start-button', 'study-back-button', 'message-panel', 'message-kicker', 'message-title', 'message-copy', 'message-button', 'message-kicker-en', 'message-kicker-jp', 'message-title-en', 'message-title-jp', 'message-copy-en', 'message-copy-jp', 'message-button-en', 'message-button-jp', 'transition-curtain', 'observation-note', 'observation-en', 'observation-jp', 'andon', 'clue-card', 'clue-close', 'clue-en', 'clue-jp', 'sound-toggle', 'sound-state', 'sound-state-jp', 'start-button', 'practice-button', 'house-doorway', 'house-location', 'house-status', 'house-orientation', 'orientation-shadow', 'orientation-count', 'house-chase', 'house-defense', 'house-investigation', 'house-investigate', 'house-notes-summary', 'house-notes', 'house-latest', 'back-button', 'fly-away-button', 'leave-button', 'leave-en', 'leave-jp', 'undo-button', 'mark-confirm-panel', 'mark-confirm-title-en', 'mark-confirm-title-jp', 'mark-confirm-object-en', 'mark-confirm-object-jp', 'mark-yes-button', 'mark-no-button', 'start-case-kicker-en', 'start-case-kicker-jp', 'study-case-kicker-en', 'study-case-kicker-jp', 'exit-button', 'exit-confirm-panel', 'exit-yes-button', 'exit-no-button'];
 const nodes = Object.fromEntries(ids.map(id => [id, element(id)]));
 nodes['andon'].style.setProperty = (name, value) => { nodes['andon'].style[name] = value; };
 const listeners = {};
@@ -253,7 +253,7 @@ let now = 0;
 const context = {
   console: { warn() {}, error() {} }, document,
   window: {
-    innerWidth: 1024, innerHeight: 1536, devicePixelRatio: 1,
+    innerWidth: 1536, innerHeight: 864, devicePixelRatio: 1,
     location: { origin: 'https://example.test', href: 'https://example.test/family-room.html' },
     BoohaAdventure: {
       save: {
@@ -356,7 +356,7 @@ assert.strictEqual(context.window.location.href, 'utsuroba.html?room=room_05', '
     assert.strictEqual(nodes['house-location'].textContent, expectedLocation);
   }
   function investigateAt(u, v, expectedIds, keyboard = false) {
-    const event = { clientX: u * 1024, clientY: v * 1536, pointerId: 1 };
+    const event = { clientX: u * 1536, clientY: v * 864, pointerId: 1 };
     nodes['room-canvas'].onpointerdown(event);
     nodes['room-canvas'].onpointerup(event);
     for (let i = 0; i < 100 && nodes['house-investigate'].hidden; i++) tick();
@@ -417,6 +417,7 @@ assert.strictEqual(context.window.location.href, 'utsuroba.html?room=room_05', '
   frames.length = 0;
   requests.length = 0;
   loadedImages.length = 0;
+  savedData.weekly.worlds.familyRoom.flashlightCharges = 1;
   vm.runInContext(source, context, { filename: 'family-room-exploration.js' });
   nodes['start-button'].onclick();
   assert(nodes['house-notes-summary'].textContent.includes('4'));
@@ -424,6 +425,28 @@ assert.strictEqual(context.window.location.href, 'utsuroba.html?room=room_05', '
   assert(cached('overlays/genkan_wet_footprints.webp') && cached('overlays/genkan_shoes_extra.webp'));
   assert(!loaded('living_base.webp') && !loaded('overlays/talisman.webp') && !loaded('overlays/eyes.webp'), 'resuming must keep unvisited room and ghost assets deferred');
   assert.strictEqual(events.length, completedBefore);
+  for (let i = 0; i < 500 && nodes['house-chase'].hidden; i++) tick();
+  assert.strictEqual(nodes['house-chase'].hidden, false, 'a Follower starts hunting after its warning');
+  nodes['house-defense'].onclick();
+  assert.strictEqual(savedData.weekly.worlds.familyRoom.flashlightCharges, 0, 'flashlight defense consumes a saved charge');
+  assert.strictEqual(nodes['house-chase'].hidden, true, 'a burst ends the pursuit');
+  nodes['house-defense'].onclick();
+  assert.strictEqual(savedData.weekly.worlds.familyRoom.flashlightCharges, 0, 'repeated defense cannot create negative charges');
+  // Rotating back in time cancels the horror warning; staying portrait ejects Booha.
+  context.window.requestAnimationFrame = context.requestAnimationFrame;
+  context.window.innerWidth = 390; context.window.innerHeight = 844;
+  listeners['window:resize']();
+  for (let i = 0; i < 10; i++) tick();
+  assert.strictEqual(nodes['house-orientation'].hidden, false);
+  context.window.innerWidth = 1536; context.window.innerHeight = 864;
+  listeners['window:resize']();
+  for (let i = 0; i < 10; i++) tick();
+  assert.strictEqual(nodes['house-orientation'].hidden, true);
+  context.window.innerWidth = 390; context.window.innerHeight = 844;
+  listeners['window:resize']();
+  for (let i = 0; i < 2000 && !context.window.location.href.includes('utsuroba.html'); i++) tick();
+  assert.strictEqual(context.window.location.href, 'utsuroba.html?room=room_05');
+  assert.strictEqual(evidenceIds().length, 4, 'portrait capture keeps collected evidence');
 }
 
 // Distinct, room-specific shadow behavior is independent of evidence scoring.
@@ -447,12 +470,13 @@ assert.strictEqual(context.window.location.href, 'utsuroba.html?room=room_05', '
     globalAlpha: 1, save() { this.savedAlpha = this.globalAlpha; }, restore() { this.globalAlpha = this.savedAlpha; },
     drawImage(art, x, y, w, h) { draws.push({ url: art.url, x: x + w / 2, y: y + h / 2, alpha: this.globalAlpha }); },
   };
+  let captures = 0;
   const ghostApi = {
     hauntings: sandbox.window.FamilyRoomRooms.HOUSE_HAUNTINGS, ctx,
     roomPoint: ([u, v]) => [u * 1000, v * 1500], roomMinDimension: () => 1000,
     roomCoordinates: (x, y) => ({ u: x / 1000, v: y / 1500 }), lightRadius: () => 260,
     imageReady: art => !!art?.complete, overlayAssetUrl: ghost => `overlays/${ghost.assetId}.webp`,
-    snapshot: () => snap, onHaunt: (...cue) => cues.push(cue), reduced: false,
+    snapshot: () => snap, onCapture: () => { captures += 1; }, onHaunt: (...cue) => cues.push(cue), reduced: false,
   };
   const ghosts = sandbox.window.FamilyRoomGhosts.create(ghostApi);
   let time = 0;
@@ -491,19 +515,29 @@ assert.strictEqual(context.window.location.href, 'utsuroba.html?room=room_05', '
   advance(2200);
   const follower = appearance();
   assert(follower?.url === 'overlays/shadow.webp', 'after two clues the Follower has priority on return');
-  advance(1400);
+  advance(3000);
   const closer = appearance();
   const gap = ghost => Math.hypot(ghost.x - snap.booha.x, ghost.y - snap.booha.y);
   assert(gap(closer) < gap(follower), 'the Follower creeps toward Booha');
-  assert(gap(closer) >= 260 * 1.16 - 1, 'the Follower stops outside the lantern');
+  assert(ghosts.pursuing(), 'the Follower begins its dangerous pursuit after a warning');
   snap.paused = true;
   ghosts.pause();
   advance(15000);
   assert.deepStrictEqual(appearance(), closer, 'hidden time must not move or expire the ghost');
   snap.paused = false;
-  snap.booha = { x: closer.x, y: closer.y };
+  assert(ghosts.defend(), 'a flashlight defense repels an active pursuit');
   advance(1000);
-  assert.strictEqual(appearance(), null, 'the Follower fades instead of catching Booha in Pass 3');
+  assert.strictEqual(appearance(), null);
+  assert.strictEqual(captures, 0);
+  ghosts.enter('genkan', 2);
+  advance(4200);
+  const hunter = appearance();
+  if (hunter?.url !== 'overlays/shadow.webp') { ghosts.enter('chanoma', 2); advance(4200); }
+  const target = appearance();
+  assert(ghosts.pursuing());
+  snap.booha = { x: target.x, y: target.y };
+  advance(500);
+  assert.strictEqual(captures, 1, 'contact triggers one capture');
 
   const reduced = sandbox.window.FamilyRoomGhosts.create({ ...ghostApi, reduced: true });
   snap.booha = { x: 500, y: 140 };
@@ -511,7 +545,7 @@ assert.strictEqual(context.window.location.href, 'utsuroba.html?room=room_05', '
   advance(2700, reduced);
   const still = appearance(reduced);
   advance(1000, reduced);
-  assert.deepStrictEqual([appearance(reduced).x, appearance(reduced).y], [still.x, still.y], 'reduced motion stops follower locomotion');
+  assert(appearance(reduced), 'reduced motion preserves necessary pursuit gameplay');
   assert.strictEqual(reduced.lightScale(), 1, 'reduced motion keeps lantern brightness stable');
   assert(serviceWorker.includes('/family-room-ghosts.js') && !serviceWorker.includes('/assets/family-room/overlays/genkan_door_shadow.webp'), 'ghost code is install-safe while art is deferred');
 }

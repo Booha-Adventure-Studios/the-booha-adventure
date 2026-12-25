@@ -102,7 +102,7 @@
   // Reciprocal doorways in room-normalized coordinates. Arrivals sit clear of
   // the trigger so returning through the same door is always intentional.
   const HOUSE_DOORS = Object.freeze({
-    genkan: Object.freeze({ to: 'chanoma', point: [.5, .78], arrival: [.5, .60], label: 'CHANOMA / ちゃのま' }),
+    genkan: Object.freeze({ to: 'chanoma', point: [.5, .78], arrival: [.5, .53], label: 'CHANOMA / ちゃのま' }),
     chanoma: Object.freeze({ to: 'genkan', point: [.5, .86], arrival: [.5, .68], label: 'GENKAN / げんかん' }),
   });
 

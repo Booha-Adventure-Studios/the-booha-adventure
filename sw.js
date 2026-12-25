@@ -219,6 +219,7 @@ const CURRENT_CACHES = {
   // Family Room step 3: family-room.html loads family-room-rooms.js (room data) and family-room-tension.js.
   // Akiya exploration Pass 3 adds the ghost controller to the offline shell;
   // apparition art remains room/progress-scoped in the runtime asset cache.
+  // Akiya Pass 4 uses the same network-first shell for landscape and pursuit.
   // Snap input pass: touch-down snaps, answer lock, toast no longer blocks taps.
   // Snap pass 1: carnival menu, setup, how-to and records screens.
   // Snap pass 2: game screen (host bottom, villain top, bulbs, badges, SAME/DIFFERENT).
@@ -617,7 +618,8 @@ const CURRENT_CACHES = {
   assets: 'booha-assets-2026-687',
   // Utsuroba episodes gained vocabulary (8 words per memory per level).
   // Drifter clues say "I", word for word as they were recorded.
-  decks:  'booha-decks-2026-316',
+  // Reading screen: one question at a time, and Bryan's starter line can be answered.
+  decks:  'booha-decks-2026-317',
 };
 
 const PAGE_CACHE  = CURRENT_CACHES.pages;

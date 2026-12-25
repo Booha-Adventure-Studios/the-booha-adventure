@@ -230,3 +230,18 @@ kbd { border: 1px solid var(--line); padding: 3px 5px; color: var(--ink); }
 .house-notes { margin: 0; padding: 4px 14px 12px; max-height: min(35vh, 220px); overflow: auto; white-space: pre-wrap; font: 12px/1.5 system-ui, sans-serif; color: var(--ink); }
 .house-latest { margin: 0; padding: 10px 13px; border-left: 2px solid var(--amber); color: var(--ink); background: rgba(6,8,15,.91); border-radius: 4px; white-space: pre-wrap; font: 12px/1.45 system-ui, sans-serif; }
 #house-status { max-width: min(215px, 45vw); font-family: system-ui, sans-serif; font-size: 11px; line-height: 1.4; letter-spacing: .02em; }
+
+.house-orientation { position: absolute; inset: 0; z-index: 50; display: grid; place-items: end center; overflow: hidden; background: radial-gradient(ellipse at 50% 45%, #1c2028, #040506 70%); color: #e9e5dc; padding: 28px; pointer-events: auto; }
+.house-orientation[hidden] { display: none; }
+.orientation-shadow { position: absolute; top: 18%; left: 35%; width: 30%; height: 67%; transform-origin: 50% 50%; background: #030406; border-radius: 48% 48% 22% 22% / 22% 22% 10% 10%; box-shadow: 0 0 38px 14px #08090c; filter: blur(3px); }
+.orientation-copy { position: relative; text-align: center; text-shadow: 0 2px 12px #000; font: 700 clamp(13px,3.4vw,22px)/1.6 system-ui,sans-serif; letter-spacing: .12em; }
+.orientation-copy strong { display: block; font-size: clamp(19px,5vw,31px); }
+.orientation-copy p { color: #e4b6af; }
+.house-orientation.caught { background: #050405; }
+.house-orientation.caught .orientation-copy { color: #e9b3ac; }
+.house-chase { margin: 0; padding: 7px 12px; border: 1px solid #bb4a3f; background: #1c0b0b; color: #f5c3b6; font: 700 12px/1.4 system-ui,sans-serif; }
+@media (prefers-reduced-motion: reduce) { .orientation-shadow { transform: none !important; } }
+
+/* In landscape, keep the escape doorway clear of the investigation and defense dock. */
+@media (orientation: landscape) { .house-investigation { left: max(12px, env(safe-area-inset-left)); transform: none; width: min(290px, 31vw); justify-items: start; } .house-investigate { max-width: 100%; padding-inline: 12px; } .house-chase { max-width: 100%; } .house-notebook { min-width: 0; } }
+.house-investigate:disabled { opacity: .55; cursor: default; }

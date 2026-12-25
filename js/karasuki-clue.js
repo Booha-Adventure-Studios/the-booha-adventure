@@ -8,6 +8,11 @@
    same rules hold: the clue is heard to its end once a week before it can be
    taken, replay rests, and mashing ends the quest.
 
+   Two boxes wait at each stop. One is true. The other is a false memory: the
+   same Drifter appears, but the words belong to somebody else, the voice
+   wavers (falseVoice) and the figure slips now and then. Taking it costs no
+   progress: the Drifter refuses it and two new boxes are dealt.
+
    Boxes, the trail and the music stay in js/karasuki.js.
    Test: tests/karasuki-clue.test.cjs.
    ============================================================ */
@@ -15,12 +20,57 @@
   'use strict';
 
   const READ_MS = 72;          // per letter when there is no voice: time to read
+  const NOT_MINE = "Sorry… this isn't for me.";   // every Drifter has recorded it
 
   const furi = (text, readings) => (root.UtsuFurigana && root.UtsuFurigana.sentence
     ? root.UtsuFurigana.sentence(text, readings || {}) : text);
 
+  /* Whose memory is in the false box: another Drifter's clue from the same step
+     and reading level. episodes: [{ drifterId, trail }]; pick: 0 to 1; taken:
+     false ones taken so far, so the next is somebody else's. */
+  function falseClue(episodes, drifterId, trailIndex, pick, taken) {
+    const others = episodes.filter(e => e.drifterId !== drifterId && e.trail && e.trail[trailIndex]);
+    const from = others[(Math.floor(pick * others.length) + (taken || 0)) % others.length];
+    return from ? { from: from.drifterId, entry: from.trail[trailIndex] } : null;
+  }
+
+  /* The voice of a false memory: a slow waver in pitch, thinner, with a faint
+     second voice just behind it. Every word stays clear. */
+  function falseVoice(c) {
+    const input = c.createGain();
+    const output = c.createGain();
+    const thin = c.createBiquadFilter();
+    const waver = c.createDelay(0.1);
+    const lfo = c.createOscillator();
+    const depth = c.createGain();
+    const behind = c.createDelay(0.3);
+    const dull = c.createBiquadFilter();
+    const faint = c.createGain();
+    output.gain.value = 0.8;
+    thin.type = 'highpass';
+    thin.frequency.value = 230;
+    waver.delayTime.value = 0.014;
+    lfo.frequency.value = 0.9;
+    depth.gain.value = 0.0045;
+    behind.delayTime.value = 0.085;
+    dull.type = 'lowpass';
+    dull.frequency.value = 1500;
+    faint.gain.value = 0.3;
+    lfo.connect(depth);
+    depth.connect(waver.delayTime);
+    input.connect(thin);
+    thin.connect(waver);
+    waver.connect(output);
+    waver.connect(behind);
+    behind.connect(dull);
+    dull.connect(faint);
+    faint.connect(output);
+    lfo.start(0);
+    return { input, output, stop() { lfo.stop(0); lfo.disconnect(); output.disconnect(); } };
+  }
+
   /* d: { loadSave(), writeSave(data), weekly(data) (weekly.worlds.utsuroba),
-          duck(low), onTake(orb), onClosed(), onQuestEnded(), boohaSrc(), calm } */
+          duck(low), onTake(orb), onFalse(orb), onClosed(), onQuestEnded(), boohaSrc(), calm } */
   function createClue(d) {
     const Voice = root.UtsurobaVoice;
     const Conversation = root.UtsurobaConversation;
@@ -87,14 +137,34 @@
         glow: look.glow,
         typeMs: READ_MS,
         // titleJP carries its own <ruby>, authored in the episode files.
+        shape: orb.falseFrom ? (drifterFor(orb.falseFrom) || {}).spriteSpeaking : '',
+        eyebrow: `Is this ${drifter.name.split(' ')[0]}'s memory? / <span lang="ja">${drifter.nameKanji.includes('・') ? drifter.nameKanji.split('・')[0] : furi('黒羽', { '黒羽': 'クロバネ' })}の ${furi('記憶かな？', { '記憶': 'きおく' })}</span>`,
         trackHTML: `<p class="us-title">${entry.title}<span lang="ja">${entry.titleJP || ''}</span></p>`,
-        lines: [{ en: entry.text, jpHTML: '' }],
+        lines: [orb.falseFrom
+          ? { en: entry.text, jpHTML: '', from: orb.falseFrom, fx: falseVoice, fresh: true }
+          : { en: entry.text, jpHTML: '' }],
         actions: [
-          button('Take the clue', '手がかりを持つ', { '手': 'て', '持': 'も' }, () => { const taken = current; close(); d.onTake(taken); }, true),
+          button('Take the clue', '手がかりを持つ', { '手': 'て', '持': 'も' }, () => { if (orb.falseFrom) { refuse(drifter, look, button); return; } const taken = current; close(); d.onTake(taken); }, true),
           button('Leave the box', '箱を残す', { '箱': 'はこ', '残': 'のこ' }, close, false),
         ],
       });
       return true;
+    }
+
+    // The false shape is gone; the Drifter answers in their own voice.
+    function refuse(drifter, look, button) {
+      ui('ghostError');
+      d.onFalse(current);
+      scene.show({
+        look: 'memory',
+        drifter,
+        ring: look.ring,
+        glow: look.glow,
+        typeMs: READ_MS,
+        lines: [{ en: NOT_MINE, jpHTML: furi('ごめん… これは ちがう。', {}) }],
+        pose: 'spriteReacting',
+        actions: [button('Look again', 'もう一度さがす', { '一度': 'いちど' }, close, true)],
+      });
     }
 
     function close() {
@@ -124,10 +194,12 @@
       close,
       isOpen: () => !!current,
       hidden: () => scene.hidden(),
-      // Fetch the next clue while the player walks to it.
-      prepare(drifterId, text) { voice.prepare(drifterId, text); },
+      // Fetch the next clues while the player walks to them.
+      prepare(orbs, drifterId) { orbs.forEach(orb => { if (orb.trailEntry) voice.prepare(orb.falseFrom || drifterId, orb.trailEntry.text); }); },
     };
   }
 
-  root.KarasukiClue = { createClue };
-})(window);
+  const api = { createClue, falseClue, falseVoice };
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.KarasukiClue = api;
+})(typeof window !== 'undefined' ? window : globalThis);

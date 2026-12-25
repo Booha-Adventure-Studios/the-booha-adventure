@@ -152,7 +152,9 @@
   }
 
   /* Play a loaded sound now. Returns its duration in seconds (0 if it could
-     not play). opts: { volume = 1, rate = 1, onEnd } — onEnd always fires. */
+     not play). opts: { volume = 1, rate = 1, onEnd, fx } — onEnd always fires.
+     fx(context) returns { input, output, stop } to put between the sound and
+     its volume; without it, or if it fails, the sound plays clean. */
   function play(name, opts) {
     opts = opts || {};
     var onEnd = typeof opts.onEnd === 'function' ? opts.onEnd : null;
@@ -180,7 +182,9 @@
     src.buffer = buf;
     try { src.playbackRate.value = rate; } catch (_) {}
     g.gain.value = vol;
-    src.connect(g);
+    var fx = null;
+    if (typeof opts.fx === 'function') { try { fx = opts.fx(c); } catch (_) { fx = null; } }
+    if (fx) { src.connect(fx.input); fx.output.connect(g); } else src.connect(g);
     g.connect(master);
 
     var dur = buf.duration / rate;
@@ -188,6 +192,7 @@
       var i = voices.indexOf(src);
       if (i >= 0) voices.splice(i, 1);
       try { src.disconnect(); g.disconnect(); } catch (_) {}
+      if (fx) { try { fx.stop(); } catch (_) {} fx = null; }
       done();
     };
     src.onended = cleanup;

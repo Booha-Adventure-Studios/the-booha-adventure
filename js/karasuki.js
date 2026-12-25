@@ -713,7 +713,6 @@ const HAPPY_HOUSE_PORTAL = {
   }
 
   function buildWeeklyOrbs() {
-    const rng = seededRng(boohaWeek * 7919 + 3);
     const quest = loadDrifterQuest();
     const memIdx    = (quest && quest.memIdx != null) ? quest.memIdx : 1;
     const drifterId = (quest && quest.active) ? quest.active : 'ks';
@@ -727,13 +726,30 @@ const HAPPY_HOUSE_PORTAL = {
       const trailIndex = Number.isInteger(quest.trailIndex) ? quest.trailIndex : 0;
       const entry = episode.trail[trailIndex];
       if (!entry) return [];
-      const pos = Number.isFinite(entry.x) && Number.isFinite(entry.y)
-        ? { x: entry.x, y: entry.y }
-        : generateOrbPosition(entry.roomId, rng);
+      // Two boxes: this clue and a false memory (js/karasuki-clue.js). The deal
+      // holds through a reload and changes when a false one was taken.
+      const others = window.UTSUROBA_DATA.drifters.map(d => ({ drifterId: d.id, trail: window.UTSUROBA_EPISODES_RESOLVE(d.episodeId, quest.readingDifficulty)?.trail }));
+      const taken = quest.falseTaken || 0;
+      const seed = boohaWeek * 7919 + others.findIndex(o => o.drifterId === drifterId) * 613 + trailIndex * 97 + 5;
+      const rngFrom = n => { const rng = seededRng(n); for (let i = 0; i < 8; i++) rng(); return rng; };   // small seeds start out alike
+      const wrong = window.KarasukiClue.falseClue(others, drifterId, trailIndex, rngFrom(seed)(), taken);
+      const deal = rngFrom(seed + taken * 31);
+      // Inside what every screen shows, clear of the trail card, and apart.
+      const place = from => {
+        let spot = null;
+        for (let i = 0; i < 60; i++) {
+          spot = generateOrbPosition(entry.roomId, deal);
+          if (spot.y > ODDITY_SAFE.top + 20 && spot.y < ODDITY_SAFE.bottom - 20 && !(spot.x < ODDITY_HUD.right && spot.y < ODDITY_HUD.bottom)
+            && (!from || Math.hypot(spot.x - from.x, spot.y - from.y) >= 220)) break;
+        }
+        return spot;
+      };
+      const pos = Number.isFinite(entry.x) && Number.isFinite(entry.y) ? { x: entry.x, y: entry.y } : place(null);
+      const away = place(pos);
       // Carry the episode's motif onto the box so drawOrbs() can tint it.
       const motif = (episode.worldEcho && ORB_MOTIF_COLORS[episode.worldEcho.motif])
         ? episode.worldEcho.motif : 'lantern';
-      return [{
+      const orbs = [{
         memoryId: entry.id,
         finalMemoryId: correctMemoryId,
         trailId: entry.id,
@@ -747,6 +763,8 @@ const HAPPY_HOUSE_PORTAL = {
         isTrail: true,
         motif,
       }];
+      if (wrong) orbs.push({ ...orbs[0], memoryId: `${entry.id}_false`, trailEntry: wrong.entry, falseFrom: wrong.from, x: away.x, y: away.y, isCorrect: false });
+      return orbs;
     }
 
     return [];
@@ -1217,7 +1235,7 @@ const HAPPY_HOUSE_PORTAL = {
     const step = Math.max(0, Math.min(trail.length, Number.isInteger(quest.trailIndex) ? quest.trailIndex : 0));
     const next = trail[step];
     questNavTargetRoomId = next ? next.roomId : null;
-    if (next && clue) clue.prepare(quest.active, next.text);
+    if (next && clue) clue.prepare(weeklyOrbs, quest.active);
     trailHudEl.style.display = 'flex';
     const countEl = trailHudEl.querySelector('#trail-hud-count');
     countEl.textContent = `${step} / ${trail.length}`;
@@ -1293,6 +1311,10 @@ const HAPPY_HOUSE_PORTAL = {
       weekly: weeklyUtsurobaState,
       duck(low) { if (low) musicHush.hush(); else musicHush.lift(); },
       onTake: doCollect,
+      onFalse() {
+        saveDrifterQuest({ falseTaken: ((loadDrifterQuest() || {}).falseTaken || 0) + 1 });
+        weeklyOrbs = buildWeeklyOrbs();
+      },
       onClosed() {
         orbPopCooldownUntil = performance.now() + POPUP_COOLDOWN_MS;
         scheduleKarasukiFrame();

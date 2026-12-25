@@ -52,6 +52,7 @@
                                   also waits for the rest after the last clip,
                                   and tapping early makes the next rest longer.
      Both return false, and do nothing, while a line is loading or playing.
+     on.fx, if given, is the effect the clip plays through (js/booha-sfx.js).
      on.start(seconds) when the sound begins; on.end(result) exactly once:
        heard        played to the end
        unavailable  no recording, no network, or sound never unlocked: show
@@ -103,6 +104,7 @@
         started = true;
         const from = now();
         const seconds = sfx.play(file, {
+          fx: current.on.fx,
           onEnd() {
             const whole = now() - from >= seconds * 1000 - 200;
             finish(id, seconds > 0 && whole && sfx.isRunning() ? 'heard' : 'interrupted');

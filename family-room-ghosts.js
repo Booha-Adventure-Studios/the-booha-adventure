@@ -15,6 +15,7 @@
     let elapsed = 0;
     let lastFrame = null;
     let nextAt = 0;
+    let captured = false;
     const fadeIn = api.reduced ? 1100 : 520;
     const fadeOut = api.reduced ? 1100 : 480;
 
@@ -40,6 +41,7 @@
       room = roomId;
       collected = evidence;
       active = null;
+      captured = false;
       elapsed = 0;
       lastFrame = null;
       // Give players a quiet second on arrival, then make the first sighting
@@ -109,11 +111,25 @@
       nextAt = elapsed + rand(7500, 12500);
     }
 
+    function pursuing() { return active?.ghost.id === 'follower' && active.age >= 2200 && active.fadingAt === null && !captured; }
+
+    function defend() {
+      if (!pursuing()) return false;
+      fade();
+      cue('anomaly', .2);
+      return true;
+    }
+
     function follow(dt, gap) {
-      if (api.reduced || active.age < 650 || gap <= api.lightRadius() * 1.16) return;
+      if (!pursuing()) return;
+      if (gap < api.roomMinDimension() * .075) {
+        captured = true;
+        api.onCapture();
+        return;
+      }
       const [x, y] = api.roomPoint(active.point);
       const { booha } = api.snapshot();
-      const step = Math.min(gap - api.lightRadius() * 1.16, api.roomMinDimension() * .12 * dt / 1000);
+      const step = Math.min(gap, api.roomMinDimension() * .24 * dt / 1000);
       const { u, v } = api.roomCoordinates(x + (booha.x - x) * step / gap, y + (booha.y - y) * step / gap);
       active.point = [u, v];
       if (active.age >= active.nextSound) {
@@ -125,7 +141,7 @@
     function update(time) {
       if (!Number.isFinite(time)) return;
       const { state, paused, exitConfirmOpen } = api.snapshot();
-      if (!room || state !== 'exploring' || paused || exitConfirmOpen) { pause(); return; }
+      if (captured || !room || state !== 'exploring' || paused || exitConfirmOpen) { pause(); return; }
       const dt = lastFrame === null ? 0 : clamp(time - lastFrame, 0, 100);
       lastFrame = time;
       elapsed += dt;
@@ -156,9 +172,7 @@
           if (active.age > 2550 || (active.age >= fadeIn + 300 && illuminated)) fade();
           break;
         case 'follower':
-          // It stops just beyond the lantern rather than touching Booha.
-          // Moving toward it causes the figure to disappear.
-          if ((active.age >= fadeIn + 450 && illuminated) || active.age > 10000) { fade(); break; }
+          // The Follower gives a brief warning, then hunts until repelled, escaped or caught.
           follow(dt, gap);
           break;
       }
@@ -198,7 +212,7 @@
       ctx.restore();
     }
 
-    return { enter, evidenceChanged, update, pause, draw, lightScale };
+    return { enter, evidenceChanged, update, pause, draw, lightScale, pursuing, defend };
   }
 
   window.FamilyRoomGhosts = { create };

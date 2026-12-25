@@ -16,6 +16,10 @@ Booha finds a connected sequence of evidence: Genkan wet footprints, an extra cu
 
 These encounters use existing transparent artwork and existing directional sound effects. They are independent of evidence and scoring, remain survivable, and pause with the game. The arrival schedule and cooldowns keep the house from producing constant scares. Reduced-motion mode uses slower fades and stationary silhouettes. Only a visited room's currently eligible ghost art is loaded and cached. The later survival pass will introduce dangerous pursuits.
 
+## Exploration redesign, Pass 4 — landscape survival
+
+The exploration playfield uses a contained 16:9 landscape coordinate system. Existing portrait art is stretched temporarily to retain the existing normalized object and doorway anchors until the landscape masters arrive. A portrait viewport triggers an approaching shadow and a twelve-second turn-device warning; returning to landscape cancels it. Capture returns Booha directly to the Utsuroba Akiya door. The Follower gives a brief warning before pursuing, and entering a doorway escapes it. A saved flashlight charge repels it. Evidence stays recorded in the shared weekly save. No ghost or room media enters the core asset cache.
+
 ## Previous observation-practice design
 
 This document records the decisions that later gameplay and image passes must consume. Genkan is now an authored, selectable case; Chanoma remains the reference case.

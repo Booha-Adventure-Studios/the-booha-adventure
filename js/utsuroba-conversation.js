@@ -80,7 +80,11 @@
      d: { el, voice, mash, loudnessFor(id, text), canHear(id, text),
           isHeard(id, text), markHeard(id, text), typeTick(), onMash(id),
           onClose(), calm }
-     view: { drifter, nameJP, eyebrow, trackHTML, lines: [{ en, jpHTML }],
+     view: { drifter, nameJP, eyebrow, trackHTML,
+             lines: [{ en, jpHTML, from, fx, fresh }]: from = whose recording it
+             is when not this Drifter's, fx = an effect on the voice, fresh =
+             always listened to again and never put on the heard list,
+             shape: another Drifter's picture that shows through this one,
              actions: [{ html, yes, run }], pose, restPose, ring, glow,
              look: 'memory' (a clue in Karasuki) or 'return', typeMs,
              intro(el): plays first and returns its length in ms,
@@ -105,7 +109,8 @@
     const $ = selector => el.querySelector(selector);
     const later = (fn, ms) => { const mine = run; setTimeout(() => { if (mine === run) fn(); }, ms); };
     const id = () => view.drifter.id;
-    const free = line => !d.canHear(id(), line.en) || d.isHeard(id(), line.en);
+    const who = line => line.from || id();
+    const free = line => !d.canHear(who(line), line.en) || (!line.fresh && d.isHeard(id(), line.en));
 
     el.addEventListener('pointerdown', event => {
       if (!view || event.target.closest('.dp-close-x')) return;
@@ -179,7 +184,7 @@
       const item = document.createElement('div');
       item.className = 'us-line is-now';
       item.dataset.line = i;
-      const replay = d.canHear(id(), line.en)
+      const replay = d.canHear(who(line), line.en)
         ? `<button class="us-replay" type="button" data-line="${i}" aria-label="Listen again: ${escapeHTML(line.en)}">▶</button>` : '';
       item.innerHTML = `${replay}<div class="us-words"><p class="dp-line-en" aria-live="polite"></p></div>`;
       el.querySelectorAll('.us-line.is-now').forEach(old => old.classList.remove('is-now'));
@@ -239,18 +244,19 @@
       skipping = false;
       const mine = run;
       const following = view.lines[i + 1];
-      const said = voice.say(id(), line.en, {
+      const said = voice.say(who(line), line.en, {
+        fx: line.fx,
         start(seconds) {
           if (mine !== run) return;
           pose('spriteSpeaking');
-          startSway(d.loudnessFor(id(), line.en), seconds);
+          startSway(d.loudnessFor(who(line), line.en), seconds);
           type(i, seconds * 920, false);
-          if (following) voice.prepare(id(), following.en);
+          if (following) voice.prepare(who(following), following.en);
         },
         end(result) {
           if (mine !== run) return;
           stopSway();
-          if (result === 'heard') d.markHeard(id(), line.en);
+          if (result === 'heard' && !line.fresh) d.markHeard(id(), line.en);
           if (result === 'heard' || (result === 'stopped' && skipping)) { complete(i); gapThenNext(); return; }
           if (result === 'unavailable') {
             phase = 'typing';
@@ -302,12 +308,13 @@
       if (!done || !view.lines[i]) return;
       const mine = run;
       const line = view.lines[i];
-      voice.replay(id(), line.en, {
+      voice.replay(who(line), line.en, {
+        fx: line.fx,
         start(seconds) {
           if (mine !== run) return;
           el.querySelectorAll('.us-line').forEach(item => item.classList.toggle('is-now', item === row(i)));
           pose('spriteSpeaking');
-          startSway(d.loudnessFor(id(), line.en), seconds);
+          startSway(d.loudnessFor(who(line), line.en), seconds);
         },
         end() {
           if (mine !== run) return;
@@ -345,11 +352,12 @@
       el.classList.toggle('is-memory', view.look === 'memory');
       el.classList.toggle('is-return', view.look === 'return');
       el.classList.toggle('is-intro', !!view.intro);
+      el.classList.toggle('is-false', !!view.shape);
       el.style.setProperty('--card-ring', view.ring || '#c8b48a');
       el.style.setProperty('--card-glow', view.glow || 'transparent');
       el.innerHTML = `
         <div class="us-figure is-${drifter.id}" aria-hidden="true"><div class="us-breath"><div class="us-sway">
-          <img class="us-pose is-on" alt="" src="${escapeHTML(standing)}"><img class="us-pose" alt="">
+          <img class="us-pose is-on" alt="" src="${escapeHTML(standing)}"><img class="us-pose" alt="">${view.shape ? `<img class="us-shape" alt="" src="${escapeHTML(view.shape)}">` : ''}
         </div></div></div>
         <div class="us-card${view.lines.length > 2 ? ' is-long' : ''}" style="--lines:${view.lines.length}">
           <button class="dp-close-x" type="button" aria-label="Close / 閉じる">✕</button>
@@ -370,7 +378,7 @@
         if (view.pose) pose(view.pose);
         later(next, view.pose ? REACT_MS : FIRST_MS);
       };
-      if (view.lines[0]) voice.prepare(drifter.id, view.lines[0].en);
+      if (view.lines[0]) voice.prepare(who(view.lines[0]), view.lines[0].en);
       if (view.lines.every(free)) showActions();
       if (view.intro) later(begin, view.intro(el));
       else begin();
@@ -479,9 +487,17 @@
     @keyframes usDrift{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.2%)}}
     .is-memory .dp-name-en,.is-memory .dp-name-kanji,.is-memory .us-title{opacity:0;transition:opacity .5s ease;}
     .is-memory.can-replay .dp-name-en,.is-memory.can-replay .dp-name-kanji,.is-memory.can-replay .us-title{opacity:1;}
+    .is-memory .us-eyebrow{font-size:clamp(.98rem,1.9vw,1.12rem);font-weight:700;letter-spacing:0;color:#5a3c18;}
+    .is-memory .us-card .dp-btn.no{border:2px solid #4a3010;color:#2a1a06;opacity:1;}   /* leaving is as good a choice as taking */
     .is-memory .us-title{margin:4px 44px 0 0;color:#6a4c26;font-size:clamp(.86rem,1.7vw,1rem);line-height:1.5;}
     .is-memory .us-title span{margin-left:.7em;}
     .is-memory .us-line .dp-line-en{font-size:clamp(1.35rem,3.1vw,1.95rem);line-height:1.42;}
+    /* A false memory wears this Drifter's face. Every few seconds it slips, and
+       the one it was taken from shows through. Quiet on purpose. */
+    .us-shape{position:absolute;left:50%;bottom:0;height:100%;width:auto;max-width:none;z-index:2;transform:translateX(-50%);opacity:0;animation:usShape 4.6s ease-in-out 1.4s infinite;}
+    .is-false .us-pose.is-on{animation:usSlip 4.6s ease-in-out 1.4s infinite;}
+    @keyframes usShape{0%,58%,100%{opacity:0;transform:translateX(-50%)}66%{opacity:.2;transform:translateX(-48.6%)}72%{opacity:.07;transform:translateX(-51%)}79%{opacity:.17;transform:translateX(-50%)}}
+    @keyframes usSlip{0%,58%,100%{opacity:1;transform:translateX(-50%)}66%{opacity:.88;transform:translateX(-51.6%) skewX(1.4deg)}72%{opacity:.97;transform:translateX(-49.2%) skewX(-.8deg)}79%{opacity:.9;transform:translateX(-50.6%) scaleX(1.018)}}
     .us-angry{position:fixed;inset:0;z-index:10010;display:flex;align-items:center;justify-content:center;gap:18px;
       background:rgba(20,2,6,.72);animation:usAngryIn .2s ease-out;touch-action:none;-webkit-user-select:none;user-select:none;}
     .us-angry img{width:clamp(110px,22vw,210px);filter:drop-shadow(0 0 26px #ff3b1f) drop-shadow(0 0 8px #ff3b1f);animation:usShake .12s linear infinite;}
@@ -491,7 +507,8 @@
     @keyframes usAngryIn{from{opacity:0}to{opacity:1}}
     @keyframes usShake{0%,100%{transform:translate(-5px,1px) rotate(-3deg)}50%{transform:translate(5px,-2px) rotate(3deg)}}
     @media (prefers-reduced-motion:reduce){
-      .us-breath,.is-memory .us-breath,.us-angry img,.us-angry{animation:none;}
+      .us-breath,.is-memory .us-breath,.us-angry img,.us-angry,.us-shape,.is-false .us-pose.is-on{animation:none;}
+      .us-shape{opacity:.12;}
       .us-figure{transform:none;transition:opacity .2s ease;}
     }`;
 

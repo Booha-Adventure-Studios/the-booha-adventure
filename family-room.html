@@ -12,6 +12,10 @@
   <main id="game-shell" aria-label="Akiya haunted house investigation / あきや の たんけんゲーム">
     <canvas id="room-canvas" aria-label="A dark, empty house. Move Booha through the house and investigate unusual things. くらい いえで ブーハーを うごかし、ふしぎな ものを しらべます。"></canvas>
 
+    <section id="house-orientation" class="house-orientation" aria-live="polite" hidden>
+      <div id="orientation-shadow" class="orientation-shadow" aria-hidden="true"></div>
+      <div class="orientation-copy"><strong>SOMETHING IS COMING.</strong><span class="jp">なにかが ちかづいてくる。</span><p id="orientation-count">TURN YOUR DEVICE SIDEWAYS / よこに して！</p></div>
+    </section>
     <button id="house-doorway" class="house-doorway" type="button" hidden></button>
     <header class="hud">
       <div class="hud-brand">
@@ -30,6 +34,8 @@
     </header>
 
     <section id="house-investigation" class="house-investigation" aria-label="House investigation / いえの ちょうさ" hidden>
+      <p id="house-chase" class="house-chase" role="alert" hidden>RUN TO THE DOOR / とびらへ にげて！</p>
+      <button id="house-defense" class="house-investigate" type="button" hidden>FLASHLIGHT / フラッシュライト</button>
       <p id="house-latest" class="house-latest" role="status" hidden></p>
       <button id="house-investigate" class="house-investigate" type="button" hidden><span>INVESTIGATE</span><span class="jp" lang="ja">しらべる</span></button>
       <details id="house-notebook" class="house-notebook">

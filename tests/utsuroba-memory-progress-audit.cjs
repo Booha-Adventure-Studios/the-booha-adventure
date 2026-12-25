@@ -67,11 +67,11 @@ for (const filename of fs.readdirSync(episodeRoot).filter(name => name.endsWith(
     `${filename}: Case trail should move from clue to link to answer`);
   assert(episode.fresh.checks[0].prompt.includes('clues'),
     `${filename}: Case order check should connect clues`);
-  assert(episode.fresh.checks[2].prompt.includes('two clues'),
-    `${filename}: Case explanation check should use two clues`);
+  assert(episode.fresh.checks[2].type === 'inference' && Number.isInteger(episode.fresh.checks[2].supportingLine),
+    `${filename}: Case explanation check should ask for the line that shows it`);
   assert(!episode.start.checks[2].prompt.includes('two clues'),
     `${filename}: Starter explanation check should stay direct`);
-  assert(/prove|choose the line/i.test(episode.checks[2].prompt),
+  assert(episode.checks[2].type === 'inference' && Number.isInteger(episode.checks[2].supportingLine),
     `${filename}: Deep explanation check should ask for evidence`);
 }
 

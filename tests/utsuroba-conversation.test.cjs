@@ -47,7 +47,7 @@ assert.match(between('function closeDrifterPanel()', 'function persistQuestPatch
 assert.match(between('function showDrifterScene(', 'function openDrifterPanel('), /duckUtsurobaMusic\(true\)/);
 assert.match(between('function boohaEndsQuest(', 'function closeDrifterPanel('), /Voice\.endQuest\([\s\S]*writeSave\(data\)/);
 assert.match(world, /if \(pageHidden\) \{\s*if \(drifterScene\) drifterScene\.hidden\(\);/, 'no voice from a hidden page');
-assert.match(scene, /if \(result === 'heard'\) d\.markHeard\(id\(\), line\.en\);/, 'only a line played to its end counts');
+assert.match(scene, /if \(result === 'heard' && !line\.fresh\) d\.markHeard\(id\(\), line\.en\);/, 'only a line played to its end counts');
 assert.match(scene, /if \(view\.lines\.every\(free\)\) showActions\(\);/, 'buttons wait for lines not heard this week');
 
 const page = read('utsuroba.html');

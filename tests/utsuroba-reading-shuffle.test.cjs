@@ -13,7 +13,7 @@ const reading = read('js/utsuroba-reading.js');
 const world = read('js/utsuroba.js');
 const cut = (source, from, to) => source.slice(source.indexOf(from), source.indexOf(to, source.indexOf(from)));
 
-const { deal, redeal } = vm.runInNewContext(`${cut(reading, '    const deals = {};', '    let sequenceSelection')}; ({ deal, redeal })`);
+const { deal, redeal } = vm.runInNewContext(`${cut(reading, '    const deals = {};', '    const later = ')}; ({ deal, redeal })`);
 const firsts = new Set();
 for (let i = 0; i < 300; i += 1) {
   redeal(0);
@@ -24,11 +24,9 @@ for (let i = 0; i < 300; i += 1) {
   firsts.add(order[0]);
 }
 assert.strictEqual(firsts.size, 3, 'the right answer can be anywhere');
-assert.strictEqual((reading.match(/deal\(questionIndex, question\.choices\.length\)/g) || []).length, 3, 'order, meaning and plain choices are all dealt');
-assert.match(reading, /deal\('postcard', postcard\.chunks\.length\)/);
-assert.match(cut(reading, 'function showWrong(', 'const render = '), /redeal\(questionIndex\);\s*sequenceSelection = \[\];/, 'a mistake deals again');
-
-assert.match(reading, /if \(!open \|\| event\.target\.closest\('\.reading-close'\) \|\| !mash\.tap\(\)\) return;\s*close\(\);\s*opts\.onMash\(\);/);
+assert.match(cut(reading, 'function orderScreen(', 'function lineScreen('), /deal\(key, texts\.length\)[\s\S]*redeal\(key\);/, 'cards to order are dealt, and again after a mistake');
+assert.match(cut(reading, 'function meaningScreen(', 'function advanceQuestion('), /deal\(questionIndex, question\.choices\.length\)[\s\S]*redeal\(questionIndex\);/, 'so are meanings');
+assert.match(reading, /if \(mine !== session \|\| event\.target\.closest\('\.rd-close'\) \|\| !mash\.tap\(\)\) return;\s*close\(\);\s*opts\.onMash\(\);/);
 assert.match(cut(world, 'function startReadingChallenge(', 'function showWrongMemoryMsg'), /onMash: \(\) => boohaEndsQuest\(drifter\.id\)/);
 assert.doesNotMatch(cut(world, 'async function openReadingReview(', 'function recordReadingReview('), /onMash/, 'a quiet review has no quest to end');
 

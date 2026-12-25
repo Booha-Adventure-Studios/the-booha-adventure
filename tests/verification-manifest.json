@@ -316,6 +316,11 @@
       "reason": "The world remembers: a reachable gate, the voiced Memory Garden, and restored Drifters and places."
     },
     {
+      "path": "tests/utsuroba-reading-screen.test.cjs",
+      "status": "verify",
+      "reason": "The reading challenge shows one thing at a time: every question has an answer on its screen, card colors are readable and never give the answer away."
+    },
+    {
       "path": "tests/utsuroba-reading-shuffle.test.cjs",
       "status": "verify",
       "reason": "The reading challenge never lists the right answer or order first by rule, mashing ends the quest there, and memories are counted for life."

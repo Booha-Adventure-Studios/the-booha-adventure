@@ -217,7 +217,8 @@
     onDiscovery: () => playSfx('anomaly', AUDIO_LEVELS.anomaly),
     onHaunt: (name, level, x, y) => { if (audioEnabled && audioContext) spatialAudio?.play(audioBuffers[name], level, spatialPos(x, y)); },
     snapshot: () => ({ state, exitConfirmOpen, paused: Boolean(pauseStartedAt || document.hidden), booha, width, height, roomCamera }),
-    releasePointerInteraction, ensureAudio,
+    releasePointerInteraction, ensureAudio, exitHouse: exitGame, charges: () => flashlightCharges,
+    consumeCharge() { if (flashlightCharges < 1) return false; flashlightCharges -= 1; saveFlashlightCharges(); flashlightBurst = createFlashlightBurst(booha.x, booha.y); playSfx('move', AUDIO_LEVELS.move); return true; },
     enter(roomId, art, arrival) {
       const enteringHouse = state === 'title';
       baseImage = art; state = 'exploring'; roundToken += 1;
@@ -316,12 +317,10 @@
   function roomPointFromCoordinates({ u, v }) { return roomPoint([u, v]); }
   function roomContains(x, y) { return x >= plate.x && x <= plate.x + plate.w && y >= plate.y && y <= plate.y + plate.h; }
   function roomMinDimension() { return Math.max(1, Math.min(plate.w, plate.h)); }
-
   function roomZoom() {
-    const gameplay = state === 'exploring' || state === 'playing' || state === 'transition' || state === 'caught';
+    const gameplay = state === 'playing' || state === 'transition' || state === 'caught';
     return gameplay && width <= MOBILE_ROOM_MAX_WIDTH && height > width ? MOBILE_GAMEPLAY_ZOOM : 1;
   }
-
   function updateRoomCamera() {
     if (roomZoom() === 1 || !plate.w || !plate.h) {
       roomCamera = { x: 0, y: 0 };
@@ -336,7 +335,6 @@
       y: clamp(height / 2 - booha.y, minY, maxY),
     };
   }
-
   function setRoomView() {
     const oldPlate = { ...plate };
     const normalized = oldPlate.w && oldPlate.h ? {
@@ -386,14 +384,12 @@
       }
     } else resetBooha();
     updateRoomCamera();
-    if (!document.hidden) drawRoom(performance.now());
+    if (!document.hidden) { drawRoom(performance.now()); if (exploration.blocked) startLoop(); }
   }
-
   function scheduleResize() {
     if (resizeFrame) return;
     resizeFrame = window.requestAnimationFrame(() => { resizeFrame = 0; resize(); });
   }
-
   function resetBooha() {
     const [x, y] = roomPoint([.5, .74]);
     booha = { x, y, targetX: x, targetY: y };
@@ -433,8 +429,8 @@
   }
 
   function rebuildRoomPlate() {
-    const iw = baseImage.naturalWidth || 1024;
-    const ih = baseImage.naturalHeight || 1536;
+    const iw = state === 'exploring' ? 1600 : (baseImage.naturalWidth || 1024);
+    const ih = state === 'exploring' ? 900 : (baseImage.naturalHeight || 1536);
     const scale = Math.min(width / iw, height / ih);
     const zoom = roomZoom();
     const roomWidth = iw * scale * zoom;
@@ -827,6 +823,7 @@
   }
 
   function drawRoom(time) {
+    if (exploration.orientation(time)) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
     ctx.fillStyle = '#020202'; ctx.fillRect(0, 0, width, height);
@@ -1299,8 +1296,8 @@
   function frame(time) {
     animationFrame = 0;
     if (document.hidden) return;
-    handleBurnout(time); updateAndon(time); drawRoom(time);
-    animationFrame = requestAnimationFrame(frame);
+    if (!exploration.blocked) { handleBurnout(time); updateAndon(time); } drawRoom(time);
+    if (state !== 'title' || exploration.blocked) animationFrame = requestAnimationFrame(frame);
   }
   function startLoop() { if (!document.hidden && !animationFrame) animationFrame = requestAnimationFrame(frame); }
   function stopLoop() { if (animationFrame) { cancelAnimationFrame(animationFrame); animationFrame = 0; } }
@@ -1508,7 +1505,7 @@
   }
 
   function enterRoom() {
-    if (state !== 'title' || exploration.loading) return;
+    if (state !== 'title' || exploration.blocked || exploration.loading) return;
     loadActiveCaseContent();
     loadPataskalaArt();
     selectedTier = tierButtons.find(button => button.classList.contains('selected'))?.dataset.tier || 'patient';
@@ -1715,7 +1712,7 @@
   }
 
   function setBoohaTarget(event, options = {}) {
-    if ((state !== 'playing' && state !== 'exploring') || exploration.loading || pendingMark || exitConfirmOpen) return;
+    if ((state !== 'playing' && state !== 'exploring') || exploration.blocked || exploration.loading || pendingMark || exitConfirmOpen) return;
     const rect = canvas.getBoundingClientRect();
     const rawX = event.clientX - rect.left;
     const rawY = event.clientY - rect.top;
@@ -1757,7 +1754,7 @@
   }
 
   function moveBoohaByKeyboard(dx, dy) {
-    if ((state !== 'playing' && state !== 'exploring') || exploration.loading || markLocked || pendingMark || exitConfirmOpen) return;
+    if ((state !== 'playing' && state !== 'exploring') || exploration.blocked || exploration.loading || markLocked || pendingMark || exitConfirmOpen) return;
     const step = Math.max(28, roomMinDimension() * .06);
     booha.targetX = clamp(booha.targetX + dx * step, plate.x, plate.x + plate.w);
     booha.targetY = clamp(booha.targetY + dy * step, plate.y, plate.y + plate.h);
@@ -2174,6 +2171,7 @@
   window.addEventListener('pagehide', pauseForVisibility, { passive: true });
   window.addEventListener('pageshow', resumeFromVisibility, { passive: true });
   window.addEventListener('keydown', event => {
+    if (exploration.blocked) return;
     if (exitConfirmOpen) {
       if (event.key === 'Escape' && !event.repeat) { event.preventDefault?.(); cancelExit(); }
       return;
@@ -2191,6 +2189,7 @@
     if (movement) { event.preventDefault?.(); moveBoohaByKeyboard(...movement); return; }
     if (state === 'exploring') {
       if (event.key === 'Enter' && !event.repeat) { event.preventDefault?.(); exploration.approach(); }
+      if (key === 'f' && !event.repeat) { event.preventDefault?.(); exploration.defend(); }
       if ((event.key === ' ' || event.key === 'Spacebar') && !event.repeat && !event.target?.closest?.('button, summary')) { event.preventDefault?.(); exploration.investigate(); }
       return;
     }

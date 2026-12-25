@@ -22,7 +22,6 @@ assert.match(utsuroba, /definitionJP/, 'Word Cabinet entries must retain simple 
 assert.match(utsuroba, /readingEchoes/, 'Restored memories must create weekly world echoes');
 assert.match(utsuroba, /renderMemoryEchoes/, 'Utsuroba must render restored memory echoes');
 assert.match(utsuroba, /readingOnboarding/, 'Reading onboarding state must persist in the save');
-assert.match(utsuroba, /persistReadingOnboarding/, 'Utsuroba must persist the reading calibration choice');
 assert.match(utsuroba, /weeklyReadingChallengeState/, 'Weekly reading progress must have a scoped save state');
 assert.match(utsuroba, /openWeeklyReadingChallenge/, 'Utsuroba must expose the weekly Reading Trail');
 assert.match(utsuroba, /trapOverlayFocus/, 'World reading overlays must keep keyboard focus inside the active modal');
@@ -57,9 +56,6 @@ assert.match(utsuroba, /postcardNote/, 'Journal entries must expose saved postca
 assert.match(utsuroba, /reviewOnly:\s*true/, 'Journal replay must use review-only mode');
 assert.match(utsuroba, /completeMemory[\s\S]*readingJournal/, 'Restored reading memories must be recorded before quest cleanup');
 assert.match(reading, /opts\.reviewOnly/, 'Reading engine must understand review-only sessions');
-assert.match(reading, /renderOnboarding/, 'Reading engine must show first-session guidance');
-assert.match(reading, /data-reading-calibration/, 'Reading engine must offer initial support calibration');
-assert.match(reading, /skipOnboarding/, 'Journal replay must skip first-session onboarding');
 assert.match(reading, /role', 'dialog'/, 'Reading sessions must expose a dialog role');
 assert.match(reading, /event\.key === 'Escape'/, 'Reading sessions must close with Escape');
 assert.match(reading, /focusFirstControl/, 'Reading sessions must move focus into the active control');
@@ -75,10 +71,10 @@ assert.match(reading, /usedEvidence/, 'Reading engine must track evidence suppor
 assert.match(reading, /renderPostcard/, 'Reading engine must render optional memory postcards');
 assert.match(reading, /onPostcardSave/, 'Reading engine must persist saved postcard output');
 assert.match(reading, /renderLensReplay/, 'Reading completion must expose replay lenses');
-assert.match(reading, /reading-progress-fill/, 'Reading sessions should show a visible progress meter');
+assert.match(reading, /rd-lantern/, 'Reading sessions should show progress as lanterns');
 assert.match(reading, /reviewLens/, 'Reading engine must support focused replay lenses');
 assert.match(reading, /data-reading-lens/, 'Reading replay lens controls must be interactive');
-assert.match(reading, /Close journal review \/ \$\{FURI\.sentence\('ノートを閉じる'/, 'Review-only sessions must not offer quest completion');
+assert.match(reading, /opts\.reviewOnly\s*\? `Close \//, 'Review-only sessions must not offer quest completion');
 
 assert.doesNotMatch(utsuroba, /toggleHTML|refreshButtons/, 'Reading panels should not carry a redundant furigana toggle');
 assert.doesNotMatch(furigana, /localStorage|utsu-furigana-off|utsu-furi-btn/, 'Furigana support should remain always-on without toggle state');

@@ -1,0 +1,57 @@
+#!/usr/bin/env node
+'use strict';
+
+// The one-thing-per-screen reading challenge: every question can be answered,
+// every Drifter has colors that can be read on, and colors never tell.
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const ROOT = path.join(__dirname, '..');
+const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
+const source = read('js/utsuroba-reading.js');
+const page = { window: {}, console };
+vm.runInNewContext(source, page);
+const { LOOKS, answerLines } = page.window.UtsurobaReading;
+vm.runInNewContext(read('js/utsuroba-data.js'), page);
+const DATA = page.window.UTSUROBA_DATA;
+
+const light = hex => [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16) / 255)
+  .map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+  .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+const contrast = (a, b) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
+for (const { id } of DATA.drifters) {
+  const look = LOOKS[id];
+  assert.ok(look, `${id} has a look`);
+  assert.ok(fs.existsSync(path.join(ROOT, DATA.rooms[look.room].bg)), `${id} has a place`);
+  assert.strictEqual(new Set(look.lights).size, 3);
+  for (const color of look.lights) {
+    assert.ok(contrast(color, '#21101c') >= 7, `${id} ${color}: dark words on a card`);
+    assert.ok(contrast(color, look.dark) >= 4.5, `${id} ${color}: colored words on the dark`);
+  }
+}
+
+const dir = path.join(ROOT, 'content/utsuroba/episodes');
+for (const file of fs.readdirSync(dir).filter(name => name !== 'index.json')) {
+  const base = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
+  for (const level of ['start', 'fresh', 'deep']) {
+    const episode = level === 'deep' ? base : { ...base, ...base[level] };
+    for (const check of episode.checks) {
+      const where = `${file} ${level}: ${check.prompt}`;
+      assert.doesNotMatch(check.prompt, /then (choose|prove)|two clues/i, `${where} asks one thing`);
+      if (check.type === 'sequence') { assert.strictEqual(check.choices.length, 3, where); continue; }
+      const answers = answerLines(check);
+      assert.ok(answers.length && answers.every(i => episode.lines[i]), `${where} has a line that answers it`);
+      assert.ok(answers.length < episode.lines.length, `${where} has a line that doesn't`);
+    }
+  }
+}
+const window_ = JSON.parse(fs.readFileSync(path.join(dir, 'bh-window-v1.json'), 'utf8')).start;
+assert.match(window_.lines[window_.checks[1].matchLine].en, /can stay/, 'the line that says Bryan can stay is the answer');
+
+assert.match(source, /--c:var\(--l\$\{slot % 3\}\)/, 'a card takes its color from its place, not from its answer');
+assert.match(source, /prefers-reduced-motion/);
+assert.doesNotMatch(source, /font-style:\s*italic/);
+
+console.log('Utsuroba reading screen tests passed.');
