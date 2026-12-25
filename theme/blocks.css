@@ -1,3 +1,13 @@
+/* Local arcade fonts shared with Invaders. */
+@font-face {
+  font-family:"Booha Pop"; font-weight:100 900; font-display:swap;
+  src:url("../assets/fonts/lilita-one-400.woff2") format("woff2");
+}
+@font-face {
+  font-family:"Booha Pop JP"; font-weight:100 900; font-display:swap;
+  src:url("../assets/fonts/mochiy-pop-one-kana.woff2") format("woff2");
+}
+
 :root {
   --c0: #7dd3fc;
   --c1: #c084fc;
@@ -368,3 +378,30 @@ body {
 
 .next-stat { flex:0 0 auto; }
 #nextPreview { width:40px; height:30px; display:block; }
+
+
+/* Arcade headings and the live clear streak. The counter shares the title
+   subline so it doesn't take space away from the playfield. */
+.title-main,.start-title,.big-countdown,.name-go,.pause-title {
+  font-family:"Booha Pop","Booha Pop JP",system-ui,sans-serif;
+  letter-spacing:0.025em;
+}
+.title-main { font-size:clamp(.85rem,4vw,1.2rem); }
+.start-title { font-size:clamp(1.8rem,8.3vw,2.5rem); line-height:1.05; }
+.big-countdown { color:#ffe6a0; -webkit-text-stroke:1px #361744; }
+#comboBadge {
+  display:inline-block; font-family:"Booha Pop","Booha Pop JP",system-ui,sans-serif;
+  font-size:clamp(.68rem,3vw,.85rem); line-height:1; color:#e8faff;
+  text-shadow:0 1px #16091f,0 0 7px currentColor;
+  letter-spacing:.02em; transform-origin:50% 50%;
+}
+#comboBadge[hidden] {display:none}
+.hdr-title.combo-active .title-sub {display:none}
+#comboBadge[data-tier="1"] {color:#ffe66f}
+#comboBadge[data-tier="2"] {color:#ff9e48}
+#comboBadge[data-tier="3"] {color:#ff66b8}
+#comboBadge[data-tier="4"] {color:#db9dff}
+@media (prefers-reduced-motion:reduce) {
+  .big-countdown {animation:none}
+  #comboBadge {transform:none!important}
+}

@@ -29,12 +29,14 @@ function updateDanger(){
   if(danger===dangerOn) return;
   if(!danger){stopDanger();return;}
   dangerOn=true;
+  popEvent('danger');
   dangerAudio.currentTime=0;
   resumeBGM();
 }
 function stopDanger(){
   if(!dangerOn)return;
   dangerOn=false;
+  cancelPendingPop('danger');
   dangerAudio.pause();
   dangerAudio.currentTime=0;
   resumeBGM();

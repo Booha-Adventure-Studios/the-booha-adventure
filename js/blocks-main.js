@@ -35,6 +35,7 @@ function fmtTime(ms){ const s=Math.floor(ms/1000),m=Math.floor(s/60); return m+'
 function updateHud(){
   linesEl.textContent=linesTotal; scoreEl.textContent=score; levelEl.textContent=currentLevel;
   drawNextPreview();
+  setComboPop(combo);
   timeEl.textContent=fmtTime(elapsedMs);
   /* Booha Fever — HUD softly pulses silver or gold */
   const feverColor = colorOverride==='silver' ? '#dfe7f2' : colorOverride==='gold' ? '#f6c453' : null;
@@ -275,12 +276,12 @@ function startFromOverlay(){
     if(count>0){ startInner.innerHTML=`<div class="big-countdown">${count}</div>`; }
     else{
       clearInterval(t);
-      startInner.innerHTML=`<div class="big-countdown">GO!</div>`;
       setTimeout(async()=>{
         startOverlay.style.display='none';startOverlay.style.pointerEvents='none';
         await audioReady;hardReset();
         starting=false;
         gameStarted=true;
+        popEvent('go');
         resumeLoop();
         if(document.hidden) setPaused(true);
       },360);

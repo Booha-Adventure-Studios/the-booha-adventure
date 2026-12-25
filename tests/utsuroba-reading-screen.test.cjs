@@ -13,7 +13,7 @@ const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
 const source = read('js/utsuroba-reading.js');
 const page = { window: {}, console };
 vm.runInNewContext(source, page);
-const { LOOKS, answerLines } = page.window.UtsurobaReading;
+const { LOOKS, answerLines, lineColor } = page.window.UtsurobaReading;
 vm.runInNewContext(read('js/utsuroba-data.js'), page);
 const DATA = page.window.UTSUROBA_DATA;
 
@@ -51,6 +51,12 @@ const window_ = JSON.parse(fs.readFileSync(path.join(dir, 'bh-window-v1.json'), 
 assert.match(window_.lines[window_.checks[1].matchLine].en, /can stay/, 'the line that says Bryan can stay is the answer');
 
 assert.match(source, /--c:var\(--l\$\{slot % 3\}\)/, 'a card takes its color from its place, not from its answer');
+for (const turn of [0, 1, 2]) {
+  for (const count of [4, 5, 6]) {
+    const colors = Array.from({ length: count }, (_, i) => lineColor(i, count, turn));
+    assert.ok(colors.every(color => colors.filter(other => other === color).length > 1), 'no line stands out by its color');
+  }
+}
 assert.match(source, /prefers-reduced-motion/);
 assert.doesNotMatch(source, /font-style:\s*italic/);
 

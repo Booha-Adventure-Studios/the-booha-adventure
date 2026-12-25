@@ -127,7 +127,7 @@ function setMultiplier(n){
 }
 
 /* ── LINE CLEAR STATE ── */
-let isClearing=false, clearRows=[], clearTick=0, clearN=0;
+let isClearing=false, clearRows=[], clearTick=0, clearN=0, bombClear=false;
 
 /* ── SCORING ── */
 const LINE_PTS=[0,100,300,500,800];
@@ -146,6 +146,7 @@ function calcLevel(){ return Math.max(1,1+Math.floor(linesTotal/10)); }
 
 /* ── BOMB HANDLER ── */
 function activateBomb(landRow, landCol){
+  popEvent('bomb');
   playSFX(SFX.bomb,.95);
   triggerShake(9,18);
   triggerFlash(.75,'rgba(255,80,0,.9)');
@@ -157,7 +158,7 @@ function activateBomb(landRow, landCol){
     if(filledRows.length>=4) break;
   }
   if(filledRows.length>0){
-    isClearing=true; clearRows=filledRows.slice(); clearTick=14; clearN=filledRows.length;
+    isClearing=true; bombClear=true; clearRows=filledRows.slice(); clearTick=14; clearN=filledRows.length;
     spawnLineClear(filledRows, 4);
   } else {
     combo=0;
@@ -202,8 +203,8 @@ function lockPiece(){
 
   /* X2/X3: activate color override AFTER locking (so the special block
      itself locks in with its own color, not the override it just started) */
-  if(isX2){ scoreMultiplier=2; setColorOverride('silver'); playSFX(SFX.levelUp,.8); }
-  if(isX3){ scoreMultiplier=3; setColorOverride('gold');   playSFX(SFX.levelUp,.9); }
+  if(isX2){ scoreMultiplier=2; setColorOverride('silver'); popEvent('silver'); playSFX(SFX.levelUp,.8); }
+  if(isX3){ scoreMultiplier=3; setColorOverride('gold'); popEvent('gold'); playSFX(SFX.levelUp,.9); }
 
   if(isX2||isX3){
     combo=0;
@@ -237,11 +238,10 @@ function commitClear(){
   clearRows.sort((a,b)=>b-a).forEach(r=>playfield.splice(r,1));
   for(let i=0;i<n;i++) playfield.unshift(Array(COLS).fill(null));
   linesTotal+=n; scoreLines(n);
-  if(n===4) spawnCallout('BOOHA!','ブーハー！','#ffd166');
-  else if(combo>1) spawnCallout('COMBO x'+combo,'コンボ '+combo,'#7dd3fc');
-  else if(n>1) spawnCallout(n+' LINES',n+'ライン消去','#c084fc');
+  if(!bombClear) popEvent(['','clear','double','triple','four'][Math.min(n,4)]);
+  bombClear=false;
   const nl=calcLevel();
-  if(nl!==currentLevel){ currentLevel=nl; playSFX(SFX.levelUp,.9); applyTheme(currentLevel); updateGravity(); }
+  if(nl!==currentLevel){ currentLevel=nl; popEvent('level',currentLevel); playSFX(SFX.levelUp,.9); applyTheme(currentLevel); updateGravity(); }
   isClearing=false; clearRows=[];
   piece=nextP; nextP=mkPiece(); updateHud(); updateDanger();
 }
@@ -250,19 +250,20 @@ function commitClear(){
 // Fixed 60 Hz simulation keeps gravity, clears and animation speed consistent.
 function tickGame(){
   if(isEnding){
-    endTimer--; tickShake(); draw();
+    endTimer--; tickShake(); updatePops(STEP_MS/1000); draw();
     ctx.save();
     ctx.fillStyle=`rgba(255,255,255,${.28+.28*Math.sin(endTimer*.3)})`;
     ctx.fillRect(0,0,CW,CH);
     if(endTimer<50){ ctx.globalAlpha=1-endTimer/50; ctx.fillStyle='#000'; ctx.fillRect(0,0,CW,CH); }
     ctx.restore();
+    drawPops();
     if(endTimer<=0) finalizeGameOver();
     return;
   }
   elapsedMs+=STEP_MS;
-  tickShake(); tickColorOverride(); updateHud();
+  tickShake(); tickColorOverride(); updateHud(); updatePops(STEP_MS/1000);
   if(isClearing){
-    clearTick--; draw();
+    clearTick--; draw(); drawPops();
     if(clearTick<=0) commitClear();
     return;
   }
@@ -271,7 +272,7 @@ function tickGame(){
     frameCounter=0;
     stepD();
   }
-  draw();
+  draw(); drawPops();
 }
 
 function loop(now){
@@ -317,12 +318,17 @@ function hardDrop(){ if(canInput()){piece.row=getGhost();lockPiece();} }
 /* ── GAME OVER ── */
 function triggerGameOver(){
   if(isGameOver||isEnding)return;
+  let previousBest=0;
+  try{previousBest=Number(window.BoohaAdventure?.scores?.getHighScore?.(SAVE_ID))||0;}catch(_){}
+  clearPops();
+  popEvent(previousBest>0&&score>previousBest?'best':'over');
   isEnding=true;endTimer=80;isPaused=true;stopDanger();pauseBGM();releaseControls();
   if(!playBuffered(SFX.gameOver,.95)){ try{goAudio.currentTime=0;goAudio.play().catch(()=>{});}catch(_){} }
   isPaused=true;
 }
 function finalizeGameOver(){
   isEnding=false;isGameOver=true;
+  clearPops();
   ctx.fillStyle='#000';ctx.fillRect(0,0,CW,CH);
   shakeMag=0;shakeFrames=0;openNameOverlay();
   if(!runSubmitted){
@@ -350,7 +356,7 @@ function hardReset(){
   lastFrame=null; accumulatedMs=0;
   currentLevel=1;gravityFrames=42;elapsedMs=0;endTimer=0;
   combo=0;maxCombo=0;runSubmitted=false;
-  clearRows=[];clearTick=0;clearN=0;parts.length=0;callouts.length=0;lockAnims.length=0;
+  clearRows=[];clearTick=0;clearN=0;bombClear=false;parts.length=0;clearPops();lockAnims.length=0;
   flashAlpha=0;shakeMag=0;shakeFrames=0;stackAge=0;
   /* Clear override state — do NOT call clearColorOverride() here because
      that scans the playfield; just zero the vars directly */

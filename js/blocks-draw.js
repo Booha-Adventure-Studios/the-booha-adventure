@@ -295,7 +295,6 @@ function draw(){
 
   /* Particles */
   drawParts();
-  drawCallouts();
 
   /* Canvas flash */
   if(flashAlpha>0.005){

@@ -99,6 +99,12 @@
     return [...new Set([main, ...(question.evidenceLines || [])])].filter(Number.isInteger);
   }
 
+  /* Colors for the lines to choose from. Never by speaker, and no line is the
+     only one of its color (unless all are), or it would look like the answer. */
+  function lineColor(i, count, turn) {
+    return count <= 3 ? i : ((i % 2) + turn) % 3;
+  }
+
   async function start(options) {
     const opts = options || {};
     if (overlay) close();
@@ -325,9 +331,8 @@
 
     function lineScreen(name, question, head, onRight) {
       const answers = answerLines(question);
-      const speakers = [...new Set(episode.lines.map(line => line.speaker))];
       screen(name, `${head}<div class="rd-cards rd-lines">${episode.lines.map((line, i) =>
-        card(i, speakers.indexOf(line.speaker), line.en, '', `<b class="rd-speaker">${escapeText(line.speaker)}</b>`)).join('')}</div>${NOTE}`);
+        card(i, lineColor(i, episode.lines.length, questionIndex), line.en, '', `<b class="rd-speaker">${escapeText(line.speaker)}</b>`)).join('')}</div>${NOTE}`);
       onTap('.rd-card', button => {
         if (answers.includes(Number(button.dataset.choice))) { button.classList.add('is-picked'); onRight(); return; }
         button.classList.add('is-miss');
@@ -602,6 +607,10 @@
     @keyframes rdShown{0%,100%{transform:none}50%{transform:scale(1.02)}}
     @keyframes rdRise{0%{transform:translate(0,0);opacity:0}12%{opacity:.75}70%{opacity:.5}100%{transform:translate(34px,-96vh);opacity:0}}
 
+    @media (orientation:landscape){          /* wide figures stay whole in a narrow window */
+      .rd-figure{height:min(88%,70vw);}
+      .rd-figure.is-cg{height:min(88%,56vw);}
+    }
     @media (orientation:portrait){
       .rd-figure{width:100%;height:36%;top:7%;bottom:auto;}
       .rd-top{left:14px;}
@@ -646,5 +655,5 @@
     document.head.appendChild(style);
   }
 
-  window.UtsurobaReading = { start, close, isOpen: () => !!overlay, answerLines, LOOKS };
+  window.UtsurobaReading = { start, close, isOpen: () => !!overlay, answerLines, lineColor, LOOKS };
 })();

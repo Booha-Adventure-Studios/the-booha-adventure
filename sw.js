@@ -776,6 +776,11 @@ const CORE_ASSETS = [
   `${BASE}/js/blocks-draw.js`,
   `${BASE}/js/blocks-engine.js`,
   `${BASE}/js/blocks-main.js`,
+  // Blocks pass 2: local arcade fonts and short popup cues.
+  `${BASE}/assets/fonts/lilita-one-400.woff2`,
+  `${BASE}/assets/fonts/mochiy-pop-one-kana.woff2`,
+  `${BASE}/assets/blocks/pop-letter.wav`,
+  `${BASE}/assets/blocks/pop-word.wav`,
   `${BASE}/family-room.css`,
   `${BASE}/family-room.js`,
   `${BASE}/family-room-exploration.js`,

@@ -39,3 +39,18 @@ function playUiTone(freq,end,dur,vol){
 }
 function playUiClick(){ playUiTone(500,650,0.045,0.05); }
 function playUiConfirm(){ playUiTone(480,720,0.09,0.07); }
+
+
+// Existing Booha effects trimmed to short, non-overlapping popup cues.
+// A cue is played only on the actual simulation step where a glyph lands.
+const POP_SOUND={letter:'blocks:pop-letter.wav',word:'blocks:pop-word.wav'};
+if(window.BoohaSFX){
+  BoohaSFX.load(POP_SOUND.letter,BASE+'pop-letter.wav');
+  BoohaSFX.load(POP_SOUND.word,BASE+'pop-word.wav');
+}
+function playPopupSound(kind){
+  if(!audioUnlocked||!window.BoohaSFX||!BoohaSFX.isRunning())return;
+  const name=POP_SOUND[kind];
+  if(!name||!BoohaSFX.has(name))return;
+  BoohaSFX.play(name,{volume:kind==='letter'?0.14:0.42});
+}
