@@ -109,7 +109,6 @@ function drawParts(){
 
 /* Four-line confetti shares the board clock and the particle budget. */
 function tetrisCelebration(){
-  playSFX(SFX.levelUp,.95);
   for(let i=0;i<44;i++){
     addParticle({
       x:Math.random()*CW,y:-Math.random()*CH*0.25,

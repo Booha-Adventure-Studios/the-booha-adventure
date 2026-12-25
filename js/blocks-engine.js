@@ -48,6 +48,7 @@ function clearColorOverride() {
   if (!colorOverride) return;
   colorOverride    = null;
   colorOverrideEnd = 0;
+  playBlockSfx('feverEnd');
   scoreMultiplier  = 1;
   /* Hide multiplier badge */
   const multiBadge = document.getElementById('multiBadge');
@@ -149,7 +150,7 @@ function calcLevel(){ return Math.max(1,1+Math.floor(linesTotal/10)); }
 /* ── BOMB HANDLER ── */
 function activateBomb(landRow, landCol){
   popEvent('bomb');
-  playSFX(SFX.bomb,.95);
+  playBlockSfx('bomb',{col:landCol+1});
   triggerShake(9,18);
   triggerFlash(.75,'rgba(255,80,0,.9)');
   const cx=(landCol+1.5)*CELL, cy=(landRow+0.5)*CELL;
@@ -169,7 +170,7 @@ function activateBomb(landRow, landCol){
 }
 
 /* ── LOCK PIECE ── */
-function lockPiece(strength=0.7){
+function lockPiece(strength=0.7,hard=false){
   if(piece.name==='BOMB'){
     let landRow=piece.row, landCol=piece.col;
     for(let r=0;r<piece.matrix.length;r++) for(let c=0;c<piece.matrix[r].length;c++)
@@ -198,12 +199,13 @@ function lockPiece(strength=0.7){
     };
   }
   animateBlockLock(piece,cells,strength);
+  if(!hard)playBlockSfx('lock',{strength,col:piece.col+piece.matrix[0].length/2-0.5});
   if(strength>1)triggerShake(2.5,7);
 
   /* X2/X3: activate color override AFTER locking (so the special block
      itself locks in with its own color, not the override it just started) */
-  if(isX2){ scoreMultiplier=2; setColorOverride('silver'); popEvent('silver'); playSFX(SFX.levelUp,.8); }
-  if(isX3){ scoreMultiplier=3; setColorOverride('gold'); popEvent('gold'); playSFX(SFX.levelUp,.9); }
+  if(isX2){ scoreMultiplier=2; setColorOverride('silver'); popEvent('silver'); playBlockSfx('silver'); }
+  if(isX3){ scoreMultiplier=3; setColorOverride('gold'); popEvent('gold'); playBlockSfx('gold'); }
 
   if(isX2||isX3){
     combo=0;
@@ -225,7 +227,7 @@ function lockPiece(strength=0.7){
     else if(clearN===2){ triggerShake(3,9);     triggerFlash(Math.min(1,.30*fMult), feverFlash ? feverFlash+'.85)' : 'rgba(125,211,252,.8)'); }
     else              { triggerShake(1.5,5);    triggerFlash(Math.min(1,.12*fMult), feverFlash ? feverFlash+'.7)'  : 'rgba(255,255,255,.7)'); }
     spawnLineClear(full, clearN);
-    playSFX(SFX.line,.9);
+    playBlockSfx('clear',{lines:clearN});
     return;
   }
   combo=0;
@@ -238,10 +240,11 @@ function commitClear(){
   clearRows.sort((a,b)=>b-a).forEach(r=>playfield.splice(r,1));
   for(let i=0;i<n;i++) playfield.unshift(Array(COLS).fill(null));
   linesTotal+=n; scoreLines(n);
+  if(combo>1)playBlockSfx('combo',{combo});
   if(!bombClear) popEvent(['','clear','double','triple','four'][Math.min(n,4)]);
   bombClear=false;
   const nl=calcLevel();
-  if(nl!==currentLevel){ currentLevel=nl; popEvent('level',currentLevel); playSFX(SFX.levelUp,.9); applyTheme(currentLevel); updateGravity(); }
+  if(nl!==currentLevel){ currentLevel=nl; popEvent('level',currentLevel); playBlockSfx('level'); applyTheme(currentLevel); updateGravity(); }
   isClearing=false; clearRows=[];
   piece=nextP; nextP=mkPiece(); updateHud(); updateDanger();
 }
@@ -305,6 +308,7 @@ function pauseRun(){
   lastFrame=null;
   accumulatedMs=0;
   releaseControls();
+  stopBlockSounds(true);
   pauseBGM();
 }
 
@@ -313,6 +317,7 @@ function moveBlock(dx){
   if(!canInput()||!valid(piece.matrix,piece.row,piece.col+dx))return;
   piece.col+=dx;
   animateBlockMove(piece,dx,0);
+  playBlockSfx('move',{col:piece.col+piece.matrix[0].length/2-0.5});
 }
 function stepL(){moveBlock(-1);}
 function stepR(){moveBlock(1);}
@@ -323,12 +328,14 @@ function stepRot(){
   if(piece.faceCell)piece.faceCell={r:piece.faceCell.c,c:piece.matrix.length-1-piece.faceCell.r};
   piece.matrix=turned;
   animateBlockRotate(piece);
+  playBlockSfx('rotate',{col:piece.col+piece.matrix[0].length/2-0.5});
 }
 function stepD(soft=true){
   if(!canInput())return;
   if(valid(piece.matrix,piece.row+1,piece.col)){
     piece.row++;
     animateBlockMove(piece,0,1,soft);
+    playBlockSfx(soft?'softDrop':'fall',{col:piece.col+piece.matrix[0].length/2-0.5});
   }else lockPiece(soft?0.85:0.7);
 }
 function hardDrop(){
@@ -336,7 +343,9 @@ function hardDrop(){
   const from=piece.row,to=getGhost();
   animateHardDrop(piece,from,to);
   piece.row=to;
-  lockPiece(Math.min(1.45,0.9+(to-from)*0.055));
+  const strength=Math.min(1.45,0.9+(to-from)*0.055);
+  playBlockSfx('hardDrop',{strength,col:piece.col+piece.matrix[0].length/2-0.5});
+  lockPiece(strength,true);
 }
 
 /* ── GAME OVER ── */
@@ -347,7 +356,8 @@ function triggerGameOver(){
   clearPops();
   popEvent(previousBest>0&&score>previousBest?'best':'over');
   isEnding=true;endTimer=80;isPaused=true;stopDanger();pauseBGM();releaseControls();
-  if(!playBuffered(SFX.gameOver,.95)){ try{goAudio.currentTime=0;goAudio.play().catch(()=>{});}catch(_){} }
+  stopBlockSounds();
+  playBlockSfx('over');
   isPaused=true;
 }
 function finalizeGameOver(){
@@ -362,7 +372,7 @@ function finalizeGameOver(){
       const S=window.BoohaAdventure&&BoohaAdventure.scores;
       const prevBest=S&&typeof S.getHighScore==='function'?Number(S.getHighScore(SAVE_ID))||0:0;
       const stars=window.BoohaGameRegistry?BoohaGameRegistry.starsForScore(SAVE_ID,score):0;
-      if(window.BoohaBonusJingle) setTimeout(()=>BoohaBonusJingle.play({stars,newBest:prevBest>0&&score>prevBest}),1900);
+      queueBlockResultJingle(stars,prevBest>0&&score>prevBest);
     }catch(_){}
     document.dispatchEvent(new CustomEvent('booha:gameEnd',{detail:{
       saveId:SAVE_ID, score, completed:linesTotal>0, time:elapsedMs,
@@ -375,6 +385,7 @@ function finalizeGameOver(){
 
 /* ── RESET ── */
 function hardReset(){
+  stopBlockSounds();
   isGameOver=isPaused=isEnding=isClearing=false;
   score=linesTotal=frameCounter=0;
   lastFrame=null; accumulatedMs=0;

@@ -44,4 +44,4 @@ const PIECE_MATRICES = {
 
 /* Existing audio asset paths. */
 const BASE='assets/blocks/';
-const SFX={ bgm:['booha-tetris-january.mp3','booha-tetris-january-2.mp3','booha-tetris-january-3.mp3','bgm4.mp3'], line:'booha-tetris-sound.mp3', levelUp:'correct.mp3', danger:'too-high.mp3', gameOver:'game-over.mp3', bomb:'clear.mp3' };
+const BLOCK_TRACKS={bgm:['booha-tetris-january.mp3','booha-tetris-january-2.mp3','booha-tetris-january-3.mp3','bgm4.mp3'],danger:'too-high.mp3'};

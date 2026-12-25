@@ -408,3 +408,26 @@ body {
 
 #hardDropBtn { border-color:rgba(255,214,113,.65); background:rgba(255,214,113,.13); }
 #hardDropBtn::before { color:#ffe3a0; -webkit-text-fill-color:#ffe3a0; }
+
+/* Independent music and effect controls, available before play and on pause. */
+.blocks-audio-panel {
+  width:100%; max-width:220px; margin:9px auto 12px;
+  padding:6px 10px; border-radius:11px;
+  background:rgba(255,255,255,.045); border:1px solid rgba(255,255,255,.08);
+  display:grid; gap:2px;
+}
+.blocks-audio-row {
+  display:grid; grid-template-columns:4.2rem minmax(36px,1fr) 2.35rem;
+  align-items:center; gap:6px; min-height:31px;
+  text-align:left; font-size:.67rem; font-weight:700; color:#f0eafb;
+}
+.blocks-audio-row small { display:block; font-size:.56rem; color:#b9afc9; }
+.blocks-audio-row input[type="range"] {
+  width:100%; min-width:0; margin:0; height:30px; accent-color:var(--c1);
+  touch-action:manipulation; cursor:pointer;
+}
+.blocks-audio-row output {
+  font-family:"Space Mono",monospace; font-size:.57rem; color:#ddd4ec; text-align:right;
+}
+#startInner { max-height:calc(100vh - 32px); max-height:calc(100dvh - 32px); overflow-y:auto; }
+#pauseOverlay .blocks-audio-panel { margin:0 auto 10px; }

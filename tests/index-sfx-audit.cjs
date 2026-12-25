@@ -81,11 +81,11 @@ for (const g of ['vocab-speed.js', 'sentence-speed.js']) {
   const jingle = fs.readFileSync(path.join(root, 'js', 'bonus-jingle.js'), 'utf8');
   assert(blocks.includes('<script src="./js/booha-sfx.js"></script>') && blocks.includes('<script src="./js/bonus-jingle.js"></script>'), 'Blocks loads the shared engine and the end jingle');
   assert(!blocks.includes('bgmAudio.volume=0;'), 'Blocks must not unlock with volume 0 (iPad ignores it; the music blips)');
-  assert(/const els=\[bgmAudio,dangerAudio,goAudio\];[\s\S]*?a\.muted=true/.test(blocks), 'Blocks unlocks music, danger and game-over muted inside the start tap');
-  assert(/function playSFX\(f,v=1\)\{ if\(!audioUnlocked\) return; if\(playBuffered\(f,v\)\) return;/.test(blocks), 'Blocks SFX prefer decoded buffers');
-  assert(blocks.includes('setTrackVolume(goAudio,0.95)'), 'Blocks preserves game-over gain');
-  assert(blocks.includes('if(!playBuffered(SFX.gameOver,.95))'), 'Blocks game over prefers the decoded buffer');
-  assert(/BoohaBonusJingle\.play\(\{stars,newBest:prevBest>0&&score>prevBest\}\)/.test(blocks), 'Blocks plays the star-following end jingle');
+  assert(/const els=\[bgmAudio,dangerAudio\];[\s\S]*?a\.muted=true/.test(blocks), 'Blocks warms its existing music tracks muted inside the start tap');
+  assert(blocks.includes('window.BoohaSFX?.context?.()'), 'Blocks effects use the shared Web Audio context');
+  assert(blocks.includes('effectLimiter=effectContext.createDynamicsCompressor()') && blocks.includes('MAX_BLOCK_VOICES=16'), 'Blocks effects have a limiter and a voice ceiling');
+  assert(blocks.includes("playBlockSfx('over')") && !/goAudio|playBuffered\(SFX\.gameOver/.test(blocks), 'Blocks plays its Web Audio game-over cue');
+  assert(blocks.includes('queueBlockResultJingle(stars,prevBest>0&&score>prevBest)') && blocks.includes('BoohaBonusJingle.play({stars,newBest,output:effectBus'), 'Blocks routes the star-following end jingle through its effects bus');
   assert(feedPage.indexOf('<script src="./js/booha-sfx.js"></script>') > -1 && feedPage.indexOf('<script src="./js/booha-sfx.js"></script>') < feedPage.indexOf('<script src="./js/feed_booha_1.js"></script>'), 'Feed Booha loads the shared engine first');
   assert(/S\.isRunning\(\) && S\.has\('feed:' \+ file\)/.test(feed), 'Feed Booha eat sounds prefer decoded buffers');
   assert(!/function playFile\(|function stopFile\(/.test(feed), 'unused Feed Booha file helpers stay removed');

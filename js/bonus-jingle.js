@@ -76,7 +76,7 @@
     }
   }
 
-  /* opts: { stars, newBest }. Returns true when the jingle was scheduled. */
+  /* opts: { stars, newBest, output?, registerStop? }. Returns true when scheduled. */
   function play(opts) {
     opts = opts || {};
     var S = window.BoohaSFX;
@@ -85,13 +85,21 @@
     try {
       var events = tune(opts.stars, opts.newBest);
       var comp = c.createDynamicsCompressor();
-      comp.connect(c.destination);
+      comp.connect(opts.output||c.destination);
       var bus = c.createGain();
       bus.gain.value = 0.6;
       bus.connect(comp);
       var t0 = c.currentTime + 0.03, end = 0;
       events.forEach(function (e) { voice(c, bus, t0 + e.at, e); end = Math.max(end, e.at + e.len); });
-      setTimeout(function () { try { bus.disconnect(); comp.disconnect(); } catch (_) {} }, Math.ceil((end + 0.5) * 1000));
+      var stopped = false;
+      var timer = setTimeout(stop, Math.ceil((end + 0.5) * 1000));
+      function stop() {
+        if (stopped) return;
+        stopped = true;
+        clearTimeout(timer);
+        try { bus.disconnect(); comp.disconnect(); } catch (_) {}
+      }
+      if (typeof opts.registerStop === 'function') opts.registerStop(stop);
       return true;
     } catch (_) { return false; }
   }

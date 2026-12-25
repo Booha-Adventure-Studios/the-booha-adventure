@@ -64,6 +64,43 @@ document.addEventListener('booha:scoreSubmitted',()=>{
   if(document.getElementById('memoryOverlay')?.style.display==='flex') renderMemoryHall();
 });
 
+/* ── SOUND CONTROLS ── */
+function syncBlockAudioControls(){
+  document.querySelectorAll?.('[data-block-volume]').forEach(input=>{
+    const value=Math.round(blockAudioLevels[input.dataset.blockVolume]*100);
+    if(Number(input.value)!==value)input.value=value;
+  });
+  document.querySelectorAll?.('[data-block-volume-value]').forEach(output=>{
+    output.textContent=Math.round(blockAudioLevels[output.dataset.blockVolumeValue]*100)+'%';
+  });
+}
+function mountBlockAudioControls(){
+  document.querySelectorAll?.('[data-block-audio-panel]').forEach(panel=>{
+    if(panel.querySelector('[data-block-volume]'))return;
+    panel.innerHTML=`
+      <label class="blocks-audio-row">
+        <span>Music <small>音楽</small></span>
+        <input type="range" min="0" max="100" step="5" value="100" data-block-volume="music" aria-label="Music volume / 音楽の音量">
+        <output data-block-volume-value="music">100%</output>
+      </label>
+      <label class="blocks-audio-row">
+        <span>Effects <small>効果音</small></span>
+        <input type="range" min="0" max="100" step="5" value="100" data-block-volume="effects" aria-label="Effects volume / 効果音の音量">
+        <output data-block-volume-value="effects">100%</output>
+      </label>`;
+  });
+  syncBlockAudioControls();
+}
+document.addEventListener('input',e=>{
+  const kind=e.target.dataset?.blockVolume;
+  if(kind!=='music'&&kind!=='effects')return;
+  setBlockAudioLevel(kind,Number(e.target.value)/100);
+  syncBlockAudioControls();
+});
+document.addEventListener('change',e=>{
+  if(e.target.dataset?.blockVolume==='effects')playUiConfirm();
+});
+
 /* ── INPUT ── */
 const keyboardActions={
   ArrowLeft:stepL, ArrowRight:stepR, ArrowUp:stepRot,
@@ -243,6 +280,7 @@ nameInput?.addEventListener('keydown',e=>{if(e.key==='Enter')submitName();});
 const startOverlay=document.getElementById('startOverlay');
 const startInner=document.getElementById('startInner');
 function showStartOverlay(){
+  stopBlockSounds();
   gameStarted=false;
   updateMemoryCard();
   startOverlay.style.display='flex';startOverlay.style.pointerEvents='auto';
@@ -257,6 +295,7 @@ function showStartOverlay(){
     <div class="start-sub">BOOHA ADVENTURE</div>
     <div class="start-tap menu-label">TAP TO START<small>タップしてスタート</small></div>
     <div class="start-desc">Move blocks · clear lines · go!<br><span>ブロックを動かしてラインを消そう</span></div>
+    <div class="blocks-audio-panel" data-block-audio-panel></div>
     <div class="start-memory" id="memoryCard">
       <div class="memory-heading"><span>YOUR MEMORY</span><small>きろく</small></div>
       <div class="memory-grid">
@@ -266,6 +305,8 @@ function showStartOverlay(){
       </div>
     </div>
     <button id="startExitBtn" class="start-exit" type="button">✕ EXIT GAME<small>ゲームを終了 · カラスキーに戻る</small></button>`;
+  mountBlockAudioControls();
+  updateMemoryCard();
 }
 let starting=false;
 function startFromOverlay(){
@@ -273,10 +314,11 @@ function startFromOverlay(){
   starting=true;
   const audioReady=unlockAudio();
   let count=3;
+  playBlockSfx('countdown',{count});
   startInner.innerHTML=`<div class="big-countdown">${count}</div>`;
   const t=setInterval(()=>{
     count--;
-    if(count>0){ startInner.innerHTML=`<div class="big-countdown">${count}</div>`; }
+    if(count>0){ playBlockSfx('countdown',{count}); startInner.innerHTML=`<div class="big-countdown">${count}</div>`; }
     else{
       clearInterval(t);
       setTimeout(async()=>{
@@ -313,6 +355,7 @@ window.addEventListener('pagehide',()=>{
 });
 window.addEventListener('blur',releaseControls);
 
+mountBlockAudioControls();
 applyTheme(1);
 updateHud();
 updateMemoryCard();

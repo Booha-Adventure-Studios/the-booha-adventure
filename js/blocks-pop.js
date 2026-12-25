@@ -87,7 +87,7 @@ function updatePops(dt){
   if(p){
     p.t+=dt;
     while(p.landed<p.letters.length&&p.t>=p.landed*p.gap+POP_LAND*0.7){
-      if(p.sound!==false&&p.letters[p.landed]!==' ') playPopupSound('letter');
+      if(p.sound!==false&&p.letters[p.landed]!==' ') playPopupSound('letter',p.landed);
       p.landed++;
     }
     if(!p.thumped&&p.t>=p.complete){
