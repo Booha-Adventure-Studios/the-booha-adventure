@@ -6,7 +6,7 @@
    goals     { level id: 1 cleared + 2 one ghost left over + 4 gold block first }.
              A goal stays once it is earned, in any try that clears the level.
    misses    { level id: tries lost since the last win }
-   met       ghosts already introduced
+   met       ghosts and blocks already introduced (blocks as 'block:jelly')
    taps      { done: tricks tapped, up to 2, shown: TAP! hints so far, by: [ghosts] }
 
    Stuck? After five misses a level can be skipped, but only one at a time: the
@@ -42,7 +42,7 @@
     });
     next.reached = whole(raw.reached, levels.length - 1);
     next.current = Math.min(next.reached, whole(raw.current, levels.length - 1));
-    const names = list => (Array.isArray(list) ? list.filter(id => typeof id === 'string').slice(0, 20) : []);
+    const names = list => (Array.isArray(list) ? list.filter(id => typeof id === 'string').slice(0, 40) : []);
     next.met = names(raw.met);
     const taps = raw.taps || {};
     next.taps = { done: whole(taps.done, HINT_TAPS), shown: whole(taps.shown, 99), by: names(taps.by) };

@@ -205,25 +205,24 @@
   };
 
   // ── The blocks ─────────────────────────────────────────────
-  // Weird on purpose: wood crunches like a cracker, stone is a bell, glass is
-  // bubbles, soft is jelly. hard = 0 to 1.
+  // The six kinds are in destruction-blocks.js. hard = 0 to 1.
   const HIT = {
-    wood(o) { const g = 0.2 + 0.3 * o.hard; times(3, i => hiss({ f: rand(1300, 3400), dur: 0.032, g, at: i * 0.016, x: o.x })); note({ f: 240 * o.k, to: 110, dur: 0.07, type: 'square', mouth: 1100, g: g * 0.8, x: o.x }); },
-    stone(o) { const g = 0.1 + 0.16 * o.hard, f = hz(55 + home) * o.k; [[1, 0.7, 1], [2.02, 0.5, 0.5], [2.98, 0.32, 0.36], [4.2, 0.2, 0.2]].forEach(([m, dur, k]) => note({ f: f * m, to: f * m * 0.99, dur, type: 'sine', g: g * k, x: o.x })); hiss({ f: 1900, dur: 0.025, g, x: o.x }); },
-    glass(o) { const g = 0.1 + 0.12 * o.hard; note({ f: 1250 * o.k, to: 2100 * o.k, dur: 0.06, type: 'sine', g, x: o.x }); note({ f: 2600 * o.k, dur: 0.16, type: 'sine', g: g * 0.4, at: 0.03, x: o.x }); },
-    soft(o) { const g = 0.16 + 0.18 * o.hard; note({ f: 170 * o.k, via: 360 * o.k, to: 210 * o.k, dur: 0.3, wobble: [19, 60], g, x: o.x }); note({ f: 520 * o.k, via: 1000 * o.k, to: 640 * o.k, dur: 0.24, type: 'sine', wobble: [19, 150], g: g * 0.35, x: o.x }); }
+    cracker(o) { const g = 0.2 + 0.3 * o.hard; times(3, i => hiss({ f: rand(1300, 3400), dur: 0.032, g, at: i * 0.016, x: o.x })); note({ f: 240 * o.k, to: 110, dur: 0.07, type: 'square', mouth: 1100, g: g * 0.8, x: o.x }); },
+    bell(o) { const g = 0.1 + 0.16 * o.hard, f = hz(55 + home) * o.k; [[1, 0.7, 1], [2.02, 0.5, 0.5], [2.98, 0.32, 0.36], [4.2, 0.2, 0.2]].forEach(([m, dur, k]) => note({ f: f * m, to: f * m * 0.99, dur, type: 'sine', g: g * k, x: o.x })); hiss({ f: 1900, dur: 0.025, g, x: o.x }); },
+    bubble(o) { const g = 0.1 + 0.12 * o.hard; note({ f: 1250 * o.k, to: 2100 * o.k, dur: 0.06, type: 'sine', g, x: o.x }); note({ f: 2600 * o.k, dur: 0.16, type: 'sine', g: g * 0.4, at: 0.03, x: o.x }); },
+    jelly(o) { const g = 0.16 + 0.18 * o.hard; note({ f: 170 * o.k, via: 360 * o.k, to: 210 * o.k, dur: 0.3, wobble: [19, 60], g, x: o.x }); note({ f: 520 * o.k, via: 1000 * o.k, to: 640 * o.k, dur: 0.24, type: 'sine', wobble: [19, 150], g: g * 0.35, x: o.x }); },
+    whoopee(o) { note({ f: 150 * o.k, to: 105, dur: 0.12, type: 'square', mouth: 520, wobble: [34, 26], g: 0.2, x: o.x }); },
+    hiccup(o) { note({ f: 320 * o.k, via: 520 * o.k, to: 300 * o.k, dur: 0.14, wobble: [26, 40], g: 0.24, x: o.x }); }
   };
-  HIT.ice = o => { HIT.glass(o); hiss({ f: 5200, dur: 0.04, g: 0.1, x: o.x }); };
-  HIT.fire = o => { HIT.wood(o); hiss({ f: 900, to: 2600, dur: 0.18, g: 0.12, x: o.x }); };
   const BREAK = {
-    wood(x) { times(7, i => hiss({ f: rand(900, 4200), dur: 0.045, g: 0.42 - i * 0.04, at: i * 0.017 + rand(0, 0.012), x })); note({ f: 210, to: 70, dur: 0.13, type: 'square', mouth: 1000, g: 0.24, x }); },
-    stone(x) { const f = hz(48 + home); [[1, 0.9, 0.26], [2.4, 0.6, 0.13], [3.9, 0.4, 0.08], [5.4, 0.25, 0.05]].forEach(([m, dur, g]) => note({ f: f * m, to: f * m * 0.94, dur, type: 'sine', g, x })); hiss({ f: 800, to: 180, dur: 0.24, g: 0.34, x }); },
-    glass(x) { times(8, i => { const f = rand(700, 1900); note({ f, to: f * 1.9, dur: 0.045, type: 'sine', g: 0.13, at: i * 0.024 + rand(0, 0.015), x }); }); hiss({ f: 5600, dur: 0.05, g: 0.12, x }); },
-    soft(x) { note({ f: 420, to: 90, dur: 0.2, type: 'sine', g: 0.36, x }); note({ f: 120, via: 300, to: 160, dur: 0.22, type: 'sine', wobble: [24, 50], g: 0.26, at: 0.09, x }); hiss({ f: 1100, to: 350, dur: 0.12, kind: 'lowpass', g: 0.24, x }); }
+    cracker(x) { times(7, i => hiss({ f: rand(900, 4200), dur: 0.045, g: 0.42 - i * 0.04, at: i * 0.017 + rand(0, 0.012), x })); note({ f: 210, to: 70, dur: 0.13, type: 'square', mouth: 1000, g: 0.24, x }); },
+    bell(x) { const f = hz(48 + home); [[1, 0.9, 0.26], [2.4, 0.6, 0.13], [3.9, 0.4, 0.08], [5.4, 0.25, 0.05]].forEach(([m, dur, g]) => note({ f: f * m, to: f * m * 0.94, dur, type: 'sine', g, x })); hiss({ f: 800, to: 180, dur: 0.24, g: 0.34, x }); },
+    bubble(x) { times(8, i => { const f = rand(700, 1900); note({ f, to: f * 1.9, dur: 0.045, type: 'sine', g: 0.13, at: i * 0.024 + rand(0, 0.015), x }); }); hiss({ f: 5600, dur: 0.05, g: 0.12, x }); },
+    jelly(x) { note({ f: 420, to: 90, dur: 0.2, type: 'sine', g: 0.36, x }); note({ f: 120, via: 300, to: 160, dur: 0.22, type: 'sine', wobble: [24, 50], g: 0.26, at: 0.09, x }); hiss({ f: 1100, to: 350, dur: 0.12, kind: 'lowpass', g: 0.24, x }); },
+    whoopee(x) { hiss({ f: 900, to: 300, dur: 0.12, g: 0.2, x }); },
+    hiccup(x) { note({ f: 300, via: 720, to: 120, dur: 0.24, type: 'sine', g: 0.3, x }); times(4, i => note({ f: 500 + i * 210, to: 260, dur: 0.06, type: 'square', mouth: 1500, g: 0.12, at: 0.04 + i * 0.03, x })); }
   };
-  BREAK.ice = x => { BREAK.glass(x); hiss({ f: 7000, to: 3500, dur: 0.14, g: 0.2, x }); };
-  BREAK.fire = x => { BREAK.wood(x); hiss({ f: 600, to: 2400, dur: 0.25, g: 0.18, x }); };
-  const of = (table, mat) => table[mat] || table.wood;
+  const of = (table, mat) => table[mat] || table.cracker;
 
   // ── Everything else ────────────────────────────────────────
   const SFX = {
@@ -251,6 +250,11 @@
     land(o) { const h = clamp(o.hard, 0, 1); note({ f: 150 + 60 * h, to: 46, dur: 0.14 + 0.1 * h, type: 'sine', g: 0.2 + 0.34 * h, x: o.x }); hiss({ f: 500, to: 160, dur: 0.09, kind: 'lowpass', g: 0.12 + 0.2 * h, x: o.x }); },
     bounce(o) { const h = clamp(o.hard, 0, 1), f = 130 + 130 * h; note({ f, via: f * 2.3, to: f * 1.3, dur: 0.16 + 0.16 * h, wobble: [18, 40], g: 0.16 + 0.2 * h, x: o.x }); note({ f: 90, to: 50, dur: 0.1, type: 'sine', g: 0.3 * h + 0.1, x: o.x }); },
     roll(o) { note({ f: 95 + 50 * o.k, to: 70, dur: 0.05, type: 'sine', g: 0.05 + 0.09 * o.k, x: o.x }); hiss({ f: 380 + 500 * o.k, dur: 0.04, g: 0.03 + 0.05 * o.k, x: o.x }); },
+    // The weird ones
+    ring(o) { const n = step((o.n - 1) * 2); [[1, 0.9, 0.2], [2.76, 0.5, 0.08], [5.4, 0.25, 0.04]].forEach(([m, dur, g]) => note({ f: hz(n) * m, to: hz(n) * m * 0.997, dur, type: 'sine', g, x: o.x })); if (o.n >= 3) [2, 4, 7].forEach((up, i) => bell(step((o.n - 1) * 2 + up), { at: 0.05 + i * 0.05, g: 0.09, dur: 0.6, x: o.x })); },
+    boing(o) { note({ f: 150, via: 420, to: 210, dur: 0.42, type: 'sawtooth', mouth: 1100, wobble: [15, 90], g: 0.24, x: o.x }); note({ f: 300, via: 840, to: 420, dur: 0.36, type: 'sine', wobble: [15, 160], g: 0.12, x: o.x }); },
+    pfft(o) { const f = rand(88, 128); note({ f, via: f * 1.25, to: f * 0.62, dur: rand(0.42, 0.62), type: 'sawtooth', mouth: 620, mouthTo: 1300, q: 5, wobble: [31, f * 0.36], g: 0.5, x: o.x }); note({ f: f * 2.02, to: f * 1.2, dur: 0.4, type: 'square', mouth: 900, wobble: [27, f * 0.5], g: 0.16, x: o.x }); hiss({ f: 700, to: 240, dur: 0.44, g: 0.2, x: o.x }); },
+    hic(o) { sing(260, 620, 540, 0.13, { x: o.x, mouth: 700, mouthTo: 1900, g: 0.42, attack: 0.01 }); note({ f: 180, to: 60, dur: 0.05, type: 'square', mouth: 900, g: 0.2, at: 0.12, x: o.x }); note({ f: 240, via: 700, to: 420, dur: 0.24, type: 'sine', g: 0.16, at: 0.1, x: o.x }); },
     nope(o) { [0, 0.09].forEach((at, i) => note({ f: 230 - i * 60, to: 190 - i * 60, dur: 0.09, type: 'square', mouth: 1200, g: 0.2, at, x: o.x })); note({ f: 1900, dur: 0.12, type: 'sine', g: 0.07, x: o.x }); },
 
     // Tricks
@@ -311,7 +315,7 @@
   };
   // Seconds before the same sound may play again. Breaks are short on purpose:
   // a whole tower going at once becomes a quick run up the scale.
-  const GAPS = { hit: 0.09, break: 0.028, land: 0.045, bounce: 0.07, roll: 0.075, stretch: 0.05, rubble: 0.26, ignite: 0.12, freeze: 0.1, colors: 0.1, nope: 0.1, grow: 0.1, pop: 0.03, chomp: 0.05, click: 0.05 };
+  const GAPS = { hit: 0.09, break: 0.028, land: 0.045, bounce: 0.07, roll: 0.075, stretch: 0.05, rubble: 0.26, ignite: 0.12, freeze: 0.1, colors: 0.1, nope: 0.1, grow: 0.1, pop: 0.03, chomp: 0.05, ring: 0.05, boing: 0.08, pfft: 0.12, hic: 0.12, click: 0.05 };
 
   function play(kind, options) {
     if (muted || !SFX[kind] || !wake() || !effects) return;

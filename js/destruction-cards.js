@@ -182,8 +182,10 @@
     else { name.textContent = '?'; tile.append(name); }
     return tile;
   }
-  function meet(ghosts, then) {
-    title('meetCard', ghosts.length > 1 ? 'YOUR BOOHAS!' : 'NEW BOOHA!');
+  // Also introduces new kinds of block.
+  function meet(ghosts, then, blocks) {
+    title('meetCard', blocks ? (ghosts.length > 1 ? 'NEW BLOCKS!' : 'NEW BLOCK!') : ghosts.length > 1 ? 'YOUR BOOHAS!' : 'NEW BOOHA!');
+    $('meetList').classList.toggle('is-blocks', !!blocks);
     $('meetList').replaceChildren(...ghosts.map(g => ghostTile(g, true)));
     $('meetBtn').onclick = () => { on.sound('confirm'); hide(); then(); };
     show('meetCard', 'meetBtn');

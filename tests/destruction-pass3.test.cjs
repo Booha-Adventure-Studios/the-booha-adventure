@@ -13,7 +13,7 @@ const saved = store => store.pageState.booha_destruction;
 // 1) Thirty levels, five rooms, and every ghost introduced by the end.
 let g = open();
 assert.strictEqual(g.LEVELS.length, 30); assert.strictEqual(g.rooms.length, 5);
-const ids = g.ROSTER.map(r => r.id), used = new Set();
+const ids = [...g.ROSTER.map(r => r.id), ...g.blocks.KINDS.map(k => `block:${k}`)], used = new Set();
 g.LEVELS.forEach((level, i) => {
   assert.strictEqual(level.id, i + 1); assert.strictEqual(level.boss, i % 6 === 5);
   const hand = Object.values(level.boohas).reduce((a, n) => a + n, 0);
@@ -50,7 +50,7 @@ assert.strictEqual(saved(store).version, 3); assert.strictEqual(saved(store).rea
 // 4) A first win: meet the ghosts, all three goals, saved, next level open.
 g.openLevel(0);
 assert.strictEqual(g.last('meet').map(r => r.id).join(), 'booha,heavy');
-g.seen.filter(s => s[0] === 'meet')[0][2]();
+g.seen.filter(s => s[0] === 'meet')[0][2](); g.seen.filter(s => s[0] === 'meet')[1][2]();      // the ghosts, then the blocks
 assert.strictEqual(g.gs.phase, 'play');
 g.release('heavy', 0.3); g.gs.goldFirst = true; g.knockDown(); g.winLevel();
 assert.strictEqual(g.last('win').earned, 7); assert.strictEqual(saved(store).goals[1], 7); assert.strictEqual(saved(store).reached, 1);

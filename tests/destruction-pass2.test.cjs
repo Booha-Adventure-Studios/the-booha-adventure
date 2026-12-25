@@ -52,7 +52,7 @@ const listen = (kind, o) => { pass(5); started = []; S.play(kind, o); assert.ok(
   return started.map(n => [n.kind, Math.round(n.frequency._v), (n.end - n.at).toFixed(2)].join()).join('|'); };
 const roster = [...engine.matchAll(/\{ id:'(\w+)', name:/g)].map(m => m[1]);
 assert.strictEqual(roster.length, 10);
-for (const kind of S.kinds) for (const mat of ['wood', 'stone', 'glass', 'soft', 'ice', 'fire']) listen(kind, { mat, who: 'booha', k: 0.5, hard: 0.5, n: 4, i: 2, x: 700, to: 900 });
+for (const kind of S.kinds) for (const mat of ['cracker', 'bell', 'bubble', 'jelly', 'whoopee', 'hiccup']) listen(kind, { mat, who: 'booha', k: 0.5, hard: 0.5, n: 4, i: 2, x: 700, to: 900 });
 for (const kind of ['shout', 'leave']) {
   const heard = roster.map(who => listen(kind, { who, x: 700 }));
   assert.strictEqual(new Set(heard).size, 10, `ten different ways to ${kind}`);
@@ -60,7 +60,7 @@ for (const kind of ['shout', 'leave']) {
 [...engine.matchAll(/Sound\.play\('(\w+)'/g)].forEach(m => assert.ok(S.kinds.includes(m[1]), `the kit knows ${m[1]}`));
 assert.deepStrictEqual([...S.ghosts].sort(), [...roster].sort());
 // A collapse can't use every voice: the band keeps some.
-pass(5); for (let i = 0; i < 60; i++) { clock += 0.029; S.play('break', { mat: 'glass', n: i, x: 700 }); }
+pass(5); for (let i = 0; i < 60; i++) { clock += 0.029; S.play('break', { mat: 'bubble', n: i, x: 700 }); }
 assert.ok(S.voices() <= 34, `${S.voices()} voices in a collapse`);
 
 // 4) Five songs of sixteen bars, every word a note.

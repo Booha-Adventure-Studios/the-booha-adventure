@@ -34,12 +34,6 @@
       "listedAt": 3972,
       "reason": "Utsuroba world in one block; Drifter conversations moved to js/utsuroba-conversation.js. Split more when Utsuroba work comes up."
     },
-    "js/destruction_1.js": {
-      "kind": "exception",
-      "ceiling": 2126,
-      "listedAt": 2026,
-      "reason": "Arcade game (Booha Destruction): being rebuilt in passes; sound, music, pop words, menus, levels, saves and tap tricks have their own files."
-    },
     "js/grimmerglen.js": {
       "kind": "split-later",
       "ceiling": 3304,

@@ -291,6 +291,11 @@
       "reason": "Booha Destruction: every sound and song made in code, ten ghost voices, sound that rebuilds itself, and the pop words."
     },
     {
+      "path": "tests/destruction-pass6.test.cjs",
+      "status": "verify",
+      "reason": "Booha Destruction: what the six kinds of block do, their new-block card, and that the towers of rooms 1 and 2 stand up."
+    },
+    {
       "path": "tests/destruction-pass5.test.cjs",
       "status": "verify",
       "reason": "Booha Destruction: the tap tricks and exits of Princess, Rainbow, Nightmare (two taps), Monster and Ultimate."

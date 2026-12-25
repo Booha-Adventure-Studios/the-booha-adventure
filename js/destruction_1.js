@@ -132,7 +132,7 @@
   // destruction-songs.js and destruction-music.js. Words that pop up are in
   // destruction-pop.js. This file only says what happened.
   const Sound = window.DestructionSound, Music = window.DestructionMusic, Pop = window.DestructionPop;
-  const Cards = window.DestructionCards, Save = window.DestructionSave, Tricks = window.DestructionTricks;
+  const Cards = window.DestructionCards, Save = window.DestructionSave, Tricks = window.DestructionTricks, Blocks = window.DestructionBlocks;
   const AUDIO_PREF_KEY = 'booha_destruction_muted';
   Pop.init({ sounds: {
     letter: (i, p) => Sound.play('letter', { i, sad:p.sad, pitch:p.pitch }),
@@ -325,16 +325,6 @@
   function lighten(hex,a){ const[r,g,b]=hexRGB(hex); return `rgb(${clamp((r+a*255)|0,0,255)},${clamp((g+a*255)|0,0,255)},${clamp((b+a*255)|0,0,255)})`; }
   function darken(hex,a){ return lighten(hex,-a); }
 
-  // ── Material palette ────────────────────────────────
-  const MAT = {
-    wood:  {base:'#c8895a',mid:'#96532c',dark:'#5e2e10',edge:'#e8a870',spark:'#f0b870',chip:'#d49050',grain:true},
-    stone: {base:'#8a939f',mid:'#626b76',dark:'#3d4450',edge:'#b0bac5',spark:'#ccd4de',chip:'#9aaab8',grain:false},
-    glass: {base:'#b7ecff',mid:'#70caee',dark:'#3898bb',edge:'#e0f8ff',spark:'#e8faff',chip:'#a0d8ef',grain:false},
-    soft:  {base:'#f8c0e0',mid:'#e080b8',dark:'#b04080',edge:'#ffddee',spark:'#ffd0ec',chip:'#eeaad0',grain:false},
-    ice:   {base:'#d0f8ff',mid:'#80d8f8',dark:'#3898cc',edge:'#eeffff',spark:'#ccf8ff',chip:'#a0e8f8',grain:false},
-    fire:  {base:'#ff9944',mid:'#cc5500',dark:'#882200',edge:'#ffbb66',spark:'#ffcc44',chip:'#ff8833',grain:false},
-  };
-  const GOLD = {base:'#ffc93d',mid:'#ffc93d',dark:'#b87408',edge:'#fff0a8',spark:'#fff0a8',chip:'#ffc93d',grain:false};
  // ── Resist glow colours (per power) ─────────────────
   const RESIST_COLORS = {
     fire:     '#ff4400',
@@ -344,17 +334,6 @@
     rainbow:  '#88ff44',
     ultimate: '#ff00ff',
   };
-
-
-   
-  function matFill(block) {
-    if (block.gold) return '#ffc93d';
-    if (block.frozen) return '#b8f0ff';
-    const m = MAT[block.material] || MAT.wood;
-    if (!block.maxHp || block.maxHp <= 1) return m.base;
-    const r = clamp(block.hp / block.maxHp, 0, 1);
-    return r > 0.66 ? m.base : r > 0.33 ? m.mid : m.dark;
-  }
 
   // ── Image loader ────────────────────────────────────
   const imagePromises = new Map();
@@ -408,9 +387,9 @@
 
   // ── FX Spawners ──────────────────────────────────────
   function spawnSparks(x, y, mat, spd, n=8) {
-    const m = MAT[mat] || MAT.wood;
+    const m = Blocks.look({ material:mat });
     for (let i = 0; i < burstCount(n); i++) {
-      const a = rnd(0, Math.PI*2), mag = rnd(1.5, Math.min(12, spd*0.7)), chip = mat!=='glass' && rnd()<0.4;
+      const a = rnd(0, Math.PI*2), mag = rnd(1.5, Math.min(12, spd*0.7)), chip = mat!=='bubble' && rnd()<0.4;
       pushCapped(sparks, CAP.sparks, {x, y, vx:Math.cos(a)*mag, vy:Math.sin(a)*mag-rnd(0,3),
         life:1, r:chip?rnd(2.5,5):rnd(1,2.5), col:rnd()<0.5?m.spark:m.chip,
         type:chip?'chip':'dot', grav:chip?0.28:0.12, rot:rnd(0,Math.PI*2), rotV:rnd(-0.2,0.2)});
@@ -587,7 +566,7 @@ function traitGlowColor(block) {
     if (!block.held && dist(x, y, nearX, nearY) > ULTIMATE_REACH) return;
     block.held = null;
     if (powerBlocked(block, 'ultimate', 'hit')) return;
-      const m = MAT[block.material] || MAT.wood;
+      const m = Blocks.look(block);
       const cnt = ~~(rnd(8,18));
       for (let i = 0; i < cnt; i++) {
         const ang = rnd(0, Math.PI*2), mag = rnd(4,16);
@@ -596,7 +575,7 @@ function traitGlowColor(block) {
           y:block.y+rnd(-block.h*0.5,block.h*0.5),
           vx:Math.cos(ang)*mag, vy:Math.sin(ang)*mag-rnd(1,6),
           life:1, decay:rnd(0.006,0.014), r:rnd(4,12),
-          col:pick([m.base,m.mid,m.spark,m.chip]),
+          col:pick([m.base,m.light,m.spark,m.chip]),
           sh:pick(['chunk','shard','rect','sparkle']), grav:rnd(0.15,0.3),
           rot:rnd(0,Math.PI*2), rotV:rnd(-0.25,0.25),
           wob:rnd(0,Math.PI*2), wobS:rnd(0.06,0.14), wobA:rnd(0.5,2),
@@ -924,9 +903,17 @@ function traitGlowColor(block) {
     const fresh = ROSTER.filter(r => level.boohas[r.id] && !Save.hasMet(r.id));
     if (fresh.length) {
       gs.phase = P.CARD;
-      Cards.meet(fresh, () => { Save.meet(fresh.map(r => r.id)); startRound(); });
+      Cards.meet(fresh, () => { Save.meet(fresh.map(r => r.id)); meetBlocks(); });
       Sound.play('unlock');
-    } else startRound();
+    } else meetBlocks();
+  }
+  // Then any kind of block this student has not seen yet.
+  function meetBlocks() {
+    const kinds = Blocks.KINDS.filter(kind => currentLevel().blocks.some(b => b.material===kind) && !Save.hasMet(`block:${kind}`));
+    if (!kinds.length) { startRound(); return; }
+    gs.phase = P.CARD;
+    Cards.meet(kinds.map(Blocks.card), () => { Save.meet(kinds.map(kind => `block:${kind}`)); startRound(); }, true);
+    Sound.play('unlock');
   }
 
   function startRound() {
@@ -1010,7 +997,7 @@ function traitGlowColor(block) {
     const y = typeof def.floorOffset==='number' ? FLOOR_Y-def.floorOffset : def.y;
     CRACKS.delete(idx);
     return {
-      x:def.x, y, w:def.w, h:def.h, material:def.material||'wood',
+      x:def.x, y, w:def.w, h:def.h, material:def.material||'cracker', look:null, wobble:0, hic:0, hop:false,
       hp:def.hp||1, maxHp:def.hp||1,
       broken:false,
       falling:false,
@@ -1081,7 +1068,7 @@ function traitGlowColor(block) {
     if (gs.booha) gs.booha.damageThisShot=Math.max(gs.booha.damageThisShot,actualAmount);
     block.shake=weakHit?1.45:1.15; block.hitFlash=1;
     block.compressY=Math.max(block.compressY||0,weakHit?8:3);
-    const mat=block.material, m=MAT[mat]||MAT.wood;
+    const mat=block.material, m=Blocks.look(block);
     spawnSparks(hx, hy, mat, spd, ~~(6+spd*0.5));
     spawnWave(hx, hy, m.spark, 35+spd*2);
     spawnImpact(hx, hy, m.spark, spd, block.hp<=0 ? (weakHit?'break-weak':'break') : (weakHit?'weak':'hit'));
@@ -1096,7 +1083,7 @@ function traitGlowColor(block) {
       gs.pct=(gs.brokenBlocks/gs.totalBlocks)*100;
       maybeReachGoal();
       if (gs.booha) gs.booha.damageThisShot=gs.pct;
-      if (mat==='glass') { spawnGlass(block.x,block.y,block.w,block.h); spawnWave(block.x,block.y,'#b7ecff',70); }
+      if (mat==='bubble') { spawnGlass(block.x,block.y,block.w,block.h); spawnWave(block.x,block.y,'#b7ecff',70); }
       else { spawnSparks(block.x,block.y,mat,spd+4,20); spawnWave(block.x,block.y,m.spark,60); }
       if (gs.pct>50 && rnd()<0.35) {
         const nearby=gs.blocks.filter(bl=>!bl.broken&&dist(bl.x,bl.y,block.x,block.y)<120);
@@ -1114,6 +1101,7 @@ function traitGlowColor(block) {
       markIndexDirty();
       checkSupport();
     }
+    Blocks.after(block, hx, hy);
   }
 
    
@@ -1126,8 +1114,15 @@ function traitGlowColor(block) {
     const dx=b.x-cx, dy=b.y-cy, dsq=dx*dx+dy*dy;
     if (dsq>b.radius*b.radius) return;
     const spd=Math.hypot(b.vx,b.vy);
-    if (spd<MIN_IMPACT) return;
+    const bubble=block.material==='bubble'&&!powerBlocked(block, b.power, 'hit');
+    if (spd<MIN_IMPACT&&!bubble) return;
     if (Tricks.touch(b, block, idx, cx, cy, spd)) return;
+    if (bubble&&!block.frozen) {                 // pop, and straight on
+      sndHit('bubble', spd, cx);
+      damageBlock(block, block.hp, cx, cy, spd, idx, true, null);
+      b.vx*=0.97; b.vy*=0.97;
+      return;
+    }
     if (b.power==='ultimate'&&!b.fuse) { b.fuse=ULTIMATE_FUSE; Sound.play('fuse', { x:b.x }); }
     sndHit(block.material, spd, cx);
     const power=b.power;
@@ -1190,7 +1185,7 @@ function traitGlowColor(block) {
     let dmg=0;
     if      (power==='heavy')  dmg=2;
     else if (power==='ice'||power==='rainbow') dmg=0;
-    else dmg = block.material==='stone'?(spd>11?1:0) : block.material==='glass'?1 : block.material==='soft'?(spd>5?1:0) : (spd>7?1:0);
+    else dmg = Blocks.hurts(block, spd) ? 1 : 0;
     if (dmg>0) damageBlock(block,dmg,cx,cy,spd,idx,true,power);
 
     if (power==='fire'&&Tricks.ignite(block,0)) Sound.play('ignite', { x:cx });
@@ -1199,7 +1194,8 @@ function traitGlowColor(block) {
 
     const nx=dx===0&&dy===0?1:dx/Math.sqrt(dsq||1), ny=dx===0&&dy===0?0:dy/Math.sqrt(dsq||1);
     const dot=b.vx*nx+b.vy*ny;
-    b.vx=(b.vx-2*dot*nx)*BOUNCE; b.vy=(b.vy-2*dot*ny)*BOUNCE;
+    const back=spd<22&&Blocks.bounce(block)||BOUNCE;
+    b.vx=(b.vx-2*dot*nx)*back; b.vy=(b.vy-2*dot*ny)*back;
     if(Math.abs(dx)>Math.abs(dy)) b.x=cx+nx*(b.radius+1); else b.y=cy+ny*(b.radius+1);
   }
 
@@ -1215,6 +1211,13 @@ function traitGlowColor(block) {
         mini.vy=(mini.vy-2*(mini.vx*(nx/l)+mini.vy*(ny/l))*(ny/l))*0.65;
       }
     }
+  }
+
+  // Falling jelly bounces, each time less high. Thrown jelly takes one knock.
+  function boing(block, spd) {
+    if (block.thrown) { block.thrown = false; damageBlock(block, 1, block.x, block.y, spd, gs.blocks.indexOf(block), true, null); if (block.broken) return; }
+    block.vy = -spd * 0.5; block.vx = (block.vx || 0) * 0.6; block.wobble = 1; block.hop = false;
+    Sound.play('boing', { x:block.x });
   }
 
   // ── updateBlocks ─────────────────────────────────────
@@ -1246,14 +1249,15 @@ function traitGlowColor(block) {
       }
 
       if (block.falling) {
-        block.vy += GRAVITY;
+        block.vy += block.material==='bubble' ? GRAVITY*0.4 : GRAVITY;      // bubbles drift down
         block.y  += block.vy;
         if (block.vx) { block.x = clamp(block.x + block.vx, block.w/2, W - block.w/2); block.vx *= 0.985; }
 
         if (block.vy > 0 && block.y + block.h / 2 >= FLOOR_Y) {
           block.y   = FLOOR_Y - block.h / 2;
           const spd = Math.abs(block.vy);
-          block.vy  = 0;
+          if (block.material==='jelly' && spd > 5) { boing(block, spd); continue; }
+          block.vy  = 0; block.hop = false;
           block.falling = false;
           anyFallingLanded = true;
 
@@ -1264,7 +1268,7 @@ function traitGlowColor(block) {
             spawnSparks(block.x, FLOOR_Y, block.material, spd, 5);
           }
           const thrown = block.thrown; block.thrown = false; block.vx = 0;
-          if (spd >= FALL_CRUSH_SPEED || thrown) {
+          if (thrown || block.material==='bubble' || (spd >= FALL_CRUSH_SPEED && block.material!=='jelly')) {
             const crushDmg = spd >= FALL_CRUSH_SPEED * 1.8 ? 2 : 1;
             damageBlock(block, crushDmg, block.x, block.y, spd, i, true, null);
           }
@@ -1280,8 +1284,14 @@ function traitGlowColor(block) {
             if (block.vy > 0 && blockBottom >= otherTop && blockBottom <= otherTop + block.vy + 2) {
               const overlapL = Math.max(block.x - block.w/2, other.x - other.w/2);
               const overlapR = Math.min(block.x + block.w/2, other.x + other.w/2);
-              if (overlapR - overlapL > block.w * SUPPORT_OVERLAP) {
+              if (overlapR - overlapL > Math.min(block.w, other.w) * SUPPORT_OVERLAP) {
                 const spd = Math.abs(block.vy);
+                if (other.material==='bubble' && !other.frozen && !other.clump) {      // it can't hold that
+                  damageBlock(other, other.hp, other.x, other.y, spd, j, true, null);
+                  if (other.broken) continue;
+                }
+                if (block.material==='jelly' && spd > 5) { block.y = otherTop - block.h/2; boing(block, spd); break; }
+                const hop = block.hop; block.hop = false;
                 block.y   = otherTop - block.h / 2;
                 block.vy  = 0;
                 block.falling = false;
@@ -1292,11 +1302,11 @@ function traitGlowColor(block) {
                   spawnDust(block.x, otherTop);
                   addShake(Math.min(4, spd * 0.2));
                 }
-                if (spd >= FALL_CRUSH_SPEED) {
+                if ((spd >= FALL_CRUSH_SPEED || hop) && other.material!=='jelly') {
                   const crushDmg = spd >= FALL_CRUSH_SPEED * 1.8 ? 2 : 1;
                   damageBlock(other, crushDmg, other.x, other.y, spd, j, true, null);
                 }
-                if (block.thrown) { block.thrown = false; damageBlock(block, 1, block.x, block.y, spd, i, true, null); }
+                if (block.thrown || block.material==='bubble') { block.thrown = false; damageBlock(block, 1, block.x, block.y, spd, i, true, null); }
                 block.vx = 0;
                 break;
               }
@@ -1316,7 +1326,7 @@ function traitGlowColor(block) {
     }
 
     if (gs.debTimer > 0) { if (gs.debTimer === 18 && gs.chain >= 3) Sound.play('rubble'); gs.debTimer--; }
-    Tricks.blocks();
+    Tricks.blocks(); Blocks.step();
     updateFrozen();
 
     for (let i = scorchMarks.length - 1; i >= 0; i--) {
@@ -1337,14 +1347,14 @@ function traitGlowColor(block) {
   }
   // ── Between shots ────────────────────────────────────
   // Falling blocks, bubbles, sisters and ice about to shatter always finish first.
-  // Fire and flying bits only hold things up when this was the last ghost and they could
+  // Fire, hiccups and flying bits only hold things up when this was the last ghost and they could
   // still win the round.
   function waitForCalm(least) { gs.after={least, steps:0}; }
   function fieldIsBusy() {
     if (gs.frozen.size>0 || gs.blocks.some(bl=>!bl.broken&&(bl.falling||bl.bubble))||gs.minis.length>0) return true;
     if (bst.stocks.some(n=>n>0)) return false;
     return gs.damageConfetti.some(c=>!c.hitOnce&&!c.bounced) ||
-      gs.blocks.some(bl=>!bl.broken&&bl.burning);
+      gs.blocks.some(bl=>!bl.broken&&bl.burning||Blocks.busy(bl));
   }
   function updateAfterShot() {
     const after=gs.after; if(!after||gs.goalReached)return;
@@ -1416,7 +1426,7 @@ function traitGlowColor(block) {
       if(gs.tapHint){gs.tapHint=false;gs.timeScale=1;}      // too late now
       if(slam)Tricks.floor(b);
       if(b.drill)b.drill=null;
-      if(b.power==='heavy'&&s>10){for(let i=0;i<20;i++)spawnSparks(b.x,FLOOR_Y,'stone',s,1);addShake(8*(gs.isLastBooha?1.8:1));}
+      if(b.power==='heavy'&&s>10){for(let i=0;i<20;i++)spawnSparks(b.x,FLOOR_Y,'bell',s,1);addShake(8*(gs.isLastBooha?1.8:1));}
       if(b.power==='monster'){gs.bounces++;b.radius=Math.min(b.baseRadius*(1+gs.bounces*0.22),B_RADIUS*2.8);}
     }
     for(let i=0;i<gs.blocks.length;i++)blockCollide(gs.blocks[i],i);
@@ -1651,94 +1661,6 @@ function traitGlowColor(block) {
     ctx.globalAlpha=1;
   }
 
-  // Static block art is rendered once and reused. The old path rebuilt these
-  // gradients, grain dots, and glass highlights on every animation frame.
-  const BLOCK_TEXTURE_CACHE = new Map();
-  // Deterministic 0..1 hash, used for speckle/grain placement so a block's
-  // texture only ever gets *lighter or darker* as its damage tier changes —
-  // never re-randomized. Seeding on (w, h, index) rather than on hp/fill
-  // means every tier's rebuild lands on the exact same dot layout.
-  function detRand(a, b) {
-    const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453;
-    return s - Math.floor(s);
-  }
-  function getBlockTexture(block) {
-    const fill = matFill(block);
-    const key = [block.gold ? 'gold' : block.material, fill, Math.round(block.w), Math.round(block.h)].join('|');
-    if (BLOCK_TEXTURE_CACHE.has(key)) return BLOCK_TEXTURE_CACHE.get(key);
-
-    const w = Math.max(1, Math.ceil(block.w));
-    const h = Math.max(1, Math.ceil(block.h));
-    const out = document.createElement('canvas');
-    out.width = w * 2; out.height = h * 2;             // twice as fine: screens are sharper than the stage
-    const c = out.getContext('2d');
-    c.scale(2, 2);
-    const m = block.gold ? GOLD : MAT[block.material] || MAT.wood;
-    const fg = c.createLinearGradient(0, 0, 0, h);
-    fg.addColorStop(0, lighten(fill, 0.12));
-    fg.addColorStop(0.5, fill);
-    fg.addColorStop(1, darken(fill, 0.14));
-    c.fillStyle = fg;
-    c.strokeStyle = darken(m.edge, 0.3);
-    c.lineWidth = 2;
-    rr(c, 0, 0, w, h, 8, true, true);
-
-    if (block.material === 'glass' || block.gold) {
-      const sg = c.createLinearGradient(0, 0, w * 0.7, h * 0.7);
-      sg.addColorStop(0, 'rgba(255,255,255,0.9)');
-      sg.addColorStop(0.5, 'rgba(255,255,255,0)');
-      c.save(); c.globalAlpha = 0.22; c.fillStyle = sg;
-      rrClip(c, 0, 0, w, h, 8); c.fillRect(0, 0, w, h); c.restore();
-    } else if (block.material === 'stone') {
-      c.save(); c.globalAlpha = 0.08; rrClip(c, 0, 0, w, h, 8);
-      const n = ~~(w * h / 200);
-      for (let d = 0; d < n; d++) {
-        const dx = 6 + detRand(w, d * 1.7 + 1) * Math.max(1, w - 12);
-        const dy = 6 + detRand(h, d * 2.3 + 7) * Math.max(1, h - 12);
-        const dr = 1 + detRand(d, w + h) * 1.5;
-        c.beginPath();
-        c.arc(dx, dy, dr, 0, Math.PI * 2);
-        c.fillStyle = detRand(d * 3.1, h - w) < 0.5 ? 'rgba(255,255,255,0.8)' : 'rgba(0,0,0,0.6)';
-        c.fill();
-      }
-      c.restore();
-    } else if (block.material === 'soft') {
-      c.save(); c.globalAlpha = 0.13; rrClip(c, 0, 0, w, h, 8);
-      for (let d = 0; d < 6; d++) {
-        const dx = 6 + detRand(w, d * 2.9 + 3) * Math.max(1, w - 12);
-        const dy = 6 + detRand(h, d * 4.1 + 5) * Math.max(1, h - 12);
-        const dr = 1.5 + detRand(d, w * h) * 1.5;
-        c.beginPath();
-        c.arc(dx, dy, dr, 0, Math.PI * 2);
-        c.fillStyle = 'rgba(255,255,255,0.9)'; c.fill();
-      }
-      c.restore();
-    } else if (m.grain) {
-      c.save(); c.globalAlpha = 0.09; c.strokeStyle = 'rgba(255,210,160,0.5)'; c.lineWidth = 1;
-      rrClip(c, 0, 0, w, h, 8);
-      for (let y = 0, gi = 0; y < h; y += 8, gi++) {
-        const j1 = (detRand(w, gi * 5.3 + 2) - 0.5) * 2;
-        const j2 = (detRand(h, gi * 6.1 + 9) - 0.5) * 2;
-        c.beginPath(); c.moveTo(0, y + j1); c.lineTo(w, y + j2); c.stroke();
-      }
-      c.restore();
-    }
-
-    // Cheap baked edge lighting makes the blocks read as objects with mass,
-    // rather than flat interface cards. It costs nothing during animation.
-    c.save();
-    rrClip(c, 0, 0, w, h, 8);
-    c.lineCap='round';c.lineWidth=2;
-    c.strokeStyle='rgba(255,255,255,0.22)';
-    c.beginPath();c.moveTo(7,1);c.lineTo(Math.max(7,w-8),1);c.moveTo(1,7);c.lineTo(1,Math.max(7,h-8));c.stroke();
-    c.strokeStyle='rgba(0,0,0,0.24)';c.lineWidth=2;
-    c.beginPath();c.moveTo(7,h-1);c.lineTo(Math.max(7,w-8),h-1);c.moveTo(w-1,7);c.lineTo(w-1,Math.max(7,h-8));c.stroke();
-    c.restore();
-
-    BLOCK_TEXTURE_CACHE.set(key, out);
-    return out;
-  }
-
   // A block one of this level's ghosts can't hurt wears that ghost's face, crossed out.
   const PROOF = { heavy:'heavyproof', rock:'rockproof', ice:'iceproof', fire:'fireproof', rainbow:'rainbowproof', ultimate:'ultimateproof' };
   function drawProof(block, bx, by, bw) {
@@ -1778,6 +1700,9 @@ function traitGlowColor(block) {
         ctx.translate(-block.x, -block.y);
       }
 
+      const pose=Blocks.pose(block, glowTime);
+      if(pose){ ctx.translate(block.x+pose.x, by+bh); ctx.scale(pose.sx, pose.sy); ctx.translate(-block.x, -by-bh); }
+
       if(block.frozen){
         ctx.fillStyle='#c0f0ff';ctx.strokeStyle='#88ddff';ctx.lineWidth=2;rr(ctx,bx,by,bw,bh,8,true,true);
         ctx.globalAlpha*=0.5;ctx.fillStyle='rgba(170,240,255,0.4)';rr(ctx,bx,by,bw,bh,8,true,false);ctx.restore();continue;
@@ -1787,12 +1712,7 @@ function traitGlowColor(block) {
         ctx.beginPath();ctx.ellipse(block.x,by+bh+3,Math.max(8,bw*0.34),3,0,0,Math.PI*2);ctx.fill();ctx.restore();
       }
       if(block.burning&&!block.broken){ctx.save();ctx.globalAlpha=(block.burnTimer/120)*0.4;ctx.fillStyle='#ff6600';rr(ctx,bx-2,by-2,bw+4,bh+4,10,true,false);ctx.restore();}
-      ctx.drawImage(getBlockTexture(block), bx, by, bw, bh);
-      if(!block.broken&&block.maxHp>1){
-        const hr=clamp(block.hp/block.maxHp,0,1);
-        ctx.fillStyle='rgba(0,0,0,0.35)';rr(ctx,bx+8,by+bh-12,bw-16,7,3,true,false);
-        ctx.fillStyle=hr>0.66?'#44ee77':hr>0.33?'#ffcc33':'#ff4444';rr(ctx,bx+8,by+bh-12,(bw-16)*hr,7,3,true,false);
-      }
+      ctx.drawImage(Blocks.paint(block), bx, by, bw, bh);
       if(block.hitFlash>0){
         ctx.save();
         ctx.globalCompositeOperation='lighter';
@@ -1800,7 +1720,6 @@ function traitGlowColor(block) {
         rr(ctx,bx,by,bw,bh,8,true,false);
         ctx.restore();
       }
-      ctx.strokeStyle='rgba(0,0,0,0.25)';ctx.lineWidth=1.5;rr(ctx,bx+1.5,by+1.5,bw-3,bh-3,7,false,true);
 
       if (!block.broken && block.gold) {
         ctx.save();
@@ -1813,7 +1732,7 @@ function traitGlowColor(block) {
         ctx.fillStyle = '#8a4a00'; ctx.fillText('★', block.x, by + bh / 2 + 1);
       }
       ctx.restore();
-      if(!block.broken)drawCracks(block,i);
+      if(!block.broken&&block.maxHp>1){ drawCracks(block,i); Blocks.pips(ctx,block,block.x,by+bh-9); }
       if(block.bubble&&!block.broken)Tricks.bubbleOn(ctx,block);
     }
   }
@@ -1990,6 +1909,10 @@ function traitGlowColor(block) {
       support:()=>{ markIndexDirty(); checkSupport(); },
       blocked:powerBlocked, damage:damageBlock, hit:sndHit, leave:initTell, id:b=>ROSTER[b.ri].id,
     });
+    Blocks.init({ gs, sound:(kind,o)=>Sound.play(kind,o), note:Pop.note, shake:addShake, adrift:Tricks.adrift,
+      support:()=>{ markIndexDirty(); checkSupport(); },
+      puff:(x,y,side)=>pushCapped(sparks,CAP.sparks,{x,y,vx:side*rnd(4,11),vy:rnd(-2,1),life:1,r:rnd(7,15),col:pick(['#fff1dd','#ffd9c9','#f7e6b0']),type:'dot',grav:-0.03,rot:0,rotV:0,decay:0.04,alpha:0.65}) });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(Blocks.repaint).catch(() => {});
     Cards.init({
       levels:LEVELS, rooms:ROOMS, roster:ROSTER, save:Save,
       sound:(kind, o) => { Sound.wake(); Sound.play(kind, o); },

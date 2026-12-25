@@ -9,7 +9,7 @@ const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '../..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const PARTS = ['destruction-sound', 'destruction-songs', 'destruction-music', 'destruction-pop', 'destruction_levels_1', 'destruction-rooms', 'destruction-save', 'destruction-tricks'];
+const PARTS = ['destruction-sound', 'destruction-songs', 'destruction-music', 'destruction-pop', 'destruction-blocks', 'destruction_levels_1', 'destruction-towers', 'destruction-rooms', 'destruction-save', 'destruction-tricks'];
 
 // Opens the last line of the engine so a test can reach inside.
 function engine() {
@@ -26,7 +26,7 @@ function open(store = { pageState: {}, unlocks: {}, scores: {} }, seed = 7) {
   let now = 0, timers = [], ids = 0;
   const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const anything = () => new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : k === 'width' ? 10 : anything(), apply: () => anything(), set: () => true });
-  const element = () => ({ style: {}, getContext: anything, addEventListener() {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }) });
+  const element = () => ({ style: {}, getContext: anything, addEventListener() {}, toDataURL: () => 'data:', getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }) });
   const math = Object.create(Object.prototype, Object.getOwnPropertyDescriptors(Math)); math.random = random;
   const copy = o => JSON.parse(JSON.stringify(o));
   const seen = [], submitted = [];
@@ -51,7 +51,7 @@ function open(store = { pageState: {}, unlocks: {}, scores: {} }, seed = 7) {
   scripts.forEach(s => s.runInContext(context));
   main.runInContext(context);
   const g = window.game, gs = g.gs;
-  g.save = window.DestructionSave; g.pop = window.DestructionPop; g.rooms = window.DESTRUCTION_ROOMS; g.tricks = window.DestructionTricks;
+  g.save = window.DestructionSave; g.pop = window.DestructionPop; g.rooms = window.DESTRUCTION_ROOMS; g.tricks = window.DestructionTricks; g.blocks = window.DestructionBlocks; g.towers = window.DESTRUCTION_TOWERS;
   g.seen = seen; g.submitted = submitted; g.random = random;
   g.last = kind => { const all = seen.filter(s => s[0] === kind); return all.length ? all[all.length - 1][1] : undefined; };
   g.step = () => {

@@ -271,6 +271,9 @@ img { -webkit-user-drag: none; }
 #boohasList .ghost-tile { font-size: 14px; }
 #boohasList img { width: clamp(52px, 15vh, 116px); }
 .ghost-tile.is-unknown img { filter: brightness(0); opacity: 0.55; animation: none; }
+.ghost-list.is-blocks { width: 100%; }
+.ghost-list.is-blocks .ghost-tile { flex: 1 1 0; min-width: 0; max-width: 240px; }
+.ghost-list.is-blocks .ghost-tile img { width: min(92%, clamp(80px, 26vh, 170px)); margin-bottom: 10px; }
 .help-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; width: min(100%, 900px); }
 .help-steps li { font-size: 21px; line-height: 1.15; }
 .help-steps small { display: block; font-size: 13px; color: #dcc6e6; }

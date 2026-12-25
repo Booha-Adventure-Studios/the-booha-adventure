@@ -179,7 +179,7 @@
   // Rainbow: a block in a bubble weighs nothing and breaks when it pops.
   function bubble(block, wait) {
     if (block.broken || block.bubble || block.clump || k.blocked(block, 'rainbow', 'hit') || k.blocked(block, 'rainbow', 'convert')) return false;
-    Object.assign(block, { bubble: { t: -(wait || 0), sway: Math.random() * 6 }, material: 'glass', hp: 1, maxHp: 1, falling: false, thrown: false, vx: 0, vy: 0, burning: false });
+    Object.assign(block, { bubble: { t: -(wait || 0), sway: Math.random() * 6 }, look: block.look || block.material, material: 'bubble', hic: 0, hp: 1, maxHp: 1, falling: false, thrown: false, vx: 0, vy: 0, burning: false });
     return true;
   }
   function float() {

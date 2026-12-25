@@ -7,7 +7,7 @@ const { open, read, assert } = require('./helpers/destruction-player.cjs');
 
 const FIVE = ['booha', 'heavy', 'rock', 'ice', 'fire'];
 const store = () => ({ pageState: {}, unlocks: {}, scores: {} });
-const block = (x, y, w, h, more) => Object.assign({ x, y, w, h, material: 'wood', hp: 1, maxHp: 1, vx: 0, vy: 0, traits: [], resist: {}, burns: 0, shake: 0, hitFlash: 0, compressY: 0 }, more);
+const block = (x, y, w, h, more) => Object.assign({ x, y, w, h, material: 'cracker', hp: 1, maxHp: 1, vx: 0, vy: 0, traits: [], resist: {}, burns: 0, shake: 0, hitFlash: 0, compressY: 0 }, more);
 // A small tower of our own instead of the level's.
 function field(g, blocks, hand) {
   g.loadRound(3); g.gs.blocks = blocks; g.gs.totalBlocks = blocks.length;
@@ -28,7 +28,7 @@ for (const who of FIVE) {
 field(g, [far()], ['booha', 'booha']); fly(g, 'booha', 500, 602, 3, 0); g.tap(); assert.ok(!g.gs.booha.tapped, 'not while rolling');
 
 // 2) BOO throws what is near, up and away, and leaves the rest alone.
-const left = block(560, 620, 40, 40), right = block(660, 620, 40, 40, { hp: 2, maxHp: 2, material: 'stone' }), away = block(900, 620, 40, 40);
+const left = block(560, 620, 40, 40), right = block(660, 620, 40, 40, { hp: 2, maxHp: 2, material: 'bell' }), away = block(900, 620, 40, 40);
 field(g, [left, right, away, far()], ['booha', 'booha']);
 fly(g, 'booha', 610, 560, 0, 0); g.tap();
 assert.ok(left.vx < 0 && right.vx > 0 && left.vy < 0 && right.falling); assert.ok(!away.falling);
@@ -41,14 +41,14 @@ field(g, [...column, far()], ['heavy', 'heavy']); fly(g, 'heavy', 800, 300, 12, 
 assert.ok(column.every(b => b.broken), 'the whole column'); assert.ok(Math.abs(g.gs.booha.x - 800) < 40, 'straight down');
 
 // 4) Rock drills in a line through four blocks, not five; Yellow would bounce.
-const row = () => [0, 1, 2, 3, 4].map(i => block(600 + i * 80, 420, 40, 400, { material: 'stone', hp: 2, maxHp: 2 }));
+const row = () => [0, 1, 2, 3, 4].map(i => block(600 + i * 80, 420, 40, 400, { material: 'bell', hp: 2, maxHp: 2 }));
 let wall = row(); field(g, [...wall, far()], ['rock', 'rock']); fly(g, 'rock', 560, 420, 14, 0); g.tap(); g.wait(1.2);
 assert.strictEqual(wall.filter(b => b.broken).length, 4);
 wall = row(); field(g, [...wall, far()], ['booha', 'booha']); fly(g, 'booha', 500, 420, 14, 0); g.wait(1.2);
 assert.strictEqual(wall.filter(b => b.broken).length, 0);
 
 // 5) Ice makes a lump that hangs together until something hits it, even the next ghost.
-const lump = [block(700, 620, 50, 40), block(700, 580, 50, 40), block(750, 600, 40, 80, { material: 'stone', hp: 2, maxHp: 2 })], proof = block(650, 620, 40, 40, { traits: ['iceproof'] });
+const lump = [block(700, 620, 50, 40), block(700, 580, 50, 40), block(750, 600, 40, 80, { material: 'bell', hp: 2, maxHp: 2 })], proof = block(650, 620, 40, 40, { traits: ['iceproof'] });
 field(g, [...lump, proof, far()], ['ice', 'booha', 'booha']); fly(g, 'ice', 700, 505, 0, -13); g.tap();
 assert.ok(lump.every(b => b.clump)); assert.ok(!proof.clump, 'iceproof stays dry');
 g.gs.booha.x = 400; g.gs.booha.vx = 0; g.wait(3.5);
