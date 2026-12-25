@@ -3691,6 +3691,7 @@ const HAPPY_HOUSE_PORTAL = {
     { id:'booha_blocks',       roomId:'room_02', x:1084, y:365,  r:44, url:'booha_blocks.html',       label:'BLOCKS',      color:'#44aaff', theme:'blocks',      nameEN:'Booha Blocks',       nameJP:'ブーハー・ブロック',       nameKanji:'積木',   descUnlocked:'You\'ve unlocked this game! Do you want to play?', descUnlockedJP:'このゲームがつかえます！あそびますか？', descUnlockedKanji:'このゲームが使えます。遊びますか？', descLocked:'This game is locked. You need to play more games in the maze.', descLockedJP:'このゲームはまだロックされています。めいろでもっとゲームをしてください。', descLockedKanji:'このゲームはまだロックされています。迷路でもっとゲームをして下さい。' },
     { id:'feed_booha',         roomId:'room_10', x:346,  y:389,  r:44, url:'feed_booha.html',         label:'FEED',        color:'#ff88cc', theme:'feed',        nameEN:'Feed Booha',         nameJP:'ブーハーにキャンディをあげよう', nameKanji:'給食', descUnlocked:'You\'ve unlocked this game! Do you want to play?', descUnlockedJP:'このゲームがつかえます！あそびますか？', descUnlockedKanji:'このゲームが使えます。遊びますか？', descLocked:'This game is locked. You need to play more games in the maze.', descLockedJP:'このゲームはまだロックされています。めいろでもっとゲームをしてください。', descLockedKanji:'このゲームはまだロックされています。迷路でもっとゲームをして下さい。' },
     { id:'booha_destruction',  roomId:'room_12', x:986,  y:361,  r:44, url:'booha_destruction.html',  label:'DESTROY',     color:'#ff6644', theme:'destruction', nameEN:'Booha Destruction',  nameJP:'ブーハー・デストラクション',   nameKanji:'破壊', descUnlocked:'You\'ve unlocked this game! Do you want to play?', descUnlockedJP:'このゲームがつかえます！あそびますか？', descUnlockedKanji:'このゲームが使えます。遊びますか？', descLocked:'This game is locked. You need to play more games in the maze.', descLockedJP:'このゲームはまだロックされています。めいろでもっとゲームをしてください。', descLockedKanji:'このゲームはまだロックされています。迷路でもっとゲームをして下さい。' },
+    { id:'booha_dash',         roomId:'room_11', x:506,  y:416,  r:44, url:'booha-dash/play.html?from=karasuki', label:'DASH', color:'#ffd27a', theme:'dash', nameEN:'Booha Dash', nameJP:'ブーハー・ダッシュ', nameKanji:'疾走', descUnlocked:'You\'ve unlocked this game! Do you want to play?', descUnlockedJP:'このゲームがつかえます！あそびますか？', descUnlockedKanji:'このゲームが使えます。遊びますか？', descLocked:'This game is locked. You need to play more games in the maze.', descLockedJP:'このゲームはまだロックされています。めいろでもっとゲームをしてください。', descLockedKanji:'このゲームはまだロックされています。迷路でもっとゲームをして下さい。' },
    ];
 
   let bonusPopOverlay     = null;
@@ -3702,10 +3703,12 @@ const HAPPY_HOUSE_PORTAL = {
    mystery:     { bg:'#080810', border:'#3a1055', accent1:'#cc88ff', accent2:'#ffcc44', accent3:'#ffaacc', glow1:'rgba(160,40,220,.55)', glow2:'rgba(255,200,68,.3)',  btnBorder:'rgba(160,70,210,.9)',  btnColor:'#e8d8ff', orbColors:['#cc88ff','#aa44cc','#ffcc44'] },
     feed:        { bg:'#0e0610', border:'#3d1a30', accent1:'#ff88cc', accent2:'#ffaaee', accent3:'#ffccee', glow1:'rgba(255,136,204,.55)', glow2:'rgba(255,170,238,.35)', btnBorder:'rgba(255,136,204,.85)', btnColor:'#ffddee', orbColors:['#ff88cc','#ee44aa','#ffaaee'] },
     destruction: { bg:'#0e0800', border:'#3d1a00', accent1:'#ff6644', accent2:'#ffaa22', accent3:'#ffcc88', glow1:'rgba(255,102,68,.55)',  glow2:'rgba(255,170,34,.35)',  btnBorder:'rgba(255,102,68,.85)',  btnColor:'#ffddcc', orbColors:['#ff6644','#cc3311','#ffaa22'] },
+    dash: { bg:'#100d24', border:'#604425', accent1:'#ffd27a', accent2:'#aa7cf2', accent3:'#ffe5b8', glow1:'rgba(255,210,122,.55)', glow2:'rgba(170,124,242,.35)', btnBorder:'rgba(255,210,122,.85)', btnColor:'#fff0cc', orbColors:['#ffd27a','#9f71df','#ff9d5c'] },
   };
 
   const BONUS_POP_IMAGES = {
     booha_destruction: { src: 'assets/destruction/optimized/booha_helmet_256.webp', alt: 'Booha helmet' },
+    booha_dash:        { src: 'booha-dash/art/lantern.webp',                   alt: 'Booha Dash lantern' },
     feed_booha:        { src: 'assets/feed/boo-eat.webp',                      alt: 'Booha eating' },
     booha_invaders:    { src: 'assets/invaders/bug-1.webp',                     alt: 'Booha invader' },
     booha_blocks:      { src: 'assets/blocks/red_block.webp',                   alt: 'Red block' },

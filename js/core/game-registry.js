@@ -143,6 +143,16 @@ const BoohaGameRegistry = (() => {
       bonus:          true,
     },
     {
+      id:             'booha_dash',
+      name:           'Booha Dash',
+      file:           'booha-dash/play.html',
+      category:       'bonus',
+      scoreMax:       150000,
+      starThresholds: [5000, 25000, 75000],
+      saveId:         'bonus:booha_dash',
+      bonus:          true,
+    },
+    {
       id:             'family_room',
       name:           'The Family Room',
       file:           'family-room.html',

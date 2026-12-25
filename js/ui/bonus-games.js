@@ -15,6 +15,7 @@
     booha_blocks:      { icon:'assets/blocks/red_block.webp',                       label:'BLOCKS',      jp:'ブーハー・ブロック',        neon:'#ff5f6d' },
     feed_booha:        { icon:'assets/feed/boo-eat.webp',                          label:'FEED BOOHA',  jp:'キャンディを あげよう',      neon:'#ffe45c' },
     booha_destruction: { icon:'assets/destruction/optimized/booha_helmet_256.webp', label:'DESTRUCTION', jp:'ブーハー・デストラクション', neon:'#3de8ff' },
+    booha_dash:        { icon:'booha-dash/art/lantern.webp',                       label:'DASH',        jp:'ブーハー・ダッシュ',          neon:'#ffd27a' },
     family_room:       { icon:'assets/img/family-room/flashlight.webp',             label:'AKIYA',       jp:'あきや の かんさつ',          neon:'#ff9fe0', name:'Akiya', wide:true },
   };
 

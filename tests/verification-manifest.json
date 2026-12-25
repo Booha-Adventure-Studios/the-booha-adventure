@@ -11,6 +11,11 @@
   },
   "exceptions": [
     {
+      "path": "tests/booha-dash-integration.test.cjs",
+      "status": "verify",
+      "reason": "Dash weekly arcade backfill, profile cabinet, score persistence and practice isolation, Sunday rollover, Karasuki entrance and cache."
+    },
+    {
       "path": "tests/interaction-guard.test.cjs",
       "status": "verify",
       "reason": "App-wide touch and language guard: suppress accidental selection, tap flashes, and automatic translation while preserving text-entry controls."

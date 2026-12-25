@@ -312,6 +312,7 @@ const BONUS_GAMES = [
   'booha_blocks',
   'feed_booha',
   'booha_destruction',
+  'booha_dash',
   'family_room',
 ];
 
@@ -325,11 +326,11 @@ const BONUS_GAMES = [
     const wStars = weekly.gameStars || {};
     const bonus  = weekly.unlockedBonusGames || {};
 
-    // Already unlocked this week — nothing to do
-    if (bonus[BONUS_GAMES[0]]) return;
+    // A new cabinet may be added after a student qualified this week.
+    if (BONUS_GAMES.every(id => bonus[id])) return;
 
-    // Check each curriculum
-    const qualified = registry.CURRICULUMS.some(curriculum => {
+    // Honor an existing arcade unlock, or qualify through the nine Maze games.
+    const qualified = bonus[BONUS_GAMES[0]] || registry.CURRICULUMS.some(curriculum => {
       const games = registry.getForCurriculum(curriculum);
       return games.every(g => (wStars[g.saveId] || 0) >= 2);
     });

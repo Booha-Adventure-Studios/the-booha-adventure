@@ -696,6 +696,14 @@ const CORE_FILES = [
   `${BASE}/booha_invaders.html`,
   `${BASE}/feed_booha.html`,
   `${BASE}/booha_destruction.html`,
+  // Booha Dash is a small standalone arcade bundle.
+  `${BASE}/booha-dash/index.html`,
+  `${BASE}/booha-dash/play.html`,
+  `${BASE}/booha-dash/dash-course.js`,
+  `${BASE}/booha-dash/dash-engine.js`,
+  `${BASE}/booha-dash/dash-draw.js`,
+  `${BASE}/booha-dash/dash-music.js`,
+  `${BASE}/booha-dash/dash-main.js`,
   `${BASE}/game.html`,
   `${BASE}/homework.html`,
   `${BASE}/karasuki.html`,
@@ -755,6 +763,27 @@ const CORE_FILES = [
 // Keep only the small, always-needed shell here: the world's own scripts,
 // stylesheet, and default sprite.
 const CORE_ASSETS = [
+  // Dash sprites, parallax layers and the runner it shares with Invaders.
+  `${BASE}/booha-dash/art/candle.webp`,
+  `${BASE}/booha-dash/art/cases.webp`,
+  `${BASE}/booha-dash/art/clock.webp`,
+  `${BASE}/booha-dash/art/door.webp`,
+  `${BASE}/booha-dash/art/far-scene.webp`,
+  `${BASE}/booha-dash/art/grave.webp`,
+  `${BASE}/booha-dash/art/lantern.webp`,
+  `${BASE}/booha-dash/art/root.webp`,
+  `${BASE}/booha-dash/art/shadow.webp`,
+  `${BASE}/booha-dash/art/teapot.webp`,
+  `${BASE}/booha-dash/art/teeth-closed.webp`,
+  `${BASE}/booha-dash/art/teeth-open.webp`,
+  `${BASE}/booha-dash/art/trees.webp`,
+  `${BASE}/booha-dash/art/umbrella.webp`,
+  `${BASE}/assets/invaders/booha-invad-1.webp`,
+  `${BASE}/assets/invaders/green-boo.webp`,
+  `${BASE}/assets/invaders/purple-boo.webp`,
+  `${BASE}/assets/invaders/blue-boo.webp`,
+  `${BASE}/assets/invaders/pink-boo.webp`,
+  `${BASE}/assets/feed/boo-sad.webp`,
   `${BASE}/family-room.css`,
   `${BASE}/family-room.js`,
   `${BASE}/family-room-rooms.js`,
@@ -817,6 +846,7 @@ const ASSET_PREFIXES = [
   `${BASE}/audio/`,
   `${BASE}/icons/`,
   `${BASE}/assets/`,
+  `${BASE}/booha-dash/art/`,
 ];
 
 // ── Study deck / content patterns ────────────────────────────
