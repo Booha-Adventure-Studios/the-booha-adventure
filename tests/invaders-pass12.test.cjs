@@ -38,7 +38,19 @@ const calls = [];
 const re = /ctx\.fillText\(\s*(muted \? "[^"]*" : "[^"]*"|`[^`]*`|"[^"]*")/g;
 let m;
 while ((m = re.exec(engine))) calls.push(m[1]);
-assert.ok(calls.length > 15, 'sanity check: expected to find the usual crop of fillText calls');
+
+// Since pass 21 the bars, Pause and Game Over are in js/invaders-hud.js. Every
+// button there takes an English and a Japanese label, and so does every stat.
+const hudFile = fs.readFileSync(path.join(ROOT, 'js/invaders-hud.js'), 'utf8');
+const ending = fs.readFileSync(path.join(ROOT, 'js/invaders-ending.js'), 'utf8');
+const JP = /[぀-ヿ]/;
+const buttons = [...hudFile.matchAll(/popButton\(setBtn\([^\n]*\), "[^\n]*|popButton\(setBtn\([^\n]*\), muted[^\n]*/g)].map(x => x[0]);
+assert.ok(buttons.length >= 6, `expected the Pause and Game Over buttons, found ${buttons.length}`);
+buttons.forEach(line => assert.match(line, JP, `button without Japanese: ${line.trim()}`));
+const stats = [...hudFile.matchAll(/"(SCORE|WAVE|BUGS|STREAK)", "([^"]*)"/g)];
+assert.ok(stats.length >= 6);
+stats.forEach(([line, , jp]) => assert.match(jp, JP, line));
+for (const words of [hudFile.match(/PAUSE_WORDS = .*/)[0], hudFile.match(/OVER_WORDS = .*/)[0], ending.match(/WIN_WORDS = .*/)[0]]) assert.match(words, JP);
 
 function literalWords(expr) {
   const stripped = expr.replace(/\$\{[^}]*\}/g, ' '); // blank out interpolations

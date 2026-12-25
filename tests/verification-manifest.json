@@ -276,6 +276,11 @@
       "reason": "Booha Invaders: sound that rebuilds itself if it dies, nothing booked during a phone call, and the new start screen."
     },
     {
+      "path": "tests/invaders-pass21.test.cjs",
+      "status": "verify",
+      "reason": "Booha Invaders: energy and boss bars, and every Pause, Game Over and win button on screen at six sizes."
+    },
+    {
       "path": "tests/invaders-pass3.test.cjs",
       "status": "verify",
       "reason": "Current Booha Invaders pass 3 contract."

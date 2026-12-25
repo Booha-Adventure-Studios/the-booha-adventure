@@ -14,7 +14,7 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 function boot(width, height, stats) {
   let now = 0, timers = [], nextId = 1;
-  const listeners = {}, shelf = {};
+  const listeners = {}, shelf = {}, records = [];
   const anything = extra => new Proxy(function () {}, {
     get: (t, k) => (extra && k in extra ? extra[k] : k === Symbol.toPrimitive ? () => '0' : k === 'width' || k === 'height' ? 0 : anything()),
     set: () => true, apply: () => anything()
@@ -32,20 +32,21 @@ function boot(width, height, stats) {
     location: { search: '' }, setTimeout: setTimer, clearTimeout: clearTimer, devicePixelRatio: 2, innerWidth: width, innerHeight: height,
     matchMedia: () => ({ matches: false }), BOOHA_READY: true, addEventListener: (type, fn) => { listeners[`window:${type}`] = fn; },
     BoohaAdventure: { save: { load: () => saved, save: () => true } },
+    BoohaScoreSystem: { submit() {}, getHighScore: () => 0 },
     FeedCards: { init(h) { shelf.press = h; shelf.pick = h.pick; }, home(d) { shelf.home = d; shelf.items = null; shelf.card = 'homeCard'; }, room(d) { shelf.room = d; shelf.items = d.items; shelf.card = 'roomCard'; },
       miss(d) { shelf.miss = d; shelf.card = 'missCard'; }, end(d) { shelf.end = d; shelf.items = null; shelf.card = 'endCard'; }, hide() { shelf.items = shelf.card = null; }, isOpen: () => !!shelf.card, current: () => shelf.card }
   };
   const box = {
     window, console, Math, URLSearchParams, navigator: {}, performance: { now: () => now }, BoohaAdventure: window.BoohaAdventure,
-    setTimeout: setTimer, clearTimeout: clearTimer, requestAnimationFrame() {}, CustomEvent: class {}, Image: class {},
-    document: { getElementById: element, createElement: () => element('new'), querySelector: () => null, addEventListener() {}, dispatchEvent() {} }
+    setTimeout: setTimer, clearTimeout: clearTimer, requestAnimationFrame() {}, CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options.detail; } }, Image: class {},
+    document: { getElementById: element, createElement: () => element('new'), querySelector: () => null, addEventListener() {}, dispatchEvent(event) { if (event.type === 'booha:gameEnd') records.push(event.detail); } }
   };
   vm.createContext(box);
   for (const f of ['feed-sound', 'feed-songs', 'feed-music', 'feed-pop', 'feed-stage', 'feed-reward', 'feed-props', 'feed-finale', 'feed-rooms']) vm.runInContext(read(`js/${f}.js`), box);
   const engine = read('js/feed_booha_1.js'), at = engine.lastIndexOf('  boot();');
   vm.runInContext(engine.slice(0, at) + 'window.T = { state, update, tryCutRope, activateFan, startGame, buildLevel, nextLevel, frame };\n' + engine.slice(at), box);
   const step = () => { now += 16.667; timers.filter(t => t.at <= now).forEach(t => { clearTimer(t.id); t.fn(); }); window.T.update(16.667); };
-  return { window, T: window.T, S: window.T.state, step, listeners, shelf, saved, forget() { timers = []; window.FeedFinale.stop(); } };
+  return { window, T: window.T, S: window.T.state, step, listeners, shelf, saved, records, forget() { timers = []; window.FeedFinale.stop(); } };
 }
 
 // Try every moment for the last cut, from one frame to another. The earlier ropes are
@@ -150,12 +151,14 @@ for (const [kind, w, h] of [['wide', 1180, 820], ['tall', 390, 844]]) {
   for (let i = 0; i < 190; i++) step();
   assert.strictEqual(shelf.items.length, 6, 'the card shows the six Forest levels');
   assert.strictEqual(shelf.items[5].stars, 1);
-  const score = S.campaignScore, next = saved.stats.feed_booha.currentLevel;
+  const score = S.campaignScore, next = saved.stats.feed_booha.currentLevel, streak = S.streak;
   shelf.pick(2);
   assert.strictEqual(S.levelIndex, 2); feed(3);
   for (let i = 0; i < 130; i++) step();
   assert.strictEqual(shelf.items && shelf.items[2].stars, 3, 'back on the card with the new stars');
   assert.strictEqual(S.campaignScore, score, 'a second try adds no score');
+  assert.strictEqual(S.streak, streak, 'a replay cannot increase the campaign streak');
+  assert.strictEqual(saved.stats.feed_booha.bestStreak, streak, 'a replay cannot increase the best streak');
   assert.strictEqual(saved.stats.feed_booha.currentLevel, next, 'and does not move the save back');
   T.nextLevel();
   assert.strictEqual(S.levelIndex, 6, 'Next opens the next room');
@@ -202,6 +205,73 @@ for (const [before, after] of [[0, 0], [5, 3], [9, 5], [10, 6], [19, 11], [20, 1
   assert.strictEqual(saved.stats.feed_booha.version, 4);
   assert.strictEqual(saved.stats.feed_booha.currentLevel, after, 'moved once, not again');
   assert.strictEqual(saved.stats.feed_booha.totalStars, 3);
+}
+
+// An earlier room cannot refill the remaining helpers in the current room.
+{
+  const { T, S, saved, shelf } = boot(1180, 820, { version: 4, currentLevel: 6, furthest: 6, continuesChapter: 2, continuesLeft: 1 });
+  T.startGame();
+  assert.strictEqual(S.continuesLeft, 1);
+  shelf.press.home(); shelf.press.openRoom(0); shelf.pick(0);
+  assert.strictEqual(S.continuesLeft, 3);
+  shelf.press.home(); T.startGame();
+  assert.strictEqual(S.continuesLeft, 1);
+  shelf.press.helper();
+  assert.strictEqual(S.continuesLeft, 0);
+  const resumed = boot(1180, 820, JSON.parse(JSON.stringify(saved.stats.feed_booha)));
+  resumed.T.startGame();
+  assert.strictEqual(resumed.S.continuesLeft, 0);
+}
+
+// A light touched in the same physics tick as the catch is included in the award.
+{
+  const { T, S, saved, step } = boot(1180, 820);
+  T.startGame();
+  while (S.enterMs > 0) step();
+  S.lights.forEach((l, i) => Object.assign(l, { x: i ? -1000 : S.booha.x, y: S.booha.y - 12, got: false }));
+  Object.assign(S.candy, { attached: false, x: S.booha.x, y: S.booha.y - 12, vx: 0, vy: 0 });
+  step();
+  assert.ok(S.won);
+  assert.strictEqual(S.starsWon, 1);
+  assert.strictEqual(saved.stats.feed_booha.levelStars['forest-1'], 1);
+}
+
+// Resumed runs submit the time already spent plus the final attempt. Old
+// campaigns cannot produce a best time when their previous duration is unknown.
+for (const elapsed of [12000, null]) {
+  const stats = { version: 4, currentLevel: 29, currentScore: 500 };
+  if (elapsed !== null) stats.campaignElapsedMs = elapsed;
+  const { T, S, records, saved, step } = boot(1180, 820, stats);
+  T.startGame();
+  while (S.enterMs > 0) step();
+  Object.assign(S.candy, { attached: false, x: S.booha.x, y: S.booha.y - 12, vx: 0, vy: 0 });
+  step();
+  assert.ok(S.won);
+  assert.strictEqual(records.length, 1);
+  assert.strictEqual(records[0].completed, true);
+  if (elapsed === null) assert.strictEqual(records[0].time, null);
+  else assert.ok(records[0].time > elapsed && records[0].time < elapsed + 1000);
+  assert.strictEqual(records[0].time, saved.stats.feed_booha.campaignElapsedMs === null ? null : Math.round(saved.stats.feed_booha.campaignElapsedMs));
+}
+
+// Cancel and lost capture discard the final gesture instead of cutting a rope.
+{
+  const { T, S, step, listeners, window } = boot(1180, 820);
+  T.startGame();
+  while (S.enterMs > 0) step();
+  const rope = S.ropes[0], stage = window.FeedStage;
+  const evt = (x, y, pointerId = 1) => ({ pointerId, button: 0, clientX: (x - stage.view.left) * stage.scale,
+    clientY: (y - stage.view.top) * stage.scale, preventDefault() {} });
+  const point = evt((rope.anchor.x + S.candy.x) / 2, (rope.anchor.y + S.candy.y) / 2);
+  const dispatch = (type, event) => listeners[`gameCanvas:${type}`](event);
+  dispatch('pointerdown', point); dispatch('pointercancel', point); dispatch('pointerup', point);
+  assert.strictEqual(S.cutCount, 0);
+  dispatch('pointerdown', point); dispatch('lostpointercapture', point); dispatch('pointerup', point);
+  assert.strictEqual(S.cutCount, 0);
+  dispatch('pointerdown', point); dispatch('pointerup', { ...point, pointerId: 2 });
+  assert.strictEqual(S.cutCount, 0);
+  dispatch('pointerup', point);
+  assert.strictEqual(S.cutCount, 1, 'an actual finished tap still cuts');
 }
 
 console.log(`Feed Booha pass 3 test passed (frames to win / for all lights): ${report.join(', ')}`);

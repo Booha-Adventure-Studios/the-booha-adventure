@@ -85,7 +85,7 @@
   const RESCUE_SLOWMO_SCALE  = 0.35; // time scale while the beat plays
   const RESCUE_ZOOM_MAX      = 0.05; // peak camera punch-in, tapers to 0
 
-  const swipe        = { active: false, x0: 0, y0: 0, x1: 0, y1: 0, startX: 0, startY: 0 };
+  const swipe        = { active: false, pointerId: null, x0: 0, y0: 0, x1: 0, y1: 0, startX: 0, startY: 0 };
   // v7: poof effects replace slash effects
   const poofEffects  = [];
   const confetti     = [];
@@ -371,7 +371,7 @@
     musicRest: false, swingDir: 0, swingPeak: 0, swingEnergy: null, ropesHeld: 0, steps: 0,
     lights: [], lightsGot: 0, wonAt: 0, starsWon: 0, girth: 0, burped: false, replayFrom: null, card: null,
     levelStartedAt: 0,
-    campaignStartedAt: 0,
+    campaignStartedAt: null,
     campaignScore: 0,
     campaignStars: 0,
     campaignComplete: false,
@@ -397,6 +397,8 @@
     campaignComplete: false,
     continuesChapter: 1,
     continuesLeft: MAX_CONTINUES,
+    helpersByChapter: {},
+    campaignElapsedMs: 0,
     lastPlayedAt: null
   });
 
@@ -449,6 +451,16 @@
     next.attempts = Math.max(0, Number(next.attempts) || 0);
     next.continuesChapter = Math.max(1, Number(next.continuesChapter) || 1);
     next.continuesLeft = Math.max(0, Math.min(MAX_CONTINUES, Number(next.continuesLeft) || 0));
+    next.helpersByChapter = {};
+    for (const [chapter, count] of Object.entries(raw && raw.helpersByChapter || {})) {
+      if (Number(chapter) >= 1 && Number(chapter) <= ROOMS.length) {
+        next.helpersByChapter[chapter] = Math.max(0, Math.min(MAX_CONTINUES, Math.floor(Number(count) || 0)));
+      }
+    }
+    if (!(next.continuesChapter in next.helpersByChapter)) next.helpersByChapter[next.continuesChapter] = next.continuesLeft;
+    // An older in-progress save has no trustworthy elapsed time.
+    next.campaignElapsedMs = raw && (raw.currentLevel > 0 || raw.currentScore > 0) && raw.campaignElapsedMs == null
+      ? null : Math.max(0, Number(next.campaignElapsedMs) || 0);
     return next;
   }
 
@@ -503,11 +515,10 @@
 
   function ensureChapterContinues(index) {
     const chapter = chapterForLevel(index);
-    if (feedProgress.continuesChapter !== chapter) {
-      feedProgress.continuesChapter = chapter;
-      feedProgress.continuesLeft = MAX_CONTINUES;
-    }
-    state.continuesLeft = Math.max(0, Math.min(MAX_CONTINUES, Number(feedProgress.continuesLeft) || 0));
+    if (!(chapter in feedProgress.helpersByChapter)) feedProgress.helpersByChapter[chapter] = MAX_CONTINUES;
+    feedProgress.continuesChapter = chapter;
+    feedProgress.continuesLeft = feedProgress.helpersByChapter[chapter];
+    state.continuesLeft = feedProgress.continuesLeft;
     syncProgressHud();
   }
 
@@ -570,6 +581,22 @@
 
   function cloneLevel(l) { return JSON.parse(JSON.stringify(l)); }
 
+  // Accumulate active campaign attempts across page visits. Room replays and
+  // the time spent away from the game do not count toward a campaign record.
+  function stopCampaignClock() {
+    if (state.campaignStartedAt === null) return;
+    if (feedProgress.campaignElapsedMs !== null) {
+      feedProgress.campaignElapsedMs += Math.max(0, performance.now() - state.campaignStartedAt);
+    }
+    state.campaignStartedAt = null;
+  }
+
+  function startCampaignClock() {
+    if (state.replayFrom === null && state.campaignStartedAt === null && !document.hidden) {
+      state.campaignStartedAt = performance.now();
+    }
+  }
+
   function calculateLevelScore(cutCount, stars) {
     const extraCuts = Math.max(0, cutCount - getParCuts());
     return Math.max(
@@ -611,9 +638,8 @@
 
     const scores = getScoreSystem();
     if (scores && typeof scores.submit === 'function') {
-      const elapsed = state.campaignComplete && state.campaignStartedAt
-        ? performance.now() - state.campaignStartedAt
-        : null;
+      const elapsed = state.campaignComplete && Number.isFinite(feedProgress.campaignElapsedMs)
+        ? Math.round(feedProgress.campaignElapsedMs) : null;
       document.dispatchEvent(new CustomEvent('booha:gameEnd', {
         detail: {
           saveId: GAME_ID,
@@ -662,6 +688,7 @@
   }
 
   function buildLevel(index, options = {}) {
+    stopCampaignClock();
     stopAllTimers();
     poofEffects.length = 0;
     confetti.length    = 0;
@@ -749,6 +776,7 @@
     };
 
     state.levelStartedAt = performance.now();
+    startCampaignClock();
     if (persistenceReady) {
       feedProgress.attempts++;
       feedProgress.lastPlayedAt = Date.now();
@@ -777,10 +805,14 @@
       feedProgress.currentScore = 0;
       feedProgress.currentStars = 0;
       feedProgress.campaignComplete = false;
+      feedProgress.campaignElapsedMs = 0;
+      feedProgress.helpersByChapter = {};
+      feedProgress.continuesChapter = 1;
+      feedProgress.continuesLeft = MAX_CONTINUES;
+      breakStreak();
       writeFeedProgress();
     }
     state.started = true;
-    state.campaignStartedAt = performance.now();
     showRoomPicture(state.levelIndex);
     CARDS.hide();
     buildLevel(state.levelIndex);
@@ -789,6 +821,11 @@
   // The start screen, at any time. Leaving after a cut counts as a miss.
   function goHome() {
     if (state.running && state.cutCount > 0) breakStreak();
+    if (state.campaignStartedAt !== null) {
+      stopCampaignClock();
+      if (persistenceReady) writeFeedProgress();
+    }
+    swipe.active = false;
     stopAllTimers();
     POP.clear();
     Object.assign(state, { started: false, running: false, won: false, lost: false, musicRest: false,
@@ -821,6 +858,7 @@
   }
 
   function breakStreak() {
+    if (state.replayFrom !== null) return;
     if (state.streak >= 2) SOUND.play('streakLost');
     state.streak = 0;
     POP.setStreak(0);
@@ -832,6 +870,7 @@
     if (state.continuesLeft <= 0 || state.won) return;
     state.continuesLeft--;
     feedProgress.continuesLeft = state.continuesLeft;
+    feedProgress.helpersByChapter[feedProgress.continuesChapter] = state.continuesLeft;
     feedProgress.lastPlayedAt = Date.now();
     writeFeedProgress();
     CARDS.hide();
@@ -848,7 +887,11 @@
     state.campaignScore = 0;
     state.campaignStars = 0;
     state.campaignComplete = false;
-    state.campaignStartedAt = performance.now();
+    stopCampaignClock();
+    feedProgress.campaignElapsedMs = 0;
+    feedProgress.helpersByChapter = {};
+    feedProgress.continuesChapter = 1;
+    feedProgress.continuesLeft = MAX_CONTINUES;
     feedProgress.currentLevel = 0;
     feedProgress.currentScore = 0;
     feedProgress.currentStars = 0;
@@ -1229,17 +1272,20 @@
     if (state.won || state.lost) return;
     const c = state.candy, m = boohaMouthPoint();
     if (Math.hypot(c.x - m.x, c.y - m.y) >= 52 + c.r - CANDY_R) return;
+    stopCampaignClock();
     state.won = true; state.running = false; state.candy.alive = false;
+    swipe.active = false;
     state.boohaSprite = 'booEat';
 
     const stars      = starsForRound();
     const perfect    = Math.abs(c.x - m.x) < PERFECT_DIST;
-    state.streak++;
-    const levelScore = calculateLevelScore(state.cutCount, stars)
-      + Math.min(10, state.streak - 1) * STREAK_BONUS;
-    const oldBest    = feedProgress.bestScore;
-    feedProgress.bestStreak = Math.max(feedProgress.bestStreak || 0, state.streak);
     const replay     = state.replayFrom !== null;
+    if (!replay) state.streak++;
+    const streak = replay ? 1 : state.streak;
+    const levelScore = calculateLevelScore(state.cutCount, stars)
+      + Math.min(10, streak - 1) * STREAK_BONUS;
+    const oldBest    = feedProgress.bestScore;
+    if (!replay) feedProgress.bestStreak = Math.max(feedProgress.bestStreak || 0, state.streak);
     if (replay) persistReplay(stars, levelScore); else persistRoundResult(stars, levelScore);
     state.wonAt = state.lastTime;
     state.starsWon = stars;
@@ -1250,12 +1296,12 @@
 
     const milestone = !replay && isRoomEnd(state.levelIndex);
     const ending = milestone && state.campaignComplete;
-    const word = ending ? 'giant' : milestone ? 'chapter' : POP.wordForCatch(state.streak, perfect, stars === 3 && state.lights.length > 0);
+    const word = ending ? 'giant' : milestone ? 'chapter' : POP.wordForCatch(streak, perfect, stars === 3 && state.lights.length > 0);
     const huge = milestone || ['boo', 'booha', 'wild'].includes(word);
 
     // The word plays its own rising notes, higher the longer the streak.
     POP.setStreak(state.streak);
-    POP.say(word, { pitch: Math.min(5, state.streak - 1) });
+    POP.say(word, { pitch: Math.min(5, streak - 1) });
     if (!replay) POP.note(`+${levelScore}`, m.x + (m.x > W / 2 ? -150 : 150), m.y - 20, perfect ? 'gold' : 'cream');
     spawnConfetti(m.x, m.y, huge);
     state.shakeFrames = huge ? 26 : perfect ? 18 : 8;
@@ -1270,7 +1316,7 @@
     for (let i = 0; i < stars; i++) later(REWARD.starAt(i) + 0.1, () => { SOUND.play('star', { x: m.x, i }); state.shakeFrames = 5; state.shakeAmt = 2; });
     later(stamped, () => {
       POP.stamp(rank.en, rank.jp, m.x, m.y - 128, rank.color);
-      if (!milestone) SOUND.play('reward', { stars, streak: state.streak });
+      if (!milestone) SOUND.play('reward', { stars, streak });
     });
     later(0.55, () => { state.boohaSprite = 'booWin'; });
     if (ending) { playEnding(oldBest); return; }
@@ -1322,7 +1368,10 @@
     if (state.won || state.lost) return;
     const c = state.candy;
     if (c.y + c.r < FLOOR_Y - FAIL_BUFFER) return;
+    stopCampaignClock();
+    writeFeedProgress();
     state.lost = true; state.running = false;
+    swipe.active = false;
     const m = boohaMouthPoint();
     state.missDir = c.x < m.x ? -1 : 1;
     state.trail.length = 0;             // it isn't flying any more
@@ -1479,6 +1528,7 @@
       if (state.candy.attached) {
         updateFans(dt);
         updateAttachedCandy(dt);
+        updateLights();
       } else {
         applyMagnet(dt);
         updateFreeCandy(dt);
@@ -1486,11 +1536,11 @@
         handleBouncePads();
         hitPendulums();
         checkLastChance();
+        updateLights();
         checkSuccess();
         checkFail();
         clampCandyToFloor();
       }
-      if (!state.lost) updateLights();
       updateBoohaMood();
     }
     if (state.lost) updateLostCandy();
@@ -1726,16 +1776,17 @@
     // Pointer events unify touch, stylus, and mouse. A short press is a tap;
     // any longer stroke is treated as a slash across the rope path.
     canvas.addEventListener('pointerdown', evt => {
-      if (!state.started) return;
+      if (!state.started || !state.running || CARDS.isOpen() || swipe.active || evt.button > 0) return;
       evt.preventDefault();
       canvas.setPointerCapture?.(evt.pointerId);
       const p = getCanvasPoint(evt);
       swipe.active = true;
+      swipe.pointerId = evt.pointerId;
       swipe.startX = swipe.x0 = swipe.x1 = p.x;
       swipe.startY = swipe.y0 = swipe.y1 = p.y;
     });
     canvas.addEventListener('pointermove', evt => {
-      if (!state.started || !swipe.active) return;
+      if (!state.started || !state.running || !swipe.active || evt.pointerId !== swipe.pointerId || CARDS.isOpen()) return;
       evt.preventDefault();
       const p = getCanvasPoint(evt);
       swipe.x1 = p.x; swipe.y1 = p.y;
@@ -1743,7 +1794,8 @@
       swipe.x0 = p.x; swipe.y0 = p.y;
     });
     const finishPointerStroke = evt => {
-      if (!swipe.active) return;
+      if (!swipe.active || evt.pointerId !== swipe.pointerId) return;
+      if (CARDS.isOpen() || !state.running) { swipe.active = false; return; }
       evt.preventDefault();
       const p = getCanvasPoint(evt);
       swipe.x1 = p.x; swipe.y1 = p.y;
@@ -1754,7 +1806,11 @@
       swipe.active = false;
     };
     canvas.addEventListener('pointerup', finishPointerStroke);
-    canvas.addEventListener('pointercancel', finishPointerStroke);
+    const cancelPointerStroke = evt => {
+      if (evt.pointerId === swipe.pointerId) swipe.active = false;
+    };
+    canvas.addEventListener('pointercancel', cancelPointerStroke);
+    canvas.addEventListener('lostpointercapture', cancelPointerStroke);
   }
 
   async function boot() {
@@ -1763,6 +1819,15 @@
     setStage('tall');
     showRoomPicture(state.levelIndex);
     window.addEventListener('resize', onResize);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        swipe.active = false;
+        if (state.campaignStartedAt !== null) { stopCampaignClock(); writeFeedProgress(); }
+      } else if (state.started && state.running) startCampaignClock();
+    });
+    window.addEventListener('pagehide', () => {
+      if (state.campaignStartedAt !== null) { stopCampaignClock(); writeFeedProgress(); }
+    });
     POP.init({ sounds: {
       letter: (i, p) => SOUND.play('letter', { i, pitch: p.pitch, sad: p.sad, quiet: p.kind === 'level' }),
       word:   p => SOUND.play('word', { sad: p.sad, quiet: p.kind === 'level' })

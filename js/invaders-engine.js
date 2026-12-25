@@ -5,6 +5,7 @@
 //
 // Depends on (must load first): js/invaders-data.js, -art.js,
 // -sound.js (effects), -songs.js and -march.js (music), -boo.js,
+// -hud.js (bars, score, Pause, Game Over),
 // -rooms.js, -dark.js, -flip.js, -bugs.js (bugs with a job),
 // -poopika.js, -king.js, -giant.js, -ending.js. After it: -menu.js
 // (start screen).
@@ -63,7 +64,7 @@ function toggleMute() {
 let bossAlive = false;
 
 // Safe areas
-const SAFE = { top: 0, right: 0 };
+const SAFE = { top: 0, right: 0, left: 0 };
 const HUD_PAD = 12;
 const PAUSE_BTN = { x: 0, y: 0, w: 36, h: 36 };
 const PAUSE_EXIT_BTN = { x: 0, y: 0, w: 0, h: 0 };
@@ -284,10 +285,11 @@ function updateSafeArea() {
   const s = getComputedStyle(document.documentElement);
   SAFE.top   = parseInt(s.getPropertyValue("--safe-top")) || 0;
   SAFE.right = parseInt(s.getPropertyValue("--safe-right")) || 0;
+  SAFE.left  = parseInt(s.getPropertyValue("--safe-left")) || 0;
 }
 (function () {
   const st = document.createElement("style");
-  st.textContent = ":root{--safe-top:env(safe-area-inset-top);--safe-right:env(safe-area-inset-right);}";
+  st.textContent = ":root{--safe-top:env(safe-area-inset-top);--safe-right:env(safe-area-inset-right);--safe-left:env(safe-area-inset-left);}";
   document.head.appendChild(st);
 })();
 
@@ -445,7 +447,7 @@ const DOTTY_SHIELD_POST = 0.65;
 const WS = {
   wave:1, groupIdx:0, targetCount:0, spawned:0, killed:0, spawnTimer:0,
   phase:"intro", phaseT:0,
-  skillMult:1.0, groupStartT:0, skillDisplay:1.0, skillHeat:0,
+  skillMult:1.0, groupStartT:0,
 };
 
 function parTimeSecs(count, wave) {
@@ -463,7 +465,6 @@ function evaluateGroupSkill(count) {
   if (combo >= 15) delta += 0.08;
   else if (combo >= 7) delta += 0.04;
   WS.skillMult = clamp(WS.skillMult + delta, SKILL_CONFIG.min, SKILL_CONFIG.max);
-  WS.skillHeat = clamp(WS.skillMult - 1.0, 0, 1.0);
 }
 function waveSpawnInterval(w) {
   const base = clamp(WAVE_SCALE.spawnIntervalBase - WAVE_SCALE.spawnIntervalDropPerWave * (w-1), WAVE_SCALE.spawnIntervalMin, 99);
@@ -566,8 +567,6 @@ function updateWaveSystem(dt) {
   dt = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.05) : 1/60;
   if (!WS || WS.wave < 1) WS.wave = 1;
   WS.phaseT += dt;
-  WS.skillDisplay += (WS.skillMult - WS.skillDisplay) * Math.min(1, dt * 3);
-  WS.skillHeat = clamp(WS.skillMult - 1.0, 0, 1.0);
 
   if (WS.phase === "boss_cinematic") return;
   if (WS.phase === "boss") {
@@ -1643,59 +1642,6 @@ function drawBilingual(en, jp, x, y, enSize, jpSize, color, jpColor) {
   ctx.restore();
 }
 
-function drawWaveCounter() {
-  if (!started) return;
-  const t = performance.now()/1000;
-  const pulse = 0.5 + 0.5*Math.sin(t*2.5);
-  const isBoss = bossAlive || bossCinematic.active;
-  const bx = W()/2, by = SAFE.top + HUD_PAD;
-  const sz = clamp(W()*0.030, 13, 22);
-  ctx.save();
-  ctx.textAlign = "center"; ctx.textBaseline = "top";
-  ctx.font = `900 ${sz}px ${POP_FONT}`;
-  if (isBoss) {
-    ctx.shadowBlur = 12 + pulse*8; ctx.shadowColor = "rgba(255,60,60,0.9)";
-    ctx.fillStyle  = `rgba(255,${Math.round(60+pulse*40)},60,1)`;
-    const k = bossIndexForWave(WS.wave);
-    ctx.fillText(`BOSS WAVE ${WS.wave} ` + ("★".repeat(Math.min(k,4))), bx, by);
-    ctx.shadowBlur = 0; ctx.font = `800 ${Math.max(12,sz*0.62)}px ${POP_FONT}`;
-    ctx.fillStyle = "rgba(255,190,190,0.88)"; ctx.fillText(`ボス ウェーブ ${WS.wave}`, bx, by+sz*1.05);
-  } else {
-    ctx.shadowBlur = 8; ctx.shadowColor = "rgba(255,200,80,0.6)";
-    ctx.fillStyle  = "rgba(255,255,255,0.92)";
-    ctx.fillText(`WAVE  ${WS.wave}`, bx, by);
-    ctx.shadowBlur = 0; ctx.font = `800 ${Math.max(12,sz*0.62)}px ${POP_FONT}`;
-    ctx.fillStyle = "rgba(220,255,230,0.82)"; ctx.fillText(`ウェーブ ${WS.wave}`, bx, by+sz*1.05);
-  }
-  ctx.restore();
-}
-
-function bestShown() { return thisRun.full ? Math.max(score, highScore) : highScore; }
-function drawScoreHUD() {
-  if (!started) return;
-  const rx = W() - SAFE.right - HUD_PAD, by = SAFE.top + HUD_PAD;
-  const sz  = clamp(W()*0.028, 11, 18);
-  const hsz = clamp(W()*0.020,  9, 13);
-  ctx.save();
-  ctx.textAlign = "right"; ctx.textBaseline = "top";
-  ctx.font = `900 ${sz}px ${POP_FONT}`;
-  ctx.shadowBlur = 10; ctx.shadowColor = "rgba(255,200,80,0.7)"; ctx.fillStyle = "rgba(255,220,80,0.97)";
-  ctx.fillText(score.toLocaleString(), rx, by);
-  ctx.font = `700 ${hsz}px ${POP_FONT}`;
-  ctx.shadowBlur = 0; ctx.fillStyle = "rgba(255,255,255,0.45)";
-  ctx.fillText(`BEST: ${bestShown().toLocaleString()}`, rx, by+sz+3);
-  ctx.font = `700 ${Math.max(10,hsz*0.8)}px ${POP_FONT}`;
-  ctx.fillStyle = "rgba(255,255,255,0.34)";
-  ctx.fillText(`ベスト`, rx, by+sz+hsz+3);
-  ctx.font = `700 ${hsz}px ${POP_FONT}`;
-  ctx.fillStyle = "rgba(255,180,80,0.65)";
-  ctx.fillText(`KILLS: ${totalKills}`, rx, by+sz+hsz+16);
-  ctx.font = `700 ${Math.max(10,hsz*0.8)}px ${POP_FONT}`;
-  ctx.fillStyle = "rgba(255,180,80,0.48)";
-  ctx.fillText(`キル`, rx, by+sz+hsz+16+hsz);
-  ctx.restore();
-}
-
 // The flash, then the room darkens round the falling name (popBoss).
 function drawBossCinematic() {
   if (!bossCinematic.active) return;
@@ -1709,132 +1655,6 @@ function drawBossCinematic() {
   const vig = ctx.createRadialGradient(W()/2,H()/2,H()*0.2,W()/2,H()/2,H()*0.8);
   vig.addColorStop(0,"rgba(0,0,0,0)"); vig.addColorStop(1,"rgba(0,0,0,0.7)");
   ctx.save(); ctx.globalAlpha = dim*0.8; ctx.fillStyle = vig; ctx.fillRect(0,0,W(),H()); ctx.restore();
-}
-
-function drawBossHealthBar() {
-  const boss = bugs.find(b => b.alive && b.isBoss);
-  if (!boss) return;
-  const pct = Math.max(0, boss.hp/boss.maxHp);
-  const bw = clamp(W()*0.62,240,560), bh = 16;
-  const bx = W()/2 - bw/2, by = SAFE.top + HUD_PAD + 28;   // under the BOSS WAVE title
-  const t  = performance.now()/1000;
-  ctx.save();
-  ctx.fillStyle = "rgba(0,0,0,0.5)"; roundRect(bx,by+14,bw,bh,bh/2); ctx.fill();
-  const phase = boss.phase||1;
-  let fillColor;
-  if (phase >= 3) { const p=0.5+0.5*Math.sin(t*8); fillColor=`rgba(255,${Math.round(p*60)},${Math.round(p*80)},0.95)`; }
-  else if (phase===2) { fillColor="rgba(255,100,60,0.92)"; }
-  else                { fillColor="rgba(255,100,220,0.92)"; }
-  ctx.fillStyle = fillColor;
-  if (pct > 0) { roundRect(bx,by+14,bw*pct,bh,bh/2); ctx.fill(); }
-  ctx.strokeStyle = "rgba(255,255,255,0.20)"; ctx.lineWidth = 2; roundRect(bx,by+14,bw,bh,bh/2); ctx.stroke();
-  ctx.restore();
-}
-
-function drawEnergyBar() {
-  const bx = 16, by = SAFE.top + HUD_PAD, bw = 140, bh = 14;
-  const t   = performance.now()/1000;
-  const pct = player.energy / 100;
-  const SEGMENTS = 5;
-  if (!drawEnergyBar._hitFlash)   drawEnergyBar._hitFlash   = 0;
-  if (!drawEnergyBar._prevEnergy) drawEnergyBar._prevEnergy = player.energy;
-  if (player.energy < drawEnergyBar._prevEnergy) drawEnergyBar._hitFlash = 1.0;
-  drawEnergyBar._prevEnergy = player.energy;
-  drawEnergyBar._hitFlash   = Math.max(0, drawEnergyBar._hitFlash - 0.08);
-  const hf = drawEnergyBar._hitFlash;
-  const danger = pct < 0.25;
-  const pulse  = danger ? (0.65 + 0.35*Math.sin(t*8)) : 1;
-  ctx.save();
-  ctx.fillStyle = "rgba(0,0,0,0.6)"; roundRect(bx-1,by-1,bw+2,bh+2,bh/2+1); ctx.fill();
-  const segW = bw / SEGMENTS;
-  for (let i = 1; i < SEGMENTS; i++) { ctx.fillStyle="rgba(0,0,0,0.5)"; ctx.fillRect(bx+segW*i-1,by,2,bh); }
-  if (hf > 0) { ctx.globalAlpha=hf*0.5; ctx.fillStyle="rgba(255,255,255,0.9)"; roundRect(bx,by,bw*Math.max(pct,0),bh,bh/2); ctx.fill(); ctx.globalAlpha=1; }
-  const col = pct>0.5?"#ffcc33":pct>0.25?"#ff8833":"#ff2244";
-  ctx.globalAlpha=pulse; ctx.fillStyle=col;
-  ctx.shadowBlur = danger?12+8*Math.sin(t*8):6; ctx.shadowColor=col;
-  if (pct > 0) { roundRect(bx,by,bw*pct,bh,bh/2); ctx.fill(); }
-  ctx.shadowBlur=0; ctx.globalAlpha=1;
-  for (let i=1;i<SEGMENTS;i++) { const nx=bx+segW*i; if(nx<bx+bw*pct){ctx.fillStyle="rgba(0,0,0,0.4)";ctx.fillRect(nx-1,by,2,bh);} }
-  ctx.strokeStyle=danger?`rgba(255,80,80,${0.5+0.5*pulse})`:"rgba(255,255,255,0.18)"; ctx.lineWidth=1.5; roundRect(bx,by,bw,bh,bh/2); ctx.stroke();
-  ctx.shadowBlur=0; ctx.font=`700 12px ${POP_FONT}`;
-  ctx.fillStyle=danger?`rgba(255,100,100,${pulse})`:"rgba(255,255,255,0.65)"; ctx.textBaseline="top"; ctx.fillText("ENERGY",bx,by+bh+3);
-  ctx.font=`700 10px ${POP_FONT}`; ctx.fillStyle="rgba(220,255,230,0.60)"; ctx.fillText("エネルギー",bx,by+bh+16);
-  for (let i=0;i<PLAYER_CONFIG.maxLives;i++) {
-    const lx=bx+52+i*14, ly=by+bh+7, filled=i<lives;
-    ctx.beginPath(); ctx.arc(lx,ly,4,0,Math.PI*2);
-    if (filled) { ctx.shadowBlur=8; ctx.shadowColor="rgba(255,100,200,0.9)"; ctx.fillStyle="rgba(255,100,200,0.95)"; }
-    else        { ctx.shadowBlur=0; ctx.fillStyle="rgba(255,255,255,0.18)"; }
-    ctx.fill();
-  }
-  if (playerShield>0) {
-    const sp=clamp(playerShield/CANDY_CONFIG.shieldDuration,0,1), shieldPulse=0.6+0.4*Math.sin(t*9);
-    ctx.globalAlpha=shieldPulse; ctx.strokeStyle="rgba(100,200,255,0.9)"; ctx.lineWidth=2; ctx.shadowBlur=10; ctx.shadowColor="rgba(100,200,255,0.8)";
-    roundRect(bx,by,bw,bh,bh/2); ctx.stroke();
-    ctx.globalAlpha=0.22*shieldPulse; ctx.fillStyle="rgba(100,200,255,1)"; roundRect(bx,by,bw*sp,bh,bh/2); ctx.fill();
-    ctx.globalAlpha=1; ctx.shadowBlur=0;
-  }
-  ctx.restore();
-}
-
-function drawTimedWeaponHUD() {
-  if (timedWeapon.remaining <= 0) return;
-  const t     = performance.now()/1000;
-  const pulse = 0.5 + 0.5*Math.sin(t*6);
-  const mode  = WEAPON_MODES[timedWeapon.mode] || WEAPON_MODES.spread;
-  const isStar  = timedWeapon.mode === "pierce";
-  const col   = isStar ? "rgba(210,165,255,1)" : "rgba(100,200,255,1)";
-  const glow  = isStar ? "rgba(190,120,255,0.7)" : "rgba(100,200,255,0.7)";
-  const bx = 16, by = SAFE.top + HUD_PAD + (WS.skillDisplay >= 1.05 ? 82 : 56), barW = 100;   // below the heat label
-  const pct  = timedWeapon.remaining / CANDY_CONFIG.timedWeaponSecs;
-  const secs = Math.ceil(timedWeapon.remaining);
-  ctx.save();
-  ctx.textBaseline = "top"; ctx.font = `900 14px ${POP_FONT}`;
-  ctx.shadowBlur = 8+pulse*5; ctx.shadowColor=glow; ctx.fillStyle=col; ctx.globalAlpha=0.9+pulse*0.1;
-  ctx.fillText(`${mode.en} GUN  ${secs}s`, bx, by);
-  ctx.font = `800 11px ${POP_FONT}`; ctx.fillStyle = col;
-  ctx.fillText(`${mode.jp} じゅう`, bx, by+15);
-  const barY = by+29; ctx.globalAlpha=1;
-  ctx.fillStyle="rgba(0,0,0,0.45)"; roundRect(bx,barY,barW,4,2); ctx.fill();
-  ctx.fillStyle=col; ctx.shadowBlur=isStar?12:7; roundRect(bx,barY,barW*pct,4,2); ctx.fill();
-  ctx.restore();
-}
-
-function drawSkillHeat() {
-  if (!started) return;
-  const sm = WS.skillDisplay;
-  if (sm < 1.05) return;
-  const heat = WS.skillHeat;
-  const t    = performance.now()/1000;
-  const bx   = 16, by = SAFE.top + HUD_PAD + 46;
-  const label = sm>=1.9?["CHAOS","カオス"]:sm>=1.6?["HOT","あつい"]:sm>=1.3?["HEATED","ねつい"]:["WARM","あたたかい"];
-  const sz    = clamp(W()*0.022, 9, 15);
-  const pulse = 0.5 + 0.5*Math.sin(t*(4+heat*6));
-  const r=255, g=Math.round((1-heat)*180);
-  const col   = `rgba(${r},${g},40,0.95)`;
-  ctx.save();
-  ctx.font=`900 ${sz}px ${POP_FONT}`; ctx.textBaseline="top";
-  ctx.shadowBlur=clamp(pulse*heat*24,0,28); ctx.shadowColor=col; ctx.fillStyle=col; ctx.globalAlpha=0.75+pulse*0.25;
-  ctx.fillText(`!! ${label[0]}`, bx, by);
-  ctx.font=`700 ${Math.max(8,sz*0.72)}px ${POP_FONT}`; ctx.fillStyle=col;
-  ctx.fillText(label[1], bx, by+sz*1.05); ctx.restore();
-}
-
-function drawPauseButton() {
-  const sz  = clamp(W()*0.028,11,18);
-  const hsz = clamp(W()*0.020, 9,13);
-  const killsY = SAFE.top + HUD_PAD + sz + hsz * 2 + 16;
-  PAUSE_BTN.w=34; PAUSE_BTN.h=34;
-  PAUSE_BTN.x=W()-SAFE.right-HUD_PAD-PAUSE_BTN.w;
-  PAUSE_BTN.y=killsY+hsz+10;
-  const cx=PAUSE_BTN.x+PAUSE_BTN.w/2, cy=PAUSE_BTN.y+PAUSE_BTN.h/2;
-  ctx.save();
-  ctx.shadowBlur=10; ctx.shadowColor="rgba(100,100,255,.5)";
-  const g=ctx.createRadialGradient(cx-3,cy-3,3,cx,cy,17);
-  g.addColorStop(0,"#8fd3ff"); g.addColorStop(1,"#7a5cff");
-  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,cy,17,0,Math.PI*2); ctx.fill();
-  ctx.shadowBlur=0; ctx.fillStyle="rgba(255,255,255,0.95)";
-  ctx.fillRect(cx-5,cy-6,3,12); ctx.fillRect(cx+2,cy-6,3,12);
-  ctx.restore();
 }
 
 function drawFriends() {
@@ -1866,157 +1686,6 @@ function drawDroppers() {
     ctx.fillStyle="#fff"; ctx.shadowBlur=8; ctx.shadowColor="#000";
     ctx.fillText("!",cx,cy); ctx.restore();
   }
-}
-
-function drawPauseOverlay() {
-  const t  = performance.now()/1000;
-  const cx = W()/2;
-  ctx.save(); ctx.fillStyle="rgba(0,0,0,0.82)"; ctx.fillRect(0,0,W(),H());
-  ctx.globalCompositeOperation="lighter";
-  for (let i=3;i>0;i--) {
-    const r=W()*0.35*i+Math.sin(t*0.7+i)*18, a=0.04/i;
-    ctx.strokeStyle=`hsla(${(t*30+i*80)%360},100%,65%,${a})`; ctx.lineWidth=clamp(W()*0.015,4,14)*i;
-    ctx.beginPath(); ctx.arc(cx,H()*0.38,r,0,Math.PI*2); ctx.stroke();
-  }
-  ctx.globalCompositeOperation="source-over";
-  const titleSize=clamp(Math.min(W()*0.115,H()*0.15),36,90), pulse=0.5+0.5*Math.sin(t*4);
-  ctx.save(); ctx.translate(cx,H()*0.14); ctx.scale(1+pulse*0.04,1+pulse*0.04);
-  ctx.textAlign="center"; ctx.textBaseline="middle";
-  ctx.font=`900 ${titleSize}px ${POP_FONT}`;
-  ctx.lineWidth=titleSize*0.10; ctx.strokeStyle=`hsl(${(t*60)%360},100%,50%)`;
-  ctx.shadowBlur=40+pulse*20; ctx.shadowColor=`hsl(${(t*60)%360},100%,65%)`; ctx.strokeText("PAUSE",0,0);
-  ctx.shadowBlur=20; ctx.shadowColor="#fff"; ctx.fillStyle="#fff"; ctx.fillText("PAUSE",0,0);
-  const subSize=clamp(titleSize*0.3,13,24);
-  ctx.font=`900 ${subSize}px ${POP_FONT}`; ctx.shadowBlur=14; ctx.shadowColor="rgba(255,220,80,.9)"; ctx.fillStyle="rgba(255,220,80,.95)";
-  ctx.fillText("一時停止（いちじていし）",0,titleSize*0.72); ctx.restore();
-
-  const cardW=clamp(W()*0.72,240,480), cardH=clamp(H()*0.16,62,96), cardX=cx-cardW/2, cardY=H()*0.34;
-  ctx.save(); ctx.fillStyle="rgba(255,255,255,0.06)"; roundRect(cardX,cardY,cardW,cardH,16); ctx.fill();
-  ctx.strokeStyle=`hsla(${(t*40+120)%360},80%,65%,0.4)`; ctx.lineWidth=1.5; roundRect(cardX,cardY,cardW,cardH,16); ctx.stroke();
-  ctx.textAlign="center"; ctx.textBaseline="middle";
-  const ssz=clamp(cardH*0.36,16,28);
-  ctx.font=`900 ${ssz}px ${POP_FONT}`; ctx.shadowBlur=16; ctx.shadowColor="rgba(255,220,80,.9)"; ctx.fillStyle="rgba(255,220,80,1)";
-  ctx.fillText(score.toLocaleString(),cx,cardY+cardH*0.30);
-  const dtsz=clamp(W()*0.024,10,16);
-  ctx.font=`700 ${dtsz}px ${POP_FONT}`; ctx.shadowBlur=0; ctx.fillStyle="rgba(255,255,255,.75)";
-  ctx.fillText(`WAVE ${WS.wave}  ·  KILLS ${totalKills}`,cx,cardY+cardH*0.68);
-  ctx.font=`600 ${Math.max(9,dtsz*0.72)}px ${POP_FONT}`; ctx.fillStyle="rgba(220,255,230,.65)";
-  ctx.fillText(`ウェーブ ${WS.wave}  ·  キル ${totalKills}`,cx,cardY+cardH*0.68+15); ctx.restore();
-
-  const btnW=clamp(W()*0.52,180,340), btnH=clamp(H()*0.075,44,58), btnX=cx-btnW/2, resumeY=H()*0.57;
-  const rg=ctx.createLinearGradient(btnX,resumeY,btnX+btnW,resumeY);
-  rg.addColorStop(0,`hsl(${(t*40)%360},100%,55%)`); rg.addColorStop(0.5,`hsl(${(t*40+60)%360},100%,65%)`); rg.addColorStop(1,`hsl(${(t*40+120)%360},100%,55%)`);
-  ctx.save(); ctx.shadowBlur=24+pulse*12; ctx.shadowColor=`hsl(${(t*40+60)%360},100%,65%)`; ctx.fillStyle=rg;
-  roundRect(btnX,resumeY,btnW,btnH,btnH/2); ctx.fill();
-  ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.shadowBlur=0;
-  const rfsz=clamp(W()*0.038,15,24); ctx.font=`900 ${rfsz}px ${POP_FONT}`; ctx.fillStyle="#000";
-  ctx.fillText("▶  RESUME",cx,resumeY+btnH/2-7);
-  ctx.font=`700 ${Math.max(9,rfsz*0.62)}px ${POP_FONT}`; ctx.fillStyle="#152040"; ctx.fillText("つづける",cx,resumeY+btnH/2+13); ctx.restore();
-
-  // SAVE and MUTE share one row (instead of stacking a 4th full-width row)
-  // so adding mute doesn't push the pause menu further past short-viewport
-  // landscape heights than it already was after the save row landed.
-  const rowW=clamp(W()*0.52,180,340), rowH=clamp(H()*0.065,38,52), rowGap=10;
-  const halfW=(rowW-rowGap)/2, rowX=cx-rowW/2, saveY=resumeY+btnH+clamp(H()*0.018,8,16);
-  const saveX=rowX, muteX=rowX+halfW+rowGap;
-  PAUSE_SAVE_BTN.x=saveX; PAUSE_SAVE_BTN.y=saveY; PAUSE_SAVE_BTN.w=halfW; PAUSE_SAVE_BTN.h=rowH;
-  PAUSE_MUTE_BTN.x=muteX; PAUSE_MUTE_BTN.y=saveY; PAUSE_MUTE_BTN.w=halfW; PAUSE_MUTE_BTN.h=rowH;
-
-  ctx.save(); ctx.fillStyle="rgba(168,245,196,0.10)"; ctx.strokeStyle="rgba(168,245,196,0.55)"; ctx.lineWidth=1.5;
-  roundRect(saveX,saveY,halfW,rowH,rowH/2); ctx.fill(); ctx.stroke();
-  ctx.textAlign="center"; ctx.textBaseline="middle";
-  const svsz=clamp(W()*0.026,11,17); ctx.font=`900 ${svsz}px ${POP_FONT}`;
-  ctx.shadowBlur=10; ctx.shadowColor="rgba(168,245,196,.8)"; ctx.fillStyle="rgba(168,245,196,.95)";
-  ctx.fillText("SAVE",saveX+halfW/2,saveY+rowH/2-6);
-  ctx.font=`700 ${Math.max(8,svsz*0.62)}px ${POP_FONT}`; ctx.shadowBlur=0; ctx.fillStyle="rgba(220,255,230,.85)";
-  ctx.fillText("セーブ",saveX+halfW/2,saveY+rowH/2+11); ctx.restore();
-
-  ctx.save(); ctx.fillStyle="rgba(255,255,255,0.06)"; ctx.strokeStyle="rgba(255,255,255,0.30)"; ctx.lineWidth=1.5;
-  roundRect(muteX,saveY,halfW,rowH,rowH/2); ctx.fill(); ctx.stroke();
-  ctx.textAlign="center"; ctx.textBaseline="middle";
-  const mtsz=clamp(W()*0.026,11,17); ctx.font=`900 ${mtsz}px ${POP_FONT}`;
-  ctx.shadowBlur=8; ctx.shadowColor="rgba(255,255,255,.5)"; ctx.fillStyle="rgba(255,255,255,.9)";
-  ctx.fillText(muted ? "SOUND OFF" : "SOUND ON",muteX+halfW/2,saveY+rowH/2-6);
-  ctx.font=`700 ${Math.max(8,mtsz*0.62)}px ${POP_FONT}`; ctx.shadowBlur=0; ctx.fillStyle="rgba(220,220,230,.75)";
-  ctx.fillText(muted ? "サウンドオフ" : "サウンドオン",muteX+halfW/2,saveY+rowH/2+11); ctx.restore();
-
-  const exitW=clamp(W()*0.52,180,340), exitH=clamp(H()*0.065,38,52), exitX=cx-exitW/2;
-  const exitY=saveY+rowH+clamp(H()*0.018,8,16);
-  PAUSE_EXIT_BTN.x=exitX; PAUSE_EXIT_BTN.y=exitY; PAUSE_EXIT_BTN.w=exitW; PAUSE_EXIT_BTN.h=exitH;
-  ctx.save(); ctx.fillStyle="rgba(255,255,255,0.07)"; ctx.strokeStyle="rgba(255,80,80,0.60)"; ctx.lineWidth=1.5;
-  roundRect(exitX,exitY,exitW,exitH,exitH/2); ctx.fill(); ctx.stroke();
-  ctx.textAlign="center"; ctx.textBaseline="middle";
-  const exsz=clamp(W()*0.030,12,20); ctx.font=`900 ${exsz}px ${POP_FONT}`;
-  ctx.shadowBlur=10; ctx.shadowColor="rgba(255,80,80,.8)"; ctx.fillStyle="rgba(255,120,120,.95)";
-  ctx.fillText("EXIT",cx,exitY+exitH/2-6);
-  ctx.font=`700 ${Math.max(9,exsz*0.62)}px ${POP_FONT}`; ctx.fillStyle="rgba(255,190,190,.9)"; ctx.fillText("森へ もどる",cx,exitY+exitH/2+12); ctx.restore();
-
-  const hintsz=clamp(W()*0.022,9,14);
-  ctx.save(); ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.font=`600 ${hintsz}px ${POP_FONT}`;
-  ctx.fillStyle="rgba(255,255,255,0.35)";
-  ctx.fillText("Tap anywhere else to resume",cx,exitY+exitH+clamp(H()*0.025,12,22));
-  ctx.font=`600 ${Math.max(8,hintsz*0.72)}px ${POP_FONT}`; ctx.fillStyle="rgba(220,255,230,.30)";
-  ctx.fillText("ほかをタップして つづける",cx,exitY+exitH+clamp(H()*0.025,12,22)+15);
-  ctx.restore(); ctx.restore();
-}
-
-function getStarRating() {
-  for (const tier of STAR_RATING_WAVES) { if (WS.wave >= tier.wave) return tier.stars; }
-  return 0;
-}
-
-function drawGameOver() {
-  const t     = performance.now()/1000;
-  const stars = getStarRating();
-  const newHigh = !!gameOver?.newHigh;
-  ctx.save(); ctx.fillStyle="rgba(0,0,0,0.75)"; ctx.fillRect(0,0,W(),H());
-  ctx.textAlign="center"; ctx.textBaseline="middle"; const cx=W()/2;
-  // One column, top to bottom, sized to the screen height so phones fit too.
-  const k=clamp(H()/640,0.58,1.1);
-  let y=H()*0.5-k*285;
-  const line=(text,size,color,space,glow)=>{
-    y+=size*k*0.5; ctx.font=`900 ${Math.max(10,size*k)}px ${POP_FONT}`;
-    ctx.shadowBlur=glow?20:0; ctx.shadowColor=glow||"transparent"; ctx.fillStyle=color;
-    ctx.fillText(text,cx,y); y+=size*k*0.5+space*k;
-  };
-  line("GAME OVER",50,"#fff",6,"rgba(255,80,80,0.9)");
-  line("ゲームオーバー",17,"rgba(255,190,190,0.9)",16);
-  const starSize=58*k;
-  for (let i=0;i<3;i++) {
-    const filled=i<stars, pulse=filled?(0.9+0.1*Math.sin(t*3+i*1.2)):1;
-    ctx.save(); ctx.translate(cx+(i-1)*starSize*1.4,y+starSize/2); ctx.scale(pulse,pulse);
-    ctx.font=`${starSize}px ${POP_FONT}`; ctx.fillStyle="#ffdc50";
-    ctx.shadowBlur=filled?20:0; ctx.shadowColor="rgba(255,220,80,1)"; ctx.globalAlpha=filled?1:0.2;
-    ctx.fillText("★",0,0); ctx.restore();
-  }
-  y+=starSize+14*k;
-  const entry = STAR_LABELS[stars] || STAR_LABELS[0];
-  line(entry.en,24,"rgba(255,220,80,0.95)",3);
-  line(entry.jp,16,"rgba(255,240,180,0.8)",14);
-  line(score.toLocaleString(),52,"#ffdc50",3,"rgba(255,200,80,0.8)");
-  if (newHigh) {
-    line("NEW HIGH SCORE!",26,`rgba(255,${Math.round(200+55*Math.sin(t*5))},120,1)`,3,"rgba(255,220,80,1)");
-    line("新記録！",16,"rgba(255,240,180,0.85)",12);
-  } else {
-    line(thisRun.full ? "SCORE / スコア" : "SCORE / スコア（ハイスコアは ウェーブ１から）",15,"rgba(255,255,255,0.62)",26);
-  }
-  line(`WAVE ${WS.wave}  •  KILLS ${totalKills}  •  BEST ${bestShown().toLocaleString()}`,18,"rgba(255,255,255,0.7)",3);
-  line(`ウェーブ ${WS.wave}  •  キル ${totalKills}  •  最大れんぞく ${maxCombo}`,15,"rgba(220,255,230,0.65)",22);
-  const again = roomStart(WS.wave) > 1, count = again ? 3 : 2;
-  const gap=12, bw=clamp((W()-40-gap*(count-1))/count,130,250), bh=clamp(H()*0.125,46,60), by=Math.min(y,H()-bh-10);
-  const place = (b, i) => Object.assign(b, { x:cx-(bw*count+gap*(count-1))/2+i*(bw+gap), y:by, w:bw, h:bh });
-  // Dim until the buttons wake up, so frantic tapping can't skip this screen.
-  ctx.globalAlpha = gameOverReady() ? 1 : 0.35;
-  const button = (b, en, jp, fill, ink) => { drawOverButton(b, fill, ink); drawBilingual(en, jp, b.x+bw/2, by+bh*0.16, 18, 12, ink, ink); };
-  button(place(OVER_RETRY_BTN,0), again ? `RETRY: WAVE ${roomStart(WS.wave)}` : "RETRY", again ? "この へやから もういちど" : "もういちど", "#ffcc44", "#1a1020");
-  if (again) button(place(OVER_FIRST_BTN,1), "START OVER", "さいしょから", "#8fe0ff", "#0c2036");
-  else OVER_FIRST_BTN.w = 0;
-  button(place(OVER_EXIT_BTN,count-1), "EXIT", "カラスキーに もどる", "rgba(255,255,255,0.14)", "rgba(255,255,255,0.92)");
-  ctx.restore();
-}
-function drawOverButton(b, fill, ink) {
-  ctx.shadowBlur=0; ctx.fillStyle=fill; roundRect(b.x,b.y,b.w,b.h,b.h/2); ctx.fill();
-  ctx.strokeStyle="rgba(255,255,255,0.45)"; ctx.lineWidth=1.5; ctx.stroke();
 }
 
 function drawScreenFlash() {
@@ -2262,14 +1931,7 @@ function draw() {
   if (bossCinematic.active) drawBossCinematic();
 
   if (started && !ending.on) {
-    drawBossHealthBar();
-    drawEnergyBar();
-    drawTimedWeaponHUD();
-    drawSkillHeat();
-    drawWaveCounter();
-    drawScoreHUD();
-    drawPauseButton();
-    drawComboHUD();
+    if (!paused && !gameOver) { drawHud(); drawComboHUD(); }   // js/invaders-hud.js
     drawPoopikaTalk();
     drawScorePopups();
     drawPops();
@@ -2332,7 +1994,7 @@ if (IS_COARSE && mobileControls) {
 canvas.addEventListener("pointerdown", (e) => {
   if (ending.on) { e.preventDefault(); tapEnding(e.clientX, e.clientY); return; }
   if (gameOver) { e.preventDefault(); tapGameOver(e.clientX, e.clientY); return; }
-  if (IS_COARSE && inEdgeZone(e.clientX,30)) return;
+  if (IS_COARSE && inEdgeZone(e.clientX,30) && !hitPauseBtn(e.clientX,e.clientY)) return;
   if (IS_COARSE && !paused && !hitPauseBtn(e.clientX,e.clientY)) { if (started) { e.preventDefault(); tryBoo(); } return; }
   if (paused) {
     e.preventDefault();
@@ -2417,21 +2079,20 @@ function resetGame() {
   score=0; totalKills=0; lives=PLAYER_CONFIG.maxLives;
   playerShield=0; timedWeapon.level=0; timedWeapon.mode=null; timedWeapon.remaining=0;
   stageTime=0; candyIn=CANDY_CONFIG.firstAfterKills; bossAlive=false;
-  WS.skillMult=1.0; WS.skillDisplay=1.0; WS.skillHeat=0; WS.groupStartT=0;
+  WS.skillMult=1.0; WS.groupStartT=0;
   booFireTimer=0; booAutoCD=0; shakeDecay=0; shakeDuration=0; shakeX=0; shakeY=0; hitStopTimer=0;
   screenFlash.alpha=0;
   bgOverlay={h:240,s:60,l:30,a:0,th:240,ts:60,tl:30,ta:0};
   bossCinematic.active=false; bossCinematic.t=0;
   milestoneAnim.active=false;
   window._scorePopups=[]; clearPops();
-  drawEnergyBar._hitFlash=0; drawEnergyBar._prevEnergy=100;
+  resetHud();
 }
 
 // ════════════════════════════════════════
 // MAIN LOOP
 // ════════════════════════════════════════
-// The last life is gone. The end-screen video in the page is kept for the day
-// the game can be won; losing goes straight to the score and a quick retry.
+// The last life is gone: straight to the score and a quick retry.
 function endRun() {
   if (gameOver) return;
   const newHigh = thisRun.full && score > 0 && score > highScore;

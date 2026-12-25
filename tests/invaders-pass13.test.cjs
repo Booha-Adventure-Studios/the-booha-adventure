@@ -47,7 +47,7 @@ function game() {
   box.window = box;
   vm.createContext(box);
   // One file at a time, in page order, the way a browser does it.
-  for (const code of [read('js/invaders-data.js'), read('js/invaders-sound.js'), read('js/invaders-songs.js'), read('js/invaders-march.js'), read('js/invaders-pop.js'), read('js/invaders-boo.js'), read('js/invaders-rooms.js'), read('js/invaders-dark.js'), read('js/invaders-flip.js'), read('js/invaders-bugs.js'), read('js/invaders-poopika.js'), read('js/invaders-king.js'), read('js/invaders-giant.js'), read('js/invaders-ending.js'), engine]) vm.runInContext(code, box);
+  for (const code of [read('js/invaders-data.js'), read('js/invaders-sound.js'), read('js/invaders-songs.js'), read('js/invaders-march.js'), read('js/invaders-pop.js'), read('js/invaders-hud.js'), read('js/invaders-boo.js'), read('js/invaders-rooms.js'), read('js/invaders-dark.js'), read('js/invaders-flip.js'), read('js/invaders-bugs.js'), read('js/invaders-poopika.js'), read('js/invaders-king.js'), read('js/invaders-giant.js'), read('js/invaders-ending.js'), engine]) vm.runInContext(code, box);
   const run = code => vm.runInContext(code, box);
   run('requestAnimationFrame(tick); startInvadersRun(false);');
   return {

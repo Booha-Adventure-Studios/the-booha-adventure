@@ -48,8 +48,8 @@
     },
     "js/invaders-engine.js": {
       "kind": "exception",
-      "ceiling": 2682,
-      "listedAt": 2582,
+      "ceiling": 2336,
+      "listedAt": 2236,
       "reason": "Arcade game (Booha Invaders): self-contained, rarely changed."
     },
     "js/destruction_levels_1.js": {

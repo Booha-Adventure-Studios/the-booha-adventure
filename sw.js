@@ -285,6 +285,8 @@ const CURRENT_CACHES = {
   // assets/fonts/ (cached on first use). No bump.
   // Booha Invaders pass 20: new start screen and How to Play (js/invaders-menu.js); sound that
   // rebuilds itself if it dies. No bump.
+  // Booha Invaders pass 21: new energy and boss bars, Pause, Game Over and win screen
+  // (js/invaders-hud.js). No bump.
   // Drifter voices pass 1: utsuroba.html and karasuki.html load the voice files
   // (js/utsuroba-voice.js, js/utsuroba-voice-lines.js) and Talk Time House's tap
   // rules; Karasuki clues follow the quest's reading level (js/karasuki.js).
@@ -572,7 +574,8 @@ const CURRENT_CACHES = {
   // Blocks pass 9: Booha interruptions (js/blocks-events.js); every sound is made in
   // code, so its recordings are gone. Room photos cache on demand.
   // Akiya room and puzzle WebPs: metadata-only replacements at existing URLs.
-  assets: 'booha-assets-2026-690',
+  // Feed Booha sprite and prop WebPs: metadata-only replacements at existing URLs.
+  assets: 'booha-assets-2026-691',
   // Utsuroba episodes gained vocabulary (8 words per memory per level).
   // Drifter clues say "I", word for word as they were recorded.
   // Reading screen: one question at a time, and Bryan's starter line can be answered.

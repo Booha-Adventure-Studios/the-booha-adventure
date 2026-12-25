@@ -47,12 +47,11 @@ assert.match(engine, /saveMenuBtn\.addEventListener\("click", \(\) => \{ playSfx
 // hit-rect, and wired in both pointerdown paths (desktop canvas + the
 // coarse-pointer mobileHoldControls listener) without unpausing/exiting.
 assert.match(engine, /const PAUSE_SAVE_BTN = \{ x: 0, y: 0, w: 0, h: 0 \}/);
-const pauseDraw = engine.slice(engine.indexOf('function drawPauseOverlay'), engine.indexOf('function getStarRating'));
-assert.match(pauseDraw, /PAUSE_SAVE_BTN\.x=saveX/);
-assert.match(pauseDraw, /ctx\.fillText\("SAVE",/);
-assert.match(pauseDraw, /セーブ/);
+const hudFile = fs.readFileSync(path.join(ROOT, 'js/invaders-hud.js'), 'utf8');   // the screens moved here in pass 21
+const pauseDraw = hudFile.slice(hudFile.indexOf('function drawPauseOverlay'), hudFile.indexOf('function getStarRating'));
+assert.match(pauseDraw, /setBtn\(PAUSE_SAVE_BTN,[^;]*"SAVE", "セーブ"/);
 // Save button must be positioned between resume and exit.
-assert.ok(pauseDraw.indexOf('PAUSE_SAVE_BTN.x=saveX') < pauseDraw.indexOf('PAUSE_EXIT_BTN.x=exitX'));
+assert.ok(pauseDraw.indexOf('setBtn(RESUME_BTN') < pauseDraw.indexOf('setBtn(PAUSE_SAVE_BTN') && pauseDraw.indexOf('setBtn(PAUSE_SAVE_BTN') < pauseDraw.indexOf('setBtn(PAUSE_EXIT_BTN'));
 
 const saveHandlers = engine.match(/if \(e\.clientX>=sv\.x&&e\.clientX<=sv\.x\+sv\.w&&e\.clientY>=sv\.y&&e\.clientY<=sv\.y\+sv\.h\) \{\n\s*if \(window\.BoohaSaveMenu\) BoohaSaveMenu\.open\(\);\n\s*return;\n\s*\}/g);
 assert.strictEqual(saveHandlers ? saveHandlers.length : 0, 2, 'save hit-test must be wired in both the canvas and mobileHoldControls pointerdown handlers');

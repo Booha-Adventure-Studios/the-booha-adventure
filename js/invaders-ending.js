@@ -74,15 +74,12 @@ function drawEnding() {
   }
   ctx.textAlign = "center";
   drawPop(WIN_WORDS, t, cx, H()*0.07 + 42*k, 82*k);
-  drawBilingual(score.toLocaleString(), "スコア", cx, H()*0.07 + 150*k, 40*k, 15*k, "#fff", "rgba(255,255,255,0.75)");
-  const gap = 12, bw = clamp((W() - 60 - gap*2)/3, 140, 260), bh = clamp(H()*0.13, 48, 64), y = H()*0.07 + 232*k, x0 = cx - (bw*3 + gap*2)/2;
-  const list = [["secret", "THE SECRET", "ひみつを みる", "#ffcc44", "#1a1020"], ["more", "KEEP PLAYING", "もっと あそぶ", "#8fe0ff", "#0c2036"], ["exit", "EXIT", "カラスキーに もどる", "rgba(255,255,255,0.18)", "#fff"]];
+  const points = POP_CALM ? score : Math.round(score * clamp((t - 1)/1.4, 0, 1));
+  hudText(points.toLocaleString(), cx, H()*0.07 + 163*k, 50*k, "#ffd94a"); hudText("SCORE ・ スコア", cx, H()*0.07 + 200*k, Math.max(12, 16*k), "#fff");
+  const gap = 22, bw = clamp((W() - 60 - gap*2)/3, 140, 260), bh = clamp(H()*0.13, 52, 76), y = H()*0.07 + 232*k, x0 = cx - (bw*3 + gap*2)/2;
+  const list = [["secret", "THE SECRET", "ひみつを みる", "pink"], ["more", "KEEP PLAYING", "もっと あそぶ", "mint"], ["exit", "EXIT", "カラスキーに もどる", "red"]];
   ctx.globalAlpha = clamp((t - 2.6)*2, 0, 1) * (endingReady() ? 1 : 0.5);
-  list.forEach(([id, en, jp, fill, ink], i) => {
-    const b = Object.assign(END_BTNS[id], { x: x0 + i*(bw+gap), y, w: bw, h: bh });
-    drawOverButton(b, fill, ink);
-    drawBilingual(en, jp, b.x + bw/2, y + bh*0.17, Math.min(18, bw*0.095), 12, ink, ink);
-  });
+  list.forEach(([id, en, jp, color], i) => popButton(setBtn(END_BTNS[id], x0 + i*(bw+gap), y, bw, bh), en, jp, color, clamp(bw*0.105, 17, 27)));
   ctx.restore();
 }
 

@@ -36,7 +36,6 @@ assert.match(pop, /BOSS WAVE!/);
 assert.match(engine, /drawPops\(\)/);
 assert.match(engine, /popSide\("SPREAD!"/);
 assert.match(engine, /popSide\("PIERCE!"/);
-assert.match(engine, /ゲームオーバー/);
-assert.match(engine, /エネルギー/);
+assert.match(fs.readFileSync(path.join(ROOT, 'js/invaders-hud.js'), 'utf8'), /ゲームオーバー/);   // since pass 21
 
 console.log('Booha Invaders pass 2 checks passed.');
