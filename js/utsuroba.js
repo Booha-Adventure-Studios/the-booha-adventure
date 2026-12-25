@@ -76,12 +76,12 @@
     r      : isTouchDevice ? 58 : 44,
     href   : 'karasuki.html',
   };
-  const FAMILY_ROOM_PORTAL = {
+  const AKIYA_PORTAL = {
     roomId : 'room_05',
     x      : 364,
     y      : 246,
     r      : isTouchDevice ? 64 : 50,
-    href   : 'family-room.html',
+    href   : 'akiya.html',
   };
   const PAGE_ID = 'utsuroba';
   const UTSUROBA_MEMORY_MODES = ['start', 'fresh', 'deep'];
@@ -159,11 +159,11 @@
       : false;
   }
 
-  function familyRoomOpen() {
-    if (DEV_MODE || window.__devUtsuroba || window.__devFamilyRoom) return true;
+  function akiyaOpen() {
+    if (DEV_MODE || window.__devUtsuroba || window.__devAkiya) return true;
     return window.BoohaUnlockSystem &&
       typeof BoohaUnlockSystem.isBonusGameUnlocked === 'function'
-      ? BoohaUnlockSystem.isBonusGameUnlocked('family_room')
+      ? BoohaUnlockSystem.isBonusGameUnlocked('akiya')
       : false;
   }
 
@@ -1011,7 +1011,7 @@
 
   let pins = [], trail = [], ripples = [];
   const ghostImg = new Image(); ghostImg.src = './assets/img/booha_ghost.webp';
-  const familyRoomFlashlightArt = makeUtsurobaDeferredImage('./assets/img/family-room/flashlight.webp');
+  const akiyaFlashlightArt = makeUtsurobaDeferredImage('./assets/img/akiya/flashlight.webp');
 
   /* Round 2 Pass 13 (celebration dance): three dedicated dance-pose
      frames, swapped on a beat during startCelebration() instead of
@@ -1145,7 +1145,7 @@
   let gardenPreviousFocus = null;
   let utsuProfilePortal = null;
   let utsuProfileOverlay = null, utsuProfileOpen = false, utsuProfilePreviousFocus = null;
-  let familyRoomPopOverlay = null, familyRoomPopOpen = false, familyRoomPopPreviousFocus = null, familyRoomPopCooldownUntil = 0;
+  let akiyaPopOverlay = null, akiyaPopOpen = false, akiyaPopPreviousFocus = null, akiyaPopCooldownUntil = 0;
   let utsurobaRotateOverlay = null;
   let utsurobaViewportRefreshFrame = 0;
 
@@ -1204,24 +1204,24 @@
       .utsu-profile-pop-actions button span{display:block;margin-top:3px;font-size:.74em;opacity:.8;}
       .utsu-profile-pop-actions button:hover,.utsu-profile-pop-actions button:focus-visible{border-color:#fff;background:rgba(216,168,255,.25);transform:translateY(-1px);outline:none;}
       .utsu-profile-pop-actions button:last-child{border-color:rgba(255,255,255,.24);background:transparent;color:rgba(255,255,255,.72);}
-      #family-room-pop-overlay .utsu-profile-pop-box{border-color:rgba(188,139,255,.78);background:linear-gradient(155deg,#1b1230,#0b0713 72%);box-shadow:0 0 0 1px rgba(188,139,255,.16),0 0 42px rgba(125,74,210,.42),0 0 100px rgba(55,25,110,.34),inset 0 0 50px rgba(0,0,0,.56);}
-      #family-room-pop-overlay .utsu-profile-pop-box::before{background:linear-gradient(90deg,transparent,#9f6bff,#f0e2ff,#9f6bff,transparent);}
-      #family-room-pop-overlay .utsu-profile-pop-box::after{border-color:rgba(188,139,255,.18);}
-      #family-room-pop-overlay .utsu-profile-pop-icon{width:220px;height:140px;margin-bottom:10px;overflow:visible;}
-      #family-room-pop-overlay .family-room-pop-icon::before{background:radial-gradient(ellipse,rgba(155,103,255,.44),rgba(211,183,255,.18) 42%,transparent 72%);filter:blur(10px);z-index:0;}
-      #family-room-pop-overlay .family-room-pop-icon img{position:relative;z-index:1;width:220px;height:140px;object-fit:contain;mix-blend-mode:normal;filter:drop-shadow(0 0 7px #eee2ff);}
-      #family-room-pop-overlay .family-room-pop-icon.is-closed::before{opacity:.22;filter:grayscale(1) blur(8px);}
-      #family-room-pop-overlay .family-room-pop-icon.is-closed img{filter:grayscale(.8) brightness(.34) drop-shadow(0 0 3px rgba(155,103,255,.42));}
-      #family-room-pop-overlay .family-room-pop-title{color:#f0e5ff;text-shadow:0 0 16px rgba(155,103,255,.48);}
-      #family-room-pop-overlay .family-room-pop-title-jp{color:rgba(225,210,255,.76);}
-      #family-room-pop-overlay .family-room-pop-copy{color:#f6f0ff;overflow-wrap:anywhere;text-wrap:pretty;}
-      #family-room-pop-overlay .family-room-pop-copy ruby{ruby-position:over;}
-      #family-room-pop-overlay .family-room-pop-copy rt{font-size:.52em;letter-spacing:0;}
-      #family-room-pop-overlay .family-room-pop-warning{position:relative;margin:16px 0 0;padding:10px 12px;border:1px solid rgba(205,166,255,.5);border-radius:9px;background:rgba(145,92,220,.12);color:#eadcff;font:800 clamp(.7rem,2.3vw,.82rem)/1.35 system-ui,sans-serif;letter-spacing:.04em;}
-      #family-room-pop-overlay .family-room-pop-warning small{display:block;margin-top:4px;color:rgba(225,210,255,.76);font:600 .82em/1.4 Georgia,serif;letter-spacing:.04em;}
-      #family-room-pop-overlay .family-room-pop-actions button{border-color:rgba(188,139,255,.72);background:rgba(155,103,255,.14);color:#f0e5ff;}
-      #family-room-pop-overlay .family-room-pop-actions button:hover,#family-room-pop-overlay .family-room-pop-actions button:focus-visible{border-color:#fff;background:rgba(155,103,255,.28);}
-      #family-room-pop-overlay .family-room-pop-actions button:last-child{border-color:rgba(255,255,255,.24);background:transparent;color:rgba(240,229,255,.76);}
+      #akiya-pop-overlay .utsu-profile-pop-box{border-color:rgba(188,139,255,.78);background:linear-gradient(155deg,#1b1230,#0b0713 72%);box-shadow:0 0 0 1px rgba(188,139,255,.16),0 0 42px rgba(125,74,210,.42),0 0 100px rgba(55,25,110,.34),inset 0 0 50px rgba(0,0,0,.56);}
+      #akiya-pop-overlay .utsu-profile-pop-box::before{background:linear-gradient(90deg,transparent,#9f6bff,#f0e2ff,#9f6bff,transparent);}
+      #akiya-pop-overlay .utsu-profile-pop-box::after{border-color:rgba(188,139,255,.18);}
+      #akiya-pop-overlay .utsu-profile-pop-icon{width:220px;height:140px;margin-bottom:10px;overflow:visible;}
+      #akiya-pop-overlay .akiya-pop-icon::before{background:radial-gradient(ellipse,rgba(155,103,255,.44),rgba(211,183,255,.18) 42%,transparent 72%);filter:blur(10px);z-index:0;}
+      #akiya-pop-overlay .akiya-pop-icon img{position:relative;z-index:1;width:220px;height:140px;object-fit:contain;mix-blend-mode:normal;filter:drop-shadow(0 0 7px #eee2ff);}
+      #akiya-pop-overlay .akiya-pop-icon.is-closed::before{opacity:.22;filter:grayscale(1) blur(8px);}
+      #akiya-pop-overlay .akiya-pop-icon.is-closed img{filter:grayscale(.8) brightness(.34) drop-shadow(0 0 3px rgba(155,103,255,.42));}
+      #akiya-pop-overlay .akiya-pop-title{color:#f0e5ff;text-shadow:0 0 16px rgba(155,103,255,.48);}
+      #akiya-pop-overlay .akiya-pop-title-jp{color:rgba(225,210,255,.76);}
+      #akiya-pop-overlay .akiya-pop-copy{color:#f6f0ff;overflow-wrap:anywhere;text-wrap:pretty;}
+      #akiya-pop-overlay .akiya-pop-copy ruby{ruby-position:over;}
+      #akiya-pop-overlay .akiya-pop-copy rt{font-size:.52em;letter-spacing:0;}
+      #akiya-pop-overlay .akiya-pop-warning{position:relative;margin:16px 0 0;padding:10px 12px;border:1px solid rgba(205,166,255,.5);border-radius:9px;background:rgba(145,92,220,.12);color:#eadcff;font:800 clamp(.7rem,2.3vw,.82rem)/1.35 system-ui,sans-serif;letter-spacing:.04em;}
+      #akiya-pop-overlay .akiya-pop-warning small{display:block;margin-top:4px;color:rgba(225,210,255,.76);font:600 .82em/1.4 Georgia,serif;letter-spacing:.04em;}
+      #akiya-pop-overlay .akiya-pop-actions button{border-color:rgba(188,139,255,.72);background:rgba(155,103,255,.14);color:#f0e5ff;}
+      #akiya-pop-overlay .akiya-pop-actions button:hover,#akiya-pop-overlay .akiya-pop-actions button:focus-visible{border-color:#fff;background:rgba(155,103,255,.28);}
+      #akiya-pop-overlay .akiya-pop-actions button:last-child{border-color:rgba(255,255,255,.24);background:transparent;color:rgba(240,229,255,.76);}
       @keyframes utsuProfileOverlayIn{from{background:rgba(0,0,0,0)}to{background:rgba(0,0,0,.86)}}
       @keyframes utsuProfilePopIn{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
       @keyframes utsuProfileShimmer{0%,100%{background-position:200% 0}50%{background-position:0 0}}
@@ -1577,76 +1577,76 @@
     }, 350);
   }
 
-  function injectFamilyRoomPopup() {
-    if (familyRoomPopOverlay) return;
-    familyRoomPopOverlay = document.createElement('div');
-    familyRoomPopOverlay.id = 'family-room-pop-overlay';
-    familyRoomPopOverlay.className = 'utsu-profile-pop-overlay';
-    familyRoomPopOverlay.setAttribute('role', 'dialog');
-    familyRoomPopOverlay.setAttribute('aria-modal', 'true');
-    familyRoomPopOverlay.setAttribute('aria-hidden', 'true');
-    familyRoomPopOverlay.tabIndex = -1;
-    familyRoomPopOverlay.innerHTML = `
-      <div class="utsu-profile-pop-box" role="document" aria-labelledby="family-room-pop-title">
+  function injectAkiyaPopup() {
+    if (akiyaPopOverlay) return;
+    akiyaPopOverlay = document.createElement('div');
+    akiyaPopOverlay.id = 'akiya-pop-overlay';
+    akiyaPopOverlay.className = 'utsu-profile-pop-overlay';
+    akiyaPopOverlay.setAttribute('role', 'dialog');
+    akiyaPopOverlay.setAttribute('aria-modal', 'true');
+    akiyaPopOverlay.setAttribute('aria-hidden', 'true');
+    akiyaPopOverlay.tabIndex = -1;
+    akiyaPopOverlay.innerHTML = `
+      <div class="utsu-profile-pop-box" role="document" aria-labelledby="akiya-pop-title">
         <button class="utsu-profile-pop-close" type="button" aria-label="Close / とじる">✕</button>
-        <div class="utsu-profile-pop-icon family-room-pop-icon is-closed"><img id="family-room-pop-icon" src="./assets/img/family-room/flashlight.webp" alt="Flashlight"></div>
-        <h2 id="family-room-pop-title" class="family-room-pop-title"><span id="family-room-pop-title-en">AKIYA</span><span id="family-room-pop-title-jp" class="jp" lang="ja">あきや</span></h2>
-        <p class="utsu-profile-pop-copy family-room-pop-copy"><span id="family-room-pop-copy-en"></span><small id="family-room-pop-copy-jp" lang="ja"></small></p>
-        <p class="family-room-pop-warning"><span>⚠ This is a horror puzzle game!</span><small lang="ja">⚠ これは こわい なぞときゲーム！</small></p>
-        <div class="utsu-profile-pop-actions family-room-pop-actions"></div>
+        <div class="utsu-profile-pop-icon akiya-pop-icon is-closed"><img id="akiya-pop-icon" src="./assets/img/akiya/flashlight.webp" alt="Flashlight"></div>
+        <h2 id="akiya-pop-title" class="akiya-pop-title"><span id="akiya-pop-title-en">AKIYA</span><span id="akiya-pop-title-jp" class="jp" lang="ja">あきや</span></h2>
+        <p class="utsu-profile-pop-copy akiya-pop-copy"><span id="akiya-pop-copy-en"></span><small id="akiya-pop-copy-jp" lang="ja"></small></p>
+        <p class="akiya-pop-warning"><span>⚠ This is a horror puzzle game!</span><small lang="ja">⚠ これは こわい なぞときゲーム！</small></p>
+        <div class="utsu-profile-pop-actions akiya-pop-actions"></div>
       </div>`;
-    document.body.appendChild(familyRoomPopOverlay);
-    familyRoomPopOverlay.querySelector('.utsu-profile-pop-close').addEventListener('click', closeFamilyRoomPopup);
-    familyRoomPopOverlay.addEventListener('click', event => { if (event.target === familyRoomPopOverlay) closeFamilyRoomPopup(); });
-    familyRoomPopOverlay.addEventListener('keydown', event => {
-      if (event.key === 'Escape') { event.preventDefault(); closeFamilyRoomPopup(); return; }
-      trapOverlayFocus(familyRoomPopOverlay, event);
+    document.body.appendChild(akiyaPopOverlay);
+    akiyaPopOverlay.querySelector('.utsu-profile-pop-close').addEventListener('click', closeAkiyaPopup);
+    akiyaPopOverlay.addEventListener('click', event => { if (event.target === akiyaPopOverlay) closeAkiyaPopup(); });
+    akiyaPopOverlay.addEventListener('keydown', event => {
+      if (event.key === 'Escape') { event.preventDefault(); closeAkiyaPopup(); return; }
+      trapOverlayFocus(akiyaPopOverlay, event);
     });
   }
 
-  function isFamilyRoomPopupOpen() { return familyRoomPopOpen; }
+  function isAkiyaPopupOpen() { return akiyaPopOpen; }
 
-  function openFamilyRoomPopup() {
-    if (!familyRoomPopOverlay || familyRoomPopOpen || performance.now() < familyRoomPopCooldownUntil) return;
-    familyRoomPopPreviousFocus = document.activeElement;
-    familyRoomPopOpen = true;
+  function openAkiyaPopup() {
+    if (!akiyaPopOverlay || akiyaPopOpen || performance.now() < akiyaPopCooldownUntil) return;
+    akiyaPopPreviousFocus = document.activeElement;
+    akiyaPopOpen = true;
     state.inputLocked = true;
     state.clickTarget = null;
     state.moving = false;
     pauseUtsurobaFrameLoop();
-    const open = familyRoomOpen();
-    const icon = familyRoomPopOverlay.querySelector('.family-room-pop-icon');
-    const iconImage = familyRoomPopOverlay.querySelector('#family-room-pop-icon');
+    const open = akiyaOpen();
+    const icon = akiyaPopOverlay.querySelector('.akiya-pop-icon');
+    const iconImage = akiyaPopOverlay.querySelector('#akiya-pop-icon');
     icon.classList.toggle('is-closed', !open);
     iconImage.alt = open ? 'Flashlight switched on' : 'Flashlight switched off';
-    const copyEn = familyRoomPopOverlay.querySelector('#family-room-pop-copy-en');
-    const copyJp = familyRoomPopOverlay.querySelector('#family-room-pop-copy-jp');
+    const copyEn = akiyaPopOverlay.querySelector('#akiya-pop-copy-en');
+    const copyJp = akiyaPopOverlay.querySelector('#akiya-pop-copy-jp');
     copyEn.textContent = open
       ? 'Akiya is open. Enter if you are ready.'
       : 'Akiya is closed. Earn at least 2 stars on each of the 9 Maze games this week to open it.';
     copyJp.innerHTML = open
       ? 'あきやが あいている。じゅんびが できたら はいる。'
       : '<ruby>今週<rt>こんしゅう</rt></ruby>、<ruby>迷路<rt>めいろ</rt></ruby>の9つのゲームで、それぞれ<ruby>星<rt>ほし</rt></ruby>を2つ<ruby>以上<rt>いじょう</rt></ruby><ruby>集<rt>あつ</rt></ruby>めると、あきやが<ruby>開<rt>ひら</rt></ruby>きます。';
-    const actions = familyRoomPopOverlay.querySelector('.family-room-pop-actions');
+    const actions = akiyaPopOverlay.querySelector('.akiya-pop-actions');
     actions.innerHTML = open
-      ? '<button type="button" data-family-room-enter><span>ENTER</span><span>はいる</span></button><button type="button" data-family-room-stay><span>STAY HERE</span><span>ここに いる</span></button>'
-      : '<button type="button" data-family-room-stay><span>OK</span><span>わかった</span></button>';
-    actions.querySelector('[data-family-room-enter]')?.addEventListener('click', enterFamilyRoom);
-    actions.querySelector('[data-family-room-stay]').addEventListener('click', closeFamilyRoomPopup);
-    familyRoomPopOverlay.classList.add('is-open');
-    familyRoomPopOverlay.setAttribute('aria-hidden', 'false');
-    requestAnimationFrame(() => (actions.querySelector('[data-family-room-enter]') || actions.querySelector('[data-family-room-stay]'))?.focus());
+      ? '<button type="button" data-akiya-enter><span>ENTER</span><span>はいる</span></button><button type="button" data-akiya-stay><span>STAY HERE</span><span>ここに いる</span></button>'
+      : '<button type="button" data-akiya-stay><span>OK</span><span>わかった</span></button>';
+    actions.querySelector('[data-akiya-enter]')?.addEventListener('click', enterAkiya);
+    actions.querySelector('[data-akiya-stay]').addEventListener('click', closeAkiyaPopup);
+    akiyaPopOverlay.classList.add('is-open');
+    akiyaPopOverlay.setAttribute('aria-hidden', 'false');
+    requestAnimationFrame(() => (actions.querySelector('[data-akiya-enter]') || actions.querySelector('[data-akiya-stay]'))?.focus());
   }
 
-  function closeFamilyRoomPopup() {
-    if (!familyRoomPopOverlay) return;
-    familyRoomPopOpen = false;
-    familyRoomPopCooldownUntil = performance.now() + POPUP_COOLDOWN_MS;
-    familyRoomPopOverlay.classList.remove('is-open');
-    familyRoomPopOverlay.setAttribute('aria-hidden', 'true');
+  function closeAkiyaPopup() {
+    if (!akiyaPopOverlay) return;
+    akiyaPopOpen = false;
+    akiyaPopCooldownUntil = performance.now() + POPUP_COOLDOWN_MS;
+    akiyaPopOverlay.classList.remove('is-open');
+    akiyaPopOverlay.setAttribute('aria-hidden', 'true');
     state.inputLocked = false;
-    const previousFocus = familyRoomPopPreviousFocus;
-    familyRoomPopPreviousFocus = null;
+    const previousFocus = akiyaPopPreviousFocus;
+    akiyaPopPreviousFocus = null;
     setTimeout(() => {
       if (previousFocus && document.contains(previousFocus) && typeof previousFocus.focus === 'function') {
         try { previousFocus.focus({ preventScroll: true }); } catch (_) { previousFocus.focus(); }
@@ -1681,14 +1681,14 @@
     state.musicStarted = false;
   });
 
-  function enterFamilyRoom() {
-    if (!familyRoomOpen() || state.exitingToKarasuki) return;
+  function enterAkiya() {
+    if (!akiyaOpen() || state.exitingToKarasuki) return;
     state.clickTarget = null;
     state.moving = false;
-    closeFamilyRoomPopup();
+    closeAkiyaPopup();
     // The Akiya intro (js/core/intro-player.js) plays on the first visit of the
     // week; unlock() runs inside this tap so iPads allow the sound.
-    const go = () => { window.location.href = FAMILY_ROOM_PORTAL.href; };
+    const go = () => { window.location.href = AKIYA_PORTAL.href; };
     const V = window.BoohaIntroVideos, P = window.BoohaIntroPlayer;
     if (!P || (V && !V.shouldPlay('akiya'))) { go(); return; }
     P.unlock();
@@ -3018,7 +3018,7 @@
     injectWeeklyReadingChallenge();
     injectEchoesTracker();
     injectUtsurobaProfilePopup();
-    injectFamilyRoomPopup();
+    injectAkiyaPopup();
     if (DEV_MODE) { injectDevPanel(); }
     utsurobaRotateOverlay = document.createElement('div');
     utsurobaRotateOverlay.id = 'rotate-overlay';
@@ -3378,27 +3378,27 @@
     return false;
   }
 
-  function clickCheckFamilyRoomPortal(wx, wy) {
-    if (state.roomId !== FAMILY_ROOM_PORTAL.roomId) return false;
-    if (Math.hypot(wx - FAMILY_ROOM_PORTAL.x, wy - FAMILY_ROOM_PORTAL.y) > FAMILY_ROOM_PORTAL.r) return false;
-    openFamilyRoomPopup();
+  function clickCheckAkiyaPortal(wx, wy) {
+    if (state.roomId !== AKIYA_PORTAL.roomId) return false;
+    if (Math.hypot(wx - AKIYA_PORTAL.x, wy - AKIYA_PORTAL.y) > AKIYA_PORTAL.r) return false;
+    openAkiyaPopup();
     return true;
   }
 
-  function checkFamilyRoomPortal() {
-    if (state.roomId !== FAMILY_ROOM_PORTAL.roomId || state.inputLocked) return;
-    if (Math.hypot(state.x - FAMILY_ROOM_PORTAL.x, state.y - FAMILY_ROOM_PORTAL.y) <= FAMILY_ROOM_PORTAL.r) openFamilyRoomPopup();
+  function checkAkiyaPortal() {
+    if (state.roomId !== AKIYA_PORTAL.roomId || state.inputLocked) return;
+    if (Math.hypot(state.x - AKIYA_PORTAL.x, state.y - AKIYA_PORTAL.y) <= AKIYA_PORTAL.r) openAkiyaPopup();
   }
 
-  function drawFamilyRoomPortal(now) {
-    if (state.roomId !== FAMILY_ROOM_PORTAL.roomId) return;
+  function drawAkiyaPortal(now) {
+    if (state.roomId !== AKIYA_PORTAL.roomId) return;
     const sec = now / 1000;
-    const open = familyRoomOpen();
+    const open = akiyaOpen();
     const reveal = open ? 1 : Math.max(0.18, Math.min(1, state.distMovedSinceSpawn / ARROW_MOVE_THRESHOLD));
     const pulse = 0.5 + 0.5 * Math.sin(sec * 1.7);
     const wobble = Math.sin(sec * 1.1) * 4;
-    const cx = FAMILY_ROOM_PORTAL.x;
-    const cy = FAMILY_ROOM_PORTAL.y + wobble;
+    const cx = AKIYA_PORTAL.x;
+    const cy = AKIYA_PORTAL.y + wobble;
     ctx.save();
 
     // The open entrance is a violet breach in the room: the smoke stays
@@ -3432,7 +3432,7 @@
 
     // The generated photo has transparency around the body and beam; render it
     // source-over after the violet halo so the flashlight stays in front.
-    const flashlight = ensureUtsurobaImage(familyRoomFlashlightArt);
+    const flashlight = ensureUtsurobaImage(akiyaFlashlightArt);
     if (flashlight.complete && flashlight.naturalWidth > 0) {
       // Keep this portal draw path self-contained so a partial route setup
       // cannot interrupt the room_05 render loop.
@@ -3654,7 +3654,7 @@
     drawDrifters(now);
     drawExitArrows(now);
     drawKarasukiExitArrow(now);
-    drawFamilyRoomPortal(now);
+    drawAkiyaPortal(now);
 
     /* Ghost */
     const bobFreq  = (Math.PI*2)/(HOVER_PERIOD/1000);
@@ -3825,7 +3825,7 @@
   function handleWorldTap(wx,wy) {
     if (state.coordMode) { dropPin(wx,wy); ripples.push({x:wx,y:wy,life:1}); return; }
     if (clickCheckKarasukiExit(wx,wy)) { ripples.push({x:wx,y:wy,life:1}); return; }
-    if (clickCheckFamilyRoomPortal(wx,wy)) { ripples.push({x:wx,y:wy,life:1}); return; }
+    if (clickCheckAkiyaPortal(wx,wy)) { ripples.push({x:wx,y:wy,life:1}); return; }
     if (clickCheckDrifter(wx,wy))      { ripples.push({x:wx,y:wy,life:1}); return; }
     state.clickTarget = { x:wx, y:wy }; ripples.push({x:wx,y:wy,life:1});
   }
@@ -3844,7 +3844,7 @@
       convergenceOpen        ||
       gardenOpen              ||
       utsuProfileOpen         ||
-      familyRoomPopOpen       ||
+      akiyaPopOpen       ||
       weeklyChallengeOpen    ||
       (window.UtsurobaReading && window.UtsurobaReading.isOpen()) ||
       isExitPopOpen()
@@ -3857,7 +3857,7 @@
   function staticFrameOverlayOpen() {
     return drifterPanelOpen || convergenceOpen || gardenOpen || weeklyChallengeOpen
       || readingJournalOpen || (window.UtsurobaReading && window.UtsurobaReading.isOpen())
-      || isExitPopOpen() || utsuProfileOpen || familyRoomPopOpen;
+      || isExitPopOpen() || utsuProfileOpen || akiyaPopOpen;
   }
 
   // Pass 3: DOM popups do not need the world canvas to keep repainting behind
@@ -3895,7 +3895,7 @@
         handleClickMovement(now);
         const unlocked = now >= state.spawnLockUntil && state.distMovedSinceSpawn >= ARROW_MOVE_THRESHOLD;
         if (unlocked) checkKarasukiExit();
-        if (unlocked) checkFamilyRoomPortal();
+        if (unlocked) checkAkiyaPortal();
         if (unlocked) { const exit = getNPPExit(now); if (exit) { state.clickTarget=null; state.moving=false; transitionTo(exit); } }
       }
     }

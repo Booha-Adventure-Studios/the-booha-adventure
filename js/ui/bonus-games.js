@@ -8,15 +8,14 @@
 (() => {
   'use strict';
 
-  // Display copy for each bonus game. The Family Room is called "Akiya" in
-  // the game itself, so the arcade uses that name and its flashlight art.
+  // Display copy for each bonus game.
   const BONUS_GAME_META = {
     booha_invaders:    { icon:'assets/invaders/bug-1.webp',                         label:'INVADERS',    jp:'ブーハー・インベーダーズ',  neon:'#b6ff4a' },
     booha_blocks:      { icon:'assets/blocks/red_block.webp',                       label:'BLOCKS',      jp:'ブーハー・ブロック',        neon:'#ff5f6d' },
     feed_booha:        { icon:'assets/feed/boo-eat.webp',                          label:'FEED BOOHA',  jp:'キャンディを あげよう',      neon:'#ffe45c' },
     booha_destruction: { icon:'assets/destruction/optimized/booha_helmet_256.webp', label:'DESTRUCTION', jp:'ブーハー・デストラクション', neon:'#3de8ff' },
     booha_dash:        { icon:'booha-dash/art/lantern.webp',                       label:'DASH',        jp:'ブーハー・ダッシュ',          neon:'#ffd27a' },
-    family_room:       { icon:'assets/img/family-room/flashlight.webp',             label:'AKIYA',       jp:'あきや の かんさつ',          neon:'#ff9fe0', name:'Akiya', wide:true },
+    akiya:       { icon:'assets/img/akiya/flashlight.webp',             label:'AKIYA',       jp:'くらい あきや',          neon:'#ff9fe0', name:'Akiya', wide:true },
   };
 
   function escapeHTML(value) {
@@ -27,12 +26,11 @@
 
   function shelfStatus(game) {
     const meta = game.shelfMeta || {};
-    if (game.id !== 'family_room') return meta.status || 'Case file';
+    if (game.id !== 'akiya') return meta.status || 'Case file';
     try {
       const data = window.BoohaAdventure?.save?.load?.() || {};
-      const familyRoom = data.weekly?.worlds?.familyRoom;
-      const sealed = Boolean(Object.keys(familyRoom?.completedCases || {}).length || data.weekly?.completedGames?.[game.saveId]);
-      return sealed ? (meta.statusCompleted || meta.status || 'Case file') : (meta.status || 'Case file');
+      const escaped = Number(data.weekly?.worlds?.akiya?.escapes) > 0;
+      return escaped ? (meta.statusCompleted || meta.status || 'Case file') : (meta.status || 'Case file');
     } catch (_) {
       return meta.status || 'Case file';
     }

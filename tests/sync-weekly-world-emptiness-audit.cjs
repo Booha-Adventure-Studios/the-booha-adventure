@@ -16,8 +16,8 @@ assert(syncClient.includes('w.worlds?.muenba?.activeCaseId'),
   'sync must preserve an in-progress weekly Muenba case');
 assert(syncClient.includes('w.worlds?.muenba?.activeHuntGhostId'),
   'sync must preserve an in-progress weekly Muenba hunt target');
-assert(syncClient.includes('hasItems(w.worlds?.familyRoom?.investigationEvidence)'),
-  'sync must preserve a weekly save containing Akiya evidence alone');
+assert(syncClient.includes('Number(akiya.captures) > 0') && syncClient.includes('hasEntries(d.akiya?.charms)'),
+  'sync must preserve a save holding only Akiya captures or charms');
 assert(syncClient.includes('hasEntries(d.collection.wanderers) || hasItems(d.collection.wanderers)'),
   'sync must recognize the configured object-shaped wanderer collection');
 assert(syncClient.includes('const utsuroba = d.utsuroba || {}'),

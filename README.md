@@ -22,7 +22,7 @@ It is designed for learners who benefit from short sessions, strong visual and a
 - **Explore story worlds:**
   - **Karasuki:** the hub world, home of the Wanderers, a collectable cast of characters with their own stories. Karasuki Cards are won here through a word-memory challenge (one card a week), and odd things turn up in the forest for players who keep up their Daily Checks and Blitz rounds.
   - **Grimmerglen:** a house of lost memories, recovered through tiered typing (choices → clues → whole-memory recall).
-  - **Utsuroba:** reading-centred episodes with sequence, detail, and inference tasks, plus drifter quests. Akiya (the Family Room) is a quiet study space inside it.
+  - **Utsuroba:** reading-centred episodes with sequence, detail, and inference tasks, plus drifter quests. Akiya (`akiya.html`) is an unlockable horror extra behind a door inside it.
   - **Muenba:** a ghost cemetery with briefings, hunts, hiding, and reading gates.
   - **Mister Happy's House:** the Liar Machine (local two-player, pass-and-play) and the Snap Test.
 - **Unlock arcade games:** Booha Invaders, Booha Blocks, Booha Destruction, and Feed Booha.
@@ -82,7 +82,7 @@ verify.sh               Pre-deployment verification script
 
 Individual world and game pages, for example `karasuki.html`, `muenba.html`, and `liar_machine.html`, live at the repo root alongside `index.html` and `maze.html`, one file per experience.
 
-Design notes: [PERFORMANCE-BUDGETS.md](PERFORMANCE-BUDGETS.md), [JUKU-ASSESSMENT-DESIGN.md](JUKU-ASSESSMENT-DESIGN.md), [family-room-design-lock.md](family-room-design-lock.md), [REWARDS-DESIGN.md](REWARDS-DESIGN.md). A plain-text map for AI tools is in [llms.txt](llms.txt).
+Design notes: [PERFORMANCE-BUDGETS.md](PERFORMANCE-BUDGETS.md), [JUKU-ASSESSMENT-DESIGN.md](JUKU-ASSESSMENT-DESIGN.md), [REWARDS-DESIGN.md](REWARDS-DESIGN.md). A plain-text map for AI tools is in [llms.txt](llms.txt).
 
 ## Local development
 

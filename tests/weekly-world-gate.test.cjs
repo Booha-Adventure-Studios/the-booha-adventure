@@ -126,55 +126,53 @@ assert.match(utsurobaSource, /function activateQuest\(id\)[\s\S]*?invalidateQues
 assert.match(utsurobaSource, /function clearQuest\(\)[\s\S]*?invalidateQuestCache\(\);[\s\S]*?renderEchoesTracker\(\);/,
   'Three Echoes must hide immediately when a drifter quest is cancelled');
 assert.match(utsurobaSource, /roomId : 'room_05'[\s\S]*?x      : 364[\s\S]*?y      : 246/,
-  'Family Room must be placed in Utsuroba room_05 at the requested coordinates');
-assert.match(utsurobaSource, /function drawFamilyRoomPortal\(now\)/,
-  'Utsuroba must draw the Family Room entrance portal');
+  'Akiya must be placed in Utsuroba room_05 at the requested coordinates');
+assert.match(utsurobaSource, /function drawAkiyaPortal\(now\)/,
+  'Utsuroba must draw the Akiya entrance portal');
 assert.match(utsurobaSource, /const REDUCED_MOTION =/,
   'Utsuroba must define the reduced-motion flag used by portal animation');
-const familyRoomPortalStart = utsurobaSource.indexOf('function drawFamilyRoomPortal(now)');
-const familyRoomPortalEnd = utsurobaSource.indexOf('function drawDrifters(now)', familyRoomPortalStart);
-const familyRoomPortalDraw = utsurobaSource.slice(familyRoomPortalStart, familyRoomPortalEnd);
-assert.match(familyRoomPortalDraw, /const flashlightW = 85 \+ pulse \* 5;/,
-  'the Family Room portal flashlight must be reduced to the intended size');
-assert.doesNotMatch(familyRoomPortalDraw, /setLineDash\(/,
-  'the Family Room portal must not use a dashed ring around the flashlight');
-assert.match(familyRoomPortalDraw, /rgba\(155,103,255/,
-  'the Family Room portal flashlight must pulse with the spooky violet');
-assert.match(utsurobaSource, /family-room\/flashlight\.webp/,
-  'the Family Room portal must use the generated flashlight sprite');
-assert.match(utsurobaSource, /family-room-pop-icon img\{[^}]*mix-blend-mode:normal/,
+const akiyaPortalStart = utsurobaSource.indexOf('function drawAkiyaPortal(now)');
+const akiyaPortalEnd = utsurobaSource.indexOf('function drawDrifters(now)', akiyaPortalStart);
+const akiyaPortalDraw = utsurobaSource.slice(akiyaPortalStart, akiyaPortalEnd);
+assert.match(akiyaPortalDraw, /const flashlightW = 85 \+ pulse \* 5;/,
+  'the Akiya portal flashlight must be reduced to the intended size');
+assert.doesNotMatch(akiyaPortalDraw, /setLineDash\(/,
+  'the Akiya portal must not use a dashed ring around the flashlight');
+assert.match(akiyaPortalDraw, /rgba\(155,103,255/,
+  'the Akiya portal flashlight must pulse with the spooky violet');
+assert.match(utsurobaSource, /akiya\/flashlight\.webp/,
+  'the Akiya portal must use the generated flashlight sprite');
+assert.match(utsurobaSource, /akiya-pop-icon img\{[^}]*mix-blend-mode:normal/,
   'the popup flashlight must render above its violet glow without screen-blending the beam away');
 assert.match(utsurobaSource, /rgba\(0,0,0,0\.66\)/,
-  'the open Family Room portal must use black smoke');
-assert.match(utsurobaSource, /family-room\.html/,
-  'the Utsuroba portal must route to Family Room');
-assert.match(utsurobaSource, /function injectFamilyRoomPopup\(\)/,
-  'Utsuroba must provide a dedicated Family Room popup');
+  'the open Akiya portal must use black smoke');
+assert.match(utsurobaSource, /href   : 'akiya\.html'/,
+  'the Utsuroba portal must route to Akiya');
+assert.match(utsurobaSource, /function injectAkiyaPopup\(\)/,
+  'Utsuroba must provide a dedicated Akiya popup');
 assert.match(utsurobaSource, /This is a horror puzzle game!/,
-  'the Family Room popup must warn students that the game is horror');
+  'the Akiya popup must warn students that the game is horror');
 assert.match(utsurobaSource, /Earn at least 2 stars on each of the 9 Maze games this week/,
   'the closed popup must explain the two-star weekly unlock');
 assert.doesNotMatch(utsurobaSource, /CASE FILE 02 \/ OPEN|じけんファイル 02 \/ あいている/,
-  'the Family Room popup must omit the unnecessary open case-file eyebrow');
-assert.match(utsurobaSource, /data-family-room-enter/,
+  'the Akiya popup must omit the unnecessary open case-file eyebrow');
+assert.match(utsurobaSource, /data-akiya-enter/,
   'the open popup must offer an explicit enter action');
-const familyRoomCloseStart = utsurobaSource.indexOf('function closeFamilyRoomPopup()');
-const familyRoomCloseEnd = utsurobaSource.indexOf('function doExitToKarasuki()', familyRoomCloseStart);
-const familyRoomClose = utsurobaSource.slice(familyRoomCloseStart, familyRoomCloseEnd);
-assert.doesNotMatch(familyRoomClose, /if \(!familyRoomPopOverlay \|\| !familyRoomPopOpen\) return;/,
+const akiyaCloseStart = utsurobaSource.indexOf('function closeAkiyaPopup()');
+const akiyaCloseEnd = utsurobaSource.indexOf('function doExitToKarasuki()', akiyaCloseStart);
+const akiyaClose = utsurobaSource.slice(akiyaCloseStart, akiyaCloseEnd);
+assert.doesNotMatch(akiyaClose, /if \(!akiyaPopOverlay \|\| !akiyaPopOpen\) return;/,
   'Akiya popup close must recover even when BFCache leaves a stale open overlay flag');
-const familyRoomEnterStart = utsurobaSource.indexOf('function enterFamilyRoom()');
-const familyRoomEnterEnd = utsurobaSource.indexOf('/* ═══════════════════════════════════════════', familyRoomEnterStart);
-const familyRoomEnter = utsurobaSource.slice(familyRoomEnterStart, familyRoomEnterEnd);
-assert.match(familyRoomEnter, /closeFamilyRoomPopup\(\);/,
+const akiyaEnterStart = utsurobaSource.indexOf('function enterAkiya()');
+const akiyaEnterEnd = utsurobaSource.indexOf('/* ═══════════════════════════════════════════', akiyaEnterStart);
+const akiyaEnter = utsurobaSource.slice(akiyaEnterStart, akiyaEnterEnd);
+assert.match(akiyaEnter, /closeAkiyaPopup\(\);/,
   'entering Akiya must close and unlock the Utsuroba popup before navigation');
-assert.strictEqual((familyRoomEnter.match(/window\.location\.href = FAMILY_ROOM_PORTAL\.href;/g) || []).length, 1,
+assert.strictEqual((akiyaEnter.match(/window\.location\.href = AKIYA_PORTAL\.href;/g) || []).length, 1,
   'entering Akiya must perform one navigation instead of stacking duplicate assignments');
-assert.match(utsurobaSource, /family-room-pop-title-en\">AKIYA/,
-  'the Family Room popup must display the player-facing Akiya name');
-assert.doesNotMatch(utsurobaSource, /The Family Room|THE FAMILY ROOM|かぞくの へや/,
-  'the Family Room popup must not retain the old player-facing name');
-assert.match(utsurobaSource, /family-room\/flashlight\.webp/,
+assert.match(utsurobaSource, /akiya-pop-title-en\">AKIYA/,
+  'the Akiya popup must display the player-facing Akiya name');
+assert.match(utsurobaSource, /akiya\/flashlight\.webp/,
   'the popup must use the flashlight sprite');
 assert.match(utsurobaSource, /showLockedWorld\(\)/,
   'Utsuroba should show a friendly locked state');

@@ -12,21 +12,6 @@ const CURRENT_CACHES = {
   // Profile consolidation Pass 1: ship the canonical progress page and its
   // moved progress renderer to returning players.
   // Grimmerglen Pass 2 changes the lifetime-counter profile markup.
-  // Family Room Pass 2 makes Genkan the mandatory entry and routes the house
-  // in order. The room scripts remain network-first.
-  // scripts are network-first; keep the established page cache version so
-  // historical cache-contract audits remain compatible.
-  // Family Room Pass 4 adds explicit mark confirmation, persistent marks, and
-  // undo-before-report; keep the established cache version for network-first
-  // runtime files while documenting the shipped interaction change.
-  // Family Room Pass 5 adds tiered two-change rounds and exact mark matching;
-  // the page/script remain network-first, so no cache version bump is needed.
-  // Family Room Pass 6 adds the wrong-mark red hazard and exit escape path;
-  // the page/script remain network-first, so no cache version bump is needed.
-  // Family Room Pass 7 starts BGM after the study handoff, adds audio-only
-  // anomaly rounds, and gives Pataskala a late within-round movement cue.
-  // Family Room entrance pass replaces the lime orb with the photoreal
-  // flashlight sprite and adds the bilingual enter/closed popup in Utsuroba.
   // Hub default-curriculum and Batty Maze-render pass (2026-09-18):
   // invalidate the precached shells for returning iPads.
   // Halloween Booha rotation pass (2026-09-21): invalidate maze.html so
@@ -212,14 +197,7 @@ const CURRENT_CACHES = {
   // Juku polish: rehearsal bar wraps on phones, room under the not-recorded pill, bigger cards on tablets.
   // Juku Noir: juku.html loads the Noir fonts and theme/juku-noir.css.
   // Muenba rhythm music: muenba.html loads js/muenba-rhythm-bgm.js (synthesized round soundtrack).
-  // World exits: world and world-profile pages load js/core/world-return.js (Back to <world>);
-  // family-room.html gains an always-visible Back to Utsuroba and a mid-room leave check.
-  // Family Room step 1: family-room.html loads family-room-burst.js (energy burst drawing).
-  // Family Room step 2: family-room.html loads family-room-audio.js (directional sound).
-  // Family Room step 3: family-room.html loads family-room-rooms.js (room data) and family-room-tension.js.
-  // Akiya exploration Pass 3 adds the ghost controller to the offline shell;
-  // apparition art remains room/progress-scoped in the runtime asset cache.
-  // Akiya Pass 4 uses the same network-first shell for landscape and pursuit.
+  // World exits: world and world-profile pages load js/core/world-return.js (Back to <world>).
   // Snap input pass: touch-down snaps, answer lock, toast no longer blocks taps.
   // Snap pass 1: carnival menu, setup, how-to and records screens.
   // Snap pass 2: game screen (host bottom, villain top, bulbs, badges, SAME/DIFFERENT).
@@ -315,7 +293,8 @@ const CURRENT_CACHES = {
   // Drifter voices pass 5: the voiced Memory Garden and restored Drifters
   // (js/utsuroba-garden.js, js/utsuroba-restored.js), and a gate that can be reached.
   // Memories start fresh every week and are counted for life (utsuroba-profile.html).
-  pages:  'booha-pages-2026-643',
+  // Akiya: the Utsuroba door and the arcade open akiya.html.
+  pages:  'booha-pages-2026-644',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first
@@ -367,16 +346,6 @@ const CURRENT_CACHES = {
   // network-first JavaScript route; retain the cache for offline fallback.
   // Blitz engine audit: shared and standalone speed games now require a
   // flawless 15-card run; network-first JavaScript delivers that contract.
-  // Family Room entrance pass: the playable lime/black-smoke portal now lives
-  // inside Utsuroba room_05 and is carried by the network-first JavaScript path.
-  // Family Room Pass 1: wrong reports reroll the room and correct marks only
-  // replenish lantern light when the meter is below its maximum.
-  // Family Room Pass 2: tier gates use the fastest current-week Blitz stamp
-  // across each curriculum, still carried by the network-first JS path.
-  // Family Room Pass 3: Booha movement, lantern reveal, hold-to-mark, and the
-  // single leave report remain network-first so offline fallback stays safe.
-  // Family Room Pass 4: proximity-scaled alert sprites and Lies-tier false
-  // alerts also travel through the network-first JavaScript path.
   // Muenba 28A adds the shared decoded sample-loader and pitch variation API.
   // Muenba 28B adds staggered authored scream playback, decay, and danger-state cleanup.
   // Muenba 28C primes all authored clips after the first gesture and avoids immediate repeats.
@@ -470,22 +439,6 @@ const CURRENT_CACHES = {
   // Blitz celebration pass: milestone tiers use the 3/6/9/12/15 ladder and
   // perfect runs reveal their result card after the brief climax; scripts stay
   // network-first with this cached fallback for offline play.
-  // Family Room Pass 8: authored audio is fetched on room entry through the
-  // existing runtime asset cache rather than added to the install-time core.
-  // Family Room Pataskala pass: character poses use that same deferred path.
-  // Family Room Pass 1: portrait-safe anchors and plate-relative overlays.
-  // Family Room Pass 2: bilingual interaction states and explicit report flow.
-  // Family Room Pass 3: tiered presence tells and failure sting levels.
-  // Family Room Pass 4: Pataskala is install-safe; audio and remaining art
-  // are requested into the runtime cache when the room is entered.
-  // Family Room Pass 5: Patient gets a forgiving burn window and keyboard play
-  // restores arrow/WASD movement, Space marking, and Enter reporting.
-  // Family Room hardening: deferred audio/Pataskala assets use the same runtime
-  // cache request manifest while install-time room art remains fully precached.
-  // Family Room Pass 2: the manual study surface and blackout handoff stay on
-  // the existing network-first page/script path.
-  // Family Room Pass 3: the andon/light-pressure rules are script-only; no new
-  // install-time media is required.
   // Batty Booha photoreal static-sprite refresh (2026-09-18).
   // Halloween six-week skin schedule, dynamic unlock copy, and landing-menu
   // Batty decoration pass (2026-09-23): invalidate cached shells/runtime.
@@ -562,9 +515,6 @@ const CURRENT_CACHES = {
   // Juku review fixes 4: content failure merges drop old scores, labelled space key, plain content-error card, bigger approval buttons, empty practice runs not counted.
   // Juku polish: TAP TO SKIP inside the card, no emoji or em dashes in juku text, quiet empty-run results, game banner in the play area.
   // Juku Noir: theme/juku-noir.css; Noir landing and practice setup; listening stone plays dictation; section ghost entrances; Booha lights the results ring; tablet layouts.
-  // Family Room step 1: fixed-size Pataskala, smoke-and-shockwave flashlight burst (family-room-burst.js precached).
-  // Family Room step 2: directional hints, room sounds and burst sound (family-room-audio.js precached).
-  // Family Room step 3: spooks, Pataskala sounds and gait, flicker; room data split out (both precached).
   // Snap pass 3: js/snap-sfx.js joins the install-time precache.
   // Liar Machine pass 1: js/liar-rules.js + js/liar-machine.js precached.
   // Liar Machine pass 4: js/liar-sfx.js precached.
@@ -726,7 +676,7 @@ const CORE_FILES = [
   `${BASE}/muenba.html`,
   `${BASE}/grimmerglen.html`,
   `${BASE}/grimmerglen-profile.html`,
-  `${BASE}/family-room.html`,
+  `${BASE}/akiya.html`,
   `${BASE}/curriculum/bc/games-index.html`,
   `${BASE}/curriculum/bc/study-index.html`,
   `${BASE}/curriculum/br/games-index.html`,
@@ -788,16 +738,18 @@ const CORE_ASSETS = [
   `${BASE}/assets/fonts/mochiy-pop-one-kana.woff2`,
   // Blocks room photographs load when the player enters or approaches a room.
   // The assets runtime route caches each requested photo for subsequent offline play.
-  `${BASE}/family-room.css`,
-  `${BASE}/family-room.js`,
-  `${BASE}/family-room-exploration.js`,
-  `${BASE}/family-room-ghosts.js`,
-  `${BASE}/family-room-rooms.js`,
-  `${BASE}/family-room-burst.js`,
-  `${BASE}/family-room-audio.js`,
-  `${BASE}/family-room-tension.js`,
-  `${BASE}/assets/family-room/booha_idle.webp`,
-  `${BASE}/assets/family-room/booha_alert.webp`,
+  // Akiya: its rooms and pieces are cached on first use.
+  `${BASE}/theme/akiya.css`,
+  `${BASE}/theme/akiya-charms.css`,
+  `${BASE}/js/akiya-rooms.js`,
+  `${BASE}/js/akiya-puzzles.js`,
+  `${BASE}/js/akiya-draw.js`,
+  `${BASE}/js/akiya-things.js`,
+  `${BASE}/js/akiya-sound.js`,
+  `${BASE}/js/akiya-shadow.js`,
+  `${BASE}/js/akiya-charms.js`,
+  `${BASE}/js/akiya-week.js`,
+  `${BASE}/js/akiya.js`,
   `${BASE}/js/utsu-sfx.js`,
   `${BASE}/js/grimmerglen-data.js`,
   `${BASE}/js/grimmerglen-typing.js`,

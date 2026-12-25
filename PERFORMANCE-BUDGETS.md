@@ -22,7 +22,6 @@ These are enforceable file/cache limits or runtime targets, not claims about eve
 | Root image-directory payload | 8 MiB |
 | Drifter image-directory payload | 2.75 MiB |
 | Grimmerglen image-directory payload | 12.9 MiB |
-| Family Room image-directory payload | 3 MiB |
 | Intro pictures, `assets/intro/<look>/` (1536×1024 lossy WebP q80) | 480 KiB per file; 10.5 MiB total |
 | Intro audio cues, `assets/intro/audio/` | 160 KiB per file; 768 KiB total |
 | Intro title font, `assets/fonts/` (Cinzel 600 and 900, Latin) | 24 KiB per file |
@@ -42,7 +41,7 @@ These are enforceable file/cache limits or runtime targets, not claims about eve
 | Acceptable long frame | under 100 ms during active play |
 
 Node audits enforce file sizes, WebP structure, references, dimensions, the
-explicit lossless allowlist, Family Room assets outside `assets/img/`, seasonal
+explicit lossless allowlist, seasonal
 look budgets and the decoded Wanderer-cache model. Browser
 runtime monitors measure actual frame windows and memory estimates.
 Representative-device testing is still required for Safari/iOS thermal
@@ -175,7 +174,7 @@ brightness so buttons and text stay readable, and encodes the same way.
 
 Intros are still pictures, not videos: one 1536×1024 picture per world per
 look, a slow camera move, the title and an audio cue. Pictures live outside
-`assets/img` (like Family Room) with their own budget, because the
+`assets/img` with their own budget, because the
 `assets/img` total was already near its 64 MiB ceiling:
 
 ```text

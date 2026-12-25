@@ -103,21 +103,17 @@ assert.deepStrictEqual(plain(migrated.weekly.worlds), {
     mariettaIntroSeen: false,
     mariettaIntroSkipped: false,
   },
-  familyRoom: {
-    activeCaseId: 'genkan',
-    completedCases: {},
-    investigationEvidence: [],
-    bestTier: null,
-    preferredTier: 'patient',
+  akiya: {
+    captures: 0,
+    escapes: 0,
     flashlightCharges: 0,
     nuppiChargeClaimed: false,
-    lastResult: null,
   },
 });
 
 save.save(migrated);
 stored.muenba.orbsPending = 5;
-stored.weekly.worlds.familyRoom.investigationEvidence = ['wet-tracks'];
+stored.weekly.worlds.akiya.captures = 2;
 stored.weekly.worlds.muenba.orbsReturned = 12; // this week's jar must empty at rollover
 stored.muenba.caseProgress = { completedCaseIds: ['case-1'], activeCaseId: 'case-2' };
 stored.grimmerglen.activeTargetType = 'banner';
@@ -157,15 +153,11 @@ assert.deepStrictEqual(plain(stored.weekly.worlds.grimmerglen), {
   mariettaIntroSeen: false,
   mariettaIntroSkipped: false,
 });
-assert.deepStrictEqual(plain(stored.weekly.worlds.familyRoom), {
-  activeCaseId: 'genkan',
-  completedCases: {},
-  investigationEvidence: [],
-  bestTier: null,
-  preferredTier: 'patient',
+assert.deepStrictEqual(plain(stored.weekly.worlds.akiya), {
+  captures: 0,
+  escapes: 0,
   flashlightCharges: 0,
   nuppiChargeClaimed: false,
-  lastResult: null,
 });
 
 assert.deepStrictEqual(plain(stored.scores), { 'bc:ask_question': { completed: true, stars: 3 } });

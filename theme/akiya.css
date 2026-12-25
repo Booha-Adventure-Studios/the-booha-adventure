@@ -12,6 +12,13 @@ body { position: fixed; inset: 0; font-family: "Hiragino Kaku Gothic ProN", "Yu 
 .ak-small span { display: block; white-space: nowrap; }
 .ak-small [lang="ja"] { font-size: 11px; font-weight: 400; opacity: .8; }
 
+.ak-flash { position: absolute; left: calc(12px + env(safe-area-inset-left, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); width: 92px; height: 68px; padding: 4px; border: 1px solid rgba(190, 208, 202, .2); border-radius: 3px; background: rgba(4, 5, 8, .5); opacity: .5; transition: opacity .25s, border-color .25s, box-shadow .25s; }
+.ak-flash[hidden] { display: none; }
+.ak-flash img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.ak-flash b { position: absolute; right: 6px; bottom: 3px; color: #f0f4f2; font-size: 15px; text-shadow: 0 1px 4px #000, 0 0 3px #000; }
+.ak-flash.is-near { opacity: 1; border-color: #e6f2ee; box-shadow: 0 0 26px rgba(214, 236, 229, .5); }
+.ak-flash:focus-visible { outline: 2px solid #cfe3dc; outline-offset: 3px; }
+
 .ak-room { position: absolute; left: 0; right: 0; top: calc(12px + env(safe-area-inset-top, 0px)); margin: 0; text-align: center; pointer-events: none; opacity: 0; }
 .ak-room.is-shown { animation: ak-room 3.6s ease-out .5s both; }
 .ak-room span { display: block; font: 900 clamp(18px, 3.4vh, 30px)/1.2 'Akiya Title', serif; letter-spacing: .28em; text-indent: .28em; color: #c9d6d1; text-shadow: 0 0 22px rgba(160, 200, 190, .4); }
@@ -57,7 +64,7 @@ body.has-charms .ak-locked { padding-bottom: calc(20vh + env(safe-area-inset-bot
 #ak-upright p + p { margin-top: 4px; font-size: clamp(14px, 3.8vw, 20px); font-weight: 600; color: #c3ceca; }
 #ak-upright small { display: block; margin-top: 14px; font-size: 13px; line-height: 1.6; color: #a7b3ae; }
 .is-upright #ak-upright { display: block; }
-.is-upright .ak-ask-low, .is-upright .ak-cover, .is-upright .ak-shelf, .is-upright .akc-view, .is-upright .ak-top, .is-upright .ak-room { visibility: hidden; }
+.is-upright .ak-flash, .is-upright .ak-ask-low, .is-upright .ak-cover, .is-upright .ak-shelf, .is-upright .akc-view, .is-upright .ak-top, .is-upright .ak-room { visibility: hidden; }
 
 /* Caught or locked: nothing to press but the one question. */
 .is-over .ak-top, .is-over .ak-room { visibility: hidden; }

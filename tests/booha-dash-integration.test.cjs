@@ -54,7 +54,7 @@ const registry = BA.registry;
 const dash = registry.getBonusGames().find(g => g.id === 'booha_dash');
 assert.equal(dash.file, 'booha-dash/play.html');
 assert.equal(dash.saveId, SAVE_ID);
-assert.equal(registry.getBonusGames().at(-1).id, 'family_room');
+assert.equal(registry.getBonusGames().at(-1).id, 'akiya');
 assert.equal(registry.getForCurriculum('pb').length, 9);
 assert.ok(!BA.unlocks.isBonusGameUnlocked('booha_dash'));
 

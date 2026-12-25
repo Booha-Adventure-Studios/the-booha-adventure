@@ -57,12 +57,6 @@
       "ceiling": 2427,
       "listedAt": 2327,
       "reason": "Arcade game level data for Booha Destruction."
-    },
-    "family-room.js": {
-      "kind": "split-later",
-      "ceiling": 2218,
-      "listedAt": 2118,
-      "reason": "Akiya (Family Room) in one file; split when Akiya work comes up."
     }
   }
 }

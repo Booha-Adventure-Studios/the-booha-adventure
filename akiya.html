@@ -16,8 +16,8 @@
 <link rel="stylesheet" href="theme/akiya.css">
 <link rel="stylesheet" href="theme/akiya-charms.css">
 <title>Akiya</title>
-<!-- Akiya, rebuilt: walk through a dark house. Being built in steps and not
-     linked from anywhere yet. Will replace family-room.html. -->
+<!-- Akiya: walk through a dark house and get out again. Entered from Utsuroba
+     and the arcade. akiya.html?test=1 never locks and saves nothing. -->
 <style>
   html.token-checking,
   html.token-checking body {
@@ -34,6 +34,8 @@
   <button id="ak-exit" class="ak-small" type="button"><span>&larr; Go outside</span><span lang="ja">そとへ でる</span></button>
   <button id="ak-sound" class="ak-small" type="button" aria-pressed="true"><span id="ak-sound-en">Sound on</span><span id="ak-sound-jp" lang="ja">おと オン</span></button>
 </header>
+<!-- Nuppi's flashlight charges (Karasuki); shown only when there are any. -->
+<button id="ak-flash" class="ak-flash" type="button" aria-label="フラッシュライト / Flashlight" hidden><img src="./assets/img/akiya/flashlight.webp" alt=""><b id="ak-flash-n"></b></button>
 <p id="ak-room" class="ak-room" aria-live="polite"><span id="ak-room-name"></span><small id="ak-room-jp" lang="ja"></small></p>
 
 <section id="ak-title" class="ak-cover" aria-labelledby="ak-name" hidden>
@@ -103,6 +105,11 @@
 <script src="./js/core/save-file.js"></script>
 <script src="./js/core/booha-skins.js"></script>
 <script src="./js/sync-client.js"></script>
+<script src="./js/core/save-utils.js"></script>
+<script src="./js/core/day-record.js"></script>
+<script src="./js/core/game-registry.js"></script>
+<script src="./js/core/score-system.js"></script>
+<script src="./js/core/unlock-system.js"></script>
 <script src="./js/akiya-rooms.js"></script>
 <script src="./js/akiya-puzzles.js"></script>
 <script src="./js/akiya-draw.js"></script>

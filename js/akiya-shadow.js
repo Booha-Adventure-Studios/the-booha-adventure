@@ -13,6 +13,7 @@
    it later at the next door, and past LOSE_MS it gives up. Around one of the
    house's loops is enough. Mashing (many taps in a row) makes it faster than
    Booha until he calms down. With tonight's light in hand it never gives up.
+   A flashlight charge (Nuppi's, in Karasuki) makes it vanish for a while.
 
    Distances are room pixels, times are ms of walking: it waits while a
    close-up or a question is on the screen, and while a room changes.
@@ -21,6 +22,7 @@
   'use strict';
 
   const RULES = {
+    flashMs: [16000, 24000], flashLightMs: 7500,               // how long a flash buys
     first: [[26000, 40000], [18000, 30000], [13000, 23000]],   // wait before it shows, by keys found
     afterLight: 1100, aheadChance: 0.65,
     watchMs: [1900, 3100],
@@ -37,7 +39,7 @@
 
   function create(rng = Math.random) {
     const between = ([a, b]) => a + rng() * (b - a);
-    const s = { mode: 'away', room: null, x: 0, y: 0, t: 0, wait: Infinity, watch: 0, hunt: 0, late: 0, door: null, keys: 0, light: false, mash: 0, stepped: 0, shown: 0, pause: 0 };
+    const s = { mode: 'away', room: null, x: 0, y: 0, t: 0, wait: Infinity, watch: 0, hunt: 0, late: 0, door: null, keys: 0, light: false, mash: 0, stepped: 0, shown: 0, pause: 0, dazed: 0 };
     let taps = [];
     const level = () => Math.max(0, Math.min(2, s.keys - 1));
 
@@ -48,6 +50,16 @@
       if (s.mode === 'away') s.wait = Math.min(s.wait === Infinity ? between(RULES.first[level()]) : s.wait, between(RULES.first[level()]));
     }
     function takeLight() { s.light = true; if (s.mode === 'away') s.wait = RULES.afterLight; }
+
+    // A flash. False when there is nothing to flash at.
+    const awake = () => ['watching', 'hunting', 'following'].includes(s.mode);
+    function flash() {
+      if (!awake()) return false;
+      rest(); s.mash = 0;
+      s.wait = s.light ? RULES.flashLightMs : Math.max(s.wait, between(RULES.flashMs));
+      s.dazed = s.wait;
+      return true;
+    }
 
     // A tap on the house. Returns true when it was one too many.
     function tap(now) {
@@ -72,6 +84,7 @@
     // null, 'appear', 'gone', 'start', 'step', 'enter', 'lost' or 'caught'.
     function tick(dt, game) {
       s.mash = Math.max(0, s.mash - RULES.mashCalm * dt / 1000);
+      s.dazed = Math.max(0, s.dazed - dt);
       const { booha, room, roomId } = game;
       if (s.mode === 'away') {
         s.wait -= dt;
@@ -117,6 +130,7 @@
     // Booha went through a door. `entry` is the doorway he came out of.
     function changeRoom(exit, entry) {
       // On the way out it does not need doors: it may already be waiting ahead.
+      if (s.dazed > 0) return;
       if (s.light && (s.mode !== 'hunting' || rng() < RULES.aheadChance)) { s.mode = 'away'; s.room = null; s.wait = between([60, 380]); return; }
       if (s.mode === 'watching') { rest(); return; }
       if (s.mode === 'hunting') {
@@ -131,7 +145,7 @@
     }
     const near = booha => (s.mode === 'hunting' ? Math.max(0, 1 - Math.hypot(booha.x - s.x, booha.y - (s.y - 120)) / 620) : 0);
 
-    return { state: s, setKeys, takeLight, tap, tick, changeRoom, near, tallAt };
+    return { state: s, setKeys, takeLight, flash, awake, tap, tick, changeRoom, near, tallAt };
   }
 
   const api = { RULES, create, tallAt };

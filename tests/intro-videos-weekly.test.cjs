@@ -89,7 +89,7 @@ for (const [fn, id] of [['_playHappyHouseVideo', 'happyHouse'], ['_playUtsuobaIn
 const grim = kar.slice(kar.indexOf('function enterGrimmerglen() {'), kar.indexOf('const GRIMMERGLEN_THEME'));
 assert.match(grim, /!BoohaIntroVideos\.shouldPlay\('grimmerglen'\)\) \{ window\.location\.href = href; return; \}\s*_playPortalIntro\('grimmerglen', href\);/, 'grimmerglen: checks, then plays (marked after)');
 const utsu = read('js/utsuroba.js');
-const fam = utsu.slice(utsu.indexOf('function enterFamilyRoom() {'), utsu.indexOf('function enterFamilyRoom() {') + 1000);
+const fam = utsu.slice(utsu.indexOf('function enterAkiya() {'), utsu.indexOf('function enterAkiya() {') + 1000);
 assert.match(fam, /V && !V\.shouldPlay\('akiya'\)\)\) \{ go\(\); return; \}/, 'akiya: checks the weekly rule; no player goes straight in');
 assert.match(fam, /P\.play\('akiya'\)\.then\(result => \{ if \(result !== 'error' && V\) V\.markSeen\('akiya'\); go\(\); \}, go\);/, 'akiya: marked seen after it plays');
 const leave = maze.slice(maze.indexOf('function leaveForEntrance(ent){'), maze.indexOf('canvas.addEventListener', maze.indexOf('function leaveForEntrance(ent){')));

@@ -22,7 +22,7 @@ The Booha Adventureは、日本の学習者のためのブラウザベースの�
 - **物語の世界を探索する：**
   - **Karasuki：** ハブとなる世界。それぞれに物語を持つ、集められるキャラクターたち「Wanderers」が住んでいます。単語の記憶チャレンジでKarasuki Cardを手に入れられ(週に1枚)、Daily CheckとBlitzを続けるプレイヤーの前には、森の中に不思議なものが現れます。
   - **Grimmerglen：** 失われた記憶の家。段階的なタイピング(選択肢 → ヒント → 記憶をまるごと思い出す)で記憶を取り戻します。
-  - **Utsuroba：** 読解を中心としたエピソード(順番・詳細・推論の課題)とDrifterのクエスト。中には静かな学習スペース「Akiya(Family Room)」があります。
+  - **Utsuroba：** 読解を中心としたエピソード(順番・詳細・推論の課題)とDrifterのクエスト。中のドアの先には、条件を満たすと入れるホラーのおまけゲーム「Akiya」(`akiya.html`)があります。
   - **Muenba：** ブリーフィング、ゴースト探し、隠れること、読解のゲートがある幽霊の墓地。
   - **Mister Happy's House：** Liar Machine(1台の端末を交代で使う2人プレイ)とSnap Test。
 - **アーケードゲームをアンロックする：** Booha Invaders、Booha Blocks、Booha Destruction、Feed Booha。
@@ -82,7 +82,7 @@ verify.sh               デプロイ前の検証スクリプト
 
 `karasuki.html`、`muenba.html`、`liar_machine.html`など、各ワールド・各ゲームのページは、`index.html`や`maze.html`と同じくリポジトリのルートに、1体験につき1ファイルの形で置かれています。
 
-設計メモ：[PERFORMANCE-BUDGETS.md](PERFORMANCE-BUDGETS.md)、[JUKU-ASSESSMENT-DESIGN.md](JUKU-ASSESSMENT-DESIGN.md)、[family-room-design-lock.md](family-room-design-lock.md)、[REWARDS-DESIGN.md](REWARDS-DESIGN.md)。AIツール向けのテキスト版の案内は[llms.txt](llms.txt)にあります。
+設計メモ：[PERFORMANCE-BUDGETS.md](PERFORMANCE-BUDGETS.md)、[JUKU-ASSESSMENT-DESIGN.md](JUKU-ASSESSMENT-DESIGN.md)、[REWARDS-DESIGN.md](REWARDS-DESIGN.md)。AIツール向けのテキスト版の案内は[llms.txt](llms.txt)にあります。
 
 ## ローカル開発
 

@@ -68,6 +68,16 @@ const BOOHA = Number(/TOP_SPEED = (\d+)/.exec(fs.readFileSync(path.join(ROOT, 'j
 assert.ok(X.RULES.speed[2] * (1 + masher.state.mash) > BOOHA, 'mashing makes it faster than Booha');
 assert.ok(X.RULES.lightSpeed < BOOHA, 'a calm player can always outrun it');
 
+const seen1 = X.create(rng); seen1.setKeys(2);
+assert.strictEqual(seen1.flash(), false, 'nothing there: no charge is spent');
+while (seen1.state.mode !== 'hunting') seen1.tick(16, game);
+assert.strictEqual(seen1.flash(), true);
+assert.strictEqual(run(seen1, 15000), false, 'a flash buys at least fifteen seconds');
+const last = X.create(rng); last.setKeys(3); last.takeLight();
+for (let t = 0; !last.awake() && t < 60000; t += 16) last.tick(16, game);
+assert.strictEqual(last.flash(), true, 'the flash works on the last hunt too');
+assert.strictEqual(run(last, 7000), false, 'and buys a head start');
+
 // Charms and the save.
 const store = { weekly: { worlds: {} } };
 let saves = 0;
@@ -88,18 +98,27 @@ for (let week = 0; week < 12; week++) {
 }
 assert.strictEqual(seen.size, C.LIST.length);
 C.LIST.forEach(c => assert.ok(art(`charms/${c.id}.webp`), `missing charm ${c.id}`));
-store.weekly = { worlds: { familyRoom: { flashlightCharges: 3 } } };
+store.weekly = { worlds: { akiya: { flashlightCharges: 3 } } };
 Week.capture(); Week.capture();
 assert.strictEqual(Week.locked(), false);
 Week.capture();
 assert.strictEqual(Week.locked(), true, 'the third capture locks the house');
-assert.strictEqual(store.weekly.worlds.familyRoom.flashlightCharges, 3, 'the rest of the weekly record is left alone');
+assert.strictEqual(store.weekly.worlds.akiya.flashlightCharges, 3, 'the rest of the weekly record is left alone');
+assert.deepStrictEqual([Week.spend(), Week.charges()], [true, 2], 'a flash spends one of the charges Nuppi gives');
 assert.strictEqual(Object.keys(store.akiya.charms).length, 12, 'charms survive Sunday');
-assert.strictEqual(saves, 15, 'every capture and escape is written at once');
+assert.strictEqual(saves, 16, 'every capture, escape and flash is written at once');
 
 // Both pages load what they need, in order.
 const order = (file, names) => { const html = fs.readFileSync(path.join(ROOT, file), 'utf8'); names.reduce((from, n) => { const at = html.indexOf(n, from); assert.ok(at > from, `${file}: ${n}`); return at; }, 0); };
 order('akiya.html', ['akiya-rooms.js', 'akiya-puzzles.js', 'akiya-draw.js', 'akiya-things.js', 'akiya-sound.js', 'akiya-shadow.js', 'akiya-charms.js', 'akiya-week.js', 'js/akiya.js']);
 order('adventure-profile.html', ['akiya-charms.css', 'id="akiya-charms"', 'js/akiya-charms.js']);
+
+// The way in: Utsuroba's door, the arcade and the offline list.
+const text = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
+assert.match(text('js/utsuroba.js'), /AKIYA_PORTAL = \{[^}]*href   : 'akiya\.html'/, 'the Akiya door opens akiya.html');
+assert.match(text('js/core/game-registry.js'), /id: +'akiya',\s*name: +'Akiya',\s*file: +'akiya\.html'/, 'the arcade opens akiya.html');
+const sw = text('sw.js').replace(/^\s*\/\/.*$/gm, '');
+['akiya.html', 'js/akiya.js', 'js/akiya-rooms.js', 'js/akiya-puzzles.js', 'js/akiya-draw.js', 'js/akiya-things.js', 'js/akiya-sound.js', 'js/akiya-shadow.js', 'js/akiya-charms.js', 'js/akiya-week.js', 'theme/akiya.css', 'theme/akiya-charms.css']
+  .forEach(f => assert.ok(sw.includes('${BASE}/' + f + '`'), `${f} must open offline`));
 
 console.log('Akiya passed: house, 3,000 nights, shadow, charms, captures and the weekly lock.');

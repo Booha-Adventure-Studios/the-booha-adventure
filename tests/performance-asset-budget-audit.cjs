@@ -10,7 +10,6 @@ const loadClassicScript = require('./helpers/load-classic-script.cjs');
 const root = path.join(__dirname, '..');
 const imageRoot = path.join(root, 'assets', 'img');
 const seasonalRoot = path.join(imageRoot, 'seasonal');
-const familyRoomRoot = path.join(root, 'assets', 'family-room');
 const convertedRoots = [
   path.join(imageRoot, 'wanderers'),
   path.join(imageRoot, 'drifters'),
@@ -324,36 +323,7 @@ records
 const totalBytes = records.reduce((sum, record) => sum + record.bytes, 0) + rasterBytes;
 assert(totalBytes <= 84 * 1024 * 1024, `deployed image payload exceeds the 84 MiB performance budget (got ${totalBytes})`);
 
-// Family Room lives outside assets/img, but its images are deployed just the
-// same. Keep the six small authored Genkan overlays lossless for crisp alpha
-// edges; room bases and Pataskala poses must use the normal 700 KiB ceiling.
-const familyRoomFiles = files(familyRoomRoot);
-const familyRoomRecords = familyRoomFiles.map(file => ({ file, ...inspect(file) }));
-const familyLosslessAllowlist = new Set([
-  'family-room/overlays/genkan_coat_turn.webp',
-  'family-room/overlays/genkan_door_shadow.webp',
-  'family-room/overlays/genkan_shoes_extra.webp',
-  'family-room/overlays/genkan_threshold_talisman.webp',
-  'family-room/overlays/genkan_umbrella_floor.webp',
-  'family-room/overlays/genkan_wet_footprints.webp',
-]);
-const actualFamilyLossless = new Set(familyRoomRecords
-  .filter(record => record.vp8l)
-  .map(record => path.relative(path.join(root, 'assets'), record.file)));
-assert.deepStrictEqual(
-  [...actualFamilyLossless].sort(),
-  [...familyLosslessAllowlist].sort(),
-  'Family Room lossless WebPs must match the explicit overlay allowlist'
-);
-familyRoomRecords.forEach(record => {
-  const relative = path.relative(path.join(root, 'assets'), record.file);
-  assert(record.bytes <= 700 * 1024, `${relative} exceeds the 700 KiB Family Room image budget`);
-});
-const familyRoomBytes = familyRoomRecords.reduce((sum, record) => sum + record.bytes, 0);
-assert(familyRoomBytes <= 3 * 1024 * 1024,
-  `Family Room image payload exceeds the 3 MiB directory budget (got ${familyRoomBytes} bytes)`);
-
-// Intro art lives outside assets/img (like Family Room) with its own budget.
+// Intro art lives outside assets/img with its own budget.
 // One 1536x1024 lossy WebP per world per look, built by tools/intro-art.py.
 // default must cover every world; a seasonal look may leave a world out, and
 // the intro player then shows that world's default picture.
@@ -434,4 +404,4 @@ for (const cabinet of ['liar_machine', 'mister_happys_snap_test', 'tug-o-war_mac
   assert(record.lossy && record.alpha, `${relative} must use transparent lossy WebP`);
   assert(record.bytes <= 112 * 1024, `${relative} exceeds the 112 KiB arcade cabinet budget`);
 }
-console.log(`Asset budget audit passed: VP8L ${vp8l.length} files/${vp8l.reduce((s,r)=>s+r.bytes,0)} bytes; lossy ${lossy.length} files/${lossy.reduce((s,r)=>s+r.bytes,0)} bytes; assets/img, Family Room and intro ceilings pass; deployed image payload ${totalBytes} bytes; Family Room ${familyRoomBytes} bytes; intro art ${introBytes} bytes, intro audio ${introAudioBytes} bytes.`);
+console.log(`Asset budget audit passed: VP8L ${vp8l.length} files/${vp8l.reduce((s,r)=>s+r.bytes,0)} bytes; lossy ${lossy.length} files/${lossy.reduce((s,r)=>s+r.bytes,0)} bytes; assets/img and intro ceilings pass; deployed image payload ${totalBytes} bytes; intro art ${introBytes} bytes, intro audio ${introAudioBytes} bytes.`);

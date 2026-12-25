@@ -2312,14 +2312,6 @@ else
   bad "Trophy Case audit failed"
 fi
 
-echo "[family-room] state-machine audit"
-if family_room_output=$(node tests/family-room-state.test.cjs 2>&1); then
-  ok "Family Room hidden progression, lantern, marking, and gameEnd contracts pass"
-else
-  bad "Family Room state-machine audit failed"
-  printf '%s\n' "$family_room_output" | sed 's/^/       /'
-fi
-
 echo "[security] Liar Machine name HTML-safety audit"
 if node tests/liar-machine-name-safety-audit.cjs >/dev/null 2>&1; then
   ok "Liar Machine live and stored-name HTML escaping contracts pass"

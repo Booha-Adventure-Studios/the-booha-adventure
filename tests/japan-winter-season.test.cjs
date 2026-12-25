@@ -37,7 +37,7 @@ const characterIds = [
   'wumble', 'socks', 'boffo', 'bloopus',
 ];
 const poseKeys = [
-  'maze', 'karasuki', 'grimmerglen', 'utsuroba', 'muenba', 'familyRoom',
+  'maze', 'karasuki', 'grimmerglen', 'utsuroba', 'muenba',
   'marking', 'hiding', 'danceArmsUp', 'danceSway', 'danceWave',
 ];
 

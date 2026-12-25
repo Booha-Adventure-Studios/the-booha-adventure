@@ -8,7 +8,8 @@
    Built in steps. Here so far: eight joined rooms, the dark, the arrows
    Booha has to touch, the upright-screen shadow, tonight's puzzle with its
    keychain, the shadow that hunts, captures, the weekly lock and the charms.
-   Nothing links here yet: family-room.html is still the Akiya students play. akiya.html?test=1 never locks and saves nothing.
+   Students come in through Utsuroba's Akiya door or the arcade.
+   akiya.html?test=1 never locks and saves nothing.
 
    Rooms: js/akiya-rooms.js. Puzzle rules: js/akiya-puzzles.js. Pieces,
    close-ups and keychain: js/akiya-things.js. The dark, arrows and shadow:
@@ -64,6 +65,7 @@
   let look = null;                  // the close-up on screen
   let shadow = X.create();
   let lamps = 1;                    // the house's own lights, 0-1
+  let flashed = null, startedAt = 0;  // the flashlight's white, and when this night began
   let grabbed = null, show = null;  // the capture, and the house locking up
   const hangers = new Map();        // swinging bulbs
   let swing = 0, swingSpeed = 0, nextJingle = 0;
@@ -202,6 +204,7 @@
     state = 'out'; letGo();
     Week.escape(night.charm);
     showWon(night.charm);
+    Week.record(clock - startedAt);
     S.play('door'); S.play('outside');
     $('ak-out').hidden = false;
     $('ak-again').focus({ preventScroll: true });
@@ -226,7 +229,7 @@
     night = P.deal(R.ROOMS, R.START);
     night.charm = Week.charmTonight();
     held = []; look = null; photoPicture = null; swing = 0;
-    shadow = X.create(); lamps = 1; grabbed = null;
+    shadow = X.create(); lamps = 1; grabbed = null; flashed = null; startedAt = clock;
     T.preload(night);
     if (night.photoRoom) loadImage(R.artSrc(night.photoRoom)).then(img => { photoPicture = img; }).catch(() => {});
   }
@@ -374,6 +377,24 @@
     if (event === 'step') S.play('step', { pan: panOf(s.x), far: 0.4 * (1 - shadow.near(booha)), level: 0.8 });
     if (event === 'lost' || event === 'gone') S.play('lost');
     if (event === 'caught') capture();
+  }
+  // Nuppi's flashlight: one charge and it is gone for a while. A press with
+  // nothing there costs nothing.
+  function useFlash() {
+    if (state !== 'walking' || isUpright() || !shadow.awake() || !Week.spend()) return;
+    const s = shadow.state, here = s.room === room.id;
+    flashed = { t: 0, x: here ? s.x : booha.x, y: here ? s.y : booha.y, tall: here ? shadow.tallAt(s.y) : 0 };
+    shadow.flash();
+    S.play('flash');
+    showCharges();
+  }
+  let chargesLeft = 0;
+  function showCharges() { chargesLeft = Week.charges(); $('ak-flash-n').textContent = String(chargesLeft); }
+  function stepFlash(dt) {
+    if (flashed && (flashed.t += dt) > 900) flashed = null;
+    const on = chargesLeft > 0 && (state === 'walking' || state === 'changing');
+    if ($('ak-flash').hidden === on) $('ak-flash').hidden = !on;
+    $('ak-flash').classList.toggle('is-near', on && shadow.awake());
   }
   let nextBeat = 0, nextHeart = 0;
   function mash() { if (shadow.tap(clock)) S.play('board', { level: 1.3, pan: Math.random() - 0.5 }); }
@@ -528,6 +549,7 @@
     ctx.restore();
     if (!bare && state !== 'caught') { const r = ring(); T.keychain(ctx, held, r.x, r.y, r.size, CALM ? 0 : swing, held.includes(P.PRIZE), night.charm); }
     if (look) T.closeUp(ctx, look, view.w, view.h, CALM, ring(), photoPicture);
+    if (flashed) drawFlash();
     if (state === 'caught' && grabbed) D.grab(ctx, view.w, view.h, clamp(grabbed.t / (CALM ? 900 : 520), 0, 1), grabbed.from);
     if (black > 0) { ctx.fillStyle = `rgba(2,2,4,${black})`; ctx.fillRect(0, 0, view.w, view.h); }
   }
@@ -545,6 +567,13 @@
       ctx.restore();
     }
     return { x: h.x + Math.sin(angle) * h.light, y: h.y + Math.cos(angle) * h.light };
+  }
+  // White, then the shadow coming apart in it.
+  function drawFlash() {
+    const p = flashed.t / 900, k = view.scale, x = (flashed.x - view.x) * k, y = (flashed.y - view.y) * k;
+    if (flashed.tall) { ctx.save(); ctx.globalAlpha = Math.max(0, 1 - p * 1.7); ctx.translate(x, y); ctx.scale((1 + p * 0.5) * k, (1 + p * 0.25) * k); D.shadow(ctx, 0, 0, flashed.tall, 1 - p, clock, CALM, 0); ctx.restore(); }
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.max(0, 1 - p); D.glow(ctx, x, y - flashed.tall * k * 0.5, view.h * (0.5 + p * 0.6)); ctx.restore();
+    ctx.fillStyle = `rgba(238,246,244,${(CALM ? 0.28 : 0.8) * Math.pow(Math.max(0, 1 - p * 1.5), 2)})`; ctx.fillRect(0, 0, view.w, view.h);
   }
   // An arrow past the edge of the screen waits at the edge.
   function onView(exit) {
@@ -599,6 +628,7 @@
     if (state === 'locking') stepLock(dt);
     if (state === 'looking' && look) stepLook(dt);
     stepKeychain(dt);
+    stepFlash(dt);
     if (state === 'walking' || state === 'asking') houseSounds();
     follow(1 - Math.exp(-dt / 190));
     draw(now);
@@ -652,6 +682,7 @@
       if (state === 'looking' && look && look.mode !== 'use' && look.t > LOOK_MIN_MS && !e.repeat) { closeLook(); return; }
       if (state === 'taking' && e.key === 'Escape') { answer(false); return; }
       if ((e.key === ' ' || e.key === 'Enter') && state === 'walking' && !e.repeat && !isUpright() && !(e.target.closest && e.target.closest('button'))) { e.preventDefault(); mash(); touchNearest(); return; }
+      if ((e.key === 'f' || e.key === 'F') && !e.repeat) { useFlash(); return; }
       const dir = KEY[e.key];
       if (!dir || state !== 'walking' || isUpright()) return;
       e.preventDefault(); target = null; keys.add(dir);
@@ -674,6 +705,7 @@
       placeIn(R.START, 'down');
       setTimeout(() => S.play('door'), 120);
     });
+    $('ak-flash').addEventListener('click', useFlash);
     $('ak-yes').addEventListener('click', () => answer(true));
     $('ak-no').addEventListener('click', () => answer(false));
     $('ak-caught-home').addEventListener('click', leave);
@@ -718,6 +750,7 @@
     await newNight();
     placeIn(R.START, 'down');
     $('ak-room').classList.remove('is-shown');
+    showCharges();
     if (Week.locked()) showLocked();
     else { state = 'title'; $('ak-title').hidden = false; showShelf(); }
     $('ak-fade').classList.remove('on');

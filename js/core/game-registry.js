@@ -153,15 +153,15 @@ const BoohaGameRegistry = (() => {
       bonus:          true,
     },
     {
-      id:             'family_room',
-      name:           'The Family Room',
-      file:           'family-room.html',
+      id:             'akiya',
+      name:           'Akiya',
+      file:           'akiya.html',
       category:       'bonus',
       scoreMax:       7,
       starThresholds: [1, 4, 7],
-      saveId:         'bonus:family_room',
+      saveId:         'bonus:akiya',
       bonus:          true,
-      shelfMeta:      { showScore: false, status: 'CASE FILE 01 / OPEN', statusCompleted: 'CASE FILE 01 / SEALED' },
+      shelfMeta:      { showScore: false, status: 'DARE YOU?', statusCompleted: 'ESCAPED!' },
     },
   ];
 

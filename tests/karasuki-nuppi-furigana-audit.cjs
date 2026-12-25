@@ -30,7 +30,7 @@ for (const term of ['名前', '影', '考え', '見つけた', '地図', '足音
 assert(opener.includes('furi(jp, NUPPI_FURIGANA)'), 'Nuppi Japanese output must pass through the shared furigana helper');
 assert(opener.includes("document.getElementById('nuppi-pop-jp').innerHTML"), 'Nuppi Japanese output must render ruby markup as HTML');
 assert(!opener.includes("document.getElementById('nuppi-pop-jp').textContent = jp"), 'Nuppi Japanese output must not discard furigana markup with textContent');
-assert(source.includes('function weeklyFamilyRoomState') && source.includes('function claimNuppiFlashlightCharge'), 'Nuppi must own the weekly flashlight-charge handoff');
+assert(source.includes('function weeklyAkiyaState') && source.includes('function claimNuppiFlashlightCharge'), 'Nuppi must own the weekly flashlight-charge handoff');
 assert(source.includes('id="nuppi-flashlight-button"') && source.includes('nuppiChargeClaimed'), 'Nuppi must expose a once-per-week flashlight-charge reward');
 assert(source.includes('NUPPI_FLASHLIGHT_REWARD = 3') && source.includes('MAX_FLASHLIGHT_CHARGES = 5'), 'Nuppi must provide a useful weekly bundle with a safe inventory cap');
 assert(source.includes('nuppiChargeClaimable') && source.includes('rgba(130,204,255,0.24)'), 'Nuppi must show the restrained blue Akiya glow when a charge is claimable');
@@ -39,7 +39,7 @@ assert(nuppiDraw.includes("NUPPI_GLOW_R * (nuppiChargeClaimable ? 0.95 : 1.4)"),
 assert(nuppiDraw.includes("NUPPI_GLOW_R * (nuppiChargeClaimable ? 0.42 : 0.55)"), 'claimable Nuppi must keep the blue core compact');
 assert(!nuppiDraw.includes('chargeHalo'), 'claimable Nuppi must not draw a separate oversized blue halo');
 assert(!nuppiDraw.includes('ctx.strokeStyle = \'rgba(185,221,255,0.92)\''), 'claimable Nuppi must not draw a blue ring');
-assert(source.includes('Deeper rooms may take more than one burst.'), 'Nuppi must explain that later Pataskala encounters can require multiple charges');
+assert(source.includes('A flashlight charge makes it vanish, but only for a little while.'), 'Nuppi must say what a flashlight charge does in the Akiya');
 assert(furigana.includes('function sentence(value, readings)'), 'shared furigana renderer must remain available');
 assert(page.includes('<script src="js/utsu-furigana.js"></script>'), 'Karasuki must load the furigana renderer before dialogue');
 

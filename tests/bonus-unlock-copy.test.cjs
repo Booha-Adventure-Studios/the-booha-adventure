@@ -18,7 +18,7 @@ assert(utsuroba.includes('Earn at least 2 stars on each of the 9 Maze games this
   'Akiya locked popup must explain the two-star requirement');
 assert(utsuroba.includes('<ruby>迷路<rt>めいろ</rt></ruby>'),
   'Akiya locked popup must include furigana for Maze');
-assert.match(utsuroba, /family-room-pop-copy\{[^}]*overflow-wrap:anywhere/,
+assert.match(utsuroba, /akiya-pop-copy\{[^}]*overflow-wrap:anywhere/,
   'Akiya popup copy must be allowed to wrap on narrow screens');
 assert(profile.includes('id="bonus-games-requirement"'),
   'bonus-game shelf must show the shared unlock requirement');

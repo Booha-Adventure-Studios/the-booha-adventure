@@ -313,7 +313,7 @@ const BONUS_GAMES = [
   'feed_booha',
   'booha_destruction',
   'booha_dash',
-  'family_room',
+  'akiya',
 ];
 
   function checkWeeklyBonusGames() {

@@ -30,12 +30,12 @@ assert.strictEqual(atlas.nextHeartAt(1), 3);
 assert.strictEqual(atlas.nextHeartAt(8), 15);
 assert.strictEqual(atlas.nextHeartAt(15), null);
 
-// The Family Room is called Akiya and uses the flashlight art.
+// Akiya uses the flashlight art.
 const bonus = load('js/ui/bonus-games.js').BoohaBonusGames.META;
-assert.strictEqual(bonus.family_room.label, 'AKIYA');
-assert.strictEqual(bonus.family_room.name, 'Akiya');
-assert.strictEqual(bonus.family_room.icon, 'assets/img/family-room/flashlight.webp');
-assert.ok(fs.existsSync(path.join(ROOT, bonus.family_room.icon)), 'the flashlight art must exist');
+assert.strictEqual(bonus.akiya.label, 'AKIYA');
+assert.strictEqual(bonus.akiya.name, 'Akiya');
+assert.strictEqual(bonus.akiya.icon, 'assets/img/akiya/flashlight.webp');
+assert.ok(fs.existsSync(path.join(ROOT, bonus.akiya.icon)), 'the flashlight art must exist');
 Object.values(bonus).forEach(meta => assert.ok(fs.existsSync(path.join(ROOT, meta.icon)), `${meta.label} art must exist`));
 
 // World portals stay visible: locked ones lose their link, open ones get it back.
