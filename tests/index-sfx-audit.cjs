@@ -74,7 +74,8 @@ for (const g of ['vocab-speed.js', 'sentence-speed.js']) {
 
 // Audio Pass 3: standalone bonus pages.
 {
-  const blocks = fs.readFileSync(path.join(root, 'booha_blocks.html'), 'utf8');
+  const blocksPage = fs.readFileSync(path.join(root, 'booha_blocks.html'), 'utf8');
+  const blocks = [blocksPage, ...Array.from(blocksPage.matchAll(/src="\.\/(js\/blocks-[^"]+\.js)"/g), m => fs.readFileSync(path.join(root, m[1]), 'utf8'))].join('\n');
   const feedPage = fs.readFileSync(path.join(root, 'feed_booha.html'), 'utf8');
   const feed = fs.readFileSync(path.join(root, 'js', 'feed_booha_1.js'), 'utf8');
   const jingle = fs.readFileSync(path.join(root, 'js', 'bonus-jingle.js'), 'utf8');
@@ -82,6 +83,7 @@ for (const g of ['vocab-speed.js', 'sentence-speed.js']) {
   assert(!blocks.includes('bgmAudio.volume=0;'), 'Blocks must not unlock with volume 0 (iPad ignores it; the music blips)');
   assert(/const els=\[bgmAudio,dangerAudio,goAudio\];[\s\S]*?a\.muted=true/.test(blocks), 'Blocks unlocks music, danger and game-over muted inside the start tap');
   assert(/function playSFX\(f,v=1\)\{ if\(!audioUnlocked\) return; if\(playBuffered\(f,v\)\) return;/.test(blocks), 'Blocks SFX prefer decoded buffers');
+  assert(blocks.includes('setTrackVolume(goAudio,0.95)'), 'Blocks preserves game-over gain');
   assert(blocks.includes('if(!playBuffered(SFX.gameOver,.95))'), 'Blocks game over prefers the decoded buffer');
   assert(/BoohaBonusJingle\.play\(\{stars,newBest:prevBest>0&&score>prevBest\}\)/.test(blocks), 'Blocks plays the star-following end jingle');
   assert(feedPage.indexOf('<script src="./js/booha-sfx.js"></script>') > -1 && feedPage.indexOf('<script src="./js/booha-sfx.js"></script>') < feedPage.indexOf('<script src="./js/feed_booha_1.js"></script>'), 'Feed Booha loads the shared engine first');
@@ -131,7 +133,7 @@ for (const g of ['vocab-speed.js', 'sentence-speed.js']) {
     'js/grimmerglen.js': ['setTrackVolume(grimmerglenMusic', 'setTrackVolume(grimmerglenDance', 'setTrackVolume(boohaChangeAudio, 0)'],
     'js/utsuroba.js': ['setTrackVolume(music, 0.65)', 'setTrackVolume(booDance'],
     'js/karasuki.js': ['setTrackVolume(music, 0.65)'],
-    'booha_blocks.html': ['setTrackVolume(bgmAudio,0.28)', 'setTrackVolume(dangerAudio,0.55)', 'setTrackVolume(goAudio,0.95)'],
+    'js/blocks-music.js': ['setTrackVolume(bgmAudio,0.28)', 'setTrackVolume(dangerAudio,0.55)'],
     'happy_house.html': ['setTrackVolume(bgm, 0.65)'],
   };
   for (const [file, calls] of Object.entries(tracks)) {

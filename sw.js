@@ -766,6 +766,16 @@ const CORE_FILES = [
 // Keep only the small, always-needed shell here: the world's own scripts,
 // stylesheet, and default sprite.
 const CORE_ASSETS = [
+  // Blocks pass 1: the formerly inline game shell is needed for offline starts.
+  `${BASE}/theme/blocks.css`,
+  `${BASE}/js/blocks-data.js`,
+  `${BASE}/js/blocks-rooms.js`,
+  `${BASE}/js/blocks-music.js`,
+  `${BASE}/js/blocks-sound.js`,
+  `${BASE}/js/blocks-pop.js`,
+  `${BASE}/js/blocks-draw.js`,
+  `${BASE}/js/blocks-engine.js`,
+  `${BASE}/js/blocks-main.js`,
   `${BASE}/family-room.css`,
   `${BASE}/family-room.js`,
   `${BASE}/family-room-exploration.js`,

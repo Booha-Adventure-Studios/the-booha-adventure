@@ -6,7 +6,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.join(__dirname, '..');
-const blocks = fs.readFileSync(path.join(root, 'booha_blocks.html'), 'utf8');
+const blocksPage = fs.readFileSync(path.join(root, 'booha_blocks.html'), 'utf8');
+const blocks = [blocksPage, ...Array.from(blocksPage.matchAll(/src="\.\/(js\/blocks-[^"]+\.js)"/g), m => fs.readFileSync(path.join(root, m[1]), 'utf8'))].join('\n');
 const destruction = fs.readFileSync(path.join(root, 'js', 'destruction_1.js'), 'utf8');
 const verify = fs.readFileSync(path.join(root, 'verify.sh'), 'utf8');
 
