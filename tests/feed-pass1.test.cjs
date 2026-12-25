@@ -22,10 +22,10 @@ function element(id) {
     classList: { add: c => { classes.add(c); shown[id] = classes; }, remove: c => classes.delete(c),
       toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)), contains: c => classes.has(c) },
     addEventListener: (type, fn) => { listeners[`${id}:${type}`] = fn; },
-    setAttribute() {}, append() {}, appendChild() {}, prepend() {}, after() {}, insertBefore() {}, replaceChildren() {}, focus() {},
+    setAttribute() {}, append() {}, appendChild() {}, prepend() {}, after() {}, before() {}, insertBefore() {}, replaceChildren() {}, focus() {},
     querySelector: () => element('child'), getBoundingClientRect: () => ({ left: 0, top: 0, width: 540, height: 960 }),
     getContext: () => new Proxy({}, { get: (t, k) => (k in t ? t[k] : k === 'measureText' ? () => ({ width: 40 })
-      : k === 'createLinearGradient' ? () => ({ addColorStop() {} }) : () => {}), set: (t, k, v) => { t[k] = v; return true; } })
+      : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}), set: (t, k, v) => { t[k] = v; return true; } })
   };
 }
 const nodes = {};
@@ -33,7 +33,7 @@ const setTimer = (fn, ms) => { timers.push({ id: nextId, fn, at: now + (ms || 0)
 const clearTimer = id => { timers = timers.filter(t => t.id !== id); };
 const saved = { stats: {} };
 const window = {
-  location: { search: '' }, setTimeout: setTimer, clearTimeout: clearTimer, addEventListener() {}, devicePixelRatio: 1,
+  location: { search: '' }, setTimeout: setTimer, clearTimeout: clearTimer, addEventListener() {}, devicePixelRatio: 1, innerWidth: 540, innerHeight: 960,
   matchMedia: () => ({ matches: false }), BOOHA_READY: true,
   BoohaAdventure: { save: { load: () => saved, save: () => true } }
 };
@@ -46,7 +46,8 @@ const box = {
 };
 box.BoohaAdventure = window.BoohaAdventure;
 vm.createContext(box);
-vm.runInContext(read('js/feed_booha_levels_1.js'), box);
+for (const f of ['js/feed-stage.js', 'js/feed_booha_levels_1.js', 'js/feed-rooms.js']) vm.runInContext(read(f), box);
+window.FeedShelf = { show() {}, hide() {} };
 for (const f of ['js/feed-sound.js', 'js/feed-songs.js', 'js/feed-music.js']) vm.runInContext(read(f), box);
 vm.runInContext(popSource, box);
 const engine = read('js/feed_booha_1.js');
@@ -69,13 +70,13 @@ function drop(offset) {               // cut, then place the candy above Booha
   run(420);
   T.cut();
   Object.assign(S.candy, { attached: false, x: S.booha.x + offset, y: 690, vx: 0, vy: 5 });
-  S.ropes.forEach(r => { r.cut = true; }); S.objects = [];
+  S.ropes.forEach(r => { r.cut = true; }); S.objects = []; S.lights.forEach(l => { l.x = -999; });
   if (S.booha.speed) S.booha.speed = 0;
 }
 
 // 1) A level announces itself, and can't be cut until it has swung in.
 T.startGame();
-assert.strictEqual(FeedPop.state().active, 'level', 'a new level says its number');
+assert.strictEqual(FeedPop.state().active, 'room', 'a new room says its name');
 T.cut();
 assert.strictEqual(S.cutCount, 0, 'no cutting while the level swings in');
 
@@ -83,14 +84,14 @@ assert.strictEqual(S.cutCount, 0, 'no cutting while the level swings in');
 drop(2);
 assert.ok(run(900, () => S.won), 'the candy is caught');
 assert.strictEqual(FeedPop.state().active, 'perfect', 'a catch in the middle of the mouth is PERFECT');
-assert.strictEqual(S.campaignScore, 1750);
+assert.strictEqual(S.campaignScore, 1000, 'no lights, no stars');
 run(1600);
 assert.strictEqual(S.levelIndex, 1, 'the next level starts without a tap');
 assert.ok(!cardUp(), 'no card between levels');
 drop(30); assert.ok(run(900, () => S.won));
 assert.strictEqual(FeedPop.state().streak, 2);
 assert.ok(['yum', 'chomp', 'gulp', 'tasty'].includes(FeedPop.state().active), 'an ordinary catch gets a snack word');
-assert.strictEqual(S.campaignScore, 1750 + 1850, 'the streak adds points');
+assert.strictEqual(S.campaignScore, 1000 + 1100, 'the streak adds points');
 run(1600);
 drop(2); assert.ok(run(900, () => S.won));
 assert.strictEqual(FeedPop.state().active, 'hot', 'three in a row beats PERFECT');
@@ -123,11 +124,11 @@ assert.strictEqual(FeedPop.wordForCatch(11, true), 'perfect');
 FeedPop.clear(); FeedPop.say('yum'); FeedPop.say('level', { number: 9 });
 assert.strictEqual(FeedPop.state().active, 'yum');
 assert.strictEqual(FeedPop.state().waiting.join(), 'level');
-for (let i = 0; i < 90; i++) FeedPop.update(1 / 60);
+for (let i = 0; i < 75; i++) FeedPop.update(1 / 60);
 assert.strictEqual(FeedPop.state().active, 'level');
 
 // 8) Popup Japanese uses only letters that are in the cut-down font file.
-for (const [kind, e] of Object.entries(FeedPop.EVENTS)) assert.match(e.jp, /^[ぁ-ゖァ-ヺー！０-９]+$/, `${kind}: Japanese popup words stay in kana`);
+for (const [kind, e] of Object.entries(FeedPop.EVENTS)) if (kind !== 'room') assert.match(e.jp, /^[ぁ-ゖァ-ヺー！０-９]+$/, `${kind}: Japanese popup words stay in kana`);
 
 // 9) Page and styles.
 assert.ok(page.indexOf('js/feed-pop.js') > 0 && page.indexOf('js/feed-pop.js') < page.indexOf('js/feed_booha_1.js'), 'popups load before the engine');

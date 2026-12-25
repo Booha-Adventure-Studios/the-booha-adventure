@@ -43,15 +43,6 @@
   50%      { transform: translateY(-5px); }
 }
 
-/* DOM bubble floats up */
-@keyframes bubbleRise {
-  0%   { transform: translateY(0) translateX(0); opacity: var(--a, 0.08); }
-  25%  { transform: translateY(-25vh) translateX(8px); }
-  50%  { transform: translateY(-50vh) translateX(-6px); }
-  75%  { transform: translateY(-75vh) translateX(5px); }
-  100% { transform: translateY(-105vh) translateX(0); opacity: 0; }
-}
-
 /* DOM sparkle pulses */
 @keyframes sparklePulse {
   0%,100% { transform: scale(0.5); opacity: 0.05; }
@@ -87,17 +78,21 @@ html, body {
 
 /* ── Game wrap — 9:16 portrait ──────────────────── */
 .game-wrap {
-  position: relative;
-  width: 100%;
-  max-width: 540px;
-  aspect-ratio: 9 / 16;
-  flex-shrink: 0;
+  position: fixed;
+  inset: 0;
   overflow: hidden;
-  background-image: url('../assets/feed/feed_booha-1.webp');
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
+  background: #120d14;
 }
+
+/* The room's picture covers the screen; the floor stays at the bottom. */
+#roomBackdrop {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center bottom;
+}
+#roomBackdrop.room-in { animation: roomIn 0.7s ease-out; }
+@keyframes roomIn { from { opacity: 0; transform: scale(1.05); } to { opacity: 1; transform: none; } }
 
 /* ── Particle layer — sits UNDER canvas ────────── */
 .particle-layer {
@@ -106,15 +101,6 @@ html, body {
   z-index: 0;           /* behind canvas */
   pointer-events: none;
   overflow: hidden;
-}
-
-.dom-bubble {
-  position: absolute;
-  bottom: -60px;
-  border-radius: 50%;
-  border: 1.4px solid rgba(255,200,240,0.55);
-  background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.18), transparent 65%);
-  animation: bubbleRise linear infinite;
 }
 
 .dom-sparkle {
@@ -636,7 +622,6 @@ canvas {
 
 /* ── Responsive ──────────────────────────────────── */
 @media (max-width: 400px) {
-  .game-wrap  { max-width: 100%; }
   .game-title { font-size: 18px; }
   .scoreboard { padding: 3px 4px; gap: 0; }
   .score-chip { padding: 2px 6px; }
@@ -674,10 +659,6 @@ canvas {
    Keep the portrait stage for reliable canvas physics, but
    reserve the playfield for gameplay and keep controls out of it.
 */
-.game-wrap {
-  width: min(100%, calc(100vh * 9 / 16));
-  max-width: 540px;
-}
 
 .bottom-actions {
   left: 14px;
@@ -836,7 +817,6 @@ canvas {
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 }
-.game-wrap { width: min(100%, calc(100dvh * 9 / 16)); }
 .button-ja { font-family: system-ui, "Hiragino Maru Gothic ProN", "Hiragino Sans", sans-serif; }
 
 /* ── Landscape: the controls move off the playfield into the side space ─ */
@@ -847,22 +827,20 @@ canvas {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
-    justify-content: space-between;
+    justify-content: flex-end;
     background: none;
     height: 0;
   }
-  .title-stack { width: calc(50vw - 50vh * 9 / 16 - 28px); }
-  .game-title { font-size: clamp(20px, 3vw, 34px); }
-  .game-subtitle { font-size: clamp(10px, 1.2vw, 13px); }
+  .title-stack { display: none; }
   .scoreboard {
     position: absolute;
     left: max(16px, env(safe-area-inset-left));
-    top: clamp(66px, 13vh, 104px);
+    top: max(12px, env(safe-area-inset-top));
   }
   .bottom-actions {
     position: fixed;
-    left: auto;
-    right: max(16px, env(safe-area-inset-right));
+    left: max(14px, env(safe-area-inset-left));      /* Booha never waits this far left */
+    right: auto;
     bottom: max(14px, env(safe-area-inset-bottom));
     flex-direction: column;
   }
@@ -901,4 +879,33 @@ canvas {
 #soundBtn.is-off::after {
   content: ''; position: absolute; left: 22%; right: 22%; top: 50%;
   height: 2.5px; border-radius: 2px; background: #ff7a9c; transform: rotate(-42deg);
+}
+
+/* ── The shelf of levels on the room card ───────── */
+#levelShelf {
+  display: grid;
+  grid-template-columns: repeat(var(--columns, 3), 1fr);
+  gap: 7px;
+  margin: 4px 0 6px;
+}
+#levelShelf[hidden] { display: none; }
+.shelf-level {
+  min-height: 54px;
+  padding: 5px 2px 6px;
+  border-radius: 12px;
+  border: 1px solid rgba(255,220,150,0.28);
+  background: rgba(255,255,255,0.07);
+  color: #fff;
+  cursor: pointer;
+  font-family: "Booha Pop", system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+.shelf-level strong { display: block; font-size: 19px; font-weight: 400; line-height: 1.15; }
+.shelf-level i { font-style: normal; font-size: 13px; color: rgba(255,255,255,0.22); }
+.shelf-level i.on { color: #ffcc3d; }
+.shelf-level.is-full { border-color: #ffcc3d; background: rgba(255,200,60,0.16); }
+.shelf-level:active { transform: scale(0.94); }
+@media (orientation: landscape) and (max-height: 520px) {
+  #levelShelf { grid-template-columns: repeat(var(--columns-wide, 6), 1fr); }
+  .shelf-level { min-height: 46px; }
 }

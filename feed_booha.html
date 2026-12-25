@@ -83,9 +83,10 @@
   <div id="app" class="app-shell">
     <main class="game-wrap" aria-label="Feed Booha game area / ブーハーゲームエリア">
 
-      <!-- Particle layer is injected by JS before canvas -->
+      <!-- The room's picture (js/feed-stage.js), then the particle layer JS adds -->
+      <div id="roomBackdrop" aria-hidden="true"></div>
 
-      <!-- Canvas: 540×960 (9:16) -->
+      <!-- Canvas: fills the screen; feed-stage.js fits the stage inside it -->
       <canvas id="gameCanvas" width="540" height="960" aria-label="Game canvas / ゲームキャンバス"></canvas>
 
       <!-- Top bar: title left · scoreboard centered · controls right -->
@@ -142,7 +143,7 @@
           <p class="overlay-subtitle">ブーハーにキャンディをあげよう</p>
           <p id="bestScoreText"><span class="bilingual-en">Best score: 0</span><span class="bilingual-ja">ベストスコア: 0</span></p>
           <p>Cut ropes &middot; Drop the candy &middot; Make Booha chomp!<br />ロープを切ってキャンディを落とし、ブーハーに食べさせよう！</p>
-          <p class="continue-note">3 helpers per chapter<br />チャプターごとに3回たすけモード</p>
+          <p class="continue-note">3 helpers in each room<br />へやごとに3回たすけモード</p>
 
           <ul class="start-rule-list">
             <li>
@@ -163,8 +164,8 @@
                 </svg>
               </div>
               <div class="rule-text">
-                <strong>Don&rsquo;t miss! Build a streak</strong>
-                <span>れんぞくで食べさせてスコアアップ！</span>
+                <strong>Catch the lights for stars</strong>
+                <span>ひかりをとってスターをゲット！</span>
               </div>
             </li>
             <li>
@@ -237,6 +238,7 @@
           <h2 id="helpTitle">How to Play / あそびかた</h2>
           <p>Get the candy into Booha&rsquo;s mouth!<br />キャンディをブーハーの口に入れよう！</p>
           <ul>
+            <li>Each light the candy touches is a star<br />ひかり1つでスター1つ</li>
             <li>Swipe across a rope to cut it<br />ロープをスワイプして切ろう</li>
             <li>Or tap anywhere near a rope<br />ロープの近くをタップしてもOK</li>
             <li>Tap the fan to push candy sideways<br />ファンをタップしてキャンディを動かそう</li>
@@ -255,7 +257,10 @@
   <script src="./js/feed-songs.js"></script>
   <script src="./js/feed-music.js"></script>
   <script src="./js/feed-pop.js"></script>
+  <script src="./js/feed-stage.js"></script>
+  <script src="./js/feed-shelf.js"></script>
   <script src="./js/feed_booha_levels_1.js"></script>
+  <script src="./js/feed-rooms.js"></script>
   <script src="./js/feed_booha_1.js"></script>
 </body>
 </html>

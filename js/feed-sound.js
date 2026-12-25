@@ -13,10 +13,9 @@
 
   const VOLUME = { master: 1.2, effects: 1, music: 0.95 };
   const MAX_VOICES = 48;             // old iPads get a ceiling
-  const STAGE_W = 540;
 
   let ac = null, out = null, effects = null, music = null, noise = null;
-  let voices = 0, muted = false, home = 0, whistle = null;
+  let stageW = 540, voices = 0, muted = false, home = 0, whistle = null;
   const last = {};
 
   const hz = midi => 440 * Math.pow(2, (midi - 69) / 12);
@@ -63,7 +62,7 @@
     let end = gain;
     if (o.x != null && ac.createStereoPanner) {
       const pan = ac.createStereoPanner();
-      pan.pan.value = clamp((o.x / STAGE_W) * 2 - 1, -1, 1) * 0.6;
+      pan.pan.value = clamp((o.x / stageW) * 2 - 1, -1, 1) * 0.6;
       gain.connect(pan); end = pan;
     }
     end.connect(o.out || effects);
@@ -156,6 +155,12 @@
     chomp(o) { [0, 0.13].forEach((at, i) => { for (let k = 0; k < 4; k++) hiss({ f: rand(1400, 3600), dur: 0.035, g: 0.24, at: at + k * 0.014, x: o.x }); note({ f: 230 - i * 40, to: 90, dur: 0.09, type: 'square', mouth: 1200, g: 0.17, at, x: o.x }); }); },
     gulp(o) { note({ f: 520, to: 120, dur: 0.17, type: 'sine', g: 0.32, x: o.x }); note({ f: 150, via: 420, to: 260, dur: 0.15, type: 'sine', g: 0.28, at: 0.17, x: o.x }); note({ f: 900, to: 500, dur: 0.04, type: 'sine', g: 0.1, at: 0.31, x: o.x }); },
     tasty(o) { hiss({ f: 700, to: 3000, dur: 0.2, g: 0.24, q: 3, attack: 0.09, x: o.x }); [0.2, 0.32].forEach(at => { hiss({ f: 2500, dur: 0.035, g: 0.36, q: 3, at, x: o.x }); note({ f: 700, to: 1500, dur: 0.06, type: 'sine', g: 0.22, at, x: o.x }); }); },
+    light(o) {                         // each light rings higher than the last
+      bell(step(3 + o.n * 2), { g: 0.15, dur: 0.45, x: o.x });
+      bell(step(5 + o.n * 2), { g: 0.09, dur: 0.5, at: 0.06, x: o.x });
+      for (let i = 0; i < 4; i++) note({ f: rand(3200, 5600), dur: 0.09, type: 'sine', g: 0.03, at: i * 0.03, x: o.x });
+    },
+    lit(o) { SFX.gulp(o); [5, 7, 9, 10, 12, 14].forEach((n, i) => bell(step(n), { g: 0.085, at: 0.12 + i * 0.05 })); },
     perfect(o) { SFX.gulp(o); for (let i = 0; i < 9; i++) note({ f: hz(step(5 + i)), dur: 0.16, type: 'sine', g: 0.05, at: 0.1 + i * 0.035 }); },
     hot(o) { SFX.chomp(o); hiss({ f: 400, to: 3800, dur: 0.5, g: 0.16, attack: 0.3 }); },
     boo() {                            // the ghost himself
@@ -240,6 +245,7 @@
   window.FeedSound = {
     play, fall, endFall, wake, setMuted, note, hiss, bell, hz, now,
     setHome(n) { home = ((n % 12) + 12) % 12; if (home > 6) home -= 12; },
+    setWidth(w) { stageW = w; },
     isMuted: () => muted, isRunning: () => !!ac && ac.state === 'running',
     context: () => ac, musicBus: () => music,
     kinds: Object.keys(SFX), voices: () => voices, falling: () => !!whistle,

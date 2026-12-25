@@ -39,7 +39,7 @@ const { FeedSound: S, FeedMusic: M } = window;
 S.wake();
 for (const kind of S.kinds) {
   const before = started.length;
-  S.play(kind, { x: 200, i: 3, pitch: 2, length: 130, seconds: 0.4, combo: 2 });
+  S.play(kind, { x: 200, i: 3, pitch: 2, length: 130, seconds: 0.4, combo: 2, n: 1 });
   assert.ok(started.length > before, `${kind} makes a sound`);
   advance(4);
   assert.strictEqual(S.voices(), 0, `${kind} finishes`);

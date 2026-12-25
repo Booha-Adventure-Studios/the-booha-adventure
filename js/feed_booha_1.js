@@ -1,17 +1,10 @@
 
 // =====================================================
-// Feed Booha — Engine (v7)
+// Feed Booha: the engine
 // =====================================================
-// CHANGES v7:
-//   • STARS: Per-level parCuts field drives star calculation
-//             3★ = cutCount ≤ parCuts
-//             2★ = cutCount ≤ parCuts + 1
-//             1★ = anything else that clears
-//             Bounce no longer penalizes UNLESS level sets noBounce:true
-//   • CUT FX: Slash replaced with soft sparkle/poof burst
-//             Pastel circles + tiny stars, fades gently
-//   • HUD: Keeps score and total stars visible while per-level cut feedback
-//             remains in the result popup
+// Page: feed_booha.html. Around this file: feed-stage.js (screen, room picture,
+// lights), feed-rooms.js (levels), feed-pop.js (words), feed-sound.js, feed-music.js,
+// feed-shelf.js (room card).
 // =====================================================
 
 (() => {
@@ -62,9 +55,18 @@
   let exitReturnFocus = null;
   let restartReturnFocus = null;
 
-  const W       = 540;            // the stage is always 540×960 units;
-  const H       = 960;            // fitCanvas() gives it real screen pixels
-  const FLOOR_Y = H - 60;
+  // Stage units, not pixels. js/feed-stage.js fits the stage to the screen;
+  // setStage() copies its size here for each level, wide or tall.
+  const STAGE = window.FeedStage;
+  const ROOMS = window.FEED_ROOMS;
+  let W = 540, H = 960, FLOOR_Y = 900, SAFETY_CATCH_Y = 850;
+  function setStage(kind) {
+    STAGE.setKind(kind);
+    W = STAGE.W; H = STAGE.H; FLOOR_Y = STAGE.floor;
+    SAFETY_CATCH_Y = FLOOR_Y - 50;
+    POP.setStage(W);
+    SOUND.setWidth(W);
+  }
 
   const GRAVITY            = 0.45;
   const AIR_DRAG           = 0.999;
@@ -91,7 +93,6 @@
   // a miss was even possible. Tightened to sit just outside that radius.
   const MAGNET_DIST        = 60;
   const MAGNET_FORCE       = 0.09;
-  const SAFETY_CATCH_Y     = FLOOR_Y - 50;
   const SAFETY_CATCH_DIST  = 62;
   const SAFETY_CATCH_STEER = 0.045;
   const LAST_CHANCE_DIST   = 90;
@@ -428,7 +429,8 @@
     boohaJumpTotal: 16, boohaJumpAmt: 1,
     cutTimers: {}, missDir: 0,
     streak: 0, enterMs: 0, enterFromX: 0,
-    musicRest: false, swingDir: 0, swingPeak: 0,
+    musicRest: false, swingDir: 0, swingPeak: 0, swingEnergy: null, ropesHeld: 0,
+    lights: [], lightsGot: 0, starsAt: 0, replayFrom: null,
     levelStartedAt: 0,
     campaignStartedAt: 0,
     campaignScore: 0,
@@ -440,7 +442,7 @@
   };
 
   const DEFAULT_PROGRESS = () => ({
-    version: 1,
+    version: 2,
     currentLevel: 0,
     currentScore: 0,
     currentStars: 0,
@@ -484,6 +486,12 @@
 
   function normalizeProgress(raw) {
     const next = Object.assign(DEFAULT_PROGRESS(), raw || {});
+    // Version 1 had 50 levels in chapters of ten. Stars are kept under the old
+    // level numbers, so nobody's total goes down.
+    if (raw && (Number(raw.version) || 1) < 2) {
+      next.currentLevel = window.FEED_FROM_OLD_LEVEL(Number(raw.currentLevel) || 0);
+      next.version = 2;
+    }
     next.levelStars = Object.assign({}, raw && raw.levelStars);
     next.levelScores = Object.assign({}, raw && raw.levelScores);
     next.completedLevels = Array.isArray(next.completedLevels)
@@ -544,14 +552,11 @@
     button.replaceChildren();
     const en = document.createElement('span');
     en.className = 'button-en';
-    en.textContent = english;
+    en.textContent = english === 'Next' || english === 'Play Again' ? `${english} ▶` : english;
     const ja = document.createElement('span');
     ja.className = 'button-ja';
     ja.textContent = japanese;
     button.append(en, ja);
-    if (english === 'Next' || english === 'Play Again') {
-      button.append(document.createTextNode(' ▶'));
-    }
   }
 
   function syncProgressHud() {
@@ -579,8 +584,11 @@
   }
 
   function chapterForLevel(index) {
-    return Math.floor(index / 10) + 1;
+    const level = LEVELS[Math.max(0, Math.min(TOTAL_LEVELS - 1, index))];
+    return ROOMS.findIndex(room => room.id === level.room) + 1;
   }
+  const isRoomStart = index => index === 0 || chapterForLevel(index) !== chapterForLevel(index - 1);
+  const isRoomEnd   = index => index >= TOTAL_LEVELS - 1 || isRoomStart(index + 1);
 
   function ensureChapterContinues(index) {
     const chapter = chapterForLevel(index);
@@ -657,16 +665,6 @@
 
   function setHud(lvl, englishStatus, japaneseStatus = '') {
     if (levelText) levelText.textContent = String(lvl);
-  }
-
-  // v7: HUD shows "Cuts: X / par" live during play
-  function setHudCuts() {
-    const par = getParCuts();
-    setHud(
-      state.levelIndex + 1,
-      `Cuts ${state.cutCount} · Goal ${par}`,
-      `カット ${state.cutCount} · 目標 ${par}`
-    );
   }
 
   function cloneLevel(l) { return JSON.parse(JSON.stringify(l)); }
@@ -754,9 +752,33 @@
     return isNewBest;
   }
 
+  // Playing a level again from the room card: better stars count, the run's score doesn't.
+  function persistReplay(stars, levelScore) {
+    const key = levelKey(state.levelIndex);
+    feedProgress.levelStars[key] = Math.max(Number(feedProgress.levelStars[key]) || 0, stars);
+    feedProgress.levelScores[key] = Math.max(Number(feedProgress.levelScores[key]) || 0, levelScore);
+    feedProgress.totalStars = Object.values(feedProgress.levelStars).reduce((sum, n) => sum + (Number(n) || 0), 0);
+    writeFeedProgress();
+    syncProgressHud();
+  }
+
   // ─────────────────────────────────────────────────
   // Level build
   // ─────────────────────────────────────────────────
+  function showRoomPicture(index) {
+    const room = chapterForLevel(index) - 1;
+    STAGE.showRoom(ROOMS[room], isRoomEnd(index) ? ROOMS[room + 1] : null);
+  }
+
+  // The screen turned or changed size. An untouched level is laid out again;
+  // once a rope is cut it stays as it is, so turning can't undo a bad drop.
+  function onResize() {
+    STAGE.fit();
+    showRoomPicture(state.levelIndex);
+    if (state.started && state.running && state.cutCount === 0
+        && STAGE.kindFor(LEVELS[state.levelIndex]) !== STAGE.kind) buildLevel(state.levelIndex);
+  }
+
   function buildLevel(index, options = {}) {
     stopAllTimers();
     poofEffects.length = 0;
@@ -767,7 +789,9 @@
 
     const rawLevel = LEVELS[index] || LEVELS[0];
     if (!rawLevel) { console.error('No levels.'); return; }
-    const level = cloneLevel(rawLevel);
+    const level = cloneLevel(STAGE.layoutOf(rawLevel));
+    setStage(STAGE.kindFor(rawLevel));
+    showRoomPicture(index);
 
     state.currentLevel    = level;
     state.cutCount        = 0;
@@ -833,6 +857,11 @@
     state.enterMs    = ENTER_MS;
     state.swingDir   = 0;
     state.swingPeak  = 0;
+    state.swingEnergy = null;
+    state.ropesHeld  = 0;
+    state.lights     = (level.lights || []).map(l => ({ x: l.x, y: l.y, got: false }));
+    state.lightsGot  = 0;
+    state.starsAt    = 0;
     let initDir = 1;
     if (bh.range) {
       const mid = (bh.range.min + bh.range.max) / 2;
@@ -862,7 +891,8 @@
     );
     state.musicRest = false;
     SOUND.play('levelIn');
-    POP.say('level', { number: index + 1 });
+    if (isRoomStart(index) && state.replayFrom === null) POP.say('room', ROOMS[chapterForLevel(index) - 1]);
+    else POP.say('level', { number: index + 1 });
   }
 
   // ─────────────────────────────────────────────────
@@ -884,6 +914,7 @@
     }
     state.started = true;
     state.campaignStartedAt = performance.now();
+    showRoomPicture(state.levelIndex);
     startOverlay.classList.remove('overlay--show');
     startOverlay.setAttribute('aria-hidden', 'true');
     setTimeout(() => { startOverlay.style.display = 'none'; }, 300);
@@ -918,6 +949,7 @@
   }
 
   function resetCampaign() {
+    state.replayFrom = null;
     breakStreak();
     state.levelIndex = 0;
     state.campaignScore = 0;
@@ -934,6 +966,13 @@
   }
 
   function nextLevel() {
+    if (state.replayFrom !== null) {        // back to the card after a second try
+      state.levelIndex = state.replayFrom;
+      state.replayFrom = null;
+      hideMessage();
+      showRoomCard();
+      return;
+    }
     if (state.campaignComplete) {
       resetCampaign();
       return;
@@ -967,8 +1006,10 @@
     setBilingual(messageText,
       'Booha missed the candy. Retry for free, or use a helper to make this level easier.',
       'ブーハーがキャンディを逃がしたよ。無料でもう一度やるか、たすけモードでこのレベルをかんたんにできるよ。');
-    nextBtn.style.display = 'none';
+    window.FeedShelf.hide();
     nextBtn.classList.remove('message-primary');
+    nextBtn.style.display = state.replayFrom === null ? 'none' : 'inline-flex';
+    setButtonLabel(nextBtn, 'Back', 'もどる');
     retryBtn.style.display = 'inline-flex';
     retryBtn.classList.toggle('retry-centered', state.continuesLeft <= 0);
     if (continueBtn) continueBtn.style.display = state.continuesLeft > 0 ? 'inline-flex' : 'none';
@@ -985,6 +1026,7 @@
   }
 
   function hideMessage() {
+    window.FeedShelf.hide();
     messageOverlay.classList.remove('overlay--show');
     messageOverlay.setAttribute('aria-hidden', 'true');
   }
@@ -1091,6 +1133,37 @@
   // ─────────────────────────────────────────────────
   // Physics
   // ─────────────────────────────────────────────────
+  // On one taut rope a rebuilt level's candy keeps its energy, so the swing never
+  // dies down and there is always another chance to cut.
+  function keepSwinging(c, active) {
+    const held = active.length, rope = active[0], before = state.ropesHeld;
+    state.ropesHeld = held;
+    if (held !== 1) { state.swingEnergy = null; return false; }
+    const taut = Math.hypot(c.x - rope.anchor.x, c.y - rope.anchor.y) > rope.length - 1;
+    const v2 = c.vx * c.vx + c.vy * c.vy;
+    if (before !== 1 || state.swingEnergy === null || !taut) { state.swingEnergy = v2 / 2 - GRAVITY * c.y; return true; }
+    const want = 2 * (state.swingEnergy + GRAVITY * c.y);
+    if (want > 0.01 && v2 > 0.01) {
+      const k = Math.max(0.97, Math.min(1.03, Math.sqrt(want / v2)));
+      c.vx *= k; c.vy *= k;
+    }
+    return true;
+  }
+
+  function updateLights() {
+    for (const light of STAGE.touchLights(state.lights, state.candy)) {
+      state.lightsGot++;
+      SOUND.play('light', { x: light.x, n: state.lightsGot });
+      spawnPoof(light.x, light.y);
+      if (state.lightsGot === 3) POP.note('×3', light.x, light.y - 40, 'gold');
+    }
+  }
+
+  // Lights are the stars. Old levels have none and keep the old rule.
+  function starsForRound() {
+    return state.lights.length ? state.lightsGot : starsForCuts(state.cutCount, state.hitBounce);
+  }
+
   function updateAttachedCandy(dt) {
     const active = getActiveRopes();
     if (!active.length) { state.candy.attached = false; return; }
@@ -1112,7 +1185,7 @@
         if (vd > 0) { c.vx -= vd*nx; c.vy -= vd*ny; }
       }
     }
-    c.vx *= 0.999; c.vy *= 0.999;
+    if (!(state.currentLevel.swing && keepSwinging(c, active))) { c.vx *= 0.999; c.vy *= 0.999; }
     // The rope creaks where the swing turns back, until the swing dies down.
     const dir = Math.sign(c.vx);
     if (dir && dir !== state.swingDir) {
@@ -1159,11 +1232,11 @@
     c.vx *= Math.pow(AIR_DRAG, k); c.vy *= Math.pow(AIR_DRAG, k);
     // Screen edges are part of the puzzle: a wide miss can rebound and still
     // be recovered with a well-timed throw, while a near miss remains fair.
-    if (c.x < c.r) {
-      c.x = c.r;
+    if (c.x < STAGE.view.left + c.r) {
+      c.x = STAGE.view.left + c.r;
       if (c.vx < 0) c.vx = Math.abs(c.vx) * 0.82;
-    } else if (c.x > W - c.r) {
-      c.x = W - c.r;
+    } else if (c.x > STAGE.view.right - c.r) {
+      c.x = STAGE.view.right - c.r;
       if (c.vx > 0) c.vx = -Math.abs(c.vx) * 0.82;
     }
   }
@@ -1312,10 +1385,6 @@
     } else {
       state.boohaSprite = 'booWait';
     }
-    // Live cut count HUD after first cut
-    if (state.cutCount > 0 || !c.attached) {
-      setHudCuts();
-    }
   }
 
   function checkSuccess() {
@@ -1325,28 +1394,29 @@
     state.won = true; state.running = false; state.candy.alive = false;
     state.boohaSprite = 'booEat';
 
-    const stars      = starsForCuts(state.cutCount, state.hitBounce);
+    const stars      = starsForRound();
     const perfect    = Math.abs(c.x - m.x) < PERFECT_DIST;
     state.streak++;
     const levelScore = calculateLevelScore(state.cutCount, stars)
       + Math.min(10, state.streak - 1) * STREAK_BONUS;
     const oldBest    = feedProgress.bestScore;
     feedProgress.bestStreak = Math.max(feedProgress.bestStreak || 0, state.streak);
-    persistRoundResult(stars, levelScore);
+    const replay     = state.replayFrom !== null;
+    if (replay) persistReplay(stars, levelScore); else persistRoundResult(stars, levelScore);
+    if (state.lights.length) state.starsAt = state.lastTime || 1;
     if (hudStarsEl) {
       hudStarsEl.classList.add('star-flash');
       setTimeout(() => hudStarsEl.classList.remove('star-flash'), 600);
     }
 
-    const chapterComplete = (state.levelIndex + 1) % 10 === 0;
-    const milestone = state.campaignComplete || chapterComplete;
-    const word = milestone ? 'chapter' : POP.wordForCatch(state.streak, perfect);
+    const milestone = !replay && isRoomEnd(state.levelIndex);
+    const word = milestone ? 'chapter' : POP.wordForCatch(state.streak, perfect, state.lights.length > 0 && stars === 3);
     const huge = milestone || ['boo', 'booha', 'wild'].includes(word);
 
     // The word plays its own rising notes, higher the longer the streak.
     POP.setStreak(state.streak);
     POP.say(word, { pitch: Math.min(5, state.streak - 1) });
-    POP.note(`+${levelScore}`, m.x, m.y - 78, perfect ? 'gold' : 'cream');
+    if (!replay) POP.note(`+${levelScore}`, m.x, m.y - 78, perfect ? 'gold' : 'cream');
     spawnConfetti(m.x, m.y, huge);
     state.shakeFrames = huge ? 26 : perfect ? 18 : 8;
     state.shakeAmt    = huge ? 6 : perfect ? 4 : 2;
@@ -1359,18 +1429,28 @@
       state.pendingSuccessTimeout = setTimeout(nextLevel, NEXT_LEVEL_MS);
       return;
     }
-    state.pendingSuccessTimeout = setTimeout(() => {
-      state.musicRest = false;
-      const chapter = Math.floor(state.levelIndex / 10) + 1;
-      const title = state.campaignComplete
-        ? { en: 'You did it!', ja: 'ぜんぶクリア！' }
-        : { en: `Chapter ${chapter} Clear!`, ja: `チャプター${chapter}クリア！` };
-      const score = Math.round(state.campaignScore), best = Math.round(feedProgress.bestScore);
-      showMessage(title, {
-        en: `Score: ${score} · Best: ${best} · Best streak: ${feedProgress.bestStreak}`,
-        ja: `スコア: ${score} · ベスト: ${best} · ベストれんぞく: ${feedProgress.bestStreak}`
-      }, state.campaignComplete && oldBest > 0 && score > oldBest);
-    }, 2100);
+    const newBest = state.campaignComplete && oldBest > 0 && state.campaignScore > oldBest;
+    state.pendingSuccessTimeout = setTimeout(() => showRoomCard(newBest), 2100);
+  }
+
+  // The end of a room: its stars, and a shelf to play any of its levels again.
+  function showRoomCard(newBest) {
+    state.musicRest = false;
+    const room = LEVELS[state.levelIndex].room;
+    const items = LEVELS.map((level, index) => ({ level, index })).filter(item => item.level.room === room)
+      .map(({ index }) => ({ index, number: index + 1, stars: Number(feedProgress.levelStars[levelKey(index)]) || 0 }));
+    const stars = items.reduce((sum, item) => sum + item.stars, 0), all = items.length * 3;
+    showMessage(state.campaignComplete ? { en: 'You did it!', ja: 'ぜんぶクリア！' } : { en: 'Room Clear!', ja: 'へやをクリア！' }, {
+      en: `Stars: ${stars} / ${all} · Score: ${Math.round(state.campaignScore)}`,
+      ja: `スター: ${stars} / ${all} · スコア: ${Math.round(state.campaignScore)}`
+    }, !!newBest);
+    window.FeedShelf.show(messageText, items, index => {
+      playSfxConfirm();
+      if (state.replayFrom === null) state.replayFrom = state.levelIndex;
+      state.levelIndex = index;
+      hideMessage();
+      buildLevel(index);
+    });
   }
 
   function checkFail() {
@@ -1414,7 +1494,6 @@
       state.cutCount++;
       SOUND.play('fuse', { x: rope.anchor.x, seconds: rope.delayMs / 1000 });
       if (navigator.vibrate) navigator.vibrate(40);
-      setHudCuts();
       const id = setTimeout(() => {
         rope.cut = true; rope.pending = false; rope.releaseAt = 0;
         SOUND.play('cut', { x: rope.anchor.x, length: rope.length });
@@ -1429,7 +1508,6 @@
     SOUND.play('cut', { x: rope.anchor.x, length: rope.length });
     if (navigator.vibrate) navigator.vibrate(40);
     if (!getActiveRopes().length) state.candy.attached = false;
-    setHudCuts();
     return true;
   }
 
@@ -1548,6 +1626,7 @@
         checkFail();
         clampCandyToFloor();
       }
+      if (!state.lost) updateLights();
       updateBoohaMood();
     }
     // poofEffects update is above — no slashEffects anymore
@@ -1556,9 +1635,27 @@
   // ─────────────────────────────────────────────────
   // Draw
   // ─────────────────────────────────────────────────
+  // Booha floats a little above the floor; his shadow puts him in the room.
   function drawFloor() {
-    ctx.fillStyle = 'rgba(0,0,0,0.22)';
-    ctx.fillRect(0, FLOOR_Y, W, H - FLOOR_Y);
+    const b = state.booha, lift = 1 + state.boohaJumpOffset / 90;
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.34)';
+    ctx.beginPath(); ctx.ellipse(b.x, FLOOR_Y + 4, 66 * lift, 12 * lift, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  // The stars of this catch, popping up one by one over Booha.
+  function drawCatchStars() {
+    if (!state.starsAt || !state.won) return;
+    const t = (state.lastTime - state.starsAt) / 1000, m = boohaMouthPoint();
+    for (let i = 0; i < 3; i++) {
+      const u = Math.max(0, Math.min(1, (t - 0.25 - i * 0.13) / 0.2));
+      if (!u) continue;
+      const lit = i < state.lightsGot, size = (i === 1 ? 26 : 21) * (1 + 0.5 * Math.sin(u * Math.PI));
+      const x = m.x + (i - 1) * 54, y = m.y - (i === 1 ? 206 : 194);
+      drawStar5(ctx, x, y + 3, size * 1.32, '#16091f', u);
+      drawStar5(ctx, x, y, size, lit ? '#ffc93d' : '#5a4a66', u);
+    }
   }
 
   function drawRopes() {
@@ -1581,7 +1678,7 @@
       ctx.beginPath(); ctx.moveTo(ax,ay); ctx.quadraticCurveTo(mx, my+sagY, bx,by);
       ctx.strokeStyle='rgba(255,245,200,0.35)'; ctx.lineWidth=2; ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle='#fff6cf'; ctx.beginPath(); ctx.arc(ax,ay,7,0,Math.PI*2); ctx.fill();
+      STAGE.drawHook(ax, ay);
       ctx.restore();
     }
   }
@@ -1713,7 +1810,8 @@
     // Clear in the untransformed frame first — the rescue zoom below only
     // ever scales content *up*, so clearing before it applies keeps the
     // full canvas covered regardless of zoom.
-    ctx.clearRect(-10,-10,W+20,H+20);
+    const v = STAGE.view;
+    ctx.clearRect(v.left - 10, v.top - 10, v.right - v.left + 20, v.bottom - v.top + 20);
     if (state.rescueFxFrames > 0) {
       const p    = state.rescueFxFrames / RESCUE_FX_FRAMES; // 1 → 0
       const ease = Math.sin(p * Math.PI / 2);                // eased taper
@@ -1728,6 +1826,7 @@
     // A new level drops in from above while Booha slides to his new spot.
     const enter = Math.max(0, state.enterMs / ENTER_MS), gap = enter * enter * enter;
     ctx.save(); ctx.translate(0, -620 * gap);
+    STAGE.drawLights(state.lights, state.lastTime / 1000);
     drawObjects();
     drawRopes();
     drawPoofEffects();   // v7: poof instead of slash, drawn behind candy
@@ -1738,42 +1837,17 @@
     drawBooha();
     ctx.restore();
     drawConfetti();
+    drawCatchStars();
     drawDebugOverlay();
     ctx.restore();
     POP.draw(ctx, W, H);   // after the shake and zoom, so words stay readable
   }
 
   // ─────────────────────────────────────────────────
-  // DOM particle layer
-  // ─────────────────────────────────────────────────
-  function buildDomParticles() {
-    const wrap = document.querySelector('.game-wrap');
-    if (!wrap) return;
-    const layer = document.createElement('div');
-    layer.className = 'particle-layer';
-    wrap.insertBefore(layer, canvas);
-    for (let i = 0; i < 22; i++) {
-      const el       = document.createElement('div');
-      const isBubble = i < 13;
-      el.className   = isBubble ? 'dom-bubble' : 'dom-sparkle';
-      const size     = isBubble ? Math.random()*26+8 : Math.random()*4+1.5;
-      const dur      = isBubble ? Math.random()*14+9 : Math.random()*3+1.8;
-      el.style.cssText = [
-        `left:${Math.random()*100}%`,
-        `width:${size}px`,
-        `height:${size}px`,
-        `animation-duration:${dur}s`,
-        `animation-delay:${(Math.random()*-dur).toFixed(1)}s`,
-        `opacity:${(Math.random()*0.18+0.05).toFixed(2)}`,
-        !isBubble ? `bottom:${Math.random()*100}%` : ''
-      ].filter(Boolean).join(';');
-      layer.appendChild(el);
-    }
-  }
-
-  // ─────────────────────────────────────────────────
   // Main loop
   // ─────────────────────────────────────────────────
+  const STEP_MS = 16.667;
+  let stepDebt = 0;
   function frame(ts) {
     const rawDt = state.lastTime ? Math.min(ts - state.lastTime, 50) : 16.67;
     state.lastTime = ts;
@@ -1782,8 +1856,10 @@
     // its own zoom-taper below, so decrement after drawing this frame.
     POP.update(rawDt / 1000);
     const rescueActive = state.rescueFxFrames > 0;
-    const dt = rescueActive ? rawDt * RESCUE_SLOWMO_SCALE : rawDt;
-    update(dt);
+    // The world moves in steps of 1/60 s whatever the screen does, so a throw
+    // lands the same on every device. A near-60 Hz screen gets exactly one step.
+    stepDebt += rescueActive ? rawDt * RESCUE_SLOWMO_SCALE : Math.abs(rawDt - STEP_MS) < 2.5 ? STEP_MS : rawDt;
+    while (stepDebt >= STEP_MS - 0.01) { stepDebt -= STEP_MS; update(STEP_MS); }
     tickSound();
     draw();
     if (rescueActive) state.rescueFxFrames--;
@@ -1793,24 +1869,7 @@
   // ─────────────────────────────────────────────────
   // Input
   // ─────────────────────────────────────────────────
-  // Draw at the screen's own sharpness (up to 2×) so the big letters stay crisp.
-  function fitCanvas() {
-    const wide = canvas.getBoundingClientRect().width || W;
-    const scale = Math.max(1, Math.min(2, wide * (window.devicePixelRatio || 1) / W));
-    const w = Math.round(W * scale), h = Math.round(H * scale);
-    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-    ctx.setTransform(w / W, 0, 0, h / H, 0, 0);
-  }
-
-  function getCanvasPoint(evt) {
-    const rect = canvas.getBoundingClientRect();
-    const sx = W/rect.width, sy = H/rect.height;
-    const touch = evt.touches&&evt.touches[0];
-    return {
-      x: ((touch?touch.clientX:evt.clientX) - rect.left) * sx,
-      y: ((touch?touch.clientY:evt.clientY) - rect.top)  * sy
-    };
-  }
+  const getCanvasPoint = evt => STAGE.point(evt);
 
   function handleTap(p) {
     if (!state.started) return;
@@ -1875,9 +1934,10 @@
 
   async function boot() {
     setHud(1, 'Loading', '読み込み中');
-    buildDomParticles();
-    fitCanvas();
-    window.addEventListener('resize', fitCanvas);
+    STAGE.init(canvas, ctx);
+    setStage('tall');
+    showRoomPicture(state.levelIndex);
+    window.addEventListener('resize', onResize);
     POP.init({ sounds: {
       letter: (i, p) => SOUND.play('letter', { i, pitch: p.pitch, sad: p.sad, quiet: p.kind === 'level' }),
       word:   p => SOUND.play('word', { sad: p.sad, quiet: p.kind === 'level' })

@@ -10,7 +10,7 @@ These are enforceable file/cache limits or runtime targets, not claims about eve
 | Maximum seasonal image | Karasuki rooms 300 KiB; hub, homework and Maze backgrounds 360 KiB; Millersburg rooms 500 KiB; Millersburg fight arenas 240 KiB; lossy WebP, same size as the default |
 | Maximum decoded room neighborhood cache | current room + direct exits |
 | Maximum decoded Wanderer cache | 48 MiB |
-| Maximum deployed image payload | 82 MiB (every raster under assets/img counts, including every seasonal look) |
+| Maximum deployed image payload | 84 MiB (every raster under assets/img counts, including every seasonal look) |
 | Seasonal image directory | 20 MiB total |
 | Karasuki in-play image set | defaults plus the largest set one look shows ≤ 6.25 MiB |
 | Millersburg in-play image set | defaults plus the largest set one look shows ≤ 12 MiB |
@@ -77,7 +77,7 @@ Keep it working:
 - Revisit only if the published site passes about 700 MB. Even then, trim
   art first.
 
-The 82 MiB image ceiling is the complete deployed image inventory, not the
+The 84 MiB image ceiling is the complete deployed image inventory, not the
 amount a student downloads on one visit. Worlds load their art as needed; the
 service worker does not precache world images in bulk. Seasonal files are
 only requested when the app selects their look. The global limit guards total
@@ -136,11 +136,12 @@ look a phase names must have art, and adding a world needs one budget line
 rooms 500 KiB (more detailed; 388–479 KiB at the same q75). In play, a
 world's defaults plus the largest set one look shows (its own files plus the
 ones it fills from) stay under 6.25 MiB for Karasuki and 12 MiB for
-Millersburg. The `seasonal` directory has a 20 MiB ceiling and the 82 MiB
+Millersburg. The `seasonal` directory has a 20 MiB ceiling and the 84 MiB
 deployment cap counts every look. The seasonal ceiling was raised from 7.5 MiB
 and the deployment cap from 64 MiB for Millersburg's Christmas and winter
 rooms (December 2026; the winter rooms run 261–343 KiB, 4.57 MiB for the set). Subsequent art additions brought the
-deployment cap to 80 MiB; Akiya raises it to 82 MiB. These limits measure what is
+deployment cap to 80 MiB; Akiya raises it to 82 MiB,
+and the Feed Booha rooms (nine pictures, 1.4 MiB) to 84 MiB. These limits measure what is
 published, not what one student downloads. The old-iPad guardrail is the
 decoded cache (current room plus direct exits), which a seasonal room does not
 change because it replaces the default in the same image slot.

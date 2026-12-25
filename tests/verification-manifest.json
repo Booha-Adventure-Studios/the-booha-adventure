@@ -191,6 +191,11 @@
       "reason": "Feed Booha pass 2: every sound made in code, five complete songs, a band that follows the streak, voice ceiling, sound button, no recordings."
     },
     {
+      "path": "tests/feed-pass3.test.cjs",
+      "status": "verify",
+      "reason": "Feed Booha pass 3: every rebuilt layout is winnable with all three lights in the real engine; wide and tall stages, rooms, replay card, old saves."
+    },
+    {
       "path": "tests/feed-rescue-fx.test.cjs",
       "status": "verify",
       "reason": "Current Feed Booha rescue-effects unit test."

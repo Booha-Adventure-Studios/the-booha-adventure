@@ -32,10 +32,12 @@
   // enter: swoop from below, drop letter by letter, ripple, or swell.
   const EVENTS = {
     level:   { en: 'LEVEL',         jp: 'レベル',             color: 'mint',   enter: 'swoop',  rank: 1, size: 76, hold: 0.42, wait: true },
+    room:    { enter: 'swoop', rank: 1, size: 84, hold: 0.95, wait: true },
     yum:     { en: 'YUM!',          jp: 'おいしい！',         color: 'pink',   enter: 'ripple', rank: 2, size: 104, hold: 0.42 },
     chomp:   { en: 'CHOMP!',        jp: 'ぱくっ！',           color: 'orange', enter: 'ripple', rank: 2, size: 96, hold: 0.42 },
     gulp:    { en: 'GULP!',         jp: 'ごくん！',           color: 'blue',   enter: 'ripple', rank: 2, size: 104, hold: 0.42 },
     tasty:   { en: 'TASTY!',        jp: 'うまい！',           color: 'mint',   enter: 'ripple', rank: 2, size: 96, hold: 0.42 },
+    lit:     { en: 'SPARKLING!',    jp: 'きらきら！',         color: 'gold',   enter: 'ripple', rank: 3, size: 84, hold: 0.5 },
     perfect: { en: 'PERFECT!',      jp: 'パーフェクト！',     color: 'gold',   enter: 'swell',  rank: 3, size: 92, hold: 0.5 },
     hot:     { en: 'HOT STREAK!',   jp: 'れんぞく３！',       color: 'gold',   enter: 'drop',   rank: 4, size: 76, hold: 0.5 },
     boo:     { en: 'BOO!',          jp: 'ばあっ！',           color: 'orange', enter: 'swell',  rank: 4, size: 132, hold: 0.55 },
@@ -50,7 +52,7 @@
   const TIERS = [[10, 'rainbow'], [7, 'pink'], [5, 'orange'], [3, 'gold'], [2, 'cream']];
 
   let active = null, waiting = [], notes = [], shards = [];
-  let streak = 0, pulse = 0, clock = 0, yumAt = 0;
+  let streak = 0, pulse = 0, clock = 0, yumAt = 0, cornerX = 486;
   let sounds = { letter() {}, word() {} };
 
   const clamp = (n, a = 0, b = 1) => Math.max(a, Math.min(b, n));
@@ -65,13 +67,15 @@
     }
   }
 
-  // Which word a catch earns. Streak milestones beat PERFECT, which beats the yums.
-  function wordForCatch(count, perfect) {
+  // Which word a catch earns. Streak milestones first, then all
+  // three lights, then PERFECT, then the yums.
+  function wordForCatch(count, perfect, allLights) {
     if (count === 3) return 'hot';
     if (count === 5) return 'boo';
     if (count === 7) return 'rush';
     if (count === 10) return 'booha';
     if (count > 10 && count % 5 === 0) return 'wild';
+    if (allLights) return 'lit';
     if (perfect) return 'perfect';
     return YUMS[yumAt++ % YUMS.length];
   }
@@ -79,12 +83,14 @@
   function say(kind, opts) {
     const event = EVENTS[kind];
     if (!event) return;
-    const en = kind === 'level' ? `LEVEL ${opts && opts.number}` : event.en;
+    if (kind === 'room' && !opts) return;
+    const en = kind === 'level' ? `LEVEL ${opts && opts.number}` : kind === 'room' ? opts.en : event.en;
     const letters = Array.from(en);
     const gap = letters.length > 9 ? 0.034 : 0.045;
     const p = Object.assign({}, event, {
       kind, en, letters, gap, t: 0, landed: 0, thumped: false, waited: 0,
-      jp: kind === 'level' ? `レベル ${opts && opts.number}` : event.jp,
+      jp: kind === 'level' ? `レベル ${opts && opts.number}` : kind === 'room' ? opts.jp : event.jp,
+      color: kind === 'room' ? opts.color : event.color,
       pitch: (opts && opts.pitch) || 0
     });
     p.complete = (letters.length - 1) * gap + LAND;
@@ -104,7 +110,7 @@
     if (count > streak) pulse = 1;
     else if (streak >= 2 && !CALM) {          // a lost streak crumbles
       Array.from('×' + streak).forEach((c, i) => shards.push({
-        c, x: 462 + i * 26, y: 122, vx: (i - 1) * 70 - 30, vy: -180 - i * 40, turn: 0, t: 0
+        c, x: cornerX - 24 + i * 26, y: 122, vx: (i - 1) * 70 - 30, vy: -180 - i * 40, turn: 0, t: 0
       }));
     }
     streak = count;
@@ -174,7 +180,7 @@
     ctx.font = `${size}px ${FONT}`;
     const widths = p.letters.map(c => ctx.measureText(c).width);
     const total = widths.reduce((n, w) => n + w, 0);
-    const fit = Math.min(1, (W - 44) / (total + size * 0.3));
+    const fit = Math.min(W > 1000 ? 1.25 : 1, (W - 44) / (total + size * 0.3));
     ctx.translate(W / 2, H * 0.44);
     ctx.scale(fit, fit);
     if (!CALM) ctx.rotate(-0.035);
@@ -244,7 +250,7 @@
       const color = TIERS.find(t => streak >= t[0])[1];
       const k = CALM ? 0 : pulse;
       const size = Math.min(58, 40 + streak * 1.8);
-      ctx.translate(486, 122);
+      ctx.translate(cornerX, 122);
       ctx.save();
       ctx.rotate(k * (streak % 2 ? 0.16 : -0.16) - 0.06); ctx.scale(1 + k * 0.55, 1 + k * 0.55);
       const text = '×' + streak;
@@ -262,6 +268,7 @@
   function clear() { active = null; waiting = []; notes = []; }
 
   window.FeedPop = {
+    setStage(width) { cornerX = width - 54; },
     init, say, note, setStreak, update, draw, drawStreak, clear, wordForCatch,
     state: () => ({ active: active && active.kind, waiting: waiting.map(p => p.kind), streak, notes: notes.length, shards: shards.length }),
     EVENTS
