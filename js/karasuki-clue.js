@@ -70,7 +70,7 @@
   }
 
   /* d: { loadSave(), writeSave(data), weekly(data) (weekly.worlds.utsuroba),
-          duck(low), onTake(orb), onFalse(orb), onClosed(), onQuestEnded(), boohaSrc(), calm } */
+          isCurrent(orb, data), duck(low), onTake(orb), onFalse(orb), onSaveFailed(), onClosed(), onQuestEnded(), boohaSrc(), calm } */
   function createClue(d) {
     const Voice = root.UtsurobaVoice;
     const Conversation = root.UtsurobaConversation;
@@ -107,7 +107,7 @@
       isHeard: (id, text) => Voice.isHeard(record(d.loadSave(), id), LINES, id, text),
       markHeard(id, text) {
         const data = d.loadSave();
-        if (Voice.markHeard(record(data, id), LINES, id, text)) d.writeSave(data);
+        if (current && d.isCurrent(current, data) && Voice.markHeard(record(data, id), LINES, id, text)) d.writeSave(data);
       },
       typeTick() {},
       onMash: endQuest,
@@ -154,7 +154,7 @@
     // The false shape is gone; the Drifter answers in their own voice.
     function refuse(drifter, look, button) {
       ui('ghostError');
-      d.onFalse(current);
+      if (!d.onFalse(current)) { close(); d.onSaveFailed(); return; }
       scene.show({
         look: 'memory',
         drifter,
@@ -181,18 +181,21 @@
     // Mashing: the clues and what was heard are gone. Back to the Drifter.
     function endQuest(drifterId) {
       const data = d.loadSave();
+      if (!current || !d.isCurrent(current, data)) { close(); d.onSaveFailed(); return; }
       const ended = Voice.endQuest(d.weekly(data), drifterId);
-      d.writeSave(data);
+      delete data.weekly.drifterQuest;
+      const saved = d.writeSave(data);
       close();
-      d.onQuestEnded();
+      if (saved) d.onQuestEnded(); else d.onSaveFailed();
       ui('ghostError');
-      Conversation.showAngry(!!ended, d.boohaSrc(), () => {});
+      Conversation.showAngry(!!ended && saved, d.boohaSrc(), () => {});
     }
 
     return {
       open,
       close,
       isOpen: () => !!current,
+      closeIfStale() { if (current && !d.isCurrent(current, d.loadSave())) close(); },
       hidden: () => scene.hidden(),
       // Fetch the next clues while the player walks to them.
       prepare(orbs, drifterId) { orbs.forEach(orb => { if (orb.trailEntry) voice.prepare(orb.falseFrom || drifterId, orb.trailEntry.text); }); },

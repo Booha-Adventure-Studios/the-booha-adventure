@@ -213,4 +213,33 @@ const lift = walk.indexOf('fadeEl.style.opacity = "0";');
 assert(sprites !== -1 && reveal > sprites && reveal < lift, 'a walk starts the reveal as the fade lifts');
 assert(fnBody('updateWanderers').includes('WDRAW.tick(w, now, w.size || WANDERER_SIZE);'), 'glitter and readiness tick through the draw file');
 
+// A halo is visual feedback while an image is pending. The story tap is
+// offered once the intended sprite has actually begun its reveal.
+{
+  const first = img(), popup = img(), alternate = img();
+  const w = Object.assign(wanderer([first, popup, alternate]), {
+    name: 'Wanderer', frames: ['a', 'b', 'c'], size: 30,
+  });
+  let now = 1000, opened = 0;
+  const clickSource = source.slice(source.indexOf('function clickCheckWanderers('), source.indexOf('function wandererPoseScale('));
+  const click = vm.runInNewContext(`(${clickSource})`, {
+    window: sandbox.window, WDRAW: D, performance: { now: () => now },
+    wandererPopCooldownUntil: 0, activeWanderers: [w], cardHostHit: () => null,
+    wandererPoseScale: () => 1, openWandererPop: () => { opened++; }, WANDERER_SIZE: 22,
+  });
+  D.beginEntry([w]); D.beginReveal([w], now);
+  assert.strictEqual(click(w.rx, w.ry), false);
+  finish(first);
+  assert.strictEqual(click(w.rx, w.ry), false, 'a loaded alternate-inactive base does not make an unseen map pose tappable');
+  finish(alternate);
+  frame(w, now);
+  assert.strictEqual(click(w.rx, w.ry), false, 'the reveal starts at zero opacity');
+  now += REVEAL_MS;
+  frame(w, now);
+  assert.strictEqual(click(w.rx, w.ry), true);
+  assert.strictEqual(opened, 1);
+  assert.match(source, /\[images\[1\], images\[0\], images\[2\]\]\.find\(image => image\?\.complete && image\.naturalWidth > 0\)/,
+    'the story uses the ready map image if the large portrait and base are delayed');
+}
+
 console.log('Karasuki Wanderer reveal test passed: halo until ready, staggered materialize as the screen clears, no replay on refresh, clock-timed.');

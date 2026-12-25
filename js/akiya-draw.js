@@ -7,7 +7,8 @@
      the room. Small on purpose: it is soft anyway, and old iPads thank us.
    - arrow(): smoke in the shape of an arrow. It leans toward Booha and
      sometimes flinches.
-   - shadow(): the faceless figure that comes when the screen is upright.
+   - upright(): the faceless figure that comes when the screen is upright.
+   - shadow(): the same figure in the house. grab(): it has Booha.
    ============================================================ */
 (function () {
   'use strict';
@@ -59,7 +60,7 @@
 
   // How bright a lamp is right now (0-1).
   function flicker(kind, now, calm) {
-    if (calm || kind === 'steady') return 1;
+    if (calm || kind === 'steady' || kind === 'hang') return 1;
     if (kind === 'moon') return 0.85 + 0.15 * Math.sin(now / 2600);
     if (kind === 'flame') return 0.84 + 0.1 * Math.sin(now / 130) + 0.06 * Math.sin(now / 47);
     const beat = Math.sin(now / 1900) + Math.sin(now / 733 + 2);
@@ -74,6 +75,7 @@
     for (let i = 1; i <= 7; i++) { SHAPE.push([38 - i * 5.6, -i * 4.9, 1 - i * 0.05]); SHAPE.push([38 - i * 5.6, i * 4.9, 1 - i * 0.05]); }
   })();
   // near: 0 far away, 1 touching. shown: 0-1 fade.
+  const ARROW_SIZE = 0.6;
   function arrow(ctx, exit, near, shown, now, calm, booha) {
     if (shown <= 0) return;
     const seed = exit.x * 0.013 + exit.y * 0.007;
@@ -82,7 +84,7 @@
     const away = Math.atan2(booha.y - exit.y, booha.x - exit.x);
     ctx.save();
     ctx.translate(exit.x + Math.cos(away) * reach, exit.y + Math.sin(away) * reach);
-    ctx.rotate(ANGLE[exit.dir] + (flinch ? 0.16 : 0));
+    ctx.rotate(ANGLE[exit.dir] + (flinch ? 0.16 : 0)); ctx.scale(ARROW_SIZE, ARROW_SIZE);
     ctx.globalCompositeOperation = 'lighter';
     const breathe = calm ? 0.7 : 0.62 + 0.2 * Math.sin(now / 640 + seed * 5);
     SHAPE.forEach(([px, py, weight], i) => {
@@ -100,9 +102,9 @@
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < 5; i++) {
       const p = (now / 2600 + i / 5 + seed) % 1;
-      const r = 9 + p * 17;
+      const r = 6 + p * 10;
       ctx.globalAlpha = shown * Math.sin(p * Math.PI) * (0.1 + near * 0.12);
-      ctx.drawImage(puff, exit.x - 30 + i * 15 + Math.sin(p * 6 + i) * 11 - r, exit.y - p * 78 - r, r * 2, r * 2);
+      ctx.drawImage(puff, exit.x - 18 + i * 9 + Math.sin(p * 6 + i) * 7 - r, exit.y - p * 48 - r, r * 2, r * 2);
     }
     ctx.restore();
   }
@@ -127,6 +129,10 @@
     });
     const small = sheet(48, 96), s = small.getContext('2d');
     s.imageSmoothingEnabled = true; s.drawImage(c, 0, 0, 48, 96);
+    // No feet: it thins out toward the floor.
+    const thin = s.createLinearGradient(0, 70, 0, 95);
+    thin.addColorStop(0, 'rgba(0,0,0,0)'); thin.addColorStop(1, 'rgba(0,0,0,1)');
+    s.globalCompositeOperation = 'destination-out'; s.fillStyle = thin; s.fillRect(0, 70, 48, 26);
     return small;
   })();
 
@@ -149,9 +155,33 @@
     ctx.restore();
   }
 
+  // In a room, standing on x, y. Black on black would be nothing, so a little
+  // cold light stands behind it.
+  function shadow(ctx, x, y, tall, shown, now, calm, lean) {
+    if (shown <= 0.01) return;
+    const wide = tall * 0.5, sway = calm ? 0 : Math.sin(now / 430) * tall * 0.008;
+    ctx.save();
+    ctx.translate(x + sway, y); ctx.rotate(lean || 0);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 0.2 * shown; ctx.drawImage(puff, -wide * 0.85, -tall * 1.16, wide * 1.7, tall * 1.25);
+    ctx.globalAlpha = 0.13 * shown; ctx.drawImage(puff, -wide * 0.5, -tall * 1.12, wide, tall * 0.55);
+    ctx.globalCompositeOperation = 'source-over';
+    if (!calm) for (let i = 0; i < 3; i++) { ctx.globalAlpha = 0.24 * shown; ctx.drawImage(figure, -wide / 2 + Math.sin(now / 260 + i * 2.1) * wide * 0.07, -tall * (1.01 + i * 0.012), wide, tall); }
+    ctx.globalAlpha = 0.94 * shown; ctx.drawImage(figure, -wide / 2, -tall, wide, tall);
+    ctx.restore();
+  }
+  // Caught: it fills the screen. `p` 0-1, then only black.
+  function grab(ctx, w, h, p, from) {
+    const q = p * p, tall = from.tall + (h * 4.2 - from.tall) * q;
+    const x = from.x + (w / 2 - from.x) * p, top = (from.y - from.tall) * (1 - p) - h * 0.55 * q;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5 * (1 - q); ctx.drawImage(puff, x - tall * 0.5, top - tall * 0.1, tall, tall); ctx.restore();
+    ctx.drawImage(figure, x - tall * 0.25, top, tall * 0.5, tall);
+    ctx.fillStyle = `rgba(2,2,4,${Math.pow(p, 5)})`; ctx.fillRect(0, 0, w, h);
+  }
+
   // A soft cold light, for prizes and glints. The caller sets the alpha.
   function glow(ctx, x, y, r) { ctx.drawImage(puff, x - r, y - r, r * 2, r * 2); }
   function glint(ctx, x, y, r) { ctx.drawImage(ember, x - r, y - r, r * 2, r * 2); }
 
-  window.BoohaAkiyaDraw = { dark, flicker, arrow, upright, glow, glint };
+  window.BoohaAkiyaDraw = { dark, flicker, arrow, upright, shadow, grab, glow, glint };
 })();

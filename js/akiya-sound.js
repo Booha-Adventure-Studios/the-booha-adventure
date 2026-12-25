@@ -157,6 +157,13 @@
       notes.forEach((f, i) => { tone(to, t + at, f, 0.7, 1.5); tone(to, t + at, f * 3.02, 0.16, 0.6); at += 0.26 + i * i * 0.0042; });
     },
     giggle(t) { const to = out(0.16, -0.2, 0.25); [880, 990, 932, 1108, 988].forEach((f, i) => tone(to, t + i * 0.13, f, 0.5, 0.11, 'triangle', f * 1.12)); },
+    // The shadow is standing somewhere.
+    appear(t, o) { const to = out(0.5, o.pan); [61.7, 65.4, 92.5].forEach(f => { const s = ctx.createOscillator(), g = ctx.createGain(); s.type = 'sawtooth'; s.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.11, t + 1.3); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.6); s.connect(g); g.connect(to); s.start(t); s.stop(t + 2.7); }); hiss(to, t, 0.2, 2.2, 'bandpass', 500, 1500, 2, 1.2); },
+    // It has seen him.
+    hunt(t, o) { const to = out(0.6, o.pan); [233, 247, 370, 392].forEach(f => tone(to, t, f, 0.2, 1.1, 'sawtooth', f * 0.86)); tone(to, t, 58, 0.9, 0.7, 'sine', 34); },
+    lost(t) { const to = out(0.3); hiss(to, t, 0.5, 1.7, 'bandpass', 1100, 260, 1, 0.3); },
+    lampout(t, o) { const to = out(0.7, o.pan); hiss(to, t, 0.6, 0.05, 'highpass', 3200); tone(to, t, 1900, 0.3, 0.07, 'square', 300); tone(to, t + 0.03, 70, 0.9, 0.35, 'sine', 40); },
+    slam(t) { const to = out(1); hiss(to, t, 0.5, 0.3, 'bandpass', 600, 1200, 1.4, 0.2); tone(to, t + 0.3, 62, 1, 0.8, 'sine', 28); hiss(to, t + 0.3, 0.9, 0.22, 'lowpass', 900); [0.8, 0.98].forEach(at => { hiss(to, t + at, 0.5, 0.05, 'bandpass', 1500, 0, 4); tone(to, t + at, 170, 0.5, 0.08, 'triangle', 90); }); },
     paper(t) { const to = out(0.35); hiss(to, t, 0.5, 0.3, 'highpass', 2600, 4200, 0.7, 0.05); },
     outside(t) { const to = out(0.3); [262, 330, 392, 523].forEach((f, i) => tone(to, t + i * 0.16, f, 0.5, 2.4)); },
   });

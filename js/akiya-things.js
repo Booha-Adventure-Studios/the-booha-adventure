@@ -23,8 +23,8 @@
     keyring: [0.123, 0.115, 0.873, 0.891],
   };
   // How wide the whole square is drawn in a room, at spot size 1.
-  const WIDE = { box: 235, music: 215, doll: 330, clock: 330, 'doll-head': 128, 'musicbox-handle': 118, 'photo-left': 150, 'photo-right': 150 };
-  const PIECE_WIDE = 128;
+  const WIDE = { box: 205, music: 180, doll: 300, clock: 320, 'doll-head': 96, 'musicbox-handle': 88, 'photo-left': 112, 'photo-right': 112 };
+  const PIECE_WIDE = 98;
   const PIVOT = [0.5, 0.833];                 // the hole in a clock hand
   const DIAL = [0.5, 0.331];                  // the post of the clock
   const HAND_SIZE = 0.2;
@@ -181,18 +181,25 @@
     else stamp(c, name, x, y, wide, { alpha: up });
   }
 
-  // look: { thing, mode: 'look' | 'use' | 'photo', t, pieces, finishes }
+  // look: { thing, mode: 'look' | 'use' | 'photo' | 'piece', t, pieces, finishes,
+  // ask } (ask: the buttons need the bottom of the screen)
   function closeUp(c, look, w, h, calm, ring, roomPicture) {
     const t = look.t, shown = smooth(t / 320);
     c.fillStyle = `rgba(2,2,4,${0.86 * shown})`; c.fillRect(0, 0, w, h);
-    const size = Math.min(h * 0.92, w * 0.8), cx = w / 2, cy = h * 0.5;
+    const size = Math.min(h * 0.92, w * 0.8), cx = w / 2, cy = h * (look.ask ? 0.4 : 0.5);
     c.save(); c.globalAlpha = shown;
     c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.16 * shown; D.glow(c, cx, cy, size * 0.72);
     c.globalCompositeOperation = 'source-over'; c.globalAlpha = shown;
 
+    if (look.mode === 'piece') {
+      const id = look.thing.id, b = BOX[id], turn = calm ? 0 : Math.sin(t / 900) * 0.05;
+      stamp(c, id, cx, cy, size * 0.72 * (0.9 + 0.1 * shown), { at: [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], turn });
+      c.restore();
+      return;
+    }
     if (look.mode === 'photo') {
       const both = look.pieces.length > 1, join = both ? smooth((t - 250) / 750) : 1;
-      const scale = Math.min(h * 0.8 / 400, w * 0.86 / 640);
+      const scale = Math.min(h * 0.8 / 400, w * 0.86 / 640) * (look.ask ? 0.74 : 1);
       const place = (half, side) => {
         const art = photo([half], roomPicture);
         const gap = both ? (1 - join) * w * 0.2 * side : 0;

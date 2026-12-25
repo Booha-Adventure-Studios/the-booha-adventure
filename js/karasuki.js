@@ -159,7 +159,7 @@ const HAPPY_HOUSE_PORTAL = {
   // CALENDAR is loaded before this file. Use its numeric academic week for
   // seeded orb placement so layouts can change intentionally by curriculum
   // week instead of silently falling back to week 1.
-  const boohaWeek = (() => {
+  function academicWeek() {
     try {
       const cw = window.CALENDAR.getCurrentCurriculumWeek();
       const w  = window.CALENDAR.getAcademicWeekNumber(cw);
@@ -168,7 +168,8 @@ const HAPPY_HOUSE_PORTAL = {
       console.error('[Karasuki] Week resolution failed:', e);
     }
     return 1;
-  })();
+  }
+  const boohaWeek = academicWeek();
   const primary   = monthPrimary(boohaWeek);
   const secondary = monthSecondary(boohaWeek);
 
@@ -714,8 +715,10 @@ const HAPPY_HOUSE_PORTAL = {
 
   function buildWeeklyOrbs() {
     const quest = loadDrifterQuest();
-    const memIdx    = (quest && quest.memIdx != null) ? quest.memIdx : 1;
-    const drifterId = (quest && quest.active) ? quest.active : 'ks';
+    const scope = clueQuestScope(quest);
+    if (!scope) return [];
+    const memIdx    = scope.memIdx;
+    const drifterId = scope.active;
     const correctMemoryId = `${drifterId}_a${String(memIdx).padStart(2, '0')}`;
 
     /* Pass 3: an episode with a trail gets one authored evidence box at a
@@ -723,14 +726,14 @@ const HAPPY_HOUSE_PORTAL = {
        sweeping Karasuki for an invisible random target. */
     const episode = getQuestEpisode(quest);
     if (quest && quest.active === drifterId && episode && Array.isArray(episode.trail) && episode.trail.length) {
-      const trailIndex = Number.isInteger(quest.trailIndex) ? quest.trailIndex : 0;
+      const trailIndex = scope.trailIndex;
       const entry = episode.trail[trailIndex];
       if (!entry) return [];
       // Two boxes: this clue and a false memory (js/karasuki-clue.js). The deal
       // holds through a reload and changes when a false one was taken.
       const others = window.UTSUROBA_DATA.drifters.map(d => ({ drifterId: d.id, trail: window.UTSUROBA_EPISODES_RESOLVE(d.episodeId, quest.readingDifficulty)?.trail }));
-      const taken = quest.falseTaken || 0;
-      const seed = boohaWeek * 7919 + others.findIndex(o => o.drifterId === drifterId) * 613 + trailIndex * 97 + 5;
+      const taken = scope.falseTaken;
+      const seed = academicWeek() * 7919 + others.findIndex(o => o.drifterId === drifterId) * 613 + trailIndex * 97 + 5;
       const rngFrom = n => { const rng = seededRng(n); for (let i = 0; i < 8; i++) rng(); return rng; };   // small seeds start out alike
       const wrong = window.KarasukiClue.falseClue(others, drifterId, trailIndex, rngFrom(seed)(), taken);
       const deal = rngFrom(seed + taken * 31);
@@ -751,6 +754,7 @@ const HAPPY_HOUSE_PORTAL = {
         ? episode.worldEcho.motif : 'lantern';
       const orbs = [{
         memoryId: entry.id,
+        questScope: scope,
         finalMemoryId: correctMemoryId,
         trailId: entry.id,
         trailIndex,
@@ -867,6 +871,34 @@ const HAPPY_HOUSE_PORTAL = {
     }
   }
 
+  // Bind each dealt box to the student, occurrence, quest, and exact trail step.
+  function clueQuestScope(quest) {
+    const week = wandererWeekKey();
+    const student = window.BoohaSaveFile?.key?.();
+    if (!week || !student || !quest?.active || quest.state !== 'accepted' ||
+        (quest.weekKey && quest.weekKey !== week)) return null;
+    return {
+      week, student, active: quest.active, questId: quest.questId, memIdx: quest.memIdx ?? 1,
+      episodeId: quest.episodeId, difficulty: quest.readingDifficulty,
+      trailIndex: Number.isInteger(quest.trailIndex) ? quest.trailIndex : 0,
+      falseTaken: Number(quest.falseTaken) || 0,
+    };
+  }
+
+  function isCurrentClue(orb, data, sameDeal = true) {
+    const expected = orb?.questScope;
+    if (!expected || !data) return false;
+    const quest = weeklyUtsurobaState(data).drifterQuest;
+    const actual = clueQuestScope(quest);
+    if (!actual ||
+        expected.student !== actual.student || expected.week !== actual.week ||
+        expected.active !== actual.active || expected.questId !== actual.questId || expected.memIdx !== actual.memIdx ||
+        expected.episodeId !== actual.episodeId || expected.difficulty !== actual.difficulty ||
+        expected.trailIndex !== actual.trailIndex || orb.trailIndex !== actual.trailIndex ||
+        (sameDeal && expected.falseTaken !== actual.falseTaken)) return false;
+    return getQuestEpisode(quest)?.trail?.[actual.trailIndex]?.id === orb.trailId;
+  }
+
   function loadDrifterQuest() {
     const now = performance.now();
     if (_questCacheAt && (now - _questCacheAt) < QUEST_CACHE_MS) return _questCache;
@@ -874,7 +906,9 @@ const HAPPY_HOUSE_PORTAL = {
       const data = (window.BoohaAdventure && BoohaAdventure.save)
         ? BoohaAdventure.save.load()
         : null;
-      _questCache   = data ? (weeklyUtsurobaState(data).drifterQuest || data.weekly?.drifterQuest || null) : null;
+      const quest = data ? weeklyUtsurobaState(data).drifterQuest : null;
+      const week = wandererWeekKey();
+      _questCache = quest?.active && week && (!quest.weekKey || quest.weekKey === week) ? quest : null;
       _questCacheAt = now;
       return _questCache;
     } catch (e) {
@@ -883,20 +917,22 @@ const HAPPY_HOUSE_PORTAL = {
     }
   }
 
-  function saveDrifterQuest(patch) {
+  function saveDrifterQuest(orb, makePatch) {
     try {
       if (!window.BoohaAdventure || !BoohaAdventure.save) {
-        console.error('[Karasuki] Save system unavailable — quest NOT written.');
+        console.error('[Karasuki] Save system unavailable.');
         return false;
       }
       const data = BoohaAdventure.save.load();
-      const world = weeklyUtsurobaState(data);
-      if (!world.drifterQuest) world.drifterQuest = {};
-      Object.assign(world.drifterQuest, patch);
+      if (!isCurrentClue(orb, data)) return false;
+      const quest = weeklyUtsurobaState(data).drifterQuest;
+      Object.assign(quest, makePatch(quest));
+      if (!quest.weekKey) quest.weekKey = orb.questScope.week;
+      delete data.weekly.drifterQuest;
       const ok = BoohaAdventure.save.save(data);
       invalidateQuestCache();
-      if (!ok) console.error('[Karasuki] Quest write BLOCKED — no identity.');
-      if (ok && window.BoohaSync) BoohaSync.checkpoint('adventure');
+      if (!ok) console.error('[Karasuki] Quest write blocked.');
+      if (ok && window.BoohaSync) { try { BoohaSync.checkpoint('adventure'); } catch (_) {} }
       return ok;
     } catch (e) {
       console.error('[Karasuki] Quest write failed:', e);
@@ -904,20 +940,29 @@ const HAPPY_HOUSE_PORTAL = {
     }
   }
 
- function initOrbs() {
+  function refreshMemoryTrail() {
+    invalidateQuestCache();
     weeklyOrbs = buildWeeklyOrbs();
-    const quest = loadDrifterQuest();
-    if (quest && quest.collectedMemoryId) {
-      for (const orb of weeklyOrbs) {
-        if (orb.memoryId === quest.collectedMemoryId) { orb.collected = true; break; }
-      }
-    }
+    updateTrailHud();
+    renderEchoesTracker();
+  }
+
+  function refreshMemoryTrailOnReturn() {
+    if (clue) clue.closeIfStale();
+    lastTrailStep = null;
+    lastLitEchoIds = null;
+    refreshMemoryTrail();
+  }
+
+  function clueSaveFailed() {
+    refreshMemoryTrail();
+    showToast('Clue could not be saved. Try again. / ほぞんできませんでした。');
+  }
+
+  function initOrbs() {
+    weeklyOrbs = buildWeeklyOrbs();
     if (window.UTSUROBA_EPISODES_READY) {
-      window.UTSUROBA_EPISODES_READY.then(() => {
-        weeklyOrbs = buildWeeklyOrbs();
-        updateTrailHud();
-        renderEchoesTracker();
-      }).catch(() => {});
+      window.UTSUROBA_EPISODES_READY.then(refreshMemoryTrail).catch(() => {});
     }
   }
 
@@ -979,7 +1024,7 @@ const HAPPY_HOUSE_PORTAL = {
 
   function getOrbsForRoom(roomId) {
     const quest = loadDrifterQuest();
-    if (!quest || (quest.state !== 'accepted' && quest.state !== 'collected')) return [];
+    if (!quest || quest.state !== 'accepted') return [];
     return weeklyOrbs.filter(o => o.roomId === roomId && !o.collected);
   }
 
@@ -1309,22 +1354,22 @@ const HAPPY_HOUSE_PORTAL = {
       loadSave: () => BoohaAdventure.save.load(),
       writeSave: data => BoohaAdventure.save.save(data),
       weekly: weeklyUtsurobaState,
+      isCurrent: (orb, data) => isCurrentClue(orb, data, false),
       duck(low) { if (low) musicHush.hush(); else musicHush.lift(); },
       onTake: doCollect,
-      onFalse() {
-        saveDrifterQuest({ falseTaken: ((loadDrifterQuest() || {}).falseTaken || 0) + 1 });
-        weeklyOrbs = buildWeeklyOrbs();
+      onFalse(orb) {
+        const saved = saveDrifterQuest(orb, quest => ({ falseTaken: (Number(quest.falseTaken) || 0) + 1 }));
+        if (saved) refreshMemoryTrail();
+        return saved;
       },
+      onSaveFailed: clueSaveFailed,
       onClosed() {
         orbPopCooldownUntil = performance.now() + POPUP_COOLDOWN_MS;
         scheduleKarasukiFrame();
       },
       onQuestEnded() {
-        invalidateQuestCache();
         if (window.BoohaSync) BoohaSync.checkpoint('adventure');
-        weeklyOrbs = buildWeeklyOrbs();
-        updateTrailHud();
-        renderEchoesTracker();
+        refreshMemoryTrail();
       },
       boohaSrc: () => ghostImg.src,
       calm: typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -1332,72 +1377,52 @@ const HAPPY_HOUSE_PORTAL = {
   }
 
   function openOrbPanel(orb) {
-    const quest = loadDrifterQuest();
+    if (!isCurrentClue(orb, window.BoohaAdventure?.save?.load?.())) { refreshMemoryTrail(); return; }
     const colors = ORB_MOTIF_COLORS[orb.motif] || ORB_MOTIF_COLORS.lantern;
     state.clickTarget = null;
-    clue.open(orb, quest && quest.active, { ring: colors.shadow, glow: `rgba(${colors.glowRGBA},.45)` });
+    clue.open(orb, orb.questScope.active, { ring: colors.shadow, glow: `rgba(${colors.glowRGBA},.45)` });
   }
 
   function isOrbPanelOpen() { return !!clue && clue.isOpen(); }
 
   function doCollect(orb) {
-    orb.collected = true;
-    playCollectChime();
-    if (orb.isTrail) {
-      const quest = loadDrifterQuest();
-      const episode = getQuestEpisode(quest);
-      const trail = episode && Array.isArray(episode.trail) ? episode.trail : [];
-      const fragments = Array.isArray(quest && quest.collectedFragments)
-        ? quest.collectedFragments.slice() : [];
+    if (!orb.isTrail || !orb.isCorrect || orb.falseFrom) return false;
+    let nextIndex, trailLength, complete;
+    const saved = saveDrifterQuest(orb, quest => {
+      const trail = getQuestEpisode(quest).trail;
+      const fragments = Array.isArray(quest.collectedFragments) ? quest.collectedFragments.slice() : [];
       if (!fragments.includes(orb.trailId)) fragments.push(orb.trailId);
-      const nextIndex = orb.trailIndex + 1;
-      const complete = nextIndex >= trail.length;
-      saveDrifterQuest({
+      nextIndex = orb.trailIndex + 1;
+      trailLength = trail.length;
+      complete = nextIndex >= trailLength;
+      return {
         collectedFragments: fragments,
         trailIndex: nextIndex,
         collectedMemoryId: complete ? orb.finalMemoryId : null,
         orbIsCorrect: complete,
         state: complete ? 'collected' : 'accepted',
-      });
-      weeklyOrbs = buildWeeklyOrbs();
-      updateTrailHud();
-      /* Round 2 Pass 14: an actual pickup used to be just a sound plus
-         the orb quietly vanishing — easy to miss. A bigger card that
-         pops for a couple seconds makes "you got it" unmistakable,
-         and doubles the trail counter here so it reads at a glance
-         without needing to look over at the corner HUD. */
-      if (window.UtsuCard) {
-        window.UtsuCard.showRewardPop(complete ? {
-          motif: orb.motif, icon: '✦',
-          title: 'Memory complete!',
-          subHTML: window.UtsuFurigana?.sentence
-            ? window.UtsuFurigana.sentence('記憶が完成した！', { '記憶': 'きおく', '完成': 'かんせい' })
-            : '記憶が完成した！',
-        } : {
-          motif: orb.motif, icon: '❖',
-          title: `Clue found! ${nextIndex} / ${trail.length}`,
-          subHTML: window.UtsuFurigana?.sentence
-            ? `${window.UtsuFurigana.sentence('手がかりを見つけた！', { '手がかり': 'てがかり', '見つけた': 'みつけた' })} ${nextIndex} / ${trail.length}`
-            : `手がかりを見つけた！ ${nextIndex} / ${trail.length}`,
-        });
-      }
-      return;
-    }
-    saveDrifterQuest({
-      collectedMemoryId : orb.memoryId,
-      orbIsCorrect    : orb.isCorrect,
-      state           : 'collected',
+      };
     });
+    if (!saved) { clueSaveFailed(); return false; }
+    orb.collected = true;
+    playCollectChime();
+    refreshMemoryTrail();
     if (window.UtsuCard) {
-      window.UtsuCard.showRewardPop({
-        motif: orb.motif,
-        icon: '✦',
-        title: 'Memory found!',
+      window.UtsuCard.showRewardPop(complete ? {
+        motif: orb.motif, icon: '✦',
+        title: 'Memory complete!',
         subHTML: window.UtsuFurigana?.sentence
-          ? window.UtsuFurigana.sentence('記憶を見つけた！', { '記憶': 'きおく', '見つけた': 'みつけた' })
-          : '記憶を見つけた！',
+          ? window.UtsuFurigana.sentence('記憶が完成した！', { '記憶': 'きおく', '完成': 'かんせい' })
+          : '記憶が完成した！',
+      } : {
+        motif: orb.motif, icon: '❖',
+        title: `Clue found! ${nextIndex} / ${trailLength}`,
+        subHTML: window.UtsuFurigana?.sentence
+          ? `${window.UtsuFurigana.sentence('手がかりを見つけた！', { '手がかり': 'てがかり', '見つけた': 'みつけた' })} ${nextIndex} / ${trailLength}`
+          : `手がかりを見つけた！ ${nextIndex} / ${trailLength}`,
       });
     }
+    return true;
   }
 
 /* ═══════════════════════════════════════════
@@ -3495,7 +3520,8 @@ const HAPPY_HOUSE_PORTAL = {
     const c = w.color;
     box.style.border     = `1px solid ${c}44`;
     box.style.boxShadow  = `0 0 0 1px ${c}33,0 0 30px ${c}55,0 0 70px ${c}22`;
-    const poseImg = (w.images && w.images.length > 1 && w.images[1].complete && w.images[1].naturalWidth > 0) ? w.images[1] : (w.images && w.images[0] && w.images[0].complete ? w.images[0] : null);
+    const images = w.images || [];
+    const poseImg = [images[1], images[0], images[2]].find(image => image?.complete && image.naturalWidth > 0);
     portrait.style.background   = '#0a0a18';
     portrait.style.borderBottom = `1px solid ${c}22`;
     portraitFade.style.background = `linear-gradient(to bottom,transparent,#080810)`;
@@ -3546,6 +3572,9 @@ const HAPPY_HOUSE_PORTAL = {
     if (cardTarget) { openCardEncounter(cardTarget); return true; }
     for (const w of activeWanderers) {
       if (!w.name || !w.frames) continue;
+      const poses = window.KarasukiWandererPoses;
+      const image = WDRAW ? WDRAW.intendedImage(w) : poses ? poses.shownImage(w) : w.images?.[0];
+      if (!image?.complete || !image.naturalWidth || (WDRAW && WDRAW.progress(w, performance.now()) <= 0)) continue;
       const sz = w.size || WANDERER_SIZE;
       // A scaled map pose grows upward from the feet, so its tap area does too.
       const k = wandererPoseScale(w);
@@ -4656,6 +4685,7 @@ const HAPPY_HOUSE_PORTAL = {
     if (fadeEl) { fadeEl.style.transition = 'none'; fadeEl.style.opacity = '0'; }
     state.mazeExiting = false; state.muenbaExiting = false; state.grimmerglenExiting = false;
     state.musicStarted = false;
+    refreshMemoryTrailOnReturn();
   });
 
   const GRIMMERGLEN_THEME = {
@@ -5071,10 +5101,11 @@ const HAPPY_HOUSE_PORTAL = {
         if (window.BoohaAdventure && BoohaAdventure.save) {
           const data = BoohaAdventure.save.load();
           weeklyUtsurobaState(data).drifterQuest = null;
+          delete data.weekly.drifterQuest;
           BoohaAdventure.save.save(data);
           invalidateQuestCache();
         }
-        weeklyOrbs.forEach(o => o.collected = false);
+        refreshMemoryTrailOnReturn();
       } catch(_) {}
       
     });
@@ -6819,8 +6850,7 @@ function drawObserver(now) {
     document.addEventListener('booha:weeklyReset', () => {
       refreshWanderersForRoom();
       refreshNuppiChargeState();
-      lastLitEchoIds = null;
-      renderEchoesTracker();
+      refreshMemoryTrailOnReturn();
     });
     
     window.addEventListener("resize",()=>{ fitStage(); resizeCanvas(); });
@@ -6838,6 +6868,7 @@ function drawObserver(now) {
       return;
     }
     lastTickTime = 0;
+    if (worldInitialized) refreshMemoryTrailOnReturn();
     scheduleKarasukiFrame();
   });
 

@@ -786,6 +786,7 @@
     const world = ensureWeeklyUtsuroba(data);
     world.drifterQuest = {
       active           : id,
+      questId          : window.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`,
       state            : 'accepted',
       weekKey          : getWeekSeed(),
       memIdx,
@@ -817,7 +818,7 @@
 
   function sameReadingQuest(current, expected) {
     return !!(current && expected && current.active === expected.active &&
-      current.memIdx === expected.memIdx && current.weekKey === expected.weekKey &&
+      current.questId === expected.questId && current.memIdx === expected.memIdx && current.weekKey === expected.weekKey &&
       current.episodeId === expected.episodeId &&
       current.readingDifficulty === expected.readingDifficulty &&
       ['collected', 'reading'].includes(current.state));

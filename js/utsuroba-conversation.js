@@ -322,6 +322,7 @@
           if (result === 'heard' && !line.fresh) d.markHeard(id(), line.en);
           if (result === 'heard' || (result === 'stopped' && skipping)) { complete(i); gapThenNext(); return; }
           if (result === 'unavailable') {
+            if (row(i)?.dataset.full) { gapThenNext(); return; }
             phase = 'typing';
             pose('spriteSpeaking');
             type(i, line.en.length * (view.typeMs || TYPE_MS), true, () => { face.quiet(); complete(i); gapThenNext(); });

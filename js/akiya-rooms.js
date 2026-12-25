@@ -18,7 +18,8 @@
      down           toward the viewer, over the step at the bottom edge
 
    `lights` are the lamps in the picture: x, y, radius, how strong (0-1)
-   and how they misbehave (steady, bulb, tube, flame, moon).
+   and how they misbehave (steady, bulb, tube, flame, moon; hang swings
+   with the room's hanging bulb).
 
    `spots` are empty places in the picture where a puzzle piece can be
    (js/akiya-puzzles.js deals them): kind, x, y of the surface the piece
@@ -89,9 +90,11 @@
         spot('floor', 1010, 860, 1), spot('corner', 820, 725, 0.75)],
     },
     nando: {
-      name: 'NANDO', jp: 'なんど', tone: 'boards',
+      name: 'NANDO', jp: 'なんど', tone: 'boards', art: 'nando-2.webp',
+      // The bulb is its own picture and swings on its cord (js/akiya.js).
+      hanging: { src: 'nando-bulb.webp', x: 794, y: 19, at: [0.117, 0.018], w: 120, h: 278, rest: 0.297, light: 252 },
       exits: [go('left', 'kodomo', 205), go('down', 'ofuro', 768)],
-      lights: [light(873, 260, 290, 0.5, 'bulb')],
+      lights: [light(794, 270, 330, 0.62, 'hang')],
       spots: [spot('table', 1270, 600, 0.85), spot('shelf', 660, 406, 0.68), spot('floor', 900, 860, 1), spot('corner', 520, 712, 0.75)],
     },
     oshiire: {
@@ -106,7 +109,7 @@
   const api = {
     W, H, START, LEAVE_HREF, OPPOSITE, ARRIVE, AREA, ROOMS,
     isRoom: id => Object.prototype.hasOwnProperty.call(ROOMS, id),
-    artSrc: id => `assets/img/akiya/${id}.webp`,
+    artSrc: id => `assets/img/akiya/${ROOMS[id].art || `${id}.webp`}`,
   };
   root.BoohaAkiyaRooms = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -6,6 +6,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
+const vm = require('vm');
 const loadClassicScript = require('./helpers/load-classic-script.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -83,5 +84,39 @@ createFace(host, { spriteTalk: 't', spriteBlink: 'b' }, true).pose('spriteSpeaki
 assert.strictEqual(made.length, 2, 'reduced motion: no moving face');
 document.createElement = realCreate;
 assert.match(scene, /createFace\(\$\('\.us-sway'\), drifter, d\.calm \|\| !!view\.shape\)/, 'a false memory speaks with a still mouth');
+
+// Resuming an interrupted line may fail to load its recording. The text is
+// already complete, so the fallback must continue directly to the next step.
+{
+  const item = { dataset: {} };
+  const more = { hidden: true };
+  let callbacks, gaps = 0, heard = 0;
+  const noop = () => {};
+  const context = {
+    view: { drifter: { id: 'ks' }, lines: [{ en: 'A clue' }] },
+    document: { hidden: false }, index: 0, run: 1, phase: 'idle', skipping: false,
+    voice: { say: (id, text, on) => { callbacks = on; return true; }, prepare: noop },
+    who: () => 'ks', id: () => 'ks', row: () => item,
+    pose: noop, startSway: noop, stopSway: noop,
+    complete: () => { item.dataset.full = '1'; },
+    gapThenNext: () => { gaps++; }, $: () => more,
+    d: { markHeard: () => { heard++; } },
+  };
+  const cut = (a, b) => scene.slice(scene.indexOf(a), scene.indexOf(b, scene.indexOf(a)));
+  const api = vm.runInNewContext([
+    cut('function speak(i)', 'function skip()'),
+    cut('function pause(i)', 'function finish()'),
+    '({ speak, resume })',
+  ].join('\n'), context);
+  api.speak(0);
+  callbacks.end('interrupted');
+  assert.strictEqual(item.dataset.full, '1');
+  assert.strictEqual(more.hidden, false);
+  api.resume();
+  callbacks.end('unavailable');
+  assert.strictEqual(gaps, 1, 'already displayed text does not stall the fallback');
+  assert.strictEqual(more.hidden, true);
+  assert.strictEqual(heard, 0, 'unavailable audio was never heard');
+}
 
 console.log('Utsuroba conversation tests passed.');

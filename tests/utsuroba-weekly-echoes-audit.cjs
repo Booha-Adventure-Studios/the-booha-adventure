@@ -63,6 +63,7 @@ const api = vm.runInNewContext([
   '({ sameReadingQuest, completeMemory, persistQuestPatch, handleUtsurobaWeeklyReset })',
 ].join('\n'), context);
 assert.strictEqual(api.sameReadingQuest(replacement, oldQuest), false);
+assert.strictEqual(api.sameReadingQuest({ ...replacement, questId: 'new' }, { ...replacement, questId: 'old' }), false);
 assert.strictEqual(api.persistQuestPatch(oldQuest, { readingIndex: 3 }), false);
 assert.strictEqual(api.completeMemory('ks', 1, oldQuest), false);
 assert.strictEqual(replacement.readingIndex, 0);

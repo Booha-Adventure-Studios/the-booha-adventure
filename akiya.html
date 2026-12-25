@@ -60,6 +60,32 @@
   </div>
 </section>
 
+<!-- Before a piece comes along: its close-up is on the canvas above this. -->
+<section id="ak-take" class="ak-ask-low" role="dialog" aria-labelledby="ak-take-text" hidden>
+  <p id="ak-take-text" class="ak-say" lang="ja">もっていく？<span lang="en">Take it?</span></p>
+  <div class="ak-choices">
+    <button id="ak-yes" class="ak-choice" type="button"><span lang="ja">もっていく</span><small>Take it</small></button>
+    <button id="ak-no" class="ak-choice is-quiet" type="button"><span lang="ja">おいていく</span><small>Leave it</small></button>
+  </div>
+</section>
+
+<section id="ak-caught" class="ak-cover ak-black" role="dialog" aria-modal="true" aria-labelledby="ak-caught-text" hidden>
+  <p id="ak-caught-text" class="ak-say ak-big" lang="ja">つかまった。<span lang="en">It got you.</span></p>
+  <!-- One candle goes out for every capture this week. -->
+  <div id="ak-candles" class="ak-candles" aria-hidden="true"><i></i><i></i><i></i></div>
+  <p class="ak-say ak-note" lang="ja">ろうそくが ぜんぶ きえると、いえは しまります。<span lang="en">When every candle is out, the house locks.</span></p>
+  <div class="ak-choices">
+    <button id="ak-retry" class="ak-choice" type="button"><span lang="ja">もういちど はいる</span><small>Go back in</small></button>
+    <button id="ak-caught-home" class="ak-choice is-quiet" type="button"><span lang="ja">かえる</span><small>Leave</small></button>
+  </div>
+</section>
+
+<section id="ak-locked" class="ak-cover ak-locked" aria-labelledby="ak-locked-text" hidden>
+  <p id="ak-locked-text" class="ak-say ak-big" lang="ja">いえは しまっている。<span lang="en">The house is locked.</span></p>
+  <p class="ak-say ak-note" lang="ja">にちようびに また あく。<span lang="en">It opens again on Sunday.</span></p>
+  <div class="ak-choices"><button id="ak-locked-home" class="ak-choice" type="button"><span lang="ja">かえる</span><small>Leave</small></button></div>
+</section>
+
 <div id="ak-upright" role="alert">
   <p lang="ja">よこに して！</p>
   <p>Turn sideways. Now.</p>
@@ -77,6 +103,8 @@
 <script src="./js/akiya-draw.js"></script>
 <script src="./js/akiya-things.js"></script>
 <script src="./js/akiya-sound.js"></script>
+<script src="./js/akiya-shadow.js"></script>
+<script src="./js/akiya-week.js"></script>
 <script src="./js/akiya.js"></script>
 </body>
 </html>
