@@ -47,6 +47,11 @@
     const done = el.querySelector('#memory-garden-done');
     const more = el.querySelector('.mg-continue');
     let live = true;
+    const faces = people.map((p, i) => {
+      const face = root.UtsurobaConversation.createFace(card(i).querySelector('.mg-figure'), p.drifter, d.calm);
+      face.pose('sprite1');
+      return face;
+    });
     let index = -1;
     let finished = false;
     let frame = 0;
@@ -62,20 +67,23 @@
       const image = card(i).querySelector('img');
       const src = people[i].drifter[key];
       const ready = art.find(a => a.getAttribute('src') === src);
-      if (!ready || (ready.complete && ready.naturalWidth)) image.src = src;
-      else ready.addEventListener('load', () => { if (live && card(i).dataset.pose === key) image.src = src; }, { once: true });
+      const show = () => { image.src = src; faces[i].pose(key); };
+      if (!ready || (ready.complete && ready.naturalWidth)) show();
+      else ready.addEventListener('load', () => { if (live && card(i).dataset.pose === key) show(); }, { once: true });
       card(i).dataset.pose = key;
     }
     function sway(i, levels, seconds) {
       cancelAnimationFrame(frame);
       if (d.calm || !levels) return;
-      const figure = card(i).querySelector('img');
+      const figure = card(i).querySelector('.mg-figure');
       const from = now();
       let level = 0;
       (function step() {
         const t = (now() - from) / 1000;
-        if (!live || t > seconds) { figure.style.transform = ''; return; }
-        level += ((levels[Math.floor(t / 0.05)] || 0) - level) * 0.28;
+        if (!live || t > seconds) { figure.style.transform = ''; faces[i].quiet(); return; }
+        const loud = levels[Math.floor(t / 0.05)] || 0;
+        faces[i].loud(loud);
+        level += (loud - level) * 0.28;
         figure.style.transform = `translateY(${(-level * 1.8).toFixed(2)}%) rotate(${(Math.sin(t * 2.6) * level * 1.4).toFixed(2)}deg)`;
         frame = requestAnimationFrame(step);
       })();
@@ -98,7 +106,8 @@
     }
     function rest(i) {
       cancelAnimationFrame(frame);
-      card(i).querySelector('img').style.transform = '';
+      card(i).querySelector('.mg-figure').style.transform = '';
+      faces[i].quiet();
       card(i).classList.remove('is-speaking');
       pose(i, 'spriteReacting');
     }
@@ -168,6 +177,7 @@
         live = false;
         clearInterval(resting);
         cancelAnimationFrame(frame);
+        faces.forEach(face => face.stop());
         voice.stop();
       },
     };
@@ -186,10 +196,10 @@
     .mg-people{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:minmax(0,1fr);gap:clamp(8px,2vw,22px);}
     .memory-garden-quote{display:flex;flex-direction:column;min-height:0;opacity:.5;transition:opacity .5s ease;}
     .memory-garden-quote.is-here{opacity:1;}
-    .mg-figure{position:relative;flex:1 1 auto;min-height:0;}
+    .mg-figure{transform-origin:50% 100%;position:relative;flex:1 1 auto;min-height:0;}
     .mg-figure::before{content:'';position:absolute;left:0;right:0;bottom:0;height:70%;background:radial-gradient(ellipse at 50% 80%,var(--ring),transparent 66%);opacity:0;transition:opacity .4s ease;}
     .is-speaking .mg-figure::before{opacity:.5;}
-    .mg-figure img{position:absolute;left:0;bottom:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;transform-origin:50% 100%;}
+    .mg-figure img{position:absolute;left:0;bottom:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;transform:none;}
     .mg-words{position:relative;flex:0 0 auto;min-height:clamp(112px,20vh,168px);box-sizing:border-box;padding:10px 14px 12px;border-radius:14px;border:2px solid var(--ring);
       background:linear-gradient(180deg,#f7f2e8,#ede5d0);color:#181004;}
     .mg-words strong{display:block;font-size:.78rem;letter-spacing:.08em;color:#6a4c26;}

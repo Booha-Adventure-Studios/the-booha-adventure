@@ -56,4 +56,32 @@ for (const file of ['booha-sfx.js', 'talk-house-rules.js', 'utsuroba-voice-lines
   assert.ok(at(file) > 0 && at(file) < at('utsuroba.js'), `utsuroba.html loads ${file} before the world`);
 }
 
+/* The face: the mouth belongs to the speaking pose, and to a true voice. */
+const made = [];
+global.document = global.document || {};
+const realCreate = document.createElement;
+document.createElement = () => {
+  const on = new Set();
+  const image = { on, classList: { add: c => on.add(c), remove: c => on.delete(c), toggle: (c, yes) => (yes ? on.add(c) : on.delete(c)) } };
+  made.push(image);
+  return image;
+};
+const host = { appendChild() {} };
+const { createFace } = require('../js/utsuroba-conversation.js');
+const face = createFace(host, { spriteTalk: 't', spriteBlink: 'b' }, false);
+const wait = ms => { const until = performance.now() + ms; while (performance.now() < until); };
+wait(90); face.pose('sprite1'); face.loud(1);
+assert.ok(!made[0].on.has('is-on'), 'no open mouth on the standing pose');
+face.pose('spriteSpeaking'); wait(90); face.loud(1);
+assert.ok(made[0].on.has('is-on'), 'a loud moment opens it');
+face.loud(0);
+assert.ok(made[0].on.has('is-on'), 'it never flickers');
+wait(90); face.loud(0);
+assert.ok(!made[0].on.has('is-on'), 'a quiet moment closes it');
+face.stop();
+createFace(host, { spriteTalk: 't', spriteBlink: 'b' }, true).pose('spriteSpeaking');
+assert.strictEqual(made.length, 2, 'reduced motion: no moving face');
+document.createElement = realCreate;
+assert.match(scene, /createFace\(\$\('\.us-sway'\), drifter, d\.calm \|\| !!view\.shape\)/, 'a false memory speaks with a still mouth');
+
 console.log('Utsuroba conversation tests passed.');

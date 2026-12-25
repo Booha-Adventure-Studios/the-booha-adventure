@@ -80,16 +80,19 @@
     return end;
   }
 
-  /* A new pose every second beat, turning the other way every other time, with
-     a rock from foot to foot. The last pose is held while everything settles. */
-  const POSES = ['spriteReacting', 'sprite2', 'spriteSpeaking', 'sprite1'];
+  /* A new pose each time the Drifter lands from a hop: two steps back and
+     forth, their own greeting, then the same turned the other way. The last
+     pose is held while everything settles. HOP matches the bounce in
+     drawDrifters (js/utsuroba.js). */
+  const HOP = 6.2;
+  const POSES = ['spriteDanceA', 'spriteDanceB', 'spriteDanceA', 'spriteDanceB', 'sprite2', 'spriteDanceB', 'spriteDanceA', 'spriteReacting'];
   function dancePose(at, settling, calm) {
     const seconds = Math.max(0, at);       // the first frame can be a little early
     if (settling) return { key: 'spriteReacting', flip: false, lean: 0 };
-    const step = Math.floor(seconds / 0.75);
+    const step = Math.floor((seconds * HOP) / Math.PI);
     const key = POSES[step % POSES.length];
     if (calm) return { key, flip: false, lean: 0 };
-    return { key, flip: Math.floor(step / 2) % 2 === 1, lean: Math.sin(seconds * 6.2) * 0.055 };
+    return { key, flip: Math.floor(step / POSES.length) % 2 === 1, lean: Math.sin(seconds * HOP) * 0.055 };
   }
 
   const CSS = `

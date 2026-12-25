@@ -22,9 +22,9 @@ for (let t = 0; t < 10; t += 0.05) {
   if (pose.flip) flips += 1;
   assert.ok(Math.abs(pose.lean) < 0.08, 'a rock, not a fall');
 }
-assert.deepStrictEqual([...seen].sort(), ['sprite1', 'sprite2', 'spriteReacting', 'spriteSpeaking'], 'the dance uses every pose');
+assert.deepStrictEqual([...seen].sort(), ['sprite2', 'spriteDanceA', 'spriteDanceB', 'spriteReacting'], 'real dance steps, a greeting and a glad face');
 assert.ok(flips > 40 && flips < 160, 'the Drifter turns both ways');
-assert.strictEqual(dancePose(-0.01, false, false).key, 'spriteReacting', 'a frame from just before the dance is still a pose');
+assert.strictEqual(dancePose(-0.01, false, false).key, 'spriteDanceA', 'a frame from just before the dance is still a pose');
 assert.match(fs.readFileSync(path.join(__dirname, '..', 'js/utsuroba.js'), 'utf8'), /const elapsed = Math\.max\(0, now - state\.celebrateSpinStart\) \/ 1000;/, "and Booha's too");
 assert.deepStrictEqual(dancePose(4, true, false), { key: 'spriteReacting', flip: false, lean: 0 }, 'one pose while it settles');
 assert.strictEqual(dancePose(3.1, false, true).lean, 0, 'reduced motion: poses only');
@@ -42,7 +42,7 @@ assert.match(between('function closeDrifterPanel()', 'function persistQuestPatch
   'however the scene closes, the dance follows once');
 assert.match(world, /if \(!state\.celebrating && !drifterPanelOpen\) state\.inputLocked = false;/, 'the world stays locked during the dance');
 assert.match(scene, /if \(!view\.calmTaps && d\.mash\.tap\(\)\)/, 'excited tapping is not mashing');
-assert.match(world, /releaseUtsurobaImage\(drifterImgs\[drifter\.id\]\.speaking\);/, 'dance art leaves memory');
+assert.match(world, /releaseUtsurobaImage\(drifterImgs\[drifter\.id\]\.danceA\);\s*releaseUtsurobaImage\(drifterImgs\[drifter\.id\]\.danceB\);/, 'dance art leaves memory');
 const page = read('utsuroba.html');
 assert.ok(page.indexOf('js/utsuroba-return.js') > 0 && page.indexOf('js/utsuroba-return.js') < page.indexOf('js/utsuroba.js"'));
 

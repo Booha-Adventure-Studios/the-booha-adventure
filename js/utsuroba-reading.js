@@ -48,6 +48,7 @@
   let overlay = null;
   let closeCallback = null;
   let previousFocus = null;
+  let stopFace = null;         // the blinking
   let session = 0;             // goes up when a reading opens or closes
 
   function escapeText(value) {
@@ -82,6 +83,8 @@
     const callback = closeCallback;
     closeCallback = null;
     session += 1;
+    if (stopFace) stopFace();
+    stopFace = null;
     if (overlay) overlay.remove();
     overlay = null;
     if (callback) callback();
@@ -203,11 +206,15 @@
     const tell = name => { if (typeof opts.onReadingEvent === 'function') opts.onReadingEvent(name); };
 
     /* ── The Drifter and the place ── */
+    const face = window.UtsurobaConversation.createFace($('.rd-figure'), drifter, calm());
+    stopFace = face.stop;
+    face.pose('sprite1');
     function pose(key) {
       const src = drifter[key] || drifter.sprite1;
       const [front, back] = [$('.rd-pose.is-on'), $('.rd-pose:not(.is-on)')];
       if (!src || !back || front.getAttribute('src') === src) return;
-      back.onload = () => { back.classList.add('is-on'); front.classList.remove('is-on'); };
+      face.pose('');
+      back.onload = () => { back.classList.add('is-on'); front.classList.remove('is-on'); face.pose(key); };
       back.src = src;
     }
     function paintPlace() {

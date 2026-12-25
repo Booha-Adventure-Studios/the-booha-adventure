@@ -32,12 +32,19 @@ for (const [name, dimensions] of Object.entries(expectedDimensions)) {
   const base = name.slice(0, -'-1.webp'.length);
   expectedDimensions[`${base}-speaking.webp`] = dimensions;
   expectedDimensions[`${base}-reacting.webp`] = dimensions;
+  // The open mouth and closed eyes lie over a pose, so they share its canvas.
+  expectedDimensions[`${base}-talk.webp`] = dimensions;
+  expectedDimensions[`${base}-blink.webp`] = dimensions;
+  // Dance frames are drawn small, on the world only.
+  const dance = dimensions[0] === dimensions[1] ? [512, 512] : [512, 768];
+  expectedDimensions[`${base}-dance-a.webp`] = dance;
+  expectedDimensions[`${base}-dance-b.webp`] = dance;
 }
 
 const actual = fs.readdirSync(assetDir)
   .filter((name) => /^.+\.webp$/.test(name) && name !== 'kurobane_shizuma-profile.webp')
   .sort();
-assert.deepStrictEqual(actual, Object.keys(expectedDimensions).sort(), 'Utsuroba must contain the expected 24 drifter WebP files');
+assert.deepStrictEqual(actual, Object.keys(expectedDimensions).sort(), 'Utsuroba must contain the expected 48 drifter WebP files');
 
 function readWebp(file, name) {
   assert(file.length > 25, `${name} must not be empty`);
@@ -60,6 +67,7 @@ function readWebp(file, name) {
 }
 
 for (const [name, [width, height]] of Object.entries(expectedDimensions)) {
+  if (/-(talk|blink)\.webp$/.test(name)) assert(fs.statSync(path.join(assetDir, name)).size < 16 * 1024, `${name} holds only a mouth or eyes`);
   const file = fs.readFileSync(path.join(assetDir, name));
   assert.deepStrictEqual(readWebp(file, name), { width, height, hasAlpha: true, encoding: 'lossy' }, `${name} must preserve its transparent canvas as lossy WebP`);
   assert(data.includes(`assets/img/drifters/${name}`), `Utsuroba data must reference ${name}`);
@@ -72,4 +80,4 @@ assert.strictEqual(
 );
 assert(!/assets\/img\/drifters\/[^'"\s]+\.png/i.test(data), 'Utsuroba must not reference retired drifter PNG paths');
 
-console.log('Utsuroba drifter audit passed: all 24 transparent sprites are lossy WebP assets with stable dimensions and references.');
+console.log('Utsuroba drifter audit passed: all 48 transparent sprites are lossy WebP assets with stable dimensions and references.');

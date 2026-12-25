@@ -695,7 +695,8 @@
     drifterImgs[d.id] = {
       img1: makeUtsurobaDeferredImage(d.sprite1),
       img2: makeUtsurobaDeferredImage(d.sprite2),
-      speaking: makeUtsurobaDeferredImage(d.spriteSpeaking),   // asked for by the dance only
+      danceA: makeUtsurobaDeferredImage(d.spriteDanceA),   // the dance only; half the size of the other poses
+      danceB: makeUtsurobaDeferredImage(d.spriteDanceB),
       reacting: makeUtsurobaDeferredImage(d.spriteReacting),
     };
   });
@@ -2775,6 +2776,8 @@
     const clues = (episode?.trail || []).map(clue => clue.text);
     const motif = window.UtsuCard?.motifForDrifter(drifter);
     const found = memoryFoundCount(readUtsuroba().readingEchoes?.[quest.episodeId]);
+    // The dance is ready when the talking ends.
+    ['img1', 'img2', 'reacting', 'danceA', 'danceB'].forEach(slot => ensureUtsurobaImage(drifterImgs[drifter.id][slot]));
     showDrifterScene(drifter, {
       look: 'return',
       calmTaps: true,
@@ -2935,7 +2938,8 @@
         state.celebrating       = false;
         state.celebrateConvergence = false;
         danceSparkles           = [];
-        releaseUtsurobaImage(drifterImgs[drifter.id].speaking);
+        releaseUtsurobaImage(drifterImgs[drifter.id].danceA);
+        releaseUtsurobaImage(drifterImgs[drifter.id].danceB);
         state.x = state.celebrateOrbitX;
         state.y = state.celebrateOrbitY;
         stopBooDance();
@@ -3474,12 +3478,13 @@
       const Rest = window.UtsurobaRestored;
       const rested = hasRestoredMemory && !dance && !useImg2 ? Rest.restedPose(sec + pos.x, REDUCED_MOTION) : null;
       const motifRGB = rested && window.UtsuCard ? Rest.rgb(window.UtsuCard.ringFor(window.UtsuCard.motifForDrifter(drifter))) : '159,228,186';
-      const poseSlot = (dance || rested) && imgs[{ sprite1: 'img1', sprite2: 'img2', spriteSpeaking: 'speaking', spriteReacting: 'reacting' }[(dance || rested).key]];
+      const poseSlot = (dance || rested) && imgs[{ sprite1: 'img1', sprite2: 'img2', spriteDanceA: 'danceA', spriteDanceB: 'danceB', spriteReacting: 'reacting' }[(dance || rested).key]];
       const poseImg = poseSlot && ensureUtsurobaImage(poseSlot);
       const art = poseImg && poseImg.complete && poseImg.naturalWidth ? poseImg : img;
       const scale = (art === imgs.img2.img && drifter.scale2) || drifter.scale;
-      const dw = art.naturalWidth  * scale;
-      const dh = art.naturalHeight * scale;
+      const small = art === imgs.danceA.img || art === imgs.danceB.img;
+      const dh = (small && imgs.img1.img.naturalHeight || art.naturalHeight) * scale;
+      const dw = art.naturalHeight ? dh * art.naturalWidth / art.naturalHeight : 0;
       const bounceY = isCelebratingDrifter
         ? -Math.abs(Math.sin(((now - state.celebrateSpinStart) / 1000) * 6.2)) * dh * 0.06
         : 0;

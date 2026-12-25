@@ -4,6 +4,7 @@
 
    planFor      no screen code: from the state of the week and the quest to
                 the lines a Drifter says and the buttons that follow.
+   createFace   the mouth that follows the voice, and the blinking eyes.
    createScene  the Drifter standing large beside a card. Each line is spoken,
                 its words appear with the voice, and the Japanese follows.
    showAngry    the notice after mashing ended a quest.
@@ -76,6 +77,59 @@
     return top ? out.map(level => level / top) : null;
   }
 
+  /* ── A living face ──────────────────────────────────────────────────────
+     Two pictures lie exactly over the Drifter and are clear apart from one
+     spot: an open mouth that fits the speaking pose (spriteTalk) and closed
+     eyes that fit the standing pose (spriteBlink). Only that spot changes, so
+     the figure never jumps. host holds the poses. */
+  const MOUTH = { open: 0.36, shut: 0.22, holdMs: 75 };
+  const BLINK_MS = 130;
+  function createFace(host, drifter, calm) {
+    const layer = src => {
+      const image = document.createElement('img');
+      image.className = 'us-face';
+      image.alt = '';
+      image.src = src;
+      host.appendChild(image);
+      return image;
+    };
+    const alive = !calm && drifter.spriteTalk && drifter.spriteBlink;
+    const mouth = alive ? layer(drifter.spriteTalk) : null;
+    const eyes = alive ? layer(drifter.spriteBlink) : null;
+    let key = '';
+    let open = false;
+    let changed = 0;
+    let timer = 0;
+    function setMouth(on) {
+      open = on;
+      changed = performance.now();
+      mouth.classList.toggle('is-on', on);
+    }
+    function blink() {
+      timer = setTimeout(() => {
+        if (key === 'sprite1') eyes.classList.add('is-on');
+        timer = setTimeout(() => { eyes.classList.remove('is-on'); blink(); }, BLINK_MS);
+      }, 1800 + Math.random() * 3600);
+    }
+    if (alive) blink();
+    return {
+      // The pose now on screen; '' while it changes.
+      pose(next) {
+        key = next;
+        if (!alive) return;
+        eyes.classList.remove('is-on');
+        if (key !== 'spriteSpeaking') setMouth(false);
+      },
+      // How loud the voice is at this moment, 0 to 1.
+      loud(level) {
+        if (!alive || key !== 'spriteSpeaking' || performance.now() - changed < MOUTH.holdMs) return;
+        if (open ? level < MOUTH.shut : level > MOUTH.open) setMouth(!open);
+      },
+      quiet() { if (alive) setMouth(false); },
+      stop() { clearTimeout(timer); },
+    };
+  }
+
   /* ── The scene ──────────────────────────────────────────────────────────
      d: { el, voice, mash, loudnessFor(id, text), canHear(id, text),
           isHeard(id, text), markHeard(id, text), typeTick(), onMash(id),
@@ -103,6 +157,8 @@
     let lastSkip = -Infinity;
     let sway = 0;              // requestAnimationFrame handle
     let poseWanted = '';
+    let poseKey = 'sprite1';
+    let face = null;
     let replayTimer = 0;
     const art = new Map();     // src -> Image, for the Drifter on screen
 
@@ -140,6 +196,8 @@
       const src = view.drifter[key] || view.drifter.sprite1;
       if (poseWanted === src) return;
       poseWanted = src;
+      poseKey = key;
+      face.pose('');
       const mine = run;
       const image = load(src);
       const swap = () => {
@@ -149,6 +207,7 @@
         back.src = src;
         back.classList.add('is-on');
         if (front) front.classList.remove('is-on');
+        face.pose(key);
       };
       if (image.complete && image.naturalWidth) swap();
       else image.addEventListener('load', swap, { once: true });
@@ -163,7 +222,9 @@
       const step = () => {
         const t = (now() - from) / 1000;
         if (mine !== run || t > seconds) { stopSway(); return; }
-        level += ((levels[Math.floor(t / 0.05)] || 0) - level) * 0.28;
+        const loud = levels[Math.floor(t / 0.05)] || 0;
+        face.loud(loud);
+        level += (loud - level) * 0.28;
         $('.us-sway').style.transform =
           `translateY(${(-level * 1.5).toFixed(2)}%) rotate(${(Math.sin(t * 2.6) * level * 1.3).toFixed(2)}deg)`;
         sway = requestAnimationFrame(step);
@@ -172,6 +233,7 @@
     }
     function stopSway() {
       cancelAnimationFrame(sway);
+      if (face) face.quiet();
       const figure = $('.us-sway');
       if (figure) figure.style.transform = '';
     }
@@ -211,6 +273,7 @@
       let shown = 0;
       (function step() {
         if (!row(i) || row(i).dataset.full) return;
+        if (tick) face.loud(Math.sin(now() / 85) > 0 && text[shown - 1] !== ' ' ? 1 : 0);   // no voice: the mouth keeps time with the letters
         const next = Math.min(text.length, Math.ceil(((now() - from) / ms) * text.length));
         if (next !== shown) {
           shown = next;
@@ -261,7 +324,7 @@
           if (result === 'unavailable') {
             phase = 'typing';
             pose('spriteSpeaking');
-            type(i, line.en.length * (view.typeMs || TYPE_MS), true, () => { complete(i); gapThenNext(); });
+            type(i, line.en.length * (view.typeMs || TYPE_MS), true, () => { face.quiet(); complete(i); gapThenNext(); });
             return;
           }
           pause(i);            // cut off: this line has to be played again
@@ -347,6 +410,7 @@
       done = false;
       phase = 'idle';
       const { drifter } = view;
+      if (!same) poseKey = (!view.intro && (view.pose || view.restPose)) || 'sprite1';
       const standing = same ? poseWanted : drifter[(!view.intro && (view.pose || view.restPose)) || 'sprite1'];
       el.classList.remove('can-replay', 'is-resting');
       el.classList.toggle('is-memory', view.look === 'memory');
@@ -371,6 +435,10 @@
             `<button class="dp-btn ${action.yes ? 'yes' : 'no'}" type="button" disabled>${action.html}</button>`).join('')}</div>
         </div>`;
       poseWanted = standing;
+      // A false memory has no life in its face: the voice speaks, the mouth doesn't.
+      if (face) face.stop();
+      face = createFace($('.us-sway'), drifter, d.calm || !!view.shape);
+      face.pose(poseKey);
       if (!same) art.clear();
       ['spriteSpeaking', view.restPose || 'sprite1'].forEach(key => load(drifter[key]));
       const begin = () => {
@@ -392,6 +460,7 @@
       voice.stop();
       stopSway();
       clearInterval(replayTimer);
+      if (face) face.stop();
       view = null;
       phase = 'idle';
       art.clear();
@@ -438,6 +507,8 @@
       opacity:0;transition:opacity .16s ease .09s;filter:drop-shadow(0 10px 18px rgba(0,0,0,.5));}
     .us-pose.is-on{opacity:1;transition-delay:0s;z-index:1;}
     .us-pose:not([src]){display:none;}
+    .us-face{position:absolute;left:50%;bottom:0;height:100%;width:auto;max-width:none;transform:translateX(-50%);z-index:2;pointer-events:none;opacity:0;transition:opacity .04s linear;}
+    .us-face.is-on{opacity:1;}
     .us-card{position:absolute;right:max(3%,env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%);
       width:min(54%,620px);max-height:calc(100% - 24px);box-sizing:border-box;display:flex;flex-direction:column;
       padding:16px 20px 16px;border-radius:18px;border:2px solid var(--card-ring,#c8b48a);
@@ -519,7 +590,7 @@
     document.head.appendChild(style);
   }
 
-  const api = Object.freeze({ GAP_MS, planFor, shorten, loudness, createScene, showAngry });
+  const api = Object.freeze({ GAP_MS, planFor, shorten, loudness, createFace, createScene, showAngry });
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.UtsurobaConversation = api;
 })(typeof window !== 'undefined' ? window : globalThis);
