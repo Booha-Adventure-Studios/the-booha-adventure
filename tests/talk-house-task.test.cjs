@@ -135,12 +135,30 @@ assert.notStrictEqual(Rules.topicFor(T, '2027-01-03', 1), weeks[0], 'a second ne
   assert.deepStrictEqual([S.markLit('study', first), S.isLit('study')], [false, false]);
   ctx.BoohaSaveFile.patchDeep = write;
   assert.deepStrictEqual([S.markLit('study', first), S.isLit('study')], [true, true]);
+  const letter = { group: 'test', lines: [{ id: 'line', text: 'News' }] };
+  let mailboxWorks = false, mailboxWrites = 0;
+  ctx.BoohaTalkTimeStore = { saveRoomNews: (room, key, news) => {
+    assert.strictEqual(room, 'hallway'); assert.strictEqual(key, first); assert.strictEqual(news, letter);
+    mailboxWrites++;
+    return mailboxWorks;
+  } };
+  assert.strictEqual(S.completeRoom('hallway', first, letter), false);
+  assert.strictEqual(S.isLit('hallway'), false, 'a failed letter cannot complete the room');
+  mailboxWorks = true;
+  ctx.BoohaSaveFile.patchDeep = () => false;
+  assert.strictEqual(S.completeRoom('hallway', first, letter), false, 'a failed lamp save can also be retried');
+  ctx.BoohaSaveFile.patchDeep = write;
+  assert.strictEqual(S.completeRoom('hallway', first, letter), true);
+  assert.strictEqual(S.isLit('hallway'), true);
+  assert.strictEqual(mailboxWrites, 3);
   // The attic opens when the other four are lit, and closes again on Sunday.
   assert.strictEqual(S.atticOpen(), false);
   S.markLit('hallway'); assert.strictEqual(S.atticOpen(), false);
   S.markLit('living-room');
   assert.deepStrictEqual([S.atticOpen(), S.allLit()], [true, false]);
   week = '2027-01-10|january-w2';
+  assert.strictEqual(S.completeRoom('hallway', first, letter), true);
+  assert.strictEqual(mailboxWrites, 3, 'stale letters are not retried into the new week');
   assert.strictEqual(S.atticOpen(), false);
   S.markLit('attic', first);
   assert.strictEqual(S.isLit('attic'), false, "last week's room does not light this week");
@@ -159,7 +177,7 @@ for (const m of play.matchAll(/\$\('([\w-]+)'\)/g)) assert.ok(page.includes(`id=
 const part = (from, to) => { const a = play.indexOf(from), b = play.indexOf(to, a); assert.ok(a > 0 && b > a, from); return play.slice(a, b); };
 // The week travels with the task: chosen when the news starts, used by the save.
 assert.match(play, /stories, week: week\.key,/);
-assert.match(play, /lightRoom\(roomId, mine, week, lamp \+ 1\)/);
+assert.match(play, /lightRoom\(roomId, mine, week, lamp \+ 1, news\)/);
 assert.match(play, /lightRoom\(roomId, mine, week, 0\)/);
 assert.ok(!/weekKey\(\)/.test(part('async function lightRoom', '/* ── The attic')), 'the save never reads the week again');
 // Every gramophone can be started without a pointer.

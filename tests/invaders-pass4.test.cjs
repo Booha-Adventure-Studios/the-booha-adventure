@@ -25,6 +25,6 @@ assert.match(boot, /startWave\(1\)/);
 assert.match(boot, /restoreInvadersCheckpoint\(\)/);
 
 const end = engine.slice(engine.indexOf('function endRun'), engine.indexOf('function tick'));
-assert.match(end, /finishInvadersRun\(false\);\n\s*gameOver = /);
+assert.match(end, /finishInvadersRun\(thisRun\.won\);\n\s*gameOver = /);
 
 console.log('Booha Invaders pass 4 checks passed.');

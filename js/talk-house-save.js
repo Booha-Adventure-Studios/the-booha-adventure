@@ -41,6 +41,18 @@
     return ok;
   }
 
+  // A listening room is complete only once its current-week mailbox letter
+  // has been saved. Old-week letters are intentionally discarded at rollover.
+  function completeRoom(room, week, news) {
+    const current = weekKey();
+    if (news && (!week || !current)) return false;
+    if (news && week === current) {
+      try { if (!root.BoohaTalkTimeStore.saveRoomNews(room, week, news)) return false; }
+      catch (_) { return false; }
+    }
+    return isLit(room, week) || markLit(room, week);
+  }
+
   // Every room lit this week, and has the house already gone?
   function allLit() {
     const rooms = root.BoohaTalkHouseRooms;
@@ -69,5 +81,5 @@
     return kept;
   }
 
-  root.BoohaTalkHouseSave = Object.freeze({ isLit, markLit, weekKey, thisWeek, allLit, atticOpen, isGone, markGone, gonePending });
+  root.BoohaTalkHouseSave = Object.freeze({ isLit, markLit, completeRoom, weekKey, thisWeek, allLit, atticOpen, isGone, markGone, gonePending });
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -39,7 +39,7 @@ function buildAudio() {
   limiter.threshold.value = -12; limiter.ratio.value = 10; limiter.knee.value = 8;
   limiter.attack.value = 0.003; limiter.release.value = 0.14;
   audioOut = audioCtx.createGain();
-  audioOut.gain.value = SOUND_CONFIG.master;
+  audioOut.gain.value = muted ? 0 : SOUND_CONFIG.master;
   audioOut.connect(limiter); limiter.connect(audioCtx.destination);
   audioMaster = audioCtx.createGain();
   audioMaster.gain.value = SOUND_CONFIG.effects;

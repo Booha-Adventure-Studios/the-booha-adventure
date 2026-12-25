@@ -55,6 +55,7 @@ function toggleMute() {
   muted = !muted;
   try { window.localStorage?.setItem(INVADERS_MUTE_KEY, muted ? "1" : "0"); } catch (_) {}
   if (!muted) ensureAudio();
+  if (audioOut) audioOut.gain.value = muted ? 0 : SOUND_CONFIG.master;
 }
 
 // Boss
@@ -2649,7 +2650,7 @@ function resetGame() {
 function endRun() {
   if (gameOver) return;
   const newHigh = thisRun.full && score > 0 && score > highScore;
-  finishInvadersRun(false);
+  finishInvadersRun(thisRun.won);
   gameOver = { at: performance.now(), newHigh };
   if (IS_COARSE && mobileControls) mobileControls.style.display="none";
   pointerDown=false; pointerX=null; dragId=null; tapStart=null; keys.clear();

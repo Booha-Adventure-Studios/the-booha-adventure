@@ -22,20 +22,13 @@ const toggleFn = (() => {
   return engine.slice(from, to);
 })();
 assert.match(toggleFn, /localStorage\?\.setItem\(INVADERS_MUTE_KEY/, 'toggleMute must persist the preference');
-assert.match(toggleFn, /pauseAllMusic\(\)/, 'muting must stop bgm/boss music immediately');
-assert.match(toggleFn, /candySfxPool/, 'muting should also stop any in-flight candy SFX');
-assert.match(toggleFn, /resumeAllMusic\(\)/, 'unmuting mid-run must resume music');
-
-// Every playback entry point must be gated on `muted` — this is what
-// actually makes the toggle silence the game, not just flip a flag.
-const playSfxFn = engine.slice(engine.indexOf('function playSfx(kind)'), engine.indexOf('function playSfx(kind)') + 200);
-assert.match(playSfxFn, /if \(muted\) return;/, 'playSfx (synthesized tones) must be gated');
-
-const playAudioElFn = engine.slice(engine.indexOf('function playAudioElement(el)'), engine.indexOf('function playAudioElement(el)') + 200);
-assert.match(playAudioElFn, /if \(!el \|\| paused \|\| muted\) return;/, 'playAudioElement (bgm/bossBgm) must be gated');
-
-const playCandyFn = engine.slice(engine.indexOf('function playCandySfx()'), engine.indexOf('function playCandySfx()') + 200);
-assert.match(playCandyFn, /if \(muted\) return;/, 'playCandySfx must be gated');
+assert.match(toggleFn, /if \(!muted\) ensureAudio\(\)/);
+assert.match(toggleFn, /audioOut\.gain\.value = muted \? 0 : SOUND_CONFIG\.master/, 'mute silences active effects and music through their common output');
+const sound = fs.readFileSync(path.join(ROOT, 'js/invaders-sound.js'), 'utf8');
+const march = fs.readFileSync(path.join(ROOT, 'js/invaders-march.js'), 'utf8');
+assert.match(sound, /audioOut\.gain\.value = muted \? 0 : SOUND_CONFIG\.master/, 'initial audio respects persisted mute');
+assert.match(sound, /function playSfx\([^)]*\) \{\s*if \(muted \|\| !SFX\[kind\]\) return;/);
+assert.match(march, /function marchAllowed\(\) \{\s*return started && !paused && !muted/);
 
 // UI: SAVE and MUTE share one row (not a 4th stacked full-width row) so
 // the already-tight pause menu doesn't get pushed further past short
@@ -44,7 +37,7 @@ assert.match(engine, /const PAUSE_MUTE_BTN = \{ x: 0, y: 0, w: 0, h: 0 \}/);
 const pauseDraw = engine.slice(engine.indexOf('function drawPauseOverlay'), engine.indexOf('function getStarRating'));
 assert.match(pauseDraw, /PAUSE_SAVE_BTN\.y=saveY; PAUSE_SAVE_BTN\.w=halfW/, 'save button must share the row (half width)');
 assert.match(pauseDraw, /PAUSE_MUTE_BTN\.x=muteX; PAUSE_MUTE_BTN\.y=saveY; PAUSE_MUTE_BTN\.w=halfW/, 'mute button must be on the same row as save');
-assert.match(pauseDraw, /muted \? "🔇 OFF" : "🔊 ON"/);
+assert.match(pauseDraw, /muted \? "SOUND OFF" : "SOUND ON"/);
 assert.match(pauseDraw, /muted \? "サウンドオフ" : "サウンドオン"/);
 // Exit must still stack below the shared save/mute row, not a 4th row.
 assert.match(pauseDraw, /const exitY=saveY\+rowH\+clamp/);

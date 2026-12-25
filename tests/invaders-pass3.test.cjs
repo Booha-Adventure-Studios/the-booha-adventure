@@ -23,7 +23,7 @@ assert.match(engine, /function normalizeInvadersRecord\(raw\)/);
 assert.match(engine, /wave >= 1 && wave <= 999/);
 assert.match(engine, /function finishInvadersRun\(completed=false\)/);
 assert.match(engine, /scores\.submit\(INVADERS_SAVE_ID, runScore/);
-assert.match(engine, /finishInvadersRun\(false\)/);
+assert.match(engine, /finishInvadersRun\(thisRun\.won\)/);
 assert.match(engine, /function restoreInvadersCheckpoint\(\)/);
 assert.match(engine, /startInvadersRun\(true\)/);
 

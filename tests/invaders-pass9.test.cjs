@@ -36,12 +36,12 @@ assert.match(page, /booha-save-toggle/);
 // Title screen: a SAVE MENU button lives beside Continue and opens the
 // panel directly (not gated behind having a checkpoint).
 assert.match(page, /id="invadersSaveMenuBtn"/);
-const savePanelHtml = page.slice(page.indexOf('id="invadersSavePanel"'), page.indexOf('id="startBtn"'));
+const savePanelHtml = page.slice(page.indexOf('id="invadersSavePanel"'), page.indexOf('</div>\n    <div class="start-rules">', page.indexOf('id="invadersSavePanel"')));
 assert.match(savePanelHtml, /id="invadersSaveMenuBtn"/, 'save menu button must be inside #invadersSavePanel');
-assert.doesNotMatch(savePanelHtml.slice(savePanelHtml.indexOf('invadersSaveMenuBtn') - 40, savePanelHtml.indexOf('invadersSaveMenuBtn')), /hidden/,
+assert.doesNotMatch(savePanelHtml.match(/<button[^>]*id="invadersSaveMenuBtn"[^>]*>/)[0], /hidden/,
   'save menu button should not be hidden the way the checkpoint-only Continue button is');
 assert.match(engine, /getElementById\("invadersSaveMenuBtn"\)/);
-assert.match(engine, /saveMenuBtn\.addEventListener\("click", \(\) => \{ if \(window\.BoohaSaveMenu\) BoohaSaveMenu\.open\(\); \}\)/);
+assert.match(engine, /saveMenuBtn\.addEventListener\("click", \(\) => \{ playSfx\("uiClick"\); if \(window\.BoohaSaveMenu\) BoohaSaveMenu\.open\(\); \}\)/);
 
 // Pause menu: a SAVE row sits between RESUME and EXIT, drawn with its own
 // hit-rect, and wired in both pointerdown paths (desktop canvas + the
@@ -49,7 +49,7 @@ assert.match(engine, /saveMenuBtn\.addEventListener\("click", \(\) => \{ if \(wi
 assert.match(engine, /const PAUSE_SAVE_BTN = \{ x: 0, y: 0, w: 0, h: 0 \}/);
 const pauseDraw = engine.slice(engine.indexOf('function drawPauseOverlay'), engine.indexOf('function getStarRating'));
 assert.match(pauseDraw, /PAUSE_SAVE_BTN\.x=saveX/);
-assert.match(pauseDraw, /💾 SAVE/);
+assert.match(pauseDraw, /ctx\.fillText\("SAVE",/);
 assert.match(pauseDraw, /セーブ/);
 // Save button must be positioned between resume and exit.
 assert.ok(pauseDraw.indexOf('PAUSE_SAVE_BTN.x=saveX') < pauseDraw.indexOf('PAUSE_EXIT_BTN.x=exitX'));

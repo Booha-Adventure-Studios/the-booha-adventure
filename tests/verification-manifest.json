@@ -432,23 +432,23 @@
     },
     {
       "path": "tests/invaders-pass10.test.cjs",
-      "status": "superseded",
-      "reason": "Mute behavior assertion expects candy-SFX stopping that the current engine does not implement."
+      "status": "verify",
+      "reason": "Persistent mute preference, shared output silence and pause controls."
     },
     {
       "path": "tests/invaders-pass2.test.cjs",
-      "status": "superseded",
-      "reason": "Historical weapon/audio assertions no longer match the current Invaders engine."
+      "status": "verify",
+      "reason": "Weapon modes, streak rewards and bilingual HUD."
     },
     {
       "path": "tests/invaders-pass8.test.cjs",
-      "status": "superseded",
-      "reason": "Historical candy-SFX implementation assertions no longer match the current engine."
+      "status": "verify",
+      "reason": "Candy pickup effects use bounded shared Web Audio voices."
     },
     {
       "path": "tests/invaders-pass9.test.cjs",
-      "status": "superseded",
-      "reason": "Historical save-menu wiring assertion no longer matches the current page wiring."
+      "status": "verify",
+      "reason": "Title and pause save-menu wiring, including overlay stacking."
     },
     {
       "path": "tests/karasuki-arrival.test.cjs",

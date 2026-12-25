@@ -116,6 +116,21 @@ const CLEAR = "bugs.length=0; bugShots.length=0; booShots.length=0; candies.leng
     assert.ok(g.run('march.playing && march.gain.gain.target === SOUND_CONFIG.music'));
   }
 
+  // Both already-playing effects and future ones obey the persisted mute toggle.
+  {
+    const g = game();
+    g.play(1);
+    g.run('toggleMute()');
+    assert.strictEqual(g.run('audioOut.gain.value'), 0);
+    const before = g.heard.length;
+    g.run('playSfx("pink")');
+    assert.strictEqual(g.heard.length, before);
+    g.play(0.1);
+    assert.strictEqual(g.run('march.playing'), false);
+    g.run('toggleMute()');
+    assert.strictEqual(g.run('audioOut.gain.value'), g.run('SOUND_CONFIG.master'));
+  }
+
   // Each room has its own Dotty pictures, the King and the giant candy theirs.
   {
     const g = game();
@@ -146,6 +161,22 @@ const CLEAR = "bugs.length=0; bugShots.length=0; booShots.length=0; candies.leng
     assert.ok(g.run('!ending.playing && ending.on') && calls.includes('close'));
     g.run('playSecret()'); over.no(new Error('x')); await null; await null;
     assert.ok(g.run('!ending.playing && ending.on'));
+  }
+
+  // A victory remains a completed run if the player keeps playing and loses.
+  {
+    const g = game();
+    const save = { pageState: {} };
+    g.box.BoohaSaveFile = { key: () => 'student', load: () => save,
+      patch: (section, update) => { Object.assign(save[section], update); return true; } };
+    g.run('startWave(FINAL_WAVE); startEnding(); keepPlaying(); score = 12345; endRun();');
+    assert.strictEqual(g.run('loadInvadersRecord().lastRun.completed'), true);
+    assert.strictEqual(g.run('loadInvadersRecord().totalDeaths'), 0);
+    assert.strictEqual(g.run('loadInvadersRecord().highScore'), 12345);
+    assert.strictEqual(g.run('loadInvadersRecord().checkpoint'), null);
+    g.run('startInvadersRun(false); endRun();');
+    assert.strictEqual(g.run('loadInvadersRecord().lastRun.completed'), false);
+    assert.strictEqual(g.run('loadInvadersRecord().totalDeaths'), 1);
   }
 
   // The outro itself: pictures exist, captions fit and never overlap.

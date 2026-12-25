@@ -28,7 +28,7 @@ assert.match(engine, /const streaks = \[5, 10, 15, 25, 30\]/);
 assert.match(engine, /function awardWaveClear\(\)/);
 assert.match(engine, /WAVE \$\{WS\.wave\} CLEAR!/);
 assert.match(engine, /window\._rewardToast/);
-assert.match(engine, /playSfx\("streak"\)/);
+assert.match(engine, /playSfx\("streak", 1 \+ tier \* 0\.16\)/);
 
 assert.match(engine, /function drawBilingual\(/);
 assert.match(engine, /BOSS INCOMING/);

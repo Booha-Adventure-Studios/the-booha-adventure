@@ -80,7 +80,7 @@
   let acting = false;    // Booha is doing something for the task
   let calm = false;      // Angry Booha
   let japanese = false;
-  let unsaved = null;    // { room, week }: a finished room whose save failed
+  let unsaved = null;    // { room, week, news }: a finished room whose save failed
   let cued = null;       // the cue on screen now
   let run = 0;           // stops anything still waiting when the task changes
   let extra = 0;         // later news in the same visit take the room's next topic
@@ -397,7 +397,7 @@
   // Tapping the gramophone or ▶.
   async function listen() {
     if (task && !['listen', 'build', 'asking', 'choose', 'picked', 'ready'].includes(task.phase)) return;
-    if (popped || !rest.tap() || !free()) return;
+    if (unsaved || popped || !rest.tap() || !free()) return;
     if (!task && Rooms.ROOMS[H.room()].last) { startMine(); return; }
     unlockVoice();
     acting = true;
@@ -487,9 +487,9 @@
       return;
     }
     task.phase = 'ending';
-    try { Store.saveRoomNews(roomId, week, { group: task.group.id, lines: story().lines.map(l => l.item) }); } catch (_) {}   // for the mailbox
-    if (Save.isLit(roomId, week) && Save.isLit(roomId)) await wait(700);
-    else { showTask(false); await lightRoom(roomId, mine, week, lamp + 1); }
+    const news = { group: task.group.id, lines: story().lines.map(l => l.item) };
+    showTask(false);
+    await lightRoom(roomId, mine, week, lamp + 1, news);
     if (mine !== run) return;
     extra += 1;
     end();
@@ -520,20 +520,23 @@
   // The lamps, one by one, then the save. The room is only fully lit once it
   // is saved: a failed save keeps it in `unsaved`, with a button to try again.
   // week: the week the work was started in. from: the first lamp still off.
-  async function lightRoom(roomId, mine, week, from) {
+  async function lightRoom(roomId, mine, week, from, news) {
     $('th-cue').hidden = true;
-    for (let i = from; i < H.lampCount(); i++) {
+    const alreadyLit = Save.isLit(roomId, week) && Save.isLit(roomId);
+    for (let i = alreadyLit ? H.lampCount() : from; i < H.lampCount(); i++) {
       while (calm) await wait(200);
       if (mine !== run) return;
       H.setLamp(i, true);
       Sfx.lamp(i, H.isWeird(i));
       await wait(LAMP_GAP_MS);
     }
-    const kept = Save.markLit(roomId, week);
-    unsaved = kept ? null : { room: roomId, week };
+    if (mine !== run) return;
+    const kept = Save.completeRoom(roomId, week, news);
+    unsaved = kept ? null : { room: roomId, week, news };
     while (calm) await wait(200);
     if (mine !== run) return;
     if (kept && !Save.isLit(roomId)) { H.refresh(); say('newWeek'); await wait(2800); }
+    else if (kept && alreadyLit) { await wait(700); }
     else if (kept) { H.setFull(true); Sfx.play('finish'); say('lit'); await wait(2800); }
   }
 
@@ -692,8 +695,8 @@
   // Save again: the story does not have to be built again.
   function saveAgain() {
     if (!unsaved || task || !free()) return;
-    const { room, week } = unsaved;
-    if (!Save.markLit(room, week)) { say('stillUnsaved'); return; }
+    const { room, week, news } = unsaved;
+    if (!Save.completeRoom(room, week, news)) { say('stillUnsaved'); return; }
     unsaved = null;
     $('th-save').hidden = true;
     const here = H.room() === room && Save.isLit(room);
