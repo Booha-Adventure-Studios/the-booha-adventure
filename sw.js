@@ -286,6 +286,8 @@ const CURRENT_CACHES = {
   // button leaves the first screen (index.html, theme/hub.css) for the attic. The gramophone
   // is a real button for keyboards and screen readers.
   // Talk Time House ending: the show and the mailbox on the maze (maze.html, theme/maze.css).
+  // Talk Time House redesign: one, two, then three lines in each room; the attic opens last and
+  // builds their own news in the house's own look; guessing gets them thrown out.
   // Booha Invaders pass 13: booha_invaders.html adds js/invaders-art.js (trimmed sprites, candy
   // shapes); network-first like the page, so they arrive together. No bump.
   // Booha Invaders pass 14: adds js/invaders-boo.js and the new Dotty, Booha and candy art
@@ -298,7 +300,7 @@ const CURRENT_CACHES = {
   // js/invaders-dark.js, -flip.js, -king.js, -giant.js and -ending.js. No bump.
   // Booha Invaders pass 18: a Dotty for each room, all music made in code (js/invaders-songs.js)
   // and an outro on the intro player; the recorded music and end video are gone. No bump.
-  pages:  'booha-pages-2026-637',
+  pages:  'booha-pages-2026-638',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first

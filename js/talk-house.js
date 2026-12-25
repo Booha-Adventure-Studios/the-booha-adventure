@@ -106,18 +106,21 @@
   // Exit buttons sit over the picture, but never off the screen.
   function placeExits() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
-    [...$('th-exits').children, $('talkTimeBtn')].forEach(btn => {
+    [...$('th-exits').children].forEach(btn => {
       const halfW = btn.offsetWidth / 2 + 12, halfH = btn.offsetHeight / 2 + 12;
       const x = view.ox + Number(btn.dataset.x) * view.scale, y = view.oy + Number(btn.dataset.y) * view.scale;
       btn.style.left = `${Math.max(halfW, Math.min(w - halfW, x))}px`;
       btn.style.top = `${Math.max(halfH, Math.min(h - halfH, y))}px`;
     });
   }
+  // Always open in a tab with the dev switch on.
+  const atticOpen = () => window.BoohaTalkHouseSave.atticOpen() || window.BoohaMazeEntrances.isTalkHouseDev();
   function renderExits() {
     const box = $('th-exits');
     box.textContent = '';
     room.data.exits.forEach(exit => {
       const to = R.ROOMS[exit.to];
+      if (to.last && !atticOpen()) return;
       const btn = document.createElement('button');
       btn.type = 'button';
       const lit = !!(window.BoohaTalkHouseSave && window.BoohaTalkHouseSave.isLit(exit.to));
@@ -129,9 +132,6 @@
       btn.addEventListener('click', () => leaveBy(exit));
       box.appendChild(btn);
     });
-    const desk = room.data.desk, news = $('talkTimeBtn');
-    news.hidden = !desk;
-    if (desk) { news.dataset.x = desk.x; news.dataset.y = desk.y; }
     placeListen();
     placeExits();
   }
@@ -376,6 +376,8 @@
       flyTo(x, y);
     });
     window.addEventListener('resize', resize);
+    // Back from the maze to a remembered page: start clean, not on the black fade.
+    window.addEventListener('pageshow', e => { if (e.persisted) window.location.reload(); });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) { cancelAnimationFrame(raf); raf = 0; }
       else if (room && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
@@ -411,6 +413,9 @@
     isWeird: i => !!(room && room.data.lamps[i] && room.data.lamps[i].tint),
     setLamp(i, on) { if (room) room.targets[i] = on ? 1 : 0; },
     setFull(on) { if (room) room.fullTarget = on ? 1 : 0; },
+    atticOpen,
+    doors() { if (room) renderExits(); },
+    go(id) { if (busy() || !R.isRoom(id)) return false; enterRoom(id); return true; },
     // Out of the front door, landing at the house on the maze.
     leave(href) {
       const house = window.BoohaMazeEntrances.ENTRANCES.find(e => e.id === 'talkHouse');

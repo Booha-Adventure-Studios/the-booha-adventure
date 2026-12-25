@@ -137,6 +137,27 @@ function world(search) {
   store.saveRoomNews('attic', 'w3', news);
   assert.deepStrictEqual(Object.keys(store.roomNews('w3')), ['attic'], 'a new week starts empty');
 
+  // My record: opened from the mailbox, their own news only, newest first.
+  {
+    const r = world(), S = r.ctx.BoohaTalkTimeStore;
+    r.ctx.CALENDAR.getTodayKey = d => d.toISOString().slice(0, 10);
+    const texts = () => r.popup().all().map(c => c.textContent || '');
+    const press = t => r.popup().all().find(c => c.tagName === 'button' && (c.textContent || '').includes(t));
+    r.S.markGone(); r.E.arrive();
+    assert.ok(!press('My record'), 'nothing kept yet: no button');
+    S.saveNews({ group: 'ate', lines: [{ id: 'a', text: 'I ate ramen.' }] }, '2026-12-22T03:00:00Z');
+    S.saveNews({ group: 'went', lines: [{ id: 'b', text: 'I went to the park.' }] }, '2027-01-05T03:00:00Z');
+    S.saveRoomNews('kitchen', 'w1', { group: 'ate', lines: [{ id: 'k', text: 'Heard in the kitchen.' }] });
+    r.E.arrive();
+    press('My record').on.click();
+    const all = texts();
+    assert.ok(all.indexOf('I went to the park.') < all.indexOf('I ate ramen.') && all.includes('I went to the park.'));
+    assert.ok(all.includes('Dec 22 ') && all.includes('12月22日'));
+    assert.ok(!all.includes('Heard in the kitchen.'), 'news they only listened to is not theirs');
+    press('Back').on.click();
+    assert.ok(texts().includes('Heard in the kitchen.'), 'back at the mailbox');
+  }
+
   // Taps: the whole mailbox picture works, and nothing beside it is stolen.
   {
     const m = world(); rooms.forEach(r => m.S.markLit(r));

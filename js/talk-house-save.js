@@ -46,6 +46,11 @@
     const rooms = root.BoohaTalkHouseRooms;
     return !!rooms && Object.keys(rooms.ROOMS).every(id => isLit(id));
   }
+  // The attic finishes the week, so its door shows once the others are lit.
+  function atticOpen() {
+    const rooms = root.BoohaTalkHouseRooms;
+    return !!rooms && Object.keys(rooms.ROOMS).every(id => rooms.ROOMS[id].last || isLit(id));
+  }
   // If that save fails, this tab remembers it (session storage), so the show is
   // not offered again on the next visit to the maze, and it can be retried.
   function gonePending() {
@@ -64,5 +69,5 @@
     return kept;
   }
 
-  root.BoohaTalkHouseSave = Object.freeze({ isLit, markLit, weekKey, thisWeek, allLit, isGone, markGone, gonePending });
+  root.BoohaTalkHouseSave = Object.freeze({ isLit, markLit, weekKey, thisWeek, allLit, atticOpen, isGone, markGone, gonePending });
 })(typeof window !== 'undefined' ? window : globalThis);

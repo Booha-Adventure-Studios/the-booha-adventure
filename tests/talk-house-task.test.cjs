@@ -30,26 +30,36 @@ for (const topic of topics) {
   assert.ok(group, `${topic} is in news.json`);
   const steps = stepsFor(group);
   const allowed = new Map(steps.map(s => [s.key, new Set(s.options.map(o => o.id))]));
-  for (const curr of ['pb', 'br', 'bc', null]) for (let n = 0; n < 250; n++) {
-    const { lines, slips } = Rules.makeStory(data, steps, curr, rand);
-    assert.strictEqual(lines.length, curr === 'pb' ? 2 : 3);
-    assert.strictEqual(slips.length, 6);
-    assert.strictEqual(new Set(slips.map(s => s.item.text)).size, 6, 'no two slips read the same');
-    assert.strictEqual(slips.filter(s => s.right).length, lines.length);
-    slips.forEach(s => assert.ok(allowed.get(s.part).has(s.item.id) && s.item.audio && s.item.ja));
-    lines.forEach((a, i) => lines.slice(i + 1).forEach(b => assert.ok(!clash(a.item.id, b.item.id), `${a.item.text} + ${b.item.text}`)));
-    assert.strictEqual(Rules.check(slips.filter(s => s.right)).done, true);
-    const mixed = [slips.find(s => !s.right), ...slips.filter(s => s.right).slice(1)];
-    assert.deepStrictEqual([Rules.check(mixed).done, Rules.check(mixed).wrong.length], [false, 1]);
-    lines.forEach((line, i) => {
-      const choices = Rules.choicesFor(data, steps, lines, i, rand);
-      assert.ok(choices.length >= 3, `${topic}: enough lines to make it yours (${choices.length})`);
-      choices.forEach(c => {
-        assert.notStrictEqual(c.id, line.item.id);
-        lines.forEach((l, k) => { if (k !== i) assert.ok(!clash(c.id, l.item.id)); });
-      });
+  for (let n = 0; n < 400; n++) {
+    const room = Rules.makeRoom(data, steps, rand);
+    assert.deepStrictEqual(room.map(s => s.lines.length), [1, 2, 3], 'one line, then two, then three');
+    const spoken = room.flatMap(s => s.lines.map(l => l.item.text));
+    assert.strictEqual(new Set(spoken).size, 6, 'every line is new, so the last step cannot be done from memory of the first');
+    room.forEach(story => {
+      const { lines, slips } = story;
+      assert.strictEqual(slips.length, 6);
+      assert.strictEqual(new Set(slips.map(s => s.item.text)).size, 6, 'no two slips read the same');
+      assert.strictEqual(slips.filter(s => s.right).length, lines.length);
+      slips.forEach(s => assert.ok(allowed.get(s.part).has(s.item.id) && s.item.audio && s.item.ja));
+      lines.forEach((a, i) => lines.slice(i + 1).forEach(b => assert.ok(!clash(a.item.id, b.item.id), `${a.item.text} + ${b.item.text}`)));
+      const right = slips.filter(s => s.right), wrong = slips.find(s => !s.right);
+      const all = Rules.check(story, right.slice().reverse());
+      assert.strictEqual(all.done, true);
+      assert.deepStrictEqual(all.places.map(s => s.item.id), lines.map(l => l.item.id), 'each in its own block');
+      const last = right.find(s => s.item.id === lines[lines.length - 1].item.id);
+      const mixed = Rules.check(story, lines.map((_, i) => (i ? wrong : last)).slice(0, lines.length));
+      assert.strictEqual(mixed.done, lines.length === 1);
+      if (lines.length > 1) assert.deepStrictEqual([mixed.places[0], mixed.places[lines.length - 1]], [null, last], 'a right slip stays in its own block');
     });
   }
+}
+
+// Guessing: four wrong in a row, and a right answer starts again.
+{
+  const g = Rules.createGuesses();
+  assert.deepStrictEqual([g.wrong(), g.wrong(), g.wrong()], ['again', 'again', 'last']);
+  g.right();
+  assert.deepStrictEqual([g.wrong(), g.wrong(), g.wrong(), g.wrong()], ['again', 'again', 'last', 'out']);
 }
 
 // Topics take turns by week, and wrap round.
@@ -113,6 +123,7 @@ assert.notStrictEqual(Rules.topicFor(T, '2027-01-03', 1), weeks[0], 'a second ne
     BoohaSaveFile: { load: () => save, patchDeep: (s, k, o) => { save[s][k] = Object.assign(save[s][k] || {}, o); return true; } } };
   ctx.window = ctx;
   vm.runInNewContext(read('js/talk-house-save.js'), ctx);
+  ctx.BoohaTalkHouseRooms = Rooms;
   const S = ctx.BoohaTalkHouseSave;
   assert.strictEqual(S.isLit('kitchen'), false);
   assert.strictEqual(S.markLit('kitchen'), true);
@@ -124,7 +135,13 @@ assert.notStrictEqual(Rules.topicFor(T, '2027-01-03', 1), weeks[0], 'a second ne
   assert.deepStrictEqual([S.markLit('study', first), S.isLit('study')], [false, false]);
   ctx.BoohaSaveFile.patchDeep = write;
   assert.deepStrictEqual([S.markLit('study', first), S.isLit('study')], [true, true]);
+  // The attic opens when the other four are lit, and closes again on Sunday.
+  assert.strictEqual(S.atticOpen(), false);
+  S.markLit('hallway'); assert.strictEqual(S.atticOpen(), false);
+  S.markLit('living-room');
+  assert.deepStrictEqual([S.atticOpen(), S.allLit()], [true, false]);
   week = '2027-01-10|january-w2';
+  assert.strictEqual(S.atticOpen(), false);
   S.markLit('attic', first);
   assert.strictEqual(S.isLit('attic'), false, "last week's room does not light this week");
   assert.strictEqual(S.isLit('attic', first), true, 'it still counts for its own week');
@@ -139,14 +156,26 @@ assert.notStrictEqual(Rules.topicFor(T, '2027-01-03', 1), weeks[0], 'a second ne
 const page = read('talk-time-house.html');
 const play = read('js/talk-house-play.js');
 for (const m of play.matchAll(/\$\('([\w-]+)'\)/g)) assert.ok(page.includes(`id="${m[1]}"`), `#${m[1]} is on the page`);
-const slipCode = play.slice(play.indexOf('async function tapSlip'), play.indexOf('// Their news on the gramophone'));
+const part = (from, to) => { const a = play.indexOf(from), b = play.indexOf(to, a); assert.ok(a > 0 && b > a, from); return play.slice(a, b); };
 // The week travels with the task: chosen when the news starts, used by the save.
-assert.match(play, /roomId, week: week\.key,/);
-assert.match(play, /lightRoom\(roomId, mine, week\)/);
-assert.ok(!/weekKey\(\)/.test(play.slice(play.indexOf('async function lightRoom'), play.indexOf('// The attic: Talk Time'))), 'the save never reads the week again');
+assert.match(play, /stories, week: week\.key,/);
+assert.match(play, /lightRoom\(roomId, mine, week, lamp \+ 1\)/);
+assert.match(play, /lightRoom\(roomId, mine, week, 0\)/);
+assert.ok(!/weekKey\(\)/.test(part('async function lightRoom', '/* ── The attic')), 'the save never reads the week again');
 // Every gramophone can be started without a pointer.
 assert.match(page, /<button id="th-gramophone"[^>]*aria-label="[^"]+"/);
 assert.match(play, /\$\('th-gramophone'\)\.addEventListener\('click', listen\)/);
-assert.ok(slipCode.length > 500 && !/playLine|playRecord/.test(slipCode), 'tapping slips never plays a voice');
+const slipCode = part('async function tapSlip', '// One lamp for each step');
+assert.ok(!/playLine|playRecord|speak\(/.test(slipCode), 'in the rooms, tapping slips never plays a voice');
+// Nothing is answered before it is heard, and nothing is tapped while it plays.
+assert.match(play, /const free = \(\) => !calm && !acting && !table\.playing\(\) && !H\.busy\(\);/);
+assert.match(slipCode, /if \(!free\(\) \|\| !task \|\| task\.phase !== 'build' \|\| !task\.heard\) return;/);
+assert.match(slipCode, /setHeard\(false\);/, 'a wrong answer has to listen again');
+assert.match(play, /\$\('th-stop'\)[^\n]*!table\.playing\(\)/);
+// The attic: Next and Done exist only after the voice has finished.
+assert.match(part('async function speak', 'function ask('), /if \(!whole\) \{ if \(task\.need\) say\('replay'\); return; \}/);
+['tapOption', 'next', 'finishMine'].forEach(f => assert.match(part(`function ${f}(`, '\n  }'), /if \(!free\(\) \|\| !task/, f));
+assert.match(part('function next(', '\n  }'), /ask\(task\.places\.map\(p => p\.item\), 0, \(\) => \{\s*task\.phase = 'ready';/, 'Done waits for the whole news');
+assert.match(part('async function finishMine', '\n  }'), /task\.phase !== 'ready'/);
 
-console.log('Talk Time House step 2 passed: news and slips on the real lines, make it yours, topic turns, the gramophone rest, Angry Booha, and the weekly save.');
+console.log('Talk Time House tasks passed: one, two, three lines on the real news, guessing, topic turns, the gramophone rest, Angry Booha, the attic last, and the weekly save.');

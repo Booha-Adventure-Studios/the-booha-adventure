@@ -45,12 +45,11 @@ html, body {
 .th-exit.is-up::before { content: '\2191'; font-size: 21px; }
 .th-exit.is-lit { border-color: #ffd98f; background: linear-gradient(180deg, #ffe2a6, #f0a945); color: #2a1608; }
 .th-exit.is-lit .th-exit-jp::after { content: ' \2713'; }
-.th-desk { position: fixed; z-index: 2; background: linear-gradient(180deg, #ff9ab8, #e8557f); border-color: #ffd0dd; color: #fff; }
-.th-go .th-exit:not(.is-lit):not(.th-desk) { animation: thGo 1.3s ease-in-out infinite; }
+.th-go .th-exit:not(.is-lit) { animation: thGo 1.3s ease-in-out infinite; }
 @keyframes thGo { 50% { box-shadow: 0 0 0 7px rgba(255, 200, 110, .35), 0 0 34px rgba(255, 190, 90, .9); } }
 .th-gramophone { position: fixed; z-index: 2; padding: 0; border: 0; border-radius: 24px; background: none; touch-action: manipulation; cursor: pointer; }
 button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-#th-exits.is-held .th-exit, #th-exits.is-held ~ .th-desk, #th-exits.is-held ~ .th-gramophone { visibility: hidden; }
+#th-exits.is-held .th-exit, #th-exits.is-held ~ .th-gramophone { visibility: hidden; }
 
 /* The talking task: the news on the left, paper slips on the right. */
 .th-task, .th-slips { position: fixed; z-index: 3; }
@@ -70,11 +69,10 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .th-listen.is-resting { opacity: .3; }
 .th-guide { margin: 0 0 9px; padding: 7px 12px; border-radius: 10px; text-align: center; font-size: 16px; font-weight: 800; line-height: 1.25; color: #ffe9c4; background: rgba(243, 214, 160, .13); }
 .th-guide small { display: block; font-size: 13px; font-weight: 700; }
+.th-guide rt { font-size: .5em; }
 .th-guide small:empty { display: none; }
 .th-guide.is-retry { background: #ffb84d; color: #2a1608; }
-.th-guide.is-yours { background: linear-gradient(180deg, #ff86aa, #e8557f); color: #fff; animation: thTurn .5s cubic-bezier(.3, 1.6, .5, 1); }
 .th-guide.is-ready { background: #c9ef93; color: #1c2a10; }
-@keyframes thTurn { from { transform: scale(.85); opacity: 0; } }
 .th-places { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
 .th-places li { min-height: 48px; display: grid; grid-template-columns: minmax(0, 1fr); }
 .th-places li.is-empty { place-items: center; border-radius: 6px; border: 2px dashed rgba(243, 214, 160, .45); color: rgba(243, 214, 160, .7); font-size: 18px; font-weight: 800; }
@@ -88,12 +86,8 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .th-jp { display: none; margin-top: 2px; font-size: 13px; font-weight: 500; color: #6a4a26; }
 .th-jp rt { font-size: .6em; }
 .th-show-jp .th-jp { display: block; }
-.th-line.is-editable { position: relative; padding-right: 48px; box-shadow: 0 0 0 2px #ff86aa, 0 3px 9px rgba(0, 0, 0, .5); }
-.th-line.is-editable::after { content: '\270E'; position: absolute; right: 9px; top: 50%; width: 30px; height: 30px; margin-top: -15px; border-radius: 50%; background: #e8557f; color: #fff; font-size: 17px; line-height: 30px; text-align: center; }
-.th-line.is-picking { outline: 4px solid #ff86aa; outline-offset: 1px; }
-.is-pick .th-slip { box-shadow: 0 0 0 2px #ff86aa, 0 3px 9px rgba(0, 0, 0, .5); }
-.th-line.is-mine { background: linear-gradient(175deg, #dff3cf, #bfe0a8); }
-.th-done, .th-more { display: block; min-height: 48px; margin: 10px auto 0; padding: 0 28px; border-radius: 999px; font-size: 17px !important; font-weight: 800 !important; white-space: nowrap; }
+.th-acts { display: flex; justify-content: center; gap: 10px; }
+.th-done, .th-more { display: block; min-height: 48px; margin-top: 10px; padding: 0 28px; border-radius: 999px; font-size: 17px !important; font-weight: 800 !important; white-space: nowrap; }
 .th-done { border: 0; color: #1c2a10; background: linear-gradient(180deg, #d9f5a8, #9fd05f); box-shadow: 0 6px 18px rgba(150, 210, 90, .35); }
 .th-more { border: 1px solid rgba(243, 214, 160, .5); color: #ffe9c4; background: rgba(255, 255, 255, .06); }
 .th-slips {
@@ -116,7 +110,57 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   font: inherit; font-size: 17px; font-weight: 800; color: #2a1608; background: linear-gradient(180deg, #ffe2a6, #ffb84d); box-shadow: 0 6px 18px rgba(0, 0, 0, .5); touch-action: manipulation; cursor: pointer;
 }
 /* A record is playing: the paper and the buttons wait. */
-.th-playing :is(.th-slip, .th-done, .th-more) { opacity: .5; }
+.th-playing :is(.th-slip, .th-done, .th-more, #th-stop, #th-mean, .th-tile) { opacity: .4; }
+.th-slips.is-waiting .th-slip { opacity: .4; }
+/* ▶ is the only thing to press. */
+.th-call .th-listen { animation: thCall 1s ease-in-out infinite; }
+@keyframes thCall { 50% { transform: scale(1.16); box-shadow: 0 0 0 7px rgba(255, 217, 143, .35), 0 0 24px rgba(255, 200, 110, .9); } }
+
+/* Three blocks, three colours; the card takes the colour of its newest block. */
+.th-places li { --c: #8fd0ff; }
+.th-places li.is-c2 { --c: #d2a8ff; }
+.th-places li.is-c3 { --c: #ffc94d; }
+.th-task[data-step="1"] { background: rgba(12, 30, 52, .92); border-color: #8fd0ff; box-shadow: 0 0 26px rgba(110, 190, 255, .4); }
+.th-task[data-step="2"] { background: rgba(37, 19, 58, .92); border-color: #d2a8ff; box-shadow: 0 0 26px rgba(190, 130, 255, .45); }
+.th-task[data-step="3"] { background: rgba(58, 35, 6, .92); border-color: #ffc94d; box-shadow: 0 0 30px rgba(255, 195, 70, .5); }
+.th-task { transition: background .5s, border-color .5s, box-shadow .5s; border-width: 2px; }
+.th-places li.is-empty { border: 3px dashed var(--c); color: var(--c); background: rgba(255, 255, 255, .05); }
+.th-places .th-line { background: var(--c); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .45), 0 3px 9px rgba(0, 0, 0, .5); }
+.th-places .th-jp { color: #3b2a1c; }
+.th-places.is-right li { animation: thRight .5s cubic-bezier(.3, 1.6, .5, 1); }
+.th-places.is-right li:nth-child(2) { animation-delay: .1s; }
+.th-places.is-right li:nth-child(3) { animation-delay: .2s; }
+@keyframes thRight { 45% { transform: scale(1.05); filter: brightness(1.25); } }
+
+/* The attic's first question: twelve pictures across the screen. */
+.th-task.is-tiles { left: 50%; transform: translateX(-50%); width: min(94vw, 900px); box-sizing: border-box; }
+.is-tiles .th-places { display: none; }
+.th-tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.th-tile { padding: 5px 4px 6px; border: 0; border-radius: 10px; background: linear-gradient(175deg, #f6ebd2, #e6d5b2); color: #2b1c10; text-align: center; box-shadow: 0 3px 9px rgba(0, 0, 0, .5); }
+.th-tile img { display: block; height: min(19vh, 118px); margin: 0 auto 3px; border-radius: 7px; pointer-events: none; }
+.th-tile .th-en { font-size: 14px; font-weight: 700; }
+.th-tile.is-picked { outline: 4px solid #8fd0ff; }
+
+/* One message at a time. */
+.th-pop { position: fixed; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; padding: 14px; background: rgba(5, 3, 8, .72); }
+.th-pop-card { max-width: 560px; padding: 24px 34px 18px; border-radius: 22px; text-align: center; background: linear-gradient(180deg, #3b2413, #1f120a); border: 3px solid #ffc94d; box-shadow: 0 0 50px rgba(255, 190, 80, .5); animation: thPop .4s cubic-bezier(.3, 1.5, .5, 1); }
+@keyframes thPop { from { transform: scale(.8); opacity: 0; } }
+.th-pop-card p { margin: 0; }
+.th-pop-jp { font-size: 25px; font-weight: 800; color: #ffd98f; white-space: nowrap; }
+.th-pop-en { margin-top: 4px !important; font-size: 19px; font-weight: 700; }
+.th-pop-note { margin-top: 14px !important; font-size: 16px; font-weight: 700; line-height: 1.45; }
+.th-pop-note small { display: block; font-size: 14px; font-weight: 600; opacity: .9; }
+.th-pop button { font: inherit; touch-action: manipulation; cursor: pointer; }
+.th-pop-go { display: block; min-height: 54px; margin: 18px auto 0; padding: 0 30px; border: 0; border-radius: 999px; font-size: 19px !important; font-weight: 800 !important; color: #2a1608; background: linear-gradient(180deg, #ffe2a6, #ffb84d); white-space: nowrap; }
+.th-pop-later { min-height: 44px; margin-top: 4px; padding: 0 20px; border: 0; background: none; color: #ffe9c4; opacity: .8; }
+
+/* Thrown out for guessing. */
+.th-kick { position: fixed; z-index: 6; left: 50%; top: 14%; transform: translateX(-50%) rotate(-3deg); padding: 20px 36px; border-radius: 22px; text-align: center; white-space: nowrap; pointer-events: none; background: #2a0b10; border: 4px solid #ff5b4a; color: #ffe0d2; font-size: 25px; font-weight: 800; line-height: 1.35; box-shadow: 0 0 60px rgba(255, 70, 50, .6); animation: thKick .55s cubic-bezier(.3, 1.8, .5, 1); }
+.th-kick p { margin: 0; }
+.th-kick-en { margin-top: 8px !important; font-size: 19px; color: #ffb3a3; }
+@keyframes thKick { from { transform: translateX(-50%) rotate(9deg) scale(.3); } }
+.th-kicked #th-canvas { animation: thShake .12s linear 12; }
+@keyframes thShake { 25% { transform: translate(7px, -4px); } 75% { transform: translate(-7px, 4px); } }
 .th-angry {
   position: fixed; z-index: 6; left: 50%; top: 20%; transform: translateX(-50%); padding: 18px 34px; border-radius: 20px; text-align: center; white-space: nowrap; max-width: 96vw;
   background: #1c1016; border: 2px solid #ff8f6b; color: #ffe0d2; font-size: 24px; font-weight: 800; pointer-events: none;
@@ -128,6 +172,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 /* Upright iPads: the news on top, the slips below. */
 @media (orientation: portrait) {
   .th-task { left: 50%; transform: translateX(-50%); width: min(92vw, 620px); }
+  .th-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .th-slips { left: 50%; right: auto; transform: translateX(-50%); width: min(92vw, 720px); top: auto; bottom: 90px; display: grid; grid-template-columns: 1fr 1fr; }
 }
 
@@ -152,8 +197,6 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   .th-task { top: calc(8px + env(safe-area-inset-top, 0px)); padding: 8px; }
   .th-guide { margin-bottom: 6px; padding: 4px 8px; font-size: 14px; }
   .th-guide small { font-size: 12px; }
-  .th-line.is-editable { padding-right: 42px; }
-  .th-line.is-editable::after { width: 26px; height: 26px; margin-top: -13px; line-height: 26px; font-size: 15px; }
   .th-task-top { margin-bottom: 5px; }
   .th-topic { font-size: 15px; }
   .th-topic small { display: none; }
@@ -163,14 +206,25 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   .th-line, .th-slip, .th-carry { padding: 5px 11px; font-size: 15px; }
   .th-jp { font-size: 11px; margin-top: 0; }
   .th-slips { gap: 6px; top: calc(8px + env(safe-area-inset-top, 0px)); bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
-  .th-done, .th-more { min-height: 42px; margin-top: 7px; font-size: 15px !important; }
+  .th-done, .th-more { min-height: 42px; margin-top: 7px; padding: 0 16px; font-size: 15px !important; }
   /* Up between the two labels, clear of the exits. */
   .th-cue { padding: 5px 14px; font-size: 14px; bottom: auto; top: calc(10px + env(safe-area-inset-top, 0px)); }
   .th-cue small { font-size: 11px; }
   .th-save { bottom: calc(66px + env(safe-area-inset-bottom, 0px)); min-height: 44px; font-size: 15px; }
+  .th-tiles { gap: 5px; }
+  .th-tile { padding: 3px 3px 4px; }
+  .th-tile .th-en { font-size: 11px; }
+  .th-pop-card { padding: 14px 26px 8px; }
+  .th-pop-jp { font-size: 21px; }
+  .th-pop-en { font-size: 16px; }
+  .th-pop-note { margin-top: 8px !important; font-size: 14px; }
+  .th-pop-note small { font-size: 12px; }
+  .th-pop-go { min-height: 46px; margin-top: 10px; font-size: 16px !important; }
+  .th-kick { font-size: 20px; padding: 14px 26px; }
+  .th-kick-en { font-size: 16px; }
   .th-angry { top: 12%; padding: 12px 24px; font-size: 18px; }
   .th-exit { min-height: 44px; font-size: 15px; padding: 0 16px; }
   .th-back { padding: 11px 14px; font-size: 14px; }
   .th-room { font-size: 14px; }
 }
-@media (prefers-reduced-motion: reduce) { #th-fade { transition: none; } .th-slip, .th-guide.is-yours, .th-go .th-exit { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { #th-fade { transition: none; } .th-slip, .th-go .th-exit, .th-call .th-listen, .th-places.is-right li, .th-pop-card, .th-kick, .th-kicked #th-canvas { animation: none !important; } }

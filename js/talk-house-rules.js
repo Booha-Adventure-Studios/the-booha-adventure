@@ -3,9 +3,10 @@
    js/talk-house-rules.js
 
    The talking task, with no screen code (tests/talk-house-task.test.cjs):
-   which news the gramophone plays, which paper slips lie on the floor,
-   what counts as right, and which lines can make the news your own.
-   Also the two mash rules: the gramophone's rest, and Angry Booha.
+   which news the gramophone plays (one line, then two, then three), which
+   paper slips lie on the floor, what counts as right, and when guessing gets
+   them thrown out. Also the two mash rules: the gramophone's rest, and Angry
+   Booha.
 
    Lines come from content/talk_time/news.json. steps = the groups' lines as
    js/talk-time.js sorts them (main, detail, feeling), so "hide" lists and
@@ -38,8 +39,8 @@
     return (a, b) => !!(map.get(a) && map.get(a).has(b));
   }
 
-  // Pre-Boo hears two lines, the other classes three.
-  const partsFor = curr => (curr === 'pb' ? ['main', 'detail'] : ['main', 'detail', 'feeling']);
+  // One room: hear one line, then two, then three, and remember them all.
+  const STEPS = [['main'], ['main', 'detail'], ['main', 'detail', 'feeling']];
 
   // This week's topic: the room's topics take turns, one a week.
   function topicFor(topics, weekStart, extra) {
@@ -48,15 +49,18 @@
     return topics[((n % topics.length) + topics.length) % topics.length];
   }
 
-  /* One news and its slips. steps: [{ key, options }]. Returns
-     { lines: [{ part, item }], slips: [{ part, item, right }] }. */
-  function makeStory(data, steps, curr, rand) {
+  /* One news and its slips. steps: [{ key, options }]; parts: which lines it
+     has; heard: words already spoken in this room, not to be used again.
+     Returns { lines: [{ part, item }], slips: [{ part, item, right }] }. */
+  function makeStory(data, steps, parts, rand, heard) {
     const clash = clashes(data);
     const by = Object.fromEntries(steps.map(s => [s.key, s.options]));
     const lines = [];
-    partsFor(curr).forEach(part => {
+    parts.forEach(part => {
       const fits = by[part].filter(o => !lines.some(l => clash(l.item.id, o.id)));
-      lines.push({ part, item: fits[Math.floor(rand() * fits.length)] });
+      const fresh = fits.filter(o => !(heard && heard.has(o.text)));
+      const from = fresh.length ? fresh : fits;
+      lines.push({ part, item: from[Math.floor(rand() * from.length)] });
     });
     // The others: a fair share of each part, never the same words twice.
     const words = new Set(lines.map(l => l.item.text));
@@ -68,21 +72,34 @@
     }
     return { lines, slips: shuffle(lines.map(l => ({ part: l.part, item: l.item, right: true })).concat(others), rand) };
   }
-
-  // The full places: which slips stay. All right = the news is built.
-  function check(slips) {
-    const wrong = slips.filter(s => !s.right);
-    return { done: wrong.length === 0, wrong };
+  // The room's news, one for each step, with no line spoken twice.
+  function makeRoom(data, steps, rand) {
+    const heard = new Set();
+    return STEPS.map(parts => {
+      const story = makeStory(data, steps, parts, rand, heard);
+      story.lines.forEach(l => heard.add(l.item.text));
+      return story;
+    });
   }
 
-  // Make it yours: other lines for one place that still make sense with the rest.
-  function choicesFor(data, steps, lines, index, rand) {
-    const clash = clashes(data);
-    const here = lines[index];
-    const rest = lines.filter((_, i) => i !== index);
-    const step = steps.find(s => s.key === here.part);
-    return shuffle(step.options.filter(o => o.id !== here.item.id && o.text !== here.item.text &&
-      !rest.some(l => clash(l.item.id, o.id))), rand);
+  // The full blocks. Right slips stay, each in its own block (the order they
+  // were spoken); wrong ones go back. All right = this step is done.
+  function check(story, slips) {
+    const wrong = slips.filter(s => !s.right);
+    const places = story.lines.map(l => slips.find(s => s.right && s.item.id === l.item.id) || null);
+    return { done: wrong.length === 0, wrong, places };
+  }
+
+  /* ── Guessing ───────────────────────────────────────────────────────────
+     Four wrong answers in a row and the house throws them out. A right
+     answer starts the count again. */
+  const GUESSES = 4;
+  function createGuesses() {
+    let wrong = 0;
+    return {
+      right() { wrong = 0; },
+      wrong() { wrong += 1; return wrong >= GUESSES ? 'out' : wrong === GUESSES - 1 ? 'last' : 'again'; },
+    };
   }
 
   /* ── The gramophone's rest ──────────────────────────────────────────────
@@ -151,5 +168,5 @@
     };
   }
 
-  return Object.freeze({ SLIPS, RESTS, IMPATIENT, MASH, clashes, partsFor, topicFor, makeStory, check, choicesFor, createRest, createTurntable, createMash });
+  return Object.freeze({ SLIPS, STEPS, GUESSES, RESTS, IMPATIENT, MASH, clashes, topicFor, makeStory, makeRoom, check, createGuesses, createRest, createTurntable, createMash });
 });

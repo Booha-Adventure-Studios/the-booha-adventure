@@ -4,8 +4,10 @@
  * class (Dec 2026). A student picks one thing from their week and gets it
  * ready to say. Students who already come in ready to talk can skip it.
  *
- * Opened from the attic of the Talk Time House (talk-time-house.html); until
- * the house opened, its button was on the first screen beside Daily Check.
+ * No button opens this screen now (Dec 2026): the attic of the Talk Time House
+ * (js/talk-house-play.js) builds their news in the house's own look. The house
+ * and its mailbox still use this file's content, line order, audio addresses
+ * and furigana. open() still works from code.
  *
  * Pass 1: the entry button opens the drawer screen
  * (nine news tiles on the writing desk, museum tags, prep note) and plays
@@ -1469,12 +1471,11 @@
     rootEl = null;
     el.classList.remove('show');
     setTimeout(() => el.remove(), 360);
-    // The Talk Time House attic lights up after news is saved (js/talk-house-play.js).
     try { document.dispatchEvent(new root.CustomEvent('booha:talkTimeClosed')); } catch (err) {}
     if (isLive(back)) focusEl(back);
   }
 
-  /* ── Entry button (talk-time-house.html #talkTimeBtn, in the attic) ── */
+  /* ── Entry button (any page with a #talkTimeBtn) ── */
   function wireEntry() {
     const btn = document.getElementById('talkTimeBtn');
     if (!btn || btn.dataset.ttWired) return;

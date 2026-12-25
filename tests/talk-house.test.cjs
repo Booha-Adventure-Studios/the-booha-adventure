@@ -97,11 +97,16 @@ for (const [id, room] of Object.entries(R.ROOMS)) {
   const inside = p => p.x >= 0 && p.x <= R.W && p.y >= 0 && p.y <= R.H;
   [room.start, ...room.lamps, ...room.exits, ...room.props].forEach(p => assert.ok(inside(p), `${id}: ${JSON.stringify(p)}`));
   assert.ok(id === R.START || R.ROOMS[R.START].exits.some(e => e.to === id), `${id} opens off the hallway`);
-  assert.ok(room.desk || (room.topics.length === 3 && room.props.some(p => p.id === 'gramophone')), `${id} has something to do`);
+  assert.ok((room.last || room.topics.length === 3) && room.props.some(p => p.id === 'gramophone'), `${id} has something to do`);
   assert.ok(room.lamps.some(l => l.tint), `${id}: at least one weird light`);
   room.exits.forEach(e => assert.ok(R.ROOMS[e.to].exits.some(back => back.to === id), `${id} -> ${e.to} has a way back`));
   room.props.forEach(p => assert.ok(exists(p.src)));
 }
+
+assert.deepStrictEqual(Object.keys(R.ROOMS).filter(id => R.ROOMS[id].last), ['attic'], 'one last room');
+// A lamp for each of the three steps, and some left for the end.
+Object.values(R.ROOMS).forEach(r => assert.ok(r.lamps.length > r.litOnArrival + 3));
+assert.match(read('js/talk-house.js'), /if \(to\.last && !atticOpen\(\)\) return;/, 'no attic door until the other rooms are lit');
 
 // 3. Night: lamps go out, dark stays dark, moonlight is blue.
 const L = loadClassicScript(path.join(root, 'js/talk-house-lights.js'));

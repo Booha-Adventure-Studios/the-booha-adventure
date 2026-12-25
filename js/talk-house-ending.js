@@ -6,7 +6,8 @@
    is wrong with the house. OK starts the show (js/talk-house-show.js; the
    tap also lets iPads play its sound). Then the house is away until Sunday
    and a crooked mailbox stands in its place, with this week's news inside to
-   practise before class.
+   practise before class. "My record" inside it opens all the news of their own
+   that this device has kept, with the days they practised this week.
 
    The show counts only when it finishes: close the app halfway and it plays
    next time. If saving that fails, the mailbox still comes, this tab remembers,
@@ -24,7 +25,7 @@
   const MAILBOX = { src: ART + 'mailbox.webp', dx: -36, dy: 6, iw: 74, tilt: -0.13 };   // beside the spot where Booha lands
   const NOTHING = { src: null };
   const CHECK_MS = 1000;
-  const ROOM_ORDER = ['hallway', 'kitchen', 'living-room', 'study', 'attic'];
+  const ROOM_ORDER = ['attic', 'hallway', 'kitchen', 'living-room', 'study'];   // their own news first
 
   let preview = false;
   try { preview = new URLSearchParams(window.location.search).get('talk-house') === 'ending'; } catch (_) {}
@@ -183,7 +184,8 @@
       const mine = store.weekSummary().latest;
       if (mine) items.attic = mine;
     } catch (_) {}
-    return ROOM_ORDER.filter(id => items[id]).map(id => ({ room: rooms[id], lines: items[id].lines }));
+    return ROOM_ORDER.filter(id => items[id]).map(id => ({
+      room: rooms[id].last ? { name: 'Your news', jp: 'じぶんの ニュース' } : rooms[id], lines: items[id].lines }));
   }
   // One letter at a time, to its end; tapping while it plays does nothing.
   async function playLetter(letter, btn, rows) {
@@ -212,31 +214,38 @@
     rows.forEach(r => r.classList.remove('is-on'));
     setTimeout(() => btn.classList.remove('is-on'), 1200);
   }
-  function openMailbox() {
-    const list = letters();
+  // letters: [{ room: { name, jp }, lines }]
+  function addLetters(box, list) {
+    list.forEach(letter => {
+      const sheet = el('div', 'th-letter', box);
+      const play = el('button', 'th-letter-play', sheet, '\u25B6\uFE0E'); play.type = 'button';
+      play.setAttribute('aria-label', `きく / Listen: ${letter.room.name}`);
+      const text = el('div', '', sheet);
+      const room = el('small', '', text, `${letter.room.name} `); el('span', '', room, letter.room.jp).lang = 'ja';
+      const rows = letter.lines.map(l => { const p = el('p', '', text, l.text); p.dataset.id = l.id; return p; });
+      play.addEventListener('click', () => playLetter(letter, play, rows));
+    });
+  }
+  // The mailbox's two pages share their top, letters and bottom buttons.
+  function openLetters(o) {
     const back = openPopup('mail', card => {
       const top = el('div', 'th-mail-top', card);
       const img = el('img', '', top); img.alt = ''; img.src = MAILBOX.src;
       const words = el('div', '', top);
-      const title = el('p', 'th-pop-jp', words, '今週の じぶんのニュース'); title.id = 'thPopTitle'; title.lang = 'ja';
-      el('p', 'th-pop-en', words, 'Your news this week');
-      el('p', 'th-mail-back', words, '家は 日曜日に もどってくるよ！ The house comes back on Sunday.');
-      if (unsaved) {
-        const message = el('p', 'th-pop-note', card, 'まだ ほぞんできていないよ\nNot saved yet.'); message.setAttribute('role', 'status');
-        saveButton(card, message);
-      }
+      const title = el('p', 'th-pop-jp', words, o.jp); title.id = 'thPopTitle'; title.lang = 'ja';
+      el('p', 'th-pop-en', words, o.en);
+      el('p', 'th-mail-back', words, o.note);
+      if (o.extra) o.extra(card);
       const box = el('div', 'th-letters', card);
-      if (!list.length) el('p', 'th-mail-none', box, 'この たんまつには ニュースが ありません。 No news on this device.');
-      list.forEach(letter => {
-        const sheet = el('div', 'th-letter', box);
-        const play = el('button', 'th-letter-play', sheet, '\u25B6\uFE0E'); play.type = 'button';
-        play.setAttribute('aria-label', `きく / Listen: ${letter.room.name}`);
-        const text = el('div', '', sheet);
-        const room = el('small', '', text, `${letter.room.name} `); el('span', '', room, letter.room.jp).lang = 'ja';
-        const rows = letter.lines.map(l => { const p = el('p', '', text, l.text); p.dataset.id = l.id; return p; });
-        play.addEventListener('click', () => playLetter(letter, play, rows));
-      });
-      const ok = el('button', 'th-pop-btn', card, 'とじる Close'); ok.type = 'button';
+      if (!o.list.length) el('p', 'th-mail-none', box, 'この たんまつには ニュースが ありません。 No news on this device.');
+      addLetters(box, o.list);
+      const foot = el('div', 'th-mail-foot', card);
+      if (o.turn) {
+        const other = el('button', 'th-pop-btn is-quiet', foot, o.turn.text); other.type = 'button';
+        // A letter being read is heard to its end first.
+        other.addEventListener('click', () => { if (!popup.querySelector('.th-letter-play.is-on')) o.turn.go(); });
+      }
+      const ok = el('button', 'th-pop-btn', foot, 'とじる Close'); ok.type = 'button';
       ok.addEventListener('click', close);
     });
     back.addEventListener('click', e => { if (e.target === back) close(); });
@@ -245,6 +254,34 @@
       const item = map.get(p.dataset.id);
       if (item && item.ja) { const j = el('span', 'th-letter-ja', p); j.lang = 'ja'; j.innerHTML = window.BoohaTalkTime.ruby(item.ja); }
     })).catch(() => {});
+  }
+  function openMailbox() {
+    let any = false;
+    try { any = window.BoohaTalkTimeStore.ledger().news.length > 0; } catch (_) {}
+    openLetters({
+      jp: '今週の ニュース', en: "This week's news", note: '家は 日曜日に もどってくるよ！ The house comes back on Sunday.', list: letters(),
+      extra: card => {
+        if (!unsaved) return;
+        const message = el('p', 'th-pop-note', card, 'まだ ほぞんできていないよ\nNot saved yet.'); message.setAttribute('role', 'status');
+        saveButton(card, message);
+      },
+      turn: any ? { text: 'わたしの きろく My record', go: openRecord } : null,
+    });
+  }
+  // My record: every news of their own kept on this device, newest first.
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function openRecord() {
+    let news = [], days = 0;
+    try { news = window.BoohaTalkTimeStore.ledger().news; days = window.BoohaTalkTimeStore.weekSummary().practiceDays; } catch (_) {}
+    openLetters({
+      jp: 'わたしの きろく', en: 'My record',
+      note: days ? `今週は ${days}日 れんしゅうしたよ！ You practiced ${days} ${days === 1 ? 'day' : 'days'} this week.` : 'じぶんで つくった ニュース News you made yourself.',
+      list: news.map(n => {
+        const [, m, d] = String(n.day).split('-').map(Number);
+        return { room: { name: `${MONTHS[m - 1]} ${d}`, jp: `${m}月${d}日` }, lines: n.lines };
+      }),
+      turn: { text: 'もどる Back', go: openMailbox },
+    });
   }
 
   /* ── For the maze ───────────────────────────────────────── */

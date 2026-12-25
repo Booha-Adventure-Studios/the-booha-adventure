@@ -55,6 +55,12 @@
     slideBack: t => { air(t, 0.24, 3200, 1500, 0.09); tone(t + 0.05, 247, 0.22, { type: 'triangle', to: 208, p: 0.09 }); },
     built: t => [523.3, 659.3, 784, 1046.5].forEach((f, i) => tone(t + i * 0.09, f, 0.5, { type: 'triangle', p: 0.1 })),
     puff: t => { air(t, 0.7, 900, 160, 0.3, 0.6); tone(t, 150, 0.6, { type: 'sawtooth', to: 52, p: 0.12 }); },
+    // Thrown out: a grumble, a slammed door, and a silly slide out of it.
+    slam: t => {
+      tone(t, 92, 0.7, { type: 'sawtooth', to: 61, wobble: 11, p: 0.13 });
+      air(t + 0.7, 0.3, 700, 90, 0.5, 0.5); tone(t + 0.7, 120, 0.4, { to: 40, p: 0.35 });
+      tone(t + 1.1, 1250, 1.1, { type: 'triangle', to: 180, wobble: 8, p: 0.1 });
+    },
     finish: t => [261.6, 329.6, 392, 523.3, 659.3].forEach((f, i) => tone(t + i * 0.04, f, 1.8, { type: 'triangle', a: 0.05, p: 0.08 })),
   };
   // Every lamp clicks on; the weird ones wobble.

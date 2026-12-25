@@ -31,8 +31,6 @@
 <div id="th-exits"></div>
 <!-- Over the painted gramophone (js/talk-house.js places it). -->
 <button id="th-gramophone" class="th-gramophone" type="button" aria-label="ちくおんきを きく / Listen to the gramophone" hidden></button>
-<!-- In the attic: opens Talk Time (js/talk-time.js finds it by this id). -->
-<button id="talkTimeBtn" class="th-exit th-desk" type="button" hidden><span class="th-exit-en">My news</span><span class="th-exit-jp" lang="ja">じぶんの ニュース</span></button>
 <header class="th-top">
   <a class="th-back" href="maze.html">&larr; Maze <span lang="ja">めいろ</span></a>
   <div class="th-room" aria-live="polite"><span id="th-room-name"></span><small id="th-room-jp" lang="ja"></small></div>
@@ -45,14 +43,30 @@
     <button id="th-stop" class="th-small" type="button" aria-label="やめる / Stop">&times;</button>
   </div>
   <p id="th-guide" class="th-guide" role="status" hidden><span id="th-guide-jp" lang="ja"></span><small id="th-guide-en"></small></p>
+  <div id="th-tiles" class="th-tiles" hidden></div>
   <ol id="th-places" class="th-places"></ol>
+  <div class="th-acts">
+  <button id="th-next" class="th-done" type="button" hidden><span lang="ja">つぎへ</span> Next</button>
   <button id="th-done" class="th-done" type="button" hidden><span lang="ja">できた！</span> Done</button>
   <button id="th-more" class="th-more" type="button" hidden><span lang="ja">ほかの文</span> More lines</button>
+  </div>
 </section>
 <div id="th-slips" class="th-slips" hidden></div>
 <div id="th-carry" class="th-carry" aria-hidden="true" hidden></div>
 <p id="th-cue" class="th-cue" role="status" hidden><span id="th-cue-jp" lang="ja"></span><small id="th-cue-en"></small></p>
 <button id="th-save" class="th-save" type="button" hidden><span lang="ja">もういちど ほぞんする</span> Save again</button>
+<!-- One message at a time: the attic is open, and what to do there. -->
+<div id="th-pop" class="th-pop" role="dialog" aria-modal="true" aria-labelledby="th-pop-jp" hidden>
+  <div class="th-pop-card">
+    <p id="th-pop-jp" class="th-pop-jp" lang="ja"></p>
+    <p id="th-pop-en" class="th-pop-en"></p>
+    <p class="th-pop-note"><span id="th-pop-note-jp" lang="ja"></span><small id="th-pop-note-en"></small></p>
+    <button id="th-pop-go" class="th-pop-go" type="button"></button>
+    <button id="th-pop-later" class="th-pop-later" type="button"><span lang="ja">あとで</span> Later</button>
+  </div>
+</div>
+<!-- Four wrong answers in a row. -->
+<div id="th-kick" class="th-kick" role="alert" hidden><p lang="ja">てきとうに えらんでるでしょ！<br>この家に いれてあげない！</p><p class="th-kick-en">You are guessing!<br>The house doesn't want you here!</p></div>
 <div id="th-angry" class="th-angry" role="alert" hidden><span lang="ja">ブーハーが おこってるよ！ ゆっくりね。</span><small>Booha is angry! Slow down.</small></div>
 <div id="th-fade" class="on"></div>
 <div id="th-loading" class="th-note"><p>Opening the door...</p></div>

@@ -13,8 +13,8 @@
    exits   where Booha flies to leave: to = a room id
    topics  Talk Time topics that take turns here, one a week (a talking
            task needs a gramophone in props)
-   desk    where the "My news" button sits: it opens Talk Time (js/talk-time.js),
-           and saving this week's news lights the room
+   last    the last room of the week: its door shows once every other room is
+           lit. Here they build their own news instead of listening for one
    props   sprites standing in the room: x, y = the middle of the feet, h = height
    To add a room: add it here and give another room an exit to it.
    ============================================================ */
@@ -126,8 +126,8 @@
         { x: 777, y: 150, r: 680 },
       ],
       exits: [{ to: 'hallway', x: 300, y: 940, dir: 'left' }],
-      desk: { x: 1300, y: 660 },
-      props: [],
+      last: true,
+      props: [{ id: 'gramophone', src: GRAMOPHONE, x: 650, y: 850, h: 290 }],
     },
   };
 

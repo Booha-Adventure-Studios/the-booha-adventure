@@ -214,7 +214,7 @@ function load({ audioRoot, news, fetchFails, store, userId } = {}) {
 
   /* 4. Entry button and art. */
   const house = read('talk-time-house.html');
-  assert(/<button id="talkTimeBtn"/.test(house), "the entry button is in the Talk Time House's attic");
+  assert(!/talkTimeBtn/.test(house), "the attic builds their news in the house's own look, not on this screen");
   assert(house.indexOf('js/talk-time.js"') > house.indexOf('js/core/talk-time-store.js"'), 'the record loads before Talk Time');
   assert(exists('assets/talk_time/desk.webp'));
   const index = read('index.html');
