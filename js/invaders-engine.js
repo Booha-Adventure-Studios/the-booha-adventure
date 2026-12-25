@@ -106,7 +106,7 @@ let bossCinematic = { active: false, t: 0, phase: "", bossRef: null };
 
 // Milestone
 const MILESTONE_LIFETIME = 3.5;
-let milestoneAnim = { active: false, t: 0, wave: 0, text: "", subtext: "" };
+let milestoneAnim = { active: false, t: 0, wave: 0, text: "", subtext: "", bonus: 0 };
 
 // Flash
 let screenFlash = { alpha: 0, color: "#fff" };
@@ -594,7 +594,7 @@ function updateWaveSystem(dt) {
     }
     return;
   }
-  if (WS.phase === "intro")    { if (WS.phaseT >= WAVE_SCALE.introDelaySec) { WS.phase = "card"; WS.phaseT = 0; } return; }
+  if (WS.phase === "intro")    { if (WS.phaseT >= WAVE_SCALE.introDelaySec) { WS.phase = "card"; WS.phaseT = 0; if (room.titleT <= 0) popWave(WS.wave); } return; }
   if (WS.phase === "card")     { if (WS.phaseT >= WAVE_SCALE.waveCardSec)   { WS.phase = "run";  WS.phaseT = 0; WS.spawnTimer = 0; } return; }
   if (WS.phase === "run") {
     if (WS.targetCount > 0 && WS.spawned < WS.targetCount) {
@@ -617,6 +617,7 @@ function triggerBossCinematic() {
   screenFlash.color = `hsl(${(bgHue + 120) % 360},100%,70%)`;
   doShake(SHAKE_CONFIG.bossCinematic.mag, SHAKE_CONFIG.bossCinematic.dur);
   playSfx("bossAppear");
+  popBoss(BOSS_NAMES[room.now.boss]);
 }
 function updateBossCinematic(dt) {
   if (!bossCinematic.active) return;
@@ -644,6 +645,7 @@ function triggerMilestone(wave) {
   milestoneAnim.wave    = wave;
   milestoneAnim.text    = entry.en;
   milestoneAnim.subtext = entry.jp;
+  popParty(entry.en, entry.jp, milestoneAnim.bonus);
   screenFlash.alpha = 0.7;
   screenFlash.color = "rgba(255,220,80,1)";
   for (let i = 0; i < 5; i++) {
@@ -678,7 +680,7 @@ function updateFriendUnlocks(wave) {
         _seenFriends.add(fd.id);
         const names   = { blue:"Blue-Boo joined!",  green:"Green-Boo joined!",  pink:"Pink-Boo joined!",   purple:"Purple-Boo joined!"  };
         const namesJP = { blue:"ブルー・ブーが なかまになった！", green:"グリーン・ブーが なかまになった！", pink:"ピンク・ブーが なかまになった！", purple:"パープル・ブーが なかまになった！" };
-        window._friendToast = { en: names[fd.id]||fd.id, jp: namesJP[fd.id]||"", color: fd.color, t: 4.0 };
+        popFriend(names[fd.id]||fd.id, namesJP[fd.id]||"");
         screenFlash.alpha = 0.25; screenFlash.color = fd.color;
         playSfx("friendJoin");
       }
@@ -1079,25 +1081,22 @@ function registerKill(points, px, py) {
   const earned = Math.round((points||10) * mult);
   score       += earned;
   totalKills++;
-  window._scorePopups = window._scorePopups || [];
   px = px ?? player.x+player.w/2;
   py = py ?? player.y-10;
-  window._scorePopups.push({ x:px, y:py, val:`+${earned}`, t:1.2, life:0 });
+  addScorePop(px, py, earned, combo);
 
   const newWeaponLevel = weaponLevelFromCombo(combo);
   if (newWeaponLevel > prevWeaponLevel) {
     prevWeaponLevel = newWeaponLevel;
-    playWeaponUpgrade(newWeaponLevel);
+    if (combo % 5) playWeaponUpgrade(newWeaponLevel);   // on a 5 the streak word sings instead
   }
 
   const streaks = [5, 10, 15, 25, 30];
   if (streaks.includes(combo)) {
-    const tier  = streaks.indexOf(combo); // 0..4 — higher streak, bigger sound
+    const tier  = streaks.indexOf(combo); // 0..4 — higher streak, bigger word
     const bonus = combo * 10;
     score += bonus;
-    window._scorePopups.push({ x:px, y:py-24, val:`+${bonus} BONUS`, t:1.35, life:0 });
-    window._rewardToast = { en:`${combo} HIT STREAK!`, jp:`${combo}れんぞく！`, detail:`+${bonus}`, color:"#ffdd55", t:2.0 };
-    playSfx("streak", 1 + tier * 0.16);
+    popStreak(combo, bonus, tier);
   }
 }
 function breakCombo() {
@@ -1108,13 +1107,8 @@ function breakCombo() {
 function awardWaveClear() {
   const bonus = WS.wave * 75 + Math.max(0, combo) * 5;
   score += bonus;
-  window._rewardToast = {
-    en: `WAVE ${WS.wave} CLEAR!`, jp: `ウェーブ ${WS.wave} クリア！`,
-    detail: `+${bonus}`, color: "#a8f5c4", t: 2.25,
-  };
-  window._scorePopups = window._scorePopups || [];
-  window._scorePopups.push({ x:W()/2, y:H()*0.30, val:`+${bonus}`, t:1.5, life:0 });
-  playSfx("waveClear");
+  milestoneAnim.bonus = bonus;
+  if (!isBossWave(WS.wave)) popWaveClear(bonus);   // after a boss, BOSS DOWN! shows it
 }
 
 // ════════════════════════════════════════
@@ -1125,21 +1119,7 @@ function easeInCubic(t)    { return t*t*t; }
 function easeInOutSine(t)  { return -(Math.cos(Math.PI*t) - 1) / 2; }
 function easeOutBack(t)    { const c=1.70158,p=c+1; return 1+p*Math.pow(t-1,3)+c*Math.pow(t-1,2); }
 
-// Fade in over `inDur`, hold, fade out over the final `outDur` of a `dur`-
-// long window. Every announcement card (wave banner, milestone banner —
-// see drawWaveBanner/drawMilestone) drives its alpha off this single
-// function, so their timing "feel" is tuned in one place instead of each
-// reimplementing the same enter/exit clamp-and-min shape slightly
-// differently. Pass outDur=0 for a fade-in with no exit (holds at 1).
-function announceEnvelope(t, dur, inDur, outDur) {
-  const enter = inDur > 0 ? clamp(t / inDur, 0, 1) : 1;
-  const exit  = outDur > 0 ? clamp((dur - t) / outDur, 0, 1) : 1;
-  return Math.min(enter, exit);
-}
-
-// Shared "card" chrome — a filled, bordered rounded rect. Currently used by
-// the wave banner; factored out so any future card (or a restyle of this
-// one) is a single call instead of copy-pasted fill/stroke boilerplate.
+// A filled, bordered card: the speech bubble in invaders-poopika.js.
 function drawAnnounceCard(x, y, w, h, r, fillStyle, strokeStyle, lineWidth) {
   roundRect(x, y, w, h, r);
   ctx.fillStyle = fillStyle;
@@ -1164,13 +1144,6 @@ function update(dt) {
   if (timedWeapon.remaining > 0) {
     timedWeapon.remaining = Math.max(0, timedWeapon.remaining - dt);
     if (timedWeapon.remaining === 0) { timedWeapon.level = 0; timedWeapon.mode = null; }
-  }
-
-  for (const key of ["_friendToast", "_candyToast", "_rewardToast"]) {
-    const toast = window[key];
-    if (!toast) continue;
-    toast.t -= dt;
-    if (toast.t <= 0) window[key] = null;
   }
 
   // Combo decay
@@ -1553,8 +1526,6 @@ function updateProjectiles(dt) {
   for (let i = bugs.length-1;     i >= 0; i--) if (!bugs[i].alive)   bugs.splice(i,1);
 }
 
-function candyToast(en, jp, color) { window._candyToast = { en, jp, color, t: 2.2 }; }
-
 function updateCandy(dt) {
   const doTrail = ((updateCandy._f = (updateCandy._f||0)+1) % 3 === 0);
   for (const c of candies) {
@@ -1574,26 +1545,27 @@ function updateCandy(dt) {
       if (c.type==="pink") {
         player.boost  = clamp((player.boost||0)+1, 0, 3);
         player.energy = Math.min(100, player.energy + 30);
-        if (player.boost === 3) candyToast("SUGAR RUSH!", "シュガーラッシュ！ はやく うてる！", "rgba(255,150,215,1)");
+        if (player.boost === 3) popSide("SUGAR RUSH!", "はやく うてる！", "pink");
+        else popSide("+ENERGY", "げんき アップ！", "pink");
       } else if (c.type==="blue") {
         timedWeapon.level = 2; timedWeapon.mode = "spread"; timedWeapon.remaining = CANDY_CONFIG.timedWeaponSecs;
         player.energy = Math.min(100, player.energy + 15);
-        candyToast(`SPREAD GUN: ${CANDY_CONFIG.timedWeaponSecs}s`, "ひろがる じゅう！", "rgba(100,200,255,1)");
+        popSide("SPREAD!", "ひろがる じゅう！", "blue");
       } else if (c.type==="star") {
         timedWeapon.level = 4; timedWeapon.mode = "pierce"; timedWeapon.remaining = CANDY_CONFIG.timedWeaponSecs;
         player.energy = Math.min(100, player.energy + 15);
-        candyToast(`PIERCE GUN: ${CANDY_CONFIG.timedWeaponSecs}s`, "かんつう じゅう！", "rgba(210,165,255,1)");
+        popSide("PIERCE!", "かんつう じゅう！", "lilac");
       } else if (c.type==="giant") {
         startGiant();
         player.energy = Math.min(100, player.energy + 20);
       } else if (c.type==="gold") {
         score += 500;
         screenFlash.alpha = 0.7; screenFlash.color = "#ffdd44";
-        candyToast("BUG BOMB!", "むしを ぜんぶ やっつけた！", "rgba(255,221,68,1)");
+        popSide("BUG BOMB!", "ぜんぶ やっつけた！", "gold");
         for (const b of bugs) { if (!b.alive || b.isBoss) continue; addBigExplosion(b.x+b.w/2, b.y+b.h/2,"gold"); b.alive=false; WS.killed++; registerKill(20 + WS.wave * 4, b.x+b.w/2, b.y+b.h/2); playSfx("kill", 1, b.x+b.w/2); jobBugBeaten(b); }
       } else if (c.type==="green") {
         playerShield = CANDY_CONFIG.shieldDuration;
-        candyToast("SHIELD!", "シールド！", "rgba(140,255,190,1)");
+        popSide("SHIELD!", "シールド！", "mint");
         player.energy = Math.min(100, player.energy + 20);
         screenFlash.alpha = 0.2; screenFlash.color = "rgba(80,255,160,1)";
       }
@@ -1668,10 +1640,10 @@ function drawBilingual(en, jp, x, y, enSize, jpSize, color, jpColor) {
   ctx.save();
   uprightText(y, enSize*1.05 + (jpSize || enSize*0.58));
   ctx.textAlign = "center"; ctx.textBaseline = "top";
-  ctx.font = `900 ${enSize}px system-ui,sans-serif`;
+  ctx.font = `900 ${enSize}px ${POP_FONT}`;
   ctx.fillStyle = color || "#fff"; ctx.fillText(en, x, y);
   if (jp) {
-    ctx.font = `800 ${jpSize || Math.max(9, enSize*0.58)}px system-ui,sans-serif`;
+    ctx.font = `800 ${jpSize || Math.max(11, enSize*0.58)}px ${POP_FONT}`;
     ctx.fillStyle = jpColor || "rgba(220,255,230,0.88)";
     ctx.fillText(jp, x, y + enSize * 1.05);
   }
@@ -1687,19 +1659,19 @@ function drawWaveCounter() {
   const sz = clamp(W()*0.030, 13, 22);
   ctx.save();
   ctx.textAlign = "center"; ctx.textBaseline = "top";
-  ctx.font = `900 ${sz}px system-ui,sans-serif`;
+  ctx.font = `900 ${sz}px ${POP_FONT}`;
   if (isBoss) {
     ctx.shadowBlur = 12 + pulse*8; ctx.shadowColor = "rgba(255,60,60,0.9)";
     ctx.fillStyle  = `rgba(255,${Math.round(60+pulse*40)},60,1)`;
     const k = bossIndexForWave(WS.wave);
     ctx.fillText(`BOSS WAVE ${WS.wave} ` + ("★".repeat(Math.min(k,4))), bx, by);
-    ctx.shadowBlur = 0; ctx.font = `800 ${Math.max(9,sz*0.58)}px system-ui,sans-serif`;
+    ctx.shadowBlur = 0; ctx.font = `800 ${Math.max(12,sz*0.62)}px ${POP_FONT}`;
     ctx.fillStyle = "rgba(255,190,190,0.88)"; ctx.fillText(`ボス ウェーブ ${WS.wave}`, bx, by+sz*1.05);
   } else {
     ctx.shadowBlur = 8; ctx.shadowColor = "rgba(255,200,80,0.6)";
     ctx.fillStyle  = "rgba(255,255,255,0.92)";
     ctx.fillText(`WAVE  ${WS.wave}`, bx, by);
-    ctx.shadowBlur = 0; ctx.font = `800 ${Math.max(9,sz*0.58)}px system-ui,sans-serif`;
+    ctx.shadowBlur = 0; ctx.font = `800 ${Math.max(12,sz*0.62)}px ${POP_FONT}`;
     ctx.fillStyle = "rgba(220,255,230,0.82)"; ctx.fillText(`ウェーブ ${WS.wave}`, bx, by+sz*1.05);
   }
   ctx.restore();
@@ -1713,54 +1685,25 @@ function drawScoreHUD() {
   const hsz = clamp(W()*0.020,  9, 13);
   ctx.save();
   ctx.textAlign = "right"; ctx.textBaseline = "top";
-  ctx.font = `900 ${sz}px system-ui,sans-serif`;
+  ctx.font = `900 ${sz}px ${POP_FONT}`;
   ctx.shadowBlur = 10; ctx.shadowColor = "rgba(255,200,80,0.7)"; ctx.fillStyle = "rgba(255,220,80,0.97)";
   ctx.fillText(score.toLocaleString(), rx, by);
-  ctx.font = `700 ${hsz}px system-ui,sans-serif`;
+  ctx.font = `700 ${hsz}px ${POP_FONT}`;
   ctx.shadowBlur = 0; ctx.fillStyle = "rgba(255,255,255,0.45)";
   ctx.fillText(`BEST: ${bestShown().toLocaleString()}`, rx, by+sz+3);
-  ctx.font = `700 ${Math.max(8,hsz*0.72)}px system-ui,sans-serif`;
+  ctx.font = `700 ${Math.max(10,hsz*0.8)}px ${POP_FONT}`;
   ctx.fillStyle = "rgba(255,255,255,0.34)";
   ctx.fillText(`ベスト`, rx, by+sz+hsz+3);
-  ctx.font = `700 ${hsz}px system-ui,sans-serif`;
+  ctx.font = `700 ${hsz}px ${POP_FONT}`;
   ctx.fillStyle = "rgba(255,180,80,0.65)";
   ctx.fillText(`KILLS: ${totalKills}`, rx, by+sz+hsz+16);
-  ctx.font = `700 ${Math.max(8,hsz*0.72)}px system-ui,sans-serif`;
+  ctx.font = `700 ${Math.max(10,hsz*0.8)}px ${POP_FONT}`;
   ctx.fillStyle = "rgba(255,180,80,0.48)";
   ctx.fillText(`キル`, rx, by+sz+hsz+16+hsz);
   ctx.restore();
 }
 
-function drawWaveBanner() {
-  if (!started || WS.phase !== "card") return;
-  // A wave callout should orient the player, not take over the playfield.
-  const dur = Math.max(0.001, WAVE_SCALE.waveCardSec);
-  const t = clamp(WS.phaseT, 0, dur);
-  const inDur = 0.18, outDur = 0.22;
-  const alpha = announceEnvelope(t, dur, inDur, outDur);
-  // A small scale-in on top of the fade — subtle on purpose (0.94→1, not
-  // the punchy easeOutBack pop the boss cinematic/milestone use) so the
-  // card feels alive without competing for attention.
-  const pop = 0.94 + 0.06 * easeOutCubic(clamp(t / inDur, 0, 1));
-  const isBoss = isBossWave(WS.wave);
-  const cardW = clamp(W()*0.54, 230, 460), cardH = 72;
-  const cardX = W()/2-cardW/2, cardY = SAFE.top + 42;
-  const cardCx = W()/2, cardCy = cardY + cardH/2;
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.translate(cardCx, cardCy); ctx.scale(pop, pop); ctx.translate(-cardCx, -cardCy);
-  drawAnnounceCard(cardX, cardY, cardW, cardH, 14,
-    isBoss ? "rgba(70,8,20,0.88)" : "rgba(18,15,70,0.88)",
-    isBoss ? "rgba(255,90,100,0.75)" : "rgba(160,130,255,0.72)", 1.5);
-  drawBilingual(
-    isBoss ? "BOSS INCOMING" : `WAVE ${WS.wave}`,
-    isBoss ? "ボスが くるよ！" : `ウェーブ ${WS.wave}`,
-    W()/2, cardY+10, clamp(W()*0.045, 20, 32), clamp(W()*0.022, 10, 15),
-    isBoss ? "#ffb0b5" : "#fff", isBoss ? "#ffd0d0" : "#d9d0ff"
-  );
-  ctx.restore();
-}
-
+// The flash, then the room darkens round the falling name (popBoss).
 function drawBossCinematic() {
   if (!bossCinematic.active) return;
   const t = bossCinematic.t;
@@ -1769,59 +1712,10 @@ function drawBossCinematic() {
     ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = screenFlash.color; ctx.fillRect(0,0,W(),H()); ctx.restore();
     return;
   }
-  const textA = clamp((t - 0.3) / 0.4, 0, 1);
-  if (textA <= 0) return;
-  const k = bossIndexForWave(WS.wave);
-  const who = BOSS_NAMES[room.now.boss];
-  const bigSize = clamp(W()*0.090, 40, 88);
-  const subSize = clamp(W()*0.040, 18, 36);
+  const dim = clamp((t - 0.3) / 0.4, 0, 1);
   const vig = ctx.createRadialGradient(W()/2,H()/2,H()*0.2,W()/2,H()/2,H()*0.8);
   vig.addColorStop(0,"rgba(0,0,0,0)"); vig.addColorStop(1,"rgba(0,0,0,0.7)");
-  ctx.save(); ctx.globalAlpha = textA*0.8; ctx.fillStyle = vig; ctx.fillRect(0,0,W(),H()); ctx.restore();
-  const scl = textA < 0.5 ? easeOutBack(textA*2) : 1;
-  ctx.save();
-  ctx.translate(W()/2,H()/2); ctx.scale(scl,scl); ctx.translate(-W()/2,-H()/2);
-  ctx.globalAlpha = textA; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  const ts = performance.now()/1000;
-  const flicker = 0.85 + 0.15*Math.sin(ts*20);
-  ctx.font = `900 ${bigSize}px system-ui,sans-serif`;
-  ctx.shadowBlur = 40; ctx.shadowColor = "rgba(255,40,40,0.95)";
-  ctx.fillStyle  = `rgba(255,${Math.round(flicker*60)},60,1)`;
-  ctx.lineWidth  = bigSize*0.04; ctx.strokeStyle = "rgba(0,0,0,0.8)";
-  ctx.strokeText(`!! BOSS ${k>1?"★".repeat(Math.min(k,4)):"ARRIVES"} !!`, W()/2, H()/2-subSize*1.9);
-  ctx.fillText(`!! BOSS ${k>1?"★".repeat(Math.min(k,4)):"ARRIVES"} !!`, W()/2, H()/2-subSize*1.9);
-  ctx.font = `800 ${subSize*0.62}px system-ui,sans-serif`; ctx.shadowBlur = 0; ctx.fillStyle = "rgba(255,210,210,0.90)";
-  ctx.fillText("ボスが あらわれる！", W()/2, H()/2-subSize*0.35);
-  ctx.font = `900 ${subSize}px system-ui,sans-serif`;
-  ctx.shadowBlur = 20; ctx.shadowColor = "rgba(255,200,80,0.8)"; ctx.fillStyle = "rgba(255,220,80,0.97)";
-  ctx.fillText(`WAVE ${WS.wave}: ${who.en}`, W()/2, H()/2+subSize*0.75);
-  ctx.font = `800 ${subSize*0.62}px system-ui,sans-serif`; ctx.shadowBlur = 0; ctx.fillStyle = "rgba(255,240,180,0.86)";
-  ctx.fillText(`ウェーブ ${WS.wave}：${who.jp}`, W()/2, H()/2+subSize*1.65);
-  ctx.restore();
-}
-
-function drawMilestone() {
-  if (!milestoneAnim.active) return;
-  const t = milestoneAnim.t;
-  // Same shared fade-in/hold/fade-out envelope the wave banner uses
-  // (0.4s in, hold, 0.7s out over the milestone's MILESTONE_LIFETIME) —
-  // reproduces this banner's original hand-written curve exactly.
-  const a = announceEnvelope(t, MILESTONE_LIFETIME, 0.4, 0.7);
-  const bigSize = clamp(W()*0.085, 36, 80);
-  const subSize = clamp(W()*0.034, 14, 26);
-  const scl = t < 0.4 ? easeOutBack(t/0.4) : 1;
-  ctx.save();
-  ctx.globalAlpha = a;
-  ctx.translate(W()/2, H()*0.42); ctx.scale(scl,scl); ctx.translate(-W()/2,-H()*0.42);
-  ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.font = `900 ${bigSize}px system-ui,sans-serif`;
-  ctx.shadowBlur = 30; ctx.shadowColor = "rgba(255,220,80,0.95)";
-  ctx.lineWidth = bigSize*0.06; ctx.strokeStyle = "rgba(0,0,0,0.7)"; ctx.strokeText(milestoneAnim.text,W()/2,H()*0.42);
-  ctx.fillStyle = "rgba(255,220,80,0.99)"; ctx.fillText(milestoneAnim.text,W()/2,H()*0.42);
-  ctx.font = `800 ${subSize}px system-ui,sans-serif`;
-  ctx.shadowBlur = 14; ctx.shadowColor = "rgba(185,255,207,0.8)"; ctx.fillStyle = "rgba(185,255,207,0.95)";
-  ctx.fillText(milestoneAnim.subtext, W()/2, H()*0.42+bigSize*1.0);
-  ctx.restore();
+  ctx.save(); ctx.globalAlpha = dim*0.8; ctx.fillStyle = vig; ctx.fillRect(0,0,W(),H()); ctx.restore();
 }
 
 function drawBossHealthBar() {
@@ -1841,63 +1735,6 @@ function drawBossHealthBar() {
   ctx.fillStyle = fillColor;
   if (pct > 0) { roundRect(bx,by+14,bw*pct,bh,bh/2); ctx.fill(); }
   ctx.strokeStyle = "rgba(255,255,255,0.20)"; ctx.lineWidth = 2; roundRect(bx,by+14,bw,bh,bh/2); ctx.stroke();
-  ctx.restore();
-}
-
-function drawComboHUD() {
-  if (!started || combo < 2) return;
-  const wl = weaponLevel();
-  const t  = performance.now()/1000;
-  const impactScale = 1 + comboPop*0.55*Math.exp(-comboPop*2.5);
-  const idlePulse   = comboPop < 0.05 ? (1 + 0.06*Math.sin(t*5)) : 1;
-  const finalScale  = impactScale * idlePulse;
-  // Top center; during a boss it moves to the left, clear of the boss.
-  const aside = bossAlive || flipRoom();
-  const cx = aside ? Math.max(70, W()*0.11) : W()/2;
-  const cy = SAFE.top + HUD_PAD + (aside ? 116 : 46);
-  const wlColors = ["#fff","#ffee22","#ff7700","#ff2299","#cc22ff"];
-  const col  = wlColors[Math.min(wl-1,4)];
-  const big  = clamp(W()*0.058, 24, 44);
-  if (comboPop > 0.7) {
-    ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = (comboPop-0.7)/0.3*0.5;
-    ctx.strokeStyle = col; ctx.lineWidth = clamp(big*0.3,4,10); ctx.shadowBlur = 30; ctx.shadowColor = col;
-    ctx.beginPath(); ctx.arc(cx,cy+big*0.5,big*1.2,0,Math.PI*2); ctx.stroke(); ctx.restore();
-  }
-  ctx.save();
-  ctx.translate(cx,cy); ctx.scale(finalScale,finalScale);
-  ctx.textAlign = "center"; ctx.textBaseline = "top";
-  ctx.font = `900 ${big}px system-ui,sans-serif`;
-  ctx.lineWidth = big*0.15; ctx.strokeStyle = "rgba(0,0,0,0.92)"; ctx.strokeText(`${combo}×`,0,0);
-  ctx.shadowBlur = comboPop>0.1?48:20; ctx.shadowColor = col; ctx.fillStyle = col; ctx.fillText(`${combo}×`,0,0);
-  if (wl <= 1) {   // the weapon name takes this place once there is one
-    const streakSize = clamp(W()*0.018, 9, 13);
-    ctx.font = `800 ${streakSize}px system-ui,sans-serif`;
-    ctx.fillStyle = "rgba(255,255,255,0.82)"; ctx.shadowBlur = 0;
-    ctx.fillText("STREAK", 0, big*0.92);
-    ctx.font = `700 ${Math.max(8,streakSize*0.78)}px system-ui,sans-serif`;
-    ctx.fillStyle = "rgba(220,255,230,0.75)"; ctx.fillText("れんぞく", 0, big*0.92+streakSize*1.05);
-  }
-  if (wl > 1) {
-    const mode = WEAPON_MODES[weaponMode()] || WEAPON_MODES.pulse;
-    const lbl    = mode.en;
-    const jpLbl  = mode.jp;
-    const sz     = clamp(W()*0.025, 10, 18);
-    ctx.font     = `900 ${sz}px system-ui,sans-serif`;
-    const lw     = ctx.measureText(lbl).width + 18;
-    ctx.fillStyle = col; ctx.globalAlpha = 0.22 + 0.10*Math.sin(t*6);
-    roundRect(-lw/2,big*1.05,lw,sz+8,5); ctx.fill(); ctx.globalAlpha = 1;
-    ctx.lineWidth = sz*0.16; ctx.strokeStyle = "rgba(0,0,0,0.85)"; ctx.strokeText(lbl,0,big*1.14);
-    ctx.shadowBlur = 18; ctx.shadowColor = col; ctx.fillStyle = col; ctx.fillText(lbl,0,big*1.14);
-    ctx.font = `800 ${Math.max(8,sz*0.72)}px system-ui,sans-serif`;
-    ctx.fillStyle = col; ctx.fillText(jpLbl,0,big*1.14+sz*1.02);
-  }
-  if (combo > 0 && comboTimer > 0) {
-    const barW = clamp(W()*0.12,50,100), barH = 4;
-    const pct  = comboTimer / COMBO_CONFIG.decaySeconds;
-    const barY = big*2.0 + (wl>1?clamp(W()*0.025,10,18)*1.6:0);
-    ctx.globalAlpha = 0.45; ctx.fillStyle = "rgba(255,255,255,0.12)"; roundRect(-barW/2,barY,barW,barH,2); ctx.fill();
-    ctx.globalAlpha = 1; ctx.fillStyle = col; ctx.shadowBlur = pct>0.3?10:4; roundRect(-barW/2,barY,barW*pct,barH,2); ctx.fill();
-  }
   ctx.restore();
 }
 
@@ -1926,9 +1763,9 @@ function drawEnergyBar() {
   ctx.shadowBlur=0; ctx.globalAlpha=1;
   for (let i=1;i<SEGMENTS;i++) { const nx=bx+segW*i; if(nx<bx+bw*pct){ctx.fillStyle="rgba(0,0,0,0.4)";ctx.fillRect(nx-1,by,2,bh);} }
   ctx.strokeStyle=danger?`rgba(255,80,80,${0.5+0.5*pulse})`:"rgba(255,255,255,0.18)"; ctx.lineWidth=1.5; roundRect(bx,by,bw,bh,bh/2); ctx.stroke();
-  ctx.shadowBlur=0; ctx.font="700 10px system-ui,sans-serif";
+  ctx.shadowBlur=0; ctx.font=`700 12px ${POP_FONT}`;
   ctx.fillStyle=danger?`rgba(255,100,100,${pulse})`:"rgba(255,255,255,0.65)"; ctx.textBaseline="top"; ctx.fillText("ENERGY",bx,by+bh+3);
-  ctx.font="700 8px system-ui,sans-serif"; ctx.fillStyle="rgba(220,255,230,0.60)"; ctx.fillText("エネルギー",bx,by+bh+14);
+  ctx.font=`700 10px ${POP_FONT}`; ctx.fillStyle="rgba(220,255,230,0.60)"; ctx.fillText("エネルギー",bx,by+bh+16);
   for (let i=0;i<PLAYER_CONFIG.maxLives;i++) {
     const lx=bx+52+i*14, ly=by+bh+7, filled=i<lives;
     ctx.beginPath(); ctx.arc(lx,ly,4,0,Math.PI*2);
@@ -1954,28 +1791,19 @@ function drawTimedWeaponHUD() {
   const isStar  = timedWeapon.mode === "pierce";
   const col   = isStar ? "rgba(210,165,255,1)" : "rgba(100,200,255,1)";
   const glow  = isStar ? "rgba(190,120,255,0.7)" : "rgba(100,200,255,0.7)";
-  const bx = 16, by = SAFE.top + HUD_PAD + (WS.skillDisplay >= 1.05 ? 72 : 56), barW = 100;   // below the heat label
+  const bx = 16, by = SAFE.top + HUD_PAD + (WS.skillDisplay >= 1.05 ? 82 : 56), barW = 100;   // below the heat label
   const pct  = timedWeapon.remaining / CANDY_CONFIG.timedWeaponSecs;
   const secs = Math.ceil(timedWeapon.remaining);
   ctx.save();
-  ctx.textBaseline = "top"; ctx.font = "900 11px system-ui,sans-serif";
+  ctx.textBaseline = "top"; ctx.font = `900 14px ${POP_FONT}`;
   ctx.shadowBlur = 8+pulse*5; ctx.shadowColor=glow; ctx.fillStyle=col; ctx.globalAlpha=0.9+pulse*0.1;
   ctx.fillText(`${mode.en} GUN  ${secs}s`, bx, by);
-  ctx.font = "800 9px system-ui,sans-serif"; ctx.fillStyle = col;
-  ctx.fillText(`${mode.jp} じゅう`, bx, by+12);
-  const barY = by+25; ctx.globalAlpha=1;
+  ctx.font = `800 11px ${POP_FONT}`; ctx.fillStyle = col;
+  ctx.fillText(`${mode.jp} じゅう`, bx, by+15);
+  const barY = by+29; ctx.globalAlpha=1;
   ctx.fillStyle="rgba(0,0,0,0.45)"; roundRect(bx,barY,barW,4,2); ctx.fill();
   ctx.fillStyle=col; ctx.shadowBlur=isStar?12:7; roundRect(bx,barY,barW*pct,4,2); ctx.fill();
   ctx.restore();
-}
-
-function drawCandyToast() {
-  if (window._candyToast) {
-    const ct = window._candyToast; const a = Math.min(1, ct.t/0.5);
-    ctx.save(); ctx.globalAlpha=a; ctx.shadowBlur=20; ctx.shadowColor=ct.color;
-    drawBilingual(ct.en, ct.jp, W()/2, H()*0.52, clamp(W()*0.042,17,26), clamp(W()*0.024,11,16), ct.color, "#fff");
-    ctx.restore();
-  }
 }
 
 function drawSkillHeat() {
@@ -1984,17 +1812,17 @@ function drawSkillHeat() {
   if (sm < 1.05) return;
   const heat = WS.skillHeat;
   const t    = performance.now()/1000;
-  const bx   = 16, by = SAFE.top + HUD_PAD + 38;
+  const bx   = 16, by = SAFE.top + HUD_PAD + 46;
   const label = sm>=1.9?["CHAOS","カオス"]:sm>=1.6?["HOT","あつい"]:sm>=1.3?["HEATED","ねつい"]:["WARM","あたたかい"];
   const sz    = clamp(W()*0.022, 9, 15);
   const pulse = 0.5 + 0.5*Math.sin(t*(4+heat*6));
   const r=255, g=Math.round((1-heat)*180);
   const col   = `rgba(${r},${g},40,0.95)`;
   ctx.save();
-  ctx.font=`900 ${sz}px system-ui,sans-serif`; ctx.textBaseline="top";
+  ctx.font=`900 ${sz}px ${POP_FONT}`; ctx.textBaseline="top";
   ctx.shadowBlur=clamp(pulse*heat*24,0,28); ctx.shadowColor=col; ctx.fillStyle=col; ctx.globalAlpha=0.75+pulse*0.25;
   ctx.fillText(`!! ${label[0]}`, bx, by);
-  ctx.font=`700 ${Math.max(8,sz*0.72)}px system-ui,sans-serif`; ctx.fillStyle=col;
+  ctx.font=`700 ${Math.max(8,sz*0.72)}px ${POP_FONT}`; ctx.fillStyle=col;
   ctx.fillText(label[1], bx, by+sz*1.05); ctx.restore();
 }
 
@@ -2013,36 +1841,6 @@ function drawPauseButton() {
   ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,cy,17,0,Math.PI*2); ctx.fill();
   ctx.shadowBlur=0; ctx.fillStyle="rgba(255,255,255,0.95)";
   ctx.fillRect(cx-5,cy-6,3,12); ctx.fillRect(cx+2,cy-6,3,12);
-  ctx.restore();
-}
-
-function drawScorePopups() {
-  if (!window._scorePopups) return;
-  for (const p of window._scorePopups) {
-    const a = clamp(1-p.life/p.t,0,1) * clamp(p.life*5,0,1);
-    ctx.save(); ctx.globalAlpha=a; ctx.textAlign="center"; ctx.textBaseline="middle";
-    ctx.font=`900 ${clamp(W()*0.030,13,20)}px system-ui,sans-serif`;
-    ctx.shadowBlur=12; ctx.shadowColor="rgba(255,220,80,0.9)"; ctx.fillStyle="rgba(255,220,80,1)";
-    ctx.fillText(p.val, p.x, screenY(p.y)); ctx.restore();
-  }
-}
-
-function drawRewardToast() {
-  const rw = window._rewardToast;
-  if (!rw) return;
-  const a = clamp(rw.t/0.45, 0, 1);
-  ctx.save(); ctx.globalAlpha = a; ctx.shadowBlur = 22; ctx.shadowColor = rw.color || "#fff";
-  drawBilingual(rw.en, `${rw.jp}  ${rw.detail}`, W()/2, H()*0.27,
-    clamp(W()*0.050, 22, 36), clamp(W()*0.023, 11, 16), rw.color || "#fff", "#fff");
-  ctx.restore();
-}
-
-function drawFriendUnlockToast() {
-  if (!window._friendToast || room.titleT > 0 || bossCinematic.active) return;   // one message at a time
-  const ft = window._friendToast;
-  const a = Math.min(1, ft.t/0.8);
-  ctx.save(); ctx.globalAlpha=a; ctx.shadowBlur=18; ctx.shadowColor=ft.color||"#fff";
-  drawBilingual(ft.en, ft.jp, W()/2, H()*0.60, clamp(W()*0.040,16,24), clamp(W()*0.022,10,15), ft.color||"#fff", "#fff");
   ctx.restore();
 }
 
@@ -2071,7 +1869,7 @@ function drawDroppers() {
     ctx.rotate(Math.PI/4); ctx.fillStyle=`rgba(255,220,80,${0.7+pulse*0.3})`; ctx.shadowColor="rgba(255,220,80,0.8)";
     const sc=d.w*0.22; ctx.fillRect(-sc,-sc,sc*2,sc*2); ctx.restore();
     ctx.save(); ctx.textAlign="center"; ctx.textBaseline="middle";
-    ctx.font=`900 ${Math.round(d.w*0.45)}px system-ui,sans-serif`;
+    ctx.font=`900 ${Math.round(d.w*0.45)}px ${POP_FONT}`;
     ctx.fillStyle="#fff"; ctx.shadowBlur=8; ctx.shadowColor="#000";
     ctx.fillText("!",cx,cy); ctx.restore();
   }
@@ -2091,12 +1889,12 @@ function drawPauseOverlay() {
   const titleSize=clamp(Math.min(W()*0.115,H()*0.15),36,90), pulse=0.5+0.5*Math.sin(t*4);
   ctx.save(); ctx.translate(cx,H()*0.14); ctx.scale(1+pulse*0.04,1+pulse*0.04);
   ctx.textAlign="center"; ctx.textBaseline="middle";
-  ctx.font=`900 ${titleSize}px system-ui,sans-serif`;
+  ctx.font=`900 ${titleSize}px ${POP_FONT}`;
   ctx.lineWidth=titleSize*0.10; ctx.strokeStyle=`hsl(${(t*60)%360},100%,50%)`;
   ctx.shadowBlur=40+pulse*20; ctx.shadowColor=`hsl(${(t*60)%360},100%,65%)`; ctx.strokeText("PAUSE",0,0);
   ctx.shadowBlur=20; ctx.shadowColor="#fff"; ctx.fillStyle="#fff"; ctx.fillText("PAUSE",0,0);
   const subSize=clamp(titleSize*0.3,13,24);
-  ctx.font=`900 ${subSize}px system-ui,sans-serif`; ctx.shadowBlur=14; ctx.shadowColor="rgba(255,220,80,.9)"; ctx.fillStyle="rgba(255,220,80,.95)";
+  ctx.font=`900 ${subSize}px ${POP_FONT}`; ctx.shadowBlur=14; ctx.shadowColor="rgba(255,220,80,.9)"; ctx.fillStyle="rgba(255,220,80,.95)";
   ctx.fillText("一時停止（いちじていし）",0,titleSize*0.72); ctx.restore();
 
   const cardW=clamp(W()*0.72,240,480), cardH=clamp(H()*0.16,62,96), cardX=cx-cardW/2, cardY=H()*0.34;
@@ -2104,12 +1902,12 @@ function drawPauseOverlay() {
   ctx.strokeStyle=`hsla(${(t*40+120)%360},80%,65%,0.4)`; ctx.lineWidth=1.5; roundRect(cardX,cardY,cardW,cardH,16); ctx.stroke();
   ctx.textAlign="center"; ctx.textBaseline="middle";
   const ssz=clamp(cardH*0.36,16,28);
-  ctx.font=`900 ${ssz}px system-ui,sans-serif`; ctx.shadowBlur=16; ctx.shadowColor="rgba(255,220,80,.9)"; ctx.fillStyle="rgba(255,220,80,1)";
+  ctx.font=`900 ${ssz}px ${POP_FONT}`; ctx.shadowBlur=16; ctx.shadowColor="rgba(255,220,80,.9)"; ctx.fillStyle="rgba(255,220,80,1)";
   ctx.fillText(score.toLocaleString(),cx,cardY+cardH*0.30);
   const dtsz=clamp(W()*0.024,10,16);
-  ctx.font=`700 ${dtsz}px system-ui,sans-serif`; ctx.shadowBlur=0; ctx.fillStyle="rgba(255,255,255,.75)";
+  ctx.font=`700 ${dtsz}px ${POP_FONT}`; ctx.shadowBlur=0; ctx.fillStyle="rgba(255,255,255,.75)";
   ctx.fillText(`WAVE ${WS.wave}  ·  KILLS ${totalKills}`,cx,cardY+cardH*0.68);
-  ctx.font=`600 ${Math.max(9,dtsz*0.72)}px system-ui,sans-serif`; ctx.fillStyle="rgba(220,255,230,.65)";
+  ctx.font=`600 ${Math.max(9,dtsz*0.72)}px ${POP_FONT}`; ctx.fillStyle="rgba(220,255,230,.65)";
   ctx.fillText(`ウェーブ ${WS.wave}  ·  キル ${totalKills}`,cx,cardY+cardH*0.68+15); ctx.restore();
 
   const btnW=clamp(W()*0.52,180,340), btnH=clamp(H()*0.075,44,58), btnX=cx-btnW/2, resumeY=H()*0.57;
@@ -2118,9 +1916,9 @@ function drawPauseOverlay() {
   ctx.save(); ctx.shadowBlur=24+pulse*12; ctx.shadowColor=`hsl(${(t*40+60)%360},100%,65%)`; ctx.fillStyle=rg;
   roundRect(btnX,resumeY,btnW,btnH,btnH/2); ctx.fill();
   ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.shadowBlur=0;
-  const rfsz=clamp(W()*0.038,15,24); ctx.font=`900 ${rfsz}px system-ui,sans-serif`; ctx.fillStyle="#000";
+  const rfsz=clamp(W()*0.038,15,24); ctx.font=`900 ${rfsz}px ${POP_FONT}`; ctx.fillStyle="#000";
   ctx.fillText("▶  RESUME",cx,resumeY+btnH/2-7);
-  ctx.font=`700 ${Math.max(9,rfsz*0.62)}px system-ui,sans-serif`; ctx.fillStyle="#152040"; ctx.fillText("つづける",cx,resumeY+btnH/2+13); ctx.restore();
+  ctx.font=`700 ${Math.max(9,rfsz*0.62)}px ${POP_FONT}`; ctx.fillStyle="#152040"; ctx.fillText("つづける",cx,resumeY+btnH/2+13); ctx.restore();
 
   // SAVE and MUTE share one row (instead of stacking a 4th full-width row)
   // so adding mute doesn't push the pause menu further past short-viewport
@@ -2134,19 +1932,19 @@ function drawPauseOverlay() {
   ctx.save(); ctx.fillStyle="rgba(168,245,196,0.10)"; ctx.strokeStyle="rgba(168,245,196,0.55)"; ctx.lineWidth=1.5;
   roundRect(saveX,saveY,halfW,rowH,rowH/2); ctx.fill(); ctx.stroke();
   ctx.textAlign="center"; ctx.textBaseline="middle";
-  const svsz=clamp(W()*0.026,11,17); ctx.font=`900 ${svsz}px system-ui,sans-serif`;
+  const svsz=clamp(W()*0.026,11,17); ctx.font=`900 ${svsz}px ${POP_FONT}`;
   ctx.shadowBlur=10; ctx.shadowColor="rgba(168,245,196,.8)"; ctx.fillStyle="rgba(168,245,196,.95)";
   ctx.fillText("SAVE",saveX+halfW/2,saveY+rowH/2-6);
-  ctx.font=`700 ${Math.max(8,svsz*0.62)}px system-ui,sans-serif`; ctx.shadowBlur=0; ctx.fillStyle="rgba(220,255,230,.85)";
+  ctx.font=`700 ${Math.max(8,svsz*0.62)}px ${POP_FONT}`; ctx.shadowBlur=0; ctx.fillStyle="rgba(220,255,230,.85)";
   ctx.fillText("セーブ",saveX+halfW/2,saveY+rowH/2+11); ctx.restore();
 
   ctx.save(); ctx.fillStyle="rgba(255,255,255,0.06)"; ctx.strokeStyle="rgba(255,255,255,0.30)"; ctx.lineWidth=1.5;
   roundRect(muteX,saveY,halfW,rowH,rowH/2); ctx.fill(); ctx.stroke();
   ctx.textAlign="center"; ctx.textBaseline="middle";
-  const mtsz=clamp(W()*0.026,11,17); ctx.font=`900 ${mtsz}px system-ui,sans-serif`;
+  const mtsz=clamp(W()*0.026,11,17); ctx.font=`900 ${mtsz}px ${POP_FONT}`;
   ctx.shadowBlur=8; ctx.shadowColor="rgba(255,255,255,.5)"; ctx.fillStyle="rgba(255,255,255,.9)";
   ctx.fillText(muted ? "SOUND OFF" : "SOUND ON",muteX+halfW/2,saveY+rowH/2-6);
-  ctx.font=`700 ${Math.max(8,mtsz*0.62)}px system-ui,sans-serif`; ctx.shadowBlur=0; ctx.fillStyle="rgba(220,220,230,.75)";
+  ctx.font=`700 ${Math.max(8,mtsz*0.62)}px ${POP_FONT}`; ctx.shadowBlur=0; ctx.fillStyle="rgba(220,220,230,.75)";
   ctx.fillText(muted ? "サウンドオフ" : "サウンドオン",muteX+halfW/2,saveY+rowH/2+11); ctx.restore();
 
   const exitW=clamp(W()*0.52,180,340), exitH=clamp(H()*0.065,38,52), exitX=cx-exitW/2;
@@ -2155,16 +1953,16 @@ function drawPauseOverlay() {
   ctx.save(); ctx.fillStyle="rgba(255,255,255,0.07)"; ctx.strokeStyle="rgba(255,80,80,0.60)"; ctx.lineWidth=1.5;
   roundRect(exitX,exitY,exitW,exitH,exitH/2); ctx.fill(); ctx.stroke();
   ctx.textAlign="center"; ctx.textBaseline="middle";
-  const exsz=clamp(W()*0.030,12,20); ctx.font=`900 ${exsz}px system-ui,sans-serif`;
+  const exsz=clamp(W()*0.030,12,20); ctx.font=`900 ${exsz}px ${POP_FONT}`;
   ctx.shadowBlur=10; ctx.shadowColor="rgba(255,80,80,.8)"; ctx.fillStyle="rgba(255,120,120,.95)";
   ctx.fillText("EXIT",cx,exitY+exitH/2-6);
-  ctx.font=`700 ${Math.max(9,exsz*0.62)}px system-ui,sans-serif`; ctx.fillStyle="rgba(255,190,190,.9)"; ctx.fillText("森へ もどる",cx,exitY+exitH/2+12); ctx.restore();
+  ctx.font=`700 ${Math.max(9,exsz*0.62)}px ${POP_FONT}`; ctx.fillStyle="rgba(255,190,190,.9)"; ctx.fillText("森へ もどる",cx,exitY+exitH/2+12); ctx.restore();
 
   const hintsz=clamp(W()*0.022,9,14);
-  ctx.save(); ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.font=`600 ${hintsz}px system-ui,sans-serif`;
+  ctx.save(); ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.font=`600 ${hintsz}px ${POP_FONT}`;
   ctx.fillStyle="rgba(255,255,255,0.35)";
   ctx.fillText("Tap anywhere else to resume",cx,exitY+exitH+clamp(H()*0.025,12,22));
-  ctx.font=`600 ${Math.max(8,hintsz*0.72)}px system-ui,sans-serif`; ctx.fillStyle="rgba(220,255,230,.30)";
+  ctx.font=`600 ${Math.max(8,hintsz*0.72)}px ${POP_FONT}`; ctx.fillStyle="rgba(220,255,230,.30)";
   ctx.fillText("ほかをタップして つづける",cx,exitY+exitH+clamp(H()*0.025,12,22)+15);
   ctx.restore(); ctx.restore();
 }
@@ -2184,7 +1982,7 @@ function drawGameOver() {
   const k=clamp(H()/640,0.58,1.1);
   let y=H()*0.5-k*285;
   const line=(text,size,color,space,glow)=>{
-    y+=size*k*0.5; ctx.font=`900 ${Math.max(10,size*k)}px system-ui,sans-serif`;
+    y+=size*k*0.5; ctx.font=`900 ${Math.max(10,size*k)}px ${POP_FONT}`;
     ctx.shadowBlur=glow?20:0; ctx.shadowColor=glow||"transparent"; ctx.fillStyle=color;
     ctx.fillText(text,cx,y); y+=size*k*0.5+space*k;
   };
@@ -2194,7 +1992,7 @@ function drawGameOver() {
   for (let i=0;i<3;i++) {
     const filled=i<stars, pulse=filled?(0.9+0.1*Math.sin(t*3+i*1.2)):1;
     ctx.save(); ctx.translate(cx+(i-1)*starSize*1.4,y+starSize/2); ctx.scale(pulse,pulse);
-    ctx.font=`${starSize}px system-ui,sans-serif`; ctx.fillStyle="#ffdc50";
+    ctx.font=`${starSize}px ${POP_FONT}`; ctx.fillStyle="#ffdc50";
     ctx.shadowBlur=filled?20:0; ctx.shadowColor="rgba(255,220,80,1)"; ctx.globalAlpha=filled?1:0.2;
     ctx.fillText("★",0,0); ctx.restore();
   }
@@ -2469,25 +2267,19 @@ function draw() {
 
   drawScreenFlash();
   if (bossCinematic.active) drawBossCinematic();
-  drawMilestone();
 
   if (started && !ending.on) {
     drawBossHealthBar();
     drawEnergyBar();
     drawTimedWeaponHUD();
-    drawCandyToast();
     drawSkillHeat();
     drawWaveCounter();
     drawScoreHUD();
     drawPauseButton();
     drawComboHUD();
-    drawWaveBanner();
-    drawRewardToast();
-    drawFriendUnlockToast();
     drawPoopikaTalk();
-    drawRoomTitle();
-    drawFlipWarning();
     drawScorePopups();
+    drawPops();
   }
 
   if (started && paused)                        drawPauseOverlay();
@@ -2638,7 +2430,7 @@ function resetGame() {
   bgOverlay={h:240,s:60,l:30,a:0,th:240,ts:60,tl:30,ta:0};
   bossCinematic.active=false; bossCinematic.t=0;
   milestoneAnim.active=false;
-  window._scorePopups=[]; window._friendToast=null; window._candyToast=null; window._rewardToast=null;
+  window._scorePopups=[]; clearPops();
   drawEnergyBar._hitFlash=0; drawEnergyBar._prevEnergy=100;
 }
 
@@ -2654,7 +2446,7 @@ function endRun() {
   gameOver = { at: performance.now(), newHigh };
   if (IS_COARSE && mobileControls) mobileControls.style.display="none";
   pointerDown=false; pointerX=null; dragId=null; tapStart=null; keys.clear();
-  window._candyToast=null; window._rewardToast=null; window._friendToast=null; window._scorePopups=[];
+  window._scorePopups=[]; clearPops();
   playSfx("gameOver");
   if (newHigh) playSfx("newBest");
   if (thisRun.full && score > highScore) { highScore=score; try{localStorage.setItem("booha_hiscore",highScore);}catch(_){} }
@@ -2677,6 +2469,8 @@ function tick(ts) {
     tickMarch();
 
     if (ending.on) { tickEnding(rawDt); draw(); return; }
+
+    if (started && !paused && !gameOver) updatePops(rawDt);
 
     // Hit stop — count down in real time but skip gameplay updates
     if (hitStopTimer > 0) {
@@ -2709,7 +2503,7 @@ function startInvadersRun(continueRun, fromWave = 1) {
   updateOrientationGate(); LOCKED_SCALE=GAME_SCALE;
   document.getElementById("startOverlay").style.display="none";
   if (continueRun && restoreInvadersCheckpoint()) {
-    window._rewardToast = { en:"RUN RESTORED", jp:"つづきから スタート！", detail:"", color:"#a8f5c4", t:2.0 };
+    popRestored();
   } else {
     resetGame(); startWave(1);
     const jump = fromWave > 1 ? fromWave : PREVIEW_WAVE;

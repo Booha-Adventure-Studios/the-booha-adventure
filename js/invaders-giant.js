@@ -19,7 +19,7 @@ function startGiant() {
   player.hurtT = 0;
   duckMusic(1);
   doShake(12, 0.4);
-  candyToast("GIANT BOOHA!", "ジャイアント ブーハー！", "rgba(255,225,110,1)");
+  popSide("GIANT BOOHA!", "ジャイアント ブーハー！", "gold");
 }
 
 function updateGiant(dt) {

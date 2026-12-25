@@ -8,7 +8,7 @@
    seconds, but never hurts Booha. Bugs climb out of the mirrors.
 
    The engine calls: enterRoom, updateRoom, drawRoomPicture, drawReflection,
-   drawRoomTitle, reflectShots, reflectionTakesHit, reflectionCatches. */
+   reflectShots, reflectionTakesHit, reflectionCatches. */
 
 const room = { now: null, before: null, fade: 1, titleT: 0 };
 const reflection = { brokenT: 0, shineT: 0 };
@@ -30,7 +30,7 @@ function enterRoom(wave) {
   resetFlip();
   steerAnywhere(next.flips === true);
   room.titleT = next.title ? ROOM_TITLE_SEC : 0;
-  if (next.title) playSfx("roomEnter");
+  if (next.title) { playSfx("roomEnter"); popRoom(next.title, next.hint); }
 }
 function leaveRooms() { room.now = null; room.before = null; room.fade = 1; room.titleT = 0; }
 
@@ -125,19 +125,6 @@ function drawReflection() {
   ctx.save();
   ctx.globalAlpha = 0.80 + 0.10*Math.sin(t*3.1);
   drawSprite(img, x + Math.sin(t*2.3)*1.5, player.y + player.h - h, player.w, h, !pose.flip);
-  ctx.restore();
-}
-
-function drawRoomTitle() {
-  if (room.titleT <= 0 || !room.now?.title) return;
-  const t = ROOM_TITLE_SEC - room.titleT, a = announceEnvelope(t, ROOM_TITLE_SEC, 0.6, 0.8);
-  const big = clamp(Math.min(W()*0.075, H()*0.15), 32, 76), small = clamp(big*0.3, 13, 24), y = H()*0.34;
-  ctx.save();
-  ctx.globalAlpha = a;
-  ctx.shadowBlur = 24; ctx.shadowColor = "rgba(255,190,90,0.9)";
-  drawBilingual(room.now.title.en, room.now.title.jp, W()/2, y, big, big*0.42, "#ffe6b0", "#fff");
-  ctx.shadowBlur = 10; ctx.shadowColor = "#000";
-  drawBilingual(room.now.hint.en, room.now.hint.jp, W()/2, y + big*1.95, small, small*0.95, "#cfeaff", "#fff");
   ctx.restore();
 }
 

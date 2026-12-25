@@ -1,3 +1,17 @@
+/* ── GAME FONTS (js/invaders-pop.js draws with them) ──
+   Each file covers every weight, so nothing gets a fake bold. */
+@font-face {
+  font-family: "Booha Pop"; font-weight: 100 900; font-display: swap;
+  src: url("../assets/fonts/lilita-one-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Booha Pop JP"; font-weight: 100 900; font-display: swap;
+  src: url("../assets/fonts/mochiy-pop-one-kana.woff2") format("woff2");
+}
+.start-logo, .start-title-en, .start-title-jp, #startBtn, #invadersContinueBtn, #invadersSaveMenuBtn {
+  font-family: "Booha Pop", "Booha Pop JP", system-ui, sans-serif !important;
+}
+
 
 /* ═══════════════════════════════════════════════════════════
    BOOHA INVADERS — Styles

@@ -23,7 +23,7 @@ function updateFlip(dt) {
     if (flip.warnT <= 0) { flip.side = -flip.side; playSfx("flip"); doShake(9, 0.4); }
   } else if (WS.phase === "run" || WS.phase === "boss") {
     flip.nextIn -= dt * (bossAlive ? 1.25 : 1);
-    if (flip.nextIn <= 0) { flip.nextIn = rand(c.every[0], c.every[1]); flip.warnT = c.warnSec; playSfx("flipWarn"); }
+    if (flip.nextIn <= 0) { flip.nextIn = rand(c.every[0], c.every[1]); flip.warnT = c.warnSec; playSfx("flipWarn"); popFlip(c.warnSec); }
   }
   const step = dt * 2 / c.turnSec;
   flip.turn = flip.turn < flip.side ? Math.min(flip.side, flip.turn + step) : Math.max(flip.side, flip.turn - step);
@@ -49,14 +49,4 @@ function uprightText(y, height) {
   if (!inWorld || !worldTurned()) return;
   ctx.translate(0, 2*y + height);
   ctx.scale(1, -1);
-}
-
-function drawFlipWarning() {
-  if (flip.warnT <= 0) return;
-  const size = clamp(Math.min(W()*0.07, H()*0.14), 34, 72), beat = 0.6 + 0.4*Math.sin(flip.warnT*22);
-  ctx.save();
-  ctx.globalAlpha = beat;
-  ctx.shadowBlur = 22; ctx.shadowColor = "rgba(190,120,255,0.95)";
-  drawBilingual("FLIP!", "ひっくりかえるよ！", W()/2, H()*0.42, size, size*0.4, "#e6ccff", "#fff");
-  ctx.restore();
 }

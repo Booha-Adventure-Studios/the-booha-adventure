@@ -137,7 +137,7 @@ function jobBugBeaten(b) {
   if (b.job === "thief") {
     const better = BUG_JOBS.thief.drops;
     for (let i = 0; i < Math.min(3, b.loot); i++) dropCandy(x + (i - (b.loot-1)/2) * 46, y, better[Math.floor(Math.random()*better.length)]);
-    candyToast("GOT IT BACK!", "とりかえした！", "rgba(255,190,225,1)");
+    popSide("GOT IT BACK!", "とりかえした！", "pink");
   } else if (b.job === "conductor") {
     for (const o of bugs) if (o.alive && !o.isBoss) o.stunT = Math.max(o.stunT || 0, BUG_JOBS.conductor.confusedSec);
     playSfx("bandStops", 1, x);

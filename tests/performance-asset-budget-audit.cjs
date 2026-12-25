@@ -397,11 +397,13 @@ for (const name of introAudio) {
   introAudioBytes += bytes;
 }
 assert(introAudioBytes <= 768 * 1024, `intro audio exceeds the 768 KiB budget (got ${introAudioBytes} bytes)`);
-// The intro title font: two Latin weights of Cinzel plus its licence.
+// The intro title font (two Latin weights of Cinzel) and the Booha Invaders pair
+// (Lilita One, and Mochiy Pop One cut down to kana and the game's kanji), with licences.
 const fontNames = fs.readdirSync(path.join(root, 'assets', 'fonts')).filter(n => !n.startsWith('.')).sort();
-assert.deepStrictEqual(fontNames, ['cinzel-600.woff2', 'cinzel-900.woff2', 'cinzel-OFL.txt'], 'assets/fonts holds only the intro title font');
+assert.deepStrictEqual(fontNames, ['cinzel-600.woff2', 'cinzel-900.woff2', 'cinzel-OFL.txt', 'lilita-one-400.woff2', 'lilita-one-OFL.txt', 'mochiy-pop-one-OFL.txt', 'mochiy-pop-one-kana.woff2'], 'assets/fonts holds only the intro title and Booha Invaders fonts');
 fontNames.filter(n => n.endsWith('.woff2')).forEach(n => {
-  assert(fs.statSync(path.join(root, 'assets', 'fonts', n)).size <= 24 * 1024, `assets/fonts/${n} exceeds 24 KiB`);
+  const kib = n === 'mochiy-pop-one-kana.woff2' ? 40 : 24;   // Japanese needs more letters
+  assert(fs.statSync(path.join(root, 'assets', 'fonts', n)).size <= kib * 1024, `assets/fonts/${n} exceeds ${kib} KiB`);
 });
 
 const happyHouse = fs.readFileSync(path.join(root, 'happy_house.html'), 'utf8');

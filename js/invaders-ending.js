@@ -23,7 +23,7 @@ function startEnding() {
   bugShots.length = 0; booShots.length = 0; candies.length = 0; droppers.length = 0;
   giant.t = 0; giant.size = 1; resetFlip();
   pointerDown = false; pointerX = null; dragId = null; keys.clear();
-  window._candyToast = null; window._rewardToast = null;
+  clearPops();
   if (IS_COARSE && mobileControls) mobileControls.style.display = "none";
   if (window.BoohaIntroPlayer) BoohaIntroPlayer.preload("invadersOutro", BoohaIntroConfig.DEFAULT_SEASON);   // ready by the time it is asked for
   playSfx("win");
@@ -44,6 +44,8 @@ function tickEnding(dt) {
   }
 }
 function endingReady() { return ending.on && !ending.playing && ending.t > 3.2; }
+
+const WIN_WORDS = { en: "YOU WIN!", jp: "クリア！ おめでとう！", color: "gold", gap: 0.07, tilt: -0.04, enter: "drop", ripple: true, dur: Infinity };
 
 function drawEnding() {
   if (!ending.on) return;
@@ -70,11 +72,8 @@ function drawEnding() {
     const h = 150*k*(1 + Math.sin(t*4.2)*0.03);
     drawSprite(t > 1.4 && IMG.booStuffed ? IMG.booStuffed : IMG.booIdle, cx - h/2, floor - h, h, h);
   }
-  const pop = easeOutBack(clamp(t*1.6, 0, 1));
   ctx.textAlign = "center";
-  ctx.shadowBlur = 26; ctx.shadowColor = "rgba(255,190,60,0.95)";
-  drawBilingual("YOU WIN!", "クリア！ おめでとう！", cx, H()*0.07, 78*k*pop, 26*k, "#ffe27a", "#fff");
-  ctx.shadowBlur = 0;
+  drawPop(WIN_WORDS, t, cx, H()*0.07 + 42*k, 82*k);
   drawBilingual(score.toLocaleString(), "スコア", cx, H()*0.07 + 150*k, 40*k, 15*k, "#fff", "rgba(255,255,255,0.75)");
   const gap = 12, bw = clamp((W() - 60 - gap*2)/3, 140, 260), bh = clamp(H()*0.13, 48, 64), y = H()*0.07 + 232*k, x0 = cx - (bw*3 + gap*2)/2;
   const list = [["secret", "THE SECRET", "ひみつを みる", "#ffcc44", "#1a1020"], ["more", "KEEP PLAYING", "もっと あそぶ", "#8fe0ff", "#0c2036"], ["exit", "EXIT", "カラスキーに もどる", "rgba(255,255,255,0.18)", "#fff"]];

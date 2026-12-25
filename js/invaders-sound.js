@@ -236,9 +236,8 @@ const SFX = {
   green() { [0, 0.09, 0.2].forEach(at => hiss({ f: rand(1200, 2400), dur: 0.045, g: 0.24, at })); note({ f: hz(57), to: hz(69), dur: 0.35, type: "sine", g: 0.14, at: 0.2 }); },
 
   // The run
-  streak(m) { run([74, 81, 86], 0.055, { g: 0.08 * m }); },
-  waveClear() { run([69, 74, 77, 81], 0.075, { g: 0.11 }); note({ f: hz(50), dur: 0.5, g: 0.16, at: 0.3 }); },
-  waveStart() { for (let i = 0; i < 9; i++) hiss({ f: 1900, dur: 0.05, g: 0.03 + i * 0.011, at: i * 0.055 }); note({ f: 110, to: 45, dur: 0.22, type: "sine", g: 0.26, at: 0.52 }); },
+  // (Wave, streak and clear words bring their own sounds: invaders-pop.js.)
+  waveStart() { for (let i = 0; i < 7; i++) hiss({ f: 1900, dur: 0.05, g: 0.03 + i * 0.013, at: i * 0.05 }); },
   friendJoin() { note({ f: hz(74), via: hz(81), to: hz(77), dur: 0.3, type: "sawtooth", mouth: 1300, wobble: [8, 10], g: 0.13 }); run([77, 81, 86], 0.06, { at: 0.2, g: 0.08 }); },
   gameOver() {
     [69, 65, 62, 57].forEach((m, i) => note({ f: hz(m), to: hz(m - (i === 3 ? 12 : 1)), dur: i === 3 ? 1.1 : 0.3, type: "sawtooth", mouth: 850, wobble: [6, 9], g: 0.17, at: i * 0.27, attack: 0.03 }));

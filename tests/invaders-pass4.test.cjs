@@ -13,10 +13,9 @@ const engine = fs.readFileSync(path.join(ROOT, 'js/invaders-engine.js'), 'utf8')
 assert.doesNotMatch(engine, /new Audio\(/);
 assert.match(engine, /retryAudioFromGesture = \(\) => \{[\s\S]{0,80}ensureAudio\(\);/);
 
-const banner = engine.slice(engine.indexOf('function drawWaveBanner'), engine.indexOf('function drawBossCinematic'));
-assert.doesNotMatch(banner, /Legacy full-screen card/);
-assert.doesNotMatch(banner, /createLinearGradient/);
-assert.match(banner, /BOSS INCOMING/);
+// Pass 19: the wave card is a popup word now, and never covers the screen.
+assert.doesNotMatch(engine, /Legacy full-screen card|function drawWaveBanner/);
+assert.match(engine, /popWave\(WS\.wave\)/);
 
 const boot = engine.slice(engine.indexOf('function startInvadersRun'), engine.indexOf('const retryAudioFromGesture'));
 // Pass 13: losing shows the score screen, so a run no longer warms up the video.

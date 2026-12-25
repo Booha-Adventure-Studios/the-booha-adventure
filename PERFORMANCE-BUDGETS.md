@@ -26,6 +26,7 @@ These are enforceable file/cache limits or runtime targets, not claims about eve
 | Intro pictures, `assets/intro/<look>/` (1536×1024 lossy WebP q80) | 480 KiB per file; 10.5 MiB total |
 | Intro audio cues, `assets/intro/audio/` | 160 KiB per file; 768 KiB total |
 | Intro title font, `assets/fonts/` (Cinzel 600 and 900, Latin) | 24 KiB per file |
+| Booha Invaders fonts, `assets/fonts/` (Lilita One; Mochiy Pop One, kana and the game's kanji) | 24 KiB; 40 KiB for the Japanese |
 | Karasuki image-directory payload | 3.5 MiB |
 | Millersburg image-directory payload | 4 MiB |
 | Talk Time House image directory | 3 MiB |

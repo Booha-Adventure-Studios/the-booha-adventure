@@ -49,6 +49,7 @@ function tryBoo() {
   hitStopTimer = Math.max(hitStopTimer, 0.07);
   doShake(SHAKE_CONFIG.boo.mag, SHAKE_CONFIG.boo.dur);
   playBooShout();
+  popShout();
   return true;
 }
 
@@ -163,15 +164,6 @@ function drawBooWave() {
     ctx.globalCompositeOperation = "lighter";
     ctx.fillStyle = mist;
     ctx.beginPath(); ctx.arc(boo.x, boo.y, boo.waveR, 0, Math.PI*2); ctx.fill();
-    ctx.restore();
-  }
-  if (boo.poseT > 0) {
-    const t = 1 - boo.poseT / BOO_CONFIG.poseSec;
-    const size = clamp(Math.min(W()*0.07, H()*0.13), 38, 84) * (0.7 + 0.3 * easeOutBack(clamp(t*4, 0, 1)));
-    ctx.save();
-    ctx.globalAlpha = clamp((1 - t) * 3, 0, 1);
-    ctx.shadowBlur = 30; ctx.shadowColor = "rgba(255,170,40,0.95)";
-    drawBilingual("BOO!", "ばあっ！", clamp(boo.x, size*1.5, W()-size*1.5), player.y - player.h*0.55 - size*1.9, size, size*0.42, "#fff3c4", "#fff");
     ctx.restore();
   }
 }

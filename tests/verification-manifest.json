@@ -201,6 +201,11 @@
       "reason": "Booha Invaders: a Dotty for each room, a song made in code for each room and boss, and the outro on the intro player."
     },
     {
+      "path": "tests/invaders-pass19.test.cjs",
+      "status": "verify",
+      "reason": "Booha Invaders: every popup word in one place, one big message at a time, and the game's own two fonts."
+    },
+    {
       "path": "tests/invaders-pass3.test.cjs",
       "status": "verify",
       "reason": "Current Booha Invaders pass 3 contract."
