@@ -815,11 +815,20 @@
     return Number.isSafeInteger(echo.found) && echo.found > 0 ? echo.found : Object.keys(echo.tiers || {}).length;
   }
 
-  function completeMemory(id, memIdx) {
+  function sameReadingQuest(current, expected) {
+    return !!(current && expected && current.active === expected.active &&
+      current.memIdx === expected.memIdx && current.weekKey === expected.weekKey &&
+      current.episodeId === expected.episodeId &&
+      current.readingDifficulty === expected.readingDifficulty &&
+      ['collected', 'reading'].includes(current.state));
+  }
+
+  function completeMemory(id, memIdx, expectedQuest) {
     const data = loadSave();
     const world = ensureWeeklyUtsuroba(data);
     const quest = world.drifterQuest;
-    const mode = readingMode(quest?.readingDifficulty || currentReadingMode());
+    if (!sameReadingQuest(quest, expectedQuest) || quest.active !== id || quest.memIdx !== memIdx) return false;
+    const mode = readingMode(quest.readingDifficulty || currentReadingMode());
     if (!data.utsuroba.drifters[id]) data.utsuroba.drifters[id] = { completed: [], completedModes: {} };
     if (!Array.isArray(data.utsuroba.drifters[id].completed)) data.utsuroba.drifters[id].completed = [];
     if (!data.utsuroba.drifters[id].completedModes || typeof data.utsuroba.drifters[id].completedModes !== 'object') data.utsuroba.drifters[id].completedModes = {};
@@ -1126,6 +1135,7 @@
   let drifterPanel = null, drifterPanelOpen = false, drifterPanelCooldown = 0;
   let drifterPanelPreviousFocus = null;
   let readingJournalOverlay = null, readingJournalOpen = false;
+  let activeReadingQuest = null;
   let weeklyChallengeOverlay = null, weeklyChallengeOpen = false;
   let modalPreviousFocus = null;
   let convergenceOverlay = null, convergenceOpen = false;
@@ -2176,6 +2186,9 @@
   }
 
   function handleUtsurobaWeeklyReset() {
+    if (activeReadingQuest && !sameReadingQuest(ensureWeeklyUtsuroba(loadSave()).drifterQuest, activeReadingQuest)) {
+      window.UtsurobaReading.close();
+    }
     invalidateDrifterStateCache();
     invalidateQuestCache();
     lastLitEchoIds = null;
@@ -2735,10 +2748,13 @@
     if (!quest || quest.state !== 'collected') { closeDrifterPanel(); return; }
     const expectedMemKey = `${drifter.id}_a${String(quest.memIdx).padStart(2, '0')}`;
     if (quest.orbIsCorrect === true && quest.collectedMemoryId === expectedMemKey) {
-      if (quest.episodeId && window.UtsurobaReading) { startReadingChallenge(drifter, quest); return; }
+      if (quest.episodeId && window.UtsurobaReading) {
+        if (!startReadingChallenge(drifter, quest)) closeDrifterPanel();
+        return;
+      }
       closeDrifterPanel();
       const convergenceBeat = shouldShowConvergenceBeat(drifter.id);
-      if (completeMemory(drifter.id, quest.memIdx)) returnMemory(drifter, quest, { convergenceBeat });
+      if (completeMemory(drifter.id, quest.memIdx, quest)) returnMemory(drifter, quest, { convergenceBeat });
       return;
     }
     closeDrifterPanel();
@@ -2818,10 +2834,10 @@
     if (then) then();
   }
 
-  function persistQuestPatch(patch) {
+  function persistQuestPatch(expectedQuest, patch) {
     const data = loadSave();
     const world = ensureWeeklyUtsuroba(data);
-    if (!world.drifterQuest) return false;
+    if (!sameReadingQuest(world.drifterQuest, expectedQuest)) return false;
     Object.assign(world.drifterQuest, patch);
     const ok = writeSave(data);
     invalidateQuestCache();
@@ -2832,17 +2848,21 @@
      owns the episode loading, transcript UI, and comprehension interaction. */
   function startReadingChallenge(drifter, quest) {
     if (!window.UtsurobaReading) return false;
+    const questIsCurrent = () => sameReadingQuest(ensureWeeklyUtsuroba(loadSave()).drifterQuest, quest);
+    if (!questIsCurrent()) return false;
     closeDrifterPanel();
     pauseUtsurobaFrameLoop();
     try { music.pause(); } catch (_) {}
+    activeReadingQuest = quest;
     window.UtsurobaReading.start({
       drifter,
       quest,
-      persist: persistQuestPatch,
+      persist: patch => persistQuestPatch(quest, patch),
       adaptiveMode: readUtsuroba().readingOnboarding?.calibration || 'guided',
-      onReadingEvent: recordWeeklyReadingEvent,
-      onMash: () => boohaEndsQuest(drifter.id),
+      onReadingEvent: event => { if (questIsCurrent()) recordWeeklyReadingEvent(event); },
+      onMash: () => { if (questIsCurrent()) boohaEndsQuest(drifter.id); },
       onClose: () => {
+        activeReadingQuest = null;
         state.inputLocked = false;
         scheduleUtsurobaFrame();
         setTimeout(() => {
@@ -2853,7 +2873,7 @@
       },
       onComplete: () => {
         const convergenceBeat = shouldShowConvergenceBeat(drifter.id);
-        if (completeMemory(drifter.id, quest.memIdx)) {
+        if (completeMemory(drifter.id, quest.memIdx, quest)) {
           refreshReadingJournalButton();
           refreshReadingChallengeButton();
           refreshMemoryEchoes();

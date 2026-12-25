@@ -67,7 +67,7 @@ document.createElement = () => {
   return image;
 };
 const host = { appendChild() {} };
-const { createFace } = require('../js/utsuroba-conversation.js');
+const { createFace } = loadClassicScript(path.join(ROOT, 'js', 'utsuroba-conversation.js'));
 const face = createFace(host, { spriteTalk: 't', spriteBlink: 'b' }, false);
 const wait = ms => { const until = performance.now() + ms; while (performance.now() < until); };
 wait(90); face.pose('sprite1'); face.loud(1);

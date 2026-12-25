@@ -365,6 +365,7 @@
         const progress = { readingIndex: questionIndex, mechanicIndex };
         if (mechanic && mechanic.type === 'memory-theatre') progress.theatreIndex = mechanicIndex;
         opts.persist(progress);
+        if (mine !== session) return;
       }
       right(question.restoreText || 'You found it.', question.restoreTextJP || 'みつけました。', render);
     }
@@ -427,6 +428,7 @@
     /* ── The memory is whole ── */
     function finish() {
       if (opts.reviewOnly) {
+        if (replayLens) tell('lens');
         if (typeof opts.onReviewComplete === 'function') {
           opts.onReviewComplete({ supportLevel, mistakes: mistakeCount, usedEvidence, totalQuestions: questions.length });
         }
@@ -448,6 +450,7 @@
         const progress = { state: 'reading', readingState: 'review', readingIndex: 0, mechanicIndex: 0 };
         if (mechanic && mechanic.type === 'memory-theatre') progress.theatreIndex = 0;
         opts.persist(progress);
+        if (mine !== session) return;
       }
       render();
     }
@@ -489,7 +492,6 @@
       const open = $('#reading-postcard-open');
       if (open) open.addEventListener('click', () => { if (!locked) { pose('sprite1'); renderPostcard(); } });
       onTap('[data-reading-lens]', button => {
-        tell('lens');
         start({ ...opts, reviewLens: button.dataset.readingLens, quest: { ...(opts.quest || {}), readingIndex: 0, mechanicIndex: 0 } });
       });
     }
@@ -499,7 +501,13 @@
       orderScreen('postcard', ask('Put your postcard in order.', furi('カードの文を 順番に タップしよう。', { '文': 'ぶん', '順番': 'じゅんばん' }), true),
         postcard.chunks, postcard.chunksJP || [], postcard.order, () => {
           const payload = { text: postcard.order.map(index => postcard.chunks[index]).join(' '), savedAt: Date.now() };
-          if (opts.persist) opts.persist({ postcard: payload });
+          if (opts.persist) {
+            const saved = opts.persist({ postcard: payload });
+            if (mine !== session) return;
+            if (!saved) { renderPostcard(); return; }
+            tell('postcard');
+            if (mine !== session) return;
+          }
           if (typeof opts.onPostcardSave === 'function') opts.onPostcardSave(payload);
           postcardSaved = true;
           right('Saved in your Journal.', 'ノートに ほぞんしました。', doneScreen);
@@ -510,6 +518,7 @@
       const progress = { state: 'reading', readingState: 'active', readingIndex: questionIndex, mechanicIndex };
       if (mechanic && mechanic.type === 'memory-theatre') progress.theatreIndex = mechanicIndex;
       opts.persist(progress);
+      if (mine !== session) return false;
     }
     ['spriteReacting', 'spriteSpeaking'].forEach(key => { if (drifter[key]) new Image().src = drifter[key]; });
     if (calm()) overlay.classList.add('is-calm');

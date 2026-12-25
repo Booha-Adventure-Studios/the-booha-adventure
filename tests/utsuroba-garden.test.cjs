@@ -7,6 +7,7 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const loadClassicScript = require('./helpers/load-classic-script.cjs');
 
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 const world = read('js/utsuroba.js');
@@ -32,7 +33,7 @@ assert.ok(at.y > 240 && at.y < 780 && at.x > 460 && at.x < 1070, 'on screen in e
 for (const quote of gate.garden.quotes) {
   assert.ok(quote.jp.text && Object.keys(quote.jp.readings).every(kanji => quote.jp.text.includes(kanji)), `${quote.name} has Japanese`);
 }
-const { markup } = require('../js/utsuroba-garden.js');
+const { markup } = loadClassicScript(path.join(__dirname, '..', 'js', 'utsuroba-garden.js'));
 const html = markup(gate.garden, gate.garden.quotes.map(q => ({ drifter: { sprite1: 'a.webp' }, name: q.name, en: q.quote, jpHTML: q.jp.text, ring: '#fff' })));
 assert.strictEqual((html.match(/class="memory-garden-quote"/g) || []).length, 3);
 assert.match(html, /id="memory-garden-done" disabled/, 'the garden is heard before its button works');
@@ -40,7 +41,7 @@ const garden = read('js/utsuroba-garden.js');
 assert.match(garden, /if \(result === 'heard'\) d\.markHeard\(/);
 assert.match(garden, /if \(people\.every\(free\)\) done\.disabled = false;/);
 
-const Rest = require('../js/utsuroba-restored.js');
+const Rest = loadClassicScript(path.join(__dirname, '..', 'js', 'utsuroba-restored.js'));
 const poses = new Set();
 for (let t = 0; t < Rest.CYCLE_S; t += 0.1) poses.add(Rest.restedPose(t, false).key);
 assert.deepStrictEqual([...poses].sort(), ['sprite2', 'spriteReacting']);
@@ -55,5 +56,80 @@ assert.match(world, /closeMemoryConvergence\(\); openMemoryGarden\(\);/, 'the ga
 assert.match(world, /orders\[check\.episodeId\] = deal\(check\.choices\);/, 'a wrong clue answer deals the choices again');
 assert.match(world, /finalOrder = deal\(convergence\.choices\);\s*finalFeedback/, 'so does the last question');
 assert.doesNotMatch(world, /check\.choices\.map\(\(choice, index\) => `<button/, 'the right answer is not simply listed first');
+
+// An interrupted line is already visible. If its retry has no audio, the
+// garden must move on without waiting for the text animation a second time.
+{
+  let clock = 0;
+  const timers = [];
+  const noop = () => {};
+  const node = () => {
+    const classes = new Set();
+    return {
+      dataset: {}, style: {},
+      classList: { add: c => classes.add(c), remove: c => classes.delete(c), contains: c => classes.has(c), toggle: noop },
+      addEventListener(name, fn) { this[name] = fn; },
+    };
+  };
+  const cards = Array.from({ length: 2 }, () => {
+    const card = node();
+    const children = new Map();
+    card.querySelector = selector => {
+      if (!children.has(selector)) children.set(selector, node());
+      return children.get(selector);
+    };
+    return card;
+  });
+  const done = Object.assign(node(), { disabled: true });
+  const more = Object.assign(node(), { hidden: true });
+  const element = Object.assign(node(), {
+    querySelector(selector) {
+      if (selector === '#memory-garden-done') return done;
+      if (selector === '.mg-continue') return more;
+      return cards[Number(selector.match(/data-person="(\d+)"/)[1])];
+    },
+    querySelectorAll: () => [],
+  });
+  const heard = [], spoken = [];
+  let current;
+  const voice = {
+    prepare: noop, canReplay: () => true,
+    say(id, text, callbacks) { spoken.push(id); current = callbacks; return true; },
+    stop() { current.end('stopped'); },
+  };
+  const env = {
+    window: { UtsurobaConversation: { createFace: () => ({ pose: noop, quiet: noop, stop: noop }) } },
+    document: { hidden: false }, performance: { now: () => clock },
+    Image: class { getAttribute() { return this.src; } get complete() { return true; } get naturalWidth() { return 1; } },
+    setTimeout(fn, ms) { timers.push({ fn, at: clock + ms }); },
+    setInterval: noop, clearInterval: noop, cancelAnimationFrame: noop,
+  };
+  vm.runInNewContext(garden, env);
+  const nextTimer = () => {
+    timers.sort((a, b) => a.at - b.at);
+    const tick = timers.shift();
+    assert.ok(tick, 'the garden schedules the next step');
+    clock = tick.at;
+    tick.fn();
+  };
+  const people = ['ks', 'nto'].map(id => ({ drifter: { id, sprite1: 'a', spriteSpeaking: 'b', spriteReacting: 'c' }, en: id }));
+  const scene = env.window.UtsurobaGarden.start({
+    el: element, people, voice, calm: true,
+    canHear: () => true, isHeard: () => false, markHeard: id => heard.push(id),
+  });
+  nextTimer();
+  current.end('interrupted');
+  assert.strictEqual(more.hidden, false);
+  assert.strictEqual(cards[0].querySelector('.mg-en').textContent, 'ks');
+  more.click();
+  current.end('unavailable');
+  nextTimer();
+  assert.deepStrictEqual(spoken, ['ks', 'ks', 'nto']);
+  current.end('heard');
+  nextTimer();
+  assert.strictEqual(done.disabled, false);
+  assert.deepStrictEqual(heard, ['nto'], 'only the completed recording counts as heard');
+  scene.close();
+}
 
 console.log('Utsuroba garden tests passed.');

@@ -32,7 +32,7 @@ assert.strictEqual(dancePose(3.1, false, true).lean, 0, 'reduced motion: poses o
 const world = read('js/utsuroba.js');
 const scene = read('js/utsuroba-conversation.js');
 const between = (from, to) => world.slice(world.indexOf(from), world.indexOf(to, world.indexOf(from)));
-assert.strictEqual(world.match(/if \(completeMemory\(drifter\.id, quest\.memIdx\)\)/g).length, 2);
+assert.strictEqual(world.match(/if \(completeMemory\(drifter\.id, quest\.memIdx, quest\)\)/g).length, 2);
 assert.strictEqual(world.match(/returnMemory\(drifter, quest, \{ convergenceBeat \}\);/g).length, 2, 'every finished quest is rewarded, after it is saved');
 const reward = between('function returnMemory(', 'function closeDrifterPanel()');
 assert.match(reward, /UTSUROBA_EPISODES_RESOLVE\?\.\(quest\.episodeId, quest\.readingDifficulty\)/, "the clues are the quest's own level");

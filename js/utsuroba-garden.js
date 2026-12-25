@@ -140,7 +140,7 @@
           if (result === 'heard') d.markHeard(p.drifter.id, p.en);
           if (result === 'interrupted' || result === 'stopped') { rest(i); pause(i); return; }
           const on = () => { rest(i); said(i); later(next, GAP_MS); };
-          if (result === 'heard') { on(); return; }
+          if (result === 'heard' || card(i).classList.contains('is-said')) { on(); return; }
           card(i).classList.add('is-speaking');
           pose(i, 'spriteSpeaking');
           type(i, p.en.length * TYPE_MS, on);

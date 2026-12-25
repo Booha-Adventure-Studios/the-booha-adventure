@@ -27,10 +27,10 @@ assert.strictEqual(firsts.size, 3, 'the right answer can be anywhere');
 assert.match(cut(reading, 'function orderScreen(', 'function lineScreen('), /deal\(key, texts\.length\)[\s\S]*redeal\(key\);/, 'cards to order are dealt, and again after a mistake');
 assert.match(cut(reading, 'function meaningScreen(', 'function advanceQuestion('), /deal\(questionIndex, question\.choices\.length\)[\s\S]*redeal\(questionIndex\);/, 'so are meanings');
 assert.match(reading, /if \(mine !== session \|\| event\.target\.closest\('\.rd-close'\) \|\| !mash\.tap\(\)\) return;\s*close\(\);\s*opts\.onMash\(\);/);
-assert.match(cut(world, 'function startReadingChallenge(', 'function showWrongMemoryMsg'), /onMash: \(\) => boohaEndsQuest\(drifter\.id\)/);
+assert.match(cut(world, 'function startReadingChallenge(', 'function showWrongMemoryMsg'), /onMash: \(\) => \{ if \(questIsCurrent\(\)\) boohaEndsQuest\(drifter\.id\); \}/);
 assert.doesNotMatch(cut(world, 'async function openReadingReview(', 'function recordReadingReview('), /onMash/, 'a quiet review has no quest to end');
 
-const count = vm.runInNewContext(`(${cut(world, '  function memoryFoundCount(', '\n\n  function completeMemory(')})`);
+const count = vm.runInNewContext(`(${cut(world, '  function memoryFoundCount(', '\n\n  function sameReadingQuest(')})`);
 assert.strictEqual(count(undefined), 0);
 assert.strictEqual(count({ tiers: { start: {}, deep: {} } }), 2, 'older saves start from what is known');
 assert.strictEqual(count({ found: 7, tiers: { start: {} } }), 7);

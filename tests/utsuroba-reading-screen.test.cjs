@@ -64,4 +64,41 @@ for (const turn of [0, 1, 2]) {
 assert.match(source, /prefers-reduced-motion/);
 assert.doesNotMatch(source, /font-style:\s*italic/);
 
+// Trail credit follows successful actions, not opening a screen or a failed save.
+const cut = (from, to) => source.slice(source.indexOf(from), source.indexOf(to, source.indexOf(from)));
+const events = [];
+const opts = { reviewOnly: true, onReviewComplete: () => events.push('review') };
+const context = {
+  opts, replayLens: {}, questions: [{}], supportLevel: 'guided', mistakeCount: 0, usedEvidence: false,
+  tell: event => events.push(event), close: () => events.push('close'),
+};
+const finish = vm.runInNewContext(`(${cut('function finish()', 'function readAgain()')})`, context);
+assert.doesNotMatch(cut('function doneScreen()', 'function renderPostcard()'), /tell\('lens'\)/);
+finish();
+assert.deepStrictEqual(events, ['lens', 'review', 'close']);
+events.length = 0;
+context.replayLens = null;
+finish();
+assert.deepStrictEqual(events, ['review', 'close']);
+
+let save = true, savedPayload, feedback = 0;
+events.length = 0;
+Object.assign(context, {
+  opts: { persist: patch => { savedPayload = patch.postcard; return save; } },
+  episode: { postcard: { chunks: ['First', 'Second', 'Third'], order: [0, 1, 2] } },
+  ask: () => '', furi: () => '', mine: 1, session: 1, postcardSaved: false,
+  right: () => { feedback += 1; }, doneScreen: () => {},
+  orderScreen: (...args) => { context.orderComplete = args[5]; },
+});
+vm.runInNewContext(`${cut('function renderPostcard()', '    if (opts.persist) {\n      const progress')}; renderPostcard();`, context);
+context.orderComplete();
+assert.strictEqual(savedPayload.text, 'First Second Third');
+assert.deepStrictEqual(events, ['postcard']);
+assert.strictEqual(feedback, 1);
+events.length = 0;
+save = false;
+context.orderComplete();
+assert.deepStrictEqual(events, []);
+assert.strictEqual(feedback, 1, 'a failed save is not reported as saved');
+
 console.log('Utsuroba reading screen tests passed.');
