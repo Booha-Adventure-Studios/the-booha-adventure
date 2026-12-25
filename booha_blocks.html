@@ -129,7 +129,7 @@
         <p>&#8635; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Rotate<small>回転させる</small></p>
         <p>&#8595; Tap &nbsp; Drop one square<small>タップで1マス落とす</small></p>
         <p>&#8595; Hold &nbsp; Drop faster<small>長押しで速く落とす</small></p>
-        <p>SPACE &nbsp;&nbsp; Hard drop<small>ハードドロップ</small></p>
+        <p>SPACE / HARD DROP &nbsp; Hard drop<small>ハードドロップ</small></p>
         <br>
         <p style="color:#ffd166;font-size:.75rem;">&#9733; Special blocks<small>スペシャルブロック</small></p>
         <p>&#128165; Bomb — clears up to 4 occupied rows<small>ボム — 最大4段を消す</small></p>
@@ -145,7 +145,8 @@
     <div class="mob-btn" id="moveRightBtn" data-label="&#8594;"></div>
   </div>
   <div id="mobileDownRow">
-    <div class="mob-btn" id="moveDownBtn" data-label="&#8595; DROP"></div>
+    <button class="mob-btn" id="moveDownBtn" type="button" data-label="&#8595; DROP" aria-label="Soft drop / ソフトドロップ"></button>
+    <button class="mob-btn" id="hardDropBtn" type="button" data-label="&#8609; HARD DROP" aria-label="Hard drop / ハードドロップ"></button>
   </div>
 
 </div>
@@ -240,6 +241,7 @@
 <script src="./js/blocks-music.js"></script>
 <script src="./js/blocks-sound.js"></script>
 <script src="./js/blocks-pop.js"></script>
+<script src="./js/blocks-motion.js"></script>
 <script src="./js/blocks-draw.js"></script>
 <script src="./js/blocks-engine.js"></script>
 <script src="./js/blocks-main.js"></script>

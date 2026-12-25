@@ -100,13 +100,15 @@ function pickNextName(){
 function mkPiece(name){
   if(!name) name=pickNextName();
   const m = PIECE_MATRICES[name];
-  return {
+  const p={
     name,
     matrix: m.map(r=>r.slice()),
     row: name==='I'?-1:-2,
     col: Math.floor(COLS/2)-Math.ceil(m[0].length/2),
     special: name==='BOMB'||name==='X2'||name==='X3',
   };
+  p.faceCell=blockFaceCell(blockOccupied(p),p);
+  return p;
 }
 let piece=mkPiece(), nextP=mkPiece();
 
@@ -150,7 +152,7 @@ function activateBomb(landRow, landCol){
   playSFX(SFX.bomb,.95);
   triggerShake(9,18);
   triggerFlash(.75,'rgba(255,80,0,.9)');
-  const cx=(landCol+1)*CELL, cy=landRow*CELL;
+  const cx=(landCol+1.5)*CELL, cy=(landRow+0.5)*CELL;
   spawnBombExplosion(cx,cy);
   const filledRows=[];
   for(let r=ROWS-1;r>=0;r--){
@@ -158,7 +160,7 @@ function activateBomb(landRow, landCol){
     if(filledRows.length>=4) break;
   }
   if(filledRows.length>0){
-    isClearing=true; bombClear=true; clearRows=filledRows.slice(); clearTick=14; clearN=filledRows.length;
+    isClearing=true; bombClear=true; clearRows=filledRows.slice(); clearTick=BLOCK_CLEAR_FRAMES; clearN=filledRows.length;
     spawnLineClear(filledRows, 4);
   } else {
     combo=0;
@@ -167,7 +169,7 @@ function activateBomb(landRow, landCol){
 }
 
 /* ── LOCK PIECE ── */
-function lockPiece(){
+function lockPiece(strength=0.7){
   if(piece.name==='BOMB'){
     let landRow=piece.row, landCol=piece.col;
     for(let r=0;r<piece.matrix.length;r++) for(let c=0;c<piece.matrix[r].length;c++)
@@ -185,21 +187,18 @@ function lockPiece(){
 
   if(piece.matrix.some((row,r)=>piece.row+r<0&&row.some(Boolean))){triggerGameOver();return;}
 
-  /* Write cells to playfield.
-     lockedColor is computed at this moment — captures any active override
-     for normal pieces, or the piece's own natural color for specials/bombs. */
-  for(let r=0;r<piece.matrix.length;r++) for(let c=0;c<piece.matrix[r].length;c++) if(piece.matrix[r][c]){
-    const pr=piece.row+r, pc=piece.col+c;
-    if(pr<0){ triggerGameOver(); return; }
-    playfield[pr][pc] = {
-      name:        piece.name,
-      lockedColor: lockColor(piece.name),  // permanent color for this cell
-      age:         stackAge,
+  // The face and object identity travel with each locked cell as rows settle.
+  const cells=blockOccupied(piece);
+  const faceCell=piece.faceCell||blockFaceCell(cells,piece);
+  for(const {r,c} of cells){
+    const pr=piece.row+r,pc=piece.col+c;
+    playfield[pr][pc]={
+      name:piece.name, lockedColor:lockColor(piece.name), age:stackAge,
+      face:r===faceCell.r&&c===faceCell.c
     };
-    spawnLockAnim(pc,pr,lockColor(piece.name));
   }
-
-  spawnLockDust(piece.col+Math.floor(piece.matrix[0].length/2), piece.row);
+  animateBlockLock(piece,cells,strength);
+  if(strength>1)triggerShake(2.5,7);
 
   /* X2/X3: activate color override AFTER locking (so the special block
      itself locks in with its own color, not the override it just started) */
@@ -216,7 +215,7 @@ function lockPiece(){
   for(let r=0;r<ROWS;r++) if(playfield[r].every(c=>c!==0&&c!==null)) full.push(r);
 
   if(full.length){
-    isClearing=true; clearRows=full.slice(); clearTick=14; clearN=full.length;
+    isClearing=true; clearRows=full.slice(); clearTick=BLOCK_CLEAR_FRAMES; clearN=full.length;
     stackAge++;
     /* During Booha Fever, flashes use the fever color and hit harder */
     const feverFlash = colorOverride==='silver' ? 'rgba(220,230,242,' : colorOverride==='gold' ? 'rgba(246,196,83,' : null;
@@ -235,6 +234,7 @@ function lockPiece(){
 
 function commitClear(){
   const n=clearRows.length;
+  animateRowCollapse(clearRows);
   clearRows.sort((a,b)=>b-a).forEach(r=>playfield.splice(r,1));
   for(let i=0;i<n;i++) playfield.unshift(Array(COLS).fill(null));
   linesTotal+=n; scoreLines(n);
@@ -250,9 +250,9 @@ function commitClear(){
 // Fixed 60 Hz simulation keeps gravity, clears and animation speed consistent.
 function tickGame(){
   if(isEnding){
-    endTimer--; tickShake(); updatePops(STEP_MS/1000); draw();
+    endTimer--; tickShake(); tickBlockMotion(STEP_MS/1000); updatePops(STEP_MS/1000); draw();
     ctx.save();
-    ctx.fillStyle=`rgba(255,255,255,${.28+.28*Math.sin(endTimer*.3)})`;
+    ctx.fillStyle=`rgba(255,255,255,${BLOCKS_CALM?0.08:0.28+0.28*Math.sin(endTimer*0.3)})`;
     ctx.fillRect(0,0,CW,CH);
     if(endTimer<50){ ctx.globalAlpha=1-endTimer/50; ctx.fillStyle='#000'; ctx.fillRect(0,0,CW,CH); }
     ctx.restore();
@@ -261,7 +261,7 @@ function tickGame(){
     return;
   }
   elapsedMs+=STEP_MS;
-  tickShake(); tickColorOverride(); updateHud(); updatePops(STEP_MS/1000);
+  tickShake(); tickColorOverride(); tickBlockMotion(STEP_MS/1000); updateHud(); updatePops(STEP_MS/1000);
   if(isClearing){
     clearTick--; draw(); drawPops();
     if(clearTick<=0) commitClear();
@@ -270,7 +270,7 @@ function tickGame(){
   frameCounter++;
   if(frameCounter>=gravityFrames){
     frameCounter=0;
-    stepD();
+    stepD(false);
   }
   draw(); drawPops();
 }
@@ -309,11 +309,35 @@ function pauseRun(){
 }
 
 function canInput(){return gameStarted&&!isGameOver&&!isEnding&&!isPaused&&!isClearing;}
-function stepL(){ if(canInput()&&valid(piece.matrix,piece.row,piece.col-1)) piece.col--; }
-function stepR(){ if(canInput()&&valid(piece.matrix,piece.row,piece.col+1)) piece.col++; }
-function stepRot(){ if(!canInput())return; const r=rotate(piece.matrix); if(valid(r,piece.row,piece.col)) piece.matrix=r; }
-function stepD(){ if(!canInput())return; if(valid(piece.matrix,piece.row+1,piece.col)) piece.row++; else lockPiece(); }
-function hardDrop(){ if(canInput()){piece.row=getGhost();lockPiece();} }
+function moveBlock(dx){
+  if(!canInput()||!valid(piece.matrix,piece.row,piece.col+dx))return;
+  piece.col+=dx;
+  animateBlockMove(piece,dx,0);
+}
+function stepL(){moveBlock(-1);}
+function stepR(){moveBlock(1);}
+function stepRot(){
+  if(!canInput())return;
+  const turned=rotate(piece.matrix);
+  if(!valid(turned,piece.row,piece.col))return;
+  if(piece.faceCell)piece.faceCell={r:piece.faceCell.c,c:piece.matrix.length-1-piece.faceCell.r};
+  piece.matrix=turned;
+  animateBlockRotate(piece);
+}
+function stepD(soft=true){
+  if(!canInput())return;
+  if(valid(piece.matrix,piece.row+1,piece.col)){
+    piece.row++;
+    animateBlockMove(piece,0,1,soft);
+  }else lockPiece(soft?0.85:0.7);
+}
+function hardDrop(){
+  if(!canInput())return;
+  const from=piece.row,to=getGhost();
+  animateHardDrop(piece,from,to);
+  piece.row=to;
+  lockPiece(Math.min(1.45,0.9+(to-from)*0.055));
+}
 
 /* ── GAME OVER ── */
 function triggerGameOver(){
@@ -356,7 +380,7 @@ function hardReset(){
   lastFrame=null; accumulatedMs=0;
   currentLevel=1;gravityFrames=42;elapsedMs=0;endTimer=0;
   combo=0;maxCombo=0;runSubmitted=false;
-  clearRows=[];clearTick=0;clearN=0;bombClear=false;parts.length=0;clearPops();lockAnims.length=0;
+  clearRows=[];clearTick=0;clearN=0;bombClear=false;parts.length=0;clearPops();clearBlockMotion();
   flashAlpha=0;shakeMag=0;shakeFrames=0;stackAge=0;
   /* Clear override state — do NOT call clearColorOverride() here because
      that scans the playfield; just zero the vars directly */

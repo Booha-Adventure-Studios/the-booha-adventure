@@ -142,12 +142,12 @@ body {
   border:1px solid color-mix(in srgb, var(--c0) 38%, transparent);
   box-shadow:0 0 0 1px rgba(0,0,0,.95), 0 0 26px color-mix(in srgb, var(--c0) 18%, transparent), 0 0 55px rgba(0,0,0,.8);
   transition:border-color 2.5s ease, box-shadow 2.5s ease;
-  background:#000; image-rendering:pixelated; touch-action:none;
+  background:#000; image-rendering:auto; touch-action:none;
 }
 
 /* ── MOBILE CONTROLS ── */
 #mobileControls { display:none; width:100%; justify-content:center; gap:10px; flex-shrink:0; }
-#mobileDownRow  { display:none; width:100%; justify-content:center; flex-shrink:0; }
+#mobileDownRow  { display:none; width:100%; justify-content:center; gap:8px; flex-shrink:0; }
 @media (pointer:coarse) { #mobileControls, #mobileDownRow { display:flex; } }
 
 .mob-btn {
@@ -172,8 +172,8 @@ body {
   border-color:color-mix(in srgb, var(--c1) 42%, transparent);
   transition:background 2.5s ease, border-color 2.5s ease;
 }
-#moveDownBtn {
-  width:min(210px,55vw); height:clamp(40px,10vw,50px);
+#moveDownBtn, #hardDropBtn {
+  width:min(150px,43vw); height:clamp(40px,10vw,50px);
   border-radius:11px;
   background:color-mix(in srgb, var(--c0) 12%, rgba(255,255,255,.04));
   border:1px solid color-mix(in srgb, var(--c0) 30%, transparent);
@@ -182,7 +182,7 @@ body {
   touch-action:none; -webkit-appearance:none; appearance:none;
   transition:background 2.5s ease, border-color 2.5s ease, color 2.5s ease;
 }
-#moveDownBtn::before {
+#moveDownBtn::before, #hardDropBtn::before {
   font-size:clamp(11px,3vw,14px); font-weight:700;
   color:color-mix(in srgb, var(--c0) 82%, #fff);
   -webkit-text-fill-color:color-mix(in srgb, var(--c0) 82%, #fff);
@@ -405,3 +405,6 @@ body {
   .big-countdown {animation:none}
   #comboBadge {transform:none!important}
 }
+
+#hardDropBtn { border-color:rgba(255,214,113,.65); background:rgba(255,214,113,.13); }
+#hardDropBtn::before { color:#ffe3a0; -webkit-text-fill-color:#ffe3a0; }

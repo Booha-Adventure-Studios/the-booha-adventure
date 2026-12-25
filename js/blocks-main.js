@@ -96,6 +96,9 @@ bindHold(document.getElementById('moveLeftBtn'), stepL,115,50);
 bindHold(document.getElementById('moveRightBtn'),stepR,115,50);
 bindTap( document.getElementById('rotateBtn'),   stepRot);
 bindHold(document.getElementById('moveDownBtn'), stepD,90,35);
+const hardDropBtn=document.getElementById('hardDropBtn');
+bindTap(hardDropBtn,hardDrop);
+hardDropBtn?.addEventListener('click',e=>{if(e.detail===0)hardDrop();});
 
 /* ── PAUSE ── */
 const pauseBtn=document.getElementById('pauseBtn');

@@ -41,6 +41,10 @@ for (const file of fs.readdirSync(dir).filter(name => name !== 'index.json')) {
       const where = `${file} ${level}: ${check.prompt}`;
       assert.doesNotMatch(check.prompt, /then (choose|prove)|two clues/i, `${where} asks one thing`);
       if (check.type === 'sequence') { assert.strictEqual(check.choices.length, 3, where); continue; }
+      if (check.type === 'inference') {
+        const others = check.choices.filter((_, i) => i !== check.correct).map(text => text.length);
+        assert.ok(check.choices[check.correct].length <= Math.max(...others) * 1.35, `${where} does not give itself away by its length`);
+      }
       const answers = answerLines(check);
       assert.ok(answers.length && answers.every(i => episode.lines[i]), `${where} has a line that answers it`);
       assert.ok(answers.length < episode.lines.length, `${where} has a line that doesn't`);

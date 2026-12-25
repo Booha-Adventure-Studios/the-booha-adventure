@@ -621,7 +621,7 @@ const CURRENT_CACHES = {
   // Utsuroba episodes gained vocabulary (8 words per memory per level).
   // Drifter clues say "I", word for word as they were recorded.
   // Reading screen: one question at a time, and Bryan's starter line can be answered.
-  decks:  'booha-decks-2026-317',
+  decks:  'booha-decks-2026-318',
 };
 
 const PAGE_CACHE  = CURRENT_CACHES.pages;
@@ -773,6 +773,7 @@ const CORE_ASSETS = [
   `${BASE}/js/blocks-music.js`,
   `${BASE}/js/blocks-sound.js`,
   `${BASE}/js/blocks-pop.js`,
+  `${BASE}/js/blocks-motion.js`,
   `${BASE}/js/blocks-draw.js`,
   `${BASE}/js/blocks-engine.js`,
   `${BASE}/js/blocks-main.js`,

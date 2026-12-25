@@ -5,6 +5,7 @@ const ctx    = canvas.getContext('2d');
 const COLS   = 10, ROWS = 20;
 const CW = canvas.width, CH = canvas.height;  // 300 × 600
 const CELL   = CW / COLS;                     // 30 exact
+const BLOCK_CLEAR_FRAMES=14;
 
 /* ══════════════════════════════════════════════════════
    PIECE COLORS — BOOHA PALETTE. Fixed forever.
