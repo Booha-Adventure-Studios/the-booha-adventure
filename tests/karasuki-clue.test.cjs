@@ -19,7 +19,7 @@ assert.ok(order.every((at, i) => at > (i ? order[i - 1] : 0)), 'karasuki.html lo
 
 const wiring = world.slice(world.indexOf('function injectOrbPanel()'), world.indexOf('function doCollect(orb)'));
 assert.match(wiring, /onTake: doCollect,/, 'taking the clue moves the trail on');
-assert.match(wiring, /setTrackVolume\(music, low \? 0\.15 : 0\.65\)/, 'the music is lowered, not stopped');
+assert.match(wiring, /if \(low\) musicHush\.hush\(\); else musicHush\.lift\(\);/, 'the music steps aside for the voice');
 assert.match(wiring, /onQuestEnded\(\) \{\s*invalidateQuestCache\(\);[\s\S]*weeklyOrbs = buildWeeklyOrbs\(\);\s*updateTrailHud\(\);/,
   'a quest ended by mashing takes its box and trail off the map');
 assert.match(world, /if \(pageHidden\) \{\s*if \(clue\) clue\.hidden\(\);/, 'no voice from a hidden page');

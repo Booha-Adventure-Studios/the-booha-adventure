@@ -127,7 +127,19 @@
       jp: 'あかりの そばに おふだが ある。かぞくは なにかを ふせごうと していたのかも。' }),
   ]);
 
+  // These apparitions use the room's original transparency overlays. They are
+  // independent of scored abnormalities and become eligible as evidence grows.
+  const HOUSE_HAUNTINGS = Object.freeze([
+    Object.freeze({ id: 'watcher', assetId: 'genkan_door_shadow', afterEvidence: 0, artSize: .58,
+      rooms: Object.freeze({ genkan: [[.61, .35]] }) }),
+    Object.freeze({ id: 'eyes', assetId: 'eyes', afterEvidence: 0, artSize: .27,
+      rooms: Object.freeze({ chanoma: [[.36, .23], [.54, .23], [.72, .23]] }) }),
+    Object.freeze({ id: 'follower', assetId: 'shadow', afterEvidence: 2, artSize: .34,
+      rooms: Object.freeze({ genkan: [[.25, .48], [.77, .52], [.72, .72]], chanoma: [[.24, .35], [.76, .42], [.7, .69]] }) }),
+  ]);
+
   window.FamilyRoomRooms = Object.freeze({
+    HOUSE_HAUNTINGS,
     HOUSE_EVIDENCE,
     HOUSE_DOORS,
     CHANOMA_ROOM_ANCHORS, CHANOMA_ANOMALY_ANCHORS, CHANOMA_PATASKALA_SPAWN_ANCHORS, CHANOMA_ANOMALIES,

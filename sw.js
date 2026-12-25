@@ -217,6 +217,8 @@ const CURRENT_CACHES = {
   // Family Room step 1: family-room.html loads family-room-burst.js (energy burst drawing).
   // Family Room step 2: family-room.html loads family-room-audio.js (directional sound).
   // Family Room step 3: family-room.html loads family-room-rooms.js (room data) and family-room-tension.js.
+  // Akiya exploration Pass 3 adds the ghost controller to the offline shell;
+  // apparition art remains room/progress-scoped in the runtime asset cache.
   // Snap input pass: touch-down snaps, answer lock, toast no longer blocks taps.
   // Snap pass 1: carnival menu, setup, how-to and records screens.
   // Snap pass 2: game screen (host bottom, villain top, bulbs, badges, SAME/DIFFERENT).
@@ -309,7 +311,8 @@ const CURRENT_CACHES = {
   // Drifter voices pass 4: utsuroba.html loads js/utsuroba-return.js, the memory return.
   // Drifter voices pass 5: the voiced Memory Garden and restored Drifters
   // (js/utsuroba-garden.js, js/utsuroba-restored.js), and a gate that can be reached.
-  pages:  'booha-pages-2026-642',
+  // Memories start fresh every week and are counted for life (utsuroba-profile.html).
+  pages:  'booha-pages-2026-643',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first
@@ -762,6 +765,7 @@ const CORE_ASSETS = [
   `${BASE}/family-room.css`,
   `${BASE}/family-room.js`,
   `${BASE}/family-room-exploration.js`,
+  `${BASE}/family-room-ghosts.js`,
   `${BASE}/family-room-rooms.js`,
   `${BASE}/family-room-burst.js`,
   `${BASE}/family-room-audio.js`,

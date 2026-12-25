@@ -1278,14 +1278,20 @@ const HAPPY_HOUSE_PORTAL = {
       ? window.UtsuFurigana.sentence(value, readings || {}) : value;
   }
 
+  const musicHush = window.UtsurobaVoice.createHush({
+    full: 0.65,
+    volume: v => { if (music) setTrackVolume(music, v); },
+    pause: () => { try { music?.pause(); } catch (_) {} },
+    play: () => { if (state.musicStarted) playKarasukiMusic(); },
+  });
+
   function injectOrbPanel() {
     if (clue) return;
     clue = window.KarasukiClue.createClue({
       loadSave: () => BoohaAdventure.save.load(),
       writeSave: data => BoohaAdventure.save.save(data),
       weekly: weeklyUtsurobaState,
-      // Quieter under the voice, never silent.
-      duck(low) { if (music) setTrackVolume(music, low ? 0.15 : 0.65); },
+      duck(low) { if (low) musicHush.hush(); else musicHush.lift(); },
       onTake: doCollect,
       onClosed() {
         orbPopCooldownUntil = performance.now() + POPUP_COOLDOWN_MS;

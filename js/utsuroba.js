@@ -752,19 +752,6 @@
     return drifterWeekStatus(id) === 'resting';
   }
 
-  function setDrifterWeekStatus(id, status, mode = currentReadingMode()) {
-    if (!['active', 'complete', 'resting'].includes(status)) return false;
-    const normalizedMode = readingMode(mode);
-    const data = loadSave();
-    if (!data.utsuroba.drifters[id]) data.utsuroba.drifters[id] = { completed: [], completedModes: {} };
-    const weeklyRecord = weeklyDrifterRecord(id, data, true);
-    weeklyRecord.statusByMode[normalizedMode] = status;
-    const ok = writeSave(data);
-    if (ok) invalidateDrifterStateCache();
-    if (ok && window.BoohaSync) BoohaSync.checkpoint('adventure');
-    return ok;
-  }
-
   function drifterHasMemories(id) {
     if (drifterIsWrong(id)) return false;
     if (drifterCompletedThisWeek(id) || drifterRestingThisWeek(id)) return false;
@@ -822,6 +809,11 @@
     return ok ? world.drifterQuest : null;
   }
 
+  function memoryFoundCount(echo) {
+    if (!echo || typeof echo !== 'object') return 0;
+    return Number.isSafeInteger(echo.found) && echo.found > 0 ? echo.found : Object.keys(echo.tiers || {}).length;
+  }
+
   function completeMemory(id, memIdx) {
     const data = loadSave();
     const world = ensureWeeklyUtsuroba(data);
@@ -877,7 +869,7 @@
       journal.entries = entries.slice(0, 12);
       data.utsuroba.readingJournal = journal;
       const episode = window.UTSUROBA_EPISODES_RESOLVE
-        ? window.UTSUROBA_EPISODES_RESOLVE(quest.episodeId)
+        ? window.UTSUROBA_EPISODES_RESOLVE(quest.episodeId, mode)
         : window.UTSUROBA_EPISODES?.[quest.episodeId];
       if (episode && Array.isArray(episode.vocabulary)) {
         const cabinet = data.utsuroba.wordCabinet || { entries: [] };
@@ -931,6 +923,9 @@
       echoRecord.restoredAt = Date.now();
       echoRecord.difficulty = completionDifficulty;
       if (!echoRecord.tiers || typeof echoRecord.tiers !== 'object') echoRecord.tiers = {};
+      // How many times this memory has ever been found. Saves from before the
+      // count start from the levels it is known to have been found at.
+      echoRecord.found = memoryFoundCount(echoRecord) + 1;
       if (!echoRecord.tiers[completionDifficulty]) {
         echoRecord.tiers[completionDifficulty] = { restoredAt: Date.now() };
       }
@@ -1070,6 +1065,7 @@
     return booDance;
   }
   function playUtsurobaMusic() {
+    if (musicHush.on()) return Promise.resolve();   // someone is speaking
     return ensureUtsurobaMusic().play().catch(() => {});
   }
 
@@ -2646,10 +2642,13 @@
     return drifterScene;
   }
 
-  // Quieter under a voice, never silent (the level Millersburg uses).
-  function duckUtsurobaMusic(low) {
-    if (music) setTrackVolume(music, low ? 0.15 : 0.65);
-  }
+  const musicHush = window.UtsurobaVoice.createHush({
+    full: 0.65,
+    volume: v => { if (music) setTrackVolume(music, v); },
+    pause: () => { try { music?.pause(); } catch (_) {} },
+    play: () => { if (state.musicStarted && !state.celebrating) ensureUtsurobaMusic().play().catch(() => {}); },
+  });
+  function duckUtsurobaMusic(low) { if (low) musicHush.hush(); else musicHush.lift(); }
 
   function showDrifterScene(drifter, view) {
     const scene = ensureDrifterScene();
@@ -2683,15 +2682,16 @@
       quest: active,
       weekStatus: drifterCompletedThisWeek(id) ? 'complete' : drifterRestingThisWeek(id) ? 'resting' : '',
       hasMemories: drifterHasMemories(id),
-      unfinished: drifterHasUnfinishedMemory(id),
-      restoredEver: drifterRestoredEver(drifter),
     });
     const greeting = plan.mode ? [dialogueVariantFor(drifter)?.[plan.mode],
       ...((plan.mode === 'restored' && gardenGreeting(id)) || window.UTSUROBA_LEGACY_DIALOGUE?.[id]?.[plan.mode] || [])] : [];
     const questLine = plan.quest && window.UTSUROBA_QUEST_DIALOGUE?.[id]?.[plan.quest];
+    const kit = drifterVoiceKit();
+    const lines = window.UtsurobaConversation.shorten([...greeting, questLine].filter(Boolean).map(dialogueLineFor),
+      line => !kit.canHear(id, line.en) || kit.isHeard(id, line.en));
     showDrifterScene(drifter, {
       trackHTML: questTrackHTML(drifter, active, drifterRestoredThisWeek(drifter)),
-      lines: [...greeting, questLine].filter(Boolean).map(dialogueLineFor),
+      lines,
       actions: plan.actions.map(name => drifterAction(name, drifter)),
       pose,
       restPose: active && active.active === id ? 'sprite2' : 'sprite1',
@@ -2718,11 +2718,6 @@
     switch (name) {
       case 'yes': return button('Yes', 'はい', null, accept, true);
       case 'no': return button('No', 'いいえ', null, closeDrifterPanel);
-      case 'again': return button('Remember it again', 'もう一度思い出す', { '一度': 'いちど', '思': 'おも', '出': 'だ' }, accept, true);
-      case 'rest': return button('Not this week', '今週はいい', { '今週': 'こんしゅう' }, () => {
-        setDrifterWeekStatus(drifter.id, 'resting');
-        closeDrifterPanel();
-      });
       case 'keepHelping': return button('Continue helping', '助けを続ける', { '助': 'たす', '続': 'つづ' }, closeDrifterPanel, true);
       case 'cancel': return button('Cancel help', '助けをやめる', { '助': 'たす' }, () => { clearQuest(); closeDrifterPanel(); });
       case 'resume': return button('Resume reading', '読み直す', { '読': 'よ', '直': 'なお' }, () => {
@@ -2780,10 +2775,11 @@
     const episode = window.UTSUROBA_EPISODES_RESOLVE?.(quest.episodeId, quest.readingDifficulty);
     const clues = (episode?.trail || []).map(clue => clue.text);
     const motif = window.UtsuCard?.motifForDrifter(drifter);
+    const found = memoryFoundCount(readUtsuroba().readingEchoes?.[quest.episodeId]);
     showDrifterScene(drifter, {
       look: 'return',
       calmTaps: true,
-      eyebrow: `The memory is back / ${furiJP('記憶が戻った', { '記憶': 'きおく', '戻': 'もど' })}`,
+      eyebrow: `The memory is back / ${furiJP('記憶が戻った', { '記憶': 'きおく', '戻': 'もど' })}${found > 1 ? ` · × ${found}` : ''}`,
       intro: el => window.UtsurobaReturn.play(el, {
         clues,
         boohaSrc: ghostImg.src,
@@ -2851,6 +2847,7 @@
       onboarding: readUtsuroba().readingOnboarding,
       persistOnboarding: persistReadingOnboarding,
       onReadingEvent: recordWeeklyReadingEvent,
+      onMash: () => boohaEndsQuest(drifter.id),
       onClose: () => {
         state.inputLocked = false;
         scheduleUtsurobaFrame();

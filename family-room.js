@@ -212,10 +212,11 @@
   let state = 'title';
   const exploration = window.FamilyRoomExploration.create({
     content: CASE_CONTENT, rooms: FAMILY_HOUSE_CASES, doors: window.FamilyRoomRooms.HOUSE_DOORS,
-    evidence: window.FamilyRoomRooms.HOUSE_EVIDENCE, overlayAssetUrl, drawAnomaly,
-    audioUrls: Object.values(FAMILY_AUDIO), imageReady, roomPoint, roomMinDimension,
+    evidence: window.FamilyRoomRooms.HOUSE_EVIDENCE, hauntings: window.FamilyRoomRooms.HOUSE_HAUNTINGS, overlayAssetUrl, drawAnomaly,
+    audioUrls: Object.values(FAMILY_AUDIO), imageReady, roomPoint, roomCoordinates, roomMinDimension, ctx, lightRadius, reduced: REDUCED_MOTION,
     onDiscovery: () => playSfx('anomaly', AUDIO_LEVELS.anomaly),
-    snapshot: () => ({ state, exitConfirmOpen, booha, width, height, roomCamera }),
+    onHaunt: (name, level, x, y) => { if (audioEnabled && audioContext) spatialAudio?.play(audioBuffers[name], level, spatialPos(x, y)); },
+    snapshot: () => ({ state, exitConfirmOpen, paused: Boolean(pauseStartedAt || document.hidden), booha, width, height, roomCamera }),
     releasePointerInteraction, ensureAudio,
     enter(roomId, art, arrival) {
       const enteringHouse = state === 'title';
@@ -845,7 +846,7 @@
     }
     moveBooha();
     updateRoomCamera();
-    exploration.update();
+    exploration.update(time);
     updateWrongMarkHazard(time);
     updatePataskalaThreat(time);
     tension?.frame(time);
@@ -859,7 +860,7 @@
       if (state === 'exploring') exploration.drawEvidence(); else drawAnomalies(currentAnomalies);
       drawPataskalaThreat();
       ctx.restore();
-      const radius = lightRadius() * (tension?.lightScale(time) ?? 1);
+      const radius = lightRadius() * (state === 'exploring' ? exploration.ghostLightScale() : (tension?.lightScale(time) ?? 1));
       ctx.save();
       ctx.translate(roomCamera.x, roomCamera.y);
       ctx.beginPath(); ctx.arc(booha.x, booha.y, radius, 0, Math.PI * 2); ctx.clip();
@@ -885,6 +886,7 @@
     ctx.translate(roomCamera.x, roomCamera.y);
     drawWrongMarkHazard(time);
     tension?.drawSpook(time);
+    if (state === 'exploring') exploration.drawGhosts();
     drawFlashlightBurst(time);
     drawMarks();
     drawRoomDebug();
@@ -1388,6 +1390,7 @@
     if (pauseStartedAt) return;
     pauseStartedAt = performance.now();
     freezeRoundTimers();
+    exploration.pauseGhosts();
     releaseBooha();
     stopLoop();
     if (audioContext?.state === 'running' && typeof audioContext.suspend === 'function') audioContext.suspend().catch(() => {});

@@ -316,6 +316,11 @@
       "reason": "The world remembers: a reachable gate, the voiced Memory Garden, and restored Drifters and places."
     },
     {
+      "path": "tests/utsuroba-reading-shuffle.test.cjs",
+      "status": "verify",
+      "reason": "The reading challenge never lists the right answer or order first by rule, mashing ends the quest there, and memories are counted for life."
+    },
+    {
       "path": "tests/utsuroba-return.test.cjs",
       "status": "verify",
       "reason": "The memory return: clues going home, the Drifter's dance poses, and the order of the reward."

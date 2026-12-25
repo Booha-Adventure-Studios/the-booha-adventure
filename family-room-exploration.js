@@ -14,6 +14,7 @@
     const images = new Map();
     const clueImages = new Map();
     const cacheRequested = new Set();
+    const ghosts = window.FamilyRoomGhosts.create(api);
     let collected = 0;
     let roomId = 'genkan';
     let loading = false;
@@ -117,7 +118,7 @@
       updateNotes();
       latest.textContent = `${clue.en}\n${clue.jp}`;
       latest.hidden = false;
-      requestCache(prepareEvidence());
+      requestCache([...prepareEvidence(), ...ghosts.evidenceChanged(collected)]);
       api.onDiscovery();
       draw();
     }
@@ -145,6 +146,7 @@
     async function load(nextRoom) {
       if (loading) return;
       loading = true;
+      ghosts.pause();
       draw();
       message('Entering… / はいる…');
       api.releasePointerInteraction();
@@ -164,7 +166,7 @@
         }
         roomId = nextRoom;
         latest.hidden = true;
-        requestCache([content.base, ...api.audioUrls, ...prepareEvidence()]);
+        requestCache([content.base, ...api.audioUrls, ...prepareEvidence(), ...ghosts.enter(roomId, collected)]);
         const room = api.rooms.find(entry => entry.id === roomId);
         api.enter(roomId, art, api.doors[roomId].arrival);
         location.textContent = `${room.name} / ${room.jp}`;
@@ -188,9 +190,10 @@
       load('genkan');
     }
 
-    function update() {
-      const { state, exitConfirmOpen, booha } = api.snapshot();
-      if (state !== 'exploring' || loading || exitConfirmOpen) return;
+    function update(time) {
+      const { state, exitConfirmOpen, paused, booha } = api.snapshot();
+      if (state !== 'exploring' || loading || exitConfirmOpen || paused) { ghosts.pause(); return; }
+      ghosts.update(time);
       const door = api.doors[roomId];
       const [x, y] = api.roomPoint(door.point);
       const near = Math.hypot(booha.x - x, booha.y - y) < api.roomMinDimension() * .055;
@@ -201,7 +204,9 @@
 
     doorButton.addEventListener('click', approach);
     investigateButton.addEventListener('click', investigate);
-    return { start, approach, investigate, update, draw, drawEvidence, get loading() { return loading; } };
+    return { start, approach, investigate, update, draw, drawEvidence,
+      drawGhosts: ghosts.draw, ghostLightScale: ghosts.lightScale, pauseGhosts: ghosts.pause,
+      get loading() { return loading; } };
   }
 
   window.FamilyRoomExploration = { create };

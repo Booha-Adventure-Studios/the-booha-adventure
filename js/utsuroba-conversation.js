@@ -30,22 +30,27 @@
   const ANGRY_MS = 3600;
 
   /* ── What is said, and what can be done ─────────────────────────────────
-     s: { id, quest, weekStatus: 'complete' | 'resting' | '', hasMemories,
-          unfinished, restoredEver }
+     Every week is a fresh start: a memory found before is asked for again like
+     a new one. s: { id, quest, weekStatus: 'complete' | 'resting' | '',
+     hasMemories }
      mode picks the greeting (idle, offer, restored; null = straight to the
      point), quest the line that follows it, actions the buttons. */
   function planFor(s) {
     const mine = !!(s.quest && s.quest.active === s.id);
-    const calm = s.restoredEver ? 'restored' : 'idle';
-    if (s.weekStatus === 'complete') return { mode: calm, quest: 'completed', actions: ['close'] };
-    if (s.weekStatus === 'resting') return { mode: calm, quest: 'resting', actions: ['close'] };
-    if (!s.hasMemories) return { mode: calm, quest: 'allFound', actions: ['close'] };
+    if (s.weekStatus === 'complete') return { mode: 'restored', quest: 'completed', actions: ['close'] };
+    if (s.weekStatus === 'resting') return { mode: 'idle', quest: 'resting', actions: ['close'] };
+    if (!s.hasMemories) return { mode: 'idle', quest: 'allFound', actions: ['close'] };
     if (mine && s.quest.state === 'reading') return { mode: null, quest: 'reading', actions: ['resume'] };
     if (mine && s.quest.state === 'collected') return { mode: null, quest: 'collected', actions: ['give', 'notYet', 'cancel'] };
     if (mine) return { mode: null, quest: 'waiting', actions: ['keepHelping', 'cancel'] };
-    if (s.quest) return { mode: calm, quest: 'friendFirst', actions: ['close'] };
-    if (!s.unfinished) return { mode: 'restored', quest: 'replay', actions: ['again', 'rest'] };
+    if (s.quest) return { mode: 'idle', quest: 'friendFirst', actions: ['close'] };
     return { mode: 'offer', quest: null, actions: ['yes', 'no'] };
+  }
+
+  /* Heard it all this week already? Then only the opening and the point, not
+     the whole conversation again. */
+  function shorten(lines, heard) {
+    return lines.length > 2 && lines.every(heard) ? [lines[0], lines[lines.length - 1]] : lines;
   }
 
   function escapeHTML(value) {
@@ -497,7 +502,7 @@
     document.head.appendChild(style);
   }
 
-  const api = Object.freeze({ GAP_MS, planFor, loudness, createScene, showAngry });
+  const api = Object.freeze({ GAP_MS, planFor, shorten, loudness, createScene, showAngry });
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.UtsurobaConversation = api;
 })(typeof window !== 'undefined' ? window : globalThis);

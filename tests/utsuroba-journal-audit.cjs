@@ -30,7 +30,7 @@ assert.match(utsuroba, /modalPreviousFocus/, 'World reading overlays must restor
 assert.match(utsuroba, /readingJournalOverlay.setAttribute\('role', 'dialog'\)/, 'Reading Journal must expose a dialog role');
 assert.match(utsuroba, /readingJournalOverlay[\s\S]*event\.key === 'Escape'/, 'Reading Journal must close with Escape');
 assert.match(utsuroba, /recordWeeklyReadingEvent/, 'Reading actions must update weekly goals');
-assert.match(utsuroba, /restoredEver: drifterRestoredEver\(drifter\)/, 'Drifters must have post-memory dialogue');
+assert.match(utsuroba, /plan\.mode === 'restored' && gardenGreeting\(id\)/, 'Drifters must have post-memory dialogue');
 assert.match(utsuroba, /openMemoryConvergence/, 'Utsuroba must expose the world-level convergence scene');
 assert.match(utsuroba, /convergenceSeen/, 'Convergence completion must persist');
 assert.match(utsuroba, /data-convergence-clue-choice/, 'Convergence must require evidence selection before the final question');

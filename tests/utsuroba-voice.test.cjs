@@ -155,6 +155,23 @@ function rig(options = {}) {
   for (const line of Object.keys(LINES.ks).slice(0, Voice.KEEP + 2)) { r.voice.say('ks', line, r.on); await r.pass(2000); }
   assert.strictEqual(r.unloaded.length, 2, 'old clips leave memory');
 
+  /* ── Music steps aside ── */
+  {
+    const queue = [];
+    const log = [];
+    const hush = Voice.createHush({ full: 0.6, volume: v => log.push(Math.round(v * 100) / 100), pause: () => log.push('pause'), play: () => log.push('play'), setTimeout: fn => queue.push(fn) });
+    const drain = () => { while (queue.length) queue.shift()(); };
+    hush.hush(); hush.hush(); drain();
+    assert.deepStrictEqual(log.slice(-2), [0, 'pause'], 'silent, then paused, once');
+    assert.strictEqual(hush.on(), true);
+    log.length = 0; hush.lift(); drain();
+    assert.strictEqual(log[0], 'play');
+    assert.strictEqual(log[log.length - 1], 0.6, 'and back to full');
+    log.length = 0; hush.hush(); queue.shift()(); hush.lift(); drain();
+    assert.ok(!log.includes('pause'), 'opened and closed at once: the old fade never pauses the music');
+    assert.strictEqual(log[log.length - 1], 0.6);
+  }
+
   /* ── Heard this week ── */
   const record = { statusByMode: { fresh: 'active', start: 'complete' }, completedModes: { start: [1] } };
   assert.strictEqual(Voice.allHeard(record, LINES, 'ks', [text, next]), false);

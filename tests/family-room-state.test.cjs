@@ -8,7 +8,7 @@ const vm = require('vm');
 
 const root = path.resolve(__dirname, '..');
 // Room data moved to family-room-rooms.js; the page loads it first, so audit them together.
-const source = fs.readFileSync(path.join(root, 'family-room-rooms.js'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'family-room-exploration.js'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'family-room.js'), 'utf8');
+const source = fs.readFileSync(path.join(root, 'family-room-rooms.js'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'family-room-ghosts.js'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'family-room-exploration.js'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'family-room.js'), 'utf8');
 const markup = fs.readFileSync(path.join(root, 'family-room.html'), 'utf8');
 const styles = fs.readFileSync(path.join(root, 'family-room.css'), 'utf8');
 const serviceWorker = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
@@ -369,17 +369,19 @@ assert.strictEqual(context.window.location.href, 'utsuroba.html?room=room_05', '
   }
   vm.runInContext(source, context, { filename: 'family-room-exploration.js' });
   assert.strictEqual(requests.length, 0, 'opening Akiya must not warm room assets');
-  assert(!loaded('genkan_base.webp') && !loaded('overlays/genkan_wet_footprints.webp'), 'room and overlay downloads must wait for entry');
+  assert(!loaded('genkan_base.webp') && !loaded('overlays/genkan_wet_footprints.webp') && !loaded('overlays/genkan_door_shadow.webp'), 'room, evidence and haunting art must wait for entry');
   const completedBefore = events.length;
   nodes['start-button'].onclick();
   assert.strictEqual(nodes['house-location'].textContent, 'GENKAN / げんかん');
-  assert(cached('genkan_base.webp') && cached('overlays/genkan_wet_footprints.webp'));
+  assert(cached('genkan_base.webp') && cached('overlays/genkan_wet_footprints.webp') && cached('overlays/genkan_door_shadow.webp'));
+  assert(!cached('overlays/eyes.webp') && !cached('overlays/shadow.webp'), 'only the entered room and eligible ghost should be warmed');
   assert(!cached('living_base.webp') && !cached('overlays/genkan_shoes_extra.webp'), 'later rooms and clues must remain deferred');
   assert(!nodes['house-doorway'].hidden);
   nodes['house-investigate'].onclick();
   assert.deepStrictEqual(evidenceIds(), [], 'investigation requires proximity');
   walkThroughDoor('CHANOMA / ちゃのま');
   assert(cached('living_base.webp') && !cached('overlays/cup.webp'), 'premature visits must not reveal later evidence');
+  assert(cached('overlays/eyes.webp') && !cached('overlays/shadow.webp'), 'Chanoma eyes load on entry; the Follower waits for evidence');
   assert(nodes['house-investigate'].hidden);
   walkThroughDoor('GENKAN / げんかん');
   investigateAt(.53, .7, ['wet-tracks']);
@@ -388,6 +390,7 @@ assert.strictEqual(context.window.location.href, 'utsuroba.html?room=room_05', '
   walkThroughDoor('CHANOMA / ちゃのま');
   assert(cached('overlays/cup.webp'));
   investigateAt(.35, .49, ['wet-tracks', 'extra-cup'], true);
+  assert(cached('overlays/shadow.webp'), 'the Follower art must load once the second clue makes it eligible in this room');
   assert(!cached('overlays/genkan_shoes_extra.webp'));
   walkThroughDoor('GENKAN / げんかん');
   assert(cached('overlays/genkan_shoes_extra.webp'));
@@ -419,8 +422,98 @@ assert.strictEqual(context.window.location.href, 'utsuroba.html?room=room_05', '
   assert(nodes['house-notes-summary'].textContent.includes('4'));
   assert(nodes['house-notes'].textContent.includes('paper charm'));
   assert(cached('overlays/genkan_wet_footprints.webp') && cached('overlays/genkan_shoes_extra.webp'));
-  assert(!loaded('living_base.webp') && !loaded('overlays/talisman.webp'), 'resuming must keep unvisited room assets deferred');
+  assert(!loaded('living_base.webp') && !loaded('overlays/talisman.webp') && !loaded('overlays/eyes.webp'), 'resuming must keep unvisited room and ghost assets deferred');
   assert.strictEqual(events.length, completedBefore);
+}
+
+// Distinct, room-specific shadow behavior is independent of evidence scoring.
+{
+  const ghostCode = fs.readFileSync(path.join(root, 'family-room-ghosts.js'), 'utf8');
+  const roomCode = fs.readFileSync(path.join(root, 'family-room-rooms.js'), 'utf8');
+  const assets = [];
+  const cues = [];
+  const draws = [];
+  const sandbox = {
+    window: {}, Math: deterministicMath,
+    Image: function Image() {
+      this.complete = true; this.naturalWidth = 300; this.naturalHeight = 600;
+      Object.defineProperty(this, 'src', { set(url) { this.url = url; assets.push(url); } });
+    },
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(roomCode + '\n' + ghostCode, sandbox);
+  const snap = { state: 'exploring', paused: false, exitConfirmOpen: false, booha: { x: 500, y: 1000 } };
+  const ctx = {
+    globalAlpha: 1, save() { this.savedAlpha = this.globalAlpha; }, restore() { this.globalAlpha = this.savedAlpha; },
+    drawImage(art, x, y, w, h) { draws.push({ url: art.url, x: x + w / 2, y: y + h / 2, alpha: this.globalAlpha }); },
+  };
+  const ghostApi = {
+    hauntings: sandbox.window.FamilyRoomRooms.HOUSE_HAUNTINGS, ctx,
+    roomPoint: ([u, v]) => [u * 1000, v * 1500], roomMinDimension: () => 1000,
+    roomCoordinates: (x, y) => ({ u: x / 1000, v: y / 1500 }), lightRadius: () => 260,
+    imageReady: art => !!art?.complete, overlayAssetUrl: ghost => `overlays/${ghost.assetId}.webp`,
+    snapshot: () => snap, onHaunt: (...cue) => cues.push(cue), reduced: false,
+  };
+  const ghosts = sandbox.window.FamilyRoomGhosts.create(ghostApi);
+  let time = 0;
+  function advance(ms, engine = ghosts) {
+    for (let elapsed = 0; elapsed < ms; elapsed += 100) engine.update(time += 100);
+  }
+  function appearance(engine = ghosts) {
+    draws.length = 0;
+    engine.draw();
+    return draws[0] || null;
+  }
+  assert.deepStrictEqual(Array.from(ghosts.enter('genkan', 0)), ['overlays/genkan_door_shadow.webp']);
+  advance(2200);
+  const watcher = appearance();
+  assert(watcher?.url.includes('genkan_door_shadow'), 'Genkan produces its authored doorway ghost');
+  advance(900);
+  assert.deepStrictEqual([appearance().x, appearance().y], [watcher.x, watcher.y], 'Watcher must stand still');
+  assert.strictEqual(cues.length, 0, 'the initial Watcher appears silently');
+  snap.booha = { x: watcher.x, y: watcher.y };
+  advance(1000);
+  assert.strictEqual(appearance(), null, 'the Watcher fades when the lantern approaches');
+  assert(cues.some(([name]) => name === 'anomaly'), 'the disappearance reuses a directional cue');
+
+  snap.booha = { x: 500, y: 1000 };
+  assert.deepStrictEqual(Array.from(ghosts.enter('chanoma', 0)), ['overlays/eyes.webp']);
+  advance(2200);
+  const eyes = appearance();
+  assert(eyes?.url.includes('eyes'), 'Chanoma has a distinct pair of shoji eyes');
+  advance(2800);
+  const shifted = appearance();
+  assert(shifted?.url.includes('eyes') && shifted.x !== eyes.x, 'eyes disappear and reappear behind a different panel');
+  assert(!assets.includes('overlays/shadow.webp'), 'the Follower cannot load before two clues');
+
+  snap.booha = { x: 500, y: 140 };
+  assert.deepStrictEqual(Array.from(ghosts.enter('genkan', 2)), ['overlays/genkan_door_shadow.webp', 'overlays/shadow.webp']);
+  advance(2200);
+  const follower = appearance();
+  assert(follower?.url === 'overlays/shadow.webp', 'after two clues the Follower has priority on return');
+  advance(1400);
+  const closer = appearance();
+  const gap = ghost => Math.hypot(ghost.x - snap.booha.x, ghost.y - snap.booha.y);
+  assert(gap(closer) < gap(follower), 'the Follower creeps toward Booha');
+  assert(gap(closer) >= 260 * 1.16 - 1, 'the Follower stops outside the lantern');
+  snap.paused = true;
+  ghosts.pause();
+  advance(15000);
+  assert.deepStrictEqual(appearance(), closer, 'hidden time must not move or expire the ghost');
+  snap.paused = false;
+  snap.booha = { x: closer.x, y: closer.y };
+  advance(1000);
+  assert.strictEqual(appearance(), null, 'the Follower fades instead of catching Booha in Pass 3');
+
+  const reduced = sandbox.window.FamilyRoomGhosts.create({ ...ghostApi, reduced: true });
+  snap.booha = { x: 500, y: 140 };
+  reduced.enter('genkan', 2);
+  advance(2700, reduced);
+  const still = appearance(reduced);
+  advance(1000, reduced);
+  assert.deepStrictEqual([appearance(reduced).x, appearance(reduced).y], [still.x, still.y], 'reduced motion stops follower locomotion');
+  assert.strictEqual(reduced.lightScale(), 1, 'reduced motion keeps lantern brightness stable');
+  assert(serviceWorker.includes('/family-room-ghosts.js') && !serviceWorker.includes('/assets/family-room/overlays/genkan_door_shadow.webp'), 'ghost code is install-safe while art is deferred');
 }
 
 // Muting during the pre-entrance silence must not strand the music.
@@ -444,4 +537,4 @@ assert.strictEqual(context.window.location.href, 'utsuroba.html?room=room_05', '
   t.frame(2000);
   assert.strictEqual(gainLog[gainLog.length - 2][1], .07, 'the music must be restored after the silence even while muted');
 }
-console.log('Family Room state-machine audit passed: persistent evidence, reversible house traversal and on-demand caching, observation practice, Utsuroba handoff, and gameEnd contract work.');
+console.log('Family Room state-machine audit passed: distinct shadow hauntings, persistent evidence, reversible house traversal and on-demand caching, observation practice, Utsuroba handoff, and gameEnd contract work.');

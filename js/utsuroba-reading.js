@@ -260,6 +260,16 @@
       if (event.key === 'Escape') { event.preventDefault(); close(); return; }
       trapFocus(event);
     });
+    // Mashing ends the quest here too. A quiet review from the journal has no
+    // quest to end, so it passes no onMash.
+    if (typeof opts.onMash === 'function' && window.BoohaTalkHouseRules) {
+      const mash = window.BoohaTalkHouseRules.createMash(() => performance.now());
+      overlay.addEventListener('pointerdown', event => {
+        if (!open || event.target.closest('.reading-close') || !mash.tap()) return;
+        close();
+        opts.onMash();
+      }, true);
+    }
 
     let episode;
     try {
@@ -289,6 +299,23 @@
     let lastFeedback = '';
     let lastFeedbackJP = '';
     let showEvidence = false;
+    /* The files list the right answer (and the right order) first. Players get
+       a shuffled one, kept while they think and dealt again after a mistake. */
+    const deals = {};
+    const deal = (key, count) => {
+      if (!deals[key]) {
+        const order = Array.from({ length: count }, (_, index) => index);
+        do {
+          for (let i = count - 1; i > 0; i -= 1) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [order[i], order[j]] = [order[j], order[i]];
+          }
+        } while (count > 1 && order.every((value, index) => value === index));   // never handed out solved
+        deals[key] = order;
+      }
+      return deals[key];
+    };
+    const redeal = key => { delete deals[key]; };
     let sequenceSelection = [];
     let inferenceAnswerChosen = false;
     let supportLevel = opts.adaptiveMode === 'independent' ? 'independent' : 'guided';
@@ -468,7 +495,7 @@
         const text = postcardSelection.map(index => postcard.chunks[index]).join(' ');
         return frame(`<div class="reading-postcard-heading">${escapeText(postcard.title)}<span>${escapeText(postcard.titleJP)}</span></div><p class="reading-postcard-instruction">Your postcard:<small>${FURI.sentence('あなたの文章カード：', { '文章': 'ぶんしょう' })}</small></p><div class="reading-postcard-picked">${escapeText(text)}</div><div class="reading-postcard-actions"><button class="reading-postcard-save" id="reading-postcard-save" type="button">Save postcard / ${FURI.sentence('保存する', { '保存する': 'ほぞんする' })}</button><button class="reading-task-action" id="reading-postcard-reset" type="button">Try again / ${FURI.sentence('もう一度', { '一度': 'いちど' })}</button></div>`);
       }
-      const chunks = postcard.chunks.map((chunk, index) => postcardSelection.includes(index) ? '' : `<button class="reading-postcard-option" type="button" data-postcard-chunk="${index}">${escapeText(chunk)}<small>${escapeText(postcard.chunksJP[index] || '')}</small></button>`).join('');
+      const chunks = deal('postcard', postcard.chunks.length).map(index => postcardSelection.includes(index) ? '' : `<button class="reading-postcard-option" type="button" data-postcard-chunk="${index}">${escapeText(postcard.chunks[index])}<small>${escapeText(postcard.chunksJP[index] || '')}</small></button>`).join('');
       const picked = postcardSelection.length
         ? postcardSelection.map((index, order) => `<strong>${order + 1}.</strong> ${escapeText(postcard.chunks[index])}`).join('<br>')
         : 'Your summary will appear here.';
@@ -505,6 +532,7 @@
     };
 
     const review = () => {
+      Object.keys(deals).forEach(redeal);
       questionIndex = 0;
       mechanicIndex = 0;
       lastFeedback = '';
@@ -551,7 +579,8 @@
 
     function renderInteraction(question) {
       if (question.type === 'sequence') {
-        const choices = question.choices.map((choice, index) => {
+        const choices = deal(questionIndex, question.choices.length).map(index => {
+          const choice = question.choices[index];
           if (sequenceSelection.includes(index)) return '';
           return `<button class="reading-task-choice" type="button" data-sequence-choice="${index}"><span>${escapeText(choice)}</span><small>${escapeText(question.choicesJP[index] || '')}</small></button>`;
         }).join('');
@@ -568,13 +597,13 @@
       if (question.type === 'detail') return renderLineChoices(question, 'detail');
       if (question.type === 'inference') {
         if (!inferenceAnswerChosen) {
-          const choices = question.choices.map((choice, index) => `<button class="reading-task-choice" type="button" data-inference-choice="${index}"><span>${escapeText(choice)}</span><small>${escapeText(question.choicesJP[index] || '')}</small></button>`).join('');
+          const choices = deal(questionIndex, question.choices.length).map(index => `<button class="reading-task-choice" type="button" data-inference-choice="${index}"><span>${escapeText(question.choices[index])}</span><small>${escapeText(question.choicesJP[index] || '')}</small></button>`).join('');
           return `<div class="reading-interaction reading-inference-interaction"><p class="reading-interaction-instruction">Choose the meaning you infer from the conversation.<small>${FURI.sentence('会話から分かる意味を選びましょう。', { '会話': 'かいわ', '分かる': 'わかる', '意味': 'いみ', '選びましょう': 'えらびましょう' })}</small></p><div class="reading-sequence-options">${choices}</div></div>`;
         }
         const chosen = question.choices[question.correct];
         return `<div class="reading-interaction reading-inference-interaction"><p class="reading-picked-answer">Your idea: ${escapeText(chosen)}<small>${FURI.sentence('あなたの考え：', { '考え': 'かんがえ' })}${escapeText(question.choicesJP[question.correct] || '')}</small></p>${renderLineChoices(question, 'inference')}</div>`;
       }
-      const choices = question.choices.map((choice, i) => `<button class="reading-choice" data-choice="${i}"><span>${escapeText(choice)}</span><small>${escapeText(question.choicesJP[i] || '')}</small></button>`).join('');
+      const choices = deal(questionIndex, question.choices.length).map(i => `<button class="reading-choice" data-choice="${i}"><span>${escapeText(question.choices[i])}</span><small>${escapeText(question.choicesJP[i] || '')}</small></button>`).join('');
       return `<div class="reading-choices">${choices}</div>`;
     }
 
@@ -603,6 +632,8 @@
       if (window.UtsuSfx) window.UtsuSfx.wrong();
       mistakeCount += 1;
       showEvidence = false;
+      redeal(questionIndex);
+      sequenceSelection = [];
       lastFeedback = `Not quite. Look again at the lines. ${question.evidence}`;
       lastFeedbackJP = question.evidenceJP || 'もう一度、会話を読み直しましょう。';
       setTimeout(render, 320);

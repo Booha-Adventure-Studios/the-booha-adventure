@@ -8,6 +8,14 @@ The other rooms listed below remain planned locations. The exploration prototype
 
 Booha finds a connected sequence of evidence: Genkan wet footprints, an extra cup in Chanoma, newly appeared shoes on returning to Genkan, and a paper charm in Chanoma. Each discovery reveals the next abnormality, while earlier abnormalities remain in their rooms. Approach evidence and use Investigate (or Space) to record it. Case Notes retains bilingual observations; the existing weekly save stores the ordered evidence IDs and clears them on weekly rollover. Exploration remains freely reversible. Only currently revealed evidence art in the entered room is requested, via the existing on-demand cache. Observation practice retains its independent round-based records.
 
+## Exploration redesign, Pass 3 — shadow hauntings
+
+- The Watcher waits at the Genkan door, then fades when Booha brings the lantern close.
+- Shoji Eyes stare from one screen panel, disappear and reappear elsewhere in the Chanoma.
+- The Follower becomes eligible after two evidence discoveries. On repeat room visits it drifts after Booha from the darkness, keeps its distance from the lantern, and dissipates if Booha approaches it.
+
+These encounters use existing transparent artwork and existing directional sound effects. They are independent of evidence and scoring, remain survivable, and pause with the game. The arrival schedule and cooldowns keep the house from producing constant scares. Reduced-motion mode uses slower fades and stationary silhouettes. Only a visited room's currently eligible ghost art is loaded and cached. The later survival pass will introduce dangerous pursuits.
+
 ## Previous observation-practice design
 
 This document records the decisions that later gameplay and image passes must consume. Genkan is now an authored, selectable case; Chanoma remains the reference case.

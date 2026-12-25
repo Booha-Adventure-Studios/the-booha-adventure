@@ -15,7 +15,7 @@ assert(utsuroba.includes('function ensureWeeklyUtsuroba(data)'),
   'Utsuroba must have a dedicated occurrence-scoped state adapter');
 assert(utsuroba.includes('function weeklyDrifterRecord(id, data = null, create = false)'),
   'Utsuroba drifter replay state must be keyed inside the weekly world bucket');
-assert(utsuroba.includes('weeklyRecord.statusByMode[normalizedMode] = status'),
+assert(utsuroba.includes("weeklyRecord.statusByMode[mode] = 'complete'"),
   'Utsuroba weekly status must be written to the weekly record');
 assert(utsuroba.includes('weeklyRecord.completedModes[mode].push(memIdx)'),
   'Utsuroba weekly memory completion must be recorded separately from lifetime completion');

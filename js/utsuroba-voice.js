@@ -4,6 +4,7 @@
 
    No screen code here (tests/utsuroba-voice.test.cjs):
      createVoice    one Drifter line at a time, never over itself.
+     createHush     the world music fades out for a voice, and back.
      isHeard, markHeard, allHeard
                     which lines this student has heard this week. The list
                     sits in the Drifter's weekly record, so the weekly reset
@@ -135,6 +136,34 @@
     };
   }
 
+  /* ── Music steps aside ──────────────────────────────────────────────────
+     The world music fades out while someone speaks and comes back after. It
+     is paused, not just lowered: Utsuroba's track is mastered far louder than
+     the voices. d: { full, volume(v), pause(), play() }; volume and pause do
+     nothing while there is no music yet. */
+  const FADE_STEP_MS = 50;
+  function createHush(d) {
+    const later = d.setTimeout || ((fn, ms) => setTimeout(fn, ms));
+    let quiet = false;
+    let run = 0;
+    function fade(from, to, steps, then) {
+      const mine = ++run;
+      let i = 0;
+      (function step() {
+        if (mine !== run) return;
+        i += 1;
+        d.volume(from + ((to - from) * i) / steps);
+        if (i < steps) later(step, FADE_STEP_MS);
+        else if (then) then();
+      })();
+    }
+    return {
+      on: () => quiet,
+      hush() { if (quiet) return; quiet = true; fade(d.full, 0, 8, () => d.pause()); },
+      lift() { if (!quiet) return; quiet = false; d.play(); fade(0, d.full, 14); },
+    };
+  }
+
   /* ── Heard this week ────────────────────────────────────────────────────
      record is weekly.worlds.utsuroba.drifters[id]. Each recording is kept by
      the ten characters that end its file name, so the same clue at another
@@ -179,7 +208,7 @@
     return quest.active;
   }
 
-  const api = Object.freeze({ START_MS, KEEP, lineKey, fileFor, clipUrl, createVoice, isHeard, markHeard, allHeard, endQuest });
+  const api = Object.freeze({ START_MS, KEEP, lineKey, fileFor, clipUrl, createVoice, createHush, isHeard, markHeard, allHeard, endQuest });
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.UtsurobaVoice = api;
 })(typeof window !== 'undefined' ? window : globalThis);
