@@ -15,13 +15,14 @@ function world(search) {
   let week = 'w1', clock = 0;
   const session = {};
   let full = false;
-  const save = { meta: {} }, listeners = {}, shows = [];
+  const save = { meta: {} }, listeners = {}, shows = [], voices = [];
   const node = tag => {
+    const classes = new Set();
     const n = { tagName: tag, children: [], className: '', dataset: {}, style: {}, attrs: {}, on: {},
       setAttribute(k, v) { n.attrs[k] = v; }, addEventListener(t, f) { n.on[t] = f; }, focus() {}, remove() { n.gone = true; },
       appendChild(c) { n.children.push(c); return c; }, all() { return n.children.flatMap(c => [c, ...c.all()]); },
       querySelector: sel => n.all().find(c => c.tagName === sel) || null, querySelectorAll: () => [],
-      classList: { add() {}, remove() {}, contains: () => false, toggle() {} } };
+      classList: { add: c => classes.add(c), remove: c => classes.delete(c), contains: c => classes.has(c), toggle: (c, on) => on ? classes.add(c) : classes.delete(c) } };
     return n;
   };
   const body = node('body');
@@ -38,7 +39,7 @@ function world(search) {
   window.window = window;
   const document = { hidden: false, body, head: node('head'), createElement: node, addEventListener(t, f) { listeners[t] = f; } };
   const ctx = Object.assign(window, { document, URLSearchParams, console, setTimeout, clearTimeout, Date: Object.assign(function () { return new Date(); }, { now: () => clock }),
-    Image: class { set src(_) { setImmediate(() => this.onload()); } }, Audio: class {} });
+    Image: class { set src(_) { setImmediate(() => this.onload()); } }, Audio: class { constructor() { voices.push(this); this.paused = true; } play() { this.paused = false; return Promise.resolve(); } pause() { this.paused = true; } } });
   ctx.Date = class extends Date { static now() { return clock; } };
   vm.createContext(ctx);
   ['js/talk-house-rooms.js', 'js/talk-house-save.js', 'js/core/talk-time-store.js', 'js/talk-house-ending.js'].forEach(f => vm.runInContext(read(f), ctx, { filename: f }));
@@ -46,7 +47,7 @@ function world(search) {
   const reload = () => { body.children.forEach(c => { c.gone = true; }); vm.runInContext(read('js/talk-house-ending.js'), ctx); E = ctx.BoohaTalkHouseEnding; };
   const frame = calm => { clock += 2000; E.tick(calm !== false, (x, y) => ({ x, y }), 1, false); };
   const popup = () => body.children.filter(c => !c.gone).pop();
-  return { reload, session, setFull: v => { full = v; }, ctx, get E() { return E; }, S: ctx.BoohaTalkHouseSave, save, shows, frame, popup, document, listeners, setWeek: w => { week = w; clock += 2000; } };
+  return { reload, session, setFull: v => { full = v; }, ctx, get E() { return E; }, S: ctx.BoohaTalkHouseSave, save, shows, voices, frame, popup, document, listeners, setWeek: w => { week = w; clock += 2000; } };
 }
 
 (async () => {
@@ -108,11 +109,54 @@ function world(search) {
     assert.strictEqual(Object.keys(f.session).length, 0);
     assert.strictEqual(f.shows.length, 1);
     // A quiet retry on the next visit needs no popup.
-    const q = world(); q.session.booha_talk_house_gone_pending = 'w1'; q.frame();
+    const q = world(); q.session['booha_talk_house_gone_pending:u1'] = 'w1'; q.frame();
     assert.ok(!q.popup()); assert.strictEqual(q.save.meta.talkHouse.gone, 'w1');
     // Left over from last week: the new week's house is there as usual.
-    const o = world(); o.session.booha_talk_house_gone_pending = 'w0';
+    const o = world(); o.session['booha_talk_house_gone_pending:u1'] = 'w0';
     assert.strictEqual(o.E.state(), 'house');
+  }
+
+  // An old popup and an already-started show cannot finish the new week.
+  {
+    const old = world();
+    rooms.forEach(r => old.S.markLit(r));
+    old.frame(); await tick(); await tick(); old.frame();
+    const ok = old.popup().querySelector('button');
+    old.setWeek('w2');
+    ok.on.click();
+    assert.strictEqual(old.shows.length, 0);
+    assert.strictEqual(old.S.isGone(), false);
+    assert.strictEqual(old.E.state(), 'house');
+
+    rooms.forEach(r => old.S.markLit(r));
+    old.frame(); await tick(); old.frame();
+    old.popup().querySelector('button').on.click();
+    assert.strictEqual(old.shows.length, 1);
+    old.setWeek('w3');
+    old.shows[0].end(); await tick();
+    assert.strictEqual(old.S.isGone(), false);
+    assert.strictEqual(old.E.state(), 'house');
+    assert.strictEqual(old.S.markGone('w2'), false);
+  }
+
+  // Pending endings are private to the signed-in student, even within a tab.
+  {
+    const shared = world();
+    rooms.forEach(r => shared.S.markLit(r));
+    shared.setFull(true);
+    assert.strictEqual(shared.S.markGone(), false);
+    assert.strictEqual(shared.session['booha_talk_house_gone_pending:u1'], 'w1');
+    shared.setFull(false);
+    shared.ctx.localStorage.d.booha_userid = 'u2';
+    shared.ctx.BoohaSaveFile.load = () => ({ meta: {} });
+    assert.strictEqual(shared.S.gonePending(), null);
+    assert.strictEqual(shared.E.state(), 'house');
+    shared.session.booha_talk_house_gone_pending = 'w1';
+    assert.strictEqual(shared.S.isGone(), false, 'unowned legacy markers are ignored');
+    shared.ctx.localStorage.d.booha_userid = 'u1';
+    assert.strictEqual(shared.S.gonePending(), 'w1');
+    shared.ctx.localStorage.d.booha_userid = '';
+    assert.strictEqual(shared.S.markGone(), false, 'no identity means no ending save');
   }
 
   // The address that only watches the show saves nothing.
@@ -156,6 +200,49 @@ function world(search) {
     assert.ok(!all.includes('Heard in the kitchen.'), 'news they only listened to is not theirs');
     press('Back').on.click();
     assert.ok(texts().includes('Heard in the kitchen.'), 'back at the mailbox');
+  }
+
+  // Mailbox practice records completed clips only and stops when hidden.
+  {
+    const m = world(), S = m.ctx.BoohaTalkTimeStore;
+    const first = { id: 'first', text: 'First line' }, second = { id: 'second', text: 'Second line' };
+    m.ctx.BoohaTalkTime = { loadContent: async () => ({ groups: [{ main: [first, second] }] }), clipUrl: item => item.id, ruby: text => text };
+    const timers = new Map();
+    let seq = 0;
+    m.ctx.setTimeout = (fn, ms) => { const id = ++seq; timers.set(id, { fn, ms }); return id; };
+    m.ctx.clearTimeout = id => timers.delete(id);
+    const delay = ms => {
+      const next = [...timers].find(([, timer]) => timer.ms === ms);
+      assert.ok(next, `scheduled ${ms}ms delay`);
+      timers.delete(next[0]); next[1].fn();
+    };
+    S.saveRoomNews('kitchen', 'w1', { group: 'ate', lines: [first, second] });
+    m.S.markGone();
+    m.E.arrive();
+    const button = m.popup().all().find(c => c.className === 'th-letter-play');
+    button.on.click(); await tick();
+    const voice = m.voices[0];
+    assert.strictEqual(voice.src, 'first');
+    voice.onended(); await tick();
+    assert.strictEqual(S.ledger().days[0].listens, 1);
+    delay(320); await tick();
+    assert.strictEqual(voice.src, 'second');
+    voice.onerror(); await tick();
+    assert.strictEqual(S.ledger().days[0].listens, 1, 'errors do not count');
+    delay(900); await tick(); delay(320); await tick(); delay(1200);
+    assert.strictEqual(button.classList.contains('is-on'), false);
+    button.on.click(); await tick();
+    const staleEnd = voice.onended;
+    m.document.hidden = true; m.listeners.visibilitychange(); await tick();
+    assert.strictEqual(voice.paused, true);
+    assert.strictEqual(button.classList.contains('is-on'), false);
+    staleEnd(); await tick();
+    assert.strictEqual(S.ledger().days[0].listens, 1, 'an interrupted clip cannot count later');
+    m.document.hidden = false; m.listeners.visibilitychange();
+    button.on.click(); await tick();
+    assert.strictEqual(voice.src, 'first', 'the student can restart the letter');
+    m.E.close(); await tick();
+    assert.strictEqual(voice.paused, true);
   }
 
   // Taps: the whole mailbox picture works, and nothing beside it is stolen.

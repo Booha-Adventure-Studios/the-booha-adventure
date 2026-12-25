@@ -5,14 +5,15 @@
    Booha walks through an empty Japanese house in the dark. No story, no
    English practice: an unlockable horror extra.
 
-   Built in steps. This is step 1, the house: eight joined rooms, the dark,
-   the arrows Booha has to touch, sounds, and the upright-screen shadow.
-   Puzzles, the keychain, the shadows inside, captures and the weekly lock
-   come later. Nothing is saved yet and nothing links here yet:
+   Built in steps. Here so far: eight joined rooms, the dark, the arrows
+   Booha has to touch, the upright-screen shadow, and tonight's puzzle with
+   its keychain. The shadows inside, captures, the weekly lock and the
+   prizes come later. Nothing is saved yet and nothing links here yet:
    family-room.html is still the Akiya students play.
 
-   Rooms: js/akiya-rooms.js. Drawing: js/akiya-draw.js. Sounds:
-   js/akiya-sound.js. Stand-in pictures: js/akiya-standins.js.
+   Rooms: js/akiya-rooms.js. Puzzle rules: js/akiya-puzzles.js. Pieces,
+   close-ups and keychain: js/akiya-things.js. The dark, arrows and shadow:
+   js/akiya-draw.js. Sounds: js/akiya-sound.js.
    ============================================================ */
 (function () {
   'use strict';
@@ -20,6 +21,8 @@
   const R = window.BoohaAkiyaRooms;
   const D = window.BoohaAkiyaDraw;
   const S = window.BoohaAkiyaSound;
+  const P = window.BoohaAkiyaPuzzles;
+  const T = window.BoohaAkiyaThings;
   const $ = id => document.getElementById(id);
   const CALM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -27,9 +30,12 @@
   const MAX_DPR = 1.5;              // it is dark and soft; older iPads need the pixels back
   const BOOHA_H = 138;
   const TOP_SPEED = 400;            // room pixels per second, the same on every screen
-  const LIGHT_R = 375;
+  const LIGHT_R = 430;
   const TOUCH_R = 74;               // how close Booha comes to an arrow to touch it
   const SNAP_R = 105;               // a tap this close to an arrow means the arrow
+  const REACH = 118;                // how close Booha comes to a piece to touch it
+  const LOOK_MIN_MS = 450;          // a close-up ignores taps this long
+  const DOLL_MOVES = 0.4;           // chance the finished doll is in the next room
   const OUT_MS = 620, IN_MS = 700;
   const UPRIGHT_STEPS = 9;          // steps the shadow needs to reach the screen
   const UPRIGHT_STEP_MS = 1350;
@@ -43,7 +49,7 @@
   const pictures = new Map();       // room id -> picture; the last few only
   const keys = new Set();
 
-  let state = 'loading';            // loading, title, walking, changing, asking, leaving
+  let state = 'loading';            // loading, title, walking, changing, looking, asking, out, leaving
   let room = null, picture = null;
   let target = null, pointer = null;
   let change = null;                // { exit, t, phase }
@@ -51,6 +57,10 @@
   let raf = 0, last = 0, clock = 0;
   let walked = 0, stillFor = 0, echoDue = false;
   let nextHouse = 6000, nextTone = 2500, enteredAt = 0;
+  let night = null, held = [], photoPicture = null;
+  let look = null;                  // the close-up on screen
+  let armedThing = null;            // Booha has to leave a thing before touching it again
+  let swing = 0, swingSpeed = 0, nextJingle = 0;
   let upright = { steps: 0, t: 0, caught: 0 };
 
   const isUpright = () => window.innerHeight > window.innerWidth;
@@ -68,15 +78,20 @@
   }
   async function pictureOf(id) {
     if (!pictures.has(id)) {
-      const src = R.artSrc(id);
-      const drawn = () => window.BoohaAkiyaStandins.paint(id, R.ROOMS[id]);
-      const pic = src ? await loadImage(src).catch(err => { console.warn('[Akiya]', err.message); return drawn(); }) : drawn();
+      const pic = await loadImage(R.artSrc(id));
       pictures.set(id, pic);
     }
     const pic = pictures.get(id);
     pictures.delete(id); pictures.set(id, pic);                    // newest last
     while (pictures.size > ROOMS_KEPT) pictures.delete(pictures.keys().next().value);
     return pic;
+  }
+  const fetched = new Set();
+  // Next door is downloaded before Booha gets there.
+  function fetchAhead(id) {
+    if (fetched.has(id)) return;
+    fetched.add(id);
+    loadImage(R.artSrc(id)).catch(() => fetched.delete(id));
   }
   function loadBooha() {
     const usual = 'assets/img/booha_ghost.webp';
@@ -91,11 +106,11 @@
     view.dpr = Math.min(MAX_DPR, window.devicePixelRatio || 1);
     canvas.width = Math.round(view.w * view.dpr); canvas.height = Math.round(view.h * view.dpr);
     view.scale = Math.max(view.w / R.W, view.h / R.H) * ZOOM;
-    look(1);
+    follow(1);
     if (isUpright()) letGo();
   }
   // The camera follows Booha and stops at the walls.
-  function look(amount) {
+  function follow(amount) {
     const vw = view.w / view.scale, vh = view.h / view.scale;
     const x = clamp(booha.x - vw / 2, 0, R.W - vw), y = clamp(booha.y - vh * 0.56, 0, R.H - vh);
     view.x += (x - view.x) * amount; view.y += (y - view.y) * amount;
@@ -121,12 +136,15 @@
     $('ak-room-jp').textContent = room.jp;
     const label = $('ak-room');
     label.classList.remove('is-shown'); void label.offsetWidth; label.classList.add('is-shown');
-    look(1);
+    armedThing = null;
+    moveDoll();
+    follow(1);
+    room.exits.forEach(e => { if (e.to) fetchAhead(e.to); });
   }
   function letGo() { target = null; pointer = null; keys.clear(); }
 
   function touchArrow(exit) {
-    if (exit.leave) { ask(); return; }
+    if (exit.leave) { if (held.includes(P.PRIZE)) getOut(); else ask(); return; }
     state = 'changing';
     letGo();
     change = { exit, t: 0, phase: 'out', ready: pictureOf(exit.to) };
@@ -162,10 +180,94 @@
   function leave() {
     if (state === 'leaving') return;
     state = 'leaving';
-    $('ak-ask').hidden = true;
+    $('ak-ask').hidden = true; $('ak-out').hidden = true;
     S.play('door');
     $('ak-fade').classList.add('on');
     setTimeout(() => { window.location.href = R.LEAVE_HREF; }, CALM ? 60 : 480);
+  }
+
+  // Out of the front door with tonight's light.
+  function getOut() {
+    state = 'out'; letGo();
+    S.play('door'); S.play('outside');
+    $('ak-out').hidden = false;
+    $('ak-again').focus({ preventScroll: true });
+  }
+
+  /* ── Tonight's puzzle ───────────────────────────────────── */
+  async function newNight() {
+    night = P.deal(R.ROOMS, R.START);
+    held = []; look = null; photoPicture = null; swing = 0;
+    T.preload(night);
+    if (night.photoRoom) loadImage(R.artSrc(night.photoRoom)).then(img => { photoPicture = img; }).catch(() => {});
+  }
+  const hasPhoto = () => held.includes('photo-left') && held.includes('photo-right');
+  // Things to see here now. The photo's key shows only once the photo is whole.
+  const thingsHere = () => night.things.filter(t => t.room === room.id && !t.taken && (!t.secret || hasPhoto()));
+  const distanceTo = t => { const m = T.middleOf(t); return Math.hypot(m.x - booha.x, m.y - booha.y); };
+
+  function touchThing(t) {
+    armedThing = t; letGo();
+    if (t.type === 'piece') {
+      t.taken = true; carry(t.id);
+      if (t.id.startsWith('photo')) openPhoto();
+      return;
+    }
+    const pieces = P.accepts(t, held);
+    state = 'looking';
+    if (!pieces.length) {
+      look = { thing: t, mode: 'look', t: 0 };
+      if (!t.done) S.play('rattle');
+      return;
+    }
+    const finishes = P.use(t, pieces);
+    held = held.filter(id => !pieces.includes(id));
+    look = { thing: t, mode: 'use', t: 0, pieces, finishes, played: new Set() };
+  }
+  function carry(id) { held.push(id); swingSpeed += 3.2; S.play('take'); }
+  function openPhoto() {
+    const pieces = held.filter(id => id.startsWith('photo'));
+    if (!pieces.length) return;
+    state = 'looking'; letGo();
+    look = { mode: 'photo', t: 0, pieces: pieces.sort(), played: new Set() };
+    S.play('paper');
+  }
+  // Sounds inside a close-up, each once: [ms, sound].
+  const CUES = {
+    box: [[640, 'snap'], [1300, 'unlock'], [1980, 'creak']],
+    clock: [[640, 'snap'], [750, 'whirr'], [3550, 'creak']],
+    music: [[640, 'snap'], [900, 'tune']],
+    doll: [[640, 'snap'], [2050, 'heart'], [2360, 'giggle']],
+  };
+  function stepLook(dt) {
+    look.t += dt;
+    if (look.mode === 'photo' && look.pieces.length > 1 && look.t > 950 && !look.played.has('join')) { look.played.add('join'); S.play('snap'); }
+    if (look.mode !== 'use') return;
+    const type = look.thing.type;
+    CUES[type].forEach(([at, name]) => {
+      if (!look.finishes && at > 700) return;
+      if (look.t >= at && !look.played.has(at)) { look.played.add(at); S.play(name); }
+    });
+    if (look.t < T.lengthOf(look)) return;
+    const { finishes, thing } = look;
+    closeLook();
+    if (finishes) {
+      carry(thing.gives);
+      // Tonight's light is found: the house goes dark.
+      if (thing.gives === P.PRIZE) { S.play('caught'); booha.light = 0.2; }
+    }
+  }
+  function closeLook() { look = null; if (state === 'looking') state = 'walking'; }
+
+  // Once she is whole, the doll does not stay where you left her.
+  function moveDoll() {
+    const doll = night && night.things.find(t => t.type === 'doll' && t.done);
+    if (!doll || doll.room === room.id || Math.random() > DOLL_MOVES) return;
+    const busy = night.things.filter(t => t !== doll && t.room === room.id && !t.taken);
+    const free = room.spots.filter(s => ['floor', 'corner', 'table'].includes(s.kind) && !busy.some(t => t.x === s.x && t.y === s.y));
+    if (!free.length) return;
+    const s = free[Math.floor(Math.random() * free.length)];
+    Object.assign(doll, { room: room.id, x: s.x, y: s.y, size: s.size, kind: s.kind });
   }
 
   /* ── Moving ─────────────────────────────────────────────── */
@@ -206,6 +308,26 @@
       if (Math.random() < 0.3) S.play('board', { pan: booha.left ? 0.7 : -0.7, level: 1.1, far: 0.25 });
     }
   }
+  function checkThings() {
+    const here = thingsHere();
+    if (armedThing && (!here.includes(armedThing) || distanceTo(armedThing) > REACH + 50)) armedThing = null;
+    const wanted = target && target.thing;
+    for (const t of here) {
+      if (distanceTo(t) > REACH) continue;
+      // A loose piece comes along as he passes. Anything else opens only when
+      // it was tapped, or when he stops beside it (keyboard).
+      const stopped = !target && !keys.size && Math.hypot(booha.vx, booha.vy) < 40 && walked > 0;
+      if (t === wanted || (t !== armedThing && (t.type === 'piece' || (stopped && P.accepts(t, held).length)))) { touchThing(t); return; }
+    }
+  }
+  function stepKeychain(dt) {
+    const pull = -booha.vx / TOP_SPEED * 0.55;
+    swingSpeed += ((pull - swing) * 46 - swingSpeed * 3.4) * dt / 1000;
+    swing = clamp(swing + swingSpeed * dt / 1000, -1.1, 1.1);
+    const count = held.filter(id => id.startsWith('key-')).length;
+    if (count && clock > nextJingle && Math.abs(swingSpeed) > 1.1) { S.play('jingle', { count }); nextJingle = clock + 420 + Math.random() * 380; }
+  }
+  const ring = () => { const size = clamp(view.h * 0.105, 46, 84); return { size, x: view.w - size * 1.55 - 14, y: size * 0.62 + 72 }; };
   function checkArrows() {
     for (const exit of room.exits) {
       const dist = Math.hypot(exit.x - booha.x, exit.y - booha.y);
@@ -266,11 +388,15 @@
       ctx.translate(px, py); ctx.scale(push, push); ctx.translate(-px, -py);
     }
     ctx.drawImage(picture, view.x, view.y, view.w / k, view.h / k, 0, 0, view.w, view.h);
+    const here = state === 'title' ? [] : thingsHere();
+    ctx.save(); ctx.scale(k, k); ctx.translate(-view.x, -view.y);
+    here.slice().sort((a, b) => a.y - b.y).forEach(t => T.inRoom(ctx, t));
+    ctx.restore();
 
     const bob = CALM ? 0 : Math.sin(now / 560) * 7;
     const lights = room.lights.map(l => ({ x: (l.x - view.x) * k, y: (l.y - view.y) * k, r: l.r * k, power: l.power * D.flicker(l.kind, now + l.x, CALM) }));
     const glow = CALM ? 1 : 0.97 + 0.03 * Math.sin(now / 170);
-    lights.push({ x: (booha.x - view.x) * k, y: (booha.y + bob - view.y) * k, r: LIGHT_R * k * glow * (0.55 + booha.light * 0.45), power: 0.86 * booha.light });
+    lights.push({ x: (booha.x - view.x) * k, y: (booha.y + bob - view.y) * k, r: LIGHT_R * k * glow * (0.55 + booha.light * 0.45), power: 0.95 * booha.light });
     D.dark(ctx, view.w, view.h, lights);
 
     ctx.save();
@@ -279,13 +405,34 @@
       const shown = clamp((clock - enteredAt - 500) / 900, 0, 1);
       room.exits.forEach(exit => {
         const near = clamp(1 - (Math.hypot(exit.x - booha.x, exit.y - booha.y) - TOUCH_R) / 420, 0, 1);
-        D.arrow(ctx, exit, near, shown, now, CALM, booha);
+        D.arrow(ctx, onView(exit), near, shown, now, CALM, booha);
       });
+      drawGlints(here, now);
       drawBooha(bob);
     }
     ctx.restore();
     ctx.restore();
+    if (state !== 'title') { const r = ring(); T.keychain(ctx, held, r.x, r.y, r.size, CALM ? 0 : swing, held.includes(P.PRIZE)); }
+    if (look) T.closeUp(ctx, look, view.w, view.h, CALM, ring(), photoPicture);
     if (black > 0) { ctx.fillStyle = `rgba(2,2,4,${black})`; ctx.fillRect(0, 0, view.w, view.h); }
+  }
+  // An arrow past the edge of the screen waits at the edge.
+  function onView(exit) {
+    const edge = 56 / view.scale + 14;
+    return { ...exit, x: clamp(exit.x, view.x + edge, view.x + view.w / view.scale - edge), y: clamp(exit.y, view.y + edge, view.y + view.h / view.scale - edge) };
+  }
+  // Loose pieces catch the light for a moment when Booha is not far.
+  function drawGlints(here, now) {
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    here.forEach((t, i) => {
+      if (t.done) return;
+      const close = clamp(1.25 - distanceTo(t) / 560, 0, 1);
+      const beat = CALM ? 0.4 : Math.pow(Math.max(0, Math.sin(now / 900 + i * 2.4 + t.x)), 10);
+      if (close * beat < 0.02) return;
+      const m = T.middleOf(t), r = (t.type === 'piece' ? 24 : 15) * (0.6 + beat * 0.5);
+      ctx.globalAlpha = close * beat * 0.75; D.glint(ctx, m.x + 10 * t.size, m.y - 6, r);
+    });
+    ctx.restore();
   }
   function drawBooha(bob) {
     if (!booha.img) return;
@@ -314,15 +461,32 @@
     booha.light = Math.min(1, booha.light + dt / 1100);
     if (state === 'changing' && change) stepChange(dt);
     if (state === 'walking') { moveBooha(dt); checkArrows(); }
+    if (state === 'walking') checkThings();
+    if (state === 'looking' && look) stepLook(dt);
+    stepKeychain(dt);
     if (state === 'walking' || state === 'asking') houseSounds();
-    look(1 - Math.exp(-dt / 190));
+    follow(1 - Math.exp(-dt / 190));
     draw(now);
   }
 
   /* ── Hands ──────────────────────────────────────────────── */
+  function thingUnder(event, reach) {
+    const p = toRoom(event.clientX, event.clientY);
+    const best = thingsHere().map(t => ({ t, d: Math.hypot(T.middleOf(t).x - p.x, T.middleOf(t).y - p.y) }))
+      .filter(o => o.d < reach).sort((a, b) => a.d - b.d)[0];
+    return best ? best.t : null;
+  }
   function aim(event) {
     const p = toRoom(event.clientX, event.clientY);
-    const near = room.exits.find(e => Math.hypot(e.x - p.x, e.y - p.y) <= SNAP_R);
+    // A press on a piece means the piece; dragging only steers.
+    const thing = event.type === 'pointerdown' && thingUnder(event, 90);
+    if (thing) {
+      const m = T.middleOf(thing);
+      target = { x: clamp(m.x, R.AREA.x0, R.AREA.x1), y: clamp(m.y, R.AREA.y0, R.AREA.y1), thing };
+      pointer = null;
+      return;
+    }
+    const near = room.exits.find(e => { const v = onView(e); return Math.hypot(v.x - p.x, v.y - p.y) <= SNAP_R; });
     target = near ? { x: near.x, y: near.y } : { x: clamp(p.x, R.AREA.x0, R.AREA.x1), y: clamp(p.y, R.AREA.y0, R.AREA.y1) };
   }
   const KEY = { ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right', ArrowUp: 'up', w: 'up', W: 'up', ArrowDown: 'down', s: 'down', S: 'down' };
@@ -330,7 +494,11 @@
   function listen() {
     canvas.addEventListener('pointerdown', e => {
       S.wake();
-      if (e.button || state !== 'walking' || isUpright()) return;
+      if (e.button || isUpright()) return;
+      if (state === 'looking') { if (look && look.mode !== 'use' && look.t > LOOK_MIN_MS && (look.mode !== 'photo' || look.t > 1300)) closeLook(); return; }
+      if (state !== 'walking') return;
+      const r = ring();
+      if (!thingUnder(e, 70) && Math.hypot(e.clientX - r.x, e.clientY - r.y - r.size * 0.4) < r.size * 0.9 && held.some(id => id.startsWith('photo'))) { openPhoto(); return; }
       pointer = { id: e.pointerId, clientX: e.clientX, clientY: e.clientY };
       try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
       aim(e);
@@ -344,6 +512,7 @@
     canvas.addEventListener('pointercancel', up);
     window.addEventListener('keydown', e => {
       if (e.key === 'Escape' && state === 'asking') { stay(); return; }
+      if (state === 'looking' && look && look.mode !== 'use' && look.t > LOOK_MIN_MS && !e.repeat) { closeLook(); return; }
       const dir = KEY[e.key];
       if (!dir || state !== 'walking' || isUpright()) return;
       e.preventDefault(); target = null; keys.add(dir);
@@ -366,6 +535,16 @@
       placeIn(R.START, 'down');
       setTimeout(() => S.play('door'), 120);
     });
+    $('ak-again').addEventListener('click', async () => {
+      if (state !== 'out') return;
+      S.wake();
+      $('ak-out').hidden = true;
+      await newNight();
+      picture = await pictureOf(R.START).catch(() => picture);
+      state = 'walking';
+      placeIn(R.START, 'down');
+    });
+    $('ak-home').addEventListener('click', leave);
     $('ak-back').addEventListener('click', leave);
     $('ak-stay').addEventListener('click', stay);
     $('ak-go').addEventListener('click', leave);
@@ -384,7 +563,14 @@
     listen();
     resize();
     await loadBooha();
-    picture = await pictureOf(R.START);
+    try { picture = await pictureOf(R.START); }
+    catch (err) {
+      console.error('[Akiya]', err);
+      $('ak-fade').classList.remove('on'); $('ak-title').hidden = false; $('ak-enter').hidden = true;
+      $('ak-say').innerHTML = 'いえが ひらきません。あとで きてね。<span lang="en">The house will not open. Try again later.</span>';
+      return;
+    }
+    await newNight();
     placeIn(R.START, 'down');
     $('ak-room').classList.remove('is-shown');
     state = 'title';
@@ -396,7 +582,9 @@
 
   // Read only, for tests.
   window.BoohaAkiya = {
-    state: () => ({ state, room: room && room.id, x: booha.x, y: booha.y, upright: upright.steps, kept: pictures.size }),
+    state: () => ({ state, room: room && room.id, x: booha.x, y: booha.y, upright: upright.steps, kept: pictures.size, held: held.slice(), look: look && { mode: look.mode, t: look.t } }),
+    night: () => night,
+    view: () => ({ ...view }),
   };
 
   if (window.BOOHA_READY) init();

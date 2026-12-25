@@ -316,13 +316,13 @@ records
   });
 
 // Smoothness comes from per-file, per-directory, in-play and decode ceilings
-// plus lazy loading. This 80 MiB total includes every deployed seasonal look
+// plus lazy loading. This 82 MiB total includes every deployed seasonal look
 // and bounds a full visit across worlds, not one student's initial download.
 // (Raised from 64 to 76 MiB for Millersburg's Christmas and winter rooms, and
 // to 79 MiB for the Talk Time House, then 80 MiB for the Drifters' speaking
-// and reacting poses, Dec 2026.)
+// and reacting poses, and 82 MiB for Akiya art, Dec 2026.)
 const totalBytes = records.reduce((sum, record) => sum + record.bytes, 0) + rasterBytes;
-assert(totalBytes <= 80 * 1024 * 1024, `deployed image payload exceeds the 80 MiB performance budget (got ${totalBytes})`);
+assert(totalBytes <= 82 * 1024 * 1024, `deployed image payload exceeds the 82 MiB performance budget (got ${totalBytes})`);
 
 // Family Room lives outside assets/img, but its images are deployed just the
 // same. Keep the six small authored Genkan overlays lossless for crisp alpha

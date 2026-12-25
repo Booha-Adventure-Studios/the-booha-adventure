@@ -92,7 +92,7 @@
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
   /* ── The voice ──────────────────────────────────────────── */
-  let voice = null;
+  let voice = null, cancelLine = null;
   function unlockVoice() {
     Sfx.wake();
     if (voice) return;
@@ -104,7 +104,17 @@
   function playLine(item, mine) {
     return new Promise(resolve => {
       let over = false;
-      const finish = how => { if (over) return; over = true; clearInterval(watch); clearTimeout(cap); resolve(table.owns(mine) ? how : 'stopped'); };
+      const finish = how => {
+        if (over) return;
+        over = true; clearInterval(watch); clearTimeout(cap);
+        if (cancelLine === cancel) cancelLine = null;
+        if (!table.owns(mine)) { resolve('stopped'); return; }
+        voice.onended = null; voice.onerror = null;
+        if (how !== 'ended') { try { voice.pause(); } catch (_) {} }
+        resolve(how);
+      };
+      const cancel = () => finish('stopped');
+      cancelLine = cancel;
       const watch = setInterval(() => { if (!table.owns(mine)) finish('stopped'); }, 80);
       const cap = setTimeout(() => finish('failed'), CLIP_MS);
       voice.onended = () => finish('ended');
@@ -116,26 +126,32 @@
       } catch (_) { finish('failed'); }
     });
   }
-  // The record: every line in turn. True when it got to the end.
+  // The record: every line in turn. Return the clips that really ended, or null when interrupted.
   // first: which item is block 1 (a spoken question can come before it).
   async function playRecord(items, first) {
-    const mine = table.begin();
+    if (document.hidden) return null;
+    const mine = table.begin(), heard = [];
     for (let i = 0; i < items.length; i++) {
       markPlace(i - (first || 0));
       const how = await playLine(items[i], mine);
-      if (how === 'stopped') return false;
+      if (how === 'stopped' || !table.owns(mine)) return null;
+      if (how === 'ended') heard.push(items[i]);
       // No sound (offline, a broken file): show the words instead.
       if (how === 'failed') { say(['', items[i].text]); await wait(1200 + items[i].text.length * 45); }
-      if (!table.owns(mine)) return false;
+      if (!table.owns(mine)) return null;
       await wait(GAP_MS);
-      if (!table.owns(mine)) return false;
+      if (!table.owns(mine)) return null;
     }
-    return table.end(mine);
+    return table.end(mine) ? heard : null;
   }
   function stopVoice() {
     table.stop();
+    if (cancelLine) cancelLine();
     try { if (voice) { voice.onended = null; voice.onerror = null; voice.pause(); } } catch (_) {}
   }
+
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stopVoice(); });
+  window.addEventListener('pagehide', stopVoice);
 
   /* ── Words on screen ────────────────────────────────────── */
   // While the card is up its own line speaks, right above the paper, in a
@@ -554,7 +570,7 @@
     if (!whole) { if (task.need) say('replay'); return; }
     if (!fresh) { if (!cued && before) say(before); return; }
     task.need = null;
-    task.then();
+    task.then(whole);
   }
   function ask(items, first, then) { task.need = items; task.first = first; task.then = then; speak(items); }
   const QUESTION = 9;                             // no block speaks it
@@ -653,8 +669,8 @@
     task.picks[KEYS[step]] = [slip.item.id];
     renderPlaces(); renderOptions();
     try { if (!task.tried.has(slip.item.id)) { task.tried.add(slip.item.id); Store.recordEdit(); } } catch (_) {}
-    ask([slip.item], -step, () => {
-      try { Store.recordListen(slip.item.id); } catch (_) {}
+    ask([slip.item], -step, heard => {
+      if (heard.includes(slip.item)) { try { Store.recordListen(slip.item.id); } catch (_) {} }
       task.phase = 'picked';
       buttons();
       say('picked');

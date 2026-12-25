@@ -6,6 +6,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
+const loadClassicScript = require('./helpers/load-classic-script.cjs');
 
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 const world = read('js/karasuki.js');
@@ -33,7 +34,7 @@ assert.match(scene, /\.is-memory\.can-replay \.us-title\{opacity:1;\}/, 'the sen
 assert.match(world, /#rotate-overlay\{[^}]*z-index:10005;/, 'the turn-your-device screen covers the clue');
 
 /* Two boxes: the clue and a false memory. */
-const { falseClue, falseVoice } = require('../js/karasuki-clue.js');
+const { falseClue, falseVoice } = loadClassicScript(path.join(__dirname, '..', 'js', 'karasuki-clue.js'));
 const trails = ['ks', 'nto', 'cg'].map(id => ({ drifterId: id, trail: [0, 1, 2].map(step => ({ text: `${id}${step}` })) }));
 for (let pick = 0; pick <= 1; pick += 0.05) {
   const one = falseClue(trails, 'nto', 1, pick, 0);
@@ -45,8 +46,8 @@ assert.match(clue, /if \(orb\.falseFrom\) \{ refuse\(drifter, look, button\); re
 assert.match(clue, /from: orb\.falseFrom, fx: falseVoice, fresh: true/, 'it is always listened to, through the effect');
 assert.match(scene, /if \(result === 'heard' && !line\.fresh\) d\.markHeard/, "and never marks another Drifter's line as heard");
 assert.match(world, /onFalse\(\) \{\s*saveDrifterQuest\(\{ falseTaken:[^\n]*\n\s*weeklyOrbs = buildWeeklyOrbs\(\);/, 'a wrong one deals new boxes');
-const Voice = require('../js/utsuroba-voice.js');
-const LINES = require('../js/utsuroba-voice-lines.js');
+const Voice = loadClassicScript(path.join(__dirname, '..', 'js', 'utsuroba-voice.js'));
+const LINES = loadClassicScript(path.join(__dirname, '..', 'js', 'utsuroba-voice-lines.js'));
 for (const id of Object.keys(LINES)) assert.ok(Voice.fileFor(LINES, id, "Sorry… this isn't for me."), `${id} can refuse`);
 let stopped = 0;
 const node = () => ({ connect() {}, disconnect() {}, start() {}, stop() { stopped += 1; }, gain: {}, frequency: {}, delayTime: {} });

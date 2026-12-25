@@ -63,12 +63,6 @@
       "ceiling": 2218,
       "listedAt": 2118,
       "reason": "Akiya (Family Room) in one file; split when Akiya work comes up."
-    },
-    "js/feed_booha_1.js": {
-      "kind": "exception",
-      "ceiling": 2160,
-      "listedAt": 2060,
-      "reason": "Arcade game (Feed Booha): self-contained, rarely changed."
     }
   }
 }

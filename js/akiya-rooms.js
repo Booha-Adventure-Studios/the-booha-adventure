@@ -11,19 +11,19 @@
             |         |
         chanoma   - genkan  (front door: out to Utsuroba)
 
-   Arrows sit in the same four places in every room. A room picture needs
-   a real opening wherever its room has an arrow:
-     left   the left wall, around x 210, y 700
-     right  the right wall, around x 1326, y 700
-     up     the middle of the back wall, around x 768, y 560
-     down   toward the viewer: a step or doorway at the bottom edge
-
-   To use a finished picture: put it in assets/img/akiya/ and name it in
-   the room's `art`. While `art` is null the stand-in drawing is used
-   (js/akiya-standins.js). If a picture will not load, so is the stand-in.
+   Pictures: assets/img/akiya/<room>.webp. Each arrow stands in a black
+   doorway of its picture (measured from the art, Dec 2026):
+     left / right   an opening in that side wall
+     up             the opening in the back wall
+     down           toward the viewer, over the step at the bottom edge
 
    `lights` are the lamps in the picture: x, y, radius, how strong (0-1)
    and how they misbehave (steady, bulb, tube, flame, moon).
+
+   `spots` are empty places in the picture where a puzzle piece can be
+   (js/akiya-puzzles.js deals them): kind, x, y of the surface the piece
+   stands on, and its size there (1 is the front of the floor). A wall
+   spot is for the clock and gives its middle.
    ============================================================ */
 (function (root) {
   'use strict';
@@ -33,12 +33,7 @@
   const START = 'genkan';
   const LEAVE_HREF = 'utsuroba.html?room=room_05';
   const OPPOSITE = { left: 'right', right: 'left', up: 'down', down: 'up' };
-  const ARROW = {
-    left: { x: 210, y: 700 },
-    right: { x: 1326, y: 700 },
-    up: { x: 768, y: 560 },
-    down: { x: 768, y: 930 },
-  };
+  const ARROW_Y = { left: 700, right: 700, up: 540, down: 925 };
   // Where Booha appears after coming in on that side: clear of the arrow.
   const ARRIVE = {
     left: { x: 370, y: 740 },
@@ -47,59 +42,71 @@
     down: { x: 768, y: 725 },
   };
   // Where Booha can float.
-  const AREA = { x0: 95, x1: W - 95, y0: 330, y1: 950 };
+  const AREA = { x0: 95, x1: W - 95, y0: 240, y1: 950 };
 
-  const go = (dir, to) => ({ dir, to, x: ARROW[dir].x, y: ARROW[dir].y });
+  const go = (dir, to, x) => ({ dir, to, x, y: ARROW_Y[dir] });
+  const spot = (kind, x, y, size) => ({ kind, x, y, size });
   const light = (x, y, r, power, kind) => ({ x, y, r, power, kind });
 
   const ROOMS = {
     genkan: {
-      name: 'GENKAN', jp: 'げんかん', art: null, tone: 'wind',
-      exits: [go('up', 'roka'), go('left', 'chanoma'),
-        { dir: 'down', leave: true, x: ARROW.down.x, y: ARROW.down.y }],
-      lights: [light(768, 130, 300, 0.42, 'bulb')],
+      name: 'GENKAN', jp: 'げんかん', tone: 'wind',
+      exits: [go('up', 'roka', 807), go('left', 'chanoma', 209), { dir: 'down', leave: true, x: 768, y: ARROW_Y.down }],
+      lights: [light(779, 126, 340, 0.55, 'bulb')],
+      spots: [spot('wall', 1042, 312, 0.72), spot('table', 487, 507, 0.72), spot('shelf', 1330, 232, 0.72),
+        spot('floor', 1000, 850, 1), spot('corner', 1190, 745, 0.75)],
     },
     roka: {
-      name: 'ROKA', jp: 'ろうか', art: null, tone: 'boards',
-      exits: [go('up', 'kodomo'), go('left', 'daidokoro'), go('right', 'ofuro'), go('down', 'genkan')],
-      lights: [light(480, 380, 210, 0.3, 'moon')],
+      name: 'ROKA', jp: 'ろうか', tone: 'boards',
+      exits: [go('up', 'kodomo', 770), go('left', 'daidokoro', 166), go('right', 'ofuro', 1379), go('down', 'genkan', 768)],
+      lights: [light(455, 390, 230, 0.55, 'moon'), light(450, 790, 230, 0.3, 'moon')],
+      spots: [spot('table', 1100, 607, 0.7), spot('shelf', 445, 528, 0.68), spot('floor', 1010, 860, 1), spot('corner', 520, 735, 0.75)],
     },
     chanoma: {
-      name: 'CHANOMA', jp: 'ちゃのま', art: null, tone: 'clock',
-      exits: [go('up', 'daidokoro'), go('right', 'genkan')],
-      lights: [light(455, 560, 250, 0.55, 'flame')],
+      name: 'CHANOMA', jp: 'ちゃのま', tone: 'clock',
+      exits: [go('up', 'daidokoro', 767), go('right', 'genkan', 1432)],
+      lights: [light(487, 638, 300, 0.6, 'flame')],
+      spots: [spot('table', 770, 775, 0.92), spot('shelf', 352, 609, 0.68), spot('floor', 1200, 890, 1), spot('corner', 1195, 725, 0.72)],
     },
     daidokoro: {
-      name: 'DAIDOKORO', jp: 'だいどころ', art: null, tone: 'drip',
-      exits: [go('right', 'roka'), go('down', 'chanoma')],
-      lights: [light(768, 110, 330, 0.4, 'tube')],
+      name: 'DAIDOKORO', jp: 'だいどころ', tone: 'drip',
+      exits: [go('right', 'roka', 1448), go('down', 'chanoma', 768)],
+      lights: [light(774, 104, 380, 0.5, 'tube')],
+      spots: [spot('wall', 1010, 300, 0.62), spot('table', 470, 533, 0.72), spot('shelf', 445, 375, 0.7),
+        spot('floor', 1010, 850, 1), spot('corner', 238, 658, 0.7)],
     },
     ofuro: {
-      name: 'OFURO', jp: 'おふろ', art: null, tone: 'drip',
-      exits: [go('left', 'roka'), go('up', 'nando')],
-      lights: [light(1080, 200, 230, 0.36, 'bulb')],
+      name: 'OFURO', jp: 'おふろ', tone: 'drip',
+      exits: [go('left', 'roka', 209), go('up', 'nando', 798)],
+      lights: [light(1061, 252, 290, 0.5, 'bulb')],
+      spots: [spot('table', 1300, 610, 0.85), spot('shelf', 487, 543, 0.68), spot('floor', 700, 870, 1), spot('corner', 410, 690, 0.72)],
     },
     kodomo: {
-      name: 'KODOMO-BEYA', jp: 'こどもべや', art: null, tone: 'notes',
-      exits: [go('left', 'oshiire'), go('right', 'nando'), go('down', 'roka')],
-      lights: [light(1090, 575, 200, 0.5, 'steady')],
+      name: 'KODOMO-BEYA', jp: 'こどもべや', tone: 'notes',
+      exits: [go('left', 'oshiire', 207), go('right', 'nando', 1368), go('down', 'roka', 768)],
+      lights: [light(1068, 554, 270, 0.55, 'steady')],
+      spots: [spot('wall', 470, 420, 0.7), spot('table', 965, 592, 0.55), spot('shelf', 880, 266, 0.7),
+        spot('floor', 1010, 860, 1), spot('corner', 820, 725, 0.75)],
     },
     nando: {
-      name: 'NANDO', jp: 'なんど', art: null, tone: 'boards',
-      exits: [go('left', 'kodomo'), go('down', 'ofuro')],
-      lights: [light(840, 190, 230, 0.4, 'bulb')],
+      name: 'NANDO', jp: 'なんど', tone: 'boards',
+      exits: [go('left', 'kodomo', 205), go('down', 'ofuro', 768)],
+      lights: [light(873, 260, 290, 0.5, 'bulb')],
+      spots: [spot('table', 1270, 600, 0.85), spot('shelf', 660, 406, 0.68), spot('floor', 900, 860, 1), spot('corner', 520, 712, 0.75)],
     },
     oshiire: {
-      name: 'OSHIIRE', jp: 'おしいれ', art: null, tone: 'breath',
-      exits: [go('right', 'kodomo')],
-      lights: [light(520, 700, 170, 0.5, 'flame')],
+      name: 'OSHIIRE', jp: 'おしいれ', tone: 'breath',
+      exits: [go('right', 'kodomo', 1444)],
+      lights: [light(507, 713, 260, 0.62, 'flame')],
+      spots: [spot('wall', 780, 580, 0.7), spot('table', 1050, 578, 0.66), spot('shelf', 960, 412, 0.7),
+        spot('floor', 900, 870, 1), spot('corner', 330, 745, 0.75)],
     },
   };
 
   const api = {
-    W, H, START, LEAVE_HREF, OPPOSITE, ARROW, ARRIVE, AREA, ROOMS,
+    W, H, START, LEAVE_HREF, OPPOSITE, ARRIVE, AREA, ROOMS,
     isRoom: id => Object.prototype.hasOwnProperty.call(ROOMS, id),
-    artSrc: id => (ROOMS[id].art ? `assets/img/akiya/${ROOMS[id].art}` : null),
+    artSrc: id => `assets/img/akiya/${id}.webp`,
   };
   root.BoohaAkiyaRooms = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

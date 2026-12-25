@@ -46,10 +46,9 @@ const SESSION = {
     'happy_house_return_room', 'karasuki_return_room', 'karasuki_return_wrong_orb',
     'muenba_return_room', 'utsuroba_return_room', 'uhibon-lang',
     // World -> profile -> world round trip (js/core/world-return.js).
-    'booha_world_profile_return',
-    // The week whose Talk Time House show finished but could not be saved, so it is
-    // retried and not replayed (js/talk-house-save.js); holds only the week key.
-    'booha_talk_house_gone_pending'],
+    'booha_world_profile_return'],
+  // An unscoped ending marker has no identifiable student owner.
+  retired: ['booha_talk_house_gone_pending'],
   // Sync session restore record, bound to a fingerprint of the current token.
   syncSession: ['booha_sync_session:v1'],
   // Developer switches (session-only, so they never outlive the tab).
@@ -74,6 +73,7 @@ const DYNAMIC = new Map(Object.entries({
   'js/token.js|key': 'local:identity (legacy name keys cleared by token.js)',
   'js/destruction_1.js|key': 'local:retired (removal of the listed retired keys)',
   'js/core/homework-store.js|key': 'local:retired (clearLegacy removes legacy homework prefixes)',
+  'js/talk-house-save.js|k': 'session:studentScoped (booha_talk_house_gone_pending:<userid>)',
   'js/daily-check.js|mirrorKey(day': 'session:studentScoped (booha_dc_events:<userid>:<day>)',
   'js/core/talk-time-store.js|k': 'local:studentScoped (booha_talk_time:v1:<userid>, Talk Time news and practice days on this device; nothing stored without a userid)',
   'js/game-angry.js|key': 'local:studentScoped (booha-angry-bails:<userid>, booha-angry-log:<userid>; nothing stored without a userid)',

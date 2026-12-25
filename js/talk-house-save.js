@@ -65,21 +65,34 @@
   }
   // If that save fails, this tab remembers it (session storage), so the show is
   // not offered again on the next visit to the maze, and it can be retried.
-  function gonePending() {
-    try { return root.sessionStorage.getItem('booha_talk_house_gone_pending') || null; } catch (_) { return null; }
+  function studentId() {
+    try { return root.localStorage.getItem('booha_userid') || ''; } catch (_) { return ''; }
   }
-  function setPending(week) {
+  // An old unscoped pending marker has no identifiable owner.
+  try { root.sessionStorage.removeItem('booha_talk_house_gone_pending'); } catch (_) {}
+  function pendingKey(student = studentId()) {
+    return student ? `booha_talk_house_gone_pending:${student}` : null;
+  }
+  function gonePending() {
+    const k = pendingKey();
+    if (!k) return null;
+    try { return root.sessionStorage.getItem(k) || null; } catch (_) { return null; }
+  }
+  function setPending(week, student) {
+    const k = pendingKey(student);
+    if (!k) return;
     try {
-      if (week) root.sessionStorage.setItem('booha_talk_house_gone_pending', week);
-      else root.sessionStorage.removeItem('booha_talk_house_gone_pending');
+      if (week) root.sessionStorage.setItem(k, week);
+      else root.sessionStorage.removeItem(k);
     } catch (_) {}
   }
   const isGone = () => isLit('gone') || (!!weekKey() && gonePending() === weekKey());
-  function markGone(week) {
-    const key = week || weekKey(), kept = markLit('gone', key);
-    setPending(kept || key !== weekKey() ? null : key);   // a week that is over needs no retry
+  function markGone(week = weekKey(), student = studentId()) {
+    if (!student || student !== studentId() || !week || week !== weekKey()) return false;
+    const kept = markLit('gone', week);
+    setPending(kept ? null : week, student);
     return kept;
   }
 
-  root.BoohaTalkHouseSave = Object.freeze({ isLit, markLit, completeRoom, weekKey, thisWeek, allLit, atticOpen, isGone, markGone, gonePending });
+  root.BoohaTalkHouseSave = Object.freeze({ isLit, markLit, completeRoom, weekKey, thisWeek, allLit, atticOpen, isGone, markGone, gonePending, studentId });
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -58,14 +58,13 @@
   const DEBUG_MODE        = new URLSearchParams(window.location.search).has('debug')
     || window.FEED_BOOHA_DEBUG === true;
 
-  let starContainer = null;
   let bestBadge = null;
   let helpReturnFocus = null;
   let exitReturnFocus = null;
   let restartReturnFocus = null;
 
-  const W       = canvas.width;   // 540
-  const H       = canvas.height;  // 960
+  const W       = 540;            // the stage is always 540×960 units;
+  const H       = 960;            // fitCanvas() gives it real screen pixels
   const FLOOR_Y = H - 60;
 
   const GRAVITY            = 0.45;
@@ -73,12 +72,17 @@
   // Generous touch target: the visible rope is narrow, but the playable
   // slash/tap target should feel forgiving on a phone or tablet.
   const ROPE_CUT_RADIUS    = 54;
-  const BOOHA_W            = 160;
+  const BOOHA_W            = 240;   // the pictures are 3:2
   const BOOHA_H            = 160;
   const CANDY_R            = 26;
   const MOUTH_TRIGGER_DIST = 160;
   const SURPRISED_TRIGGER  = 80;
   const FAIL_BUFFER        = 36;
+  const PERFECT_DIST       = 10;   // candy lands this close to the middle of the mouth
+  const NEAR_MISS_DIST     = 110;  // a miss this close to Booha earns SO CLOSE!
+  const ENTER_MS           = 380;  // a new level swings in; no cutting until it has
+  const NEXT_LEVEL_MS      = 1500; // from the catch to the next level
+  const STREAK_BONUS       = 100;  // extra points per candy in the streak, up to 10
   const TRAIL_LENGTH       = 8;
   const TRAIL_SPEED_THRESH = 6;
   // Keep normal throws skill-based. The rescue only wakes up very late and
@@ -109,7 +113,7 @@
   // v7: poof effects replace slash effects
   const poofEffects  = [];
   const confetti     = [];
-  const comboTexts   = [];
+  const POP          = window.FeedPop;
   const images       = {};
 
   // 'bg' was fetched here too before this pass, but nothing in this file
@@ -214,11 +218,22 @@
     playTone({ freq: 200, freq2: 620, type: 'sawtooth', gain: 0.10, duration: 0.24,
                attack: 0.04, decay: 0.10, sustain: 0.28, release: 0.10 });
   }
-  function playSfxWin() {
-    [0, 0.13, 0.26, 0.40, 0.50].forEach((d, i) => {
-      playTone({ freq: [523, 659, 784, 1047, 1319][i], type: 'triangle', gain: 0.22,
-                 duration: 0.20, attack: 0.01, decay: 0.06, sustain: 0.38, release: 0.09, delay: d });
-    });
+  // Popup words (js/feed-pop.js): each letter plinks up a scale as it lands,
+  // then the finished word thumps. A miss steps down instead.
+  const POP_SCALE = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760, 2093, 2349, 2637, 3136];
+  function playPopLetter(i, p) {
+    const step = p.sad ? Math.max(0, 5 - i) : Math.min(POP_SCALE.length - 1, i + p.pitch);
+    const quiet = p.kind === 'level' ? 0.4 : 1;
+    playTone({ freq: POP_SCALE[step] * (p.sad ? 0.5 : 1), type: 'triangle', gain: 0.15 * quiet, duration: 0.09,
+               attack: 0.003, decay: 0.03, sustain: 0.3, release: 0.04 });
+  }
+  function playPopWord(p) {
+    const quiet = p.kind === 'level' ? 0.4 : 1;
+    playTone({ freq: 210, freq2: 70, type: 'sine', gain: 0.42 * quiet, duration: 0.17,
+               attack: 0.003, decay: 0.07, sustain: 0.25, release: 0.07 });
+    if (p.sad || p.kind === 'level') return;
+    [0, 2, 3, 5].forEach(n => playTone({ freq: POP_SCALE[Math.min(8, n + (p.pitch > 3 ? 3 : 0))], type: 'triangle',
+      gain: 0.09, duration: 0.34, attack: 0.004, decay: 0.1, sustain: 0.4, release: 0.18 }));
   }
   function playSfxPerfect() {
     [0, 0.08, 0.16, 0.26, 0.38, 0.52, 0.68].forEach((d, i) => {
@@ -387,9 +402,7 @@
 
   // `big` scales the burst up for a chapter/campaign-clear milestone, which
   // deserves more than an ordinary 3★ win regardless of that last level's
-  // star count (see checkSuccess). The floating "PERFECT!" text is a
-  // separate, accuracy-specific reward — callers set state.perfectTextLife
-  // themselves rather than this function assuming every burst earned it.
+  // star count (see checkSuccess).
   function spawnConfetti(x, y, big) {
     confetti.length = 0;
     const count = big ? 110 : 60;
@@ -422,7 +435,6 @@
       p.life -= 0.012 * (dt / 16.667);
       if (p.life <= 0 || p.y > H + 40) confetti.splice(i, 1);
     }
-    if (state.perfectTextLife > 0) state.perfectTextLife -= dt / 16.667;
   }
 
   function drawConfetti() {
@@ -440,23 +452,6 @@
       ctx.restore();
     }
 
-    if (state.perfectTextLife > 0) {
-      const alpha = Math.min(1, state.perfectTextLife / 20);
-      const scale = 1 + 0.12 * Math.sin(state.perfectTextLife * 0.25);
-      const m = boohaMouthPoint();
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.translate(m.x, m.y - 100);
-      ctx.scale(scale, scale);
-      ctx.font = 'bold 52px system-ui';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#c0006a';
-      ctx.fillText('PERFECT!', 2, 4);
-      ctx.fillStyle = '#fff';
-      ctx.fillText('PERFECT!', 0, 0);
-      ctx.restore();
-    }
   }
 
   // ─────────────────────────────────────────────────
@@ -469,38 +464,7 @@
   // ×1 isn't shown — the popup only starts once there's an actual chain.
   // ─────────────────────────────────────────────────
   function spawnComboText(x, y, combo) {
-    comboTexts.push({ x, y, vy: -1.1, life: 1.0, text: `×${combo}` });
-  }
-
-  function updateComboTexts(dt) {
-    const f = dt / 16.667;
-    for (let i = comboTexts.length - 1; i >= 0; i--) {
-      const t = comboTexts[i];
-      t.y    += t.vy * f;
-      t.vy   *= 0.97;
-      t.life -= 0.022 * f;
-      if (t.life <= 0) comboTexts.splice(i, 1);
-    }
-  }
-
-  function drawComboTexts() {
-    for (const t of comboTexts) {
-      const alpha = Math.max(0, Math.min(1, t.life * 1.3));
-      const scale = 1 + 0.25 * (1 - Math.max(0, t.life));
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.translate(t.x, t.y);
-      ctx.scale(scale, scale);
-      ctx.font = 'bold 30px system-ui';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-      ctx.strokeText(t.text, 0, 0);
-      ctx.fillStyle = '#ffcc00';
-      ctx.fillText(t.text, 0, 0);
-      ctx.restore();
-    }
+    POP.note(`×${combo}`, x, y, combo >= 3 ? 'pink' : 'gold');
   }
 
   function drawDebugOverlay() {
@@ -561,7 +525,7 @@
     lastChanceFired: false, boohaJumpOffset: 0, boohaJumpFrame: 0,
     boohaJumpTotal: 16, boohaJumpAmt: 1,
     cutTimers: {}, missDir: 0, fallSoundPlayed: false,
-    perfectTextLife: 0,
+    streak: 0, enterMs: 0, enterFromX: 0,
     levelStartedAt: 0,
     campaignStartedAt: 0,
     campaignScore: 0,
@@ -582,6 +546,7 @@
     levelStars: {},
     levelScores: {},
     completedLevels: [],
+    bestStreak: 0,
     attempts: 0,
     campaignComplete: false,
     continuesChapter: 1,
@@ -625,6 +590,7 @@
     next.currentStars = Math.max(0, Number(next.currentStars) || 0);
     next.bestScore = Math.max(0, Number(next.bestScore) || 0);
     next.totalStars = Math.max(0, Number(next.totalStars) || 0);
+    next.bestStreak = Math.max(0, Number(next.bestStreak) || 0);
     next.attempts = Math.max(0, Number(next.attempts) || 0);
     next.continuesChapter = Math.max(1, Number(next.continuesChapter) || 1);
     next.continuesLeft = Math.max(0, Math.min(MAX_CONTINUES, Number(next.continuesLeft) || 0));
@@ -699,7 +665,10 @@
     }
     if (totalStarsEl) totalStarsEl.textContent = String(feedProgress.totalStars || 0);
     const bestScore = Math.round(feedProgress.bestScore || 0);
-    setBilingual(bestScoreEl, `Best score: ${bestScore}`, `ベストスコア: ${bestScore}`);
+    const bestStreak = feedProgress.bestStreak || 0;
+    setBilingual(bestScoreEl,
+      `Best score: ${bestScore} · Best streak: ${bestStreak}`,
+      `ベストスコア: ${bestScore} · ベストれんぞく: ${bestStreak}`);
     setBilingual(continueStatusEl,
       `Helpers left: ${state.continuesLeft} / ${MAX_CONTINUES}`,
       `のこりのたすけ: ${state.continuesLeft} / ${MAX_CONTINUES}`);
@@ -797,51 +766,17 @@
 
   function cloneLevel(l) { return JSON.parse(JSON.stringify(l)); }
 
-  // ─────────────────────────────────────────────────
-  // Stars overlay
-  // ─────────────────────────────────────────────────
-  function buildStarUI() {
-    if (starContainer) return;
-    const card = messageOverlay.querySelector('.overlay-card');
-    if (!card) return;
-    starContainer = document.createElement('div');
-    starContainer.id = 'starRating';
-    const p = card.querySelector('p');
-    if (p) p.after(starContainer); else card.prepend(starContainer);
-  }
-
-  function showStars(cutCount, hitBounce) {
-    buildStarUI();
-    if (!starContainer) return;
-    const stars = starsForCuts(cutCount, hitBounce);
-    starContainer.innerHTML = '';
-    for (let i = 0; i < 3; i++) {
-      const s = document.createElement('span');
-      s.textContent = i < stars ? '★' : '☆';
-      s.className   = i < stars ? 'star star--earned' : 'star star--empty';
-      if (i < stars) s.style.animationDelay = `${i * 0.13}s`;
-      starContainer.appendChild(s);
-    }
-    if (hudStarsEl) {
-      hudStarsEl.classList.add('star-flash');
-      setTimeout(() => hudStarsEl.classList.remove('star-flash'), 600);
-    }
-  }
-
-  // "New Best!" ribbon — shown on an ordinary level-clear when this run's
-  // score beats that level's previous best (see persistRoundResult). Built
-  // once, lazily, the same way buildStarUI() is; inserted right after the
-  // star row so the win card reads title → stars → "new best" → buttons.
+  // "New Best!" ribbon on the last card, when the whole run beats the best score.
+  // Built once, the first time it is needed.
   function buildBestBadge() {
     if (bestBadge) return;
-    buildStarUI();
     const card = messageOverlay.querySelector('.overlay-card');
     if (!card) return;
     bestBadge = document.createElement('div');
     bestBadge.id = 'newBestBadge';
     bestBadge.innerHTML =
       '<span class="bilingual-en">New Best!</span><span class="bilingual-ja">ベストスコア更新！</span>';
-    if (starContainer) starContainer.after(bestBadge); else card.prepend(bestBadge);
+    messageText.after(bestBadge);
   }
 
   function showBestBadge(show) {
@@ -921,7 +856,8 @@
     stopAllTimers();
     poofEffects.length = 0;
     confetti.length    = 0;
-    comboTexts.length  = 0;
+    POP.clear();
+    swipe.active = false;   // a stroke from the last level can't cut this one
     state.trail.length = 0;
 
     const rawLevel = LEVELS[index] || LEVELS[0];
@@ -949,7 +885,6 @@
     state.boohaJumpTotal  = 16;
     state.boohaJumpAmt    = 1;
     state.fallSoundPlayed = false;
-    state.perfectTextLife = 0;
     state.continueAssist = !!options.assist;
 
     ensureChapterContinues(index);
@@ -990,6 +925,8 @@
     }));
 
     const bh = level.booha;
+    state.enterFromX = state.booha ? state.booha.x : bh.x;
+    state.enterMs    = ENTER_MS;
     let initDir = 1;
     if (bh.range) {
       const mid = (bh.range.min + bh.range.max) / 2;
@@ -1017,6 +954,7 @@
       options.assist ? 'Helper' : 'Ready',
       options.assist ? 'たすけモード' : '準備OK'
     );
+    POP.say('level', { number: index + 1 });
   }
 
   // ─────────────────────────────────────────────────
@@ -1043,6 +981,19 @@
     buildLevel(state.levelIndex);
   }
 
+  // The restart button. A level that is already won is on its way out, and
+  // restarting after a cut counts as a miss, so a bad drop can't be undone.
+  function restartLevel() {
+    if (!state.started || state.won) return;
+    if (state.cutCount > 0) breakStreak();
+    resetLevel();
+  }
+
+  function breakStreak() {
+    state.streak = 0;
+    POP.setStreak(0);
+  }
+
   function resetLevel() { buildLevel(state.levelIndex); }
 
   function useContinue() {
@@ -1057,6 +1008,7 @@
   }
 
   function resetCampaign() {
+    breakStreak();
     state.levelIndex = 0;
     state.campaignScore = 0;
     state.campaignStars = 0;
@@ -1081,29 +1033,27 @@
     buildLevel(state.levelIndex);
   }
 
-  function showMessage(title, text, nextVisible = true, cutCount = 0, hitBounce = false, isNewBest = false) {
+  // The card only comes up at the end of a chapter. Ordinary catches go
+  // straight on to the next level (see checkSuccess).
+  function showMessage(title, text, isNewBest = false) {
     setBilingual(messageTitle, title.en, title.ja);
     setBilingual(messageText, text.en, text.ja);
-    const stars = starsForCuts(cutCount, hitBounce);
-    nextBtn.style.display  = nextVisible ? 'inline-flex' : 'none';
-    nextBtn.classList.toggle('message-primary', nextVisible);
+    nextBtn.style.display = 'inline-flex';
+    nextBtn.classList.add('message-primary');
     if (continueBtn) continueBtn.style.display = 'none';
     if (continueStatusEl) continueStatusEl.style.display = 'none';
     setButtonLabel(nextBtn,
       state.campaignComplete ? 'Play Again' : 'Next',
       state.campaignComplete ? 'もう一度' : '次へ');
-    retryBtn.style.display = (!nextVisible || stars < 3) ? 'inline-flex' : 'none';
-    retryBtn.classList.toggle('retry-centered', nextVisible || state.continuesLeft <= 0);
-    if (nextVisible) showStars(cutCount, hitBounce);
-    else if (starContainer) starContainer.innerHTML = '';
-    showBestBadge(nextVisible && isNewBest);
+    retryBtn.style.display = 'none';
+    showBestBadge(isNewBest);
     messageOverlay.classList.add('overlay--show');
     messageOverlay.setAttribute('aria-hidden', 'false');
-    window.setTimeout(() => (nextVisible ? nextBtn : retryBtn).focus(), 0);
+    window.setTimeout(() => nextBtn.focus(), 0);
   }
 
   function showFailureMessage() {
-    setBilingual(messageTitle, 'Oops!', 'ざんねん！');
+    setBilingual(messageTitle, 'Try again?', 'もういちど？');
     setBilingual(messageText,
       'Booha missed the candy. Retry for free, or use a helper to make this level easier.',
       'ブーハーがキャンディを逃がしたよ。無料でもう一度やるか、たすけモードでこのレベルをかんたんにできるよ。');
@@ -1118,7 +1068,6 @@
         `のこりのたすけ: ${state.continuesLeft} / ${MAX_CONTINUES}`);
       continueStatusEl.style.display = 'block';
     }
-    if (starContainer) starContainer.innerHTML = '';
     showBestBadge(false);
     messageOverlay.classList.add('overlay--show');
     messageOverlay.setAttribute('aria-hidden', 'false');
@@ -1468,82 +1417,50 @@
     // v7: ONE rotating eat sound per catch
     playEatSound();
 
-    const cuts      = state.cutCount;
-    const hitBounce = state.hitBounce;
-    const stars     = starsForCuts(cuts, hitBounce);
-    const levelScore = calculateLevelScore(cuts, stars);
-    const isNewBest = persistRoundResult(stars, levelScore);
-    // Chapter/campaign completion is itself worth celebrating bigger than
-    // an ordinary win, regardless of that last level's star count.
-    // persistRoundResult() already resolved campaignComplete, and
-    // chapterComplete only depends on the now-final levelIndex, so both
-    // are known immediately instead of only inside the delayed message.
+    const stars      = starsForCuts(state.cutCount, state.hitBounce);
+    const perfect    = Math.abs(c.x - m.x) < PERFECT_DIST;
+    state.streak++;
+    const levelScore = calculateLevelScore(state.cutCount, stars)
+      + Math.min(10, state.streak - 1) * STREAK_BONUS;
+    const oldBest    = feedProgress.bestScore;
+    feedProgress.bestStreak = Math.max(feedProgress.bestStreak || 0, state.streak);
+    persistRoundResult(stars, levelScore);
+    if (hudStarsEl) {
+      hudStarsEl.classList.add('star-flash');
+      setTimeout(() => hudStarsEl.classList.remove('star-flash'), 600);
+    }
+
     const chapterComplete = (state.levelIndex + 1) % 10 === 0;
     const milestone = state.campaignComplete || chapterComplete;
+    const word = milestone ? 'chapter' : POP.wordForCatch(state.streak, perfect);
+    const huge = milestone || ['boo', 'booha', 'wild'].includes(word);
 
-    // Reaction intensity scales with the star grade — and a milestone gets
-    // the biggest treatment of all, on top of whatever the star grade gave.
-    if (milestone) {
-      spawnConfetti(m.x, m.y, true);
-      state.shakeFrames = 26;
-      state.shakeAmt    = 6;
-      playSfxPerfect();
-      triggerBoohaHop(30, 1.9);
-    } else if (stars === 3) {
-      spawnConfetti(m.x, m.y, false);
-      state.shakeFrames = 18;
-      state.shakeAmt    = 4;
-      playSfxPerfect();
-      triggerBoohaHop(26, 1.6);
-    } else if (stars === 2) {
-      state.shakeFrames = 8;
-      state.shakeAmt    = 2;
-      triggerBoohaHop(16, 1);
+    // The word plays its own rising notes, higher the longer the streak.
+    POP.setStreak(state.streak);
+    POP.say(word, { pitch: Math.min(5, state.streak - 1) });
+    POP.note(`+${levelScore}`, m.x, m.y - 78, perfect ? 'gold' : 'cream');
+    spawnConfetti(m.x, m.y, huge);
+    state.shakeFrames = huge ? 26 : perfect ? 18 : 8;
+    state.shakeAmt    = huge ? 6 : perfect ? 4 : 2;
+    triggerBoohaHop(huge ? 30 : perfect ? 26 : 16, huge ? 1.9 : perfect ? 1.6 : 1);
+    if (milestone) playSfxPerfect();
+
+    state.effectTimers.push(setTimeout(() => { state.boohaSprite = 'booWin'; }, 550));
+    if (!milestone) {
+      state.pendingSuccessTimeout = setTimeout(nextLevel, NEXT_LEVEL_MS);
+      return;
     }
-    // The floating "PERFECT!" text is specifically an accuracy reward, kept
-    // separate from the milestone/confetti decision above.
-    if (stars === 3) state.perfectTextLife = 120;
-    // 1★: no shake, no hop — a plain, relieved catch rather than a party.
-
     state.pendingSuccessTimeout = setTimeout(() => {
-      state.boohaSprite = 'booWin';
-      if (stars < 3) playSfxWin();
-      let title;
-      let text;
-      if (state.campaignComplete) {
-        title = { en: 'Campaign Clear!', ja: 'キャンペーンクリア！' };
-        text = {
-          en: `Score: ${Math.round(state.campaignScore)} · Best: ${Math.round(feedProgress.bestScore)} · Stars: ${state.campaignStars}`,
-          ja: `スコア: ${Math.round(state.campaignScore)} · ベスト: ${Math.round(feedProgress.bestScore)} · スター: ${state.campaignStars}`
-        };
-      } else if (chapterComplete) {
-        const chapter = Math.floor(state.levelIndex / 10) + 1;
-        title = { en: `Chapter ${chapter} Clear!`, ja: `チャプター${chapter}クリア！` };
-        text = {
-          en: `Score: ${Math.round(state.campaignScore)} · Best: ${Math.round(feedProgress.bestScore)} · Stars: ${state.campaignStars}`,
-          ja: `スコア: ${Math.round(state.campaignScore)} · ベスト: ${Math.round(feedProgress.bestScore)} · スター: ${state.campaignStars}`
-        };
-      } else {
-        title = stars === 3
-          ? { en: 'Perfect!', ja: 'パーフェクト！' }
-          : stars === 2
-            ? { en: 'Tasty!', ja: 'おいしい！' }
-            : { en: 'Good job!', ja: 'よくできた！' };
-        // Flavor text also varies by star count now, not just the title —
-        // pairs with the hop/shake intensity above for a reaction that
-        // actually differs by outcome instead of always being the same line.
-        text = stars === 3
-          ? { en: 'Booha does a happy dance!', ja: 'ブーハーが よろこんで ダンス！' }
-          : stars === 2
-            ? { en: 'Booha licks his lips!', ja: 'ブーハーが したをぺろり！' }
-            : { en: 'Booha caught it just in time!', ja: 'ブーハーが ぎりぎりキャッチ！' };
-      }
-      // The per-level "New Best!" badge is its own signal, distinct from
-      // the milestone screens' campaign-wide score summary above — only
-      // surface it on an ordinary win so the two don't compete for
-      // attention on the same card.
-      showMessage(title, text, true, cuts, hitBounce, isNewBest && !milestone);
-    }, 1400);
+      const chapter = Math.floor(state.levelIndex / 10) + 1;
+      const title = state.campaignComplete
+        ? { en: 'You did it!', ja: 'ぜんぶクリア！' }
+        : { en: `Chapter ${chapter} Clear!`, ja: `チャプター${chapter}クリア！` };
+      const score = Math.round(state.campaignScore), best = Math.round(feedProgress.bestScore);
+      showMessage(title, {
+        en: `Score: ${score} · Best: ${best} · Best streak: ${feedProgress.bestStreak}`,
+        ja: `スコア: ${score} · ベスト: ${best} · ベストれんぞく: ${feedProgress.bestStreak}`
+      }, state.campaignComplete && oldBest > 0 && score > oldBest);
+    }, 2100);
   }
 
   function checkFail() {
@@ -1556,9 +1473,9 @@
     state.boohaSprite = 'booSad';
     setHud(state.levelIndex + 1, 'Miss', 'ミス');
     playSfxMiss();
-    state.pendingFailTimeout = setTimeout(() => {
-      showFailureMessage();
-    }, 300);
+    breakStreak();
+    POP.say(Math.abs(c.x - m.x) < NEAR_MISS_DIST ? 'close' : 'miss');
+    state.pendingFailTimeout = setTimeout(showFailureMessage, 1000);
   }
 
   function clampCandyToFloor() {
@@ -1579,7 +1496,7 @@
   }
 
   function tryCutRope(rope) {
-    if (rope.cut || rope.pending) return false;
+    if (rope.cut || rope.pending || !state.running || state.enterMs > 0) return false;
     if (rope.type === 'delayed') {
       rope.pending = true;
       rope.releaseAt = performance.now() + rope.delayMs;
@@ -1704,8 +1621,8 @@
     updateTrail();
     updateConfetti(dt);
     updatePoofEffects(dt);   // v7
-    updateComboTexts(dt);
     if (state.shakeFrames > 0) state.shakeFrames--;
+    if (state.enterMs > 0) { state.enterMs -= dt; return; }
     if (state.running) {
       if (state.candy.attached) {
         updateAttachedCandy(dt);
@@ -1896,16 +1813,23 @@
     }
     if (!state.currentLevel) { ctx.restore(); return; }
     drawFloor();
+    POP.drawStreak(ctx);
+    // A new level drops in from above while Booha slides to his new spot.
+    const enter = Math.max(0, state.enterMs / ENTER_MS), gap = enter * enter * enter;
+    ctx.save(); ctx.translate(0, -620 * gap);
     drawObjects();
     drawRopes();
     drawPoofEffects();   // v7: poof instead of slash, drawn behind candy
     drawTrail();
     drawCandy();
+    ctx.restore();
+    ctx.save(); ctx.translate((state.enterFromX - state.booha.x) * gap, 0);
     drawBooha();
+    ctx.restore();
     drawConfetti();
-    drawComboTexts();
     drawDebugOverlay();
     ctx.restore();
+    POP.draw(ctx, W, H);   // after the shake and zoom, so words stay readable
   }
 
   // ─────────────────────────────────────────────────
@@ -1945,6 +1869,7 @@
     // While the near-miss beat is playing, stretch time briefly so the
     // save reads as a beat, not a blip — draw() reads rescueFxFrames for
     // its own zoom-taper below, so decrement after drawing this frame.
+    POP.update(rawDt / 1000);
     const rescueActive = state.rescueFxFrames > 0;
     const dt = rescueActive ? rawDt * RESCUE_SLOWMO_SCALE : rawDt;
     update(dt);
@@ -1956,9 +1881,18 @@
   // ─────────────────────────────────────────────────
   // Input
   // ─────────────────────────────────────────────────
+  // Draw at the screen's own sharpness (up to 2×) so the big letters stay crisp.
+  function fitCanvas() {
+    const wide = canvas.getBoundingClientRect().width || W;
+    const scale = Math.max(1, Math.min(2, wide * (window.devicePixelRatio || 1) / W));
+    const w = Math.round(W * scale), h = Math.round(H * scale);
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    ctx.setTransform(w / W, 0, 0, h / H, 0, 0);
+  }
+
   function getCanvasPoint(evt) {
     const rect = canvas.getBoundingClientRect();
-    const sx = canvas.width/rect.width, sy = canvas.height/rect.height;
+    const sx = W/rect.width, sy = H/rect.height;
     const touch = evt.touches&&evt.touches[0];
     return {
       x: ((touch?touch.clientX:evt.clientX) - rect.left) * sx,
@@ -1975,7 +1909,7 @@
     // v8: positive/advancing taps get the cheerful confirm blip; neutral
     // menu/dismiss/confirm-exit taps get the plain click.
     startBtn.addEventListener('click', () => { playSfxConfirm(); startGame(); });
-    restartBtn.addEventListener('click', () => { playSfxClick(); resetLevel(); });
+    restartBtn.addEventListener('click', () => { playSfxClick(); restartLevel(); });
     retryBtn.addEventListener('click', () => { playSfxConfirm(); hideMessage(); resetLevel(); });
     continueBtn?.addEventListener('click', () => { playSfxConfirm(); useContinue(); });
     nextBtn.addEventListener('click', () => { playSfxConfirm(); nextLevel(); });
@@ -2025,6 +1959,9 @@
   async function boot() {
     setHud(1, 'Loading', '読み込み中');
     buildDomParticles();
+    fitCanvas();
+    window.addEventListener('resize', fitCanvas);
+    POP.init({ sounds: { letter: playPopLetter, word: playPopWord } });
     bindEvents();
     await preloadAssets();
     setHud(1, 'Ready', '準備OK');

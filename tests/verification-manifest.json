@@ -181,6 +181,11 @@
       "reason": "Current Feed Booha new-best unit test."
     },
     {
+      "path": "tests/feed-pass1.test.cjs",
+      "status": "verify",
+      "reason": "Feed Booha pass 1: one popup at a time, streak up/lost/saved, levels run on without a card, local fonts, Start reachable sideways."
+    },
+    {
       "path": "tests/feed-rescue-fx.test.cjs",
       "status": "verify",
       "reason": "Current Feed Booha rescue-effects unit test."

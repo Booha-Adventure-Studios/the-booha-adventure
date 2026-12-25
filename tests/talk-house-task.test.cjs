@@ -196,4 +196,52 @@ assert.match(part('async function speak', 'function ask('), /if \(!whole\) \{ if
 assert.match(part('function next(', '\n  }'), /ask\(task\.places\.map\(p => p\.item\), 0, \(\) => \{\s*task\.phase = 'ready';/, 'Done waits for the whole news');
 assert.match(part('async function finishMine', '\n  }'), /task\.phase !== 'ready'/);
 
-console.log('Talk Time House tasks passed: one, two, three lines on the real news, guessing, topic turns, the gramophone rest, Angry Booha, the attic last, and the weekly save.');
+// The gramophone keeps text fallback usable, while its completion callback
+// receives only the clips that really played to their end.
+const playSource = read('js/talk-house-play.js');
+const extract = (from, to) => playSource.slice(playSource.indexOf(from), playSource.indexOf(to, playSource.indexOf(from)));
+(async () => {
+  let heard, ended = null, paused = 0;
+  const noop = () => {};
+  const voice = {
+    play: () => Promise.resolve(), pause: () => { paused += 1; },
+    onended: null, onerror: null,
+  };
+  const listeners = {}, context = {
+    table: Rules.createTurntable(noop, noop), voice, cancelLine: null,
+    Talk: { clipUrl: item => item.id }, CLIP_MS: 9000, GAP_MS: 320,
+    setTimeout, clearTimeout, setInterval, clearInterval,
+    wait: async () => {}, markPlace: noop, say: noop,
+    document: { hidden: false, addEventListener: (name, fn) => { listeners[name] = fn; } },
+    window: { addEventListener: (name, fn) => { listeners[name] = fn; } },
+  };
+  const api = vm.runInNewContext(extract('function playLine(', '/* ── Words on screen') + '\n({ playRecord, stopVoice })', context);
+  const first = { id: 'first', text: 'first' }, second = { id: 'second', text: 'second' };
+  const record = api.playRecord([first, second]);
+  voice.onended();
+  await new Promise(resolve => setImmediate(resolve));
+  voice.onerror();
+  heard = await record;
+  assert.deepStrictEqual([...heard], [first], 'a text fallback is not a completed listen');
+  assert.ok(paused > 0, 'failed audio is stopped');
+
+  const interrupted = api.playRecord([second]);
+  ended = voice.onended;
+  context.document.hidden = true;
+  listeners.visibilitychange();
+  assert.strictEqual(await interrupted, null);
+  assert.strictEqual(voice.onended, null);
+  ended();
+  assert.strictEqual(context.table.playing(), false);
+  assert.strictEqual(await api.playRecord([first]), null, 'hidden pages cannot begin a record');
+  context.document.hidden = false;
+  const resumed = api.playRecord([first]);
+  voice.onended();
+  assert.deepStrictEqual([...(await resumed)], [first], 'a visible page can replay the record');
+
+  const option = extract('async function tapOption(', 'function next(');
+  assert.match(option, /if \(heard\.includes\(slip\.item\)\) \{ try \{ Store\.recordListen/);
+  assert.match(extract('async function speak(', 'function ask('), /task\.then\(whole\)/);
+})().then(() => {
+  console.log('Talk Time House tasks passed: one, two, three lines on the real news, guessing, topic turns, the gramophone rest, Angry Booha, the attic last, and the weekly save.');
+}).catch(error => { console.error(error); process.exitCode = 1; });

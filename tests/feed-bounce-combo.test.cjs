@@ -20,7 +20,8 @@ function extractFn(name) {
   return match[0];
 }
 
-let state, comboTexts; // handleBouncePads/spawnComboText close over these.
+let state, comboTexts; // handleBouncePads closes over state.
+const POP = { note: text => comboTexts.push({ text }) }; // stands in for js/feed-pop.js
 
 function makeHandleBouncePads() {
   // eslint-disable-next-line no-eval

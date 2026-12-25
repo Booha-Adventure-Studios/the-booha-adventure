@@ -139,6 +139,27 @@
       for (let i = 0; i < 3; i++) { const f = scale[from + i] * (1 + (Math.random() - 0.5) * 0.02); tone(to, t + i * 0.55, f, 0.6, 1.5); tone(to, t + i * 0.55, f * 3.01, 0.12, 0.5); }
     },
   };
+  Object.assign(SOUNDS, {
+    // Keys on a ring: more keys, more noise.
+    jingle(t, o) {
+      const n = Math.min(6, o.count || 1), to = out(0.05 + 0.028 * n, 0.4);
+      for (let i = 0; i < n + 1; i++) { const f = 2300 + Math.random() * 2600; tone(to, t + i * 0.035 + Math.random() * 0.03, f, 0.5, 0.12 + Math.random() * 0.16); }
+    },
+    take(t) { const to = out(0.24); [784, 831, 1245].forEach((f, i) => tone(to, t + i * 0.09, f, 0.5, 0.9)); hiss(to, t, 0.2, 0.25, 'highpass', 3000); },
+    rattle(t) { const to = out(0.5); for (let i = 0; i < 4; i++) { hiss(to, t + i * 0.085, 0.4, 0.04, 'bandpass', 1500, 0, 4); tone(to, t + i * 0.085, 210, 0.3, 0.05, 'triangle'); } },
+    snap(t) { const to = out(0.55); hiss(to, t, 0.7, 0.03, 'bandpass', 2400, 0, 2); tone(to, t, 160, 0.6, 0.09, 'triangle', 90); },
+    unlock(t) { SOUNDS.snap(t); const to = out(0.7); tone(to, t + 0.05, 110, 0.8, 0.2, 'triangle', 60); hiss(to, t + 0.5, 0.6, 0.14, 'lowpass', 700); tone(to, t + 0.5, 74, 0.8, 0.22, 'sine', 48); },
+    whirr(t) { const to = out(0.3); for (let i = 0; i < 34; i++) { const p = i / 34; hiss(to, t + 2.7 * (0.5 - Math.cos(p * Math.PI) / 2), 0.4, 0.025, 'bandpass', 2300 + (i % 2) * 500, 0, 5); } [0, 0.75].forEach(at => { [196, 392, 541].forEach((f, i) => tone(to, t + 2.85 + at, f, 0.9 / (i + 1), 1.9)); }); },
+    // The music box. It slows down, and the last note is wrong.
+    tune(t) {
+      const to = out(0.24), notes = [659, 587, 523, 587, 659, 659, 523, 440, 494, 523, 466];
+      let at = 0;
+      notes.forEach((f, i) => { tone(to, t + at, f, 0.7, 1.5); tone(to, t + at, f * 3.02, 0.16, 0.6); at += 0.26 + i * i * 0.0042; });
+    },
+    giggle(t) { const to = out(0.16, -0.2, 0.25); [880, 990, 932, 1108, 988].forEach((f, i) => tone(to, t + i * 0.13, f, 0.5, 0.11, 'triangle', f * 1.12)); },
+    paper(t) { const to = out(0.35); hiss(to, t, 0.5, 0.3, 'highpass', 2600, 4200, 0.7, 0.05); },
+    outside(t) { const to = out(0.3); [262, 330, 392, 523].forEach((f, i) => tone(to, t + i * 0.16, f, 0.5, 2.4)); },
+  });
   SOUNDS.boards = (t) => SOUNDS.creak(t, { pan: Math.random() * 1.6 - 0.8, far: 0.4, level: 0.6 });
 
   function play(name, options) {

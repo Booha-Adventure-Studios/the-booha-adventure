@@ -20,7 +20,9 @@ body { position: fixed; inset: 0; font-family: "Hiragino Kaku Gothic ProN", "Yu 
 
 .ak-cover { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(8px, 2.4vh, 20px); padding: 16px; box-sizing: border-box; text-align: center; }
 #ak-title { background: radial-gradient(ellipse at 50% 45%, rgba(2, 2, 4, .3), rgba(2, 2, 4, .9) 78%); }
-#ak-ask { background: rgba(2, 2, 4, .8); }
+#ak-ask, #ak-out { background: rgba(2, 2, 4, .8); }
+.ak-big { font-size: clamp(26px, 6.4vh, 46px); font-weight: 700; }
+.ak-big span { font-size: .5em; font-weight: 400; }
 .ak-cover h1 { margin: 0; font: 900 clamp(44px, 15vh, 112px)/1 'Akiya Title', serif; letter-spacing: .16em; text-indent: .16em; color: #dfe6e2; text-shadow: 0 0 38px rgba(150, 190, 180, .35), 0 6px 26px #000; }
 .ak-say { margin: 0; font-size: clamp(16px, 3.3vh, 24px); line-height: 1.7; color: #d8dedb; }
 .ak-say span { display: block; font-size: .78em; color: #98a5a0; }

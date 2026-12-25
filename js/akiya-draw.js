@@ -13,7 +13,7 @@
   'use strict';
 
   const DARK_SCALE = 0.2;
-  const DARKNESS = 0.925;
+  const DARKNESS = 0.84;
   const ANGLE = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 };
 
   function sheet(w, h) {
@@ -149,5 +149,9 @@
     ctx.restore();
   }
 
-  window.BoohaAkiyaDraw = { dark, flicker, arrow, upright };
+  // A soft cold light, for prizes and glints. The caller sets the alpha.
+  function glow(ctx, x, y, r) { ctx.drawImage(puff, x - r, y - r, r * 2, r * 2); }
+  function glint(ctx, x, y, r) { ctx.drawImage(ember, x - r, y - r, r * 2, r * 2); }
+
+  window.BoohaAkiyaDraw = { dark, flicker, arrow, upright, glow, glint };
 })();

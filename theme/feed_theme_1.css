@@ -4,7 +4,16 @@
    DOM particle layer · Clean HUD · Glowing overlays
 ===================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap');
+/* Local arcade fonts shared with Blocks and Invaders. The Japanese one holds
+   kana and a few kanji only; sentences use the device's own reading font. */
+@font-face {
+  font-family: "Booha Pop"; font-weight: 100 900; font-display: swap;
+  src: url("../assets/fonts/lilita-one-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Booha Pop JP"; font-weight: 100 900; font-display: swap;
+  src: url("../assets/fonts/mochiy-pop-one-kana.woff2") format("woff2");
+}
 
 /* ── Keyframes ──────────────────────────────────── */
 @keyframes starPop {
@@ -62,7 +71,7 @@ html, body {
     radial-gradient(ellipse at 60% 40%, rgba(80,0,160,0.4)  0%, transparent 60%),
     linear-gradient(160deg, #16002e 0%, #3d005c 28%, #800050 62%, #cc3878 100%);
   background-attachment: fixed;
-  font-family: 'Nunito', system-ui, sans-serif;
+  font-family: system-ui, "Hiragino Maru Gothic ProN", "Hiragino Sans", sans-serif;
   overflow: hidden;
 }
 
@@ -150,7 +159,7 @@ canvas {
 
 .game-title {
   margin: 0;
-  font-family: 'Fredoka One', cursive;
+  font-family: "Booha Pop", "Booha Pop JP", system-ui, sans-serif;
   font-size: 21px;
   font-weight: 400;
   color: #fff;
@@ -162,7 +171,6 @@ canvas {
   margin: 0;
   font-size: 10px;
   color: rgba(255,200,255,0.6);
-  font-style: italic;
   letter-spacing: 0.4px;
 }
 
@@ -175,7 +183,7 @@ canvas {
   padding: 6px 12px;
   border-radius: 10px;
   cursor: pointer;
-  font-family: 'Nunito', system-ui, sans-serif;
+  font-family: system-ui, "Hiragino Maru Gothic ProN", "Hiragino Sans", sans-serif;
   font-size: 13px;
   font-weight: 800;
   transition: background 0.15s, transform 0.1s;
@@ -245,7 +253,7 @@ canvas {
 }
 
 .chip-value {
-  font-family: 'Fredoka One', cursive;
+  font-family: "Booha Pop", "Booha Pop JP", system-ui, sans-serif;
   font-size: 17px;
   line-height: 1;
   color: #fff;
@@ -327,7 +335,7 @@ canvas {
 
 .overlay-card h2 {
   margin: 0 0 3px;
-  font-family: 'Fredoka One', cursive;
+  font-family: "Booha Pop", "Booha Pop JP", system-ui, sans-serif;
   font-size: 30px;
   font-weight: 400;
   letter-spacing: 0.5px;
@@ -344,7 +352,6 @@ canvas {
   font-size: 11px;
   color: rgba(220,170,255,0.5);
   letter-spacing: 0.8px;
-  font-style: italic;
 }
 
 .overlay-card p {
@@ -388,7 +395,7 @@ canvas {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: 'Fredoka One', cursive;
+  font-family: "Booha Pop", "Booha Pop JP", system-ui, sans-serif;
   font-size: 28px;
   color: #ffddff;
   letter-spacing: -1px;
@@ -434,7 +441,7 @@ canvas {
 
 .rule-text { flex: 1; }
 .rule-text strong { display: block; font-weight: 800; color: #fff; font-size: 13px; }
-.rule-text span   { font-size: 11px; color: rgba(220,170,255,0.58); font-style: italic; }
+.rule-text span   { font-size: 11px; color: rgba(220,170,255,0.58); }
 
 /* ── Buttons ─────────────────────────────────────── */
 .cta-btn {
@@ -444,7 +451,7 @@ canvas {
   padding: 12px 28px;
   border-radius: 14px;
   cursor: pointer;
-  font-family: 'Fredoka One', cursive;
+  font-family: "Booha Pop", "Booha Pop JP", system-ui, sans-serif;
   font-size: 18px;
   font-weight: 400;
   letter-spacing: 0.5px;
@@ -517,28 +524,6 @@ canvas {
   border-color: rgba(180,240,255,0.75);
 }
 
-/* ── In-overlay star rating ──────────────────────── */
-#starRating {
-  display: flex;
-  justify-content: center;
-  gap: 6px;
-  margin: 10px 0 6px;
-}
-
-.star {
-  font-size: 32px;
-  line-height: 1;
-  display: inline-block;
-}
-.star--earned {
-  color: #ffcc00;
-  text-shadow: 0 0 14px rgba(255,200,0,0.9), 0 0 28px rgba(255,160,0,0.5);
-  animation: starPop 0.38s cubic-bezier(0.34,1.56,0.64,1) both;
-}
-.star--empty {
-  color: rgba(255,255,255,0.18);
-}
-
 /* ── "New Best!" badge (shown when a level-clear score beats its
    previous best — see showBestBadge in the engine) ──────────────── */
 #newBestBadge {
@@ -549,7 +534,7 @@ canvas {
   border-radius: 999px;
   background: linear-gradient(135deg, #ffcc00, #ff8fd1);
   color: #3a0022;
-  font-family: 'Fredoka One', 'Nunito', system-ui, sans-serif;
+  font-family: "Booha Pop", "Booha Pop JP", system-ui, sans-serif;
   font-weight: 700;
   line-height: 1.3;
   box-shadow: 0 0 16px rgba(255,180,60,0.55);
@@ -590,7 +575,7 @@ canvas {
 }
 .help-card h2 {
   margin: 0 0 8px;
-  font-family: 'Fredoka One', cursive;
+  font-family: "Booha Pop", "Booha Pop JP", system-ui, sans-serif;
   font-size: 22px; font-weight: 400;
   color: #ddaaff;
 }
@@ -749,7 +734,7 @@ canvas {
   color: #fff;
   background: linear-gradient(135deg, #d22f63, #92204d);
   box-shadow: 0 5px 20px rgba(210,35,100,0.4), 0 0 0 1px rgba(255,170,190,0.12);
-  font-family: 'Fredoka One', cursive;
+  font-family: "Booha Pop", "Booha Pop JP", system-ui, sans-serif;
   font-size: 18px;
   letter-spacing: 0.5px;
   transition: transform 0.12s, filter 0.12s, background 0.12s;
@@ -842,3 +827,67 @@ canvas {
   .bottom-actions { left: 8px; right: 8px; gap: 6px; }
   .bottom-action-btn { min-width: 0; flex: 1; }
 }
+
+/* ── Overlays cover the whole screen, and tall cards scroll ─ */
+.overlay, .help-panel { position: fixed; }
+.overlay-card, .help-card {
+  max-height: calc(100vh - 20px);
+  max-height: calc(100dvh - 20px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.game-wrap { width: min(100%, calc(100dvh * 9 / 16)); }
+.button-ja { font-family: system-ui, "Hiragino Maru Gothic ProN", "Hiragino Sans", sans-serif; }
+
+/* ── Landscape: the controls move off the playfield into the side space ─ */
+@media (orientation: landscape) {
+  .topbar {
+    position: fixed;
+    padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    background: none;
+    height: 0;
+  }
+  .title-stack { width: calc(50vw - 50vh * 9 / 16 - 28px); }
+  .game-title { font-size: clamp(20px, 3vw, 34px); }
+  .game-subtitle { font-size: clamp(10px, 1.2vw, 13px); }
+  .scoreboard {
+    position: absolute;
+    left: max(16px, env(safe-area-inset-left));
+    top: clamp(66px, 13vh, 104px);
+  }
+  .bottom-actions {
+    position: fixed;
+    left: auto;
+    right: max(16px, env(safe-area-inset-right));
+    bottom: max(14px, env(safe-area-inset-bottom));
+    flex-direction: column;
+  }
+}
+
+/* ── Phones held sideways: the start card goes wide, so Start is always there ─ */
+@media (orientation: landscape) and (max-height: 520px) {
+  .overlay-card { padding: 14px 20px; }
+  .overlay-card--small { max-width: 420px; }
+  .help-card { max-width: 460px; padding: 14px 20px; }
+  #startOverlay .overlay-card {
+    max-width: 660px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 20px;
+    align-content: center;
+  }
+  #startOverlay .overlay-card > * { grid-column: 1; margin-top: 0; margin-bottom: 5px; }
+  #startOverlay .start-mascot, #startOverlay .continue-note { display: none; }
+  #startOverlay .overlay-card p { font-size: 12px; line-height: 1.4; }
+  #startOverlay .start-rule-list { grid-column: 2; grid-row: 1 / span 6; align-self: center; }
+  #startOverlay .cta-btn, #startOverlay .start-exit-btn { min-height: 44px; padding: 8px 20px; }
+}
+
+/* Portrait: the score needs the row, so the title keeps to one line or steps out. */
+.game-title { white-space: nowrap; }
+@media (orientation: portrait) { .game-subtitle { display: none; } }
+@media (orientation: portrait) and (max-width: 480px) { .title-stack { visibility: hidden; } }
