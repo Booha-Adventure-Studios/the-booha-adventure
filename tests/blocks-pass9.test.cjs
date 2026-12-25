@@ -78,6 +78,34 @@ assert.equal(run('blockEvent.hics'),2);
 tick(1);
 assert.equal(run('hiccupOffset()'),0);
 
+/* Ghost party: only a real four-line clear, in time with the band. */
+const fill=n=>`for(let r=${20}-${n};r<20;r++)for(let c=0;c<COLS;c++)playfield[r][c]={name:'S',lockedColor:PIECE_COLORS.S,age:0};clearRows=[];for(let r=20-${n};r<20;r++)clearRows.push(r);`;
+for(const n of [1,2,3]){fresh();run(fill(n)+'commitClear()');assert.equal(run('blockEvent.kind'),null,n+' lines is no party');}
+fresh();run(fill(4)+'bombClear=true;commitClear()');
+assert.equal(run('blockEvent.kind'),null,'a bomb is no party');
+fresh();
+run("startBlockEvent('giant')");tick(1);
+run(fill(4)+'commitClear()');
+assert.equal(run('blockEvent.kind'),'party','four lines sends random visitors home');
+assert.equal(run('blockMusicProfile().name')==='boo',false);
+assert.equal(run('score'),800,'the party pays nothing extra');
+assert.equal(run('canInput()'),true,'play goes on during the party');
+run("playfield[15][4]={name:'T',lockedColor:PIECE_COLORS.T,age:0}");
+assert.equal(run('partyGround(2)'),450,'Booha stands on the stack under him');
+assert.equal(run('partyGround(0)'),600,'a ghost over empty columns stands on the floor');
+run('draw()');
+run('for(let i=0;i<20;i++)tickBlockEvents(1/60)');
+assert.ok(Math.abs(run('partyFloor[2]')-450)<5,'and is lifted when the stack grows');
+tick(6);
+assert.equal(run('blockEvent.kind'),null,'it ends by itself');
+assert.ok(run('blockEvent.nextIn>24'),'then the usual quiet gap');
+fresh();run('dangerOn=true');
+assert.equal(run('startGhostParty()'),false,'never during PANIC');
+fresh();run('startGhostParty()');tick(1);run('dangerOn=true');tick(0.5);
+assert.equal(run('blockEvent.kind'),null,'and PANIC ends it');
+for(const name of ['green-boo','blue-boo','pink-boo','purple-boo','booha_ghost_dance_arms_up','booha_ghost_dance_sway','booha_ghost_dance_wave'])
+  assert.ok(fs.existsSync(path.join(root,'assets/img/'+name+'.webp')),name);
+
 /* Never in the way. */
 for(const [why,code] of [['a clear','isClearing=true'],['a flip',"blockFlip.phase='warning'"],['PANIC','dangerOn=true'],['a pause','isPaused=true']]){
   fresh();run(code);
@@ -87,7 +115,7 @@ fresh();
 run("startBlockEvent('giant');triggerGameOver()");
 assert.equal(run('blockEvent.kind'),null,'game over clears the stage');
 const calm=boot(true).run;
-calm('for(let i=0;i<6000;i++)tickBlockEvents(1/60)');
+calm('startGhostParty();for(let i=0;i<6000;i++)tickBlockEvents(1/60)');
 assert.equal(calm('blockEvent.kind'),null,'reduced motion has no interruptions');
 
 /* The same one never comes three times in a row. */
@@ -100,4 +128,4 @@ const sw=read('sw.js');
 assert.ok(sw.includes('js/blocks-events.js')&&sw.includes('assets/img/booha_ghost.webp'));
 assert.ok(!sw.includes('assets/blocks/pop-'));
 assert.deepEqual(fs.readdirSync(path.join(root,'assets/blocks')).filter(f=>f.endsWith('.mp3')),[],'every Blocks sound is made in code');
-console.log('Blocks pass 9: Giant Booha, hiccups, quiet gaps, flip and PANIC priority, untouched play, reduced motion and no unused recordings passed.');
+console.log('Blocks pass 9: Giant Booha, hiccups, four-line ghost party, quiet gaps, flip and PANIC priority, untouched play, reduced motion and no unused recordings passed.');

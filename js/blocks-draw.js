@@ -224,8 +224,8 @@ function drawBlockFace(x,y,w,h,face){
 function blockEyeTarget(cell,r,c,danger){
   if(danger>=0.7||clearRows.includes(r))
     return {x:piece.col+1-c,y:Math.max(-2,piece.row)-r||-1};
-  const giant=giantEyeTarget(cell,r,c);
-  if(giant)return giant;
+  const guest=giantEyeTarget(cell,r,c)||partyEyeTarget();
+  if(guest)return guest;
   if(cell.wake>blockClock)return cell.wakeAt;
   return null;
 }
@@ -338,6 +338,7 @@ function draw(){
   const beat=BLOCKS_CALM?0:blockMusicPulse();
   drawBlockRoomBackground(beat);
   drawGiantBooha();
+  drawGhostParty();
   if(beat>0.015){
     ctx.fillStyle='rgba('+blockMusicTint()+','+beat*0.055+')';
     ctx.fillRect(0,0,CW,CH);
@@ -400,11 +401,11 @@ function draw(){
     });
   }
 
-  /* Ghost piece */
+  /* Ghost piece: brighter while Booha is on the board behind it */
   if(!isClearing&&!blockFlipBusy()){
     const gr=getGhost();
     if(gr!==piece.row) piece.matrix.forEach((row,r)=>row.forEach((v,c)=>{
-      if(v){ ctx.save();ctx.globalAlpha=.27;ctx.strokeStyle=displayBlockColor(piece.name, PIECE_COLORS[piece.name]);ctx.lineWidth=1.5;ctx.strokeRect((piece.col+c)*CELL+1,(gr+r)*CELL+1,CELL-2,CELL-2);ctx.restore(); }
+      if(v){ ctx.save();ctx.globalAlpha=blockEvent.kind?.75:.27;ctx.strokeStyle=displayBlockColor(piece.name, PIECE_COLORS[piece.name]);ctx.lineWidth=1.5;ctx.strokeRect((piece.col+c)*CELL+1,(gr+r)*CELL+1,CELL-2,CELL-2);ctx.restore(); }
     }));
   }
 

@@ -257,6 +257,7 @@ function commitClear(){
   if(combo>1)playBlockSfx('combo',{combo});
   playBlockSfx('land',{lines:n,combo});
   if(!bombClear&&!clearCalled)callClear(n);
+  const party=n>=4&&!bombClear;
   bombClear=clearCalled=false;
   const nl=calcLevel();
   if(nl!==currentLevel){
@@ -267,6 +268,7 @@ function commitClear(){
   }
   isClearing=false; clearRows=[];
   advanceBlockPiece();
+  if(party)startGhostParty();
 }
 
 /* ── LOOP ── */
