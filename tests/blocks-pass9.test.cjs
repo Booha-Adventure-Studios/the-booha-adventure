@@ -78,6 +78,14 @@ assert.equal(run('blockEvent.hics'),2);
 tick(1);
 assert.equal(run('hiccupOffset()'),0);
 
+fresh();run("startBlockEvent('hiccup')");tick(0.1);
+run('dangerOn=true');tick(0.1);
+assert.equal(run('blockEvent.kind'),null,'PANIC cancels an active hiccup');
+assert.equal(run('hiccupOffset()'),0,'the board returns to rest immediately');
+tick(1);
+assert.equal(run('blockEvent.hics'),1,'the second hiccup is suppressed');
+assert.ok(run('blockEvent.nextIn>24'),'PANIC cancellation starts the quiet gap');
+
 /* Ghost party: only a real four-line clear, in time with the band. */
 const fill=n=>`for(let r=${20}-${n};r<20;r++)for(let c=0;c<COLS;c++)playfield[r][c]={name:'S',lockedColor:PIECE_COLORS.S,age:0};clearRows=[];for(let r=20-${n};r<20;r++)clearRows.push(r);`;
 for(const n of [1,2,3]){fresh();run(fill(n)+'commitClear()');assert.equal(run('blockEvent.kind'),null,n+' lines is no party');}

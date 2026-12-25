@@ -10,7 +10,7 @@ const scripts=[...html.matchAll(/src="\.\/(js\/blocks-[^"]+\.js)"/g)].map(m=>m[1
 const noop=()=>{};
 
 function boot(reducedMotion=false){
-  const nodes=new Map(), frames=new Map(), draws=[], sprites=[];
+  const nodes=new Map(), frames=new Map(), draws=[], sprites=[], documentEvents={};
   let frameId=0;
   const ctx=new Proxy({},{
     get:(target,key)=>target[key]??({
@@ -34,7 +34,7 @@ function boot(reducedMotion=false){
   }
   const document={
     getElementById:node,documentElement:node('root'),body:node('body'),
-    hidden:false,addEventListener:noop,dispatchEvent:noop,
+    hidden:false,addEventListener:(name,listener)=>{documentEvents[name]=listener;},dispatchEvent:noop,
     createElement:()=>{const sprite={getContext:()=>ctx};sprites.push(sprite);return sprite;}
   };
   class Audio{
@@ -56,10 +56,10 @@ function boot(reducedMotion=false){
   scripts.forEach(file=>vm.runInContext(read(file),box,{filename:file}));
   const run=code=>vm.runInContext(code,box);
   run("hardReset();gameStarted=true;piece=mkPiece('T');piece.row=5");
-  return {run,node,draws,frames,sprites};
+  return {run,node,draws,frames,sprites,documentEvents};
 }
 
-const {run,node,draws,frames,sprites}=boot();
+const {run,node,draws,frames,sprites,documentEvents}=boot();
 const originalCol=run('piece.col');
 run('stepL()');
 assert.equal(run('piece.col'),originalCol-1,'move commits immediately');
@@ -118,6 +118,68 @@ run('for(let i=0;i<6;i++)spawnBombExplosion(150,300)');
 assert.ok(run('parts.length<=MAX_BLOCK_PARTICLES'),'particles stay within the board budget');
 run('hardReset()');
 assert.equal(run('parts.length+blockImpacts.size+blockSettles.size+dropTrails.length'),0);
+
+// Multiplier pieces can complete rows and earn their newly activated multiplier.
+for(const [name,multiplier] of [['X2',2],['X3',3]]){
+  run(`hardReset();gameStarted=true;piece=mkPiece('${name}');piece.row=18;piece.col=3;nextP=mkPiece('I');
+    for(let c=0;c<COLS;c++)if(c<3||c>5)playfield[19][c]={name:'T',lockedColor:PIECE_COLORS.T,age:0};
+    lockPiece()`);
+  assert.equal(run('isClearing'),true);
+  assert.equal(run('clearRows[0]'),19);
+  run('commitClear()');
+  assert.equal(run('score'),100*multiplier);
+  assert.equal(run('linesTotal'),1);
+  assert.equal(run('piece.name'),'I');
+  assert.equal(run('scoreMultiplier'),multiplier);
+}
+
+// Native keyboard/assistive clicks invoke one action; pointer clicks do not repeat it.
+for(const id of ['moveLeftBtn','moveRightBtn','rotateBtn','moveDownBtn','hardDropBtn']){
+  assert.match(html,new RegExp('<button[^>]*id="'+id+'"[^>]*aria-label='));
+}
+assert.match(html,/<button[^>]*class="start-tap menu-label"/);
+assert.match(read('js/blocks-main.js'),/<button[^>]*class="start-tap menu-label"/);
+run("hardReset();gameStarted=true;piece=mkPiece('T');piece.row=5");
+const col=run('piece.col');
+node('moveLeftBtn').events.click({detail:0});
+assert.equal(run('piece.col'),col-1);
+node('moveLeftBtn').events.click({detail:1});
+assert.equal(run('piece.col'),col-1);
+node('moveRightBtn').events.click({detail:0});
+assert.equal(run('piece.col'),col);
+const beforeRotate=run('JSON.stringify(piece.matrix)');
+node('rotateBtn').events.click({detail:0});
+assert.notEqual(run('JSON.stringify(piece.matrix)'),beforeRotate);
+node('moveDownBtn').events.click({detail:0});
+assert.equal(run('piece.row'),6);
+let prevented=false;
+documentEvents.keydown({key:' ',target:{closest:()=>true},preventDefault:()=>{prevented=true;}});
+assert.equal(prevented,false,'focused button receives native Space activation');
+assert.equal(run('piece.row'),6);
+node('hardDropBtn').events.click({detail:0});
+assert.ok(run('playfield.some(row=>row.some(Boolean))'));
+run('gameStarted=false;starting=false');
+node('startOverlay').events.click({detail:0,target:{closest:()=>true},preventDefault:noop,stopPropagation:noop});
+assert.equal(run('starting'),true,'keyboard click starts the countdown');
+
+// Personal memory must never borrow another player's device scoreboard.
+run(`localStorage.getItem=()=>JSON.stringify([{name:'Other student',score:9000,lines:40,level:5,at:1}]);
+  window.BoohaAdventure={scores:{getEntry:()=>({highScore:0,bestLines:0,attempts:0,recentRuns:[]})}};
+  updateMemoryCard();renderMemoryHall()`);
+for(const id of ['memoryBestScore','memoryBestLines','memoryRuns','hallBestLines','hallRuns','hallTotalLines']){
+  assert.equal(Number(node(id).textContent),0,id);
+}
+assert.equal(node('hallBestScore').textContent,'0');
+assert.match(node('memoryRecentList').innerHTML,/No memories yet/);
+run('window.BoohaAdventure=undefined;updateMemoryCard();renderMemoryHall()');
+assert.equal(node('memoryBestScore').textContent,0);
+assert.match(node('memoryRecentList').innerHTML,/No memories yet/);
+run(`window.BoohaAdventure={scores:{getEntry:()=>({highScore:200,bestLines:2,attempts:1,totalLines:2,recentRuns:[{score:200,lines:2}]})}};
+  updateMemoryCard();renderMemoryHall()`);
+assert.equal(node('memoryBestScore').textContent,200);
+assert.equal(node('hallRuns').textContent,1);
+assert.match(node('memoryRecentList').innerHTML,/200/);
+assert.equal(run('getBoard()[0].score'),9000,'device scoreboard remains available');
 
 const calm=boot(true).run;
 calm("stepL();stepRot();stepD();hardDrop()");

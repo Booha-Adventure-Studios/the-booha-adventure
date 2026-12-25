@@ -46,12 +46,10 @@ function updateHud(){
 }
 
 function updateMemoryCard(){
-  let entry=null;
-  try{ entry=window.BoohaAdventure?.scores?.getEntry(SAVE_ID) || null; }catch(_){}
-  const local=getBoard();
-  const bestScore=entry?.highScore || local.reduce((m,e)=>Math.max(m,Number(e.score)||0),0);
-  const bestLines=entry?.bestLines || local.reduce((m,e)=>Math.max(m,Number(e.lines)||0),0);
-  const runs=entry?.attempts || local.length || 0;
+  const entry=memoryEntry();
+  const bestScore=entry?.highScore || 0;
+  const bestLines=entry?.bestLines || 0;
+  const runs=entry?.attempts || 0;
   const scoreNode=document.getElementById('memoryBestScore');
   const linesNode=document.getElementById('memoryBestLines');
   const runsNode=document.getElementById('memoryRuns');
@@ -108,6 +106,7 @@ const keyboardActions={
 };
 document.addEventListener('keydown',e=>{
   if(!canInput()||!Object.prototype.hasOwnProperty.call(keyboardActions,e.key)) return;
+  if(e.key===' '&&e.target?.closest?.('button'))return;
   e.preventDefault();
   keyboardActions[e.key]();
 });
@@ -125,9 +124,14 @@ function bindHold(btn,fn,DAS=115,ARR=50){
   btn.addEventListener('pointercancel',stop,{passive:true});
   btn.addEventListener('pointerleave', stop,{passive:true});
   btn.addEventListener('lostpointercapture', stop,{passive:true});
+  btn.addEventListener('click',e=>{if(e.detail===0)fn();});
   heldControls.push(stop);
 }
-function bindTap(btn,fn){ if(!btn)return; btn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();fn();},{passive:false}); }
+function bindTap(btn,fn){
+  if(!btn)return;
+  btn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();fn();},{passive:false});
+  btn.addEventListener('click',e=>{if(e.detail===0)fn();});
+}
 
 bindHold(document.getElementById('moveLeftBtn'), stepL,115,50);
 bindHold(document.getElementById('moveRightBtn'),stepR,115,50);
@@ -135,7 +139,6 @@ bindTap( document.getElementById('rotateBtn'),   stepRot);
 bindHold(document.getElementById('moveDownBtn'), stepD,90,35);
 const hardDropBtn=document.getElementById('hardDropBtn');
 bindTap(hardDropBtn,hardDrop);
-hardDropBtn?.addEventListener('click',e=>{if(e.detail===0)hardDrop();});
 
 /* ── PAUSE ── */
 const pauseBtn=document.getElementById('pauseBtn');
@@ -214,20 +217,18 @@ function memoryDate(ts){
 }
 function renderMemoryHall(){
   const entry=memoryEntry()||{};
-  const local=getBoard();
-  const bestScore=entry.highScore||local.reduce((m,e)=>Math.max(m,Number(e.score)||0),0);
-  const bestLines=entry.bestLines||local.reduce((m,e)=>Math.max(m,Number(e.lines)||0),0);
+  const bestScore=entry.highScore||0;
+  const bestLines=entry.bestLines||0;
   const bestCombo=entry.bestCombo||0;
-  const runs=entry.attempts||local.length||0;
-  const totalLines=entry.totalLines||local.reduce((m,e)=>m+(Number(e.lines)||0),0);
+  const runs=entry.attempts||0;
+  const totalLines=entry.totalLines||0;
   document.getElementById('hallBestScore').textContent=Number(bestScore).toLocaleString('en-US');
   document.getElementById('hallBestLines').textContent=bestLines;
   document.getElementById('hallBestCombo').textContent=bestCombo;
   document.getElementById('hallRuns').textContent=runs;
   document.getElementById('hallTotalLines').textContent=totalLines;
 
-  let recent=Array.isArray(entry.recentRuns)?entry.recentRuns:[];
-  if(!recent.length) recent=local.slice(0,8).map(e=>({score:e.score,lines:e.lines,level:e.level,maxCombo:0,time:e.time,playedAt:e.at}));
+  const recent=Array.isArray(entry.recentRuns)?entry.recentRuns:[];
   if(!recent.length){memoryRecentList.innerHTML='<div class="memory-empty">No memories yet.<br>まだ記録がありません。<br>Play a run and your history will appear here.</div>';return;}
   memoryRecentList.innerHTML=recent.slice(0,8).map((run,i)=>{
     const scoreValue=Number(run.score||0).toLocaleString('en-US');
@@ -295,7 +296,7 @@ function showStartOverlay(){
     </div>
     <div class="start-title">Booha Blocks</div>
     <div class="start-sub">BOOHA ADVENTURE</div>
-    <div class="start-tap menu-label">TAP TO START<small>タップしてスタート</small></div>
+    <button type="button" class="start-tap menu-label">TAP TO START<small>タップしてスタート</small></button>
     <div class="start-desc">Move blocks · clear lines · go!<br><span>ブロックを動かしてラインを消そう</span></div>
     <div class="blocks-audio-panel" data-block-audio-panel></div>
     <div class="start-memory" id="memoryCard">
@@ -335,11 +336,13 @@ function startFromOverlay(){
     }
   },660);
 }
-startOverlay?.addEventListener('pointerdown',e=>{
+function activateStart(e){
   if(e.target.closest && e.target.closest('.start-tap')){
     e.preventDefault();e.stopPropagation();startFromOverlay();
   }
-},{passive:false});
+}
+startOverlay?.addEventListener('pointerdown',activateStart,{passive:false});
+startOverlay?.addEventListener('click',e=>{if(e.detail===0)activateStart(e);});
 
 document.addEventListener('pointerdown', e => {
   if (e.target && e.target.id === 'startExitBtn') {

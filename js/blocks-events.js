@@ -72,6 +72,7 @@ function tickBlockEvents(dt){
   e.t+=dt;
   if(e.kind==='party'){tickGhostParty(dt);return;}
   if(e.kind==='hiccup'){
+    if(dangerOn){endBlockEvent();return;}
     // The second one comes just when it seems to be over.
     const due=e.t>=HICCUP_SECOND?2:1;
     if(e.hics<due){

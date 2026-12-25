@@ -219,11 +219,6 @@ function lockPiece(strength=0.7,hard=false){
   if(isX2){ scoreMultiplier=2; setColorOverride('silver'); popEvent('silver'); playBlockSfx('silver'); }
   if(isX3){ scoreMultiplier=3; setColorOverride('gold'); popEvent('gold'); playBlockSfx('gold'); }
 
-  if(isX2||isX3){
-    combo=0;
-    advanceBlockPiece(); return;
-  }
-
   const full=[];
   for(let r=0;r<ROWS;r++) if(playfield[r].every(c=>c!==0&&c!==null)) full.push(r);
 
