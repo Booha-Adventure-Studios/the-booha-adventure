@@ -9,7 +9,7 @@ const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '../..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const PARTS = ['destruction-sound', 'destruction-songs', 'destruction-music', 'destruction-pop', 'destruction_levels_1', 'destruction-rooms', 'destruction-save'];
+const PARTS = ['destruction-sound', 'destruction-songs', 'destruction-music', 'destruction-pop', 'destruction_levels_1', 'destruction-rooms', 'destruction-save', 'destruction-tricks'];
 
 // Opens the last line of the engine so a test can reach inside.
 function engine() {
@@ -51,7 +51,7 @@ function open(store = { pageState: {}, unlocks: {}, scores: {} }, seed = 7) {
   scripts.forEach(s => s.runInContext(context));
   main.runInContext(context);
   const g = window.game, gs = g.gs;
-  g.save = window.DestructionSave; g.pop = window.DestructionPop; g.rooms = window.DESTRUCTION_ROOMS;
+  g.save = window.DestructionSave; g.pop = window.DestructionPop; g.rooms = window.DESTRUCTION_ROOMS; g.tricks = window.DestructionTricks;
   g.seen = seen; g.submitted = submitted; g.random = random;
   g.last = kind => { const all = seen.filter(s => s[0] === kind); return all.length ? all[all.length - 1][1] : undefined; };
   g.step = () => {
@@ -70,11 +70,13 @@ function open(store = { pageState: {}, unlocks: {}, scores: {} }, seed = 7) {
     g.onMove(at(g.SLING_X - Math.cos(angle) * 148 * power, g.SLING_Y + Math.sin(angle) * 148 * power));
     g.onUp({});
   };
+  g.tap = () => g.onDown(at(0, 0));
   // One whole shot; stops when the next ghost is ready or the tower is down.
-  g.shoot = (who, angle, power) => {
+  // tapAt: how many steps after the release to tap (0 = never).
+  g.shoot = (who, angle, power, tapAt = 0) => {
     const before = gs.brokenBlocks; let steps = 0;
     g.release(who, angle, power);
-    while (gs.phase === 'play' && !gs.goalReached && !(gs.after && gs.after.lost) && gs.booha && gs.booha.launched && steps < 2000) { g.step(); steps++; }
+    while (gs.phase === 'play' && !gs.goalReached && !(gs.after && gs.after.lost) && gs.booha && gs.booha.launched && steps < 2000) { g.step(); if (++steps === tapAt) g.tap(); }
     return { broke: gs.brokenBlocks - before, steps };
   };
   g.knockDown = () => { gs.blocks.forEach(b => { b.broken = true; }); gs.brokenBlocks = gs.totalBlocks; gs.pct = 100; };

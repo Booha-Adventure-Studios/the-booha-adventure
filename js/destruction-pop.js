@@ -34,6 +34,7 @@
     level:  { en: 'LEVEL',         jp: 'レベル',             color: 'mint',    enter: 'swoop',  rank: 1, size: 92,  hold: 0.5 },
     boss:   { en: 'BOSS TOWER!',   jp: 'ボスタワー！',       color: 'red',     enter: 'drop',   rank: 1, size: 100, hold: 0.7 },
     miss:   { en: 'WHOOSH!',       jp: 'スカッ！',           color: 'lilac',   enter: 'swoop',  rank: 2, size: 84,  hold: 0.25, sad: true },
+    boo:    { en: 'BOO!',          jp: 'ばあっ！',           color: 'gold',    enter: 'swell',  rank: 3, size: 120, hold: 0.3 },
     last:   { en: 'LAST BOOHA!',   jp: 'さいごのブーハー！', color: 'red',     enter: 'swell',  rank: 2, size: 88,  hold: 0.5, wait: true },
     crash:  { en: 'CRASH!',        jp: 'ガシャーン！',       color: 'gold',    enter: 'drop',   rank: 3, size: 104, hold: 0.35 },
     smash:  { en: 'SMASH!',        jp: 'バキバキ！',         color: 'orange',  enter: 'ripple', rank: 4, size: 116, hold: 0.4 },
@@ -198,10 +199,26 @@
     ctx.restore();
   }
 
+  // The first few flights only: a hand-sized TAP! that keeps up with the ghost.
+  function tapHint(ctx, x, y, radius) {
+    const beat = CALM ? 0.5 : (clock * 1.8) % 1;
+    ctx.save();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.globalAlpha = 1 - beat; ctx.lineWidth = 6; ctx.strokeStyle = '#fff';
+    ctx.beginPath(); ctx.arc(x, y, radius + 8 + beat * 42, 0, Math.PI * 2); ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.translate(x, y - radius - 62);
+    const s = CALM ? 1 : 1 + 0.1 * Math.sin(clock * 11);
+    ctx.scale(s, s);
+    word(ctx, 'TAP!', 0, 0, 58, faceOf(ctx, 'mint', 58));
+    word(ctx, 'タップ！', 0, 39, 23, '#fff', FONT_JP);
+    ctx.restore();
+  }
+
   function clear() { active = null; waiting = []; notes = []; }
 
   window.DestructionPop = {
-    init, say, note, update, draw, clear, wordForCount, EVENTS,
+    init, say, note, update, draw, clear, tapHint, wordForCount, EVENTS,
     state: () => ({ active: active && active.kind, waiting: waiting.map(p => p.kind), notes: notes.length })
   };
 })();

@@ -7,6 +7,7 @@
              A goal stays once it is earned, in any try that clears the level.
    misses    { level id: tries lost since the last win }
    met       ghosts already introduced
+   taps      { done: tricks tapped, up to 2, shown: TAP! hints so far, by: [ghosts] }
 
    Stuck? After five misses a level can be skipped, but only one at a time: the
    next skip has to wait until the skipped level is cleared. */
@@ -14,9 +15,10 @@
   'use strict';
 
   const PAGE = 'booha_destruction', SCORE_ID = 'bonus:booha_destruction', VERSION = 3;
+  const HINT_TAPS = 2, HINT_MOST = 4;
   const MISSES_TO_SKIP = 5, STAR_POINTS = 1000;
   const levels = window.DESTRUCTION_LEVELS;
-  const fresh = () => ({ version: VERSION, reached: 0, current: 0, goals: {}, misses: {}, met: [] });
+  const fresh = () => ({ version: VERSION, reached: 0, current: 0, goals: {}, misses: {}, met: [], taps: { done: 0, shown: 0, by: [] } });
   let data = fresh();
 
   const whole = (n, max) => Math.max(0, Math.min(max, Math.floor(Number(n)) || 0));
@@ -40,7 +42,10 @@
     });
     next.reached = whole(raw.reached, levels.length - 1);
     next.current = Math.min(next.reached, whole(raw.current, levels.length - 1));
-    next.met = Array.isArray(raw.met) ? raw.met.filter(id => typeof id === 'string').slice(0, 20) : [];
+    const names = list => (Array.isArray(list) ? list.filter(id => typeof id === 'string').slice(0, 20) : []);
+    next.met = names(raw.met);
+    const taps = raw.taps || {};
+    next.taps = { done: whole(taps.done, HINT_TAPS), shown: whole(taps.shown, 99), by: names(taps.by) };
     return next;
   }
 
@@ -109,7 +114,18 @@
     return true;
   }
 
+  // TAP! shows until two tricks have been tapped (four flights at most), and once
+  // more on the first flight of each new ghost.
+  function wantsHint(id) {
+    const t = data.taps, first = !t.by.includes(id);
+    const show = first || (t.done < HINT_TAPS && t.shown < HINT_MOST);
+    if (show) { t.shown++; if (first) t.by.push(id); write(); }
+    return show;
+  }
+  function tapped() { if (data.taps.done < HINT_TAPS) { data.taps.done++; write(); } }
+
   window.DestructionSave = {
+    wantsHint, tapped,
     load, goals, stars, starsIn, cleared, win, miss, canSkip, skip,
     isOpen: index => index <= data.reached,
     current: () => data.current,

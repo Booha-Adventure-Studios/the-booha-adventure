@@ -24,14 +24,14 @@ g.LEVELS.forEach((level, i) => {
 assert.strictEqual(used.size, 10);
 g.rooms.forEach(room => [room.art, room.thumb].forEach(f => assert.ok(fs.existsSync(path.join(ROOT, f)), f)));
 
-// 2) Mashing does not win: random shots, every level.
+// 2) Mashing does not win: random shots and random taps, every level.
 let wins = 0, tries = 0;
 g.LEVELS.forEach((level, i) => {
   let here = 0;
   for (let n = 0; n < 12; n++) {
     g.loadRound(i); g.startRound();
     const hand = Object.entries(level.boohas).flatMap(([id, k]) => Array(k).fill(id));
-    while (hand.length && !g.gs.goalReached) g.shoot(hand.splice(Math.floor(g.random() * hand.length), 1)[0], 0.03 + g.random() * 0.85, 0.7 + g.random() * 0.3);
+    while (hand.length && !g.gs.goalReached) g.shoot(hand.splice(Math.floor(g.random() * hand.length), 1)[0], 0.03 + g.random() * 0.85, 0.7 + g.random() * 0.3, g.random() < 0.85 ? 5 + Math.floor(g.random() * 42) : 0);
     if (g.gs.goalReached) { here++; const cards = g.seen.filter(s => s[0] === 'win').length; g.wait(2); assert.strictEqual(g.seen.filter(s => s[0] === 'win').length, cards + 1, 'a real win shows its card'); }
   }
   assert.ok(here <= 5, `level ${i + 1} is too easy: random shots won ${here} of 12`);

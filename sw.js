@@ -293,6 +293,7 @@ const CURRENT_CACHES = {
   // -songs.js, -music.js, -pop.js); its MP3s are gone. No bump.
   // Booha Destruction pass 3: new menus, thirty levels and saves (js/destruction-cards.js,
   // -rooms.js, -save.js, theme/destruction.css). No bump.
+  // Booha Destruction pass 4: tap tricks and exits for five ghosts (js/destruction-tricks.js). No bump.
   // Drifter voices pass 1: utsuroba.html and karasuki.html load the voice files
   // (js/utsuroba-voice.js, js/utsuroba-voice-lines.js) and Talk Time House's tap
   // rules; Karasuki clues follow the quest's reading level (js/karasuki.js).
