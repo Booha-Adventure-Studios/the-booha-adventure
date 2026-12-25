@@ -7,7 +7,7 @@ const STEP_MS=1000/60;
 let lastFrame=null, accumulatedMs=0;
 let gravityFrames=42, frameCounter=0, rafId=0;
 let scoreMultiplier=1;
-let combo=0, maxCombo=0, runSubmitted=false;
+let combo=0, maxCombo=0, runSubmitted=false, resultPreviousBest=0;
 const SAVE_ID='bonus:booha_blocks';
 
 /* ── COLOR OVERRIDE (Booha Fever) ───────────────────────
@@ -138,11 +138,11 @@ let isClearing=false, clearRows=[], clearTick=0, clearN=0, bombClear=false, clea
 /* ── SCORING ── */
 const LINE_PTS=[0,100,300,500,800];
 function scoreLines(n){
-  const pts=(LINE_PTS[n]||0)*currentLevel*scoreMultiplier;
+  const pts=(LINE_PTS[n]||0)*currentLevel;
   combo=Math.min(99,combo+1);
   maxCombo=Math.max(maxCombo,combo);
   const comboBonus=combo>1 ? (combo-1)*50*currentLevel : 0;
-  score+=pts+comboBonus;
+  score+=(pts+comboBonus)*scoreMultiplier;
   /* Color override keeps multiplier alive for its duration.
      Plain (non-override) multiplier is consumed on clear. */
   if(scoreMultiplier>1 && !colorOverride) scoreMultiplier=1;
@@ -382,34 +382,39 @@ function triggerGameOver(){
   if(isGameOver||isEnding)return;
   let previousBest=0;
   try{previousBest=Number(window.BoohaAdventure?.scores?.getHighScore?.(SAVE_ID))||0;}catch(_){}
+  resultPreviousBest=previousBest;
   clearPops();
   popEvent(previousBest>0&&score>previousBest?'best':'over');
   isEnding=true;endTimer=80;isPaused=true;endBlockFlip();resetBlockEvents();stopDanger();pauseBGM();releaseControls();
   stopBlockSounds();
   playBlockSfx('over');
-  isPaused=true;
+  submitBlockRun();
+}
+
+// Record the finished run at top-out, before the animation or any navigation.
+function submitBlockRun(){
+  if(runSubmitted)return;
+  runSubmitted=true;
+  document.dispatchEvent(new CustomEvent('booha:gameEnd',{detail:{
+    saveId:SAVE_ID, score, completed:linesTotal>0, time:elapsedMs,
+    lines:linesTotal, level:currentLevel, maxCombo,
+    recentRun:{lines:linesTotal, level:currentLevel, maxCombo, time:elapsedMs, completed:linesTotal>0}
+  }}));
+  updateMemoryCard();
 }
 function finalizeGameOver(){
+  if(isGameOver)return;
   isEnding=false;isGameOver=true;
   clearPops();
   ctx.fillStyle='#000';ctx.fillRect(0,0,CW,CH);
   shakeMag=0;shakeFrames=0;openNameOverlay();
-  if(!runSubmitted){
-    runSubmitted=true;
-    // Audio Pass 3: an end jingle that follows the stars, after the game-over sting.
-    try{
-      const S=window.BoohaAdventure&&BoohaAdventure.scores;
-      const prevBest=S&&typeof S.getHighScore==='function'?Number(S.getHighScore(SAVE_ID))||0:0;
-      const stars=window.BoohaGameRegistry?BoohaGameRegistry.starsForScore(SAVE_ID,score):0;
-      queueBlockResultJingle(stars,prevBest>0&&score>prevBest);
-    }catch(_){}
-    document.dispatchEvent(new CustomEvent('booha:gameEnd',{detail:{
-      saveId:SAVE_ID, score, completed:linesTotal>0, time:elapsedMs,
-      lines:linesTotal, level:currentLevel, maxCombo,
-      recentRun:{lines:linesTotal, level:currentLevel, maxCombo, time:elapsedMs, completed:linesTotal>0}
-    }}));
-    updateMemoryCard();
-  }
+  // Preserve the previous best from before submission for the result jingle.
+  try{
+    const prevBest=resultPreviousBest;
+    const stars=window.BoohaGameRegistry?BoohaGameRegistry.starsForScore(SAVE_ID,score):0;
+    queueBlockResultJingle(stars,prevBest>0&&score>prevBest);
+  }catch(_){}
+  submitBlockRun();
 }
 
 /* ── RESET ── */
@@ -420,7 +425,7 @@ function hardReset(){
   score=linesTotal=frameCounter=0;
   lastFrame=null; accumulatedMs=0;
   currentLevel=1;gravityFrames=42;elapsedMs=0;endTimer=0;
-  combo=0;maxCombo=0;runSubmitted=false;
+  combo=0;maxCombo=0;runSubmitted=false;resultPreviousBest=0;
   clearRows=[];clearTick=0;clearN=0;bombClear=clearCalled=false;parts.length=0;clearPops();clearBlockMotion();resetBlockFlip();resetBlockEvents();
   flashAlpha=0;shakeMag=0;shakeFrames=0;stackAge=0;
   /* Clear override state — do NOT call clearColorOverride() here because

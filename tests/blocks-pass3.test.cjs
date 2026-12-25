@@ -10,7 +10,7 @@ const scripts=[...html.matchAll(/src="\.\/(js\/blocks-[^"]+\.js)"/g)].map(m=>m[1
 const noop=()=>{};
 
 function boot(reducedMotion=false){
-  const nodes=new Map(), frames=new Map(), draws=[], sprites=[], documentEvents={};
+  const nodes=new Map(), frames=new Map(), draws=[], sprites=[], documentEvents={}, submitted=[];
   let frameId=0;
   const ctx=new Proxy({},{
     get:(target,key)=>target[key]??({
@@ -34,7 +34,7 @@ function boot(reducedMotion=false){
   }
   const document={
     getElementById:node,documentElement:node('root'),body:node('body'),
-    hidden:false,addEventListener:(name,listener)=>{documentEvents[name]=listener;},dispatchEvent:noop,
+    hidden:false,addEventListener:(name,listener)=>{documentEvents[name]=listener;},dispatchEvent:event=>{if(event.type==='booha:gameEnd')submitted.push(event.detail);},
     createElement:()=>{const sprite={getContext:()=>ctx};sprites.push(sprite);return sprite;}
   };
   class Audio{
@@ -44,7 +44,7 @@ function boot(reducedMotion=false){
     pause(){this.paused=true;}
   }
   const box={
-    document,Audio,matchMedia:()=>({matches:reducedMotion}),
+    document,Audio,location:{href:''},CustomEvent:class{constructor(type,options){this.type=type;this.detail=options.detail;}},matchMedia:()=>({matches:reducedMotion}),
     localStorage:{removeItem:noop,getItem:()=>null},
     requestAnimationFrame:fn=>{frames.set(++frameId,fn);return frameId;},
     cancelAnimationFrame:id=>frames.delete(id),
@@ -56,7 +56,7 @@ function boot(reducedMotion=false){
   scripts.forEach(file=>vm.runInContext(read(file),box,{filename:file}));
   const run=code=>vm.runInContext(code,box);
   run("hardReset();gameStarted=true;piece=mkPiece('T');piece.row=5");
-  return {run,node,draws,frames,sprites,documentEvents};
+  return {run,node,draws,frames,sprites,documentEvents,submitted};
 }
 
 const {run,node,draws,frames,sprites,documentEvents}=boot();
@@ -180,6 +180,76 @@ assert.equal(node('memoryBestScore').textContent,200);
 assert.equal(node('hallRuns').textContent,1);
 assert.match(node('memoryRecentList').innerHTML,/200/);
 assert.equal(run('getBoard()[0].score'),9000,'device scoreboard remains available');
+
+// Fever doubles or triples the whole clear, including its combo bonus.
+for(const multiplier of [1,2,3]){
+  const {run:scoreRun}=boot();
+  scoreRun(`combo=1;scoreMultiplier=${multiplier};colorOverride='silver';scoreLines(1)`);
+  assert.equal(scoreRun('score'),150*multiplier);
+}
+
+// The record is submitted at top-out, even if the player leaves during the
+// ending. The normal animation completion must never submit a second time.
+{
+  const {run:r,node:n,submitted}=boot();
+  r('score=1234;linesTotal=4;currentLevel=2;maxCombo=3;elapsedMs=15000;triggerGameOver()');
+  assert.equal(r('isEnding'),true);
+  assert.equal(submitted.length,1);
+  assert.equal(submitted[0].score,1234);
+  assert.equal(submitted[0].lines,4);
+  n('headerExitBtn').events.click({detail:0});
+  assert.equal(r('window.location.href'),'karasuki.html?room=room_02');
+  r('finalizeGameOver();finalizeGameOver()');
+  assert.equal(submitted.length,1);
+  r('hardReset();gameStarted=true;score=200;triggerGameOver()');
+  assert.equal(submitted.length,2,'a new run is recorded independently');
+}
+
+// Help keeps gameplay paused even if the header Pause button is activated.
+// Closing Help restores the pause state with which it was opened.
+{
+  const {run:r,node:n}=boot();
+  const click=id=>n(id).events.click({detail:0});
+  click('helpBtn');
+  assert.equal(r('isPaused'),true);
+  click('pauseBtn');
+  assert.equal(r('isPaused'),true);
+  assert.equal(n('helpOverlay').style.display,'flex');
+  click('helpClose');
+  assert.equal(r('isPaused'),false);
+  click('pauseBtn');
+  assert.equal(n('pauseOverlay').style.display,'flex');
+  click('helpBtn');click('helpClose');
+  assert.equal(r('isPaused'),true);
+  assert.equal(n('pauseOverlay').style.display,'flex');
+  click('trophyBtn');click('memoryClose');
+  assert.equal(r('isPaused'),true,'closing Memory Hall restores the pause');
+  click('pauseResumeBtn');
+  assert.equal(r('isPaused'),false);
+  click('pauseBtn');click('pauseExitBtn');
+  assert.equal(r('window.location.href'),'karasuki.html?room=room_02');
+}
+
+// Holding Space drops only one piece, while a fresh keypress drops the next.
+{
+  const {run:r,documentEvents:events}=boot();
+  r("piece=mkPiece('O');piece.row=3;nextP=mkPiece('O')");
+  const key=repeat=>events.keydown({key:' ',repeat,preventDefault:noop});
+  key(false);key(true);key(true);
+  assert.equal(r('playfield.flat().filter(Boolean).length'),4);
+  key(false);
+  assert.equal(r('playfield.flat().filter(Boolean).length'),8);
+}
+
+// A native keyboard click on the start screen Exit button also works when
+// its bilingual child label is the pointer target.
+{
+  const {run:r,node:n}=boot();
+  r('gameStarted=false');
+  const target={closest:selector=>selector==='#startExitBtn'?{}:null};
+  n('startOverlay').events.click({detail:0,target,preventDefault:noop,stopPropagation:noop});
+  assert.equal(r('window.location.href'),'karasuki.html?room=room_02');
+}
 
 const calm=boot(true).run;
 calm("stepL();stepRot();stepD();hardDrop()");

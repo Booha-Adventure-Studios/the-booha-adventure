@@ -47,6 +47,7 @@ function boot(calm=false){
     hidden:false,dispatchEvent:noop,addEventListener:noop
   };
   const box={
+    CustomEvent:class{constructor(type,options){this.type=type;this.detail=options.detail;}},
     document,matchMedia:()=>({matches:calm}),
     localStorage:{removeItem:noop,getItem:()=>null},
     requestAnimationFrame:()=>1,cancelAnimationFrame:noop,

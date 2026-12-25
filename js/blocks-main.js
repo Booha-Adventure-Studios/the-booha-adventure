@@ -108,6 +108,7 @@ document.addEventListener('keydown',e=>{
   if(!canInput()||!Object.prototype.hasOwnProperty.call(keyboardActions,e.key)) return;
   if(e.key===' '&&e.target?.closest?.('button'))return;
   e.preventDefault();
+  if(e.key===' '&&e.repeat)return;
   keyboardActions[e.key]();
 });
 
@@ -143,32 +144,50 @@ bindTap(hardDropBtn,hardDrop);
 /* ── PAUSE ── */
 const pauseBtn=document.getElementById('pauseBtn');
 const pauseOverlay=document.getElementById('pauseOverlay');
+const helpBtn=document.getElementById('helpBtn');
+const helpOverlay=document.getElementById('helpOverlay');
+const helpClose=document.getElementById('helpClose');
+let helpWasPaused=false;
+
+function otherMenuOpen(){
+  return ['helpOverlay','memoryOverlay','leaderboardOverlay','nameOverlay'].some(id=>document.getElementById(id)?.style.display==='flex');
+}
 function exitToAdventure(){
   pauseRun(); stopDanger();
   window.location.href='karasuki.html?room=room_02';
 }
 function setPaused(v){
+  if(!v&&otherMenuOpen())return;
   pauseOverlay.style.display=v?'flex':'none';
   if(v){pauseRun();shakeMag=0;shakeFrames=0;}
   else resumeLoop();
 }
-pauseBtn?.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(!gameStarted||isGameOver||isEnding)return;playUiClick();setPaused(!isPaused);},{passive:false});
-document.getElementById('pauseResumeBtn')?.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();playUiConfirm();setPaused(false);},{passive:false});
-document.getElementById('pauseExitBtn')?.addEventListener('pointerdown',e=>{
-  e.preventDefault(); e.stopPropagation();
-  playUiClick();
-  exitToAdventure();
-},{passive:false});
-document.getElementById('headerExitBtn')?.addEventListener('pointerdown',e=>{
-  e.preventDefault(); e.stopPropagation(); playUiClick(); exitToAdventure();
-},{passive:false});
+bindTap(pauseBtn,()=>{
+  if(!gameStarted||isGameOver||isEnding||otherMenuOpen())return;
+  playUiClick();setPaused(!isPaused);
+});
+bindTap(document.getElementById('pauseResumeBtn'),()=>{
+  if(pauseOverlay.style.display!=='flex'||otherMenuOpen())return;
+  playUiConfirm();setPaused(false);
+});
+bindTap(document.getElementById('pauseExitBtn'),()=>{
+  if(pauseOverlay.style.display!=='flex'||otherMenuOpen())return;
+  playUiClick();exitToAdventure();
+});
+bindTap(document.getElementById('headerExitBtn'),()=>{
+  if(!gameStarted||otherMenuOpen())return;
+  playUiClick();exitToAdventure();
+});
 
 /* ── HELP ── */
-const helpBtn=document.getElementById('helpBtn');
-const helpOverlay=document.getElementById('helpOverlay');
-const helpClose=document.getElementById('helpClose');
-helpBtn?.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(!gameStarted||isGameOver||isEnding)return;playUiClick();pauseRun();pauseOverlay.style.display='none';helpOverlay.style.display='flex';},{passive:false});
-helpClose?.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();playUiClick();helpOverlay.style.display='none';resumeLoop();},{passive:false});
+bindTap(helpBtn,()=>{
+  if(!gameStarted||isGameOver||isEnding||otherMenuOpen())return;
+  playUiClick();helpWasPaused=isPaused;pauseRun();pauseOverlay.style.display='none';helpOverlay.style.display='flex';
+});
+bindTap(helpClose,()=>{
+  if(helpOverlay.style.display!=='flex')return;
+  playUiClick();helpOverlay.style.display='none';setPaused(helpWasPaused);
+});
 
 /* ── LEADERBOARD ── */
 function escapeHTML(value) {
@@ -192,7 +211,7 @@ function saveScore(name){
 }
 const lbOverlay=document.getElementById('leaderboardOverlay');
 const lbList=document.getElementById('leaderList');
-let lbFromGame=false;
+let lbFromGame=false,lbWasPaused=false;
 function renderBoard(){
   const b=getBoard();
   if(!b.length){lbList.innerHTML='<div class="lb-empty">まだスコアはありません<br>No scores yet</div>';return;}
@@ -207,7 +226,7 @@ function renderBoard(){
 /* ── MEMORY HALL ── */
 const memoryOverlay=document.getElementById('memoryOverlay');
 const memoryRecentList=document.getElementById('memoryRecentList');
-let memoryFromGame=false;
+let memoryFromGame=false,memoryWasPaused=false;
 function memoryEntry(){
   try{return window.BoohaAdventure?.scores?.getEntry(SAVE_ID)||null;}catch(_){return null;}
 }
@@ -238,25 +257,44 @@ function renderMemoryHall(){
 }
 function openMemoryHall(){
   memoryFromGame=gameStarted&&!isGameOver&&!isEnding;
+  memoryWasPaused=isPaused;
   if(memoryFromGame){pauseRun();pauseOverlay.style.display='none';}
   renderMemoryHall();memoryOverlay.style.display='flex';
 }
 function closeMemoryHall(){
   memoryOverlay.style.display='none';
-  if(memoryFromGame){resumeLoop();}
+  if(memoryFromGame){setPaused(memoryWasPaused);}
   else if(isGameOver){showStartOverlay();}
 }
-document.getElementById('trophyBtn')?.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();playUiClick();openMemoryHall();},{passive:false});
-document.getElementById('memoryClose')?.addEventListener('pointerdown',e=>{e.preventDefault();playUiClick();closeMemoryHall();},{passive:false});
-document.getElementById('memoryDone')?.addEventListener('pointerdown',e=>{e.preventDefault();playUiClick();closeMemoryHall();},{passive:false});
-document.getElementById('memoryLocalBtn')?.addEventListener('pointerdown',e=>{e.preventDefault();playUiClick();memoryOverlay.style.display='none';openLeaderboard();},{passive:false});
+bindTap(document.getElementById('trophyBtn'),()=>{
+  if(!gameStarted||isGameOver||isEnding||otherMenuOpen())return;
+  playUiClick();openMemoryHall();
+});
+bindTap(document.getElementById('memoryClose'),()=>{if(memoryOverlay.style.display==='flex'){playUiClick();closeMemoryHall();}});
+bindTap(document.getElementById('memoryDone'),()=>{if(memoryOverlay.style.display==='flex'){playUiClick();closeMemoryHall();}});
+bindTap(document.getElementById('memoryLocalBtn'),()=>{
+  if(memoryOverlay.style.display!=='flex')return;
+  playUiClick();memoryOverlay.style.display='none';openLeaderboard(true);
+});
 memoryOverlay?.addEventListener('pointerdown',e=>{if(e.target===memoryOverlay)closeMemoryHall();},{passive:false});
 
-function openLeaderboard(){lbFromGame=gameStarted&&!isGameOver;if(lbFromGame){pauseRun();}renderBoard();lbOverlay.style.display='flex';}
-function closeLeaderboard(){lbOverlay.style.display='none';if(isGameOver){showStartOverlay();return;}if(lbFromGame){resumeLoop();}else showStartOverlay();}
-document.getElementById('lbClose')?.addEventListener('pointerdown', e=>{e.preventDefault();playUiClick();closeLeaderboard();},{passive:false});
-document.getElementById('lbDone')?.addEventListener('pointerdown',  e=>{e.preventDefault();playUiClick();closeLeaderboard();},{passive:false});
-document.getElementById('lbClear')?.addEventListener('pointerdown', e=>{e.preventDefault();playUiClick();if(confirm('スコアをリセットしますか？')){setBoard([]);renderBoard();}},{passive:false});
+function openLeaderboard(fromMemory=false){
+  lbFromGame=gameStarted&&!isGameOver;
+  lbWasPaused=fromMemory?memoryWasPaused:isPaused;
+  if(lbFromGame)pauseRun();
+  renderBoard();lbOverlay.style.display='flex';
+}
+function closeLeaderboard(){
+  lbOverlay.style.display='none';
+  if(isGameOver){showStartOverlay();return;}
+  if(lbFromGame)setPaused(lbWasPaused);else showStartOverlay();
+}
+bindTap(document.getElementById('lbClose'),()=>{if(lbOverlay.style.display==='flex'){playUiClick();closeLeaderboard();}});
+bindTap(document.getElementById('lbDone'),()=>{if(lbOverlay.style.display==='flex'){playUiClick();closeLeaderboard();}});
+bindTap(document.getElementById('lbClear'),()=>{
+  if(lbOverlay.style.display!=='flex')return;
+  playUiClick();if(confirm('スコアをリセットしますか？')){setBoard([]);renderBoard();}
+});
 lbOverlay?.addEventListener('pointerdown',e=>{if(e.target===lbOverlay)closeLeaderboard();},{passive:false});
 
 /* ── NAME OVERLAY ── */
@@ -272,9 +310,9 @@ function openNameOverlay(){
   nameOverlay.style.display='flex';
   setTimeout(()=>{try{nameInput.focus();}catch(_){}},80);
 }
-function submitName(){saveScore(nameInput.value);nameOverlay.style.display='none';openLeaderboard();}
-document.getElementById('nameOkBtn')?.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();playUiConfirm();submitName();},{passive:false});
-document.getElementById('nameSkipBtn')?.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();playUiClick();nameOverlay.style.display='none';showStartOverlay();},{passive:false});
+function submitName(){if(nameOverlay.style.display!=='flex')return;saveScore(nameInput.value);nameOverlay.style.display='none';openLeaderboard();}
+bindTap(document.getElementById('nameOkBtn'),()=>{if(nameOverlay.style.display==='flex'){playUiConfirm();submitName();}});
+bindTap(document.getElementById('nameSkipBtn'),()=>{if(nameOverlay.style.display==='flex'){playUiClick();nameOverlay.style.display='none';showStartOverlay();}});
 nameInput?.addEventListener('keydown',e=>{if(e.key==='Enter')submitName();});
 
 /* ── START ── */
@@ -337,19 +375,14 @@ function startFromOverlay(){
   },660);
 }
 function activateStart(e){
-  if(e.target.closest && e.target.closest('.start-tap')){
+  if(e.target.closest?.('.start-tap')){
     e.preventDefault();e.stopPropagation();startFromOverlay();
+  }else if(e.target.closest?.('#startExitBtn')){
+    e.preventDefault();e.stopPropagation();exitToAdventure();
   }
 }
 startOverlay?.addEventListener('pointerdown',activateStart,{passive:false});
 startOverlay?.addEventListener('click',e=>{if(e.detail===0)activateStart(e);});
-
-document.addEventListener('pointerdown', e => {
-  if (e.target && e.target.id === 'startExitBtn') {
-    e.preventDefault(); e.stopPropagation();
-    window.location.href = 'karasuki.html?room=room_02';
-  }
-}, { passive: false });  
 
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&gameStarted&&!isGameOver&&!isEnding&&!isPaused) setPaused(true);

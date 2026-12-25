@@ -21,6 +21,7 @@ function boot(calm=false){
     return nodes.get(id);
   };
   const box={
+    CustomEvent:class{constructor(type,options){this.type=type;this.detail=options.detail;}},
     document:{getElementById:element,documentElement:element('root'),body:element('body'),
       hidden:false,dispatchEvent:noop,addEventListener:noop},
     localStorage:{removeItem:noop,getItem:()=>null},
