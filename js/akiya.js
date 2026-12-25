@@ -7,14 +7,13 @@
 
    Built in steps. Here so far: eight joined rooms, the dark, the arrows
    Booha has to touch, the upright-screen shadow, tonight's puzzle with its
-   keychain, the shadow that hunts, captures and the weekly lock. The prizes
-   come later, and nothing links here yet: family-room.html is still the
-   Akiya students play. akiya.html?test=1 never locks and saves nothing.
+   keychain, the shadow that hunts, captures, the weekly lock and the charms.
+   Nothing links here yet: family-room.html is still the Akiya students play. akiya.html?test=1 never locks and saves nothing.
 
    Rooms: js/akiya-rooms.js. Puzzle rules: js/akiya-puzzles.js. Pieces,
    close-ups and keychain: js/akiya-things.js. The dark, arrows and shadow:
    js/akiya-draw.js. The hunt: js/akiya-shadow.js. Captures and escapes:
-   js/akiya-week.js. Sounds: js/akiya-sound.js.
+   js/akiya-week.js. Prizes: js/akiya-charms.js. Sounds: js/akiya-sound.js.
    ============================================================ */
 (function () {
   'use strict';
@@ -26,6 +25,7 @@
   const T = window.BoohaAkiyaThings;
   const X = window.BoohaAkiyaShadow;
   const Week = window.BoohaAkiyaWeek;
+  const Charms = window.BoohaAkiyaCharms;
   const $ = id => document.getElementById(id);
   const CALM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -200,15 +200,31 @@
   // Out of the front door with tonight's light.
   function getOut() {
     state = 'out'; letGo();
-    Week.escape();
+    Week.escape(night.charm);
+    showWon(night.charm);
     S.play('door'); S.play('outside');
     $('ak-out').hidden = false;
     $('ak-again').focus({ preventScroll: true });
   }
 
+  function showWon(id) {
+    const c = id && Charms.find(id);
+    $('ak-won').hidden = !c;
+    if (!c) return;
+    $('ak-won-img').src = Charms.src(id);
+    $('ak-won-jp').textContent = c.jp; $('ak-won-en').textContent = c.en;
+  }
+  // The charms they have, under the title and on the locked door.
+  function showShelf() {
+    const n = Charms.shelf($('ak-shelf'));
+    $('ak-shelf').hidden = !n;
+    document.body.classList.toggle('has-charms', !!n);
+  }
+
   /* ── Tonight's puzzle ───────────────────────────────────── */
   async function newNight() {
     night = P.deal(R.ROOMS, R.START);
+    night.charm = Week.charmTonight();
     held = []; look = null; photoPicture = null; swing = 0;
     shadow = X.create(); lamps = 1; grabbed = null;
     T.preload(night);
@@ -238,7 +254,7 @@
     }
     const finishes = P.use(t, pieces);
     held = held.filter(id => !pieces.includes(id));
-    look = { thing: t, mode: 'use', t: 0, pieces, finishes, played: new Set() };
+    look = { thing: t, mode: 'use', t: 0, pieces, finishes, charm: night.charm, played: new Set() };
   }
   function carry(id) {
     held.push(id); swingSpeed += 3.2; S.play('take');
@@ -307,7 +323,7 @@
       wantX = kx / len * TOP_SPEED; wantY = ky / len * TOP_SPEED;
     } else if (target) {
       const dx = target.x - booha.x, dy = target.y - booha.y, dist = Math.hypot(dx, dy);
-      if (dist < 6 && !pointer) target = null;
+      if (dist < 6 && !pointer && !target.thing) target = null;       // a piece is let go when touched
       else if (dist > 1) {
         const speed = Math.min(TOP_SPEED, dist * 4.5);
         wantX = dx / dist * speed; wantY = dy / dist * speed;
@@ -403,6 +419,7 @@
     state = 'locked'; lamps = 0.35;
     $('ak-title').hidden = true;
     $('ak-locked').hidden = false;
+    showShelf();
   }
   function stepKeychain(dt) {
     const pull = -booha.vx / TOP_SPEED * 0.55;
@@ -509,7 +526,7 @@
     }
     ctx.restore();
     ctx.restore();
-    if (!bare && state !== 'caught') { const r = ring(); T.keychain(ctx, held, r.x, r.y, r.size, CALM ? 0 : swing, held.includes(P.PRIZE)); }
+    if (!bare && state !== 'caught') { const r = ring(); T.keychain(ctx, held, r.x, r.y, r.size, CALM ? 0 : swing, held.includes(P.PRIZE), night.charm); }
     if (look) T.closeUp(ctx, look, view.w, view.h, CALM, ring(), photoPicture);
     if (state === 'caught' && grabbed) D.grab(ctx, view.w, view.h, clamp(grabbed.t / (CALM ? 900 : 520), 0, 1), grabbed.from);
     if (black > 0) { ctx.fillStyle = `rgba(2,2,4,${black})`; ctx.fillRect(0, 0, view.w, view.h); }
@@ -630,6 +647,7 @@
     canvas.addEventListener('pointerup', up);
     canvas.addEventListener('pointercancel', up);
     window.addEventListener('keydown', e => {
+      if (document.querySelector('.akc-view')) return;
       if (e.key === 'Escape' && state === 'asking') { stay(); return; }
       if (state === 'looking' && look && look.mode !== 'use' && look.t > LOOK_MIN_MS && !e.repeat) { closeLook(); return; }
       if (state === 'taking' && e.key === 'Escape') { answer(false); return; }
@@ -651,7 +669,7 @@
     $('ak-enter').addEventListener('click', () => {
       if (state !== 'title') return;
       S.wake();
-      $('ak-title').hidden = true;
+      $('ak-title').hidden = true; $('ak-shelf').hidden = true;
       state = 'walking';
       placeIn(R.START, 'down');
       setTimeout(() => S.play('door'), 120);
@@ -686,6 +704,7 @@
   }
 
   async function init() {
+    Charms.sound = (name, o) => { S.wake(); if (name === 'hush') S.hush(2600); else S.play(name, o); };
     listen();
     resize();
     await loadBooha();
@@ -700,7 +719,7 @@
     placeIn(R.START, 'down');
     $('ak-room').classList.remove('is-shown');
     if (Week.locked()) showLocked();
-    else { state = 'title'; $('ak-title').hidden = false; }
+    else { state = 'title'; $('ak-title').hidden = false; showShelf(); }
     $('ak-fade').classList.remove('on');
     last = performance.now();
     if (!raf) raf = requestAnimationFrame(frame);

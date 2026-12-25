@@ -54,8 +54,11 @@
     }
     return pictures.get(name);
   }
+  const charmArt = id => `charms/${id}`;
+  const boxOf = id => BOX[id] || [0.3, 0.055, 0.7, 0.95];       // every charm hangs by the same ring
   function namesFor(night) {
     const names = new Set(['keyring']);
+    if (night.charm) names.add(charmArt(night.charm));
     const add = (...list) => list.forEach(n => names.add(n));
     night.things.forEach(t => {
       if (t.type === 'piece') add(t.id);
@@ -168,7 +171,7 @@
   const GIFT_AT = { box: 2500, clock: 3900, music: 5900, doll: 3600 };
   const smooth = p => { const v = Math.max(0, Math.min(1, p)); return v * v * (3 - 2 * v); };
 
-  function gift(c, name, p, w, h, cy, size, ring) {
+  function gift(c, name, p, w, h, cy, size, ring, charm) {
     if (p <= 0) return;
     const up = smooth(p / 0.45), off = smooth((p - 0.7) / 0.3);
     const x = w / 2 + (ring.x - w / 2) * off, y = cy - size * 0.16 * up + (ring.y - cy + size * 0.16) * off;
@@ -177,7 +180,7 @@
     c.globalAlpha = 0.5 * up * (1 - off * 0.6);
     D.glow(c, x, y, wide * 0.95);
     c.restore();
-    if (name === P.PRIZE) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = up; D.glow(c, x, y, wide * 0.6); D.glow(c, x, y, wide * 0.32); c.restore(); }
+    if (name === P.PRIZE) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = up; D.glow(c, x, y, wide * 0.6); D.glow(c, x, y, wide * 0.32); c.restore(); if (charm) stamp(c, charmArt(charm), x, y, wide * 1.3, { alpha: up }); }
     else stamp(c, name, x, y, wide, { alpha: up });
   }
 
@@ -237,7 +240,7 @@
       // A turning key, then it goes with the lock.
       if (thing.type === 'box' && fly >= 1 && t < 1500) stamp(c, look.pieces[0], cx, y1 + (HASP[1] - 0.5 + 0.2) * w1, w1 * 0.3, { at: [0.5, 0.86], turn: Math.PI + smooth((t - 700) / 550) * 1.4 });
       if (thing.type === 'doll' && t > 2050 && t < 2350) { c.globalAlpha = 1; c.fillStyle = '#020204'; c.fillRect(0, 0, w, h); }
-      if (look.finishes) gift(c, thing.gives, (t - GIFT_AT[thing.type]) / (LENGTH[thing.type] - GIFT_AT[thing.type] - 100), w, h, cy, size, ring);
+      if (look.finishes) gift(c, thing.gives, (t - GIFT_AT[thing.type]) / (LENGTH[thing.type] - GIFT_AT[thing.type] - 100), w, h, cy, size, ring, look.charm);
     } else DRAW[thing.type](c, thing, cx, y1, w1, show);
     c.restore();
   }
@@ -255,15 +258,16 @@
 
   /* ── The keychain ───────────────────────────────────────── */
   // Everything Booha carries hangs from one ring and swings as he moves.
-  function keychain(c, held, x, y, size, swing, lit) {
+  function keychain(c, held, x, y, size, swing, lit, charm) {
     if (!held.length) return;
     c.save();
     c.globalAlpha = 0.92;
     const hang = held.filter(id => id !== P.PRIZE);
+    if (lit && charm) hang.push(charmArt(charm));
     const wide = size * 1.35;
     hang.forEach((id, i) => {
       const n = hang.length, lean = n === 1 ? 0 : (i / (n - 1) - 0.5) * Math.min(1.5, 0.5 * n);
-      const b = BOX[id], r = size * 0.36, w = id === 'doll-head' || id.startsWith('photo') ? wide * 0.62 : wide;
+      const b = boxOf(id), r = size * 0.36, w = id === 'doll-head' || id.startsWith('photo') ? wide * 0.62 : wide;
       const turn = -lean + swing * (1 + 0.12 * i);
       const at = id === 'musicbox-handle' ? [0.14, 0.4] : [(b[0] + b[2]) / 2, b[1] + 0.02];
       stamp(c, id, x + Math.sin(lean) * r, y + Math.cos(lean) * r, w, { at, turn: turn + (id === 'musicbox-handle' ? 1.3 : 0) });

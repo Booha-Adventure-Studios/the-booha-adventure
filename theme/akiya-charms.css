@@ -1,0 +1,49 @@
+/* Akiya charms (js/akiya-charms.js): the shelf and the close-up. Shared by
+   akiya.html and adventure-profile.html. */
+.akc-shelf { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 4px; }
+.akc-hang { position: relative; padding: 0; border: 0; background: none; cursor: pointer; transform-origin: 50% 9%; animation: akc-swing 4.4s ease-in-out infinite; -webkit-tap-highlight-color: transparent; }
+.akc-hang img { display: block; width: 88px; height: 88px; object-fit: contain; filter: drop-shadow(0 5px 7px rgba(0, 0, 0, .6)); }
+.akc-hang:focus-visible { outline: 2px solid #cfe3dc; outline-offset: 2px; border-radius: 6px; }
+.akc-copies { position: absolute; right: 4px; bottom: 4px; padding: 1px 6px; border-radius: 999px; background: rgba(0, 0, 0, .75); color: #e8d9b8; font-size: 11px; }
+@keyframes akc-swing { 0%, 100% { transform: rotate(-3.5deg); } 50% { transform: rotate(3.5deg); } }
+
+.akc-view { position: fixed; inset: 0; z-index: 9000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1vh; padding: max(10px, env(safe-area-inset-top, 0px)) 16px max(12px, env(safe-area-inset-bottom, 0px)); box-sizing: border-box; background: radial-gradient(circle at 50% 38%, #1b2022 0, #07080b 58%, #020204 100%); color: #dfe6e2; text-align: center; touch-action: none; animation: akc-in .35s ease-out; }
+@keyframes akc-in { from { opacity: 0; } }
+.akc-fig { position: relative; flex: 0 1 auto; width: min(66vh, 78vw, 470px); aspect-ratio: 1; transform-origin: 50% 9%; animation: akc-swing 5s ease-in-out infinite; }
+.akc-fig img { width: 100%; height: 100%; display: block; -webkit-user-drag: none; }
+.akc-odd { position: absolute; display: block; opacity: 0; pointer-events: none; transition: opacity .5s; }
+.akc-name { margin: 0; font-size: clamp(18px, 4vh, 27px); font-weight: 700; line-height: 1.35; }
+.akc-name small, .akc-line small { display: block; font-size: .62em; font-weight: 400; color: #98a5a0; }
+.akc-line { margin: .5vh 0 0; font-size: clamp(14px, 3vh, 19px); line-height: 1.5; color: #c3ceca; }
+.akc-line small { font-size: .8em; }
+.akc-nav { display: flex; justify-content: center; gap: 12px; margin-top: 1.6vh; }
+.akc-nav button { min-width: 52px; min-height: 46px; padding: 4px 20px; border: 1px solid rgba(190, 208, 202, .3); border-radius: 3px; background: rgba(8, 10, 13, .82); color: #e2e9e5; font: 600 16px/1 inherit; font-family: inherit; }
+.akc-nav button:focus-visible { outline: 2px solid #cfe3dc; outline-offset: 3px; }
+
+/* What is wrong with each. Places are measured from the pictures. */
+.akc-bell { animation: none; }
+.akc-comb .akc-odd { left: 47%; top: 60%; width: 1.5px; height: 30%; background: linear-gradient(#171311, rgba(23, 19, 17, .55)); transform: rotate(11deg) scaleY(0); transform-origin: 50% 0; transition: transform 5s ease-out, opacity .4s; border-radius: 50%; }
+.akc-comb.is-odd .akc-odd { opacity: 1; transform: rotate(11deg) scaleY(1); }
+.akc-beanbag.is-odd img { animation: akc-twitch .7s ease-in-out; transform-origin: 50% 45%; }
+@keyframes akc-twitch { 0%, 100% { transform: none; } 18% { transform: scale(1.05, .95) translateX(1.6%); } 34% { transform: scale(.96, 1.04) translateX(-1.8%) rotate(-2deg); } 55% { transform: scale(1.03, .98) translateX(1%) rotate(1.5deg); } 76% { transform: scale(.99, 1.01); } }
+.akc-daruma .akc-odd { left: 56.1%; top: 65.3%; width: 4.1%; height: 4.1%; border-radius: 50%; background: radial-gradient(circle at 40% 36%, #3c3630 0, #0d0b0a 42%); transform: translate(var(--lx, 0), var(--ly, 0)); transition: opacity 1.4s, transform .12s linear; }
+.akc-daruma.is-odd .akc-odd { opacity: .93; }
+.akc-marble .akc-odd { left: 53.6%; top: 69.6%; width: 3.6%; height: 8.6%; border-radius: 48% 48% 20% 20% / 26% 26% 8% 8%; background: #050505; filter: blur(1.2px); transition: opacity 2.6s; }
+.akc-marble.is-odd .akc-odd { opacity: .94; }
+.akc-bulb .akc-odd { left: 20%; top: 50.6%; width: 60%; height: 60%; border-radius: 50%; background: radial-gradient(circle, rgba(255, 236, 176, .95) 0, rgba(255, 190, 90, .5) 20%, rgba(255, 160, 60, .14) 46%, rgba(255, 160, 60, 0) 68%); mix-blend-mode: screen; transition: opacity .12s; }
+.akc-bulb.is-odd .akc-odd { opacity: 1; animation: akc-buzz .9s steps(2, end) infinite; }
+@keyframes akc-buzz { 0%, 100% { filter: brightness(1); } 47% { filter: brightness(.82); } 53% { filter: brightness(1.06); } }
+.akc-thread.is-odd img { animation: akc-pull 1.1s ease-out; }
+@keyframes akc-pull { 0%, 100% { transform: none; } 12% { transform: translateY(2.6%) scaleY(1.02); } 26% { transform: translateY(1%); } 38% { transform: translateY(3.4%) scaleY(1.03); } }
+.akc-cup .akc-odd { left: 30%; top: 40%; width: 40%; height: 44%; border-radius: 50%; background: radial-gradient(ellipse at 50% 82%, rgba(226, 226, 216, .3) 0, rgba(226, 226, 216, .12) 42%, rgba(226, 226, 216, 0) 70%); filter: blur(5px); transition: opacity 1.8s; }
+.akc-cup.is-odd .akc-odd { opacity: 1; animation: akc-steam 4.6s ease-in-out infinite; }
+@keyframes akc-steam { 0%, 100% { transform: none; } 50% { transform: translateY(-15%) scale(1.09, 1.16); } }
+.akc-crane.is-odd img { transform: scaleX(-1); }
+.akc-house .akc-odd { left: 61.2%; top: 72.6%; width: 5.2%; height: 6.2%; background: #0b0907; transition: opacity .06s; }
+.akc-house.is-odd .akc-odd { opacity: .93; }
+
+/* The section on the Adventure profile. */
+.akiya-charms { padding: 14px 12px 16px; border-radius: 24px; background: radial-gradient(ellipse at 50% 0, #20272a, #0a0b0f 75%); border: 2px solid rgba(190, 208, 202, .35); }
+.akiya-charms[hidden] { display: none; }
+@media (max-height: 480px) { .akc-view { flex-direction: row; gap: 3vw; } .akc-fig { width: min(84vh, 46vw); } .akc-words { min-width: 270px; } }
+@media (prefers-reduced-motion: reduce) { .akc-hang, .akc-fig, .akc-fig img, .akc-odd, .akc-view { animation: none !important; } }

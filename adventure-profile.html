@@ -30,6 +30,7 @@
     }
   </style>
   <script>document.documentElement.classList.add('token-checking');</script>
+  <link rel="stylesheet" href="theme/akiya-charms.css">
   <script src="./js/token.js"></script>
   <script src="./js/core/booha-skins.js"></script>
   <!-- ═══════════════════════════════════════════════════════ -->
@@ -488,6 +489,15 @@
     <div id="adv-collectibles"></div>
   </section>
 
+  <!-- Akiya charms: filled by js/akiya-charms.js, hidden until the first one is won. -->
+  <section class="akiya-charms" id="akiya-charms" aria-labelledby="akiya-charms-title" hidden>
+    <div class="adv-head">
+      <div><h2 id="akiya-charms-title">あきやの チャーム</h2><span class="adv-kicker">AKIYA CHARMS · From the House</span></div>
+      <b class="adv-head-num" id="akiya-charms-count"></b>
+    </div>
+    <div class="akc-shelf" id="akiya-charms-shelf"></div>
+  </section>
+
   <section class="wanderer-section" id="atlas" aria-labelledby="wanderer-title">
     <div class="adv-head">
       <div><h2 id="wanderer-title">たびびと ずかん</h2><span class="adv-kicker lime">WANDERER ATLAS · Wanderers Found</span></div>
@@ -597,6 +607,7 @@
 <script src="js/ui/tap-sfx.js"></script>
 <script src="js/utsu-sfx.js"></script>
 <script src="js/ui/karasuki-binder.js"></script>
+<script src="js/akiya-charms.js"></script>
 <script src="js/ui/world-portals.js"></script>
 
 

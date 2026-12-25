@@ -699,6 +699,11 @@
       "path": "tests/talk-house-ending.test.cjs",
       "status": "verify",
       "reason": "Talk Time House ending: due only when all five rooms are lit this week, counted only when the show finishes (stopped halfway plays again), once a week, mailbox until Sunday, room news kept apart from saved news, and the 8-second timeline."
+    },
+    {
+      "path": "tests/akiya.test.cjs",
+      "status": "verify",
+      "reason": "Akiya (the rebuilt house): every arrow has a way back and never drops Booha on another arrow, pictures on disk, 3,000 dealt nights all finishable with at most two things in a room, the shadow silent before the first key, catching a player who stands still and losing one who runs, mashing making it faster than Booha, twelve different charms in twelve weeks, and captures and charms written into the student's save with the lock on the third."
     }
   ]
 }

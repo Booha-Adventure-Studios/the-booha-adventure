@@ -28,6 +28,7 @@ the rules the code follows. Change the rules here first, then the code.
 | Weekly | Sunday (Tokyo) | stars, link stars, rainbow stars, crowns, weekly medals, arcade unlocks, wearable weekly skin, maze arrival reward |
 | Permanent | never | level and rank coin, trophies, postcards, skin collection, Wanderers, travelers, Karasuki Cards, world records |
 | Odd finds | never (earned weekly) | Karasuki finds (section 3) |
+| Akiya charms | never (one a week) | twelve odd things from the house: the first escape each week wins one not owned yet, then second copies. Shelf shows owned only, no total. `js/akiya-charms.js` |
 
 Weekly rewards show this week's effort and vanish on Sunday without leaving
 a "missed" mark. Permanent rewards only ever grow.

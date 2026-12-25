@@ -14,6 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Booha Adventure">
 <link rel="apple-touch-icon" href="/the-booha-adventure/icons/icon-512.png">
 <link rel="stylesheet" href="theme/akiya.css">
+<link rel="stylesheet" href="theme/akiya-charms.css">
 <title>Akiya</title>
 <!-- Akiya, rebuilt: walk through a dark house. Being built in steps and not
      linked from anywhere yet. Will replace family-room.html. -->
@@ -54,11 +55,15 @@
 
 <section id="ak-out" class="ak-cover" role="dialog" aria-modal="true" aria-labelledby="ak-out-text" hidden>
   <p id="ak-out-text" class="ak-say ak-big" lang="ja">でられた！<span lang="en">You got out.</span></p>
+  <div id="ak-won" class="ak-won" hidden><img id="ak-won-img" alt=""><p class="ak-say"><b id="ak-won-jp" lang="ja"></b><span id="ak-won-en"></span></p></div>
   <div class="ak-choices">
     <button id="ak-again" class="ak-choice" type="button"><span lang="ja">もういちど はいる</span><small>Go back in</small></button>
     <button id="ak-home" class="ak-choice is-quiet" type="button"><span lang="ja">かえる</span><small>Leave</small></button>
   </div>
 </section>
+
+<!-- Charms won so far; under the title and on the locked door. -->
+<div id="ak-shelf" class="akc-shelf ak-shelf" aria-label="チャーム / Charms" hidden></div>
 
 <!-- Before a piece comes along: its close-up is on the canvas above this. -->
 <section id="ak-take" class="ak-ask-low" role="dialog" aria-labelledby="ak-take-text" hidden>
@@ -104,6 +109,7 @@
 <script src="./js/akiya-things.js"></script>
 <script src="./js/akiya-sound.js"></script>
 <script src="./js/akiya-shadow.js"></script>
+<script src="./js/akiya-charms.js"></script>
 <script src="./js/akiya-week.js"></script>
 <script src="./js/akiya.js"></script>
 </body>

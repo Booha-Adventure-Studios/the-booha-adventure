@@ -8,6 +8,9 @@
    sent, so closing the page does not undo it. Three captures lock the house
    until Sunday.
 
+   The week's first escape also adds the charm it won (js/akiya-charms.js),
+   in the same write.
+
    akiya.html?test=1 plays without reading or writing any of it.
    ============================================================ */
 (function () {
@@ -27,16 +30,19 @@
       return { captures: whole(saved && saved.captures), escapes: whole(saved && saved.escapes) };
     } catch (_) { return { ...testing }; }
   }
-  function add(what) {
+  const Charms = window.BoohaAkiyaCharms;
+  if (TEST) Charms.pretend({});
+  function add(what, charm) {
     const now = read(); now[what] += 1;
     testing = { ...now };                                 // still counts if the save will not take it
-    if (TEST) return now;
+    if (TEST) { if (charm) { const box = { akiya: { charms: Charms.owned() } }; Charms.addTo(box, charm, Date.now()); Charms.pretend(box.akiya.charms); } return now; }
     try {
       const data = store().load();
       const weekly = data.weekly || (data.weekly = {});
       const worlds = weekly.worlds || (weekly.worlds = {});
       const room = worlds.familyRoom || (worlds.familyRoom = {});
       room.akiya = { captures: now.captures, escapes: now.escapes };
+      if (charm) Charms.addTo(data, charm, Date.now());
       store().save(data);
       if (window.BoohaSync && window.BoohaSync.checkpoint) window.BoohaSync.checkpoint('adventure');
     } catch (err) { console.warn('[Akiya] not saved', err); }
@@ -46,7 +52,9 @@
   window.BoohaAkiyaWeek = {
     LIMIT, TEST, read,
     capture: () => add('captures'),
-    escape: () => add('escapes'),
+    escape: charm => add('escapes', charm),
+    // The charm waiting in tonight's last box, or null once this week's is won.
+    charmTonight: () => (read().escapes ? null : Charms.next(Charms.owned())),
     locked: () => read().captures >= LIMIT,
     // Test mode only: open the house again.
     reset() { testing = { captures: 0, escapes: 0 }; },

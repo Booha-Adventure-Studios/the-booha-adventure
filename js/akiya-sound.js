@@ -178,6 +178,8 @@
     wake, play,
     isMuted: () => muted,
     setMuted(on) { muted = !!on; if (ctx) bus.gain.setTargetAtTime(muted ? 0 : 1, ctx.currentTime, 0.04); },
+    // Everything goes quiet for a moment.
+    hush(ms) { if (!ctx || muted) return; bus.gain.setTargetAtTime(0, ctx.currentTime, 0.05); setTimeout(() => { if (!muted) bus.gain.setTargetAtTime(1, ctx.currentTime, 0.5); }, ms); },
     rest() { if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); },
   };
 })();
