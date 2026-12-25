@@ -26,10 +26,18 @@ const expectedDimensions = {
   'patricia_hollingshead-2.webp': [1024, 1024],
 };
 
+// Conversation poses share each character's standing canvas.
+for (const [name, dimensions] of Object.entries(expectedDimensions)) {
+  if (!name.endsWith('-1.webp')) continue;
+  const base = name.slice(0, -'-1.webp'.length);
+  expectedDimensions[`${base}-speaking.webp`] = dimensions;
+  expectedDimensions[`${base}-reacting.webp`] = dimensions;
+}
+
 const actual = fs.readdirSync(assetDir)
   .filter((name) => /^.+\.webp$/.test(name) && name !== 'kurobane_shizuma-profile.webp')
   .sort();
-assert.deepStrictEqual(actual, Object.keys(expectedDimensions).sort(), 'Utsuroba must contain the expected 12 drifter WebP files');
+assert.deepStrictEqual(actual, Object.keys(expectedDimensions).sort(), 'Utsuroba must contain the expected 24 drifter WebP files');
 
 function readWebp(file, name) {
   assert(file.length > 25, `${name} must not be empty`);
@@ -64,4 +72,4 @@ assert.strictEqual(
 );
 assert(!/assets\/img\/drifters\/[^'"\s]+\.png/i.test(data), 'Utsuroba must not reference retired drifter PNG paths');
 
-console.log('Utsuroba drifter audit passed: all 12 transparent sprites are lossy WebP assets with stable dimensions and references.');
+console.log('Utsuroba drifter audit passed: all 24 transparent sprites are lossy WebP assets with stable dimensions and references.');

@@ -301,6 +301,16 @@
       "reason": "Profile-hosted Daily Check must receive the shared seasonal marker before its overlay loads."
     },
     {
+      "path": "tests/utsuroba-voice.test.cjs",
+      "status": "verify",
+      "reason": "Drifter voices: every line has a recording, one line at a time, the weekly heard list, mashing ends the quest, and clues at the quest's reading level."
+    },
+    {
+      "path": "tests/utsuroba-conversation.test.cjs",
+      "status": "verify",
+      "reason": "Drifter conversations: lines and buttons for every quest state, and the scene's wiring to voices, music, saving and the mash rule."
+    },
+    {
       "path": "tests/utsuroba-dialogue.test.cjs",
       "status": "verify",
       "reason": "Current Utsuroba ambient-dialogue contract."

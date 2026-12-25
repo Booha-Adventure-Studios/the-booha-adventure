@@ -30,9 +30,9 @@
     },
     "js/utsuroba.js": {
       "kind": "split-later",
-      "ceiling": 4253,
-      "listedAt": 4153,
-      "reason": "Utsuroba world in one block; split when Utsuroba work comes up."
+      "ceiling": 4072,
+      "listedAt": 3972,
+      "reason": "Utsuroba world in one block; Drifter conversations moved to js/utsuroba-conversation.js. Split more when Utsuroba work comes up."
     },
     "js/destruction_1.js": {
       "kind": "exception",

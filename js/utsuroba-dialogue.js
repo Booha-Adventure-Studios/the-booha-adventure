@@ -248,4 +248,94 @@
       ]
     }
   };
+
+  // What a Drifter says about the quest itself. waiting and thanks are their
+  // own words; everyone shares the rest. Every line has a recording.
+  const everyone = {
+    completed: L('Thanks for helping me! Come back next week.', '手伝ってくれてありがとう！また来週来てください。', { '手伝':'てつだ', '来週':'らいしゅう', '来':'き' }),
+    resting: L('I don’t need help this week. Come back next week.', '今週は助けがいりません。また来週来てください。', { '今週':'こんしゅう', '助':'たす', '来週':'らいしゅう', '来':'き' }),
+    allFound: L('All memories found.', 'すべての記憶が見つかりました。', { '記憶':'きおく', '見':'み' }),
+    reading: L('The memory is open. Reconstruct it.', '記憶が開いている。もう一度組み立てよう。', { '記憶':'きおく', '開':'ひら', '一度':'いちど', '組':'く', '立':'た' }),
+    collected: L('You have a memory… give it to me?', '記憶を持っているんだね…渡してくれる？', { '記憶':'きおく', '持':'も', '渡':'わた' }),
+    friendFirst: L('Please help my friend first…', '先に友達を助けてあげて…', { '先':'さき', '友達':'ともだち', '助':'たす' }),
+    replay: L('Would you like to remember this memory again this week?', '今週もこの記憶を思い出しますか？', { '今週':'こんしゅう', '記憶':'きおく', '思':'おも', '出':'だ' })
+  };
+  const own = {
+    ks: {
+      waiting: L('Hurry up, you little blob.', '急げ、小さなかたまり。', { '急':'いそ', '小':'ちい' }),
+      thanks: L('Thank you… don\'t slow me down again.', 'ありがとう…もう足を引っぱるな。', { '足':'あし', '引':'ひ' })
+    },
+    nto: {
+      waiting: L('See you soon, cutie.', 'またすぐ会おうね、かわいい子。', { '会':'あ', '子':'こ' }),
+      thanks: L('Thank you! You\'re the best!', 'ありがとう！君は最高だよ！', { '君':'きみ', '最高':'さいこう' })
+    },
+    cg: {
+      waiting: L('I\'ll be waiting here… don\'t take too long.', 'ここで待っています…あまり遅くならないでね。', { '待':'ま', '遅':'おそ' }),
+      thanks: L('Thank you… I really mean it.', 'ありがとう…本当にそう思っています。', { '本当':'ほんとう', '思':'おも' })
+    },
+    bh: {
+      waiting: L('Take your time. I\'m not going anywhere.', 'ゆっくりでいいよ。ぼくは、どこにも行かないから。', { '行':'い' }),
+      thanks: L('Thank you. I think I can stay now.', 'ありがとう。もう、ここにいられる気がする。', { '気':'き' })
+    },
+    bk: {
+      waiting: L('Go on, then. I\'m not worried.', 'さっさと行け。心配なんかしていない。', { '行':'い', '心配':'しんぱい' }),
+      thanks: L('Thanks. Don\'t tell anyone I said that.', 'ありがとう。俺がそう言ったことは、誰にも言うな。', { '俺':'おれ', '言':'い', '誰':'だれ' })
+    },
+    ph: {
+      waiting: L('Be careful out there, sweetpea.', '外では気をつけてね、かわいい子。', { '外':'そと', '気':'き', '子':'こ' }),
+      thanks: L('Thank you, darling. You brought it home.', 'ありがとう、いい子ね。ちゃんと持って帰ってきてくれたのね。', { '子':'こ', '持':'も', '帰':'かえ' })
+    }
+  };
+  window.UTSUROBA_QUEST_DIALOGUE = {};
+  Object.keys(own).forEach(function (id) {
+    window.UTSUROBA_QUEST_DIALOGUE[id] = Object.assign({}, everyone, own[id]);
+  });
+
+  // Once the Memory Garden is open this week, these replace the usual
+  // greeting; once Bryan's welcome is remembered too, the second set does.
+  window.UTSUROBA_GARDEN_DIALOGUE = {
+    ks: {
+      convergenceGreeting: [
+        L('The garden is open.', '庭が開いた。', { '庭':'にわ', '開':'ひら' }),
+        L('Ned found his candy. Chagrin found his reflection.', 'ネドはキャンディを見つけた。チャグリンは自分の影を見つけた。', { '見':'み', '自分':'じぶん', '影':'かげ' }),
+        L('I think I know where Chiyo went now.', 'チヨがどこへ行ったのか、今なら分かる気がする。', { '行':'い', '今':'いま', '分':'わ', '気':'き' })
+      ],
+      relationshipGreeting: [
+        L('Bryan remembers a welcome.', 'ブライアンは、歓迎されたことを覚えている。', { '歓迎':'かんげい', '覚':'おぼ' }),
+        L('Maybe Utsuroba is learning how to keep people here.', 'うつろばは、人がいられる場所になろうとしているのかもしれない。', { '人':'ひと', '場所':'ばしょ' }),
+        L('I want to hear the whole story.', '話を全部聞きたい。', { '話':'はなし', '全部':'ぜんぶ', '聞':'き' })
+      ]
+    },
+    nto: {
+      convergenceGreeting: [
+        L('The garden is growing!', '庭が育っているよ！', { '庭':'にわ', '育':'そだ' }),
+        L('Kurobane found his lantern, Chagrin found his reflection — my silly candy belongs with them too!', 'クロバネは灯り、チャグリンは自分の影を見つけた。ぼくのおかしなキャンディも、そこに仲間入りだよ！', { '灯り':'あかり', '自分':'じぶん', '影':'かげ', '見':'み', '仲間入':'なかまい' }),
+        L('Maybe remembering together is the best part.', 'みんなで思い出すのが、一番いいのかもね。', { '思':'おも', '出':'だ', '一番':'いちばん' })
+      ],
+      relationshipGreeting: [
+        L('Bryan has a welcome memory!', 'ブライアンに、歓迎された記憶があるんだって！', { '歓迎':'かんげい', '記憶':'きおく' }),
+        L('That is much better than losing a candy.', 'キャンディをなくすより、ずっといいね。', {}),
+        L('We should save the sentence somewhere safe.', 'その言葉を、安全な場所にしまっておこう。', { '言葉':'ことば', '安全':'あんぜん', '場所':'ばしょ' })
+      ]
+    },
+    cg: {
+      convergenceGreeting: [
+        L('The garden is quiet.', '庭は静かです。', { '庭':'にわ', '静':'しず' }),
+        L('Kurobane found his lantern… Ned found his candy…', 'クロバネは灯りを見つけて…ネドはキャンディを見つけて…', { '灯り':'あかり', '見':'み' }),
+        L('And I can look at the glass now.', 'そして、私は今、ガラスを見られます。', { '私':'わたし', '今':'いま', '見':'み' })
+      ],
+      relationshipGreeting: [
+        L('Bryan found words under the rain.', 'ブライアンは、雨の下で言葉を見つけました。', { '雨':'あめ', '下':'した', '言葉':'ことば', '見':'み' }),
+        L('Someone told him he could stay.', '誰かが、ここにいていいと言ってくれたんです。', { '誰':'だれ', '言':'い' }),
+        L('I like that memory.', 'その記憶が好きです。', { '記憶':'きおく', '好':'す' })
+      ]
+    },
+    bh: {
+      relationshipGreeting: [
+        L('The others heard my memory.', 'みんなが、ぼくの記憶を聞いてくれた。', { '記憶':'きおく', '聞':'き' }),
+        L('Their stories made the welcome feel real.', 'みんなの話を聞いて、歓迎が本物だと思えた。', { '話':'はなし', '聞':'き', '歓迎':'かんげい', '本物':'ほんもの', '思':'おも' }),
+        L('I do not feel new here anymore.', 'もう、ここで新入りだとは感じない。', { '新入':'しんい', '感':'かん' })
+      ]
+    }
+  };
 })();

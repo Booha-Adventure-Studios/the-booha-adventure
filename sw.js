@@ -300,7 +300,11 @@ const CURRENT_CACHES = {
   // js/invaders-dark.js, -flip.js, -king.js, -giant.js and -ending.js. No bump.
   // Booha Invaders pass 18: a Dotty for each room, all music made in code (js/invaders-songs.js)
   // and an outro on the intro player; the recorded music and end video are gone. No bump.
-  pages:  'booha-pages-2026-638',
+  // Drifter voices pass 1: utsuroba.html and karasuki.html load the voice files
+  // (js/utsuroba-voice.js, js/utsuroba-voice-lines.js) and Talk Time House's tap
+  // rules; Karasuki clues follow the quest's reading level (js/karasuki.js).
+  // Pass 2: spoken conversations with a large Drifter (js/utsuroba-conversation.js).
+  pages:  'booha-pages-2026-639',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first
@@ -604,7 +608,8 @@ const CURRENT_CACHES = {
   // that scroll (js/millersburg.js, millersburg.html, theme/millersburg.css); network-first, no bump.
   assets: 'booha-assets-2026-687',
   // Utsuroba episodes gained vocabulary (8 words per memory per level).
-  decks:  'booha-decks-2026-315',
+  // Drifter clues say "I", word for word as they were recorded.
+  decks:  'booha-decks-2026-316',
 };
 
 const PAGE_CACHE  = CURRENT_CACHES.pages;

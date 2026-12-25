@@ -214,6 +214,10 @@
     });
   }
 
+  /* Drop one decoded sound. Long voice lines would otherwise pile up in
+     memory; load() fetches it again (from the browser cache) if needed. */
+  function unload(name) { buffers.delete(name); }
+
   /* Audio Pass 4: music volume that works on iPad. iOS ignores writes to
      <audio>.volume (it always reads back 1), so every quieter music level
      and every "duck the music" moment did nothing there. On those browsers
@@ -266,5 +270,7 @@
     context: function () { return ensure(); },
     setVolume: setVolume,
     stop: stop,
+    unload: unload,
+    buffer: function (name) { return buffers.get(name) || null; },
   };
 })();

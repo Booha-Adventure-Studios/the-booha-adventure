@@ -20,7 +20,7 @@ const url = m[1];
 assert(/root\.BOOHA_MEDIA = Object\.freeze\(\{ audioRoot: AUDIO_ROOT \}\);/.test(config), 'media-config.js exposes BOOHA_MEDIA.audioRoot');
 
 const host = new URL(url).host;
-const app = childProcess.execFileSync('git', ['ls-files', '-z'], { cwd: root }).toString('utf8').split('\0')
+const app = childProcess.execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: root }).toString('utf8').split('\0')
   .filter((f) => /\.(m?js|html|json)$/.test(f) && !f.startsWith('tests/') && !f.startsWith('tools/'))
   .filter((f) => fs.existsSync(path.join(root, f)));
 const copies = app.filter((f) => f !== CONFIG && read(f).includes(host));
@@ -39,6 +39,7 @@ const CONSUMERS = {
   // Millersburg plays sentence, question and choice clips by month (Dec 2026).
   'js/millersburg.js': /return \(window\.BOOHA_MEDIA && window\.BOOHA_MEDIA\.audioRoot\) \|\| '';/,
   // Talk Time derives its sibling talk_time/ folder from the same root (Dec 2026).
+  'js/utsuroba-voice.js': /\(root\.BOOHA_MEDIA && root\.BOOHA_MEDIA\.audioRoot\) \|\| ''/,
   'js/talk-time.js': /\(root\.BOOHA_MEDIA && root\.BOOHA_MEDIA\.audioRoot\) \|\| ''/,
 };
 for (const [file, re] of Object.entries(CONSUMERS)) assert.match(read(file), re, `${file} reads BOOHA_MEDIA.audioRoot`);
@@ -63,6 +64,8 @@ before('study-deck.html', "js/stream-core.js'");
 before('juku.html', "'js/juku-config.js'");
 before('tug_o_war.html', '<script src="js/tug-o-war.js">');
 before('millersburg.html', '<script src="./js/millersburg.js">');
+before('utsuroba.html', '<script src="js/utsuroba-voice.js">');
+before('karasuki.html', '<script src="js/utsuroba-voice.js">');
 before('talk-time-house.html', '<script src="./js/talk-time.js">');
 // Daily Check reminder pages load daily-check.js too.
 for (const page of ['maze.html', 'curriculum/pb/games-index.html', 'curriculum/br/games-index.html', 'curriculum/bc/games-index.html']) {
@@ -71,4 +74,4 @@ for (const page of ['maze.html', 'curriculum/pb/games-index.html', 'curriculum/b
 assert(/'js\/calendar\.js', 'js\/core\/media-config\.js', 'js\/juku-config\.js'/.test(read('juku.html')),
   'juku.html loads media-config.js in its sequential engine list, before juku-config.js');
 
-console.log(`Audio root single source passed: one definition (${host}), ${Object.keys(CONSUMERS).length} consumers, 7 pages load it first.`);
+console.log(`Audio root single source passed: one definition (${host}), ${Object.keys(CONSUMERS).length} consumers, 9 pages load it first.`);

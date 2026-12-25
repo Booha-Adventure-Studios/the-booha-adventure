@@ -71,7 +71,7 @@ assert.match(utsurobaWorld, /UtsuFurigana\.sentence/,
   'drifter dialogue should render Japanese support with furigana');
 assert.match(utsurobaWorld, /dp-quest-track/,
   'drifter cards should show the short ask-find-restore quest loop');
-assert.match(utsurobaWorld, /questTrackHTML\(drifter, quest, hasRestoredMemory\)/,
+assert.match(utsurobaWorld, /questTrackHTML\(drifter, active, drifterRestoredThisWeek\(drifter\)\)/,
   'drifter quest progress should reflect the current save state');
 assert.match(karasukiPage, /src="js\/utsuroba-data\.js"/,
   'Karasuki should load the shared drifter identity data');

@@ -10,7 +10,7 @@ These are enforceable file/cache limits or runtime targets, not claims about eve
 | Maximum seasonal image | Karasuki rooms 300 KiB; hub, homework and Maze backgrounds 360 KiB; Millersburg rooms 500 KiB; Millersburg fight arenas 240 KiB; lossy WebP, same size as the default |
 | Maximum decoded room neighborhood cache | current room + direct exits |
 | Maximum decoded Wanderer cache | 48 MiB |
-| Maximum deployed image payload | 79 MiB (every raster under assets/img counts, including every seasonal look) |
+| Maximum deployed image payload | 80 MiB (every raster under assets/img counts, including every seasonal look) |
 | Seasonal image directory | 20 MiB total |
 | Karasuki in-play image set | defaults plus the largest set one look shows ≤ 6.25 MiB |
 | Millersburg in-play image set | defaults plus the largest set one look shows ≤ 12 MiB |
@@ -20,7 +20,7 @@ These are enforceable file/cache limits or runtime targets, not claims about eve
 | Profile, Blitz, Menu image directories | 1.6 / 1.4 / 0.5 MiB |
 | Lossless WebP policy | explicit allowlist only; all other deployed WebP images must be lossy |
 | Root image-directory payload | 8 MiB |
-| Drifter image-directory payload | 1.8 MiB |
+| Drifter image-directory payload | 2.75 MiB |
 | Grimmerglen image-directory payload | 12.9 MiB |
 | Family Room image-directory payload | 3 MiB |
 | Intro pictures, `assets/intro/<look>/` (1536×1024 lossy WebP q80) | 480 KiB per file; 10.5 MiB total |
@@ -75,7 +75,7 @@ Keep it working:
 - Revisit only if the published site passes about 700 MB. Even then, trim
   art first.
 
-The 79 MiB image ceiling is the complete deployed image inventory, not the
+The 80 MiB image ceiling is the complete deployed image inventory, not the
 amount a student downloads on one visit. Worlds load their art as needed; the
 service worker does not precache world images in bulk. Seasonal files are
 only requested when the app selects their look. The global limit guards total
@@ -134,7 +134,7 @@ look a phase names must have art, and adding a world needs one budget line
 rooms 500 KiB (more detailed; 388–479 KiB at the same q75). In play, a
 world's defaults plus the largest set one look shows (its own files plus the
 ones it fills from) stay under 6.25 MiB for Karasuki and 12 MiB for
-Millersburg. The `seasonal` directory has a 20 MiB ceiling and the 79 MiB
+Millersburg. The `seasonal` directory has a 20 MiB ceiling and the 80 MiB
 deployment cap counts every look; both were raised from 7.5 and 64 MiB for
 Millersburg's Christmas and winter rooms (December 2026; the winter rooms run
 261–343 KiB, 4.57 MiB for the set). They measure what is

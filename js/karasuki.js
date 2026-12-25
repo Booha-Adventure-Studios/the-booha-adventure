@@ -708,9 +708,10 @@ const HAPPY_HOUSE_PORTAL = {
     return false;
   }
 
+  // The clue must match the reading level the quest was accepted at.
   function getQuestEpisode(quest) {
-    return quest && quest.episodeId && window.UTSUROBA_EPISODES
-      ? window.UTSUROBA_EPISODES[quest.episodeId] : null;
+    return quest && quest.episodeId && window.UTSUROBA_EPISODES_RESOLVE
+      ? window.UTSUROBA_EPISODES_RESOLVE(quest.episodeId, quest.readingDifficulty) || null : null;
   }
 
   function buildWeeklyOrbs() {

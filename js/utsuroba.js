@@ -1147,23 +1147,9 @@
      length as boo-dance.mp3 (~10.6s measured). DANCE_MS is the energetic
      phase; DANCE_SETTLE_MS is the wind-down that follows it (shared with
      the settleEase calc in drawFrame() so the two can't drift apart);
-     together they land on 11000ms. THANK_YOU_PANEL_MS is unrelated to
-     the dance itself — just how long the post-celebration card stays up
-     before auto-dismissing. */
+     together they land on 11000ms. */
   const DANCE_MS           = 10100;
   const DANCE_SETTLE_MS    = 900;
-  const THANK_YOU_PANEL_MS = 7200;
-
-  const THANK_YOU = {
-    ks:  { en:"Thank you… don't slow me down again.", jp:'ありがとう…もう遅れないで。', readings:{ '遅れないで':'おくれないで' } },
-    nto: { en:"Thank you! You're the best!", jp:'ありがとう！最高だよ！', readings:{ '最高':'さいこう' } },
-    cg:  { en:"Thank you… I really mean it.", jp:'ありがとう…本当にそう思ってる。', readings:{ '本当':'ほんとう', '思ってる':'おもってる' } },
-  };
-  const WAITING_LINES = {
-    ks:  { en:"Hurry up, you little blob." },
-    nto: { en:"See you soon, cutie." },
-    cg:  { en:"I'll be waiting here… don't take too long." },
-  };
 
   /* ═══════════════════════════════════════════
      STYLES
@@ -1292,7 +1278,7 @@
       #buki-fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:20;}
       .booha-profile-exit{position:fixed;left:16px;top:16px;z-index:260;display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid rgba(216,168,255,.46);border-radius:999px;background:rgba(9,0,18,.82);color:#f1d9ff;font:700 11px/1.2 Georgia,serif;letter-spacing:.03em;text-decoration:none;box-shadow:0 0 16px rgba(100,30,160,.18);transition:background .18s,border-color .18s,transform .18s;}
       .booha-profile-exit:hover,.booha-profile-exit:focus-visible{background:rgba(39,0,65,.92);border-color:#d8a8ff;outline:none;transform:translateY(-1px);}
-      #rotate-overlay{display:none;position:fixed;inset:0;z-index:9999;background:#000;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:max(32px,env(safe-area-inset-top,0px)) max(32px,env(safe-area-inset-right,0px)) max(32px,env(safe-area-inset-bottom,0px)) max(32px,env(safe-area-inset-left,0px));overscroll-behavior:none;touch-action:none;}
+      #rotate-overlay{display:none;position:fixed;inset:0;z-index:10005;background:#000;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:max(32px,env(safe-area-inset-top,0px)) max(32px,env(safe-area-inset-right,0px)) max(32px,env(safe-area-inset-bottom,0px)) max(32px,env(safe-area-inset-left,0px));overscroll-behavior:none;touch-action:none;}
       #rotate-overlay.is-visible{display:flex !important;}
       .rotate-phone{font-size:64px;display:block;animation:rotatehint 2.4s ease-in-out infinite;transform-origin:center;}
       @keyframes rotatehint{0%,100%{transform:rotate(0deg);}40%,60%{transform:rotate(-90deg);}}
@@ -1447,32 +1433,8 @@
       #utsuroba-exit-overlay{padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));box-sizing:border-box;overscroll-behavior:none;touch-action:none;}
       #utsuroba-exit-overlay>div{max-height:calc(var(--utsuroba-viewport-height,100dvh) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 32px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;}
       #utsuroba-exit-overlay button{min-width:44px;min-height:44px;}
-      #utsuroba-drifter-panel{width:min(560px,calc(var(--utsuroba-viewport-width,100vw) - 16px));max-height:min(38dvh,260px,calc(var(--utsuroba-viewport-height,100dvh) * .38));overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;scrollbar-gutter:stable;}
       #utsuroba-drifter-panel .dp-btn{min-height:44px;}
       @media(max-width:700px){#utsuroba-reading-challenge-button{top:51px;right:10px;padding:7px 10px;font-size:10px}.weekly-reading-card,.reading-journal-card{padding:21px 16px}.utsu-profile-pop-box{padding:32px 20px 24px}.weekly-reading-close,.weekly-reading-close-btn,.reading-journal-close{min-width:44px;min-height:44px}}
-      /* ══ DRIFTER PANEL ══
-         Round 2 Pass 1: the drifter-panel-specific CSS that used to live
-         here (its own #utsuroba-drifter-panel sizing plus a full copy of
-         the .dp-* content classes) has moved into js/utsu-card.js, the
-         shared "parchment card" component now also used by the orb
-         panel, thank-you panel, and wrong-memory toast. That file also
-         fixes the old mobile-bigger-than-desktop max-height bug. */
-      /* Thank-you panel: was the default edge-to-edge bottom sheet
-         (.utsu-card with no .is-floating), which read as huge next to
-         the compact centered orb reading panel. .ty-panel reuses
-         .is-floating's compact sizing and centers it the same way the
-         orb panel centers itself, so the two feel like one family — the
-         eyebrow label and the portrait's one-time halo flash are what
-         keep this one reading as "quest complete" rather than "read a
-         clue". */
-      .utsu-card.is-floating.ty-panel{top:50%;bottom:auto;
-        transform:translate(-50%,-50%) scale(.94);
-        transition:transform .5s cubic-bezier(.34,1.56,.64,1);}
-      .utsu-card.is-floating.ty-panel.open{transform:translate(-50%,-50%) scale(1);}
-      .ty-eyebrow{font-size:clamp(.6rem,1.7vw,.68rem);letter-spacing:.14em;
-        text-transform:uppercase;color:#9a7850;margin:0 0 8px;opacity:.85;
-        font-family:'Georgia',serif;}
-      .ty-panel .ty-line{font-size:clamp(1rem,3vw,1.2rem);font-weight:700;color:#1e140a;}
     `;
     document.head.appendChild(s);
   }
@@ -1749,7 +1711,6 @@
     if (drifterPanel) return;
     drifterPanel = document.createElement('div');
     drifterPanel.id = 'utsuroba-drifter-panel';
-    drifterPanel.className = 'utsu-card is-floating';
     drifterPanel.setAttribute('role', 'dialog');
     drifterPanel.setAttribute('aria-modal', 'true');
     drifterPanel.setAttribute('aria-label', 'Drifter memory conversation');
@@ -1783,11 +1744,6 @@
   const DRIFTER_UI_READINGS = {
     '手がかりを探す': 'てがかりをさがす',
     '記憶を戻す': 'きおくをもどす',
-    '助けを続ける': 'たすけをつづける',
-    '助けをやめる': 'たすけをやめる',
-    '記憶が開いている。再構成しよう。': 'きおくがひらいている。さいこうせいしよう。',
-    '先に友達を助けてあげて…': 'さきにともだちをたすけてあげて…',
-    'すべての記憶が見つかりました。': 'すべてのきおくがみつかりました。',
   };
 
   function furiJP(value, readings) {
@@ -2645,328 +2601,168 @@
     refreshReadingChallengeButton();
   }
 
-  function openDrifterPanel(drifter, forcedQuest = null) {
-    if (performance.now() < drifterPanelCooldown || !drifter || !drifterPanel) return;
+  /* ── Conversations ──────────────────────────────────────────
+     js/utsuroba-conversation.js decides what is said and shows the scene;
+     js/utsuroba-voice.js speaks. Quest state and saving stay here. */
+  const VOICE_LINES = window.UTSUROBA_VOICE_LINES;
+  const Voice = window.UtsurobaVoice;
+  let drifterScene = null;
 
-    if (window.UtsuSfx) window.UtsuSfx.panelOpen();
-    drifterPanelPreviousFocus = document.activeElement;
-    pauseUtsurobaFrameLoop();
-    drifterPanelOpen  = true;
-    state.inputLocked = true;
-    state.clickTarget = null;
-    drifterPanel.setAttribute('aria-hidden', 'false');
-    try { music.pause(); } catch(_) {}
+  function ensureDrifterScene() {
+    if (drifterScene) return drifterScene;
+    const sfx = window.BoohaSFX;
+    drifterScene = window.UtsurobaConversation.createScene({
+      el: drifterPanel,
+      voice: Voice.createVoice({ sfx, lines: VOICE_LINES, rules: window.BoohaTalkHouseRules }),
+      mash: window.BoohaTalkHouseRules.createMash(() => performance.now()),
+      loudnessFor: (id, text) => window.UtsurobaConversation.loudness(sfx.buffer(Voice.fileFor(VOICE_LINES, id, text))),
+      canHear: (id, text) => !!Voice.fileFor(VOICE_LINES, id, text),
+      isHeard: (id, text) => Voice.isHeard(weeklyDrifterRecord(id), VOICE_LINES, id, text),
+      markHeard(id, text) {
+        const data = loadSave();
+        if (Voice.markHeard(weeklyDrifterRecord(id, data, true), VOICE_LINES, id, text)) writeSave(data);
+      },
+      typeTick: playTypeTick,
+      onMash: boohaEndsQuest,
+      onClose: closeDrifterPanel,
+      calm: REDUCED_MOTION,
+    });
+    return drifterScene;
+  }
 
-    /* Round 2 Pass 1: accent the shared card with this drifter's own
-       motif color (same lantern/candy/reflection/thorn/ribbon language
-       already used by their orb and reading-modal portrait ring) so six
-       different voices don't all get the identical tan box. */
-    if (window.UtsuCard) {
-      const motif = window.UtsuCard.motifForDrifter(drifter);
-      drifterPanel.style.setProperty('--card-ring', window.UtsuCard.ringFor(motif));
-      drifterPanel.style.setProperty('--card-glow', window.UtsuCard.glowFor(motif));
+  // Quieter under a voice, never silent (the level Millersburg uses).
+  function duckUtsurobaMusic(low) {
+    if (music) setTrackVolume(music, low ? 0.15 : 0.65);
+  }
+
+  function showDrifterScene(drifter, view) {
+    const scene = ensureDrifterScene();
+    if (!drifterPanelOpen) {
+      if (window.UtsuSfx) window.UtsuSfx.panelOpen();
+      drifterPanelPreviousFocus = document.activeElement;
+      pauseUtsurobaFrameLoop();
+      drifterPanelOpen = true;
+      state.inputLocked = true;
+      state.clickTarget = null;
+      drifterPanel.setAttribute('aria-hidden', 'false');
+      duckUtsurobaMusic(true);
+      requestAnimationFrame(() => requestAnimationFrame(() => { if (drifterPanelOpen) drifterPanel.classList.add('open'); }));
     }
+    const motif = window.UtsuCard ? window.UtsuCard.motifForDrifter(drifter) : null;
+    scene.show(Object.assign({
+      drifter,
+      nameJP: drifterNameJP(drifter),
+      ring: motif && window.UtsuCard.ringFor(motif),
+      glow: motif && window.UtsuCard.glowFor(motif),
+    }, view));
+  }
 
+  function openDrifterPanel(drifter, { quest = null, pose = null } = {}) {
+    if (!drifter || !drifterPanel || (!drifterPanelOpen && performance.now() < drifterPanelCooldown)) return;
+    const { id } = drifter;
     invalidateQuestCache();
-    const quest       = forcedQuest || getCachedQuest();
-    const hasMemories = drifterHasMemories(drifter.id);
-    const hasUnfinishedMemory = drifterHasUnfinishedMemory(drifter.id);
-    const replayOffer = !quest && hasMemories && !hasUnfinishedMemory;
-    const completedThisWeek = drifterCompletedThisWeek(drifter.id);
-    const restingThisWeek = drifterRestingThisWeek(drifter.id);
-    const hasRestoredMemory = drifterRestoredThisWeek(drifter);
-    const hasRestoredEver = drifterRestoredEver(drifter);
-    const questTrack = questTrackHTML(drifter, quest, hasRestoredMemory);
-    const worldUnderstood = !!readUtsuroba().flags?.convergenceSeen && allRequiredEchoesRestoredThisWeek();
-    const relationshipEpisodeId = DATA.readingRelationships?.triggerEpisodeId;
-    const relationshipAwake = worldUnderstood && !!relationshipEpisodeId && !!readUtsuroba().readingEchoes?.[relationshipEpisodeId];
+    const active = quest || getCachedQuest();
+    const plan = window.UtsurobaConversation.planFor({
+      id,
+      quest: active,
+      weekStatus: drifterCompletedThisWeek(id) ? 'complete' : drifterRestingThisWeek(id) ? 'resting' : '',
+      hasMemories: drifterHasMemories(id),
+      unfinished: drifterHasUnfinishedMemory(id),
+      restoredEver: drifterRestoredEver(drifter),
+    });
+    const greeting = plan.mode ? [dialogueVariantFor(drifter)?.[plan.mode],
+      ...((plan.mode === 'restored' && gardenGreeting(id)) || window.UTSUROBA_LEGACY_DIALOGUE?.[id]?.[plan.mode] || [])] : [];
+    const questLine = plan.quest && window.UTSUROBA_QUEST_DIALOGUE?.[id]?.[plan.quest];
+    showDrifterScene(drifter, {
+      trackHTML: questTrackHTML(drifter, active, drifterRestoredThisWeek(drifter)),
+      lines: [...greeting, questLine].filter(Boolean).map(dialogueLineFor),
+      actions: plan.actions.map(name => drifterAction(name, drifter)),
+      pose,
+      restPose: active && active.active === id ? 'sprite2' : 'sprite1',
+    });
+  }
 
-    /* ── build post-greeting action HTML ── */
-    let actionHTML = '';
+  // The garden is open this week: they talk about each other's memories.
+  function gardenGreeting(id) {
+    const lines = window.UTSUROBA_GARDEN_DIALOGUE?.[id];
+    const saved = readUtsuroba();
+    if (!lines || !saved.flags?.convergenceSeen || !allRequiredEchoesRestoredThisWeek()) return null;
+    const welcomed = !!saved.readingEchoes?.[DATA.readingRelationships?.triggerEpisodeId];
+    return (welcomed && lines.relationshipGreeting) || lines.convergenceGreeting || null;
+  }
 
-    if (drifter.memoryCount === 0) {
-      actionHTML = `
-        <div class="dp-btns"><button class="dp-btn no dp-dismiss">Close / 閉じる</button></div>`;
-
-    } else if (completedThisWeek) {
-      actionHTML = `
-        <p class="dp-status">Thanks for helping me! Come back next week.<br>${furiJP('手伝ってくれてありがとう！また来週来てください。', { '手伝ってくれてありがとう': 'てつだってくれてありがとう', '来週': 'らいしゅう', '来てください': 'きてください' })}</p>
-        <div class="dp-btns"><button class="dp-btn no dp-dismiss">Close / 閉じる</button></div>`;
-
-    } else if (restingThisWeek) {
-      actionHTML = `
-        <p class="dp-status">I don’t need help this week. Come back next week.<br>${furiJP('今週は助けがいりません。また来週来てください。', { '今週': 'こんしゅう', '助け': 'たすけ', '来週': 'らいしゅう', '来てください': 'きてください' })}</p>
-        <div class="dp-btns"><button class="dp-btn no dp-dismiss">Close / 閉じる</button></div>`;
-
-    } else if (!hasMemories) {
-      actionHTML = `
-        <p class="dp-status">✦ All memories found. ✦<br>${furiJP('すべての記憶が見つかりました。')}</p>
-        <div class="dp-btns"><button class="dp-btn no dp-dismiss">Close / 閉じる</button></div>`;
-
-    } else if (quest && quest.active === drifter.id && quest.state === 'accepted') {
-      const wl = WAITING_LINES[drifter.id] || { en:"I'll be waiting…" };
-      actionHTML = `
-        <p class="dp-line-en" style="margin-bottom:2px;">${wl.en}</p>
-        <div class="dp-divider"></div>
-        <div class="dp-btns">
-          <button class="dp-btn yes dp-dismiss">Continue helping / ${furiJP('助けを続ける')}</button>
-          <button class="dp-btn no" id="dp-cancel-quest-btn">Cancel help / ${furiJP('助けをやめる')}</button>
-        </div>`;
-
-    } else if (quest && quest.active === drifter.id && quest.state === 'reading') {
-      actionHTML = `
-        <p class="dp-line-en" style="margin-bottom:2px;">The memory is open. Reconstruct it.</p>
-        <p class="dp-line-jp" style="margin-bottom:10px;">${furiJP('記憶が開いている。再構成しよう。')}</p>
-        <div class="dp-btns"><button class="dp-btn yes" id="dp-resume-reading">Resume reading / 読み直す</button></div>`;
-
-    } else if (quest && quest.active === drifter.id && quest.state === 'collected') {
-      actionHTML = `
-        <p class="dp-line-en" style="margin-bottom:2px;">You have a memory… give it to me?</p>
-        <div class="dp-divider"></div>
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:9px;margin-top:10px;">
-          <button class="dp-btn no" id="dp-cancel-quest-btn">Cancel / キャンセル</button>
-        </div>
-        <div class="dp-btns">
-          <button class="dp-btn yes" id="dp-give-btn">Give memory / 渡す</button>
-          <button class="dp-btn no dp-dismiss">Not yet / まだ</button>
-        </div>`;
-
-    } else if (quest && quest.active !== drifter.id) {
-      actionHTML = `
-        <p class="dp-status">Please help my friend first…<br>${furiJP('先に友達を助けてあげて…')}</p>
-        <div class="dp-btns"><button class="dp-btn no dp-dismiss">Close / 閉じる</button></div>`;
-
-    } else if (replayOffer) {
-      actionHTML = `
-        <p class="dp-status">Would you like to remember this memory again this week?<br>${furiJP('今週もこの記憶を思い出しますか？', { '今週': 'こんしゅう', '記憶': 'きおく', '思い出しますか': 'おもいだしますか' })}</p>
-        <div class="dp-btns">
-          <button class="dp-btn yes" id="dp-replay-btn">Remember it again / ${furiJP('もう一度思い出す', { '一度': 'いちど', '思い出す': 'おもいだす' })}</button>
-          <button class="dp-btn no" id="dp-rest-week-btn">Not this week / ${furiJP('今週はいい', { '今週': 'こんしゅう' })}</button>
-        </div>`;
-
-    } else {
-      /* no active quest — offer one using questLines. Pass 6: the actual
-         ask already plays through the typewriter above (each drifter's own
-         questLines, e.g. Ned's "Will you find it for me? Please please
-         please?") — this used to repeat a flat, identical "Will you help
-         me find a memory?" line for every drifter right after that, which
-         just duplicated it in a less personal voice. Buttons only now. */
-      actionHTML = `
-        <div class="dp-divider"></div>
-        <div class="dp-btns">
-          <button class="dp-btn yes" id="dp-yes-btn">はい / Yes</button>
-          <button class="dp-btn no dp-dismiss">いいえ / No</button>
-        </div>`;
-    }
-
-    /* ── skip typewriter for mid-quest states ── */
-    const skipTypewriter = !!(quest && quest.active === drifter.id);
-
-    drifterPanel.innerHTML = `
-      <div class="dp-handle"></div>
-      <div class="dp-inner">
-        <div class="dp-portrait-wrap"><span class="dp-portrait-halo"></span><div class="dp-portrait"><img id="dp-portrait-img" src="${drifter.sprite1 || drifter.sprite2}" alt="${drifter.name}"></div></div>
-        <div class="dp-body">
-          <button class="dp-close-x dp-dismiss">✕</button>
-          <p class="dp-name-en">${escapeHTML(drifter.name)}</p>
-          <p class="dp-name-kanji">${drifterNameJP(drifter)}</p>
-          ${questTrack}
-          
-          <div class="dp-divider"></div>
-          <div id="dp-typewriter-lines"></div>
-          <div id="dp-action-area" style="opacity:0;transition:opacity 0.3s;">${actionHTML}</div>
-        </div>
-      </div>`;
-
-    drifterPanel.querySelectorAll('.dp-dismiss').forEach(btn =>
-      btn.addEventListener('click', closeDrifterPanel));
-
-    requestAnimationFrame(() => requestAnimationFrame(() => drifterPanel.classList.add('open')));
-    requestAnimationFrame(() => drifterPanel.querySelector('.dp-close-x')?.focus());
-
-    /* ── typewriter engine ── */
-    const twContainer = drifterPanel.querySelector('#dp-typewriter-lines');
-    const actionArea  = drifterPanel.querySelector('#dp-action-area');
-    
-    /* use questLines for quest-offer state, greeting for everything else.
-       Bug fix (caught directly by the user in Bryan's dialogue): a quest
-       already in progress with THIS drifter (accepted / reading /
-       collected) fell all the way through to drifter.greeting here —
-       greeting was only ever authored as "nothing going on" chat filler
-       ("Come back later."), so it was printing above actionHTML's own
-       state-specific line ("You have a memory… give it to me?" + Give
-       Memory buttons) and flatly contradicting it. Each of those three
-       states already has its own status text baked into actionHTML above
-       (WAITING_LINES, "The memory is open…", the give-memory prompt), so
-       no separate greeting line belongs on top of it — every drifter,
-       not just Bryan, had this bug. */
-    const hasQuestOffer = !quest && drifter.memoryCount > 0 && drifterHasMemories(drifter.id);
-    const questInProgressWithThisDrifter = !!(quest && quest.active === drifter.id);
-    const dialogueMode = replayOffer
-      ? 'restored'
-      : hasQuestOffer
-      ? 'offer'
-      : (relationshipAwake || worldUnderstood || hasRestoredEver ? 'restored' : 'idle');
-    const legacyDialogue = window.UTSUROBA_LEGACY_DIALOGUE?.[drifter.id]?.[dialogueMode];
-    const baseLines = questInProgressWithThisDrifter
-      ? []
-      : (legacyDialogue || ((hasQuestOffer && !replayOffer && drifter.questLines)
-        ? drifter.questLines
-        : (relationshipAwake && drifter.relationshipGreeting
-          ? drifter.relationshipGreeting
-          : (worldUnderstood && drifter.convergenceGreeting
-          ? drifter.convergenceGreeting
-          : (hasRestoredEver && drifter.restoredGreeting ? drifter.restoredGreeting : drifter.greeting)))));
-    const dialogueVariant = dialogueVariantFor(drifter);
-    const weeklyLine = !questInProgressWithThisDrifter && dialogueVariant
-      ? dialogueVariant[dialogueMode]
-      : null;
-    const weeklyLines = Array.isArray(weeklyLine) ? weeklyLine : [weeklyLine];
-    const dialogueLines = [...weeklyLines, ...baseLines]
-      .filter(Boolean)
-      .map(dialogueLineFor)
-      .filter(line => line.en);
-    
-    let   finished    = false;
-
-    /* Pass 6: swap the portrait from sprite1 to sprite2 the moment the
-       conversation reaches its "live" moment (the action buttons appear)
-       — the same idle→engaged pairing already used for on-map drifters
-       (drawDrifters() switches to img2 once a quest is active with them),
-       just applied to the drawer portrait so it isn't a frozen plaque. */
-    function swapPortraitEngaged() {
-      const portraitImg = drifterPanel.querySelector('#dp-portrait-img');
-      if (!portraitImg || !drifter.sprite2) return;
-      portraitImg.style.opacity = '0';
-      setTimeout(() => {
-        portraitImg.src = drifter.sprite2;
-        portraitImg.style.opacity = '1';
-      }, 140);
-    }
-
-    function showActionArea() {
-      if (finished) return;
-      finished = true;
-      twContainer.innerHTML = dialogueLines.map(line =>
-        `<p class="dp-line-en" style="margin-bottom:2px;">${escapeHTML(line.en)}</p>${line.jpHTML ? `<p class="dp-line-jp" style="margin:0 0 6px;">${line.jpHTML}</p>` : ''}`
-      ).join('');
-      actionArea.style.opacity = '1';
-      swapPortraitEngaged();
-      drifterPanel.querySelectorAll('.dp-dismiss').forEach(btn =>
-        btn.addEventListener('click', closeDrifterPanel));
-      bindActionButtons();
-    }
-
-    if (skipTypewriter) {
-      showActionArea();
-    } else {
-      drifterPanel.addEventListener('click', showActionArea, { once: true });
-
-      let lineIdx = 0, charIdx = 0;
-      let currentEnEl = null;
-      const CHAR_MS = 38, LINE_PAUSE_MS = 320;
-
-      function typeLine() {
-        if (finished) return;
-        if (lineIdx >= dialogueLines.length) { setTimeout(showActionArea, 400); return; }
-        currentEnEl = document.createElement('p');
-        currentEnEl.className = 'dp-line-en';
-        currentEnEl.style.marginBottom = '2px';
-        twContainer.appendChild(currentEnEl);
-        charIdx = 0;
-        typeChar();
-      }
-
-      function typeChar() {
-        if (finished) return;
-        const dialogueLine = dialogueLines[lineIdx];
-        if (charIdx <= dialogueLine.en.length) {
-          currentEnEl.textContent = dialogueLine.en.slice(0, charIdx);
-          if (charIdx > 0 && dialogueLine.en[charIdx - 1] !== ' ') playTypeTick();
-          charIdx++;
-          setTimeout(typeChar, CHAR_MS);
-        } else {
-          if (dialogueLine.jpHTML) {
-            const jpEl = document.createElement('p');
-            jpEl.className = 'dp-line-jp';
-            jpEl.style.margin = '0 0 6px';
-            jpEl.innerHTML = dialogueLine.jpHTML;
-            twContainer.appendChild(jpEl);
-          }
-          lineIdx++;
-          setTimeout(typeLine, LINE_PAUSE_MS);
-        }
-      }
-
-      typeLine();
-    }
-
-    function bindActionButtons() {
-      const startQuest = () => {
-        const newQuest = activateQuest(drifter.id);
-        if (!newQuest) { closeDrifterPanel(); return; }
-        closeDrifterPanel();
-        setTimeout(() => {
-          drifterPanelCooldown = 0;
-          openDrifterPanel(drifter, newQuest);
-        }, PANEL_SLIDE_MS + 20);
-      };
-
-      const yesBtn = drifterPanel.querySelector('#dp-yes-btn');
-      if (yesBtn) yesBtn.addEventListener('click', startQuest);
-
-      const replayBtn = drifterPanel.querySelector('#dp-replay-btn');
-      if (replayBtn) replayBtn.addEventListener('click', startQuest);
-
-      const restWeekBtn = drifterPanel.querySelector('#dp-rest-week-btn');
-      if (restWeekBtn) restWeekBtn.addEventListener('click', () => {
+  function drifterAction(name, drifter) {
+    const button = (en, jp, readings, run, yes = false) => ({ html: `${en} / ${furiJP(jp, readings || {})}`, run, yes });
+    // Accepting stays in the scene: the Drifter reacts, then answers.
+    const accept = () => {
+      const quest = activateQuest(drifter.id);
+      if (!quest) { closeDrifterPanel(); return; }
+      openDrifterPanel(drifter, { quest, pose: 'spriteReacting' });
+    };
+    switch (name) {
+      case 'yes': return button('Yes', 'はい', null, accept, true);
+      case 'no': return button('No', 'いいえ', null, closeDrifterPanel);
+      case 'again': return button('Remember it again', 'もう一度思い出す', { '一度': 'いちど', '思': 'おも', '出': 'だ' }, accept, true);
+      case 'rest': return button('Not this week', '今週はいい', { '今週': 'こんしゅう' }, () => {
         setDrifterWeekStatus(drifter.id, 'resting');
         closeDrifterPanel();
       });
-
-      const resumeReadingBtn = drifterPanel.querySelector('#dp-resume-reading');
-      if (resumeReadingBtn) resumeReadingBtn.addEventListener('click', () => {
-        const q = getCachedQuest();
-        if (!q || !startReadingChallenge(drifter, q)) closeDrifterPanel();
-      });
-
-      const cancelQuestBtn = drifterPanel.querySelector('#dp-cancel-quest-btn');
-      if (cancelQuestBtn) cancelQuestBtn.addEventListener('click', () => {
-        clearQuest();
-        closeDrifterPanel();
-      });
-
-      const giveBtn = drifterPanel.querySelector('#dp-give-btn');
-      if (giveBtn) giveBtn.addEventListener('click', () => {
-        const q = getCachedQuest();
-        if (!q || q.state !== 'collected') { closeDrifterPanel(); return; }
-        const expectedMemKey = `${drifter.id}_a${String(q.memIdx).padStart(2,'0')}`;
-        const correct = q.orbIsCorrect === true && q.collectedMemoryId === expectedMemKey;
-        if (correct) {
-          if (q.episodeId && window.UtsurobaReading) {
-            startReadingChallenge(drifter, q);
-          } else {
-            closeDrifterPanel();
-            const convergenceBeat = shouldShowConvergenceBeat(drifter.id);
-            if (completeMemory(drifter.id, q.memIdx)) startCelebration(drifter, { convergenceBeat });
-          }
-        } else {
-          closeDrifterPanel();
-          try { sessionStorage.setItem('karasuki_return_wrong_orb', q.collectedMemoryId || ''); } catch(_) {}
-          showWrongMemoryMsg();
-          markDrifterWrong(drifter.id);
-          clearQuest();
-          _lastWrongId = drifter.id;
-          setTimeout(() => { drifterFadeStart = performance.now(); }, 1800);
-        }
-      });
+      case 'keepHelping': return button('Continue helping', '助けを続ける', { '助': 'たす', '続': 'つづ' }, closeDrifterPanel, true);
+      case 'cancel': return button('Cancel help', '助けをやめる', { '助': 'たす' }, () => { clearQuest(); closeDrifterPanel(); });
+      case 'resume': return button('Resume reading', '読み直す', { '読': 'よ', '直': 'なお' }, () => {
+        const quest = getCachedQuest();
+        if (!quest || !startReadingChallenge(drifter, quest)) closeDrifterPanel();
+      }, true);
+      case 'give': return button('Give memory', '渡す', { '渡': 'わた' }, () => giveMemory(drifter), true);
+      case 'notYet': return button('Not yet', 'まだ', null, closeDrifterPanel);
+      default: return button('Close', '閉じる', { '閉': 'と' }, closeDrifterPanel);
     }
+  }
+
+  function giveMemory(drifter) {
+    const quest = getCachedQuest();
+    if (!quest || quest.state !== 'collected') { closeDrifterPanel(); return; }
+    const expectedMemKey = `${drifter.id}_a${String(quest.memIdx).padStart(2, '0')}`;
+    if (quest.orbIsCorrect === true && quest.collectedMemoryId === expectedMemKey) {
+      if (quest.episodeId && window.UtsurobaReading) { startReadingChallenge(drifter, quest); return; }
+      closeDrifterPanel();
+      const convergenceBeat = shouldShowConvergenceBeat(drifter.id);
+      if (completeMemory(drifter.id, quest.memIdx)) startCelebration(drifter, { convergenceBeat });
+      return;
+    }
+    closeDrifterPanel();
+    try { sessionStorage.setItem('karasuki_return_wrong_orb', quest.collectedMemoryId || ''); } catch(_) {}
+    showWrongMemoryMsg();
+    markDrifterWrong(drifter.id);
+    clearQuest();
+    _lastWrongId = drifter.id;
+    setTimeout(() => { drifterFadeStart = performance.now(); }, 1800);
+  }
+
+  /* Mashing ends the quest: the clues and what was heard are gone, and the
+     player starts again. Restored memories are never touched. */
+  function boohaEndsQuest(drifterId) {
+    const data = loadSave();
+    const ended = Voice.endQuest(ensureWeeklyUtsuroba(data), drifterId);
+    writeSave(data);
+    invalidateQuestCache();
+    invalidateDrifterStateCache();
+    if (ended && window.BoohaSync) BoohaSync.checkpoint('adventure');
+    closeDrifterPanel();
+    renderEchoesTracker();
+    state.boohaAngry = true;
+    if (window.UtsuSfx) window.UtsuSfx.ghostError();
+    window.UtsurobaConversation.showAngry(!!ended, ghostImg.src, () => {
+      state.boohaAngry = false;
+    });
   }
 
   function closeDrifterPanel() {
     if (window.UtsuSfx) window.UtsuSfx.panelClose();
     drifterPanelCooldown = performance.now() + POPUP_COOLDOWN_MS;
     drifterPanelOpen     = false;
+    if (drifterScene) drifterScene.close();
+    duckUtsurobaMusic(false);
     drifterPanel.classList.remove('open');
     drifterPanel.setAttribute('aria-hidden', 'true');
     const previousFocus = drifterPanelPreviousFocus;
@@ -3119,39 +2915,16 @@
     state.celebrateDancing = true;
   }
 
+  // The thank-you waits for the player to close it.
   function showThankYouPanel(drifter) {
-    const ty = THANK_YOU[drifter.id] || { en:'Thank you!', jp:'ありがとう！', readings:{} };
-    const panel = document.createElement('div');
-    panel.className = 'utsu-card is-floating ty-panel';
-    if (window.UtsuCard) {
-      const motif = window.UtsuCard.motifForDrifter(drifter);
-      panel.style.setProperty('--card-ring', window.UtsuCard.ringFor(motif));
-      panel.style.setProperty('--card-glow', window.UtsuCard.glowFor(motif));
-    }
-    panel.innerHTML = `
-      <div class="dp-handle"></div>
-      <div class="dp-inner" style="max-width:480px;margin:0 auto;flex-direction:column;align-items:center;text-align:center;padding-bottom:clamp(20px,5vw,30px);">
-        <p class="ty-eyebrow">Memory delivered ${furiJP('届いたよ', { '届いた': 'とどいた' })}</p>
-        <div class="dp-portrait-wrap" style="margin-bottom:6px;">
-          <span class="dp-portrait-halo"></span>
-          <div class="dp-portrait" style="width:clamp(64px,13vw,88px);height:clamp(64px,13vw,88px);">
-            <img src="${drifter.sprite2}" alt="${escapeHTML(drifter.name)}">
-          </div>
-        </div>
-        <div class="dp-body" style="width:100%;">
-          <p class="dp-name-en">${escapeHTML(drifter.name)}</p>
-          <p class="dp-name-kanji">${drifterNameJP(drifter)}</p>
-          <div class="dp-divider" style="margin-left:auto;margin-right:auto;"></div>
-          <p class="dp-line-en ty-line">${escapeHTML(ty.en)}</p>
-          ${ty.jp ? `<p class="dp-line-jp">${furiJP(ty.jp, ty.readings)}</p>` : ''}
-          <div class="dp-btns" style="justify-content:center;"><button class="dp-btn no" id="ty-close-btn">Close / ${furiJP('閉じる', { '閉じる': 'とじる' })}</button></div>
-        </div>
-      </div>`;
-    document.body.appendChild(panel);
-    requestAnimationFrame(() => requestAnimationFrame(() => panel.classList.add('open')));
-    function dismissPanel() { panel.classList.remove('open'); setTimeout(() => panel.remove(), 360); }
-    panel.querySelector('#ty-close-btn').addEventListener('click', dismissPanel);
-    setTimeout(dismissPanel, THANK_YOU_PANEL_MS);
+    const thanks = window.UTSUROBA_QUEST_DIALOGUE?.[drifter.id]?.thanks;
+    showDrifterScene(drifter, {
+      eyebrow: `Memory delivered / ${furiJP('届いたよ', { '届': 'とど' })}`,
+      lines: thanks ? [dialogueLineFor(thanks)] : [],
+      actions: [drifterAction('close', drifter)],
+      pose: 'spriteReacting',
+      restPose: 'sprite2',
+    });
   }
 
   /* ═══════════════════════════════════════════
@@ -3643,8 +3416,9 @@
       const img         = ensureUtsurobaImage(useImg2 ? imgs.img2 : imgs.img1);
       const pos         = drifterWorldPos(drifter, state.roomId);
 
-      const dw = img.naturalWidth  * drifter.scale;
-      const dh = img.naturalHeight * drifter.scale;
+      const scale = (useImg2 && drifter.scale2) || drifter.scale;
+      const dw = img.naturalWidth  * scale;
+      const dh = img.naturalHeight * scale;
 
       /* Round 2 Pass 13: the drifter receiving the memory now visibly
          reacts during Booha's celebration dance too — a small beat-
@@ -3989,6 +3763,7 @@
       state.transitioning     ||
       state.exitingToKarasuki ||
       state.celebrating       ||
+      state.boohaAngry        ||
       drifterPanelOpen        ||
       readingJournalOpen      ||
       convergenceOpen        ||
@@ -4166,6 +3941,7 @@
   document.addEventListener('visibilitychange', () => {
     pageHidden = document.hidden;
     if (pageHidden) {
+      if (drifterScene) drifterScene.hidden();
       if (rafHandle) cancelAnimationFrame(rafHandle);
       rafHandle = null;
       worldPerf.pause();

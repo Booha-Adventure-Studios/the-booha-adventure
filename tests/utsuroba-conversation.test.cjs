@@ -1,0 +1,54 @@
+#!/usr/bin/env node
+'use strict';
+
+// Drifter conversations: what is said in every quest state, and the wiring
+// between the scene, the heard list, the music and the mash rule.
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.resolve(__dirname, '..');
+const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
+const { planFor, loudness, GAP_MS } = require('../js/utsuroba-conversation.js');
+
+const base = { id: 'ks', quest: null, weekStatus: '', hasMemories: true, unfinished: true, restoredEver: false };
+const plan = change => { const p = planFor({ ...base, ...change }); return [p.mode, p.quest, p.actions.join(' ')]; };
+const quest = (state, active = 'ks') => ({ quest: { active, state } });
+assert.deepStrictEqual(plan({}), ['offer', null, 'yes no']);
+assert.deepStrictEqual(plan({ unfinished: false, restoredEver: true }), ['restored', 'replay', 'again rest']);
+assert.deepStrictEqual(plan(quest('accepted')), [null, 'waiting', 'keepHelping cancel']);
+assert.deepStrictEqual(plan(quest('collected')), [null, 'collected', 'give notYet cancel']);
+assert.deepStrictEqual(plan(quest('reading')), [null, 'reading', 'resume']);
+assert.deepStrictEqual(plan(quest('accepted', 'nto')), ['idle', 'friendFirst', 'close']);
+assert.deepStrictEqual(plan({ ...quest('accepted', 'nto'), restoredEver: true }), ['restored', 'friendFirst', 'close']);
+assert.deepStrictEqual(plan({ weekStatus: 'complete', restoredEver: true }), ['restored', 'completed', 'close']);
+assert.deepStrictEqual(plan({ weekStatus: 'resting', restoredEver: true }), ['restored', 'resting', 'close']);
+assert.deepStrictEqual(plan({ hasMemories: false }), ['idle', 'allFound', 'close']);
+
+const samples = new Float32Array(4000).fill(0.1, 0, 2000).fill(0.4, 2000);
+const levels = loudness({ sampleRate: 20000, getChannelData: () => samples });
+assert.deepStrictEqual(levels.map(level => Math.round(level * 100) / 100), [0.25, 0.25, 1, 1]);
+assert.strictEqual(loudness(null), null);
+
+const world = read('js/utsuroba.js');
+const scene = read('js/utsuroba-conversation.js');
+for (const id of ['ks', 'nto', 'cg', 'bh', 'bk', 'ph']) assert.ok(GAP_MS[id] > 0, `${id} has a pause of their own`);
+for (const name of ['yes', 'no', 'again', 'rest', 'keepHelping', 'cancel', 'resume', 'give', 'notYet']) {
+  assert.ok(world.includes(`case '${name}': return button(`), `the ${name} button does something`);
+}
+const between = (from, to) => world.slice(world.indexOf(from), world.indexOf(to, world.indexOf(from)));
+assert.match(between('function closeDrifterPanel()', 'function persistQuestPatch'), /drifterScene\.close\(\);[\s\S]*duckUtsurobaMusic\(false\);/,
+  'closing stops the voice and brings the music back');
+assert.match(between('function showDrifterScene(', 'function openDrifterPanel('), /duckUtsurobaMusic\(true\)/);
+assert.match(between('function boohaEndsQuest(', 'function closeDrifterPanel('), /Voice\.endQuest\([\s\S]*writeSave\(data\)/);
+assert.match(world, /if \(pageHidden\) \{\s*if \(drifterScene\) drifterScene\.hidden\(\);/, 'no voice from a hidden page');
+assert.match(scene, /if \(result === 'heard'\) d\.markHeard\(id\(\), line\.en\);/, 'only a line played to its end counts');
+assert.match(scene, /if \(view\.lines\.every\(free\)\) showActions\(\);/, 'buttons wait for lines not heard this week');
+
+const page = read('utsuroba.html');
+const at = file => page.indexOf(`<script src="js/${file}"></script>`);
+for (const file of ['booha-sfx.js', 'talk-house-rules.js', 'utsuroba-voice-lines.js', 'utsuroba-voice.js', 'utsuroba-conversation.js']) {
+  assert.ok(at(file) > 0 && at(file) < at('utsuroba.js'), `utsuroba.html loads ${file} before the world`);
+}
+
+console.log('Utsuroba conversation tests passed.');
