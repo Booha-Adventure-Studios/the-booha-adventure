@@ -4,7 +4,7 @@
 // =====================================================
 // Page: feed_booha.html. Around this file: feed-stage.js (screen, room picture,
 // lights), feed-rooms.js (levels), feed-pop.js (words), feed-sound.js, feed-music.js,
-// feed-shelf.js (room card).
+// feed-reward.js (stars, ranks), feed-cards.js (start screen and every card).
 // =====================================================
 
 (() => {
@@ -12,34 +12,14 @@
 
   const canvas         = document.getElementById('gameCanvas');
   const ctx            = canvas.getContext('2d');
-  const startOverlay   = document.getElementById('startOverlay');
-  const messageOverlay = document.getElementById('messageOverlay');
-  const helpPanel      = document.getElementById('helpPanel');
-  const exitConfirmOverlay = document.getElementById('exitConfirmOverlay');
-  const restartConfirmOverlay = document.getElementById('restartConfirmOverlay');
-  const startBtn       = document.getElementById('startBtn');
   const restartBtn     = document.getElementById('restartBtn');
-  const retryBtn       = document.getElementById('retryBtn');
-  const continueBtn    = document.getElementById('continueBtn');
-  const nextBtn        = document.getElementById('nextBtn');
-  const helpBtn        = document.getElementById('helpBtn');
+  const menuBtn        = document.getElementById('menuBtn');
   const soundBtn       = document.getElementById('soundBtn');
-  const closeHelpBtn   = document.getElementById('closeHelpBtn');
-  const confirmExitBtn = document.getElementById('confirmExitBtn');
-  const cancelExitBtn  = document.getElementById('cancelExitBtn');
-  const bottomRestartBtn = document.getElementById('bottomRestartBtn');
-  const bottomExitBtn = document.getElementById('bottomExitBtn');
-  const confirmRestartBtn = document.getElementById('confirmRestartBtn');
-  const cancelRestartBtn = document.getElementById('cancelRestartBtn');
   const LEVELS         = window.FEED_BOOHA_LEVELS || [];
   const levelText      = document.getElementById('levelText');
-  const messageTitle   = document.getElementById('messageTitle');
-  const messageText    = document.getElementById('messageText');
   const totalStarsEl   = document.getElementById('totalStars');
   const hudStarsEl     = document.getElementById('hudStars');
   const scoreTextEl    = document.getElementById('scoreText');
-  const bestScoreEl    = document.getElementById('bestScoreText');
-  const continueStatusEl = document.getElementById('continueStatusText');
 
   const GAME_ID           = 'bonus:feed_booha';
   const LEVEL_BASE_SCORE  = 1000;
@@ -50,16 +30,12 @@
   const DEBUG_MODE        = new URLSearchParams(window.location.search).has('debug')
     || window.FEED_BOOHA_DEBUG === true;
 
-  let bestBadge = null;
-  let helpReturnFocus = null;
-  let exitReturnFocus = null;
-  let restartReturnFocus = null;
-
   // Stage units, not pixels. js/feed-stage.js fits the stage to the screen;
   // setStage() copies its size here for each level, wide or tall.
   const STAGE = window.FeedStage;
   const ROOMS = window.FEED_ROOMS;
   const REWARD = window.FeedReward;
+  const CARDS = window.FeedCards;
   let W = 540, H = 960, FLOOR_Y = 900, SAFETY_CATCH_Y = 850;
   function setStage(kind) {
     STAGE.setKind(kind);
@@ -145,14 +121,14 @@
   // What the band should be doing right now.
   function musicMood() {
     if (state.musicRest) return 'rest';
-    if (document.querySelector('.overlay--show, .help-panel--show')) return 'card';
+    if (CARDS.isOpen()) return 'card';
     if (state.lost) return 'down';
     if (state.won && state.lastTime - state.wonAt < HOLD_MUSIC_MS) return 'feast';
-    return state.running && !state.candy.attached ? 'hush' : 'play';
+    return state.running && state.candy && !state.candy.attached ? 'hush' : 'play';
   }
   function tickSound() {
     const c = state.candy;
-    MUSIC.tick({ playing: state.started, mood: state.started ? musicMood() : 'play',
+    MUSIC.tick({ playing: state.started || CARDS.isOpen(), mood: musicMood(),
       room: chapterForLevel(state.levelIndex) - 1, streak: state.streak });
     if (state.started && state.running && c && !c.attached) SOUND.fall(c.x, c.y); else SOUND.endFall();
   }
@@ -433,7 +409,7 @@
     cutTimers: {}, missDir: 0,
     streak: 0, enterMs: 0, enterFromX: 0,
     musicRest: false, swingDir: 0, swingPeak: 0, swingEnergy: null, ropesHeld: 0,
-    lights: [], lightsGot: 0, wonAt: 0, starsWon: 0, girth: 0, burped: false, replayFrom: null,
+    lights: [], lightsGot: 0, wonAt: 0, starsWon: 0, girth: 0, burped: false, replayFrom: null, card: null,
     levelStartedAt: 0,
     campaignStartedAt: 0,
     campaignScore: 0,
@@ -455,6 +431,7 @@
     levelScores: {},
     completedLevels: [],
     bestStreak: 0,
+    furthest: 0,             // the last level reached; opens rooms on the start screen
     soundOff: false,
     attempts: 0,
     campaignComplete: false,
@@ -489,8 +466,7 @@
 
   function normalizeProgress(raw) {
     const next = Object.assign(DEFAULT_PROGRESS(), raw || {});
-    // Version 1 had 50 levels in chapters of ten. Stars are kept under the old
-    // level numbers, so nobody's total goes down.
+    // Version 1 had 50 levels in chapters of ten.
     if (raw && (Number(raw.version) || 1) < 2) {
       next.currentLevel = window.FEED_FROM_OLD_LEVEL(Number(raw.currentLevel) || 0);
       next.version = 2;
@@ -504,7 +480,10 @@
     next.currentScore = Math.max(0, Number(next.currentScore) || 0);
     next.currentStars = Math.max(0, Number(next.currentStars) || 0);
     next.bestScore = Math.max(0, Number(next.bestScore) || 0);
-    next.totalStars = Math.max(0, Number(next.totalStars) || 0);
+    // Only levels that still exist count: stars of replaced levels are gone.
+    const starsOf = i => Number(next.levelStars[levelKey(i)]) || 0;
+    next.totalStars = LEVELS.reduce((sum, _, i) => sum + starsOf(i), 0);
+    next.furthest = LEVELS.reduce((far, _, i) => (starsOf(i) ? Math.max(far, i) : far), Math.max(Number(next.furthest) || 0, next.currentLevel));
     next.bestStreak = Math.max(0, Number(next.bestStreak) || 0);
     next.attempts = Math.max(0, Number(next.attempts) || 0);
     next.continuesChapter = Math.max(1, Number(next.continuesChapter) || 1);
@@ -538,30 +517,6 @@
     }
   }
 
-  function setBilingual(element, english, japanese) {
-    if (!element) return;
-    element.replaceChildren();
-    const en = document.createElement('span');
-    en.className = 'bilingual-en';
-    en.textContent = english;
-    const ja = document.createElement('span');
-    ja.className = 'bilingual-ja';
-    ja.textContent = japanese;
-    element.append(en, ja);
-  }
-
-  function setButtonLabel(button, english, japanese) {
-    if (!button) return;
-    button.replaceChildren();
-    const en = document.createElement('span');
-    en.className = 'button-en';
-    en.textContent = english === 'Next' || english === 'Play Again' ? `${english} ▶` : english;
-    const ja = document.createElement('span');
-    ja.className = 'button-ja';
-    ja.textContent = japanese;
-    button.append(en, ja);
-  }
-
   function syncProgressHud() {
     if (scoreTextEl) {
       const nextScore = Math.round(state.campaignScore || 0);
@@ -576,14 +531,6 @@
       }
     }
     if (totalStarsEl) totalStarsEl.textContent = String(feedProgress.totalStars || 0);
-    const bestScore = Math.round(feedProgress.bestScore || 0);
-    const bestStreak = feedProgress.bestStreak || 0;
-    setBilingual(bestScoreEl,
-      `Best score: ${bestScore} · Best streak: ${bestStreak}`,
-      `ベストスコア: ${bestScore} · ベストれんぞく: ${bestStreak}`);
-    setBilingual(continueStatusEl,
-      `Helpers left: ${state.continuesLeft} / ${MAX_CONTINUES}`,
-      `のこりのたすけ: ${state.continuesLeft} / ${MAX_CONTINUES}`);
   }
 
   function chapterForLevel(index) {
@@ -622,6 +569,7 @@
     persistenceReady = true;
     setSoundOff(feedProgress.soundOff);
     syncProgressHud();
+    if (CARDS.current() === 'homeCard') goHome();
   }
 
   document.addEventListener('booha:ready', hydrateProgress, { once: true });
@@ -666,30 +614,11 @@
     state.cutTimers = {};
   }
 
-  function setHud(lvl, englishStatus, japaneseStatus = '') {
+  function setHud(lvl) {
     if (levelText) levelText.textContent = String(lvl);
   }
 
   function cloneLevel(l) { return JSON.parse(JSON.stringify(l)); }
-
-  // "New Best!" ribbon on the last card, when the whole run beats the best score.
-  // Built once, the first time it is needed.
-  function buildBestBadge() {
-    if (bestBadge) return;
-    const card = messageOverlay.querySelector('.overlay-card');
-    if (!card) return;
-    bestBadge = document.createElement('div');
-    bestBadge.id = 'newBestBadge';
-    bestBadge.innerHTML =
-      '<span class="bilingual-en">New Best!</span><span class="bilingual-ja">ベストスコア更新！</span>';
-    messageText.after(bestBadge);
-  }
-
-  function showBestBadge(show) {
-    buildBestBadge();
-    if (!bestBadge) return;
-    bestBadge.classList.toggle('best-badge--show', !!show);
-  }
 
   function calculateLevelScore(cutCount, stars) {
     const extraCuts = Math.max(0, cutCount - getParCuts());
@@ -719,12 +648,12 @@
 
     feedProgress.levelStars[key] = Math.max(previousBestStars, stars);
     feedProgress.levelScores[key] = Math.max(previousBestScore, levelScore);
-    feedProgress.totalStars = Object.values(feedProgress.levelStars)
-      .reduce((sum, value) => sum + (Number(value) || 0), 0);
+    feedProgress.totalStars = LEVELS.reduce((sum, _, i) => sum + (Number(feedProgress.levelStars[levelKey(i)]) || 0), 0);
     if (!feedProgress.completedLevels.includes(state.levelIndex + 1)) {
       feedProgress.completedLevels.push(state.levelIndex + 1);
     }
     feedProgress.currentLevel = state.campaignComplete ? 0 : state.levelIndex + 1;
+    feedProgress.furthest = Math.max(feedProgress.furthest || 0, feedProgress.currentLevel);
     feedProgress.currentScore = state.campaignScore;
     feedProgress.currentStars = state.campaignStars;
     feedProgress.campaignComplete = state.campaignComplete;
@@ -760,7 +689,7 @@
     const key = levelKey(state.levelIndex);
     feedProgress.levelStars[key] = Math.max(Number(feedProgress.levelStars[key]) || 0, stars);
     feedProgress.levelScores[key] = Math.max(Number(feedProgress.levelScores[key]) || 0, levelScore);
-    feedProgress.totalStars = Object.values(feedProgress.levelStars).reduce((sum, n) => sum + (Number(n) || 0), 0);
+    feedProgress.totalStars = LEVELS.reduce((sum, _, i) => sum + (Number(feedProgress.levelStars[levelKey(i)]) || 0), 0);
     writeFeedProgress();
     syncProgressHud();
   }
@@ -888,11 +817,7 @@
       writeFeedProgress();
     }
     syncProgressHud();
-    setHud(
-      index + 1,
-      options.assist ? 'Helper' : 'Ready',
-      options.assist ? 'たすけモード' : '準備OK'
-    );
+    setHud(index + 1);
     state.musicRest = false;
     SOUND.play('levelIn');
     if (isRoomStart(index) && state.replayFrom === null) POP.say('room', ROOMS[chapterForLevel(index) - 1]);
@@ -919,10 +844,34 @@
     state.started = true;
     state.campaignStartedAt = performance.now();
     showRoomPicture(state.levelIndex);
-    startOverlay.classList.remove('overlay--show');
-    startOverlay.setAttribute('aria-hidden', 'true');
-    setTimeout(() => { startOverlay.style.display = 'none'; }, 300);
+    CARDS.hide();
     buildLevel(state.levelIndex);
+  }
+
+  // The start screen, at any time. Leaving after a cut counts as a miss.
+  function goHome() {
+    if (state.running && state.cutCount > 0) breakStreak();
+    stopAllTimers();
+    POP.clear();
+    Object.assign(state, { started: false, running: false, won: false, lost: false, musicRest: false,
+      currentLevel: null, replayFrom: null, card: null, levelIndex: feedProgress.currentLevel });
+    showRoomPicture(state.levelIndex);
+    CARDS.home({
+      level: state.campaignComplete || !state.levelIndex ? 0 : state.levelIndex + 1,
+      started: state.levelIndex > 0 || state.campaignScore > 0,
+      stars: feedProgress.totalStars, all: TOTAL_LEVELS * 3, streak: feedProgress.bestStreak || 0,
+      rooms: ROOMS.map(room => {
+        const items = roomItems(room.id), stars = items.reduce((sum, item) => sum + item.stars, 0);
+        return { en: room.en, jp: room.jp, thumb: room.art.thumb, stars, all: items.length * 3,
+          rank: REWARD.roomRank(stars, items.length * 3), open: items[0].open };
+      })
+    });
+  }
+
+  function roomItems(id) {
+    return LEVELS.map((level, index) => ({ level, index })).filter(item => item.level.room === id)
+      .map(({ index }) => ({ index, number: index + 1, stars: Number(feedProgress.levelStars[levelKey(index)]) || 0,
+        open: index <= Math.max(feedProgress.furthest || 0, feedProgress.currentLevel) }));
   }
 
   // The restart button. A level that is already won is on its way out, and
@@ -947,13 +896,15 @@
     feedProgress.continuesLeft = state.continuesLeft;
     feedProgress.lastPlayedAt = Date.now();
     writeFeedProgress();
-    hideMessage();
+    CARDS.hide();
     // A helper is a protected restart: Booha's pull is stronger for this attempt.
     buildLevel(state.levelIndex, { assist: true });
   }
 
   function resetCampaign() {
     state.replayFrom = null;
+    state.started = true;
+    SOUND.wake();
     breakStreak();
     state.levelIndex = 0;
     state.campaignScore = 0;
@@ -965,7 +916,8 @@
     feedProgress.currentStars = 0;
     feedProgress.campaignComplete = false;
     writeFeedProgress();
-    hideMessage();
+    state.card = null;
+    CARDS.hide();
     buildLevel(0);
   }
 
@@ -973,130 +925,23 @@
     if (state.replayFrom !== null) {        // back to the card after a second try
       state.levelIndex = state.replayFrom;
       state.replayFrom = null;
-      hideMessage();
-      showRoomCard();
+      showRoomCard(state.card);
       return;
     }
-    if (state.campaignComplete) {
-      resetCampaign();
-      return;
-    }
+    if (state.campaignComplete || (state.card && state.card.visit)) { goHome(); return; }
+    state.card = null;
     state.levelIndex++;
-    hideMessage();
+    CARDS.hide();
     buildLevel(state.levelIndex);
   }
 
-  // The card only comes up at the end of a chapter. Ordinary catches go
-  // straight on to the next level (see checkSuccess).
-  function showMessage(title, text, isNewBest = false) {
-    setBilingual(messageTitle, title.en, title.ja);
-    setBilingual(messageText, text.en, text.ja);
-    nextBtn.style.display = 'inline-flex';
-    nextBtn.classList.add('message-primary');
-    if (continueBtn) continueBtn.style.display = 'none';
-    if (continueStatusEl) continueStatusEl.style.display = 'none';
-    setButtonLabel(nextBtn,
-      state.campaignComplete ? 'Play Again' : 'Next',
-      state.campaignComplete ? 'もう一度' : '次へ');
-    retryBtn.style.display = 'none';
-    showBestBadge(isNewBest);
-    messageOverlay.classList.add('overlay--show');
-    messageOverlay.setAttribute('aria-hidden', 'false');
-    window.setTimeout(() => nextBtn.focus(), 0);
-  }
-
-  function showFailureMessage() {
-    setBilingual(messageTitle, 'Try again?', 'もういちど？');
-    setBilingual(messageText,
-      'Booha missed the candy. Retry for free, or use a helper to make this level easier.',
-      'ブーハーがキャンディを逃がしたよ。無料でもう一度やるか、たすけモードでこのレベルをかんたんにできるよ。');
-    window.FeedShelf.hide();
-    nextBtn.classList.remove('message-primary');
-    nextBtn.style.display = state.replayFrom === null ? 'none' : 'inline-flex';
-    setButtonLabel(nextBtn, 'Back', 'もどる');
-    retryBtn.style.display = 'inline-flex';
-    retryBtn.classList.toggle('retry-centered', state.continuesLeft <= 0);
-    if (continueBtn) continueBtn.style.display = state.continuesLeft > 0 ? 'inline-flex' : 'none';
-    if (continueStatusEl) {
-      setBilingual(continueStatusEl,
-        `Helpers left: ${state.continuesLeft} / ${MAX_CONTINUES}`,
-        `のこりのたすけ: ${state.continuesLeft} / ${MAX_CONTINUES}`);
-      continueStatusEl.style.display = 'block';
-    }
-    showBestBadge(false);
-    messageOverlay.classList.add('overlay--show');
-    messageOverlay.setAttribute('aria-hidden', 'false');
-    window.setTimeout(() => (state.continuesLeft > 0 ? continueBtn : retryBtn).focus(), 0);
-  }
-
-  function hideMessage() {
-    window.FeedShelf.hide();
-    messageOverlay.classList.remove('overlay--show');
-    messageOverlay.setAttribute('aria-hidden', 'true');
-  }
-
-  function toggleHelp(show) {
-    if (show) {
-      helpReturnFocus = document.activeElement;
-      helpPanel.classList.add('help-panel--show');
-      helpPanel.setAttribute('aria-hidden', 'false');
-      window.setTimeout(() => closeHelpBtn.focus(), 0);
-      return;
-    }
-    helpPanel.classList.toggle('help-panel--show', show);
-    helpPanel.setAttribute('aria-hidden', String(!show));
-    if (helpReturnFocus && typeof helpReturnFocus.focus === 'function') {
-      window.setTimeout(() => helpReturnFocus.focus(), 0);
-    }
-  }
-
-  function toggleExitConfirm(show) {
-    if (!exitConfirmOverlay) return;
-    if (show) {
-      exitReturnFocus = document.activeElement;
-      exitConfirmOverlay.classList.add('overlay--show');
-      exitConfirmOverlay.setAttribute('aria-hidden', 'false');
-      window.setTimeout(() => cancelExitBtn.focus(), 0);
-      return;
-    }
-    exitConfirmOverlay.classList.toggle('overlay--show', show);
-    exitConfirmOverlay.setAttribute('aria-hidden', String(!show));
-    if (exitReturnFocus && typeof exitReturnFocus.focus === 'function') {
-      window.setTimeout(() => exitReturnFocus.focus(), 0);
-    }
-  }
-
-  function requestExit() {
-    toggleExitConfirm(true);
-  }
-
-  function confirmExit() {
-    window.location.href = 'karasuki.html?room=room_10';
-  }
-
-  function toggleRestartConfirm(show) {
-    if (!restartConfirmOverlay) return;
-    if (show) {
-      restartReturnFocus = document.activeElement;
-      restartConfirmOverlay.classList.add('overlay--show');
-      restartConfirmOverlay.setAttribute('aria-hidden', 'false');
-      window.setTimeout(() => cancelRestartBtn.focus(), 0);
-      return;
-    }
-    restartConfirmOverlay.classList.remove('overlay--show');
-    restartConfirmOverlay.setAttribute('aria-hidden', 'true');
-    if (restartReturnFocus && typeof restartReturnFocus.focus === 'function') {
-      window.setTimeout(() => restartReturnFocus.focus(), 0);
-    }
-  }
-
-  function requestRestartGame() {
-    toggleRestartConfirm(true);
-  }
-
-  function confirmRestartGame() {
-    toggleRestartConfirm(false);
-    resetCampaign();
+  // Any level of a room again, from its card. Better stars count, the score doesn't.
+  function replayLevel(index) {
+    if (state.replayFrom === null) state.replayFrom = state.levelIndex;
+    state.started = true;
+    state.levelIndex = index;
+    CARDS.hide();
+    buildLevel(index);
   }
 
   // A pending delayed rope has been requested, but it still holds the candy
@@ -1463,27 +1308,22 @@
       return;
     }
     const newBest = state.campaignComplete && oldBest > 0 && state.campaignScore > oldBest;
-    state.pendingSuccessTimeout = setTimeout(() => showRoomCard(newBest), 3000);
+    state.pendingSuccessTimeout = setTimeout(() => showRoomCard({ room: LEVELS[state.levelIndex].room, newBest }), 3000);
   }
 
-  // The end of a room: its stars, and a shelf to play any of its levels again.
-  function showRoomCard(newBest) {
+  // The end of a room, or a visit from the start screen: its stars, its rank, and
+  // a shelf to play any of its levels again. card: { room, visit, newBest }
+  function showRoomCard(card) {
     state.musicRest = false;
-    const room = LEVELS[state.levelIndex].room;
-    const items = LEVELS.map((level, index) => ({ level, index })).filter(item => item.level.room === room)
-      .map(({ index }) => ({ index, number: index + 1, stars: Number(feedProgress.levelStars[levelKey(index)]) || 0 }));
-    const stars = items.reduce((sum, item) => sum + item.stars, 0), all = items.length * 3;
-    showMessage(state.campaignComplete ? { en: 'You did it!', ja: 'ぜんぶクリア！' } : { en: 'Room Clear!', ja: 'へやをクリア！' }, {
-      en: `Stars: ${stars} / ${all} · Score: ${Math.round(state.campaignScore)}`,
-      ja: `スター: ${stars} / ${all} · スコア: ${Math.round(state.campaignScore)}`
-    }, !!newBest);
+    state.card = card;
+    const room = ROOMS.find(r => r.id === card.room), items = roomItems(card.room);
+    const stars = items.reduce((sum, item) => sum + item.stars, 0), all = items.length * 3, done = state.campaignComplete && !card.visit;
+    if (card.visit) showRoomPicture(items[0].index);
     SOUND.play('stamp');
-    window.FeedShelf.show(messageText, items, REWARD.roomRank(stars, all), index => {
-      playSfxConfirm();
-      if (state.replayFrom === null) state.replayFrom = state.levelIndex;
-      state.levelIndex = index;
-      hideMessage();
-      buildLevel(index);
+    CARDS.room({
+      title: done ? 'YOU DID IT!' : card.visit ? room.en : 'ROOM CLEAR!', jp: done ? 'ぜんぶクリア！' : card.visit ? room.jp : 'へやをクリア！',
+      stars, all, score: card.visit ? null : Math.round(state.campaignScore), rank: REWARD.roomRank(stars, all), newBest: !!card.newBest,
+      items, next: card.visit ? ['Back', 'もどる'] : done ? ['Menu', 'メニュー'] : ['Next room', 'つぎのへや'], startOver: !card.visit
     });
   }
 
@@ -1496,12 +1336,12 @@
     state.missDir = c.x < m.x ? -1 : 1;
     state.trail.length = 0;             // it isn't flying any more
     state.boohaSprite = 'booSad';
-    setHud(state.levelIndex + 1, 'Miss', 'ミス');
+    setHud(state.levelIndex + 1);
     const word = Math.abs(c.x - m.x) < NEAR_MISS_DIST ? 'close' : 'miss';
     SOUND.play(word, { x: c.x });
     breakStreak();
     POP.say(word);
-    state.pendingFailTimeout = setTimeout(showFailureMessage, 1500);
+    state.pendingFailTimeout = setTimeout(() => CARDS.miss({ helpers: state.continuesLeft, back: state.replayFrom !== null }), 1500);
   }
 
   function clampCandyToFloor() {
@@ -1882,7 +1722,8 @@
     // The world moves in steps of 1/60 s whatever the screen does, so a throw
     // lands the same on every device. A near-60 Hz screen gets exactly one step.
     stepDebt += rescueActive ? rawDt * RESCUE_SLOWMO_SCALE : Math.abs(rawDt - STEP_MS) < 2.5 ? STEP_MS : rawDt;
-    while (stepDebt >= STEP_MS - 0.01) { stepDebt -= STEP_MS; update(STEP_MS); }
+    const paused = CARDS.isOpen() && state.running;      // Help and Menu questions wait for you
+    while (stepDebt >= STEP_MS - 0.01) { stepDebt -= STEP_MS; if (!paused) update(STEP_MS); }
     tickSound();
     draw();
     if (rescueActive) state.rescueFxFrames--;
@@ -1902,25 +1743,20 @@
   function bindEvents() {
     // v8: positive/advancing taps get the cheerful confirm blip; neutral
     // menu/dismiss/confirm-exit taps get the plain click.
-    startBtn.addEventListener('click', () => { playSfxConfirm(); startGame(); });
+    CARDS.init({
+      play: startGame, startOver: resetCampaign, next: nextLevel, helper: useContinue, pick: replayLevel,
+      exit: () => { window.location.href = 'karasuki.html?room=room_10'; },
+      retry: () => { CARDS.hide(); resetLevel(); },
+      openRoom: index => showRoomCard({ room: ROOMS[index].id, visit: true }),
+      boo: () => SOUND.play('boo'), tap: playSfxClick, ok: playSfxConfirm
+    });
     restartBtn.addEventListener('click', () => { playSfxClick(); restartLevel(); });
-    retryBtn.addEventListener('click', () => { playSfxConfirm(); hideMessage(); resetLevel(); });
-    continueBtn?.addEventListener('click', () => { playSfxConfirm(); useContinue(); });
-    nextBtn.addEventListener('click', () => { playSfxConfirm(); nextLevel(); });
-    helpBtn.addEventListener('click', () => { playSfxClick(); toggleHelp(true); });
-    soundBtn?.addEventListener('click', () => {
+    menuBtn.addEventListener('click', () => { playSfxClick(); goHome(); });
+    soundBtn.addEventListener('click', () => {
       setSoundOff(!feedProgress.soundOff);
       writeFeedProgress();
       playSfxConfirm();
     });
-    closeHelpBtn.addEventListener('click', () => { playSfxClick(); toggleHelp(false); });
-    document.getElementById('startExitBtn')?.addEventListener('click', () => { playSfxClick(); requestExit(); });
-    bottomExitBtn?.addEventListener('click', () => { playSfxClick(); requestExit(); });
-    bottomRestartBtn?.addEventListener('click', () => { playSfxClick(); requestRestartGame(); });
-    confirmExitBtn?.addEventListener('click', () => { playSfxClick(); confirmExit(); });
-    cancelExitBtn?.addEventListener('click', () => { playSfxConfirm(); toggleExitConfirm(false); });
-    confirmRestartBtn?.addEventListener('click', () => { playSfxClick(); confirmRestartGame(); });
-    cancelRestartBtn?.addEventListener('click', () => { playSfxConfirm(); toggleRestartConfirm(false); });
     // Pointer events unify touch, stylus, and mouse. A short press is a tap;
     // any longer stroke is treated as a slash across the rope path.
     canvas.addEventListener('pointerdown', evt => {
@@ -1956,7 +1792,7 @@
   }
 
   async function boot() {
-    setHud(1, 'Loading', '読み込み中');
+    setHud(1);
     STAGE.init(canvas, ctx);
     setStage('tall');
     showRoomPicture(state.levelIndex);
@@ -1966,8 +1802,8 @@
       word:   p => SOUND.play('word', { sad: p.sad, quiet: p.kind === 'level' })
     } });
     bindEvents();
+    goHome();
     await preloadAssets();
-    setHud(1, 'Ready', '準備OK');
     requestAnimationFrame(frame);
   }
 

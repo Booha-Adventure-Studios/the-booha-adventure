@@ -10,10 +10,10 @@
   const RANKS = [
     { en: 'CRUMBS', jp: 'かけら',     color: 'lilac' },
     { en: 'SNACK',  jp: 'おやつ',     color: 'mint' },
-    { en: 'MEAL',   jp: 'ごはん',     color: 'orange' },
-    { en: 'FEAST!', jp: 'ごちそう！', color: 'gold' }
+    { en: 'YUM!',     jp: 'おいしい！',   color: 'orange' },
+    { en: 'NOM-NOM!', jp: 'もぐもぐ！',   color: 'gold' }
   ];
-  const LEGEND = { en: 'LEGENDARY FEAST!', jp: 'でんせつのごちそう！', color: 'rainbow' };
+  const LEGEND = { en: 'LEGENDARY NOM-NOM!', jp: 'でんせつのもぐもぐ！', color: 'rainbow' };
 
   const FIRST_STAR = 0.42, STAR_GAP = 0.2;            // seconds after the catch
   const starAt = i => FIRST_STAR + i * STAR_GAP;

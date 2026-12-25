@@ -42,12 +42,13 @@ const box = {
   setTimeout: setTimer, clearTimeout: clearTimer, requestAnimationFrame() {}, CustomEvent: class {},
   Image: class {}, Audio: class { play() { return Promise.resolve(); } },
   document: { getElementById: id => (nodes[id] = nodes[id] || element(id)), createElement: () => element('new'),
-    createTextNode: () => ({}), querySelector: q => (q.includes('--show') ? null : element('wrap')), addEventListener() {}, dispatchEvent() {}, activeElement: null }
+    createTextNode: () => ({}), querySelector: () => element('wrap'), addEventListener() {}, dispatchEvent() {}, activeElement: null }
 };
 box.BoohaAdventure = window.BoohaAdventure;
 vm.createContext(box);
 for (const f of ['js/feed-stage.js', 'js/feed-reward.js', 'js/feed_booha_levels_1.js', 'js/feed-rooms.js']) vm.runInContext(read(f), box);
-window.FeedShelf = { show() {}, hide() {} };
+let card = null, press = {};
+window.FeedCards = { init(h) { press = h; }, home() { card = 'homeCard'; }, room() { card = 'roomCard'; }, miss() { card = 'missCard'; }, hide() { card = null; }, isOpen: () => !!card, current: () => card };
 for (const f of ['js/feed-sound.js', 'js/feed-songs.js', 'js/feed-music.js']) vm.runInContext(read(f), box);
 vm.runInContext(popSource, box);
 const engine = read('js/feed_booha_1.js');
@@ -65,7 +66,7 @@ function run(ms, stop) {
   }
   return false;
 }
-const cardUp = () => !!(shown.messageOverlay && shown.messageOverlay.has('overlay--show'));
+const cardUp = () => !!card;
 function drop(offset) {               // cut, then place the candy above Booha
   run(420);
   T.cut();
@@ -135,6 +136,6 @@ assert.ok(page.indexOf('js/feed-pop.js') > 0 && page.indexOf('js/feed-pop.js') <
 assert.ok(!/googleapis|Fredoka|Nunito/.test(css), 'fonts come from the app');
 assert.ok(css.includes('lilita-one-400.woff2') && css.includes('mochiy-pop-one-kana.woff2'));
 assert.ok(!/Fewer cuts/.test(page), 'the rules no longer promise stars for fewer cuts');
-assert.ok(/\.overlay, \.help-panel \{ position: fixed; \}/.test(css), 'the start card covers the screen, so Start is reachable on a sideways phone');
+assert.ok(/\.card \{\n  position: absolute; inset: 0;/.test(css), 'cards cover the screen, so Start is reachable on a sideways phone');
 
 console.log('Feed Booha pass 1 test passed: popups, streak, and levels that run on');

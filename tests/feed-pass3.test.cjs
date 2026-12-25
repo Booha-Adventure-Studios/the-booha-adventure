@@ -32,7 +32,8 @@ function boot(width, height, stats) {
     location: { search: '' }, setTimeout: setTimer, clearTimeout: clearTimer, devicePixelRatio: 2, innerWidth: width, innerHeight: height,
     matchMedia: () => ({ matches: false }), BOOHA_READY: true, addEventListener: (type, fn) => { listeners[`window:${type}`] = fn; },
     BoohaAdventure: { save: { load: () => saved, save: () => true } },
-    FeedShelf: { show(after, items, rank, pick) { shelf.items = items; shelf.rank = rank; shelf.pick = pick; }, hide() { shelf.items = null; } }
+    FeedCards: { init(h) { shelf.press = h; shelf.pick = h.pick; }, home(d) { shelf.home = d; shelf.items = null; shelf.card = 'homeCard'; }, room(d) { shelf.room = d; shelf.items = d.items; shelf.card = 'roomCard'; },
+      miss(d) { shelf.miss = d; shelf.card = 'missCard'; }, hide() { shelf.items = shelf.card = null; }, isOpen: () => !!shelf.card, current: () => shelf.card }
   };
   const box = {
     window, console, Math, URLSearchParams, navigator: {}, performance: { now: () => now }, BoohaAdventure: window.BoohaAdventure,
@@ -143,14 +144,14 @@ for (const [kind, w, h] of [['wide', 1180, 820], ['tall', 390, 844]]) {
   assert.strictEqual(S.levelIndex, 6, 'Next opens the next room');
 }
 
-// Old saves: the right room, and no stars lost.
+// Old saves: the right room. Stars of levels that no longer exist don't count.
 for (const [before, after] of [[0, 0], [5, 3], [9, 5], [10, 6], [27, 23], [49, 45]]) {
   const { S, saved, T } = boot(1180, 820, { version: 1, currentLevel: before, levelStars: { 1: 3, 2: 3, 12: 3 }, totalStars: 9 });
   assert.strictEqual(S.levelIndex, after, `old level ${before + 1}`);
   T.startGame();
   assert.strictEqual(saved.stats.feed_booha.version, 2);
   assert.strictEqual(saved.stats.feed_booha.currentLevel, after, 'moved once, not again');
-  assert.strictEqual(saved.stats.feed_booha.totalStars, 9);
+  assert.strictEqual(saved.stats.feed_booha.totalStars, 3);
 }
 
 console.log(`Feed Booha pass 3 test passed (frames to win / for all lights): ${report.join(', ')}`);

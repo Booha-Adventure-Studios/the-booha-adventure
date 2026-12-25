@@ -201,6 +201,11 @@
       "reason": "Feed Booha pass 4: ranks, stars then tune over a quiet band, Booha fills up, a missed candy bounces and rests, room card fits."
     },
     {
+      "path": "tests/feed-pass5.test.cjs",
+      "status": "verify",
+      "reason": "Feed Booha pass 5: start screen, reached rooms only, start over and exit ask first, help pauses the game, room and miss cards, kana."
+    },
+    {
       "path": "tests/feed-rescue-fx.test.cjs",
       "status": "verify",
       "reason": "Current Feed Booha rescue-effects unit test."

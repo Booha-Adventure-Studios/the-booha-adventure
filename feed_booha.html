@@ -89,164 +89,100 @@
       <!-- Canvas: fills the screen; feed-stage.js fits the stage inside it -->
       <canvas id="gameCanvas" width="540" height="960" aria-label="Game canvas / ゲームキャンバス"></canvas>
 
-      <!-- Top bar: title left · scoreboard centered · controls right -->
+      <!-- Top bar: score on the left, buttons on the right -->
       <header class="topbar">
-        <div class="title-stack">
-          <h1 class="game-title">Feed Booha</h1>
-          <p class="game-subtitle">ブーハーにキャンディをあげよう</p>
-        </div>
-
-        <!-- Scoreboard: one centered pill, Level · Score · Stars -->
         <div class="scoreboard" id="scoreboard" aria-label="Game status / ゲームの状態">
           <div class="score-chip score-chip--level">
             <span class="chip-label">LV</span>
             <strong id="levelText" class="chip-value">1</strong>
           </div>
-          <span class="score-divider" aria-hidden="true"></span>
           <div class="score-chip score-chip--score">
             <span class="chip-label">Score<span class="chip-label-ja">スコア</span></span>
             <strong id="scoreText" class="chip-value chip-value--score" aria-live="polite">0</strong>
           </div>
-          <span class="score-divider" aria-hidden="true"></span>
           <div class="score-chip score-chip--stars" id="hudStars" aria-label="Total stars earned / 合計スター">
             <span class="chip-star-icon" aria-hidden="true">&#9733;</span>
             <strong id="totalStars" class="chip-value">0</strong>
           </div>
         </div>
-
-        <div class="topbar-actions">
-          <button id="soundBtn"   class="ui-btn" type="button" aria-label="Sound on or off / おとのオン・オフ" aria-pressed="true">&#9835;</button>
-          <button id="helpBtn"    class="ui-btn" type="button" aria-label="How to play / あそびかた">?</button>
-          <button id="restartBtn" class="ui-btn" type="button" aria-label="Restart level / レベルをリスタート">&#8635;</button>
-        </div>
+        <nav class="topbar-actions" aria-label="Game controls / ゲーム操作">
+          <button id="soundBtn"   class="round-btn" type="button" aria-label="Sound on or off / おとのオン・オフ" aria-pressed="true">&#9835;</button>
+          <button id="helpBtn"    class="round-btn" type="button" aria-label="How to play / あそびかた">?</button>
+          <button id="restartBtn" class="round-btn" type="button" aria-label="Restart level / レベルをリスタート">&#8635;</button>
+          <button id="menuBtn"    class="round-btn round-btn--menu" type="button">Menu<small>メニュー</small></button>
+          <button id="exitBtn"    class="round-btn round-btn--exit" type="button">Exit<small>おわる</small></button>
+        </nav>
       </header>
 
-      <nav class="bottom-actions" aria-label="Game controls / ゲーム操作">
-        <button id="bottomRestartBtn" class="ui-btn bottom-action-btn bottom-restart-btn" type="button">
-          <span class="button-en">Restart Game</span><span class="button-ja">ゲームを最初から</span>
+      <!-- Cards (js/feed-cards.js). One at a time; hidden is the closed state. -->
+
+      <!-- Start screen -->
+      <section id="homeCard" class="card home" aria-label="Start screen / スタート画面" hidden>
+        <h1 class="pop-title" aria-label="Feed Booha"></h1>
+        <p class="home-jp">ブーハーにキャンディをあげよう</p>
+        <button id="homeBooha" class="home-booha" type="button" aria-label="Booha says boo / ブーハー">
+          <span class="home-rope" aria-hidden="true"><img src="./assets/feed/candy-swirl.webp" alt=""></span>
+          <img class="home-boo" src="./assets/feed/boo-wait.webp" alt="">
+          <img class="home-boo home-boo--open" src="./assets/feed/boo-mouth-open.webp" alt="">
         </button>
-        <button id="bottomExitBtn" class="ui-btn bottom-action-btn bottom-exit-btn" type="button">
-          <span class="button-en">Exit Game</span><span class="button-ja">ゲームを終了</span>
-        </button>
-      </nav>
+        <div class="home-play">
+          <button id="startBtn" class="big-btn big-btn--pink" type="button"></button>
+          <button id="startOverBtn" class="big-btn big-btn--small" type="button">Start from Level 1<small>レベル1から</small></button>
+          <p id="homeStats" class="home-stats"></p>
+        </div>
+        <div id="homeRooms" class="home-rooms" aria-label="Rooms / へや"></div>
+      </section>
 
-      <!-- ═══════════════════════════════
-           START OVERLAY
-      ═══════════════════════════════ -->
-      <section id="startOverlay" class="overlay overlay--show" aria-label="Start screen / スタート画面">
-        <div class="overlay-card" role="dialog" aria-modal="true" aria-labelledby="startTitle">
-
-          <!-- Mascot block — styled circle, no emoji -->
-          <div class="start-mascot" aria-hidden="true">Boo</div>
-
-          <h2 id="startTitle">Feed Booha</h2>
-          <p class="overlay-subtitle">ブーハーにキャンディをあげよう</p>
-          <p id="bestScoreText"><span class="bilingual-en">Best score: 0</span><span class="bilingual-ja">ベストスコア: 0</span></p>
-          <p>Cut ropes &middot; Drop the candy &middot; Make Booha chomp!<br />ロープを切ってキャンディを落とし、ブーハーに食べさせよう！</p>
-          <p class="continue-note">3 helpers in each room<br />へやごとに3回たすけモード</p>
-
-          <ul class="start-rule-list">
-            <li>
-              <div class="rule-icon" aria-hidden="true">
-                <svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M3 3 L13 13 M3 13 L13 3" stroke="#dd88ff" stroke-width="2.2" stroke-linecap="round"/>
-                </svg>
-              </div>
-              <div class="rule-text">
-                <strong>Swipe or tap to cut</strong>
-                <span>ロープをスワイプして切ろう</span>
-              </div>
-            </li>
-            <li>
-              <div class="rule-icon" aria-hidden="true">
-                <svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
-                  <polygon points="8,1 10.2,6 15.5,6.5 11.5,10 12.8,15.3 8,12.5 3.2,15.3 4.5,10 0.5,6.5 5.8,6" fill="#dd88ff"/>
-                </svg>
-              </div>
-              <div class="rule-text">
-                <strong>Catch the lights for stars</strong>
-                <span>ひかりをとってスターをゲット！</span>
-              </div>
-            </li>
-            <li>
-              <div class="rule-icon" aria-hidden="true">
-                <svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M2 8 Q5 3 8 8 Q11 13 14 8" stroke="#dd88ff" stroke-width="2" fill="none" stroke-linecap="round"/>
-                  <path d="M11 5 L14 8 L11 11" stroke="#dd88ff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-              </div>
-              <div class="rule-text">
-                <strong>Tap fans to redirect candy</strong>
-                <span>ファンをタップして軌道を変えよう</span>
-              </div>
-            </li>
-          </ul>
-
-         <button id="startBtn" class="cta-btn" type="button">
-            Start &nbsp;&#9654;&nbsp; スタート
-          </button>
-          <button id="startExitBtn" class="start-exit-btn" type="button"><span class="button-en">✕ Exit</span><span class="button-ja">終了 · カラスキーに戻る</span></button>
+      <!-- A room: at its end, or opened from the start screen -->
+      <section id="roomCard" class="card" role="dialog" aria-modal="true" aria-label="Room / へや" hidden>
+        <h2 class="pop-title"></h2>
+        <p class="card-jp"></p>
+        <div id="roomRank"></div>
+        <p id="newBestBadge" hidden>NEW BEST!<small>ベストスコア！</small></p>
+        <p id="roomLine" class="card-line"></p>
+        <div id="levelShelf"></div>
+        <div class="card-buttons">
+          <button id="nextBtn" class="big-btn big-btn--pink" type="button"></button>
+          <button id="roomStartOverBtn" class="big-btn big-btn--small" type="button">Start from Level 1<small>レベル1から</small></button>
         </div>
       </section>
 
-      <!-- ═══════════════════════════════
-           WIN / FAIL OVERLAY
-      ═══════════════════════════════ -->
-      <section id="messageOverlay" class="overlay" aria-label="Round result / ラウンド結果" aria-hidden="true">
-        <div class="overlay-card overlay-card--small" role="dialog" aria-modal="true" aria-labelledby="messageTitle">
-          <h2 id="messageTitle"><span class="popup-en">Nice!</span><span class="popup-ja">いいね！</span></h2>
-          <p id="messageText"><span class="popup-en">Booha is happy!</span><span class="popup-ja">ブーハーはうれしい！</span></p>
-          <p id="continueStatusText" class="continue-status" aria-live="polite"></p>
-          <div class="message-actions">
-            <button id="nextBtn"  class="cta-btn"             type="button"><span class="button-en">Next</span><span class="button-ja">次へ</span> &#9654;</button>
-            <button id="continueBtn" class="ui-btn continue-btn" type="button"><span class="button-en">Use Helper</span><span class="button-ja">たすけモードを使う</span></button>
-            <button id="retryBtn" class="ui-btn retry-btn" type="button"><span class="button-en">Retry</span><span class="button-ja">もう一度</span></button>
-          </div>
+      <!-- A miss -->
+      <section id="missCard" class="card" role="dialog" aria-modal="true" aria-label="Try again / もういちど" hidden>
+        <h2 class="pop-title"></h2>
+        <p class="card-jp">もういちど？</p>
+        <img class="card-booha" src="./assets/feed/boo-sad.webp" alt="">
+        <div class="card-buttons">
+          <button id="retryBtn" class="big-btn big-btn--mint" type="button">Retry<small>もういちど</small></button>
+          <button id="continueBtn" class="big-btn big-btn--gold" type="button"></button>
+          <button id="backBtn" class="big-btn big-btn--small" type="button">Back<small>もどる</small></button>
+        </div>
+        <p id="helperLine" class="card-line">Use Helper: Booha pulls the candy to him<small>たすけ：ブーハーがキャンディをひきよせるよ</small></p>
+      </section>
+
+      <!-- Are you sure? -->
+      <section id="askCard" class="card" role="dialog" aria-modal="true" aria-label="Are you sure? / いい？" hidden>
+        <h2 class="pop-title"></h2>
+        <p class="card-jp"></p>
+        <p class="card-line"></p>
+        <div class="card-buttons">
+          <button id="askYesBtn" class="big-btn big-btn--red" type="button"></button>
+          <button id="askNoBtn" class="big-btn big-btn--mint" type="button">Keep playing<small>つづける</small></button>
         </div>
       </section>
 
-      <!-- ═══════════════════════════════
-           EXIT CONFIRMATION
-      ═══════════════════════════════ -->
-      <section id="exitConfirmOverlay" class="overlay" aria-label="Exit confirmation / 終了確認" aria-hidden="true">
-        <div class="overlay-card overlay-card--small" role="dialog" aria-modal="true" aria-labelledby="exitConfirmTitle">
-          <h2 id="exitConfirmTitle"><span class="popup-en">Exit game?</span><span class="popup-ja">ゲームをやめる？</span></h2>
-          <p><span class="popup-en">Completed progress and best scores are saved.</span><span class="popup-ja">クリアした進行とベストスコアは保存されます。</span></p>
-          <div class="message-actions">
-            <button id="confirmExitBtn" class="ui-btn exit-confirm-btn" type="button"><span class="button-en">Exit</span><span class="button-ja">終了</span></button>
-            <button id="cancelExitBtn" class="ui-btn ui-btn--ghost" type="button"><span class="button-en">Keep playing</span><span class="button-ja">続ける</span></button>
-          </div>
-        </div>
-      </section>
-
-      <section id="restartConfirmOverlay" class="overlay" aria-label="Restart confirmation / リスタート確認" aria-hidden="true">
-        <div class="overlay-card overlay-card--small" role="dialog" aria-modal="true" aria-labelledby="restartConfirmTitle">
-          <h2 id="restartConfirmTitle"><span class="popup-en">Restart game?</span><span class="popup-ja">ゲームを最初から？</span></h2>
-          <p><span class="popup-en">Your current run will reset. Best scores stay saved.</span><span class="popup-ja">今のプレイをリセットします。ベストスコアは保存されます。</span></p>
-          <div class="message-actions">
-            <button id="confirmRestartBtn" class="ui-btn restart-confirm-btn" type="button"><span class="button-en">Restart Game</span><span class="button-ja">最初から</span></button>
-            <button id="cancelRestartBtn" class="ui-btn ui-btn--ghost" type="button"><span class="button-en">Keep playing</span><span class="button-ja">続ける</span></button>
-          </div>
-        </div>
-      </section>
-
-      <!-- ═══════════════════════════════
-           HELP PANEL
-      ═══════════════════════════════ -->
-      <section id="helpPanel" class="help-panel" aria-label="How to play / あそびかた" aria-hidden="true">
-        <div class="help-card" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
-          <h2 id="helpTitle">How to Play / あそびかた</h2>
-          <p>Get the candy into Booha&rsquo;s mouth!<br />キャンディをブーハーの口に入れよう！</p>
-          <ul>
-            <li>Each light the candy touches is a star<br />ひかり1つでスター1つ</li>
-            <li>Swipe across a rope to cut it<br />ロープをスワイプして切ろう</li>
-            <li>Or tap anywhere near a rope<br />ロープの近くをタップしてもOK</li>
-            <li>Tap the fan to push candy sideways<br />ファンをタップしてキャンディを動かそう</li>
-            <li>Bounce pads launch candy upward<br />バウンスパッドでキャンディを飛ばそう</li>
-            <li>Feed Booha again and again without a miss for bonus points<br />ミスしないで続けるとボーナス！</li>
-          </ul>
-          <button id="closeHelpBtn" class="ui-btn" type="button">Got it / わかった</button>
-        </div>
+      <!-- How to play -->
+      <section id="helpCard" class="card" role="dialog" aria-modal="true" aria-label="How to Play / あそびかた" hidden>
+        <h2 class="pop-title"></h2>
+        <p class="card-jp">あそびかた</p>
+        <ul class="help-steps">
+          <li><span class="help-pic help-pic--rope"><i></i><img src="./assets/feed/candy-swirl.webp" alt=""><b></b></span>Cut the rope<small>ロープをきる</small></li>
+          <li><span class="help-pic help-pic--light"><i></i><i></i><i></i></span>Each light is a star<small>ひかり1つでスター1つ</small></li>
+          <li><span class="help-pic"><img class="help-boo" src="./assets/feed/boo-mouth-open.webp" alt=""></span>Feed Booha<small>ブーハーにたべさせる</small></li>
+          <li><span class="help-pic"><img class="help-fan" src="./assets/feed/fan-still.webp" alt=""></span>Tap the fan<small>せんぷうきをタップ</small></li>
+        </ul>
+        <p class="card-line">Don&rsquo;t miss: a streak scores more<small>ミスしないでつづけるとスコアアップ</small></p>
+        <div class="card-buttons"><button id="closeHelpBtn" class="big-btn big-btn--mint" type="button">Got it!<small>わかった！</small></button></div>
       </section>
 
     </main>
@@ -259,7 +195,7 @@
   <script src="./js/feed-pop.js"></script>
   <script src="./js/feed-stage.js"></script>
   <script src="./js/feed-reward.js"></script>
-  <script src="./js/feed-shelf.js"></script>
+  <script src="./js/feed-cards.js"></script>
   <script src="./js/feed_booha_levels_1.js"></script>
   <script src="./js/feed-rooms.js"></script>
   <script src="./js/feed_booha_1.js"></script>

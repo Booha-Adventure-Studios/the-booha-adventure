@@ -33,7 +33,7 @@
   const EVENTS = {
     level:   { en: 'LEVEL',         jp: 'レベル',             color: 'mint',   enter: 'swoop',  rank: 1, size: 76, hold: 0.42, wait: true },
     room:    { enter: 'swoop', rank: 1, size: 84, hold: 0.95, wait: true },
-    yum:     { en: 'YUM!',          jp: 'おいしい！',         color: 'pink',   enter: 'ripple', rank: 2, size: 104, hold: 0.42 },
+    yum:     { en: 'MUNCH!',        jp: 'むしゃむしゃ！',        color: 'pink',   enter: 'ripple', rank: 2, size: 96, hold: 0.42 },
     chomp:   { en: 'CHOMP!',        jp: 'ぱくっ！',           color: 'orange', enter: 'ripple', rank: 2, size: 96, hold: 0.42 },
     gulp:    { en: 'GULP!',         jp: 'ごくん！',           color: 'blue',   enter: 'ripple', rank: 2, size: 104, hold: 0.42 },
     tasty:   { en: 'TASTY!',        jp: 'うまい！',           color: 'mint',   enter: 'ripple', rank: 2, size: 96, hold: 0.42 },

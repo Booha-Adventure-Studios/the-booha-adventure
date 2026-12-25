@@ -11,7 +11,7 @@
 (function () {
   'use strict';
 
-  const art = (name, ext) => ({ wide: `./assets/feed/rooms/${name}-wide.webp`, tall: ext || `./assets/feed/rooms/${name}-tall.webp` });
+  const art = (name, ext) => ({ thumb: `./assets/feed/rooms/${name}-thumb.webp`, wide: `./assets/feed/rooms/${name}-wide.webp`, tall: ext || `./assets/feed/rooms/${name}-tall.webp` });
   window.FEED_ROOMS = [
     { id: 'forest',     en: 'FOREST PATH',      jp: 'もりのみち',         color: 'mint',   art: art('forest', './assets/feed/feed_booha-1.webp') },
     { id: 'pantry',     en: 'THE PANTRY',       jp: 'おかしのへや',       color: 'orange', art: art('pantry') },

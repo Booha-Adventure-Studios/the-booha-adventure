@@ -9,6 +9,7 @@ const vm = require('vm');
 const ROOT = path.resolve(__dirname, '..');
 const engineSource = fs.readFileSync(path.join(ROOT, 'js/feed_booha_1.js'), 'utf8');
 const htmlSource = fs.readFileSync(path.join(ROOT, 'feed_booha.html'), 'utf8');
+const cardsSource = fs.readFileSync(path.join(ROOT, 'js/feed-cards.js'), 'utf8');
 const context = { window: {}, console };
 vm.createContext(context);
 vm.runInContext(
@@ -26,22 +27,13 @@ assert.match(engineSource, /rope\.releaseAt = performance\.now\(\) \+ rope\.dela
   'delayed ropes must expose their release timing for debugging');
 assert.match(engineSource, /const MAX_CONTINUES\s*=\s*3/,
   'each chapter must provide three continues');
-assert.match(engineSource, /function showFailureMessage\(\)/,
-  'failures must present an explicit choice screen');
-assert.doesNotMatch(engineSource, /pendingFailTimeout2\s*=\s*setTimeout\(/,
-  'failures must not automatically reset before the student chooses');
-assert.match(htmlSource, /id="exitConfirmOverlay"/, 'exit must have a confirmation overlay');
-assert.match(htmlSource, /id="bottomExitBtn"/, 'exit must be available at the bottom during play');
-assert.match(htmlSource, /id="bottomRestartBtn"/, 'restart game must be available as a real button');
-assert.match(htmlSource, /id="restartConfirmOverlay"/, 'restart game must have a confirmation overlay');
-assert.match(engineSource, /function requestExit\(\)/, 'exit buttons must ask for confirmation');
-assert.match(htmlSource, /How to Play \/ あそびかた/, 'help panel must be bilingual');
-assert.match(engineSource, /function toggleHelp\(show\)/, 'help panel must manage focus');
-assert.match(engineSource, /function toggleExitConfirm\(show\)/, 'exit dialog must manage focus');
-assert.match(htmlSource, /Use Helper/, 'the failure action must explain the helper mechanic');
-assert.doesNotMatch(htmlSource, /Use Continue \/ コンティニュー/, 'the confusing continue label must be removed');
-assert.doesNotMatch(htmlSource, /Score \/ スコア|Stars \/ スター|Ready \/ 準備OK/,
-  'visible HUD labels must use stacked bilingual markup');
+assert.match(engineSource, /CARDS\.miss\(\{ helpers: state\.continuesLeft/, 'failures must present an explicit choice screen');
+assert.match(htmlSource, /id="askCard"/, 'exit and starting over must ask first');
+assert.match(cardsSource, /press\('exitBtn', 'tap', \(\) => ask\('exit'/, 'exit asks for confirmation');
+assert.match(cardsSource, /press\('startOverBtn', 'tap', \(\) => ask\('startOver'/, 'start from level 1 asks for confirmation');
+assert.match(htmlSource, /id="menuBtn"/, 'the start screen must be reachable during play');
+assert.match(htmlSource, /How to Play \/ あそびかた/, 'help must be bilingual');
+assert.match(htmlSource, /Use Helper/, 'the failure card must explain the helper');
 
 const level4 = levels.find(level => level.id === 4);
 assert.strictEqual(level4.booha.x, 300, 'level 4 Booha should sit beyond the first bounce');

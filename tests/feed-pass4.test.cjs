@@ -16,9 +16,9 @@ vm.runInNewContext(read('js/feed-reward.js'), { window, Math });
 const R = window.FeedReward;
 
 // 1) Ranks.
-assert.deepStrictEqual([0, 1, 2, 3].map(n => R.rankOf(n).en), ['CRUMBS', 'SNACK', 'MEAL', 'FEAST!']);
+assert.deepStrictEqual([0, 1, 2, 3].map(n => R.rankOf(n).en), ['CRUMBS', 'SNACK', 'YUM!', 'NOM-NOM!']);
 assert.deepStrictEqual([0, 3, 4, 9, 15, 17, 18].map(n => R.roomRank(n, 18).en),
-  ['CRUMBS', 'CRUMBS', 'SNACK', 'MEAL', 'FEAST!', 'FEAST!', 'LEGENDARY FEAST!']);
+  ['CRUMBS', 'CRUMBS', 'SNACK', 'YUM!', 'NOM-NOM!', 'NOM-NOM!', 'LEGENDARY NOM-NOM!']);
 for (const rank of [0, 1, 2, 3].map(R.rankOf).concat(R.roomRank(1, 1))) assert.match(rank.jp, /^[ぁ-ゖァ-ヺー！]+$/, 'Japanese ranks stay in kana');
 assert.deepStrictEqual([0, 11, 12, 27, 28, 52].map(R.aimStars), [3, 3, 2, 2, 1, 1], 'levels without lights reward good aim');
 assert.ok(/REWARD\.aimStars\(/.test(engine), 'and the engine uses it');
