@@ -311,6 +311,11 @@
       "reason": "Voiced memory clues in Karasuki: script order, trail, music, mash rule and the memory look."
     },
     {
+      "path": "tests/utsuroba-garden.test.cjs",
+      "status": "verify",
+      "reason": "The world remembers: a reachable gate, the voiced Memory Garden, and restored Drifters and places."
+    },
+    {
       "path": "tests/utsuroba-return.test.cjs",
       "status": "verify",
       "reason": "The memory return: clues going home, the Drifter's dance poses, and the order of the reward."

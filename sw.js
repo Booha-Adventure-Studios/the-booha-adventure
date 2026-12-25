@@ -307,7 +307,9 @@ const CURRENT_CACHES = {
   // Drifter voices pass 3: karasuki.html loads the conversation scene and
   // js/karasuki-clue.js for voiced memory clues.
   // Drifter voices pass 4: utsuroba.html loads js/utsuroba-return.js, the memory return.
-  pages:  'booha-pages-2026-641',
+  // Drifter voices pass 5: the voiced Memory Garden and restored Drifters
+  // (js/utsuroba-garden.js, js/utsuroba-restored.js), and a gate that can be reached.
+  pages:  'booha-pages-2026-642',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first
@@ -759,23 +761,13 @@ const CORE_FILES = [
 const CORE_ASSETS = [
   `${BASE}/family-room.css`,
   `${BASE}/family-room.js`,
+  `${BASE}/family-room-exploration.js`,
   `${BASE}/family-room-rooms.js`,
   `${BASE}/family-room-burst.js`,
   `${BASE}/family-room-audio.js`,
   `${BASE}/family-room-tension.js`,
-  `${BASE}/assets/family-room/living_base.webp`,
   `${BASE}/assets/family-room/booha_idle.webp`,
   `${BASE}/assets/family-room/booha_alert.webp`,
-  `${BASE}/assets/family-room/overlays/bowl.webp`,
-  `${BASE}/assets/family-room/overlays/cup.webp`,
-  `${BASE}/assets/family-room/overlays/eyes.webp`,
-  `${BASE}/assets/family-room/overlays/shadow.webp`,
-  `${BASE}/assets/family-room/overlays/talisman.webp`,
-  `${BASE}/assets/family-room/overlays/lantern.webp`,
-  `${BASE}/assets/family-room/overlays/futon.webp`,
-  `${BASE}/assets/family-room/overlays/seams.webp`,
-  `${BASE}/assets/family-room/overlays/teapot.webp`,
-  `${BASE}/assets/family-room/overlays/crescent.webp`,
   `${BASE}/js/utsu-sfx.js`,
   `${BASE}/js/grimmerglen-data.js`,
   `${BASE}/js/grimmerglen-typing.js`,

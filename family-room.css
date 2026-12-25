@@ -211,3 +211,10 @@ kbd { border: 1px solid var(--line); padding: 3px 5px; color: var(--ink); }
   .primary-button { padding: 10px 16px; }
   .secondary-button { margin-top: 5px; }
 }
+
+/* House exploration doorway controls follow the room camera. */
+.house-doorway { position: absolute; z-index: 8; transform: translate(-50%, -50%); min-height: 44px; max-width: 140px; padding: 8px; border-radius: 6px; border: 1px solid #8d91a9; background: rgba(8, 9, 18, .87); color: #e8e5dc; font: 600 11px/1.4 system-ui, sans-serif; cursor: pointer; box-shadow: 0 0 22px rgba(152, 140, 209, .22); }
+.house-doorway[hidden] { display: none; }
+.house-doorway:focus-visible { outline: 2px solid #fff; }
+.practice-options { margin: 10px 0; color: var(--muted); text-align: center; }
+.practice-options summary { cursor: pointer; font-size: 12px; margin-bottom: 8px; }

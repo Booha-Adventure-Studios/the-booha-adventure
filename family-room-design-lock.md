@@ -1,4 +1,10 @@
-# Family Room → The House: Pass 1 Design Lock
+# Akiya — exploration redesign, Pass 1
+
+The default Akiya entry now starts free exploration in Genkan. Chanoma and Genkan connect at their interior thresholds, and either room can be revisited. Booha's light and camera follow the existing movement controls. Room masters load on entry, with visited images retained in memory and requested through the service worker's on-demand cache. The title does not preload room art, anomaly overlays or Pataskala sprites. The older observation game remains available under Observation Practice and retains its previous case rules and records.
+
+The other rooms listed below remain planned locations. Pass 2 will introduce persistent investigative evidence; the exploration prototype does not award a mystery completion.
+
+## Previous observation-practice design
 
 This document records the decisions that later gameplay and image passes must consume. Genkan is now an authored, selectable case; Chanoma remains the reference case.
 

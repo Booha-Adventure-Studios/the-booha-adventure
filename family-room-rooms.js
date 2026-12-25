@@ -99,7 +99,15 @@
     genkan: Object.freeze({ base: 'assets/family-room/genkan_base.webp', roomAnchors: GENKAN_ROOM_ANCHORS, anomalyAnchors: GENKAN_ANOMALY_ANCHORS, pataskalaSpawnAnchors: GENKAN_PATASKALA_SPAWN_ANCHORS, anomalies: GENKAN_ANOMALIES }),
   });
 
+  // Reciprocal doorways in room-normalized coordinates. Arrivals sit clear of
+  // the trigger so returning through the same door is always intentional.
+  const HOUSE_DOORS = Object.freeze({
+    genkan: Object.freeze({ to: 'chanoma', point: [.5, .78], arrival: [.5, .60], label: 'CHANOMA / ちゃのま' }),
+    chanoma: Object.freeze({ to: 'genkan', point: [.5, .86], arrival: [.5, .68], label: 'GENKAN / げんかん' }),
+  });
+
   window.FamilyRoomRooms = Object.freeze({
+    HOUSE_DOORS,
     CHANOMA_ROOM_ANCHORS, CHANOMA_ANOMALY_ANCHORS, CHANOMA_PATASKALA_SPAWN_ANCHORS, CHANOMA_ANOMALIES,
     GENKAN_ROOM_ANCHORS, GENKAN_ANOMALY_ANCHORS, GENKAN_PATASKALA_SPAWN_ANCHORS, GENKAN_ANOMALIES,
     CASE_CONTENT,

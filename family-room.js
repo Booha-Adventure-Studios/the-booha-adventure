@@ -181,7 +181,7 @@
       ...PATASKALA_POSES.map(pataskalaAssetUrl),
   ]);
 
-  const baseImage = new Image();
+  let baseImage = new Image();
   const idleBooha = new Image();
   idleBooha.src = 'assets/family-room/booha_idle.webp';
   const alertBooha = new Image();
@@ -191,11 +191,14 @@
     alertBooha.src = window.BoohaSkins?.asset('marking') || 'assets/family-room/booha_alert.webp';
   }
   let anomalyArt = {};
-  const pataskalaArt = Object.fromEntries(PATASKALA_POSES.map(pose => {
-    const image = new Image();
-    image.src = pataskalaAssetUrl(pose);
-    return [pose.id, image];
-  }));
+  let pataskalaArt = {};
+  function loadPataskalaArt() {
+    if (Object.keys(pataskalaArt).length) return;
+    pataskalaArt = Object.fromEntries(PATASKALA_POSES.map(pose => {
+      const image = new Image(); image.src = pataskalaAssetUrl(pose);
+      return [pose.id, image];
+    }));
+  }
 
   let width = 0;
   let height = 0;
@@ -207,6 +210,22 @@
   let animationFrame = 0;
   let resizeFrame = 0;
   let state = 'title';
+  const exploration = window.FamilyRoomExploration.create({
+    content: CASE_CONTENT, rooms: FAMILY_HOUSE_CASES, doors: window.FamilyRoomRooms.HOUSE_DOORS,
+    audioUrls: Object.values(FAMILY_AUDIO), imageReady, roomPoint, roomMinDimension,
+    snapshot: () => ({ state, exitConfirmOpen, booha, width, height, roomCamera }),
+    releasePointerInteraction, ensureAudio,
+    enter(roomId, art, arrival) {
+      const enteringHouse = state === 'title';
+      baseImage = art; state = 'exploring'; roundToken += 1;
+      hidePanel(startPanel); setRoomView();
+      const [x, y] = roomPoint(arrival);
+      booha = { x, y, targetX: x, targetY: y };
+      updateRoomCamera();
+      if (enteringHouse) startLoop();
+      startBgm();
+    },
+  });
   let exitConfirmOpen = false;
   let selectedTier = 'patient';
   let round = 0;
@@ -296,7 +315,7 @@
   function roomMinDimension() { return Math.max(1, Math.min(plate.w, plate.h)); }
 
   function roomZoom() {
-    const gameplay = state === 'playing' || state === 'transition' || state === 'caught';
+    const gameplay = state === 'exploring' || state === 'playing' || state === 'transition' || state === 'caught';
     return gameplay && width <= MOBILE_ROOM_MAX_WIDTH && height > width ? MOBILE_GAMEPLAY_ZOOM : 1;
   }
 
@@ -824,6 +843,7 @@
     }
     moveBooha();
     updateRoomCamera();
+    exploration.update();
     updateWrongMarkHazard(time);
     updatePataskalaThreat(time);
     tension?.frame(time);
@@ -1481,6 +1501,9 @@
   }
 
   function enterRoom() {
+    if (state !== 'title' || exploration.loading) return;
+    loadActiveCaseContent();
+    loadPataskalaArt();
     selectedTier = tierButtons.find(button => button.classList.contains('selected'))?.dataset.tier || 'patient';
     clearRoundTimers();
     round = 0; progress = 0; marks = 0; correctCalls = 0; completionSubmitted = false; nextCaseId = null; caseStarted = 0; currentAnomaly = null; currentAnomalies = []; currentPresence = null; pataskalaThreat = null; failureThreat = null; pataskalaCooldownRounds = 0; recentAnomalyIds = []; recentAnchorRegions = []; currentAudioOnly = false; currentIsAnomaly = false;
@@ -1685,7 +1708,7 @@
   }
 
   function setBoohaTarget(event, options = {}) {
-    if (state !== 'playing' || pendingMark || exitConfirmOpen) return;
+    if ((state !== 'playing' && state !== 'exploring') || exploration.loading || pendingMark || exitConfirmOpen) return;
     const rect = canvas.getBoundingClientRect();
     const rawX = event.clientX - rect.left;
     const rawY = event.clientY - rect.top;
@@ -1703,6 +1726,7 @@
     updateRoomCamera();
     keyboardMarkActive = false;
     pointerActive = true;
+    if (state === 'exploring') return;
     if (wrongMarkHazard || pataskalaThreat) {
       cancelPendingMarkHold();
       setObservation(wrongMarkHazard ? 'RUN TO THE EXIT' : 'KEEP MOVING / FIND THE EXIT', wrongMarkHazard ? 'でぐちへ にげる' : 'うごきつづける / でぐちを さがす', { immediate: true });
@@ -1726,10 +1750,11 @@
   }
 
   function moveBoohaByKeyboard(dx, dy) {
-    if (state !== 'playing' || markLocked || pendingMark) return;
+    if ((state !== 'playing' && state !== 'exploring') || exploration.loading || markLocked || pendingMark || exitConfirmOpen) return;
     const step = Math.max(28, roomMinDimension() * .06);
     booha.targetX = clamp(booha.targetX + dx * step, plate.x, plate.x + plate.w);
     booha.targetY = clamp(booha.targetY + dy * step, plate.y, plate.y + plate.h);
+    if (state === 'exploring') return;
     if (wrongMarkHazard) {
       setObservation('RUN TO THE EXIT', 'でぐちへ にげる', { immediate: true });
     } else if (keyboardMarkActive) {
@@ -2002,7 +2027,7 @@
   // Only a room in progress loses anything: finished rooms, the next-room
   // pointer, the chosen speed and flashlight charges are already saved.
   function leavingLosesProgress() {
-    return state === 'playing' || state === 'transition';
+    return state === 'exploring' || state === 'playing' || state === 'transition';
   }
 
   function requestExit() {
@@ -2011,6 +2036,7 @@
     if (pendingMark) cancelMark();
     exitConfirmOpen = true;
     pauseForVisibility();
+    exploration.draw();
     showPanel(exitConfirmPanel);
     exitNoButton?.focus?.();
   }
@@ -2019,6 +2045,7 @@
     if (!exitConfirmOpen) return;
     exitConfirmOpen = false;
     hidePanel(exitConfirmPanel);
+    exploration.draw();
     if (!document.hidden) resumeFromVisibility();
   }
 
@@ -2058,7 +2085,7 @@
     }
     if (!bgmLoadPromise) {
       bgmLoadPromise = loadAudioBuffer('bgm', FAMILY_AUDIO.bgm)
-        .then(() => { if (audioEnabled && state === 'playing') startBgm(); })
+        .then(() => { if (audioEnabled && (state === 'playing' || state === 'exploring')) startBgm(); })
         .catch(() => { console.warn('[Family Room] BGM unavailable'); return false; });
     }
     return Promise.allSettled([sfxLoadPromise, bgmLoadPromise]);
@@ -2112,7 +2139,8 @@
   function wrongTone() { tone(74, .28, .045, 'sine'); window.setTimeout(() => tone(55, .34, .035, 'triangle'), 95); }
   function completeTone() { [330, 440, 660].forEach((frequency, index) => window.setTimeout(() => tone(frequency, .26, .035), index * 100)); }
 
-  document.getElementById('start-button').addEventListener('click', enterRoom);
+  document.getElementById('start-button').addEventListener('click', exploration.start);
+  document.getElementById('practice-button')?.addEventListener('click', enterRoom);
   studyStartButton.addEventListener('click', beginCaseFromStudy);
   studyBackButton.addEventListener('click', exitGame);
   backButton.addEventListener('click', exitGame);
@@ -2143,9 +2171,9 @@
       if (event.key === 'Escape' && !event.repeat) { event.preventDefault?.(); cancelExit(); }
       return;
     }
-    if (event.key === 'Enter' && state === 'title') { event.preventDefault?.(); enterRoom(); return; }
+    if (event.key === 'Enter' && state === 'title') { event.preventDefault?.(); exploration.start(); return; }
     if (event.key === 'Enter' && state === 'study') { event.preventDefault?.(); beginCaseFromStudy(); return; }
-    if (state !== 'playing') return;
+    if (state !== 'playing' && state !== 'exploring') return;
     if (pendingMark) {
       if (event.key === 'Escape' && !event.repeat) { event.preventDefault?.(); cancelMark(); }
       return;
@@ -2153,6 +2181,10 @@
     const key = event.key.toLowerCase();
     const movement = { arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1], arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0] }[key];
     if (movement) { event.preventDefault?.(); moveBoohaByKeyboard(...movement); return; }
+    if (state === 'exploring') {
+      if (event.key === 'Enter' && !event.repeat) { event.preventDefault?.(); exploration.approach(); }
+      return;
+    }
     if ((event.key === ' ' || event.key === 'Spacebar') && !event.repeat) { event.preventDefault?.(); startKeyboardMark(); return; }
     if (event.key === 'Enter' && !event.repeat) { event.preventDefault?.(); handleLeave(); }
   });
@@ -2162,7 +2194,7 @@
   if (window.BOOHA_READY) applyBoohaSkin();
   else document.addEventListener('booha:ready', applyBoohaSkin, { once: true });
   ACTIVE_CASE_ID = readActiveCase();
-  loadActiveCaseContent();
+  updateCasePresentation();
   selectedTier = readPreferredTier();
   flashlightCharges = readFlashlightCharges();
   // Spooks, Pataskala's sounds and gait, flicker (family-room-tension.js).

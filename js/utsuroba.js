@@ -1133,7 +1133,7 @@
   let modalPreviousFocus = null;
   let convergenceOverlay = null, convergenceOpen = false;
   let convergencePreviousFocus = null;
-  let gardenOverlay = null, gardenOpen = false;
+  let gardenOverlay = null, gardenOpen = false, gardenScene = null;
   let gardenPreviousFocus = null;
   let utsuProfilePortal = null;
   let utsuProfileOverlay = null, utsuProfileOpen = false, utsuProfilePreviousFocus = null;
@@ -1168,8 +1168,8 @@
       .utsu-memory-gate{position:absolute;transform:translate(-50%,-50%);width:140px;height:120px;padding:0;border:0;background:transparent;pointer-events:auto;cursor:pointer;filter:drop-shadow(0 0 20px rgba(216,168,255,.48));}
       .utsu-memory-gate .gate-ring{position:absolute;left:50%;top:50%;width:72px;height:72px;transform:translate(-50%,-50%) rotate(45deg);border:2px solid rgba(216,168,255,.78);box-shadow:0 0 24px rgba(216,168,255,.48),inset 0 0 22px rgba(216,168,255,.18);animation:gatePulse 2.6s ease-in-out infinite;}
       .utsu-memory-gate .gate-core{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#f1d9ff;font-size:28px;text-shadow:0 0 18px #d8a8ff;animation:echoFloat 2.2s ease-in-out infinite;}
-      .utsu-memory-gate .gate-label{position:absolute;left:50%;top:calc(100% - 5px);transform:translateX(-50%);min-width:150px;padding:5px 8px;border:1px solid rgba(216,168,255,.42);border-radius:6px;background:rgba(18,7,28,.9);color:#f1d9ff;text-align:center;font:700 10px/1.2 Georgia,serif;white-space:nowrap;}
-      .utsu-memory-gate .gate-label small{display:block;margin-top:3px;color:rgba(241,217,255,.6);font-size:9px;font-weight:400;}
+      .utsu-memory-gate .gate-label{position:absolute;left:50%;top:calc(100% - 5px);transform:translateX(-50%);min-width:150px;padding:5px 8px;border:1px solid rgba(216,168,255,.42);border-radius:6px;background:rgba(18,7,28,.9);color:#f1d9ff;text-align:center;font:700 14px/1.2 Georgia,serif;white-space:nowrap;}
+      .utsu-memory-gate .gate-label small{display:block;margin-top:3px;color:rgba(241,217,255,.6);font-size:12px;font-weight:400;}
       @keyframes gatePulse{0%,100%{transform:translate(-50%,-50%) rotate(45deg) scale(.86);opacity:.65}50%{transform:translate(-50%,-50%) rotate(45deg) scale(1.08);opacity:1}}
       .utsu-profile-portal{position:absolute;transform:translate(-50%,-50%);width:118px;height:118px;padding:0;border:0;background:transparent;pointer-events:auto;cursor:pointer;color:#f1d9ff;filter:drop-shadow(0 0 18px rgba(216,168,255,.42));}
       .utsu-profile-portal::before{content:"";position:absolute;left:50%;top:43%;width:86px;height:86px;transform:translate(-50%,-50%);border:1px solid rgba(216,168,255,.48);border-radius:50%;background:radial-gradient(circle,rgba(216,168,255,.2),rgba(95,55,140,.08) 50%,transparent 72%);box-shadow:0 0 24px rgba(216,168,255,.34);animation:utsuProfilePortalPulse 2.8s ease-in-out infinite;}
@@ -1221,8 +1221,8 @@
       .utsu-memory-garden{position:absolute;transform:translate(-50%,-50%);width:164px;height:138px;padding:0;border:0;background:transparent;pointer-events:auto;cursor:pointer;filter:drop-shadow(0 0 22px rgba(159,228,186,.5));}
       .utsu-memory-garden .garden-bloom{position:absolute;left:50%;top:44%;width:82px;height:60px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse,rgba(159,228,186,.9) 0 7%,rgba(104,212,178,.48) 18%,rgba(216,168,255,.28) 42%,transparent 72%);animation:gardenBreathe 3.4s ease-in-out infinite;}
       .utsu-memory-garden .garden-spark{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);color:#dcffe8;font-size:31px;text-shadow:0 0 18px #9fe4ba;animation:gardenSpark 2.4s ease-in-out infinite;}
-      .utsu-memory-garden .garden-label{position:absolute;left:50%;top:calc(100% - 8px);transform:translateX(-50%);min-width:154px;padding:5px 8px;border:1px solid rgba(159,228,186,.48);border-radius:6px;background:rgba(7,25,22,.92);color:#d7ffe3;text-align:center;font:700 10px/1.2 Georgia,serif;white-space:nowrap;}
-      .utsu-memory-garden .garden-label small{display:block;margin-top:3px;color:rgba(215,255,227,.62);font-size:9px;font-weight:400;}
+      .utsu-memory-garden .garden-label{position:absolute;left:50%;top:calc(100% - 8px);transform:translateX(-50%);min-width:154px;padding:5px 8px;border:1px solid rgba(159,228,186,.48);border-radius:6px;background:rgba(7,25,22,.92);color:#d7ffe3;text-align:center;font:700 14px/1.2 Georgia,serif;white-space:nowrap;}
+      .utsu-memory-garden .garden-label small{display:block;margin-top:3px;color:rgba(215,255,227,.62);font-size:12px;font-weight:400;}
       @keyframes gardenBreathe{0%,100%{transform:translate(-50%,-50%) scale(.84);opacity:.7}50%{transform:translate(-50%,-50%) scale(1.12);opacity:1}}
       @keyframes gardenSpark{0%,100%{transform:translate(-50%,-50%) rotate(-5deg) scale(.9)}50%{transform:translate(-50%,-57%) rotate(6deg) scale(1.08)}}
       #utsuroba-memory-convergence{position:fixed;inset:0;z-index:9350;display:flex;align-items:center;justify-content:center;padding:max(18px,env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) max(18px,env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px));background:rgba(4,0,12,.88);font-family:Georgia,serif;}
@@ -1258,22 +1258,6 @@
       .memory-convergence-feedback small{display:block;margin-top:3px;color:rgba(255,231,178,.58);font-size:.9em;}
       .memory-convergence-close-btn{margin-top:17px;padding:9px 18px;border:1px solid #ffcb75;border-radius:7px;background:rgba(255,203,117,.12);color:#ffe7b2;cursor:pointer;font:700 .78rem Georgia,serif;}
       @media(max-width:700px){.memory-convergence-map,.memory-convergence-clue-grid{grid-template-columns:1fr}.memory-convergence-card{padding:21px 16px}}
-      #utsuroba-memory-garden{position:fixed;inset:0;z-index:9350;display:flex;align-items:center;justify-content:center;padding:max(18px,env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) max(18px,env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px));background:rgba(1,12,9,.88);font-family:Georgia,serif;}
-      .memory-garden-card{position:relative;width:min(700px,100%);max-height:calc(var(--utsuroba-viewport-height,100dvh) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 36px);overflow:auto;padding:clamp(22px,4vw,36px);box-sizing:border-box;border:1px solid rgba(159,228,186,.5);border-radius:16px;background:linear-gradient(160deg,#10221b,#08120f 68%,#101a19);box-shadow:0 0 75px rgba(39,153,112,.34);animation:utsuPopIn .22s ease-out;}
-      .memory-garden-close{position:absolute;right:14px;top:12px;background:transparent;border:0;color:rgba(255,255,255,.58);font-size:18px;cursor:pointer;padding:8px;}
-      .memory-garden-eyebrow{color:#9fe4ba;font:700 11px/1.4 monospace;letter-spacing:.16em;text-transform:uppercase;margin-bottom:8px;}
-      .memory-garden-card h2{margin:0 42px 6px;color:#effff4;font-size:clamp(1.35rem,3vw,2rem);}
-      .memory-garden-card h2 span{display:block;color:rgba(215,255,227,.6);font-size:.5em;font-weight:400;margin-top:4px;}
-      .memory-garden-intro{margin:0 0 16px;color:#e5fff0;font-size:.88rem;line-height:1.5;}
-      .memory-garden-intro small{display:block;margin-top:3px;color:rgba(229,255,240,.56);font-size:.82em;}
-      .memory-garden-quotes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:0 0 17px;}
-      .memory-garden-quote{padding:11px 10px;border:1px solid rgba(159,228,186,.24);border-radius:8px;background:rgba(255,255,255,.045);}
-      .memory-garden-quote strong{display:block;color:#d7ffe3;font-size:.74rem;line-height:1.3;}
-      .memory-garden-quote p{margin:7px 0 0;color:#fff;font-size:.72rem;line-height:1.45;}
-      .memory-garden-return{margin:0;padding:10px;border-left:3px solid #9fe4ba;color:#d7ffe3;font-size:.78rem;line-height:1.45;}
-      .memory-garden-return small{display:block;margin-top:3px;color:rgba(215,255,227,.58);font-size:.9em;}
-      .memory-garden-close-btn{margin-top:17px;padding:9px 18px;border:1px solid #9fe4ba;border-radius:7px;background:rgba(159,228,186,.12);color:#d7ffe3;cursor:pointer;font:700 .78rem Georgia,serif;}
-      @media(max-width:700px){.memory-garden-quotes{grid-template-columns:1fr}.memory-garden-card{padding:21px 16px}}
       .utsuroba-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;display:block;pointer-events:none;user-select:none;}
       #buki-canvas{position:absolute;inset:0;z-index:10;pointer-events:none;}
       #buki-fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:20;}
@@ -2043,6 +2027,9 @@
 
   function closeMemoryGarden() {
     gardenOpen = false;
+    if (gardenScene) gardenScene.close();
+    gardenScene = null;
+    duckUtsurobaMusic(false);
     if (gardenOverlay) gardenOverlay.remove();
     gardenOverlay = null;
     state.inputLocked = false;
@@ -2069,16 +2056,22 @@
     gardenOverlay.setAttribute('aria-label', 'Memory garden');
     gardenOverlay.setAttribute('aria-hidden', 'false');
     gardenOverlay.tabIndex = -1;
-    const quotes = garden.quotes.map(quote => `<article class="memory-garden-quote"><strong>${escapeHTML(quote.name)}</strong><p>${escapeHTML(quote.quote)}</p></article>`).join('');
-    gardenOverlay.innerHTML = `<div class="memory-garden-card"><button class="memory-garden-close" type="button" aria-label="Close memory garden">✕</button><div class="memory-garden-eyebrow">THE WORLD NOW / 世界の変化</div><h2>${escapeHTML(garden.title)}<span>${escapeHTML(garden.titleJP)}</span></h2><p class="memory-garden-intro">${escapeHTML(garden.intro)}<small>${escapeHTML(garden.introJP)}</small></p><div class="memory-garden-quotes">${quotes}</div><p class="memory-garden-return">${escapeHTML(garden.returnText)}<small>${escapeHTML(garden.returnTextJP)}</small></p><button class="memory-garden-close-btn" type="button" id="memory-garden-done">Close the garden / 庭を閉じる</button></div>`;
+    // Each person is a .memory-garden-quote (js/utsuroba-garden.js).
+    const people = garden.quotes.map(quote => {
+      const drifter = DATA.drifters.find(item => item.id === quote.drifterId);
+      return { drifter, name: quote.name, en: quote.quote, jpHTML: dialogueLineFor({ en: quote.quote, jp: quote.jp }).jpHTML,
+        ring: window.UtsuCard ? window.UtsuCard.ringFor(window.UtsuCard.motifForDrifter(drifter)) : '#9fe4ba' };
+    });
+    gardenOverlay.innerHTML = window.UtsurobaGarden.markup(garden, people);
     document.body.appendChild(gardenOverlay);
+    duckUtsurobaMusic(true);
+    gardenScene = window.UtsurobaGarden.start(Object.assign({ el: gardenOverlay, people, calm: REDUCED_MOTION }, drifterVoiceKit()));
     gardenOverlay.querySelector('.memory-garden-close').addEventListener('click', closeMemoryGarden);
     gardenOverlay.querySelector('#memory-garden-done').addEventListener('click', closeMemoryGarden);
     gardenOverlay.addEventListener('keydown', event => {
       if (event.key === 'Escape') { event.preventDefault(); closeMemoryGarden(); return; }
       trapOverlayFocus(gardenOverlay, event);
     });
-    gardenOverlay.addEventListener('click', event => { if (event.target === gardenOverlay) closeMemoryGarden(); });
     requestAnimationFrame(() => gardenOverlay?.querySelector('.memory-garden-close')?.focus());
   }
 
@@ -2123,11 +2116,11 @@
       }).join('');
       const render = () => {
         const cluesComplete = convergence.clueChecks.every(check => selectedClues.has(check.episodeId));
-        const activity = revealed ? `<div class="memory-convergence-feedback">${escapeHTML(convergence.success)}<small>${escapeHTML(convergence.successJP)}</small></div><button class="memory-convergence-close-btn" id="memory-convergence-done" type="button">Close the gate / 門を閉じる</button>` : `<p class="memory-convergence-stage">${escapeHTML(convergence.cluePrompt)}<small>${escapeHTML(convergence.cluePromptJP)}</small></p><div class="memory-convergence-clue-grid">${clueCards()}</div>${clueFeedback ? `<div class="memory-convergence-feedback">${clueFeedback}</div>` : ''}${cluesComplete ? `<p class="memory-convergence-question">${escapeHTML(convergence.prompt)}<small>${escapeHTML(convergence.promptJP)}</small></p>${finalFeedback ? `<div class="memory-convergence-feedback">${finalFeedback}</div>` : ''}${convergence.choices.map((choice, index) => `<button class="memory-convergence-choice" type="button" data-convergence-choice="${index}">${escapeHTML(choice)}<small>${escapeHTML(convergence.choicesJP[index] || '')}</small></button>`).join('')}` : ''}`;
+        const activity = revealed ? `<div class="memory-convergence-feedback">${escapeHTML(convergence.success)}<small>${escapeHTML(convergence.successJP)}</small></div><button class="memory-convergence-close-btn" id="memory-convergence-done" type="button">Enter the garden / 庭に入る</button>` : `<p class="memory-convergence-stage">${escapeHTML(convergence.cluePrompt)}<small>${escapeHTML(convergence.cluePromptJP)}</small></p><div class="memory-convergence-clue-grid">${clueCards()}</div>${clueFeedback ? `<div class="memory-convergence-feedback">${clueFeedback}</div>` : ''}${cluesComplete ? `<p class="memory-convergence-question">${escapeHTML(convergence.prompt)}<small>${escapeHTML(convergence.promptJP)}</small></p>${finalFeedback ? `<div class="memory-convergence-feedback">${finalFeedback}</div>` : ''}${convergence.choices.map((choice, index) => `<button class="memory-convergence-choice" type="button" data-convergence-choice="${index}">${escapeHTML(choice)}<small>${escapeHTML(convergence.choicesJP[index] || '')}</small></button>`).join('')}` : ''}`;
         convergenceOverlay.innerHTML = `<div class="memory-convergence-card"><button class="memory-convergence-close" type="button" aria-label="Close memory gate">✕</button><div class="memory-convergence-eyebrow">MEMORY GATE / 記憶の門</div><h2>${escapeHTML(convergence.title)}<span>${escapeHTML(convergence.titleJP)}</span></h2><p class="memory-convergence-intro">${escapeHTML(convergence.intro)}<small>${escapeHTML(convergence.introJP)}</small></p><div class="memory-convergence-map">${memoryCards}</div>${activity}</div>`;
         convergenceOverlay.querySelector('.memory-convergence-close').addEventListener('click', closeMemoryConvergence);
         const done = convergenceOverlay.querySelector('#memory-convergence-done');
-        if (done) done.addEventListener('click', closeMemoryConvergence);
+        if (done) done.addEventListener('click', () => { closeMemoryConvergence(); openMemoryGarden(); });
         convergenceOverlay.querySelectorAll('[data-convergence-clue-choice]').forEach(button => button.addEventListener('click', () => {
           const check = convergence.clueChecks.find(item => item.episodeId === button.dataset.convergenceClue);
           const choice = Number(button.dataset.convergenceClueChoice);
@@ -2609,14 +2602,14 @@
   const VOICE_LINES = window.UTSUROBA_VOICE_LINES;
   const Voice = window.UtsurobaVoice;
   let drifterScene = null;
+  let voiceKit = null;
 
-  function ensureDrifterScene() {
-    if (drifterScene) return drifterScene;
+  // One voice for the conversations and the garden, and the weekly heard list.
+  function drifterVoiceKit() {
+    if (voiceKit) return voiceKit;
     const sfx = window.BoohaSFX;
-    drifterScene = window.UtsurobaConversation.createScene({
-      el: drifterPanel,
+    voiceKit = {
       voice: Voice.createVoice({ sfx, lines: VOICE_LINES, rules: window.BoohaTalkHouseRules }),
-      mash: window.BoohaTalkHouseRules.createMash(() => performance.now()),
       loudnessFor: (id, text) => window.UtsurobaConversation.loudness(sfx.buffer(Voice.fileFor(VOICE_LINES, id, text))),
       canHear: (id, text) => !!Voice.fileFor(VOICE_LINES, id, text),
       isHeard: (id, text) => Voice.isHeard(weeklyDrifterRecord(id), VOICE_LINES, id, text),
@@ -2624,11 +2617,20 @@
         const data = loadSave();
         if (Voice.markHeard(weeklyDrifterRecord(id, data, true), VOICE_LINES, id, text)) writeSave(data);
       },
+    };
+    return voiceKit;
+  }
+
+  function ensureDrifterScene() {
+    if (drifterScene) return drifterScene;
+    drifterScene = window.UtsurobaConversation.createScene(Object.assign({
+      el: drifterPanel,
+      mash: window.BoohaTalkHouseRules.createMash(() => performance.now()),
       typeTick: playTypeTick,
       onMash: boohaEndsQuest,
       onClose: closeDrifterPanel,
       calm: REDUCED_MOTION,
-    });
+    }, drifterVoiceKit()));
     return drifterScene;
   }
 
@@ -2934,7 +2936,6 @@
         state.celebrateConvergence = false;
         danceSparkles           = [];
         releaseUtsurobaImage(drifterImgs[drifter.id].speaking);
-        releaseUtsurobaImage(drifterImgs[drifter.id].reacting);
         state.x = state.celebrateOrbitX;
         state.y = state.celebrateOrbitY;
         stopBooDance();
@@ -2960,6 +2961,14 @@
       pose: 'spriteReacting',
       restPose: 'sprite2',
     });
+    // The third of the three echoes: say where to go now.
+    if (DATA.readingConvergence.requiredDrifterIds.includes(drifter.id) && allRequiredEchoesRestoredThisWeek()) {
+      afterDrifterScene = () => window.UtsuCard?.showRewardPop({
+        motif: 'window', icon: '✿', duration: 6500,
+        title: `${readUtsuroba().flags?.convergenceSeen ? 'The Memory Garden' : 'The Memory Gate'} is open! Go up from the first room.`,
+        subHTML: `${furiJP('最初の部屋から、上へ行こう！', { '最初': 'さいしょ', '部屋': 'へや', '上': 'うえ', '行': 'い' })}`,
+      });
+    }
   }
 
   /* ═══════════════════════════════════════════
@@ -3461,8 +3470,13 @@
       const isCelebratingDrifter = state.celebrating && state.celebrateDrifter && state.celebrateDrifter.id === drifter.id;
       const dance = isCelebratingDrifter
         ? window.UtsurobaReturn.dancePose((now - state.celebrateSpinStart) / 1000, state.celebrateSettling, REDUCED_MOTION) : null;
-      const danceImg = dance && imgs[{ sprite1: 'img1', sprite2: 'img2', spriteSpeaking: 'speaking', spriteReacting: 'reacting' }[dance.key]].img;
-      const art = danceImg && danceImg.complete && danceImg.naturalWidth ? danceImg : img;
+      // Restored this week: glad, with the three clues circling (js/utsuroba-restored.js).
+      const Rest = window.UtsurobaRestored;
+      const rested = hasRestoredMemory && !dance && !useImg2 ? Rest.restedPose(sec + pos.x, REDUCED_MOTION) : null;
+      const motifRGB = rested && window.UtsuCard ? Rest.rgb(window.UtsuCard.ringFor(window.UtsuCard.motifForDrifter(drifter))) : '159,228,186';
+      const poseSlot = (dance || rested) && imgs[{ sprite1: 'img1', sprite2: 'img2', spriteSpeaking: 'speaking', spriteReacting: 'reacting' }[(dance || rested).key]];
+      const poseImg = poseSlot && ensureUtsurobaImage(poseSlot);
+      const art = poseImg && poseImg.complete && poseImg.naturalWidth ? poseImg : img;
       const scale = (art === imgs.img2.img && drifter.scale2) || drifter.scale;
       const dw = art.naturalWidth  * scale;
       const dh = art.naturalHeight * scale;
@@ -3500,7 +3514,7 @@
           /* A completed memory remains visibly alive instead of becoming a
              dim, accidental-looking portrait. Weekly completion/resting
              uses mint; older restored memories use the softer archive glow. */
-          const aura = completedThisWeek || restingThisWeek
+          const aura = rested ? [motifRGB, motifRGB] : completedThisWeek || restingThisWeek
             ? ['159,228,186', '91,154,107']
             : ['216,168,255', '128,86,180'];
           bloom.addColorStop(0,   `rgba(${aura[0]},${0.42 + slowPulse*0.22})`);
@@ -3514,6 +3528,7 @@
         ctx.restore();
       }
 
+      if (rested) Rest.drawMotes(ctx, pos.x, pos.y, dh, motifRGB, sec, false, REDUCED_MOTION);
       ctx.save();
       ctx.globalAlpha = alpha;
       if (art.complete && art.naturalWidth > 0) {
@@ -3523,7 +3538,7 @@
             ? '#ffd700'
             : questActive
               ? (isCollected ? '#44ffaa' : '#ffcc40')
-              : completedThisWeek || restingThisWeek
+              : rested ? `rgb(${motifRGB})` : completedThisWeek || restingThisWeek
                 ? '#9fe4ba'
                 : '#d8c0f8';
         }
@@ -3533,13 +3548,15 @@
           if (dance.flip) ctx.scale(-1, 1);
           ctx.translate(-pos.x, -pos.y);
         }
-        ctx.drawImage(art, pos.x-dw/2, pos.y-dh+bounceY, dw, dh);
+        const tall = rested ? dh * rested.breath : dh;
+        ctx.drawImage(art, pos.x-dw/2, pos.y-tall+bounceY, dw, tall);
         ctx.shadowBlur = 0;
       } else {
         ctx.fillStyle = '#c090e8';
         ctx.beginPath(); ctx.arc(pos.x, pos.y-40+bounceY, 24, 0, Math.PI*2); ctx.fill();
       }
       ctx.restore();
+      if (rested) Rest.drawMotes(ctx, pos.x, pos.y, dh, motifRGB, sec, true, REDUCED_MOTION);
     });
   }
 
@@ -3580,22 +3597,8 @@
     echoes.forEach(({ echo, motif }, index) => {
       const x = Math.max(0, Math.min(1, Number(echo.x) || 0.5)) * WORLD_W;
       const y = Math.max(0, Math.min(1, Number(echo.y) || 0.5)) * WORLD_H;
-      const pulse = 0.5 + 0.5 * Math.sin(sec * 0.75 + index * 1.7);
-      const radius = 150 + pulse * 24;
       const color = window.UtsuCard ? window.UtsuCard.ringFor(motif) : '#d8a8ff';
-      ctx.save();
-      ctx.globalAlpha = 0.055 + pulse * 0.025;
-      const glow = ctx.createRadialGradient(x, y, 0, x, y, radius);
-      glow.addColorStop(0, color);
-      glow.addColorStop(0.34, color);
-      glow.addColorStop(1, 'transparent');
-      ctx.fillStyle = glow;
-      ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fill();
-      ctx.globalAlpha = 0.10 + pulse * 0.04;
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.arc(x, y, 34 + pulse * 7, 0, Math.PI * 2); ctx.stroke();
-      ctx.restore();
+      window.UtsurobaRestored.drawEcho(ctx, x, y, window.UtsurobaRestored.rgb(color), sec, index, REDUCED_MOTION, perfTier === 'low');
     });
   }
 
@@ -3987,6 +3990,7 @@
     pageHidden = document.hidden;
     if (pageHidden) {
       if (drifterScene) drifterScene.hidden();
+      if (gardenScene) gardenScene.hidden();
       if (rafHandle) cancelAnimationFrame(rafHandle);
       rafHandle = null;
       worldPerf.pause();

@@ -12,8 +12,11 @@
   <main id="game-shell" aria-label="Akiya observation game / あきや の かんさつゲーム">
     <canvas id="room-canvas" aria-label="A dark, empty house. Drag Booha through the room and mark a change. くらい、からの いえで、ブーハーを うごかして へんかに しるしを つけます。"></canvas>
 
+    <button id="house-doorway" class="house-doorway" type="button" hidden></button>
     <header class="hud">
       <div class="hud-brand">
+        <div id="house-location" class="hud-case-tag" role="status"></div>
+        <div id="house-status" class="hud-case-tag" aria-live="polite"></div>
         <div id="andon" class="andon andon-primary" role="status" aria-label="Booha's light is burning / ブーハーの あかりが もえている">
           <span class="andon-light" aria-hidden="true"></span>
           <span class="andon-copy"><span>BOOHA'S LIGHT</span><span class="jp" lang="ja">ブーハーの あかり</span></span>
@@ -59,7 +62,7 @@
     <section id="exit-confirm-panel" class="panel mark-confirm-panel exit-confirm-panel" aria-live="polite" aria-labelledby="exit-confirm-title" hidden>
       <p class="panel-kicker"><span>LEAVE / CONFIRM</span><span class="jp" lang="ja">でる / かくにん</span></p>
       <h2 id="exit-confirm-title"><span>LEAVE THIS ROOM?</span><span class="jp" lang="ja">この へやを でますか？</span></h2>
-      <p class="panel-copy"><span>Your marks here will be lost. Finished rooms stay finished.</span><span class="jp" lang="ja">ここの しるしは きえます。おわった へやは そのままです。</span></p>
+      <p class="panel-copy"><span>Return to Utsuroba? Observation practice progress in the current room will be lost.</span><span class="jp" lang="ja">ここの しるしは きえます。おわった へやは そのままです。</span></p>
       <div class="confirm-actions">
         <button id="exit-yes-button" class="primary-button" type="button"><span>YES, BACK TO UTSUROBA</span><span class="jp" lang="ja">はい、うつろばへ もどる</span></button>
         <button id="exit-no-button" class="secondary-button" type="button"><span>NO, STAY HERE</span><span class="jp" lang="ja">いいえ、ここに いる</span></button>
@@ -68,18 +71,19 @@
 
     <section id="start-panel" class="panel visible" aria-labelledby="start-title">
       <p class="panel-kicker"><span id="start-case-kicker-en">CASE FILE 01 / GENKAN</span><span id="start-case-kicker-jp" class="jp" lang="ja">じけんファイル 01 / げんかん</span></p>
-      <h1 id="start-title"><span>DON'T BLINK.</span><span class="jp" lang="ja">めを そらさないで。</span></h1>
-      <p class="panel-copy"><span>Open the room and study it in the light. When you are ready, the room will go dark. Move Booha to a change, then hold Booha still to mark it. Confirm each mark, then report the room.</span><span class="jp" lang="ja">へやを あけて、あかるい うちに おぼえる。じゅんびが できたら、へやが くらくなる。かわった ところへ ブーハーを うごかし、じっと させて しるしを つける。しるしを かくにんして、へやを ほうこくする。</span></p>
-      <p class="panel-copy route-note"><span>The house opens one room at a time. Start at the front door.</span><span class="jp" lang="ja">いえは ひとつずつ ひらく。げんかんから はじめます。</span></p>
-      <div id="tier-picker" class="tier-picker" aria-label="Choose how the room behaves / へやの うごきを えらぶ">
+      <h1 id="start-title"><span>AKIYA</span><span class="jp" lang="ja">あきや</span></h1>
+      <p class="panel-copy"><span>Enter the abandoned house. Move Booha through the darkness and approach a doorway to explore the next room.</span><span class="jp" lang="ja">あきやに はいろう。くらい へやを ブーハーと すすみ、つぎの へやへの とびらを さがそう。</span></p>
+      <p class="panel-copy route-note"><span>Start in the Genkan. Return through any doorway.</span><span class="jp" lang="ja">げんかんから はじめ、いつでも もどれます。</span></p>
+      <details class="practice-options"><summary>Observation practice / かんさつ れんしゅう</summary><div id="tier-picker" class="tier-picker" aria-label="Choose how the room behaves / へやの うごきを えらぶ">
         <button class="tier-button selected" type="button" data-tier="patient"><b><span>THE ROOM IS PATIENT</span><span class="jp" lang="ja">へやは おだやか</span></b><small><span>the first case</span><span class="jp" lang="ja">はじめの じけん</span></small></button>
         <button class="tier-button" type="button" data-tier="quicker"><b><span>THE ROOM IS QUICKER</span><span class="jp" lang="ja">へやは はやい</span></b><small><span>optional faster room</span><span class="jp" lang="ja">えらべる はやい へや</span></small></button>
         <button class="tier-button" type="button" data-tier="lies"><b><span>THE ROOM LIES TO YOU</span><span class="jp" lang="ja">へやは うそを つく</span></b><small><span>optional deceptive room</span><span class="jp" lang="ja">えらべる うそつき へや</span></small></button>
       </div>
       <p id="tier-note" class="tier-note" aria-live="polite"><span>All room speeds are open. Blitz can suggest a starting point.</span><span class="jp" lang="ja">すべての はやさを えらべます。ブリッツは めやすです。</span></p>
-      <button id="start-button" class="primary-button" type="button"><span>ENTER THE ROOM</span><span class="jp" lang="ja">へやに はいる</span><span class="button-arrow" aria-hidden="true">→</span></button>
+      <button id="practice-button" class="secondary-button" type="button"><span>START OBSERVATION PRACTICE</span><span class="jp" lang="ja">かんさつを はじめる</span></button></details>
+      <button id="start-button" class="primary-button" type="button"><span>ENTER THE HOUSE</span><span class="jp" lang="ja">いえに はいる</span><span class="button-arrow" aria-hidden="true">→</span></button>
       <button id="back-button" class="secondary-button" type="button"><span>BACK TO UTSUROBA</span><span class="jp" lang="ja">うつろばへ もどる</span></button>
-      <p class="panel-foot"><span>Enter opens the study · Follow the house in order · Drag or arrows move · Hold Booha still to mark · Enter reports</span><span class="jp" lang="ja">Enterで へやを おぼえる · いえの じゅんばんに すすむ · ひっぱるか やじるしで うごかす · ブーハーを じっと させて しるし · Enterで ほうこく</span></p>
+      <p class="panel-foot"><span>Drag or arrows move · Tap a doorway or press Enter to approach it</span><span class="jp" lang="ja">ひっぱるか やじるしで うごかす · とびらを おすか Enterで すすむ</span></p>
     </section>
 
     <section id="study-panel" class="panel study-panel" aria-labelledby="study-title" hidden>
@@ -119,6 +123,7 @@
   <script src="family-room-burst.js"></script>
   <script src="family-room-audio.js"></script>
   <script src="family-room-tension.js"></script>
+  <script src="family-room-exploration.js"></script>
   <script src="family-room.js"></script>
 </body>
 </html>

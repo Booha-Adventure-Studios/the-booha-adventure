@@ -8,7 +8,7 @@ const vm = require('vm');
 
 const root = path.resolve(__dirname, '..');
 // Room data moved to family-room-rooms.js; the page loads it first, so audit them together.
-const source = fs.readFileSync(path.join(root, 'family-room-rooms.js'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'family-room.js'), 'utf8');
+const source = fs.readFileSync(path.join(root, 'family-room-rooms.js'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'family-room-exploration.js'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'family-room.js'), 'utf8');
 const markup = fs.readFileSync(path.join(root, 'family-room.html'), 'utf8');
 const styles = fs.readFileSync(path.join(root, 'family-room.css'), 'utf8');
 const serviceWorker = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
@@ -58,7 +58,7 @@ assert(source.includes('function silenceDrone') && source.includes('setValueAtTi
 assert(source.includes('function drawFailureBooha') && source.includes('function drawFailureStatic') && !source.includes('drawFailureThreat(time)') && source.includes('if (time - failureStarted >= FAILURE_SILENCE_MS)'), 'the caught beat must use TV static and let Booha glow alone after the silence');
 assert(source.includes('anomalyArt = Object.fromEntries') && source.includes('const overlayAssetUrl = anomaly =>') && source.includes('image.src = overlayAssetUrl(anomaly)') && source.includes('function loadActiveCaseContent'), 'anomalies must load authored overlays for the selected room case');
 assert(source.includes('artSize') && source.includes('ctx.drawImage(art'), 'anomaly rendering must use real art instead of procedural doodles');
-assert(['bowl', 'cup', 'eyes', 'shadow', 'talisman', 'lantern', 'futon', 'seams', 'teapot', 'crescent'].every(id => serviceWorker.includes(`/assets/family-room/overlays/${id}.webp`)), 'all authored anomaly overlays must be precached');
+assert(!serviceWorker.includes('/assets/family-room/living_base.webp') && !serviceWorker.includes('/assets/family-room/overlays/bowl.webp'), 'room art must stay out of install-time caching');
 assert(source.includes('const caseAssets = [caseContent.base') && source.includes('...caseContent.anomalies.map'), 'Genkan master and overlays must be cached on room entry instead of inflating the install-time core cache');
 assert(['shoes_extra', 'umbrella_floor', 'door_shadow', 'coat_turn', 'threshold_talisman', 'wet_footprints'].every(id => source.includes(id)), 'Genkan must define a complete authored anomaly set');
 const genkanOverlayFiles = ['genkan_shoes_extra', 'genkan_umbrella_floor', 'genkan_door_shadow', 'genkan_coat_turn', 'genkan_threshold_talisman', 'genkan_wet_footprints'];
@@ -141,7 +141,7 @@ assert(!serviceWorker.includes('/assets/family-room/audio/family_BGM.mp3'), 'the
 assert(markup.includes('id="leave-button"') && markup.includes('REPORT THE ROOM') && markup.includes('id="undo-button"') && source.includes('function handleLeave'), 'the room must use one explicit report button with mark undo support');
 assert(markup.includes('id="mark-confirm-panel"') && markup.includes('YES, MARK IT') && markup.includes('NO, KEEP LOOKING') && source.includes('function confirmMark') && source.includes('function cancelMark'), 'marking must require a clear bilingual confirmation before it is recorded');
 assert(!markup.includes('id="mark-button"') && !markup.includes('MARK THIS SPOT') && !source.includes('function attemptMark') && source.includes('function boohaInteractionRadius'), 'marking must require a continuous hold on Booha instead of a separate mark button');
-assert(markup.includes('id="start-button"') && markup.includes('ENTER THE ROOM') && markup.includes('へやに はいる'), 'the start action must clearly say enter the room in both languages');
+assert(markup.includes('id="start-button"') && markup.includes('ENTER THE HOUSE') && markup.includes('いえに はいる'), 'the start action must clearly say enter the house in both languages');
 assert(markup.includes('id="back-button"') && markup.includes('BACK TO UTSUROBA'), 'back must be reserved for leaving the game');
 {
   const spatial = fs.readFileSync(path.join(__dirname, '..', 'family-room-audio.js'), 'utf8');
@@ -166,7 +166,7 @@ assert(markup.includes('message-title-en') && markup.includes('message-title-jp'
 assert(source.includes('function setBilingual') && source.includes('function setObservation') && source.includes('function setReportLabel'), 'dynamic room states must update both language lines together');
 assert(source.includes('function moveBoohaByKeyboard') && source.includes('arrowup') && source.includes('function startKeyboardMark') && source.includes('function releaseKeyboardMark'), 'keyboard play must support movement and hold-to-mark');
 assert(source.includes('function startKeyboardMark') && source.includes('スペースを じっと おす'), 'keyboard hold marking must remain bilingual in the runtime');
-assert(markup.includes("<span>DON'T BLINK.</span>") && !markup.includes('class="case-title"'), 'the entry panel must show only the bilingual Don\'t Blink title');
+assert(markup.includes("<span>AKIYA</span>") && !markup.includes('class="case-title"'), 'the entry panel must identify Akiya');
 assert(markup.includes('id="fly-away-button"') && source.includes('#6eb6ff') && source.includes('rgba(105,182,255'), 'the canvas marking glow must use the blue palette');
 assert(source.includes('function shiftGameplayClocks') && source.includes('roundStarted += delta') && source.includes('failureStarted += delta'), 'hidden time must be removed from active gameplay clocks');
 assert(source.includes('function pauseMarkConfirmClock') && source.includes('function resumeMarkConfirmClock') && source.includes('markConfirmMoveRemainingMs'), 'mark confirmation must pause and resume timed gameplay clocks');
@@ -219,7 +219,7 @@ function element(id) {
   };
 }
 
-const ids = ['room-canvas', 'controls', 'start-panel', 'study-panel', 'study-title', 'study-start-button', 'study-back-button', 'message-panel', 'message-kicker', 'message-title', 'message-copy', 'message-button', 'message-kicker-en', 'message-kicker-jp', 'message-title-en', 'message-title-jp', 'message-copy-en', 'message-copy-jp', 'message-button-en', 'message-button-jp', 'transition-curtain', 'observation-note', 'observation-en', 'observation-jp', 'andon', 'clue-card', 'clue-close', 'clue-en', 'clue-jp', 'sound-toggle', 'sound-state', 'sound-state-jp', 'start-button', 'back-button', 'fly-away-button', 'leave-button', 'leave-en', 'leave-jp', 'undo-button', 'mark-confirm-panel', 'mark-confirm-title-en', 'mark-confirm-title-jp', 'mark-confirm-object-en', 'mark-confirm-object-jp', 'mark-yes-button', 'mark-no-button', 'start-case-kicker-en', 'start-case-kicker-jp', 'study-case-kicker-en', 'study-case-kicker-jp', 'exit-button', 'exit-confirm-panel', 'exit-yes-button', 'exit-no-button'];
+const ids = ['room-canvas', 'controls', 'start-panel', 'study-panel', 'study-title', 'study-start-button', 'study-back-button', 'message-panel', 'message-kicker', 'message-title', 'message-copy', 'message-button', 'message-kicker-en', 'message-kicker-jp', 'message-title-en', 'message-title-jp', 'message-copy-en', 'message-copy-jp', 'message-button-en', 'message-button-jp', 'transition-curtain', 'observation-note', 'observation-en', 'observation-jp', 'andon', 'clue-card', 'clue-close', 'clue-en', 'clue-jp', 'sound-toggle', 'sound-state', 'sound-state-jp', 'start-button', 'practice-button', 'house-doorway', 'house-location', 'house-status', 'back-button', 'fly-away-button', 'leave-button', 'leave-en', 'leave-jp', 'undo-button', 'mark-confirm-panel', 'mark-confirm-title-en', 'mark-confirm-title-jp', 'mark-confirm-object-en', 'mark-confirm-object-jp', 'mark-yes-button', 'mark-no-button', 'start-case-kicker-en', 'start-case-kicker-jp', 'study-case-kicker-en', 'study-case-kicker-jp', 'exit-button', 'exit-confirm-panel', 'exit-yes-button', 'exit-no-button'];
 const nodes = Object.fromEntries(ids.map(id => [id, element(id)]));
 nodes['andon'].style.setProperty = (name, value) => { nodes['andon'].style[name] = value; };
 const listeners = {};
@@ -267,12 +267,12 @@ const context = {
   performance: { now: () => (now += 100) },
   Image: function Image() { this.complete = true; this.naturalWidth = 1024; this.naturalHeight = 1536; },
   CustomEvent: function CustomEvent(type, init) { return { type, ...(init || {}) }; },
-  requestAnimationFrame: () => 1, cancelAnimationFrame() {}, Math: deterministicMath,
+  requestAnimationFrame: () => 1, cancelAnimationFrame() {}, Math: deterministicMath, URL,
 };
 vm.createContext(context);
 vm.runInContext(source, context, { filename: 'family-room.js' });
 
-nodes['start-button'].onclick();
+nodes['practice-button'].onclick();
 assert.strictEqual(nodes['study-panel'].hidden, false, 'entering the room must open the manual study phase');
 nodes['study-start-button'].onclick();
 nodes['exit-button'].onclick();
@@ -318,7 +318,7 @@ assert.strictEqual(nodes['message-button-en'].textContent, 'ENTER CHANOMA', 'Gen
 
 nodes['message-button'].onclick();
 assert.strictEqual(nodes['start-case-kicker-en'].textContent, 'CASE FILE 02 / CHANOMA', 'the next-room action must load Chanoma');
-nodes['start-button'].onclick();
+nodes['practice-button'].onclick();
 nodes['study-start-button'].onclick();
 for (let index = 0; index < 11; index += 1) {
   nodes['leave-button'].onclick();
@@ -330,6 +330,41 @@ assert.strictEqual(savedData.weekly.worlds.familyRoom.activeCaseId, 'chanoma', '
 assert.strictEqual(nodes['message-button-en'].textContent, 'RETURN TO UTSUROBA', 'the final built room must return to Utsuroba');
 nodes['message-button'].onclick();
 assert.strictEqual(context.window.location.href, 'utsuroba.html?room=room_05', 'the final route action must return to the Akiya door');
+// Exercise the default exploration route with the actual game event handlers.
+{
+  const requests = [];
+  const frames = [];
+  context.window.location.href = 'https://example.test/family-room.html';
+  context.window.navigator = { serviceWorker: { controller: { postMessage: message => requests.push(message) } } };
+  context.requestAnimationFrame = callback => { frames.push(callback); return frames.length; };
+  vm.runInContext(source, context, { filename: 'family-room-exploration.js' });
+  assert.strictEqual(requests.length, 0, 'opening Akiya must not warm room assets');
+  const completedBefore = events.length;
+  nodes['start-button'].onclick();
+  assert.strictEqual(nodes['house-location'].textContent, 'GENKAN / げんかん');
+  assert(requests[0].payload.includes('/assets/family-room/genkan_base.webp'));
+  assert(!requests[0].payload.includes('/assets/family-room/living_base.webp'), 'Chanoma must remain deferred until travel');
+  assert(!nodes['house-doorway'].hidden);
+  function walkThroughDoor(expectedLocation) {
+    nodes['house-doorway'].onclick();
+    for (let i = 0; i < 100 && nodes['house-location'].textContent !== expectedLocation; i++) {
+      assert(frames.length, 'exploration must continue rendering');
+      frames.shift()(now += 16);
+    }
+    assert.strictEqual(nodes['house-location'].textContent, expectedLocation);
+  }
+  walkThroughDoor('CHANOMA / ちゃのま');
+  assert(requests[1].payload.includes('/assets/family-room/living_base.webp'));
+  assert(!requests[1].payload.includes('/assets/family-room/genkan_base.webp'));
+  walkThroughDoor('GENKAN / げんかん');
+  assert.strictEqual(events.length, completedBefore, 'exploration must not submit a completed investigation or award a score');
+  nodes['exit-button'].onclick();
+  assert.strictEqual(nodes['exit-confirm-panel'].hidden, false);
+  assert.strictEqual(nodes['house-doorway'].hidden, true);
+  nodes['exit-no-button'].onclick();
+  assert.strictEqual(nodes['house-doorway'].hidden, false);
+}
+
 // Muting during the pre-entrance silence must not strand the music.
 {
   const tensionCode = fs.readFileSync(path.join(root, 'family-room-tension.js'), 'utf8');
@@ -351,4 +386,4 @@ assert.strictEqual(context.window.location.href, 'utsuroba.html?room=room_05', '
   t.frame(2000);
   assert.strictEqual(gainLog[gainLog.length - 2][1], .07, 'the music must be restored after the silence even while muted');
 }
-console.log('Family Room state-machine audit passed: Genkan start, sequential room routing, final Utsuroba handoff, hidden progression, lantern recovery, marking, and gameEnd contract work.');
+console.log('Family Room state-machine audit passed: reversible house traversal and on-demand caching, observation practice, Utsuroba handoff, and gameEnd contract work.');

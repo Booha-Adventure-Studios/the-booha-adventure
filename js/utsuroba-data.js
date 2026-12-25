@@ -4,9 +4,10 @@ window.UTSUROBA_DATA = {
   startRoom: "room_03",
 
   readingConvergence: {
-    gateRoom: "room_03",
-    x: 0.50,
-    y: 0.31,
+    // One room up from the start. Never the start room: nothing is drawn there.
+    gateRoom: "room_08",
+    x: 0.352,
+    y: 0.44,
     requiredDrifterIds: ["ks", "nto", "cg"],
     title: "The Three Echoes",
     titleJP: "三つの残響",
@@ -91,9 +92,12 @@ window.UTSUROBA_DATA = {
       returnText: "Come back when a new memory needs a place to grow.",
       returnTextJP: "新しい記憶が育つ場所を必要としたら、また来てください。",
       quotes: [
-        { drifterId: "ks", name: "Kurobane", quote: "A lost light can still show us why someone left." },
-        { drifterId: "nto", name: "Ned", quote: "Sometimes the mystery is hiding in the person who remembers it." },
-        { drifterId: "cg", name: "Chagrin", quote: "A frightening shape becomes smaller when we can name it." }
+        { drifterId: "ks", name: "Kurobane", quote: "A lost light can still show us why someone left.",
+          jp: { text: '失われた灯りでも、誰かが去った理由を教えてくれる。', readings: { '失':'うしな', '灯':'あか', '誰':'だれ', '去':'さ', '理由':'りゆう', '教':'おし' } } },
+        { drifterId: "nto", name: "Ned", quote: "Sometimes the mystery is hiding in the person who remembers it.",
+          jp: { text: 'なぞは、それを覚えている本人の中にかくれていることがあるんだ。', readings: { '覚':'おぼ', '本人':'ほんにん', '中':'なか' } } },
+        { drifterId: "cg", name: "Chagrin", quote: "A frightening shape becomes smaller when we can name it.",
+          jp: { text: '怖い形も、名前をつけられると小さくなります。', readings: { '怖':'こわ', '形':'かたち', '名前':'なまえ', '小':'ちい' } } }
       ]
     }
   },
