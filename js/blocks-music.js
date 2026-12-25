@@ -46,13 +46,12 @@ function blockMusicProfile(){
   const height=stackH(),pressure=height/ROWS;
   if(blockMusic.sceneUntil!==null&&elapsedMs>=blockMusic.sceneUntil)setBlockMusicScene(null);
   if(blockMusic.booUntil!==null&&elapsedMs>=blockMusic.booUntil)blockMusic.booUntil=null;
-  let name='normal';
+  let name=blockRoomForLevel(currentLevel).music;
   if(blockMusic.booUntil!==null) name='boo';
   else if(dangerOn||height>=14) name='danger';
   else if(blockMusic.scene==='flip') name='flip';
   else if(colorOverride==='silver'||colorOverride==='gold') name=colorOverride;
-  else if(currentLevel>=4||combo>=5) name='fast';
-  else if(currentLevel%2===0) name='jelly';
+  else if(combo>=5) name='fast';
 
   const song=BLOCK_SONGS[name];
   const levelRise=Math.min(15,(currentLevel-1)*2.2);

@@ -406,6 +406,26 @@ fontNames.filter(n => n.endsWith('.woff2')).forEach(n => {
   assert(fs.statSync(path.join(root, 'assets', 'fonts', n)).size <= kib * 1024, `assets/fonts/${n} exceeds ${kib} KiB`);
 });
 
+// Blocks uses six small photographic rooms outside the shared assets/img tree.
+const blockRoomRoot = path.join(root, 'assets', 'blocks', 'rooms');
+const blockRooms = files(blockRoomRoot);
+assert.deepStrictEqual(blockRooms.map(file => path.basename(file)).sort(),
+  ['booha-brain.webp', 'factory.webp', 'ghost-kitchen.webp', 'golden-toilet.webp', 'mushroom.webp', 'upside-down.webp']);
+let blockRoomBytes = 0;
+for (const file of blockRooms) {
+  const record = inspect(file);
+  assert(record.lossy && !record.vp8l && !record.alpha, `${file} must be opaque lossy WebP`);
+  assert(!record.chunks.includes('EXIF') && !record.chunks.includes('XMP '), `${file} must not carry image metadata`);
+  assert(record.bytes <= 160 * 1024, `${file} exceeds the 160 KiB Blocks room budget`);
+  const dimensions = childProcess.execFileSync('ffprobe', [
+    '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height',
+    '-of', 'csv=p=0:s=x', file,
+  ], { encoding: 'utf8' }).trim();
+  assert.strictEqual(dimensions, '768x1152', `${file} must be 768×1152`);
+  blockRoomBytes += record.bytes;
+}
+assert(blockRoomBytes <= 1024 * 1024, 'Blocks room photographs exceed the 1 MiB budget');
+
 const happyHouse = fs.readFileSync(path.join(root, 'happy_house.html'), 'utf8');
 for (const cabinet of ['liar_machine', 'mister_happys_snap_test', 'tug-o-war_machine']) {
   const relative = `assets/happy_house/${cabinet}.webp`;

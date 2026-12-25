@@ -244,7 +244,12 @@ function commitClear(){
   if(!bombClear) popEvent(['','clear','double','triple','four'][Math.min(n,4)]);
   bombClear=false;
   const nl=calcLevel();
-  if(nl!==currentLevel){ currentLevel=nl; popEvent('level',currentLevel); playBlockSfx('level'); applyTheme(currentLevel); updateGravity(); }
+  if(nl!==currentLevel){
+    currentLevel=nl;
+    if(!applyTheme(currentLevel,true))popEvent('level',currentLevel);
+    playBlockSfx('level');
+    updateGravity();
+  }
   isClearing=false; clearRows=[];
   piece=nextP; nextP=mkPiece(); updateHud(); updateDanger();
 }
@@ -253,7 +258,7 @@ function commitClear(){
 // Fixed 60 Hz simulation keeps gravity, clears and animation speed consistent.
 function tickGame(){
   if(isEnding){
-    endTimer--; tickShake(); tickBlockMotion(STEP_MS/1000); updatePops(STEP_MS/1000); draw();
+    endTimer--; tickShake(); updateBlockRoom(STEP_MS/1000); tickBlockMotion(STEP_MS/1000); updatePops(STEP_MS/1000); draw();
     ctx.save();
     ctx.fillStyle=`rgba(255,255,255,${BLOCKS_CALM?0.08:0.28+0.28*Math.sin(endTimer*0.3)})`;
     ctx.fillRect(0,0,CW,CH);
@@ -265,6 +270,7 @@ function tickGame(){
   }
   elapsedMs+=STEP_MS;
   tickBlockMusic();
+  updateBlockRoom(STEP_MS/1000);
   tickShake(); tickColorOverride(); tickBlockMotion(STEP_MS/1000); updateHud(); updatePops(STEP_MS/1000);
   if(isClearing){
     clearTick--; draw(); drawPops();

@@ -783,6 +783,13 @@ const CORE_ASSETS = [
   `${BASE}/assets/fonts/mochiy-pop-one-kana.woff2`,
   `${BASE}/assets/blocks/pop-letter.wav`,
   `${BASE}/assets/blocks/pop-word.wav`,
+  // Blocks pass 6: small offline photographs; the game decodes rooms on approach.
+  `${BASE}/assets/blocks/rooms/factory.webp`,
+  `${BASE}/assets/blocks/rooms/mushroom.webp`,
+  `${BASE}/assets/blocks/rooms/upside-down.webp`,
+  `${BASE}/assets/blocks/rooms/golden-toilet.webp`,
+  `${BASE}/assets/blocks/rooms/ghost-kitchen.webp`,
+  `${BASE}/assets/blocks/rooms/booha-brain.webp`,
   `${BASE}/family-room.css`,
   `${BASE}/family-room.js`,
   `${BASE}/family-room-exploration.js`,

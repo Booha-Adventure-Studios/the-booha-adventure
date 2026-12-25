@@ -97,7 +97,15 @@ async function main(){
   assert.ok(run('blockMusic.channels.length')>=2,'a new mood crossfades with the outgoing arrangement');
   advance(0.5);
   assert.equal(run('blockMusic.channels.length'),1,'outgoing channel and its notes are reclaimed');
+  run('combo=5');
+  awaitSong('fast');
+  run('combo=3;currentLevel=3');
+  awaitSong('flip');
   run('currentLevel=4');
+  awaitSong('gold');
+  run('currentLevel=5');
+  awaitSong('silver');
+  run('currentLevel=6');
   awaitSong('fast');
   advance(0.4);
   run("setColorOverride('silver')");

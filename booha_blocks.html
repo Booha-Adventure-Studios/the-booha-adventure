@@ -77,6 +77,10 @@
 <link rel="stylesheet" href="./theme/blocks.css">
 </head>
 <body>
+<div id="blockRoomBackdrop" aria-hidden="true">
+  <div class="block-room-layer" id="blockRoomLayerA"></div>
+  <div class="block-room-layer" id="blockRoomLayerB"></div>
+</div>
 <div class="shell">
 
   <div class="hdr">
@@ -87,7 +91,7 @@
       </div>
       <div class="hdr-title">
         <span class="title-main">Booha Blocks</span>
-        <span class="title-sub">BOOHA ADVENTURE</span>
+        <span class="title-sub" id="roomName">BLOCK FACTORY</span>
         <span id="comboBadge" hidden></span>
       </div>
       <div class="hdr-right">

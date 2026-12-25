@@ -40,9 +40,21 @@ body {
   display:flex; align-items:center; justify-content:center;
 }
 
+/* Photographic room layers share the live game's transition clock. */
+#blockRoomBackdrop {
+  position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none;
+}
+.block-room-layer {
+  position:absolute; inset:0; opacity:0;
+  background-position:center; background-size:cover; background-repeat:no-repeat;
+}
+#blockRoomBackdrop::after {
+  content:''; position:absolute; inset:0;
+  background:radial-gradient(ellipse at center,rgba(3,4,12,.12) 0%,rgba(3,4,12,.25) 62%,rgba(3,4,12,.46) 100%);
+}
 /* ── SHELL ── */
 .shell {
-  position:relative;
+  position:relative; z-index:1;
   width: min(390px, 100vw);
   height: min(
     calc(100svh - var(--sat) - var(--sab)),
@@ -62,7 +74,7 @@ body {
   background:
     radial-gradient(ellipse at 20% 60%, color-mix(in srgb, var(--c0) 20%, transparent) 0%, transparent 60%),
     radial-gradient(ellipse at 80% 40%, color-mix(in srgb, var(--c1) 16%, transparent) 0%, transparent 60%),
-    rgba(255,255,255,0.035);
+    rgba(8,6,20,0.78);
   border:1px solid color-mix(in srgb, var(--c0) 32%, transparent);
   transition: background 2.5s ease, border-color 2.5s ease;
 }
@@ -153,7 +165,7 @@ body {
 .mob-btn {
   width:clamp(50px,13.5vw,62px); height:clamp(50px,13.5vw,62px);
   border-radius:50%; border:1px solid rgba(255,255,255,.14);
-  background:rgba(255,255,255,.055);
+  background:rgba(8,6,20,.79);
   display:flex; align-items:center; justify-content:center;
   cursor:pointer; position:relative;
   touch-action:none; -webkit-appearance:none; appearance:none; outline:none; flex-shrink:0;
@@ -163,19 +175,20 @@ body {
   content:attr(data-label); position:absolute; inset:0;
   display:flex; align-items:center; justify-content:center;
   font-size:clamp(18px,5vw,23px); font-weight:900;
-  color:rgba(255,255,255,.85); -webkit-text-fill-color:rgba(255,255,255,.85); pointer-events:none;
+  color:rgba(255,255,255,.88); -webkit-text-fill-color:rgba(255,255,255,.88); pointer-events:none;
+  text-shadow:0 1px 4px #05030c;
 }
 .mob-btn:active { transform:scale(.87); background:rgba(255,255,255,.14); }
 #rotateBtn {
   width:clamp(54px,14.5vw,66px); height:clamp(54px,14.5vw,66px);
-  background:color-mix(in srgb, var(--c1) 20%, rgba(255,255,255,.04));
+  background:color-mix(in srgb, var(--c1) 20%, rgba(8,6,20,.84));
   border-color:color-mix(in srgb, var(--c1) 42%, transparent);
   transition:background 2.5s ease, border-color 2.5s ease;
 }
 #moveDownBtn, #hardDropBtn {
   width:min(150px,43vw); height:clamp(40px,10vw,50px);
   border-radius:11px;
-  background:color-mix(in srgb, var(--c0) 12%, rgba(255,255,255,.04));
+  background:color-mix(in srgb, var(--c0) 12%, rgba(8,6,20,.84));
   border:1px solid color-mix(in srgb, var(--c0) 30%, transparent);
   color:color-mix(in srgb, var(--c0) 82%, #fff);
   font-size:clamp(11px,3vw,14px); font-weight:700; letter-spacing:.06em;
@@ -251,14 +264,14 @@ body {
 #startOverlay {
   position:fixed; inset:0; z-index:9999;
   display:flex; align-items:center; justify-content:center;
-  background:rgba(3,2,10,.95); cursor:pointer; pointer-events:auto;
+  background:rgba(3,2,10,.73); cursor:pointer; pointer-events:auto;
   padding:max(16px,var(--sat)) 16px max(16px,var(--sab));
 }
 #startInner {
   pointer-events:auto; text-align:center;
   padding:36px 28px 32px; border-radius:24px;
   position:relative; overflow:hidden; max-width:310px; width:100%;
-  background:rgba(255,255,255,.025); border:1px solid rgba(255,255,255,.10);
+  background:rgba(9,6,20,.74); border:1px solid rgba(255,255,255,.14);
 }
 .corner { position:absolute; width:24px; height:24px; pointer-events:none; animation:bracketPulse 2s ease-in-out infinite alternate; }
 .corner-tl { top:0;left:0; border-top:2px solid #7dd3fc; border-left:2px solid #7dd3fc; border-radius:24px 0 0 0; }
@@ -406,7 +419,7 @@ body {
   #comboBadge {transform:none!important}
 }
 
-#hardDropBtn { border-color:rgba(255,214,113,.65); background:rgba(255,214,113,.13); }
+#hardDropBtn { border-color:rgba(255,214,113,.65); background:linear-gradient(rgba(255,214,113,.16),rgba(255,214,113,.16)),rgba(8,6,20,.8); }
 #hardDropBtn::before { color:#ffe3a0; -webkit-text-fill-color:#ffe3a0; }
 
 /* Independent music and effect controls, available before play and on pause. */
@@ -431,3 +444,11 @@ body {
 }
 #startInner { max-height:calc(100vh - 32px); max-height:calc(100dvh - 32px); overflow-y:auto; }
 #pauseOverlay .blocks-audio-panel { margin:0 auto 10px; }
+
+
+#roomName {
+  font-family:"Booha Pop","Booha Pop JP",system-ui,sans-serif;
+  font-size:clamp(.48rem,2.25vw,.64rem); letter-spacing:.045em;
+  color:color-mix(in srgb,var(--c1) 62%,#fff); white-space:nowrap;
+  text-overflow:ellipsis; overflow:hidden;
+}
