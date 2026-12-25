@@ -77,6 +77,13 @@ const last = X.create(rng); last.setKeys(3); last.takeLight();
 for (let t = 0; !last.awake() && t < 60000; t += 16) last.tick(16, game);
 assert.strictEqual(last.flash(), true, 'the flash works on the last hunt too');
 assert.strictEqual(run(last, 7000), false, 'and buys a head start');
+// Back early after a flash (the light, or mashing), it still follows through doors.
+const early = X.create(rng); early.setKeys(3);
+while (early.state.mode !== 'hunting') early.tick(16, game);
+early.flash(); early.takeLight();
+while (early.state.mode !== 'hunting') early.tick(16, game);
+early.changeRoom(door, door);
+assert.notStrictEqual(early.state.mode, 'hunting', 'it never hunts from a room Booha has left');
 
 // Charms and the save.
 const store = { weekly: { worlds: {} } };

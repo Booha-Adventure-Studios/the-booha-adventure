@@ -4,7 +4,8 @@
 // =====================================================
 // Page: feed_booha.html. Around this file: feed-stage.js (screen, room picture,
 // lights), feed-rooms.js (levels), feed-pop.js (words), feed-sound.js, feed-music.js,
-// feed-reward.js (stars, ranks), feed-cards.js (start screen and every card).
+// feed-reward.js (stars, ranks), feed-cards.js (start screen and every card),
+// feed-props.js (jelly, fans, moths).
 // =====================================================
 
 (() => {
@@ -36,6 +37,7 @@
   const ROOMS = window.FEED_ROOMS;
   const REWARD = window.FeedReward;
   const CARDS = window.FeedCards;
+  const PROPS = window.FeedProps;
   let W = 540, H = 960, FLOOR_Y = 900, SAFETY_CATCH_Y = 850;
   function setStage(kind) {
     STAGE.setKind(kind);
@@ -399,7 +401,6 @@
     effectTimers: [], lastTime: 0,
     bounceCooldown: 0,
     pendingSuccessTimeout: null, pendingFailTimeout: null,
-    bouncePattern: null,
     shakeFrames: 0, shakeAmt: 0,
     rescueFxFrames: 0, rescueFxX: 0, rescueFxY: 0,
     bounceCombo: 0,
@@ -408,7 +409,7 @@
     boohaJumpTotal: 16, boohaJumpAmt: 1,
     cutTimers: {}, missDir: 0,
     streak: 0, enterMs: 0, enterFromX: 0,
-    musicRest: false, swingDir: 0, swingPeak: 0, swingEnergy: null, ropesHeld: 0,
+    musicRest: false, swingDir: 0, swingPeak: 0, swingEnergy: null, ropesHeld: 0, steps: 0,
     lights: [], lightsGot: 0, wonAt: 0, starsWon: 0, girth: 0, burped: false, replayFrom: null, card: null,
     levelStartedAt: 0,
     campaignStartedAt: 0,
@@ -421,7 +422,7 @@
   };
 
   const DEFAULT_PROGRESS = () => ({
-    version: 2,
+    version: 3,
     currentLevel: 0,
     currentScore: 0,
     currentStars: 0,
@@ -467,9 +468,11 @@
   function normalizeProgress(raw) {
     const next = Object.assign(DEFAULT_PROGRESS(), raw || {});
     // Version 1 had 50 levels in chapters of ten.
-    if (raw && (Number(raw.version) || 1) < 2) {
-      next.currentLevel = window.FEED_FROM_OLD_LEVEL(Number(raw.currentLevel) || 0);
-      next.version = 2;
+    // Version 2 had the new Forest. js/feed-rooms.js knows where each level went.
+    if (raw) {
+      next.currentLevel = window.FEED_LEVEL_NOW(raw.currentLevel, raw.version);
+      next.furthest = window.FEED_LEVEL_NOW(raw.furthest, raw.version);
+      next.version = 3;
     }
     next.levelStars = Object.assign({}, raw && raw.levelStars);
     next.levelScores = Object.assign({}, raw && raw.levelScores);
@@ -586,20 +589,10 @@
   }
 
   async function preloadAssets() {
+    await PROPS.load();
     await Promise.all(Object.entries(imageSources).map(async ([k, src]) => {
       try { images[k] = await loadImage(src); } catch(e) { console.warn('img fail:', src); }
     }));
-    buildBouncePattern();
-  }
-
-  function buildBouncePattern() {
-    const sz = 12, pc = document.createElement('canvas');
-    pc.width = pc.height = sz;
-    const px = pc.getContext('2d');
-    px.fillStyle = '#ff8fd1'; px.fillRect(0, 0, sz, sz);
-    px.strokeStyle = 'rgba(255,255,255,0.45)'; px.lineWidth = 2;
-    px.beginPath(); px.moveTo(0, sz); px.lineTo(sz, 0); px.stroke();
-    state.bouncePattern = ctx.createPattern(pc, 'repeat');
   }
 
   // ─────────────────────────────────────────────────
@@ -769,6 +762,8 @@
     state.ropes = (level.ropes || []).map(r => ({
       id:      r.id,
       anchor:  { x: r.anchor.x, y: r.anchor.y },
+      home:    { x: r.anchor.x, y: r.anchor.y },
+      moth:    r.moth || null, vx: 0, vy: 0,
       cut:     false,
       type:    r.type    || 'normal',
       delayMs: r.delayMs || 400,
@@ -791,6 +786,7 @@
     state.swingPeak  = 0;
     state.swingEnergy = null;
     state.ropesHeld  = 0;
+    state.steps      = 0;
     state.lights     = (level.lights || []).map(l => ({ x: l.x, y: l.y, got: false }));
     state.lightsGot  = 0;
     state.starsWon   = 0;
@@ -1032,6 +1028,18 @@
     }
   }
 
+  // Moths fly on whatever happens; one whose rope was cut leaves through the roof.
+  function updateMoths() {
+    state.steps++;
+    for (const rope of state.ropes) {
+      if (!rope.moth) continue;
+      const to = PROPS.mothAt(rope, state.steps);
+      if (rope.cut) { rope.away = (rope.away || 0) + 0.12; to.y = rope.anchor.y - rope.away; }
+      rope.vx = to.x - rope.anchor.x; rope.vy = to.y - rope.anchor.y;
+      if (rope.cut || !state.candy.attached || !state.running) { rope.anchor.x = to.x; rope.anchor.y = to.y; }
+    }
+  }
+
   function updateAttachedCandy(dt) {
     const active = getActiveRopes();
     if (!active.length) { state.candy.attached = false; return; }
@@ -1042,6 +1050,7 @@
       c.x  += c.vx   * subDt / 16.667;
       c.y  += c.vy   * subDt / 16.667;
       for (const rope of active) {
+        rope.anchor.x += rope.vx / steps; rope.anchor.y += rope.vy / steps;   // a moth's hook moves
         const dx = c.x - rope.anchor.x, dy = c.y - rope.anchor.y;
         const dist = Math.hypot(dx, dy);
         const len  = rope.length || 120;
@@ -1049,11 +1058,12 @@
         const over = (dist - len) / dist;
         c.x -= dx * over; c.y -= dy * over;
         const nx = dx/dist, ny = dy/dist;
-        const vd = c.vx*nx + c.vy*ny;
+        const vd = (c.vx - rope.vx)*nx + (c.vy - rope.vy)*ny;
         if (vd > 0) { c.vx -= vd*nx; c.vy -= vd*ny; }
       }
     }
-    if (!(state.currentLevel.swing && keepSwinging(c, active))) { c.vx *= 0.999; c.vy *= 0.999; }
+    if (active.some(rope => rope.moth)) { c.vx *= 0.992; c.vy *= 0.992; }
+    else if (!(state.currentLevel.swing && keepSwinging(c, active))) { c.vx *= 0.999; c.vy *= 0.999; }
     // The rope creaks where the swing turns back, until the swing dies down.
     const dir = Math.sign(c.vx);
     if (dir && dir !== state.swingDir) {
@@ -1111,19 +1121,26 @@
 
   function updateFans(dt) {
     const c = state.candy;
-    if (!c || c.attached) return;
+    if (!c) return;
     for (const obj of state.objects) {
       if (obj.type !== 'fan' || obj.fanTimer <= 0) continue;
-      const f = FAN_FORCE * (dt / 16.667);
-      if (obj.direction === 'right') c.vx += f;
-      else if (obj.direction === 'left')  c.vx -= f;
-      else if (obj.direction === 'up')    c.vy -= f * 1.2;
+      if (obj.reach) {                       // a steady wind in front of the fan
+        if (!c.attached) c.vx += PROPS.wind(obj, c);
+        if (Math.floor(obj.fanTimer / 500) !== Math.floor((obj.fanTimer - dt) / 500)) SOUND.play('breeze', { x: obj.x });
+      } else {                               // old levels: a short push, wherever the candy is
+        if (c.attached) continue;
+        const f = FAN_FORCE * (dt / 16.667);
+        if (obj.direction === 'right') c.vx += f;
+        else if (obj.direction === 'left')  c.vx -= f;
+        else if (obj.direction === 'up')    c.vy -= f * 1.2;
+      }
       obj.fanTimer -= dt;
     }
   }
 
   function activateFan(obj) {
-    obj.fanTimer = 600;
+    obj.fanTimer = obj.reach ? PROPS.FAN_MS : 600;
+    obj.tapped = true;
     SOUND.play('fan', { x: obj.x });
     if (navigator.vibrate) navigator.vibrate(30);
   }
@@ -1194,7 +1211,9 @@
 
       if (hit.ny === -1) {
         // Landed on the top face — the pad's actual launch mechanic.
-        obj.used = true;
+        obj.hits = (obj.hits || 0) + 1;
+        obj.used = obj.hits >= (obj.bounces || 1);
+        obj.hitAt = state.lastTime;
         c.y = obj.y - obj.height / 2 - c.r;
         c.vy = -Math.max(10, Math.abs(c.vy) * 0.95);
         c.vx = c.vx * 1.02 + (obj.pushX || 0);
@@ -1437,7 +1456,7 @@
   function tapObjects(mx, my) {
     for (const obj of state.objects) {
       if (obj.type !== 'fan') continue;
-      if (Math.hypot(mx - obj.x, my - obj.y) < 48) { activateFan(obj); return true; }
+      if (Math.hypot(mx - obj.x, my - obj.y) < (obj.reach ? 78 : 60)) { activateFan(obj); return true; }
     }
     return false;
   }
@@ -1490,7 +1509,9 @@
     if (state.shakeFrames > 0) state.shakeFrames--;
     if (state.enterMs > 0) { state.enterMs -= dt; return; }
     if (state.running) {
+      updateMoths();
       if (state.candy.attached) {
+        updateFans(dt);
         updateAttachedCandy(dt);
       } else {
         applyMagnet(dt);
@@ -1506,6 +1527,7 @@
       updateBoohaMood();
     }
     if (state.lost) updateLostCandy();
+    if (!state.running) updateMoths();
   }
 
   // ─────────────────────────────────────────────────
@@ -1522,6 +1544,7 @@
 
   function drawRopes() {
     const c = state.candy;
+    for (const rope of state.ropes) if (rope.moth) PROPS.drawMoth(ctx, rope, state.lastTime);
     for (const rope of state.ropes) {
       if (rope.cut) continue;
       const ax=rope.anchor.x, ay=rope.anchor.y, bx=c.x, by=c.y;
@@ -1540,48 +1563,15 @@
       ctx.beginPath(); ctx.moveTo(ax,ay); ctx.quadraticCurveTo(mx, my+sagY, bx,by);
       ctx.strokeStyle='rgba(255,245,200,0.35)'; ctx.lineWidth=2; ctx.stroke();
       ctx.setLineDash([]);
-      STAGE.drawHook(ax, ay);
+      if (!rope.moth) STAGE.drawHook(ax, ay);
       ctx.restore();
     }
   }
 
   function drawObjects() {
-    const t = state.lastTime * 0.001;
     for (const obj of state.objects) {
-      if (obj.type === 'bounce') {
-        const x=obj.x-obj.width/2, y=obj.y-obj.height/2;
-        ctx.save();
-        ctx.fillStyle = state.bouncePattern || '#ff8fd1';
-        ctx.fillRect(x,y,obj.width,obj.height);
-        ctx.strokeStyle='#fff'; ctx.lineWidth=3; ctx.strokeRect(x,y,obj.width,obj.height);
-        ctx.fillStyle='#fff'; ctx.font='bold 13px system-ui';
-        ctx.textAlign='center'; ctx.textBaseline='middle';
-        ctx.fillText('▲', obj.x, obj.y);
-        ctx.restore();
-      }
-      if (obj.type === 'fan') {
-        const active = obj.fanTimer > 0;
-        const spinSpeed = active ? 8 : 3;
-        ctx.save(); ctx.translate(obj.x, obj.y); ctx.rotate(t * spinSpeed);
-        ctx.fillStyle = active ? '#ffcc44' : '#ddbbff';
-        ctx.beginPath(); ctx.arc(0,0,10,0,Math.PI*2); ctx.fill();
-        for (let i=0;i<4;i++) {
-          ctx.save(); ctx.rotate((Math.PI*2/4)*i);
-          ctx.fillStyle = active ? 'rgba(255,200,50,0.85)' : 'rgba(200,160,255,0.7)';
-          ctx.beginPath(); ctx.ellipse(0,-18,7,16,0,0,Math.PI*2); ctx.fill();
-          ctx.restore();
-        }
-        ctx.restore();
-        ctx.save(); ctx.fillStyle='#fff'; ctx.font='14px system-ui';
-        ctx.textAlign='center'; ctx.textBaseline='middle';
-        ctx.fillText(obj.direction==='left'?'←':obj.direction==='up'?'↑':'→', obj.x, obj.y+28);
-        ctx.strokeStyle = active ? 'rgba(255,220,50,0.55)' : 'rgba(200,160,255,0.30)';
-        ctx.lineWidth = active ? 2 : 1;
-        ctx.setLineDash(active ? [] : [4,6]);
-        ctx.beginPath(); ctx.arc(obj.x, obj.y, 40, 0, Math.PI*2); ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.restore();
-      }
+      if (obj.type === 'bounce') PROPS.drawJelly(ctx, obj, state.lastTime, STAGE.view.top);
+      if (obj.type === 'fan') PROPS.drawFan(ctx, obj, state.lastTime, STAGE.view.top);
     }
   }
 

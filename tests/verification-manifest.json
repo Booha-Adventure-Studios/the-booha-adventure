@@ -206,6 +206,11 @@
       "reason": "Feed Booha pass 5: start screen, reached rooms only, start over and exit ask first, help pauses the game, room and miss cards, kana."
     },
     {
+      "path": "tests/feed-pass6.test.cjs",
+      "status": "verify",
+      "reason": "Feed Booha pass 6: jelly bounces three times, fans blow only ahead, moths fly a closed loop, older saves open the same room."
+    },
+    {
       "path": "tests/feed-rescue-fx.test.cjs",
       "status": "verify",
       "reason": "Current Feed Booha rescue-effects unit test."

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-// Feed Booha pass 3: two stages, rooms, and the rebuilt Forest. Every rebuilt
+// Feed Booha pass 3: two stages, rooms, and the rebuilt levels. Every rebuilt
 // layout is played by the real engine: it can be won, won with all three
 // lights, with time to react, and just as well after a long wait.
 
@@ -41,19 +41,21 @@ function boot(width, height, stats) {
     document: { getElementById: element, createElement: () => element('new'), querySelector: () => null, addEventListener() {}, dispatchEvent() {} }
   };
   vm.createContext(box);
-  for (const f of ['feed-sound', 'feed-songs', 'feed-music', 'feed-pop', 'feed-stage', 'feed-reward', 'feed_booha_levels_1', 'feed-rooms']) vm.runInContext(read(`js/${f}.js`), box);
+  for (const f of ['feed-sound', 'feed-songs', 'feed-music', 'feed-pop', 'feed-stage', 'feed-reward', 'feed-props', 'feed_booha_levels_1', 'feed-rooms']) vm.runInContext(read(`js/${f}.js`), box);
   const engine = read('js/feed_booha_1.js'), at = engine.lastIndexOf('  boot();');
-  vm.runInContext(engine.slice(0, at) + 'window.T = { state, update, tryCutRope, startGame, buildLevel, nextLevel, frame };\n' + engine.slice(at), box);
+  vm.runInContext(engine.slice(0, at) + 'window.T = { state, update, tryCutRope, activateFan, startGame, buildLevel, nextLevel, frame };\n' + engine.slice(at), box);
   const step = () => { now += 16.667; timers.filter(t => t.at <= now).forEach(t => { clearTimer(t.id); t.fn(); }); window.T.update(16.667); };
   return { window, T: window.T, S: window.T.state, step, listeners, shelf, saved };
 }
 
 // Cut the ropes in order at these frames (counted from when the level has swung in).
-function play(game, index, cuts) {
+// Fans are tapped just before the last cut.
+function play(game, index, cuts, noFans) {
   const { T, S, step } = game;
   T.buildLevel(index);
   while (S.enterMs > 0) step();
   for (let f = 0; f < 6000; f++) {
+    if (!noFans && f === cuts[cuts.length - 1]) S.objects.forEach(o => { if (o.type === 'fan') T.activateFan(o); });
     cuts.forEach((at, rope) => { if (at === f) T.tryCutRope(S.ropes[rope]); });
     step();
     if (S.won) return S.lightsGot;
@@ -76,14 +78,24 @@ for (const [kind, w, h] of [['wide', 1180, 820], ['tall', 390, 844]]) {
     if (kind === 'wide') assert.ok((layout.booha.range ? layout.booha.range.min : layout.booha.x) >= 250, `${name}: Booha stays clear of the corner buttons`);
     // Time the last cut; earlier cuts come at a comfortable moment.
     const cuts = t => (ropes === 1 ? [t] : ropes === 2 ? [5, 5 + t] : [5, 60, 60 + t]);
-    const sweep = (from, to) => { const out = []; for (let t = from; t < to; t++) out.push(play(game, index, cuts(t))); return out; };
-    const first = sweep(1, layout.booha.range ? 560 : 260);
+    const sweep = (from, to, by = 1) => { const out = []; for (let t = from; t < to; t += by) out.push(play(game, index, cuts(t))); return out; };
+    const moves = layout.booha.range || layout.ropes[0].moth, first = sweep(1, moves ? 700 : 260);
     assert.ok(!first.includes(-2), `${name}: the candy always lands`);
     const win = longest(first.map(n => n >= 0)), full = longest(first.map(n => n === 3)), some = first.filter(n => n >= 0);
     assert.ok(win >= 8, `${name}: at least 8 frames to win in (${win})`);
     assert.ok(full >= 5, `${name}: at least 5 frames for all three lights (${full})`);
     assert.ok(some.some(n => n < 3), `${name}: a careless win misses a light`);
-    if (ropes === 1) assert.ok(sweep(2400, layout.booha.range ? 2960 : 2660).some(n => n === 3), `${name}: still perfect after 40 seconds of waiting`);
+    if (ropes === 1) assert.ok(sweep(2400, moves ? 3100 : 2660, 3).some(n => n === 3), `${name}: still perfect after 40 seconds of waiting`);
+    // The thing in the room matters: hardly any cut wins without it.
+    if (layout.objects.length) {
+      const jelly = layout.objects.some(o => o.type === 'bounce');
+      let wins = 0, without = 0;
+      for (let t = 1; t < (moves ? 700 : 260); t += 4) {
+        if (jelly) { if (play(game, index, cuts(t)) >= 0) { wins++; if (!game.S.objects.some(o => o.hits)) without++; } }
+        else { if (first[t - 1] >= 0) wins++; if (play(game, index, cuts(t), true) >= 0) without++; }
+      }
+      assert.ok(without <= wins * 0.5, `${name}: needs its ${jelly ? 'jelly' : 'fan'} (${without} without, ${wins} with)`);
+    }
     report.push(`${name} ${win}/${full}`);
   });
 }
@@ -92,7 +104,7 @@ for (const [kind, w, h] of [['wide', 1180, 820], ['tall', 390, 844]]) {
 {
   const game = boot(1180, 820), { FEED_ROOMS: rooms, FEED_BOOHA_LEVELS: levels } = game.window;
   assert.strictEqual(rooms.length, 5);
-  assert.strictEqual(levels.length, 46, 'six new Forest levels, then the old ones from 11 on');
+  assert.strictEqual(levels.length, 38, 'three rebuilt rooms of six, then the old levels from 31 on');
   assert.deepStrictEqual([...new Set(levels.map(l => l.room))], rooms.map(r => r.id).join().split(','), 'rooms come in order');
   for (const room of rooms) {
     for (const kind of ['wide', 'tall']) assert.ok(fs.existsSync(path.join(ROOT, room.art[kind])), room.art[kind]);
@@ -145,11 +157,11 @@ for (const [kind, w, h] of [['wide', 1180, 820], ['tall', 390, 844]]) {
 }
 
 // Old saves: the right room. Stars of levels that no longer exist don't count.
-for (const [before, after] of [[0, 0], [5, 3], [9, 5], [10, 6], [27, 23], [49, 45]]) {
-  const { S, saved, T } = boot(1180, 820, { version: 1, currentLevel: before, levelStars: { 1: 3, 2: 3, 12: 3 }, totalStars: 9 });
+for (const [before, after] of [[0, 0], [5, 3], [9, 5], [10, 6], [19, 11], [20, 12], [29, 17], [30, 18], [49, 37]]) {
+  const { S, saved, T } = boot(1180, 820, { version: 1, currentLevel: before, levelStars: { 1: 3, 12: 3, 32: 3 }, totalStars: 9 });
   assert.strictEqual(S.levelIndex, after, `old level ${before + 1}`);
   T.startGame();
-  assert.strictEqual(saved.stats.feed_booha.version, 2);
+  assert.strictEqual(saved.stats.feed_booha.version, 3);
   assert.strictEqual(saved.stats.feed_booha.currentLevel, after, 'moved once, not again');
   assert.strictEqual(saved.stats.feed_booha.totalStars, 3);
 }

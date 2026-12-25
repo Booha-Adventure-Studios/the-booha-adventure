@@ -91,7 +91,7 @@
         if (s.wait > 0) return null;
         const spot = place(room, booha);
         if (!spot) { s.wait = 900; return null; }
-        Object.assign(s, { mode: 'watching', room: roomId, x: spot.x, y: spot.y, t: 0, shown: 0, watch: s.light ? 300 : between(RULES.watchMs) });
+        Object.assign(s, { mode: 'watching', dazed: 0, room: roomId, x: spot.x, y: spot.y, t: 0, shown: 0, watch: s.light ? 300 : between(RULES.watchMs) });
         return 'appear';
       }
       if (s.mode === 'watching') {

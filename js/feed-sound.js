@@ -150,6 +150,7 @@
       hiss({ f: 420, to: 1500, dur: 0.6, g: 0.42, attack: 0.12, x: o.x });
       for (let i = 0; i < 7; i++) note({ f: 118 + i * 9, dur: 0.045, type: 'sawtooth', mouth: 1300, g: 0.17, at: i * 0.07, x: o.x });
     },
+    breeze(o) { hiss({ f: 600, to: 1100, dur: 0.62, g: 0.2, attack: 0.25, x: o.x }); for (let i = 0; i < 4; i++) note({ f: 150 + i * 4, dur: 0.05, type: 'sawtooth', mouth: 900, g: 0.045, at: i * 0.12, x: o.x }); },
     ooh(o) { note({ f: 430, via: 690, to: 640, dur: 0.2, type: 'sawtooth', mouth: 700, mouthTo: 1300, g: 0.07, attack: 0.03, x: o.x }); },
 
     // Booha eats: one sound for each popup word
