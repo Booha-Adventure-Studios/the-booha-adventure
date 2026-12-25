@@ -52,4 +52,8 @@ assert.match(between('function showThankYouPanel(', 'DOM BUILD'), /allRequiredEc
 assert.match(between('function closeMemoryGarden(', 'function openMemoryGarden('), /gardenScene\.close\(\);[\s\S]*duckUtsurobaMusic\(false\)/);
 assert.match(world, /closeMemoryConvergence\(\); openMemoryGarden\(\);/, 'the gate leads into the garden');
 
+assert.match(world, /orders\[check\.episodeId\] = deal\(check\.choices\);/, 'a wrong clue answer deals the choices again');
+assert.match(world, /finalOrder = deal\(convergence\.choices\);\s*finalFeedback/, 'so does the last question');
+assert.doesNotMatch(world, /check\.choices\.map\(\(choice, index\) => `<button/, 'the right answer is not simply listed first');
+
 console.log('Utsuroba garden tests passed.');

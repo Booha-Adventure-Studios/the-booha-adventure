@@ -83,7 +83,8 @@
   /* A new pose every second beat, turning the other way every other time, with
      a rock from foot to foot. The last pose is held while everything settles. */
   const POSES = ['spriteReacting', 'sprite2', 'spriteSpeaking', 'sprite1'];
-  function dancePose(seconds, settling, calm) {
+  function dancePose(at, settling, calm) {
+    const seconds = Math.max(0, at);       // the first frame can be a little early
     if (settling) return { key: 'spriteReacting', flip: false, lean: 0 };
     const step = Math.floor(seconds / 0.75);
     const key = POSES[step % POSES.length];

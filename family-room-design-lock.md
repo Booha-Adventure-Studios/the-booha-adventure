@@ -2,7 +2,11 @@
 
 The default Akiya entry now starts free exploration in Genkan. Chanoma and Genkan connect at their interior thresholds, and either room can be revisited. Booha's light and camera follow the existing movement controls. Room masters load on entry, with visited images retained in memory and requested through the service worker's on-demand cache. The title does not preload room art, anomaly overlays or Pataskala sprites. The older observation game remains available under Observation Practice and retains its previous case rules and records.
 
-The other rooms listed below remain planned locations. Pass 2 will introduce persistent investigative evidence; the exploration prototype does not award a mystery completion.
+The other rooms listed below remain planned locations. The exploration prototype does not award a mystery completion.
+
+## Exploration redesign, Pass 2 — investigation
+
+Booha finds a connected sequence of evidence: Genkan wet footprints, an extra cup in Chanoma, newly appeared shoes on returning to Genkan, and a paper charm in Chanoma. Each discovery reveals the next abnormality, while earlier abnormalities remain in their rooms. Approach evidence and use Investigate (or Space) to record it. Case Notes retains bilingual observations; the existing weekly save stores the ordered evidence IDs and clears them on weekly rollover. Exploration remains freely reversible. Only currently revealed evidence art in the entered room is requested, via the existing on-demand cache. Observation practice retains its independent round-based records.
 
 ## Previous observation-practice design
 

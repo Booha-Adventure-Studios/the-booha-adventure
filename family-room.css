@@ -218,3 +218,15 @@ kbd { border: 1px solid var(--line); padding: 3px 5px; color: var(--ink); }
 .house-doorway:focus-visible { outline: 2px solid #fff; }
 .practice-options { margin: 10px 0; color: var(--muted); text-align: center; }
 .practice-options summary { cursor: pointer; font-size: 12px; margin-bottom: 8px; }
+
+/* Evidence is revealed by the player's light; the controls never mark its location. */
+.house-investigation { position: absolute; z-index: 9; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(360px, calc(100% - 28px)); display: grid; justify-items: center; gap: 7px; pointer-events: none; }
+.house-investigate, .house-notebook { pointer-events: auto; border: 1px solid rgba(154, 179, 215, .48); border-radius: 7px; color: var(--ink); background: rgba(7, 10, 19, .93); }
+.house-investigate { min-height: 44px; padding: 7px 22px; font: 700 12px/1.35 system-ui, sans-serif; letter-spacing: .12em; cursor: pointer; box-shadow: 0 0 16px rgba(105,182,255,.35); }
+.house-investigate .jp { font-size: 10px; }
+.house-investigate:focus-visible, .house-notebook summary:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.house-notebook { max-width: 100%; width: fit-content; min-width: 180px; }
+.house-notebook summary { cursor: pointer; padding: 10px 14px; font: 600 11px/1.35 system-ui, sans-serif; text-align: center; }
+.house-notes { margin: 0; padding: 4px 14px 12px; max-height: min(35vh, 220px); overflow: auto; white-space: pre-wrap; font: 12px/1.5 system-ui, sans-serif; color: var(--ink); }
+.house-latest { margin: 0; padding: 10px 13px; border-left: 2px solid var(--amber); color: var(--ink); background: rgba(6,8,15,.91); border-radius: 4px; white-space: pre-wrap; font: 12px/1.45 system-ui, sans-serif; }
+#house-status { max-width: min(215px, 45vw); font-family: system-ui, sans-serif; font-size: 11px; line-height: 1.4; letter-spacing: .02em; }

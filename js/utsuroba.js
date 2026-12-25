@@ -1225,38 +1225,38 @@
       .utsu-memory-garden .garden-label small{display:block;margin-top:3px;color:rgba(215,255,227,.62);font-size:12px;font-weight:400;}
       @keyframes gardenBreathe{0%,100%{transform:translate(-50%,-50%) scale(.84);opacity:.7}50%{transform:translate(-50%,-50%) scale(1.12);opacity:1}}
       @keyframes gardenSpark{0%,100%{transform:translate(-50%,-50%) rotate(-5deg) scale(.9)}50%{transform:translate(-50%,-57%) rotate(6deg) scale(1.08)}}
-      #utsuroba-memory-convergence{position:fixed;inset:0;z-index:9350;display:flex;align-items:center;justify-content:center;padding:max(18px,env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) max(18px,env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px));background:rgba(4,0,12,.88);font-family:Georgia,serif;}
-      .memory-convergence-card{position:relative;width:min(760px,100%);max-height:calc(var(--utsuroba-viewport-height,100dvh) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 36px);overflow:auto;padding:clamp(22px,4vw,36px);box-sizing:border-box;border:1px solid rgba(216,168,255,.48);border-radius:16px;background:linear-gradient(160deg,#171020,#0b0712 68%,#130b1b);box-shadow:0 0 75px rgba(100,30,160,.38);animation:utsuPopIn .22s ease-out;}
+      #utsuroba-memory-convergence{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:max(18px,env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) max(18px,env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px));background:rgba(4,0,12,.88);font-family:Georgia,serif;}
+      .memory-convergence-card{position:relative;width:min(1000px,100%);max-height:calc(var(--utsuroba-viewport-height,100dvh) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 36px);overflow:auto;padding:clamp(22px,4vw,36px);box-sizing:border-box;border:1px solid rgba(216,168,255,.48);border-radius:16px;background:linear-gradient(160deg,#171020,#0b0712 68%,#130b1b);box-shadow:0 0 75px rgba(100,30,160,.38);animation:utsuPopIn .22s ease-out;}
       .memory-convergence-close{position:absolute;right:14px;top:12px;background:transparent;border:0;color:rgba(255,255,255,.55);font-size:18px;cursor:pointer;padding:8px;}
-      .memory-convergence-eyebrow{color:#d8a8ff;font:700 11px/1.4 monospace;letter-spacing:.16em;text-transform:uppercase;margin-bottom:8px;}
+      .memory-convergence-eyebrow{color:#d8a8ff;font:700 13px/1.4 monospace;letter-spacing:.16em;text-transform:uppercase;margin-bottom:8px;}
       .memory-convergence-card h2{margin:0 42px 6px;color:#fff4ff;font-size:clamp(1.35rem,3vw,2rem);}
       .memory-convergence-card h2 span{display:block;color:rgba(255,220,255,.58);font-size:.5em;font-weight:400;margin-top:4px;}
-      .memory-convergence-intro{margin:0 0 16px;color:#f5e8ff;font-size:.88rem;line-height:1.5;}
-      .memory-convergence-intro small{display:block;margin-top:3px;color:rgba(245,232,255,.54);font-size:.82em;}
+      .memory-convergence-intro{margin:0 0 16px;color:#f5e8ff;font-size:1.02rem;line-height:1.5;}
+      .memory-convergence-intro small{display:block;margin-top:3px;color:rgba(245,232,255,.74);font-size:.88em;}
       .memory-convergence-map{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 18px;}
       .memory-convergence-memory{padding:10px 8px;border:1px solid rgba(216,168,255,.24);border-radius:8px;background:rgba(255,255,255,.045);}
-      .memory-convergence-memory strong{display:block;color:#fff;font-size:.77rem;line-height:1.3;}
-      .memory-convergence-memory small{display:block;margin-top:4px;color:rgba(255,231,178,.58);font-size:.66rem;line-height:1.3;}
-      .memory-convergence-stage{margin:0 0 10px;color:#d8a8ff;font-size:.76rem;font-weight:700;line-height:1.4;}
-      .memory-convergence-stage small{display:block;margin-top:3px;color:rgba(216,168,255,.58);font-size:.9em;font-weight:400;}
+      .memory-convergence-memory strong{display:block;color:#fff;font-size:1rem;line-height:1.3;}
+      .memory-convergence-memory small{display:block;margin-top:4px;color:rgba(255,231,178,.78);font-size:.88rem;line-height:1.3;}
+      .memory-convergence-stage{margin:0 0 10px;color:#d8a8ff;font-size:1.05rem;font-weight:700;line-height:1.4;}
+      .memory-convergence-stage small{display:block;margin-top:3px;color:rgba(216,168,255,.8);font-size:.9em;font-weight:400;}
       .memory-convergence-clue-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:0 0 17px;}
       .memory-convergence-clue{padding:10px 9px;border:1px solid rgba(216,168,255,.27);border-radius:8px;background:rgba(255,255,255,.04);}
-      .memory-convergence-clue h3{margin:0 0 8px;color:#fff;font-size:.74rem;line-height:1.3;}
-      .memory-convergence-clue h3 span{display:block;margin-top:3px;color:rgba(255,255,255,.48);font-size:.86em;font-weight:400;}
-      .memory-convergence-clue-choice{display:block;width:100%;margin-top:6px;padding:8px;text-align:left;border:1px solid rgba(216,168,255,.2);border-radius:6px;background:rgba(255,255,255,.045);color:#f6efff;cursor:pointer;font:inherit;font-size:.68rem;line-height:1.35;}
+      .memory-convergence-clue h3{margin:0 0 8px;color:#fff;font-size:1rem;line-height:1.3;}
+      .memory-convergence-clue h3 span{display:block;margin-top:3px;color:rgba(255,255,255,.7);font-size:.86em;font-weight:400;}
+      .memory-convergence-clue-choice{display:block;width:100%;margin-top:6px;padding:10px 11px;text-align:left;border:1px solid rgba(216,168,255,.2);border-radius:6px;background:rgba(255,255,255,.045);color:#f6efff;cursor:pointer;font:inherit;font-size:1rem;line-height:1.35;}
       .memory-convergence-clue-choice:hover,.memory-convergence-clue-choice:focus-visible{background:rgba(216,168,255,.14);border-color:#d8a8ff;outline:none;}
-      .memory-convergence-clue-choice small{display:block;margin-top:3px;color:rgba(255,255,255,.46);font-size:.9em;}
-      .memory-convergence-clue-selected{padding:8px;border-left:3px solid #9fe4ba;color:#d7ffe3;font-size:.68rem;line-height:1.4;}
-      .memory-convergence-clue-selected small{display:block;margin-top:3px;color:rgba(215,255,227,.56);font-size:.9em;}
-      .memory-convergence-clue-status{display:block;margin-top:7px;color:#9fe4ba;font-size:.62rem;line-height:1.3;}
-      .memory-convergence-question{margin:0 0 8px;color:#ffdf9b;font-size:.86rem;line-height:1.4;}
-      .memory-convergence-question small{display:block;margin-top:3px;color:rgba(255,231,178,.58);font-size:.86em;}
-      .memory-convergence-choice{display:block;width:100%;margin-top:7px;padding:9px 10px;text-align:left;border:1px solid rgba(216,168,255,.32);border-radius:7px;background:rgba(255,255,255,.055);color:#fff;cursor:pointer;font:inherit;font-size:.78rem;line-height:1.35;}
+      .memory-convergence-clue-choice small{display:block;margin-top:3px;color:rgba(255,255,255,.7);font-size:.86em;}
+      .memory-convergence-clue-selected{padding:8px;border-left:3px solid #9fe4ba;color:#d7ffe3;font-size:1rem;line-height:1.4;}
+      .memory-convergence-clue-selected small{display:block;margin-top:3px;color:rgba(215,255,227,.78);font-size:.9em;}
+      .memory-convergence-clue-status{display:block;margin-top:7px;color:#9fe4ba;font-size:.88rem;line-height:1.3;}
+      .memory-convergence-question{margin:0 0 8px;color:#ffdf9b;font-size:1.12rem;line-height:1.4;}
+      .memory-convergence-question small{display:block;margin-top:3px;color:rgba(255,231,178,.8);font-size:.86em;}
+      .memory-convergence-choice{display:block;width:100%;margin-top:7px;padding:9px 10px;text-align:left;border:1px solid rgba(216,168,255,.32);border-radius:7px;background:rgba(255,255,255,.055);color:#fff;cursor:pointer;font:inherit;font-size:1.04rem;line-height:1.35;}
       .memory-convergence-choice:hover,.memory-convergence-choice:focus-visible{background:rgba(216,168,255,.14);border-color:#d8a8ff;outline:none;}
-      .memory-convergence-choice small{display:block;margin-top:3px;color:rgba(255,255,255,.48);font-size:.9em;}
-      .memory-convergence-feedback{margin-top:11px;padding:9px 10px;border-left:3px solid #ffcb75;color:#ffe7b2;font-size:.78rem;line-height:1.45;}
-      .memory-convergence-feedback small{display:block;margin-top:3px;color:rgba(255,231,178,.58);font-size:.9em;}
-      .memory-convergence-close-btn{margin-top:17px;padding:9px 18px;border:1px solid #ffcb75;border-radius:7px;background:rgba(255,203,117,.12);color:#ffe7b2;cursor:pointer;font:700 .78rem Georgia,serif;}
+      .memory-convergence-choice small{display:block;margin-top:3px;color:rgba(255,255,255,.7);font-size:.9em;}
+      .memory-convergence-feedback{margin-top:11px;padding:9px 10px;border-left:3px solid #ffcb75;color:#ffe7b2;font-size:1rem;line-height:1.45;}
+      .memory-convergence-feedback small{display:block;margin-top:3px;color:rgba(255,231,178,.8);font-size:.9em;}
+      .memory-convergence-close-btn{margin-top:17px;padding:9px 18px;border:1px solid #ffcb75;border-radius:7px;background:rgba(255,203,117,.12);color:#ffe7b2;cursor:pointer;font:700 1rem Georgia,serif;}
       @media(max-width:700px){.memory-convergence-map,.memory-convergence-clue-grid{grid-template-columns:1fr}.memory-convergence-card{padding:21px 16px}}
       .utsuroba-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;display:block;pointer-events:none;user-select:none;}
       #buki-canvas{position:absolute;inset:0;z-index:10;pointer-events:none;}
@@ -2108,17 +2108,27 @@
       let clueFeedback = '';
       let finalFeedback = '';
       const memoryCards = memories.map(episode => `<article class="memory-convergence-memory"><strong>${escapeHTML(episode.title)}</strong><small>${escapeHTML(episode.worldEcho.label)}</small></article>`).join('');
+      // The data lists the right answer first; players see a shuffled order,
+      // dealt again after a wrong answer so it can't be found by elimination.
+      const deal = choices => seededShuffle(choices.map((_, index) => index), Math.floor(Math.random() * 0xffffffff));
+      const orders = Object.fromEntries(convergence.clueChecks.map(check => [check.episodeId, deal(check.choices)]));
+      let finalOrder = deal(convergence.choices);
       const clueCards = () => convergence.clueChecks.map(check => {
         const episode = memories.find(item => item.id === check.episodeId);
         const selected = selectedClues.has(check.episodeId);
         const selectedChoice = check.choices[check.correct];
-        return `<section class="memory-convergence-clue"><h3>${escapeHTML(check.title)}<span>${escapeHTML(check.titleJP)}${episode ? ` · ${escapeHTML(episode.title)}` : ''}</span></h3>${selected ? `<div class="memory-convergence-clue-selected">${escapeHTML(selectedChoice)}<small>${escapeHTML(check.choicesJP[check.correct] || '')}</small></div><span class="memory-convergence-clue-status">✓ Clue connected / 手がかりがつながりました</span>` : check.choices.map((choice, index) => `<button class="memory-convergence-clue-choice" type="button" data-convergence-clue="${escapeHTML(check.episodeId)}" data-convergence-clue-choice="${index}">${escapeHTML(choice)}<small>${escapeHTML(check.choicesJP[index] || '')}</small></button>`).join('')}</section>`;
+        return `<section class="memory-convergence-clue"><h3>${escapeHTML(check.title)}<span>${escapeHTML(check.titleJP)}${episode ? ` · ${escapeHTML(episode.title)}` : ''}</span></h3>${selected ? `<div class="memory-convergence-clue-selected">${escapeHTML(selectedChoice)}<small>${escapeHTML(check.choicesJP[check.correct] || '')}</small></div><span class="memory-convergence-clue-status">✓ Clue connected / 手がかりがつながりました</span>` : orders[check.episodeId].map(index => `<button class="memory-convergence-clue-choice" type="button" data-convergence-clue="${escapeHTML(check.episodeId)}" data-convergence-clue-choice="${index}">${escapeHTML(check.choices[index])}<small>${escapeHTML(check.choicesJP[index] || '')}</small></button>`).join('')}</section>`;
       }).join('');
       const render = () => {
         const cluesComplete = convergence.clueChecks.every(check => selectedClues.has(check.episodeId));
-        const activity = revealed ? `<div class="memory-convergence-feedback">${escapeHTML(convergence.success)}<small>${escapeHTML(convergence.successJP)}</small></div><button class="memory-convergence-close-btn" id="memory-convergence-done" type="button">Enter the garden / 庭に入る</button>` : `<p class="memory-convergence-stage">${escapeHTML(convergence.cluePrompt)}<small>${escapeHTML(convergence.cluePromptJP)}</small></p><div class="memory-convergence-clue-grid">${clueCards()}</div>${clueFeedback ? `<div class="memory-convergence-feedback">${clueFeedback}</div>` : ''}${cluesComplete ? `<p class="memory-convergence-question">${escapeHTML(convergence.prompt)}<small>${escapeHTML(convergence.promptJP)}</small></p>${finalFeedback ? `<div class="memory-convergence-feedback">${finalFeedback}</div>` : ''}${convergence.choices.map((choice, index) => `<button class="memory-convergence-choice" type="button" data-convergence-choice="${index}">${escapeHTML(choice)}<small>${escapeHTML(convergence.choicesJP[index] || '')}</small></button>`).join('')}` : ''}`;
+        const activity = revealed ? `<div class="memory-convergence-feedback">${escapeHTML(convergence.success)}<small>${escapeHTML(convergence.successJP)}</small></div><button class="memory-convergence-close-btn" id="memory-convergence-done" type="button">Enter the garden / 庭に入る</button>` : `<p class="memory-convergence-stage">${escapeHTML(convergence.cluePrompt)}<small>${escapeHTML(convergence.cluePromptJP)}</small></p><div class="memory-convergence-clue-grid">${clueCards()}</div>${clueFeedback ? `<div class="memory-convergence-feedback">${clueFeedback}</div>` : ''}${cluesComplete ? `<p class="memory-convergence-question">${escapeHTML(convergence.prompt)}<small>${escapeHTML(convergence.promptJP)}</small></p>${finalFeedback ? `<div class="memory-convergence-feedback">${finalFeedback}</div>` : ''}${finalOrder.map(index => `<button class="memory-convergence-choice" type="button" data-convergence-choice="${index}">${escapeHTML(convergence.choices[index])}<small>${escapeHTML(convergence.choicesJP[index] || '')}</small></button>`).join('')}` : ''}`;
+        const scrolled = convergenceOverlay.querySelector('.memory-convergence-card')?.scrollTop || 0;
         convergenceOverlay.innerHTML = `<div class="memory-convergence-card"><button class="memory-convergence-close" type="button" aria-label="Close memory gate">✕</button><div class="memory-convergence-eyebrow">MEMORY GATE / 記憶の門</div><h2>${escapeHTML(convergence.title)}<span>${escapeHTML(convergence.titleJP)}</span></h2><p class="memory-convergence-intro">${escapeHTML(convergence.intro)}<small>${escapeHTML(convergence.introJP)}</small></p><div class="memory-convergence-map">${memoryCards}</div>${activity}</div>`;
         convergenceOverlay.querySelector('.memory-convergence-close').addEventListener('click', closeMemoryConvergence);
+        // Stay where the player was reading, or go to what just appeared.
+        convergenceOverlay.querySelector('.memory-convergence-card').scrollTop = scrolled;
+        convergenceOverlay.querySelector('.memory-convergence-feedback, .memory-convergence-question')?.scrollIntoView({ block: 'nearest' });
+        if (cluesComplete && !revealed) convergenceOverlay.querySelector('.memory-convergence-choice:last-of-type')?.scrollIntoView({ block: 'nearest' });
         const done = convergenceOverlay.querySelector('#memory-convergence-done');
         if (done) done.addEventListener('click', () => { closeMemoryConvergence(); openMemoryGarden(); });
         convergenceOverlay.querySelectorAll('[data-convergence-clue-choice]').forEach(button => button.addEventListener('click', () => {
@@ -2129,6 +2139,7 @@
             selectedClues.add(check.episodeId);
             clueFeedback = `<strong>${escapeHTML(convergence.clueSuccess)}</strong><small>${escapeHTML(convergence.clueSuccessJP)}</small>`;
           } else {
+            orders[check.episodeId] = deal(check.choices);
             clueFeedback = `<strong>${escapeHTML(convergence.clueRetry)}</strong><small>${escapeHTML(convergence.clueRetryJP)}</small>`;
           }
           render();
@@ -2145,6 +2156,7 @@
             finalFeedback = '';
             render();
           } else {
+            finalOrder = deal(convergence.choices);
             finalFeedback = '<strong>Look at all three clues again.</strong> The connection is about understanding fear.<small>三つの手がかりをもう一度見ましょう。恐怖を理解することがつながりです。</small>';
             render();
           }
@@ -3640,7 +3652,8 @@
     let gx, gy, wobble, sx, sy;
     let drawImg = ghostImg, drawScale = 1, drawOffX = 0, drawOffY = 0;
     if (state.celebrateDancing) {
-      const elapsed = (now - state.celebrateSpinStart) / 1000;
+      // The first frame can carry a time from just before the dance began.
+      const elapsed = Math.max(0, now - state.celebrateSpinStart) / 1000;
 
       const settleEase = state.celebrateSettling
         ? Math.max(0, 1 - ((now - state.celebrateSettleStart) / DANCE_SETTLE_MS))

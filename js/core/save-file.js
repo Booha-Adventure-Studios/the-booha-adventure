@@ -181,6 +181,7 @@ const BoohaSaveFile = (() => {
         // whether the file is still open without exposing a score.
         activeCaseId: 'genkan',
         completedCases: {},
+        investigationEvidence: [],
         bestTier: null,
         preferredTier: 'patient',
         flashlightCharges: 0,
@@ -293,6 +294,8 @@ const BoohaSaveFile = (() => {
     if (!current.familyRoom || typeof current.familyRoom !== 'object' || Array.isArray(current.familyRoom)) current.familyRoom = {};
     if (!['chanoma', 'genkan'].includes(current.familyRoom.activeCaseId)) current.familyRoom.activeCaseId = 'genkan';
     if (!current.familyRoom.completedCases || typeof current.familyRoom.completedCases !== 'object' || Array.isArray(current.familyRoom.completedCases)) current.familyRoom.completedCases = {};
+    if (!Array.isArray(current.familyRoom.investigationEvidence)) current.familyRoom.investigationEvidence = [];
+    current.familyRoom.investigationEvidence = [...new Set(current.familyRoom.investigationEvidence.filter(id => typeof id === 'string' && id))];
     if (Object.keys(current.familyRoom.completedCases).length === 0) current.familyRoom.activeCaseId = 'genkan';
     if (current.familyRoom.bestTier !== null && !['patient', 'quicker', 'lies'].includes(current.familyRoom.bestTier)) current.familyRoom.bestTier = null;
     if (!['patient', 'quicker', 'lies'].includes(current.familyRoom.preferredTier)) current.familyRoom.preferredTier = 'patient';

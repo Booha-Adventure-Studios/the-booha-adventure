@@ -24,6 +24,8 @@ for (let t = 0; t < 10; t += 0.05) {
 }
 assert.deepStrictEqual([...seen].sort(), ['sprite1', 'sprite2', 'spriteReacting', 'spriteSpeaking'], 'the dance uses every pose');
 assert.ok(flips > 40 && flips < 160, 'the Drifter turns both ways');
+assert.strictEqual(dancePose(-0.01, false, false).key, 'spriteReacting', 'a frame from just before the dance is still a pose');
+assert.match(fs.readFileSync(path.join(__dirname, '..', 'js/utsuroba.js'), 'utf8'), /const elapsed = Math\.max\(0, now - state\.celebrateSpinStart\) \/ 1000;/, "and Booha's too");
 assert.deepStrictEqual(dancePose(4, true, false), { key: 'spriteReacting', flip: false, lean: 0 }, 'one pose while it settles');
 assert.strictEqual(dancePose(3.1, false, true).lean, 0, 'reduced motion: poses only');
 

@@ -9,8 +9,8 @@
   <link rel="stylesheet" href="family-room.css" />
 </head>
 <body>
-  <main id="game-shell" aria-label="Akiya observation game / あきや の かんさつゲーム">
-    <canvas id="room-canvas" aria-label="A dark, empty house. Drag Booha through the room and mark a change. くらい、からの いえで、ブーハーを うごかして へんかに しるしを つけます。"></canvas>
+  <main id="game-shell" aria-label="Akiya haunted house investigation / あきや の たんけんゲーム">
+    <canvas id="room-canvas" aria-label="A dark, empty house. Move Booha through the house and investigate unusual things. くらい いえで ブーハーを うごかし、ふしぎな ものを しらべます。"></canvas>
 
     <button id="house-doorway" class="house-doorway" type="button" hidden></button>
     <header class="hud">
@@ -28,6 +28,15 @@
         <button id="sound-toggle" class="sound-toggle" type="button" aria-pressed="true"><span>SOUND</span><span class="jp" lang="ja">おと</span> <span id="sound-state">ON</span><span id="sound-state-jp" class="jp" lang="ja">オン</span></button>
       </div>
     </header>
+
+    <section id="house-investigation" class="house-investigation" aria-label="House investigation / いえの ちょうさ" hidden>
+      <p id="house-latest" class="house-latest" role="status" hidden></p>
+      <button id="house-investigate" class="house-investigate" type="button" hidden><span>INVESTIGATE</span><span class="jp" lang="ja">しらべる</span></button>
+      <details id="house-notebook" class="house-notebook">
+        <summary id="house-notes-summary">CASE NOTES / じけんメモ</summary>
+        <p id="house-notes" class="house-notes">No evidence yet. / まだ なにも みつかっていない。</p>
+      </details>
+    </section>
 
     <div id="clue-card" class="clue-card" aria-live="polite" hidden>
       <button id="clue-close" class="clue-close" type="button" aria-label="Continue to the next round / つぎの ラウンドへ">×</button>
@@ -62,7 +71,7 @@
     <section id="exit-confirm-panel" class="panel mark-confirm-panel exit-confirm-panel" aria-live="polite" aria-labelledby="exit-confirm-title" hidden>
       <p class="panel-kicker"><span>LEAVE / CONFIRM</span><span class="jp" lang="ja">でる / かくにん</span></p>
       <h2 id="exit-confirm-title"><span>LEAVE THIS ROOM?</span><span class="jp" lang="ja">この へやを でますか？</span></h2>
-      <p class="panel-copy"><span>Return to Utsuroba? Observation practice progress in the current room will be lost.</span><span class="jp" lang="ja">ここの しるしは きえます。おわった へやは そのままです。</span></p>
+      <p class="panel-copy"><span>Return to Utsuroba? Your investigation notes are saved. Unfinished observation practice will be lost.</span><span class="jp" lang="ja">じけんメモは のこります。れんしゅうの とちゅうの きろくは きえます。</span></p>
       <div class="confirm-actions">
         <button id="exit-yes-button" class="primary-button" type="button"><span>YES, BACK TO UTSUROBA</span><span class="jp" lang="ja">はい、うつろばへ もどる</span></button>
         <button id="exit-no-button" class="secondary-button" type="button"><span>NO, STAY HERE</span><span class="jp" lang="ja">いいえ、ここに いる</span></button>
@@ -70,11 +79,13 @@
     </section>
 
     <section id="start-panel" class="panel visible" aria-labelledby="start-title">
-      <p class="panel-kicker"><span id="start-case-kicker-en">CASE FILE 01 / GENKAN</span><span id="start-case-kicker-jp" class="jp" lang="ja">じけんファイル 01 / げんかん</span></p>
+      <p class="panel-kicker"><span>THE HOUSE</span><span class="jp" lang="ja">いえの なか</span></p>
       <h1 id="start-title"><span>AKIYA</span><span class="jp" lang="ja">あきや</span></h1>
-      <p class="panel-copy"><span>Enter the abandoned house. Move Booha through the darkness and approach a doorway to explore the next room.</span><span class="jp" lang="ja">あきやに はいろう。くらい へやを ブーハーと すすみ、つぎの へやへの とびらを さがそう。</span></p>
+      <p class="panel-copy"><span>Someone came inside this abandoned house. Explore the rooms and investigate anything unusual.</span><span class="jp" lang="ja">この あきやに だれかが はいったようだ。へやを たんけんして、ふしぎな ものを しらべよう。</span></p>
       <p class="panel-copy route-note"><span>Start in the Genkan. Return through any doorway.</span><span class="jp" lang="ja">げんかんから はじめ、いつでも もどれます。</span></p>
-      <details class="practice-options"><summary>Observation practice / かんさつ れんしゅう</summary><div id="tier-picker" class="tier-picker" aria-label="Choose how the room behaves / へやの うごきを えらぶ">
+      <details class="practice-options"><summary>Observation practice / かんさつ れんしゅう</summary>
+      <p class="panel-kicker"><span id="start-case-kicker-en">CASE FILE 01 / GENKAN</span><span id="start-case-kicker-jp" class="jp" lang="ja">じけんファイル 01 / げんかん</span></p>
+      <div id="tier-picker" class="tier-picker" aria-label="Choose how the room behaves / へやの うごきを えらぶ">
         <button class="tier-button selected" type="button" data-tier="patient"><b><span>THE ROOM IS PATIENT</span><span class="jp" lang="ja">へやは おだやか</span></b><small><span>the first case</span><span class="jp" lang="ja">はじめの じけん</span></small></button>
         <button class="tier-button" type="button" data-tier="quicker"><b><span>THE ROOM IS QUICKER</span><span class="jp" lang="ja">へやは はやい</span></b><small><span>optional faster room</span><span class="jp" lang="ja">えらべる はやい へや</span></small></button>
         <button class="tier-button" type="button" data-tier="lies"><b><span>THE ROOM LIES TO YOU</span><span class="jp" lang="ja">へやは うそを つく</span></b><small><span>optional deceptive room</span><span class="jp" lang="ja">えらべる うそつき へや</span></small></button>
@@ -83,7 +94,7 @@
       <button id="practice-button" class="secondary-button" type="button"><span>START OBSERVATION PRACTICE</span><span class="jp" lang="ja">かんさつを はじめる</span></button></details>
       <button id="start-button" class="primary-button" type="button"><span>ENTER THE HOUSE</span><span class="jp" lang="ja">いえに はいる</span><span class="button-arrow" aria-hidden="true">→</span></button>
       <button id="back-button" class="secondary-button" type="button"><span>BACK TO UTSUROBA</span><span class="jp" lang="ja">うつろばへ もどる</span></button>
-      <p class="panel-foot"><span>Drag or arrows move · Tap a doorway or press Enter to approach it</span><span class="jp" lang="ja">ひっぱるか やじるしで うごかす · とびらを おすか Enterで すすむ</span></p>
+      <p class="panel-foot"><span>Drag or arrows move · Tap doorway or Enter · Investigate or Space near evidence</span><span class="jp" lang="ja">ひっぱるか やじるしで うごかす · とびらか Enterで すすむ · しらべるか Spaceで ちょうさ</span></p>
     </section>
 
     <section id="study-panel" class="panel study-panel" aria-labelledby="study-title" hidden>

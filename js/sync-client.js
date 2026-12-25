@@ -215,6 +215,7 @@ window.BoohaSync = (() => {
     }
     if (w.worlds?.familyRoom?.activeCaseId && w.worlds.familyRoom.activeCaseId !== 'genkan') return false;
     if (w.worlds?.familyRoom?.completedCases && Object.keys(w.worlds.familyRoom.completedCases).length) return false;
+    if (hasItems(w.worlds?.familyRoom?.investigationEvidence)) return false;
     if (w.worlds?.familyRoom?.bestTier) return false;
     if (w.worlds?.familyRoom?.lastResult) return false;
     if (d.collection && (hasEntries(d.collection.wanderers) || hasItems(d.collection.wanderers))) return false;

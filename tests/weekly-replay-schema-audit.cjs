@@ -106,6 +106,7 @@ assert.deepStrictEqual(plain(migrated.weekly.worlds), {
   familyRoom: {
     activeCaseId: 'genkan',
     completedCases: {},
+    investigationEvidence: [],
     bestTier: null,
     preferredTier: 'patient',
     flashlightCharges: 0,
@@ -116,6 +117,7 @@ assert.deepStrictEqual(plain(migrated.weekly.worlds), {
 
 save.save(migrated);
 stored.muenba.orbsPending = 5;
+stored.weekly.worlds.familyRoom.investigationEvidence = ['wet-tracks'];
 stored.weekly.worlds.muenba.orbsReturned = 12; // this week's jar must empty at rollover
 stored.muenba.caseProgress = { completedCaseIds: ['case-1'], activeCaseId: 'case-2' };
 stored.grimmerglen.activeTargetType = 'banner';
@@ -158,6 +160,7 @@ assert.deepStrictEqual(plain(stored.weekly.worlds.grimmerglen), {
 assert.deepStrictEqual(plain(stored.weekly.worlds.familyRoom), {
   activeCaseId: 'genkan',
   completedCases: {},
+  investigationEvidence: [],
   bestTier: null,
   preferredTier: 'patient',
   flashlightCharges: 0,

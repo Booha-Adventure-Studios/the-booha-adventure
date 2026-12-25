@@ -212,7 +212,9 @@
   let state = 'title';
   const exploration = window.FamilyRoomExploration.create({
     content: CASE_CONTENT, rooms: FAMILY_HOUSE_CASES, doors: window.FamilyRoomRooms.HOUSE_DOORS,
+    evidence: window.FamilyRoomRooms.HOUSE_EVIDENCE, overlayAssetUrl, drawAnomaly,
     audioUrls: Object.values(FAMILY_AUDIO), imageReady, roomPoint, roomMinDimension,
+    onDiscovery: () => playSfx('anomaly', AUDIO_LEVELS.anomaly),
     snapshot: () => ({ state, exitConfirmOpen, booha, width, height, roomCamera }),
     releasePointerInteraction, ensureAudio,
     enter(roomId, art, arrival) {
@@ -754,9 +756,9 @@
 
   function currentPoint([u, v]) { return roomPoint([u, v]); }
 
-  function drawAnomaly(anomaly) {
+  function drawAnomaly(anomaly, evidenceArt) {
     if (!anomaly) return;
-    const art = anomaly.character === 'pataskala' ? pataskalaArt[anomaly.id] : anomalyArt[anomaly.id];
+    const art = evidenceArt || (anomaly.character === 'pataskala' ? pataskalaArt[anomaly.id] : anomalyArt[anomaly.id]);
     if (!imageReady(art)) return;
     const [u, v] = anomaly.target;
     const [x, y] = currentPoint([u, v]);
@@ -776,7 +778,7 @@
   }
 
   function drawAnomalies(list) {
-    list.forEach(drawAnomaly);
+    list.forEach(anomaly => drawAnomaly(anomaly));
   }
 
   function drawPataskalaSprite(pose, x, y, flip, alpha, scaleMul = 1) {
@@ -854,7 +856,8 @@
       ctx.translate(roomCamera.x, roomCamera.y);
       ctx.globalAlpha = state === 'caught' ? .07 : .16;
       ctx.drawImage(baseImage, plate.x, plate.y, plate.w, plate.h);
-      drawAnomalies(currentAnomalies); drawPataskalaThreat();
+      if (state === 'exploring') exploration.drawEvidence(); else drawAnomalies(currentAnomalies);
+      drawPataskalaThreat();
       ctx.restore();
       const radius = lightRadius() * (tension?.lightScale(time) ?? 1);
       ctx.save();
@@ -862,7 +865,8 @@
       ctx.beginPath(); ctx.arc(booha.x, booha.y, radius, 0, Math.PI * 2); ctx.clip();
       ctx.globalAlpha = state === 'caught' ? .24 : 1;
       ctx.drawImage(baseImage, plate.x, plate.y, plate.w, plate.h);
-      drawAnomalies(currentAnomalies); drawPataskalaThreat();
+      if (state === 'exploring') exploration.drawEvidence(); else drawAnomalies(currentAnomalies);
+      drawPataskalaThreat();
       const light = ctx.createRadialGradient(booha.x, booha.y, radius * .48, booha.x, booha.y, radius);
       light.addColorStop(0, 'rgba(0,0,0,0)');
       light.addColorStop(1, 'rgba(0,0,0,.84)');
@@ -2171,6 +2175,7 @@
       if (event.key === 'Escape' && !event.repeat) { event.preventDefault?.(); cancelExit(); }
       return;
     }
+    if (event.key === 'Enter' && event.target?.closest?.('button, summary')) return;
     if (event.key === 'Enter' && state === 'title') { event.preventDefault?.(); exploration.start(); return; }
     if (event.key === 'Enter' && state === 'study') { event.preventDefault?.(); beginCaseFromStudy(); return; }
     if (state !== 'playing' && state !== 'exploring') return;
@@ -2183,6 +2188,7 @@
     if (movement) { event.preventDefault?.(); moveBoohaByKeyboard(...movement); return; }
     if (state === 'exploring') {
       if (event.key === 'Enter' && !event.repeat) { event.preventDefault?.(); exploration.approach(); }
+      if ((event.key === ' ' || event.key === 'Spacebar') && !event.repeat && !event.target?.closest?.('button, summary')) { event.preventDefault?.(); exploration.investigate(); }
       return;
     }
     if ((event.key === ' ' || event.key === 'Spacebar') && !event.repeat) { event.preventDefault?.(); startKeyboardMark(); return; }

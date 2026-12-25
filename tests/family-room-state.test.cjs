@@ -219,12 +219,13 @@ function element(id) {
   };
 }
 
-const ids = ['room-canvas', 'controls', 'start-panel', 'study-panel', 'study-title', 'study-start-button', 'study-back-button', 'message-panel', 'message-kicker', 'message-title', 'message-copy', 'message-button', 'message-kicker-en', 'message-kicker-jp', 'message-title-en', 'message-title-jp', 'message-copy-en', 'message-copy-jp', 'message-button-en', 'message-button-jp', 'transition-curtain', 'observation-note', 'observation-en', 'observation-jp', 'andon', 'clue-card', 'clue-close', 'clue-en', 'clue-jp', 'sound-toggle', 'sound-state', 'sound-state-jp', 'start-button', 'practice-button', 'house-doorway', 'house-location', 'house-status', 'back-button', 'fly-away-button', 'leave-button', 'leave-en', 'leave-jp', 'undo-button', 'mark-confirm-panel', 'mark-confirm-title-en', 'mark-confirm-title-jp', 'mark-confirm-object-en', 'mark-confirm-object-jp', 'mark-yes-button', 'mark-no-button', 'start-case-kicker-en', 'start-case-kicker-jp', 'study-case-kicker-en', 'study-case-kicker-jp', 'exit-button', 'exit-confirm-panel', 'exit-yes-button', 'exit-no-button'];
+const ids = ['room-canvas', 'controls', 'start-panel', 'study-panel', 'study-title', 'study-start-button', 'study-back-button', 'message-panel', 'message-kicker', 'message-title', 'message-copy', 'message-button', 'message-kicker-en', 'message-kicker-jp', 'message-title-en', 'message-title-jp', 'message-copy-en', 'message-copy-jp', 'message-button-en', 'message-button-jp', 'transition-curtain', 'observation-note', 'observation-en', 'observation-jp', 'andon', 'clue-card', 'clue-close', 'clue-en', 'clue-jp', 'sound-toggle', 'sound-state', 'sound-state-jp', 'start-button', 'practice-button', 'house-doorway', 'house-location', 'house-status', 'house-investigation', 'house-investigate', 'house-notes-summary', 'house-notes', 'house-latest', 'back-button', 'fly-away-button', 'leave-button', 'leave-en', 'leave-jp', 'undo-button', 'mark-confirm-panel', 'mark-confirm-title-en', 'mark-confirm-title-jp', 'mark-confirm-object-en', 'mark-confirm-object-jp', 'mark-yes-button', 'mark-no-button', 'start-case-kicker-en', 'start-case-kicker-jp', 'study-case-kicker-en', 'study-case-kicker-jp', 'exit-button', 'exit-confirm-panel', 'exit-yes-button', 'exit-no-button'];
 const nodes = Object.fromEntries(ids.map(id => [id, element(id)]));
 nodes['andon'].style.setProperty = (name, value) => { nodes['andon'].style[name] = value; };
 const listeners = {};
+const drawnImages = [];
 nodes['room-canvas'].getContext = () => ({
-  setTransform() {}, clearRect() {}, fillRect() {}, drawImage() {}, save() {}, restore() {},
+  setTransform() {}, clearRect() {}, fillRect() {}, drawImage(image) { if (image?.src) drawnImages.push(image.src); }, save() {}, restore() {},
   createRadialGradient: () => ({ addColorStop() {} }), createLinearGradient: () => ({ addColorStop() {} }),
   beginPath() {}, ellipse() {}, fill() {}, arc() {}, stroke() {}, moveTo() {}, lineTo() {}, quadraticCurveTo() {}, translate() {},
   fillText() {}, scale() {}, clip() {},
@@ -330,39 +331,96 @@ assert.strictEqual(savedData.weekly.worlds.familyRoom.activeCaseId, 'chanoma', '
 assert.strictEqual(nodes['message-button-en'].textContent, 'RETURN TO UTSUROBA', 'the final built room must return to Utsuroba');
 nodes['message-button'].onclick();
 assert.strictEqual(context.window.location.href, 'utsuroba.html?room=room_05', 'the final route action must return to the Akiya door');
-// Exercise the default exploration route with the actual game event handlers.
+// Exercise the investigation through the real house, movement, and action handlers.
 {
   const requests = [];
   const frames = [];
+  const loadedImages = [];
   context.window.location.href = 'https://example.test/family-room.html';
   context.window.navigator = { serviceWorker: { controller: { postMessage: message => requests.push(message) } } };
   context.requestAnimationFrame = callback => { frames.push(callback); return frames.length; };
+  context.Image = function Image() {
+    this.complete = true; this.naturalWidth = 1024; this.naturalHeight = 1536;
+    Object.defineProperty(this, 'src', { set(value) { this.url = value; loadedImages.push(value); }, get() { return this.url; } });
+  };
+  const evidenceIds = () => Array.from(savedData.weekly.worlds.familyRoom.investigationEvidence || []);
+  const cached = file => requests.some(request => request.payload.includes(`/assets/family-room/${file}`));
+  const loaded = file => loadedImages.includes(`assets/family-room/${file}`);
+  function tick() {
+    assert(frames.length, 'exploration must continue rendering');
+    frames.shift()(now += 16);
+  }
+  function walkThroughDoor(expectedLocation) {
+    nodes['house-doorway'].onclick();
+    for (let i = 0; i < 100 && nodes['house-location'].textContent !== expectedLocation; i++) tick();
+    assert.strictEqual(nodes['house-location'].textContent, expectedLocation);
+  }
+  function investigateAt(u, v, expectedIds, keyboard = false) {
+    const event = { clientX: u * 1024, clientY: v * 1536, pointerId: 1 };
+    nodes['room-canvas'].onpointerdown(event);
+    nodes['room-canvas'].onpointerup(event);
+    for (let i = 0; i < 100 && nodes['house-investigate'].hidden; i++) tick();
+    assert.strictEqual(nodes['house-investigate'].hidden, false, 'nearby evidence must offer investigation');
+    if (keyboard) listeners['window:keydown']({ key: ' ', preventDefault() {} });
+    else nodes['house-investigate'].onclick();
+    assert.deepStrictEqual(evidenceIds(), expectedIds);
+    nodes['house-investigate'].onclick();
+    assert.deepStrictEqual(evidenceIds(), expectedIds, 'a recorded clue must not be collectable twice');
+  }
   vm.runInContext(source, context, { filename: 'family-room-exploration.js' });
   assert.strictEqual(requests.length, 0, 'opening Akiya must not warm room assets');
+  assert(!loaded('genkan_base.webp') && !loaded('overlays/genkan_wet_footprints.webp'), 'room and overlay downloads must wait for entry');
   const completedBefore = events.length;
   nodes['start-button'].onclick();
   assert.strictEqual(nodes['house-location'].textContent, 'GENKAN / げんかん');
-  assert(requests[0].payload.includes('/assets/family-room/genkan_base.webp'));
-  assert(!requests[0].payload.includes('/assets/family-room/living_base.webp'), 'Chanoma must remain deferred until travel');
+  assert(cached('genkan_base.webp') && cached('overlays/genkan_wet_footprints.webp'));
+  assert(!cached('living_base.webp') && !cached('overlays/genkan_shoes_extra.webp'), 'later rooms and clues must remain deferred');
   assert(!nodes['house-doorway'].hidden);
-  function walkThroughDoor(expectedLocation) {
-    nodes['house-doorway'].onclick();
-    for (let i = 0; i < 100 && nodes['house-location'].textContent !== expectedLocation; i++) {
-      assert(frames.length, 'exploration must continue rendering');
-      frames.shift()(now += 16);
-    }
-    assert.strictEqual(nodes['house-location'].textContent, expectedLocation);
-  }
+  nodes['house-investigate'].onclick();
+  assert.deepStrictEqual(evidenceIds(), [], 'investigation requires proximity');
   walkThroughDoor('CHANOMA / ちゃのま');
-  assert(requests[1].payload.includes('/assets/family-room/living_base.webp'));
-  assert(!requests[1].payload.includes('/assets/family-room/genkan_base.webp'));
+  assert(cached('living_base.webp') && !cached('overlays/cup.webp'), 'premature visits must not reveal later evidence');
+  assert(nodes['house-investigate'].hidden);
   walkThroughDoor('GENKAN / げんかん');
-  assert.strictEqual(events.length, completedBefore, 'exploration must not submit a completed investigation or award a score');
+  investigateAt(.53, .7, ['wet-tracks']);
+  assert(nodes['house-notes'].textContent.includes('Fresh wet footprints'));
+  assert(!cached('overlays/cup.webp'), 'discovering a clue must not preload the next room');
+  walkThroughDoor('CHANOMA / ちゃのま');
+  assert(cached('overlays/cup.webp'));
+  investigateAt(.35, .49, ['wet-tracks', 'extra-cup'], true);
+  assert(!cached('overlays/genkan_shoes_extra.webp'));
+  walkThroughDoor('GENKAN / げんかん');
+  assert(cached('overlays/genkan_shoes_extra.webp'));
+  drawnImages.length = 0;
+  tick();
+  assert(drawnImages.includes('assets/family-room/overlays/genkan_wet_footprints.webp'), 'previously investigated evidence remains rendered on return');
+  assert(drawnImages.includes('assets/family-room/overlays/genkan_shoes_extra.webp'), 'the changed room displays its newly unlocked clue');
+  investigateAt(.35, .69, ['wet-tracks', 'extra-cup', 'new-shoes']);
+  walkThroughDoor('CHANOMA / ちゃのま');
+  assert(cached('overlays/talisman.webp'));
+  investigateAt(.23, .23, ['wet-tracks', 'extra-cup', 'new-shoes', 'paper-charm']);
+  assert(nodes['house-notes-summary'].textContent.includes('4'));
+  assert(nodes['house-status'].textContent.includes('Something is still inside'));
+  assert.strictEqual(events.length, completedBefore, 'investigation must not prematurely submit gameEnd');
   nodes['exit-button'].onclick();
   assert.strictEqual(nodes['exit-confirm-panel'].hidden, false);
   assert.strictEqual(nodes['house-doorway'].hidden, true);
+  assert.strictEqual(nodes['house-investigation'].hidden, true);
   nodes['exit-no-button'].onclick();
   assert.strictEqual(nodes['house-doorway'].hidden, false);
+  assert.strictEqual(nodes['house-investigation'].hidden, false);
+
+  // A fresh page must resume the mystery from the shared weekly save.
+  frames.length = 0;
+  requests.length = 0;
+  loadedImages.length = 0;
+  vm.runInContext(source, context, { filename: 'family-room-exploration.js' });
+  nodes['start-button'].onclick();
+  assert(nodes['house-notes-summary'].textContent.includes('4'));
+  assert(nodes['house-notes'].textContent.includes('paper charm'));
+  assert(cached('overlays/genkan_wet_footprints.webp') && cached('overlays/genkan_shoes_extra.webp'));
+  assert(!loaded('living_base.webp') && !loaded('overlays/talisman.webp'), 'resuming must keep unvisited room assets deferred');
+  assert.strictEqual(events.length, completedBefore);
 }
 
 // Muting during the pre-entrance silence must not strand the music.
@@ -386,4 +444,4 @@ assert.strictEqual(context.window.location.href, 'utsuroba.html?room=room_05', '
   t.frame(2000);
   assert.strictEqual(gainLog[gainLog.length - 2][1], .07, 'the music must be restored after the silence even while muted');
 }
-console.log('Family Room state-machine audit passed: reversible house traversal and on-demand caching, observation practice, Utsuroba handoff, and gameEnd contract work.');
+console.log('Family Room state-machine audit passed: persistent evidence, reversible house traversal and on-demand caching, observation practice, Utsuroba handoff, and gameEnd contract work.');

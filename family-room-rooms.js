@@ -106,7 +106,29 @@
     chanoma: Object.freeze({ to: 'genkan', point: [.5, .86], arrival: [.5, .68], label: 'GENKAN / げんかん' }),
   });
 
+  // The opening mystery unfolds through repeat visits. Each clue uses its
+  // original authored positions and remains visible after investigation.
+  const HOUSE_EVIDENCE = Object.freeze([
+    Object.freeze({ id: 'wet-tracks', room: 'genkan', anomaly: 'wet_footprints',
+      hint: 'Something came in from outside. / そとから なにかが はいってきた。',
+      en: 'Fresh wet footprints lead in from the garden. Someone came inside.',
+      jp: 'ぬれた あしあとが にわから つづいている。だれかが はいってきた。' }),
+    Object.freeze({ id: 'extra-cup', room: 'chanoma', anomaly: 'cup',
+      hint: 'Follow the trail into the Chanoma. / あしあとを おって ちゃのまへ。',
+      en: 'An extra cup sits at the table. Was somebody waiting for a visitor?',
+      jp: 'コップが ひとつ おおい。だれかを まっていたのかな？' }),
+    Object.freeze({ id: 'new-shoes', room: 'genkan', anomaly: 'shoes_extra',
+      hint: 'Did something change in the Genkan? / げんかんで なにかが かわった？',
+      en: 'Another pair of shoes has appeared since you were here. Someone is still inside.',
+      jp: 'さっきは なかった くつが ある。まだ だれかが いる。' }),
+    Object.freeze({ id: 'paper-charm', room: 'chanoma', anomaly: 'talisman',
+      hint: 'Look around the lantern in the Chanoma. / ちゃのまの あかりの まわりを しらべよう。',
+      en: 'A paper charm has appeared beside the lantern. The family may have been trying to keep something away.',
+      jp: 'あかりの そばに おふだが ある。かぞくは なにかを ふせごうと していたのかも。' }),
+  ]);
+
   window.FamilyRoomRooms = Object.freeze({
+    HOUSE_EVIDENCE,
     HOUSE_DOORS,
     CHANOMA_ROOM_ANCHORS, CHANOMA_ANOMALY_ANCHORS, CHANOMA_PATASKALA_SPAWN_ANCHORS, CHANOMA_ANOMALIES,
     GENKAN_ROOM_ANCHORS, GENKAN_ANOMALY_ANCHORS, GENKAN_PATASKALA_SPAWN_ANCHORS, GENKAN_ANOMALIES,

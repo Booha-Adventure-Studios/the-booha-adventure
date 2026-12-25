@@ -284,6 +284,7 @@
       pose(view.restPose || 'sprite1');
       showActions();
       el.classList.add('can-replay');
+      toEnd();               // the replay buttons narrow the words, so lines may wrap again
       const mine = run;
       clearInterval(replayTimer);
       replayTimer = setInterval(() => {
