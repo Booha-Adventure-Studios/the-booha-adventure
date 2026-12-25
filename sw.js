@@ -304,7 +304,9 @@ const CURRENT_CACHES = {
   // (js/utsuroba-voice.js, js/utsuroba-voice-lines.js) and Talk Time House's tap
   // rules; Karasuki clues follow the quest's reading level (js/karasuki.js).
   // Pass 2: spoken conversations with a large Drifter (js/utsuroba-conversation.js).
-  pages:  'booha-pages-2026-639',
+  // Drifter voices pass 3: karasuki.html loads the conversation scene and
+  // js/karasuki-clue.js for voiced memory clues.
+  pages:  'booha-pages-2026-640',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first

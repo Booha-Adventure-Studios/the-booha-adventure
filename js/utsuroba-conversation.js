@@ -1,6 +1,6 @@
 /* ============================================================
    Drifter conversations
-   js/utsuroba-conversation.js  (utsuroba.html)
+   js/utsuroba-conversation.js  (utsuroba.html; karasuki.html for the clues)
 
    planFor      no screen code: from the state of the week and the quest to
                 the lines a Drifter says and the buttons that follow.
@@ -76,7 +76,8 @@
           isHeard(id, text), markHeard(id, text), typeTick(), onMash(id),
           onClose(), calm }
      view: { drifter, nameJP, eyebrow, trackHTML, lines: [{ en, jpHTML }],
-             actions: [{ html, yes, run }], pose, restPose, ring, glow }
+             actions: [{ html, yes, run }], pose, restPose, ring, glow,
+             look: 'memory' (a clue in Karasuki), typeMs }
      Poses are the Drifter's sprite keys: sprite1, sprite2, spriteSpeaking,
      spriteReacting. */
   function createScene(d) {
@@ -247,7 +248,7 @@
           if (result === 'unavailable') {
             phase = 'typing';
             pose('spriteSpeaking');
-            type(i, line.en.length * TYPE_MS, true, () => { complete(i); gapThenNext(); });
+            type(i, line.en.length * (view.typeMs || TYPE_MS), true, () => { complete(i); gapThenNext(); });
             return;
           }
           pause(i);            // cut off: this line has to be played again
@@ -333,6 +334,7 @@
       const { drifter } = view;
       const standing = same ? poseWanted : drifter[view.pose || view.restPose || 'sprite1'];
       el.classList.remove('can-replay', 'is-resting');
+      el.classList.toggle('is-memory', view.look === 'memory');
       el.style.setProperty('--card-ring', view.ring || '#c8b48a');
       el.style.setProperty('--card-glow', view.glow || 'transparent');
       el.innerHTML = `
@@ -396,11 +398,11 @@
   }
 
   const CSS = `
-    #utsuroba-drifter-panel{position:fixed;inset:0;z-index:10000;overflow:hidden;font-family:'Georgia',serif;
+    .us-scene{position:fixed;inset:0;z-index:10000;overflow:hidden;font-family:'Georgia',serif;
       background:radial-gradient(ellipse at 28% 70%,rgba(8,4,16,.35),rgba(8,4,16,.78));
       opacity:0;visibility:hidden;pointer-events:none;transition:opacity .28s ease,visibility 0s linear .28s;
       -webkit-user-select:none;user-select:none;touch-action:manipulation;}
-    #utsuroba-drifter-panel.open{opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s;}
+    .us-scene.open{opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s;}
     .us-figure{position:absolute;left:0;bottom:0;width:42%;height:92%;pointer-events:none;
       transform:translateY(7%);opacity:0;transition:transform .5s cubic-bezier(.22,1,.36,1),opacity .35s ease;}
     .open .us-figure{transform:none;opacity:1;}
@@ -453,6 +455,18 @@
       .us-line{padding:3px 0;}
       .us-card .dp-btns{margin-top:4px;}
     }
+    /* A clue: the Drifter is only a memory, the sentence is everything. Name
+       and title arrive when it has been said. */
+    .is-memory .us-figure{-webkit-mask-image:linear-gradient(180deg,#000 55%,transparent 96%);mask-image:linear-gradient(180deg,#000 55%,transparent 96%);}
+    .us-scene.is-memory{background:radial-gradient(ellipse at 60% 60%,rgba(8,4,16,.82),rgba(8,4,16,.95));}  /* the trail signs must not show through a face */
+    .is-memory.open .us-figure{opacity:.74;transition-duration:.9s;}
+    .is-memory .us-breath{animation:usDrift 6.5s ease-in-out infinite;}
+    @keyframes usDrift{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.2%)}}
+    .is-memory .dp-name-en,.is-memory .dp-name-kanji,.is-memory .us-title{opacity:0;transition:opacity .5s ease;}
+    .is-memory.can-replay .dp-name-en,.is-memory.can-replay .dp-name-kanji,.is-memory.can-replay .us-title{opacity:1;}
+    .is-memory .us-title{margin:4px 44px 0 0;color:#6a4c26;font-size:clamp(.86rem,1.7vw,1rem);line-height:1.5;}
+    .is-memory .us-title span{margin-left:.7em;}
+    .is-memory .us-line .dp-line-en{font-size:clamp(1.35rem,3.1vw,1.95rem);line-height:1.42;}
     .us-angry{position:fixed;inset:0;z-index:10010;display:flex;align-items:center;justify-content:center;gap:18px;
       background:rgba(20,2,6,.72);animation:usAngryIn .2s ease-out;touch-action:none;-webkit-user-select:none;user-select:none;}
     .us-angry img{width:clamp(110px,22vw,210px);filter:drop-shadow(0 0 26px #ff3b1f) drop-shadow(0 0 8px #ff3b1f);animation:usShake .12s linear infinite;}
@@ -462,7 +476,7 @@
     @keyframes usAngryIn{from{opacity:0}to{opacity:1}}
     @keyframes usShake{0%,100%{transform:translate(-5px,1px) rotate(-3deg)}50%{transform:translate(5px,-2px) rotate(3deg)}}
     @media (prefers-reduced-motion:reduce){
-      .us-breath,.us-angry img,.us-angry{animation:none;}
+      .us-breath,.is-memory .us-breath,.us-angry img,.us-angry{animation:none;}
       .us-figure{transform:none;transition:opacity .2s ease;}
     }`;
 

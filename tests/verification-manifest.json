@@ -301,6 +301,11 @@
       "reason": "Profile-hosted Daily Check must receive the shared seasonal marker before its overlay loads."
     },
     {
+      "path": "tests/karasuki-clue.test.cjs",
+      "status": "verify",
+      "reason": "Voiced memory clues in Karasuki: script order, trail, music, mash rule and the memory look."
+    },
+    {
       "path": "tests/utsuroba-voice.test.cjs",
       "status": "verify",
       "reason": "Drifter voices: every line has a recording, one line at a time, the weekly heard list, mashing ends the quest, and clues at the quest's reading level."

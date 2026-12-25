@@ -319,8 +319,6 @@ const HAPPY_HOUSE_PORTAL = {
 
   let orbPopCooldownUntil = 0;
   let weeklyOrbs  = [];
-  let orbPanelOpen = false;
-  let orbPanelOrb  = null;
 
   function seededRng(seed) {
     let s = seed >>> 0;
@@ -1119,7 +1117,7 @@ const HAPPY_HOUSE_PORTAL = {
   /* ═══════════════════════════════════════════
      ORB PANEL
   ═══════════════════════════════════════════ */
-  let orbPanelEl = null;
+  let clue = null;             // js/karasuki-clue.js
   let trailHudEl = null;
 
   /* Round 2 Pass 14: the room a quest-in-progress trail step is waiting
@@ -1219,6 +1217,7 @@ const HAPPY_HOUSE_PORTAL = {
     const step = Math.max(0, Math.min(trail.length, Number.isInteger(quest.trailIndex) ? quest.trailIndex : 0));
     const next = trail[step];
     questNavTargetRoomId = next ? next.roomId : null;
+    if (next && clue) clue.prepare(quest.active, next.text);
     trailHudEl.style.display = 'flex';
     const countEl = trailHudEl.querySelector('#trail-hud-count');
     countEl.textContent = `${step} / ${trail.length}`;
@@ -1274,218 +1273,44 @@ const HAPPY_HOUSE_PORTAL = {
     return null;
   }
 
-  /* Round 2 Pass 1: was a fully hand-rolled inline-style bottom sheet,
-     the second of four independent copies of the same "parchment card"
-     recipe. Now built on the shared .utsu-card / .dp-* classes from
-     js/utsu-card.js — one definition, and this panel now accents to the
-     orb's own motif color (candy/lantern/reflection/thorn/ribbon)
-     instead of a fixed gold, the same color language the orb itself and
-     its glow trail already use. */
-  /* Round 2 Pass 17 ("massive!"): switched to the same .is-floating
-     treatment the drifter drawer uses — a centered, width/height-capped
-     card — instead of a full-bleed bar stretching edge to edge with a
-     narrow column of content in the middle of it. */
-  // Shared by injectOrbPanel() (builds the markup) and openOrbPanel()
-  // (re-fills it on every open) — was previously a `const` local only to
-  // injectOrbPanel(), which meant openOrbPanel() threw a ReferenceError
-  // the moment it tried to use it (see the note on that function).
   function furi(value, readings) {
     return window.UtsuFurigana && window.UtsuFurigana.sentence
       ? window.UtsuFurigana.sentence(value, readings || {}) : value;
   }
 
   function injectOrbPanel() {
-    if (orbPanelEl) return;
-    orbPanelEl = document.createElement('div');
-    orbPanelEl.id = 'orb-panel';
-    orbPanelEl.className = 'utsu-card is-floating';
-    orbPanelEl.innerHTML = `
-      <div class="dp-handle"></div>
-      <div class="dp-inner" style="max-width:480px;margin:0 auto;">
-        <div id="orb-panel-body" class="dp-body" tabindex="-1" style="text-align:center;outline:none;" role="dialog" aria-modal="true" aria-label="Read the memory" aria-describedby="orb-panel-fragment">
-          <button id="orb-panel-close" class="dp-close-x" aria-label="Close memory reading" aria-hidden="true" style="visibility:hidden;opacity:0;pointer-events:none;">✕</button>
-          <div id="orb-panel-header" aria-hidden="true" style="opacity:0;visibility:hidden;transition:opacity .3s;">
-            <h2 id="orb-panel-title" tabindex="-1" style="font-size:clamp(1.12rem,3.4vw,1.42rem);font-weight:700;color:#1e140a;margin:0 0 1px;">Read the memory</h2>
-            <p id="orb-panel-subtitle" class="dp-line-jp" style="margin-bottom:2px;">${furi('記憶を読もう', { '記憶': 'きおく', '読もう': 'よもう' })}</p>
-            <p id="orb-panel-memory-title" style="margin:0 0 8px;color:#806040;font-size:clamp(.68rem,1.7vw,.78rem);line-height:1.35;"></p>
-            <div class="dp-divider" style="margin-left:auto;margin-right:auto;"></div>
-          </div>
-          <p id="orb-panel-fragment" aria-live="polite" style="max-width:460px;margin:0 auto 4px;min-height:1.6em;font-size:clamp(1.3rem,4vw,1.68rem);font-weight:700;color:#1e140a;line-height:1.5;letter-spacing:.01em;"></p>
-          <div id="orb-panel-actions" aria-hidden="true" style="opacity:0;pointer-events:none;transition:opacity .3s;">
-            <p class="dp-status" style="margin-top:6px;">Read the clue, then carry it along the trail.<br>${furi('手がかりを読んで、記憶の道に持っていきましょう。', { '手がかり': 'てがかり', '読んで': 'よんで', '記憶': 'きおく', '道': 'みち', '持っていきましょう': 'もっていきましょう' })}</p>
-            <div class="dp-btns" style="justify-content:center;">
-              <button id="orb-collect-btn" class="dp-btn yes">TAKE THE CLUE<span class="orb-panel-btn-jp" style="display:block;margin-top:3px;font-size:.86em;font-weight:400;letter-spacing:0;">${furi('手がかりを持つ', { '手がかり': 'てがかり', '持つ': 'もつ' })}</span></button>
-              <button id="orb-leave-btn" class="dp-btn no">LEAVE BOX<span class="orb-panel-btn-jp" style="display:block;margin-top:3px;font-size:.86em;font-weight:400;letter-spacing:0;">${furi('箱を残す', { '箱': 'はこ', '残す': 'のこす' })}</span></button>
-            </div>
-          </div>
-        </div>
-      </div>`;
-    document.body.appendChild(orbPanelEl);
-    document.getElementById('orb-panel-close').addEventListener('click', closeOrbPanel);
-    document.getElementById('orb-leave-btn').addEventListener('click',   closeOrbPanel);
-    document.getElementById('orb-collect-btn').addEventListener('click', collectOrb);
-    /* The memory text is intentionally not skippable by tapping the card.
-       Students asked for enough time to read it; only an intentional button
-       action should close the popup or advance the quest. */
-    orbPanelEl.addEventListener('click', e => {
-      if (window.UtsuSfx && (e.target.closest('.dp-btn') || e.target.closest('.dp-close-x'))) window.UtsuSfx.buttonPress();
+    if (clue) return;
+    clue = window.KarasukiClue.createClue({
+      loadSave: () => BoohaAdventure.save.load(),
+      writeSave: data => BoohaAdventure.save.save(data),
+      weekly: weeklyUtsurobaState,
+      // Quieter under the voice, never silent.
+      duck(low) { if (music) setTrackVolume(music, low ? 0.15 : 0.65); },
+      onTake: doCollect,
+      onClosed() {
+        orbPopCooldownUntil = performance.now() + POPUP_COOLDOWN_MS;
+        scheduleKarasukiFrame();
+      },
+      onQuestEnded() {
+        invalidateQuestCache();
+        if (window.BoohaSync) BoohaSync.checkpoint('adventure');
+        weeklyOrbs = buildWeeklyOrbs();
+        updateTrailHud();
+        renderEchoesTracker();
+      },
+      boohaSrc: () => ghostImg.src,
+      calm: typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
     });
   }
 
-  // Round 2 Pass 17: the clue text now types out instead of appearing all
-  // at once, and the Take/Leave buttons stay hidden until it finishes —
-  // so a kid reads the line instead of it dumping in ahead of the actual
-  // reveal. orbTypeTimer/orbTypeDone track one in-flight typewriter so
-  // reopening the panel on a second pickup can't leave two running.
-  let orbTypeTimer = null;
-  let orbRevealTimer = null;
-  let orbTypeDone  = true;
-
-  function finishOrbTypewriter({ revealActions = true } = {}) {
-    clearTimeout(orbTypeTimer);
-    clearTimeout(orbRevealTimer);
-    orbTypeDone = true;
-    const fragment = document.getElementById('orb-panel-fragment');
-    const closeButton = document.getElementById('orb-panel-close');
-    const header = document.getElementById('orb-panel-header');
-    const actions  = document.getElementById('orb-panel-actions');
-    if (fragment) fragment.textContent = fragment.dataset.fullText || '';
-    if (closeButton) {
-      closeButton.style.visibility = 'hidden';
-      closeButton.style.opacity = '0';
-      closeButton.style.pointerEvents = 'none';
-      closeButton.setAttribute('aria-hidden', 'true');
-    }
-    if (header) {
-      header.style.visibility = 'hidden';
-      header.style.opacity = '0';
-      header.setAttribute('aria-hidden', 'true');
-    }
-    if (actions) {
-      actions.style.opacity = '0';
-      actions.style.pointerEvents = 'none';
-      actions.setAttribute('aria-hidden', 'true');
-    }
-    if (revealActions) {
-      /* Let the finished sentence sit alone briefly before the controls
-         arrive, so the reading task does not visually compete with them.
-         The furigana header, the close button, and the Take/Leave
-         buttons all arrive together at this one moment. */
-      orbRevealTimer = setTimeout(() => {
-        if (orbPanelOpen && actions) {
-          if (closeButton) {
-            closeButton.style.visibility = 'visible';
-            closeButton.style.opacity = '1';
-            closeButton.style.pointerEvents = 'auto';
-            closeButton.setAttribute('aria-hidden', 'false');
-          }
-          if (header) {
-            header.style.visibility = 'visible';
-            header.style.opacity = '1';
-            header.setAttribute('aria-hidden', 'false');
-          }
-          actions.style.opacity = '1';
-          actions.style.pointerEvents = 'auto';
-          actions.setAttribute('aria-hidden', 'false');
-        }
-      }, 900);
-    }
-  }
-
   function openOrbPanel(orb) {
-    if (window.UtsuSfx) window.UtsuSfx.panelOpen();
-    orbPanelOrb  = orb;
-    orbPanelOpen = true;
-    try { if (state.musicStarted) { music.pause(); } } catch (_) {}
-    const title = document.getElementById('orb-panel-title');
-    const subtitle = document.getElementById('orb-panel-subtitle');
-    const memoryTitle = document.getElementById('orb-panel-memory-title');
-    const fragment = document.getElementById('orb-panel-fragment');
-    const actions  = document.getElementById('orb-panel-actions');
-    const entry = orb.trailEntry;
-    if (title) title.textContent = 'Read the memory';
-    if (subtitle) subtitle.innerHTML = furi('記憶を読もう', { '記憶': 'きおく', '読もう': 'よもう' });
-    if (memoryTitle) memoryTitle.textContent = entry ? entry.title : '';
+    const quest = loadDrifterQuest();
     const colors = ORB_MOTIF_COLORS[orb.motif] || ORB_MOTIF_COLORS.lantern;
-    orbPanelEl.style.setProperty('--card-ring', colors.shadow);
-    orbPanelEl.style.setProperty('--card-glow', `rgba(${colors.glowRGBA},.45)`);
-    requestAnimationFrame(() => requestAnimationFrame(() => orbPanelEl.classList.add('open')));
-    requestAnimationFrame(() => document.getElementById('orb-panel-body')?.focus());
     state.clickTarget = null;
-
-    clearTimeout(orbTypeTimer);
-    clearTimeout(orbRevealTimer);
-    const fullText = entry ? entry.text : '';
-    const closeButton = document.getElementById('orb-panel-close');
-    const header = document.getElementById('orb-panel-header');
-    if (fragment) { fragment.textContent = ''; fragment.dataset.fullText = fullText; }
-    if (closeButton) {
-      closeButton.style.visibility = 'hidden';
-      closeButton.style.opacity = '0';
-      closeButton.style.pointerEvents = 'none';
-      closeButton.setAttribute('aria-hidden', 'true');
-    }
-    if (header) {
-      header.style.visibility = 'hidden';
-      header.style.opacity = '0';
-      header.setAttribute('aria-hidden', 'true');
-    }
-    if (actions) {
-      actions.style.opacity = '0';
-      actions.style.pointerEvents = 'none';
-      actions.setAttribute('aria-hidden', 'true');
-    }
-    if (!fullText) {
-      orbTypeDone = true;
-      if (header) {
-        header.style.visibility = 'visible';
-        header.style.opacity = '1';
-        header.setAttribute('aria-hidden', 'false');
-      }
-      if (actions) {
-        actions.style.opacity = '1';
-        actions.style.pointerEvents = 'auto';
-        actions.setAttribute('aria-hidden', 'false');
-      }
-      if (closeButton) {
-        closeButton.style.visibility = 'visible';
-        closeButton.style.opacity = '1';
-        closeButton.style.pointerEvents = 'auto';
-        closeButton.setAttribute('aria-hidden', 'false');
-      }
-      return;
-    }
-    orbTypeDone = false;
-    const CHAR_MS = 72;
-    let i = 0;
-    (function typeChar() {
-      if (orbTypeDone) return;
-      if (i > fullText.length) { finishOrbTypewriter(); return; }
-      fragment.textContent = fullText.slice(0, i);
-      const currentChar = fullText[i - 1] || '';
-      i++;
-      const punctuationPause = /[.!?]/.test(currentChar)
-        ? 420 : /[,;:]/.test(currentChar) ? 210 : 0;
-      orbTypeTimer = setTimeout(typeChar, CHAR_MS + punctuationPause);
-    })();
+    clue.open(orb, quest && quest.active, { ring: colors.shadow, glow: `rgba(${colors.glowRGBA},.45)` });
   }
 
-  function closeOrbPanel() {
-    if (window.UtsuSfx) window.UtsuSfx.panelClose();
-    orbPanelOpen = false;
-    orbPanelOrb  = null;
-    finishOrbTypewriter({ revealActions: false });
-    try { if (state.musicStarted) playKarasukiMusic(); } catch (_) {}
-    orbPanelEl.classList.remove('open');
-    orbPopCooldownUntil = performance.now() + POPUP_COOLDOWN_MS;
-  }
-
-  function isOrbPanelOpen() { return orbPanelOpen; }
-
-  function collectOrb() {
-    if (!orbPanelOrb) return;
-    doCollect(orbPanelOrb);
-  }
+  function isOrbPanelOpen() { return !!clue && clue.isOpen(); }
 
   function doCollect(orb) {
     orb.collected = true;
@@ -1508,7 +1333,6 @@ const HAPPY_HOUSE_PORTAL = {
       });
       weeklyOrbs = buildWeeklyOrbs();
       updateTrailHud();
-      closeOrbPanel();
       /* Round 2 Pass 14: an actual pickup used to be just a sound plus
          the orb quietly vanishing — easy to miss. A bigger card that
          pops for a couple seconds makes "you got it" unmistakable,
@@ -1536,7 +1360,6 @@ const HAPPY_HOUSE_PORTAL = {
       orbIsCorrect    : orb.isCorrect,
       state           : 'collected',
     });
-    closeOrbPanel();
     if (window.UtsuCard) {
       window.UtsuCard.showRewardPop({
         motif: orb.motif,
@@ -5032,7 +4855,7 @@ const HAPPY_HOUSE_PORTAL = {
       .karasuki-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center center;display:block;pointer-events:none;user-select:none;}
       #kara-canvas{position:absolute;inset:0;z-index:10;pointer-events:none;}
       #kara-fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:20;}
-      #rotate-overlay{display:none;position:fixed;inset:0;z-index:9999;background:#000;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:32px;}
+      #rotate-overlay{display:none;position:fixed;inset:0;z-index:10005;background:#000;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:32px;}
       @media screen and (orientation:portrait) and (max-width:1023px){#rotate-overlay{display:flex !important;}}
       .rotate-phone{display:inline-flex;align-items:center;justify-content:center;color:#fff;animation:rotatehint 2.4s ease-in-out infinite;transform-origin:center;}
       @keyframes rotatehint{0%,100%{transform:rotate(0deg);}40%,60%{transform:rotate(-90deg);}}
@@ -5141,26 +4964,6 @@ const HAPPY_HOUSE_PORTAL = {
       .wpop-box::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:4px;}
       /* Keep the reading card vertically scrollable on touch screens while
          still preventing horizontal gesture leakage into the world. */
-      /* The memory reader is a modal reading moment, not a bottom drawer.
-         Keep the shared floating card treatment, but center this one in the
-         viewport so it cannot look like a stuck footer on short screens. */
-      #orb-panel{top:50%;bottom:auto;touch-action:pan-y;
-        /* is-floating's shared 38vh/300px cap is sized for a bottom-sheet
-           drawer that has to leave room to see the game world above it.
-           This card is centered instead, so it can afford to grow with
-           longer clue sentences before it needs to scroll at all — and
-           still scrolls gracefully (rather than clipping) if one ever is
-           this long. */
-        max-height:min(82vh,640px);overflow-y:auto;overflow-x:hidden;
-        opacity:0;visibility:hidden;
-        transform:translate(-50%,-50%) scale(.96);
-        transition:transform .5s cubic-bezier(.34,1.56,.64,1),opacity .18s ease,visibility 0s linear .5s;}
-      #orb-panel.open{opacity:1;visibility:visible;
-        transform:translate(-50%,-50%) scale(1);transition-delay:0s;}
-      /* Extra breathing room below the buttons so they never sit flush
-         against the card's rounded bottom edge, and scale up a little on
-         wider screens instead of staying a fixed pixel value. */
-      #orb-panel .dp-inner{padding-bottom:clamp(20px,5vw,32px);}
     `;
     document.head.appendChild(s);
   }
@@ -6997,6 +6800,7 @@ function drawObserver(now) {
   document.addEventListener('visibilitychange', () => {
     pageHidden = document.hidden;
     if (pageHidden) {
+      if (clue) clue.hidden();
       if (rafHandle) cancelAnimationFrame(rafHandle);
       rafHandle = null;
       worldPerf.pause();

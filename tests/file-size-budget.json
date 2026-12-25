@@ -12,9 +12,9 @@
     },
     "js/karasuki.js": {
       "kind": "split-later",
-      "ceiling": 7072,
-      "listedAt": 6972,
-      "reason": "Karasuki world in one block; split section by section (oddities and the dev panel first) when Karasuki work comes up."
+      "ceiling": 6932,
+      "listedAt": 6832,
+      "reason": "Karasuki world in one block; memory clues moved to js/karasuki-clue.js; split section by section (oddities and the dev panel first) when Karasuki work comes up."
     },
     "js/blitz-engine.js": {
       "kind": "split-later",

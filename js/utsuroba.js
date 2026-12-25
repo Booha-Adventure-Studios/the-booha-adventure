@@ -1711,6 +1711,7 @@
     if (drifterPanel) return;
     drifterPanel = document.createElement('div');
     drifterPanel.id = 'utsuroba-drifter-panel';
+    drifterPanel.className = 'us-scene';
     drifterPanel.setAttribute('role', 'dialog');
     drifterPanel.setAttribute('aria-modal', 'true');
     drifterPanel.setAttribute('aria-label', 'Drifter memory conversation');
