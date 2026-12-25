@@ -93,10 +93,6 @@ async function main(){
       listeners.get(name).push(listener);
     }
   };
-  const popupBuffers={
-    'blocks:pop-letter.mp3':{duration:0.14},
-    'blocks:pop-word.mp3':{duration:0.26}
-  };
   const box={
     document,Audio:Media,localStorage:{removeItem:noop,getItem:()=>null},
     requestAnimationFrame:()=>1,cancelAnimationFrame:noop,
@@ -108,7 +104,7 @@ async function main(){
       context(){contextCount++;return context;},load:noop,
       setVolume:(media,volume)=>{media.volume=volume;},
       isRunning:()=>context.state==='running',
-      has:name=>!!popupBuffers[name],buffer:name=>popupBuffers[name]||null,stop:noop
+      has:()=>false,buffer:()=>null,stop:noop
     }
   };
   box.window=box;vm.createContext(box);
@@ -189,8 +185,8 @@ async function main(){
   run('stopBlockSounds()');
   before=context.sources.length;
   run("playBlockSfx('combo',{combo:9});playPopupSound('letter',3);playPopupSound('word')");
-  assert.equal(context.sources.length,before+4,'combos and both popup cues play through the mixer');
-  assert.ok(context.sources.slice(-2).every(source=>source.kind==='buffer'));
+  assert.equal(context.sources.length,before+6,'combos and both popup cues play through the mixer');
+  assert.ok(context.sources.slice(-6).every(source=>source.kind==='oscillator'),'popup words ring, with no recorded noise');
   run("setBlockAudioLevel('effects',0)");
   assert.equal(run('effectBus.gain.value'),0);
   assert.equal(run('effectVoices.size'),0,'mute cuts active sounds');

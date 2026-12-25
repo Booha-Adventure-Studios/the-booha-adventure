@@ -107,6 +107,7 @@ function mkPiece(name){
     row: name==='I'?-1:-2,
     col: Math.floor(COLS/2)-Math.ceil(m[0].length/2),
     special: name==='BOMB'||name==='X2'||name==='X3',
+    seed: Math.random(),
   };
   p.faceCell=blockFaceCell(blockOccupied(p),p);
   return p;
@@ -132,7 +133,7 @@ function setMultiplier(n){
 }
 
 /* ── LINE CLEAR STATE ── */
-let isClearing=false, clearRows=[], clearTick=0, clearN=0, bombClear=false;
+let isClearing=false, clearRows=[], clearTick=0, clearN=0, bombClear=false, clearCalled=false;
 
 /* ── SCORING ── */
 const LINE_PTS=[0,100,300,500,800];
@@ -206,7 +207,7 @@ function lockPiece(strength=0.7,hard=false){
     const pr=piece.row+r,pc=piece.col+c;
     playfield[pr][pc]={
       name:piece.name, lockedColor:lockColor(piece.name), age:stackAge,
-      face:r===faceCell.r&&c===faceCell.c
+      face:r===faceCell.r&&c===faceCell.c, seed:piece.seed
     };
   }
   animateBlockLock(piece,cells,strength);
@@ -237,13 +238,16 @@ function lockPiece(strength=0.7,hard=false){
     else if(clearN===2){ triggerShake(3,9);     triggerFlash(Math.min(1,.30*fMult), feverFlash ? feverFlash+'.85)' : 'rgba(125,211,252,.8)'); }
     else              { triggerShake(1.5,5);    triggerFlash(Math.min(1,.12*fMult), feverFlash ? feverFlash+'.7)'  : 'rgba(255,255,255,.7)'); }
     spawnLineClear(full, clearN);
-    playBlockSfx('clear',{lines:clearN});
+    playBlockSfx('clear',{lines:clearN,combo:combo+1});
+    // The word starts with the hit, so its last letter lands with the rows.
+    callClear(clearN);clearCalled=true;
     return;
   }
   combo=0;
   advanceBlockPiece();
 }
 
+function callClear(n){popEvent(['','clear','double','triple','four'][Math.min(n,4)]);}
 function commitClear(){
   const n=clearRows.length;
   animateRowCollapse(clearRows);
@@ -251,8 +255,9 @@ function commitClear(){
   for(let i=0;i<n;i++) playfield.unshift(Array(COLS).fill(null));
   linesTotal+=n; scoreLines(n);
   if(combo>1)playBlockSfx('combo',{combo});
-  if(!bombClear) popEvent(['','clear','double','triple','four'][Math.min(n,4)]);
-  bombClear=false;
+  playBlockSfx('land',{lines:n,combo});
+  if(!bombClear&&!clearCalled)callClear(n);
+  bombClear=clearCalled=false;
   const nl=calcLevel();
   if(nl!==currentLevel){
     currentLevel=nl;
@@ -281,6 +286,7 @@ function tickGame(){
   elapsedMs+=STEP_MS;
   const wasTurning=blockFlipBusy();
   tickBlockFlip(STEP_MS/1000);
+  tickBlockEvents(STEP_MS/1000);
   tickBlockMusic();
   updateBlockRoom(STEP_MS/1000);
   tickShake(); tickColorOverride(); tickBlockMotion(STEP_MS/1000); updateHud(); updatePops(STEP_MS/1000);
@@ -381,7 +387,7 @@ function triggerGameOver(){
   try{previousBest=Number(window.BoohaAdventure?.scores?.getHighScore?.(SAVE_ID))||0;}catch(_){}
   clearPops();
   popEvent(previousBest>0&&score>previousBest?'best':'over');
-  isEnding=true;endTimer=80;isPaused=true;endBlockFlip();stopDanger();pauseBGM();releaseControls();
+  isEnding=true;endTimer=80;isPaused=true;endBlockFlip();resetBlockEvents();stopDanger();pauseBGM();releaseControls();
   stopBlockSounds();
   playBlockSfx('over');
   isPaused=true;
@@ -418,7 +424,7 @@ function hardReset(){
   lastFrame=null; accumulatedMs=0;
   currentLevel=1;gravityFrames=42;elapsedMs=0;endTimer=0;
   combo=0;maxCombo=0;runSubmitted=false;
-  clearRows=[];clearTick=0;clearN=0;bombClear=false;parts.length=0;clearPops();clearBlockMotion();resetBlockFlip();
+  clearRows=[];clearTick=0;clearN=0;bombClear=clearCalled=false;parts.length=0;clearPops();clearBlockMotion();resetBlockFlip();resetBlockEvents();
   flashAlpha=0;shakeMag=0;shakeFrames=0;stackAge=0;
   /* Clear override state — do NOT call clearColorOverride() here because
      that scans the playfield; just zero the vars directly */

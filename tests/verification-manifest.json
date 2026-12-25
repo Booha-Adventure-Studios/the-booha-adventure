@@ -13,7 +13,7 @@
     {
       "path": "tests/blocks-pass2.test.cjs",
       "status": "verify",
-      "reason": "Blocks pass 2: bilingual popup rendering, local fonts and compressed popup cues, event priorities, combo counter, pause and reset."
+      "reason": "Blocks pass 2: bilingual popup rendering, local fonts, popup cues, event priorities, combo counter, pause and reset."
     },
     {
       "path": "tests/blocks-pass3.test.cjs",
@@ -39,6 +39,16 @@
       "path": "tests/blocks-pass7.test.cjs",
       "status": "verify",
       "reason": "Blocks pass 7: warned inversion at piece boundaries, screen-relative inputs, unchanged scoring, upright text, return, pause and reduced motion."
+    },
+    {
+      "path": "tests/blocks-pass8.test.cjs",
+      "status": "verify",
+      "reason": "Blocks pass 8: sleeping and watching eyes, clear sounds matched to the animation, home-key prize bells, no noise sweeps and a steady PANIC."
+    },
+    {
+      "path": "tests/blocks-pass9.test.cjs",
+      "status": "verify",
+      "reason": "Blocks pass 9: Giant Booha and hiccup interruptions, quiet gaps, flip and PANIC priority, untouched play, reduced motion and no unused recordings."
     },
     {
       "path": "tests/booha-dash-integration.test.cjs",

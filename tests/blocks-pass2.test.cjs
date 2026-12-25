@@ -51,13 +51,14 @@ vm.createContext(box);
 for(const file of scripts)vm.runInContext(read(file),box,{filename:file});
 const run=code=>vm.runInContext(code,box);
 const advance=seconds=>run(`for(let i=0;i<${Math.round(seconds*60)};i++) updatePops(1/60)`);
-run("hardReset();gameStarted=true;audioUnlocked=true;popEvent('go')");
+box.popupCue=kind=>sounds.push({name:kind});
+run("playPopupSound=popupCue;hardReset();gameStarted=true;audioUnlocked=true;popEvent('go')");
 assert.equal(run('popState.active.en'),'GO!');
 advance(0.1);
 assert.equal(sounds.length,0,'no sound before a letter lands');
 advance(0.5);
-assert.equal(sounds.filter(s=>s.name.includes('pop-letter')).length,3);
-assert.equal(sounds.filter(s=>s.name.includes('pop-word')).length,1);
+assert.equal(sounds.filter(s=>s.name==='letter').length,3);
+assert.equal(sounds.filter(s=>s.name==='word').length,1);
 run('drawPops()');
 assert.ok(painted.includes('G')&&painted.includes('スタート！'),'English glyphs and Japanese subtitle are drawn');
 advance(1);
@@ -96,8 +97,7 @@ assert.equal(frames.size,0);
 run('resumeLoop()');frame(10000);
 assert.equal(run('popState.active.t'),popupTime,'pause does not age text or play queued cues');
 
-for(const file of ['assets/fonts/lilita-one-400.woff2','assets/fonts/mochiy-pop-one-kana.woff2',
-  'assets/blocks/pop-letter.mp3','assets/blocks/pop-word.mp3']){
+for(const file of ['assets/fonts/lilita-one-400.woff2','assets/fonts/mochiy-pop-one-kana.woff2']){
   assert.ok(fs.existsSync(path.join(root,file)),file);
   assert.ok(read('sw.js').includes(file),file+' is precached');
 }

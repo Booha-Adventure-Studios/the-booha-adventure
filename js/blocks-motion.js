@@ -76,6 +76,7 @@ function animateHardDrop(p,from,to){
 
 function animateBlockLock(p,cells,strength){
   if(BLOCKS_CALM)return;
+  wakeBlockEyes(p);
   const own=new Set(cells.map(({r,c})=>playfield[p.row+r][p.col+c]));
   for(const {r,c} of cells){
     const row=p.row+r,col=p.col+c;
@@ -88,6 +89,17 @@ function animateBlockLock(p,cells,strength){
     }
     const touchesFloor=row===ROWS-1||!!playfield[row+1]?.[col];
     if(!p.matrix[r+1]?.[c]&&touchesFloor)spawnLockDust(col,row,pieceDisplayColor(p.name),strength);
+  }
+}
+
+// Blocks near a landing open their eyes and stare at the newcomer.
+function wakeBlockEyes(p){
+  const row=p.row+(p.matrix.length-1)/2,col=p.col+(p.matrix[0].length-1)/2;
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    const cell=playfield[r][c];
+    if(!cell?.face||Math.hypot(r-row,c-col)>3.6)continue;
+    cell.wake=blockClock+0.7+(cell.seed??0.3)*0.7;
+    cell.wakeAt={x:col-c,y:row-r};
   }
 }
 

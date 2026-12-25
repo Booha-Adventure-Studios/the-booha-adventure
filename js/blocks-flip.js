@@ -161,7 +161,7 @@ function tickBlockFlip(dt){
   }
   if(f.phase!=='stable')return;
   f.nextIn=Math.max(0,f.nextIn-dt);
-  if(f.nextIn===0&&f.pieces>=BLOCK_FLIP_CONFIG.minPieces&&!isClearing)blockFlipWarn();
+  if(f.nextIn===0&&f.pieces>=BLOCK_FLIP_CONFIG.minPieces&&!isClearing&&!blockEvent.kind)blockFlipWarn();
 }
 
 function endBlockFlip(){

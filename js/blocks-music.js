@@ -17,7 +17,8 @@ let dangerOn=false;
 function stackH(){for(let r=0;r<ROWS;r++)if(playfield[r]?.some(Boolean))return ROWS-r;return 0;}
 function updateDanger(){
   if(!gameStarted||isGameOver||isEnding){stopDanger();return;}
-  const danger=stackH()>=14;
+  // On at 14 rows, off again at 11, so one clear can't flick the song back and forth.
+  const danger=stackH()>=(dangerOn?12:14);
   if(danger===dangerOn)return;
   if(!danger){stopDanger();return;}
   dangerOn=true;
@@ -67,6 +68,13 @@ function musicTarget(param,value,at,tau){
   param.cancelScheduledValues?.(at);
   if(param.setTargetAtTime)param.setTargetAtTime(value,at,tau);
   else param.value=value;
+}
+
+// Reward notes: the major chord of the song's home key, climbing 1-3-5-1-3-5.
+function blockWinNote(step){
+  const song=BLOCK_SONGS[blockMusic.song]||BLOCK_SONGS[blockRoomForLevel(currentLevel).music];
+  const i=Math.max(0,Math.min(9,Math.round(step)));
+  return blockMusicHz(67+(song.home+5)%12+[0,4,7][i%3]+12*Math.floor(i/3));
 }
 
 function ensureBlockMusicGraph(){

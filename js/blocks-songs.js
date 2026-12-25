@@ -1,9 +1,11 @@
 /* Original Booha Blocks scores. Each row of the melody is one bar; a zero
-   leaves an eighth-note rest. Chords carry a bass root and three upper notes.
+   leaves an eighth-note rest. `home` is the pitch class (0 = C) of the song's
+   major key: rewards always ring there, so they sound like a win even when
+   the tune itself is minor. Chords carry a bass root and three upper notes.
    The live band in blocks-music.js arranges these differently as play changes. */
 const BLOCK_SONGS={
   normal:{
-    name:'Rubber Factory',tempo:112,steps:8,style:'rubber',tint:'130,91,210',
+    name:'Rubber Factory',home:3,tempo:112,steps:8,style:'rubber',tint:'130,91,210',
     chords:[
       [48,60,63,67],[51,63,67,70],[44,60,63,68],[43,59,62,65],
       [41,60,65,68],[43,60,63,67],[44,60,63,68],[43,59,62,65]
@@ -20,7 +22,7 @@ const BLOCK_SONGS={
     ]
   },
   jelly:{
-    name:'Jelly Machine',tempo:118,steps:8,style:'rubber',tint:'228,88,147',
+    name:'Jelly Machine',home:0,tempo:118,steps:8,style:'rubber',tint:'228,88,147',
     chords:[
       [45,60,64,69],[48,60,64,67],[43,59,62,67],[42,57,60,66],
       [41,60,65,69],[45,60,64,69],[47,59,62,65],[40,56,62,64]
@@ -37,7 +39,7 @@ const BLOCK_SONGS={
     ]
   },
   fast:{
-    name:'Clockwork Circus',tempo:144,steps:6,style:'circus',tint:'243,138,60',
+    name:'Clockwork Circus',home:5,tempo:144,steps:6,style:'circus',tint:'243,138,60',
     chords:[
       [50,62,65,69],[51,63,67,70],[45,61,64,67],[50,62,65,69],
       [46,62,65,70],[43,62,67,70],[40,58,62,64],[45,61,64,67]
@@ -50,7 +52,7 @@ const BLOCK_SONGS={
     ]
   },
   danger:{
-    name:'Stack Panic',tempo:143,steps:8,style:'danger',tint:'255,58,82',
+    name:'Stack Panic',home:9,tempo:143,steps:8,style:'danger',tint:'255,58,82',
     chords:[
       [42,61,66,69],[50,62,66,69],[47,62,66,71],[49,61,65,68],
       [42,61,66,69],[44,59,62,68],[45,61,64,69],[49,61,65,68]
@@ -67,7 +69,7 @@ const BLOCK_SONGS={
     ]
   },
   silver:{
-    name:'Moonlit Music Box',tempo:104,steps:6,style:'glass',tint:'185,220,255',
+    name:'Moonlit Music Box',home:0,tempo:104,steps:6,style:'glass',tint:'185,220,255',
     chords:[
       [41,57,60,64],[40,55,60,64],[38,57,60,65],[43,59,62,67],
       [41,57,60,65],[45,60,64,69],[43,58,62,67],[48,58,64,67]
@@ -80,7 +82,7 @@ const BLOCK_SONGS={
     ]
   },
   gold:{
-    name:'Golden Block Parade',tempo:126,steps:8,style:'brass',tint:'255,202,77',
+    name:'Golden Block Parade',home:3,tempo:126,steps:8,style:'brass',tint:'255,202,77',
     chords:[
       [51,63,67,70],[44,60,63,68],[46,62,65,70],[48,60,63,67],
       [41,60,65,68],[43,63,67,70],[44,60,63,68],[46,62,65,70]
@@ -97,7 +99,7 @@ const BLOCK_SONGS={
     ]
   },
   flip:{
-    name:'Ceiling Carnival',tempo:119,steps:6,style:'twist',tint:'188,111,255',
+    name:'Ceiling Carnival',home:0,tempo:119,steps:6,style:'twist',tint:'188,111,255',
     chords:[
       [45,60,64,69],[40,56,62,64],[41,60,65,69],[47,59,62,65],
       [38,57,62,65],[40,56,62,64],[45,60,64,69],[40,56,62,64]
@@ -110,7 +112,7 @@ const BLOCK_SONGS={
     ]
   },
   boo:{
-    name:'Something in the Wall',tempo:100,steps:8,style:'ghost',tint:'223,170,255',
+    name:'Something in the Wall',home:0,tempo:100,steps:8,style:'ghost',tint:'223,170,255',
     chords:[[47,59,62,65],[48,60,63,67],[43,59,62,65],[48,60,63,67]],
     melody:[
       [71,0,0,77,0,74,0,0],[72,0,75,0,67,0,0,0],

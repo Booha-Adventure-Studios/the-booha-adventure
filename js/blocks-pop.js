@@ -15,10 +15,10 @@ const POP_CALM=!!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matche
 const POP_LAND=0.19, POP_LEAVE=0.25;
 const POP_EVENTS={
   go:{en:'GO!',jp:'スタート！',color:'mint',enter:'swoop',rank:1,size:64,hold:0.45},
-  clear:{en:'CLEAR!',jp:'クリア！',color:'blue',enter:'ripple',rank:1,size:39,hold:0.23},
-  double:{en:'DOUBLE!',jp:'ダブル！',color:'lilac',enter:'ripple',rank:2,size:47,hold:0.32},
-  triple:{en:'TRIPLE!',jp:'トリプル！',color:'pink',enter:'ripple',rank:3,size:51,hold:0.42},
-  four:{en:'BOOHA!',jp:'ブーハー！',color:'gold',enter:'swell',rank:5,size:63,hold:0.55},
+  clear:{en:'CLEAR!',jp:'クリア！',color:'blue',enter:'ripple',rank:1,size:39,hold:0.23,gap:0.03,sound:false},
+  double:{en:'DOUBLE!',jp:'ダブル！',color:'lilac',enter:'ripple',rank:2,size:47,hold:0.32,gap:0.03,sound:false},
+  triple:{en:'TRIPLE!',jp:'トリプル！',color:'pink',enter:'ripple',rank:3,size:51,hold:0.42,gap:0.03,sound:false},
+  four:{en:'BOOHA!',jp:'ブーハー！',color:'gold',enter:'swell',rank:5,size:63,hold:0.55,gap:0.03,sound:false},
   bomb:{en:'KABOOM!',jp:'ドカーン！',color:'red',enter:'drop',rank:4,size:55,hold:0.48},
   silver:{en:'SILVER!',jp:'シルバー！',color:'silver',enter:'drop',rank:4,size:51,hold:0.48},
   gold:{en:'GOLD!',jp:'ゴールド！',color:'gold',enter:'drop',rank:4,size:60,hold:0.48},
@@ -59,7 +59,7 @@ function popEvent(kind,value){
   const event=kind==='room'?{...preset,en:value.pop,jp:value.jp,color:value.popColor}:preset;
   const en=kind==='level'?'LEVEL '+value:event.en;
   const letters=Array.from(en);
-  const gap=kind==='over'||kind==='best'?0.034:0.045;
+  const gap=event.gap??(kind==='over'||kind==='best'?0.034:0.045);
   const p={...event,kind,en,letters,gap,t:0,landed:0,thumped:false};
   p.complete=(letters.length-1)*gap+POP_LAND;
   p.duration=p.complete+event.hold+POP_LEAVE;

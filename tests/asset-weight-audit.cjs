@@ -30,16 +30,11 @@ retiredMasters.forEach((relative) => {
 });
 
 const longFormAudio = [
-  'assets/blocks/too-high.mp3',
   'assets/img/grimmerglen/grimmerglen_bgm.mp3',
   'assets/audio/karasuki-music.mp3',
   'assets/audio/blitz.mp3',
   'assets/audio/utsuroba-music.mp3',
   'assets/happy_house/happy-house.mp3',
-  'assets/blocks/booha-tetris-january.mp3',
-  'assets/blocks/booha-tetris-january-2.mp3',
-  'assets/blocks/booha-tetris-january-3.mp3',
-  'assets/blocks/bgm4.mp3',
   'assets/audio/sneaky.mp3',
   'assets/img/muenba/Muenba_BGM.mp3',
 ];

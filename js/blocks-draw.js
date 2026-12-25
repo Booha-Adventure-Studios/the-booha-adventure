@@ -180,40 +180,54 @@ function drawCell(x,y,color,alpha=1,sx=1,sy=1,age=0,face=null){
   ctx.restore();
 }
 
+// Booha's own eyes: black ovals with one white dot. Locked blocks sleep, and
+// now and then one wakes, looks left and right, blinks and closes again.
+function blockEyeState(face){
+  if(BLOCKS_CALM)return {open:1,x:0,y:0};
+  if(face.target){
+    const d=Math.hypot(face.target.x,face.target.y)||1;
+    const blink=(blockClock+face.seed*9)%3.1<0.1?0.08:1;
+    return {open:blink*(face.wide?1.18:1),x:face.target.x/d,y:face.target.y/d};
+  }
+  const period=6+face.seed*6,t=(blockClock+face.seed*41)%period;
+  if(t>=2.3)return {open:0,x:0,y:0};
+  let open=Math.min(1,t/0.14,(2.3-t)/0.09);
+  if(t>1.42&&t<1.54)open=0.08;
+  const x=t<0.4?0:t<0.95?-1:t<1.6?1:0;
+  return {open,x,y:t>1.75?-0.7:0};
+}
 function drawBlockFace(x,y,w,h,face){
-  const stressed=face.worried||face.name==='BOMB';
-  const blink=!BLOCKS_CALM&&((blockClock+face.seed)%3.7)>3.54;
-  const eyeY=y+h*0.49,eyeGap=w*0.19,eyeX=x+w*0.5;
-  const look=face.look||0;
+  const eye=blockEyeState(face),odd=face.seed>0.5?-1:1;
+  const cx=x+w*0.5,cy=y+h*0.51,gap=w*(0.19+face.seed*0.035);
   ctx.save();
   for(const side of [-1,1]){
-    const ex=eyeX+side*eyeGap;
-    ctx.fillStyle='#211434';
-    if(blink){
-      roundedTile(ex-w*0.1,eyeY-h*0.022,w*0.2,h*0.045,1);ctx.fill();
-    }else{
-      ctx.fillStyle='#fff9ed';
-      ctx.beginPath();ctx.ellipse(ex,eyeY,w*0.12,h*(stressed?0.15:0.13),0,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle='#241732';
-      ctx.beginPath();ctx.ellipse(ex+look*w*0.042,eyeY+h*0.015,w*0.055,h*0.085,0,0,Math.PI*2);ctx.fill();
+    // One eye is always a little bigger than the other.
+    const size=side===odd?1.1:0.88,rx=w*0.135*size,ry=h*0.215*size*eye.open;
+    const ex=cx+side*gap;
+    if(ry<h*0.03){
+      ctx.strokeStyle='rgba(12,6,20,.5)';ctx.lineWidth=Math.max(1,w*0.05);ctx.lineCap='round';
+      ctx.beginPath();ctx.moveTo(ex-rx*0.8,cy+h*0.03);ctx.lineTo(ex+rx*0.8,cy+h*0.03);ctx.stroke();
+      continue;
+    }
+    ctx.fillStyle='#0b0610';
+    ctx.beginPath();ctx.ellipse(ex,cy,rx,ry,0,0,Math.PI*2);ctx.fill();
+    if(eye.open>0.35){
+      ctx.fillStyle='#fff';
+      ctx.beginPath();ctx.ellipse(ex+eye.x*rx*0.46,cy+eye.y*ry*0.5,rx*0.36,rx*0.36,0,0,Math.PI*2);ctx.fill();
     }
   }
-  ctx.strokeStyle='#3c2042';ctx.lineWidth=Math.max(0.8,w*0.055);ctx.lineCap='round';
-  ctx.beginPath();
-  if(stressed||face.name==='I'){
-    ctx.ellipse(eyeX,y+h*0.69,w*0.062,h*0.055,0,0,Math.PI*2);
-  }else{
-    ctx.moveTo(eyeX-w*0.11,y+h*0.66);
-    ctx.quadraticCurveTo(eyeX+(face.name==='T'?w*0.045:0),y+h*0.83,eyeX+w*0.11,y+h*0.66);
-  }
-  ctx.stroke();
-  if(face.name==='BOMB'){
-    ctx.beginPath();
-    ctx.moveTo(eyeX-eyeGap-w*0.08,eyeY-h*0.19);ctx.lineTo(eyeX-eyeGap+w*0.09,eyeY-h*0.12);
-    ctx.moveTo(eyeX+eyeGap-w*0.09,eyeY-h*0.12);ctx.lineTo(eyeX+eyeGap+w*0.08,eyeY-h*0.19);
-    ctx.stroke();
-  }
   ctx.restore();
+}
+
+// Who is a locked block looking at? Panic: the falling piece. A landing close
+// by: the block that landed. Otherwise nobody, and it goes back to sleep.
+function blockEyeTarget(cell,r,c,danger){
+  if(danger>=0.7||clearRows.includes(r))
+    return {x:piece.col+1-c,y:Math.max(-2,piece.row)-r||-1};
+  const giant=giantEyeTarget(cell,r,c);
+  if(giant)return giant;
+  if(cell.wake>blockClock)return cell.wakeAt;
+  return null;
 }
 
 function drawHardDropTrails(){
@@ -245,7 +259,7 @@ function drawActivePiece(danger,beat=0){
   for(const {r,c} of cells){
     const x=(piece.col+c)*CELL,y=(piece.row+r)*CELL;
     const face=r===faceCell.r&&c===faceCell.c&&piece.name!=='X2'&&piece.name!=='X3'
-      ?{name:piece.name,seed:piece.col*0.37,worried:danger>=0.7,look:m.lean>0?1:m.lean<0?-1:0}:null;
+      ?{seed:piece.seed??0.3,wide:danger>=0.7,target:{x:m.lean*30,y:1}}:null;
     drawCell(x,y,pieceDisplayColor(piece.name),1,1,1,0,face);
     if(piece.special&&(piece.name==='BOMB'||(r===faceCell.r&&c===faceCell.c)))drawSpecialLabel(x,y,piece.name);
   }
@@ -317,11 +331,13 @@ function draw(){
   ctx.save();
   if(shakeFrames>0)ctx.translate(shakeX,shakeY);
   flipBlockWorld(ctx);
+  ctx.translate(0,hiccupOffset());
 
   /* Board BG */
   ctx.fillStyle='#030610';ctx.fillRect(0,0,CW,CH);
   const beat=BLOCKS_CALM?0:blockMusicPulse();
   drawBlockRoomBackground(beat);
+  drawGiantBooha();
   if(beat>0.015){
     ctx.fillStyle='rgba('+blockMusicTint()+','+beat*0.055+')';
     ctx.fillRect(0,0,CW,CH);
@@ -364,7 +380,7 @@ function draw(){
     if(!cell||typeof cell!=='object')continue;
     const pose=blockImpactPose(cell,clearing.has(r));
     const face=cell.face&&cell.name!=='X2'&&cell.name!=='X3'
-      ?{name:cell.name,seed:(r*0.41+c*0.73+cell.age*0.15),worried:danger>=0.7}:null;
+      ?{seed:cell.seed??0.3,wide:danger>=0.7||clearing.has(r),target:blockEyeTarget(cell,r,c,danger)}:null;
     drawCell(c*CELL,r*CELL+pose.y,displayBlockColor(cell.name,cell.lockedColor),
       pose.alpha,pose.sx,pose.sy,stackAge-cell.age,face);
   }
