@@ -32,8 +32,13 @@
   const BOUNCE     = 0.72;
   const MIN_IMPACT = 3.8;
   const REST_THR   = 0.35;
-  const SETTLE_NEED = 38;
-  const NEXT_MS    = 950;
+  const SETTLE_NEED = 12;
+  // After a ghost goes off, the next one is ready as soon as the field is
+  // calm. Counted in physics steps (60 a second), so every device agrees.
+  const AFTER_MIN  = 26;
+  const AFTER_MAX  = 240;
+  const ULTIMATE_REACH = 220;
+  const ULTIMATE_FUSE  = 16;
   const HIT_COOL   = 130;
   const ROLL_MIN_SPEED = 0.55, ROLL_MAX_SPEED = 11;
   const FIXED_STEP = 1000 / 60;
@@ -73,6 +78,7 @@
   let staticRenderKey = '';
   let toastWasVisible = false;
   let exitConfirmOpen = false;
+  let startOverOpen = false;
   let pauseOpen = false;
   let hallReturnState = null;
 
@@ -614,9 +620,9 @@
       img:'./assets/destruction/optimized/nightmare_booha_512.webp',
       thumb:'./assets/destruction/optimized/nightmare_booha_256.webp',
       sfx:'./assets/destruction/boo-nightmare.mp3', stock:1, power:'nightmare',
-      desc:'Teleports behind the target!',
-      jp:'ブロックのうしろにテレポートします。',
-      tip:'Works best when blocks are clustered — it warps to the nearest surviving block.',
+      desc:'Vanishes, then hits from behind!',
+      jp:'きえて、ブロックの うしろから あたります。',
+      tip:'Aim at a block you cannot reach from behind. It comes back at the same height.',
       conf:{cols:['#508','#80c','#b0f','#d4f','#304','#f0f'],sh:['shard','star','sparkle'],sz:[4,13],burst:88,spin:true}},
     { id:'monster', name:'Monster Booha', jpName:'モンスターブーハー',
       img:'./assets/destruction/optimized/monster_booha_512.webp',
@@ -630,9 +636,9 @@
       img:'./assets/destruction/optimized/ultimate_booha_512.webp',
       thumb:'./assets/destruction/optimized/ultimate_booha_256.webp',
       sfx:'./assets/destruction/boo-ultimate.mp3', stock:1, power:'ultimate',
-      desc:'On settle — EVERYTHING in range explodes!',
-      jp:'ばくはつして、まわりをすべてこわします。',
-      tip:'Land it dead-center in the structure for maximum blast radius.',
+      desc:'Hits, then BOOM! Everything near it breaks.',
+      jp:'あたると ばくはつして、まわりを ぜんぶ こわします。',
+      tip:'Hit the middle of the stack. Magenta blocks can take the blast.',
       conf:{cols:['#f08','#f80','#ff0','#0fa','#08f','#c0f','#f48','#4fc'],sh:['star','heart','crystal','sparkle','flame'],sz:[5,16],burst:170,spin:true}},
   ];
 
@@ -725,6 +731,7 @@
     nightmareFlickerTimer: 0,
     monsterExplodeStage: 0,
     damageConfetti: [],
+    after: null,
 
     roundTransitionTimer: null,
     roundToken: 0,
@@ -1117,21 +1124,29 @@
       };
     } catch (_) { return null; }
   }
+  // patch() replaces this game's whole page, so carry the round records along.
+  // Without that, every NEXT erased the student's rounds and medals.
+  function patchCheckpoint(api, checkpoint) {
+    const page = api.load()?.pageState?.[DESTRUCTION_PAGE_ID];
+    return api.patch("pageState", { [DESTRUCTION_PAGE_ID]: {
+      ...(page && typeof page === "object" ? page : {}), checkpoint,
+    } });
+  }
   function saveDestructionCheckpoint() {
     const api = destructionSaveApi();
     if (!api) return false;
     try {
-      return api.patch("pageState", { [DESTRUCTION_PAGE_ID]: { checkpoint: {
+      return patchCheckpoint(api, {
         round: gs.round, runScore: gs.runScore, lives: gs.lives, combo: gs.combo,
         savedAt: Date.now(),
-      } } });
+      });
     } catch (_) { return false; }
   }
   function clearDestructionCheckpoint() {
     const api = destructionSaveApi();
     if (!api) return false;
     try {
-      return api.patch("pageState", { [DESTRUCTION_PAGE_ID]: { checkpoint: null } });
+      return patchCheckpoint(api, null);
     } catch (_) { return false; }
   }
   function restoreDestructionCheckpoint() {
@@ -1735,9 +1750,11 @@ function traitGlowColor(block) {
          
         gs.blocks.forEach((block, idx) => {
         if (block.broken) return;
-        if (dist(x, y, block.x, block.y) > 220) return;
+        // Measured to the nearest edge, so long planks count too.
+        const nearX = clamp(x, block.x - block.w/2, block.x + block.w/2);
+        const nearY = clamp(y, block.y - block.h/2, block.y + block.h/2);
+        if (dist(x, y, nearX, nearY) > ULTIMATE_REACH) return;
         if (powerBlocked(block, 'ultimate', 'hit')) return;
-        if (block.hp >= block.maxHp && !block.falling) return;
            
           const m = MAT[block.material] || MAT.wood;
           const cnt = ~~(rnd(8,18));
@@ -1816,7 +1833,7 @@ function traitGlowColor(block) {
       b.tellScaleX = 1 + Math.sin(p*Math.PI)*0.28;
       b.tellScaleY = 1 - Math.sin(p*Math.PI)*0.18;
       b.tellGlow   = Math.sin(p*Math.PI)*0.7;
-      if (tell.t >= tell.maxT) { tell.phase='pause'; tell.t=0; tell.maxT=12; addShake(3.5); }
+      if (tell.t >= tell.maxT) { tell.phase='pause'; tell.t=0; tell.maxT=8; addShake(3.5); }
     } else if (tell.phase === 'pause') {
       b.tellScaleX = 1.15; b.tellScaleY = 0.88;
       b.tellGlow = 0.9 + rnd()*0.1;
@@ -2073,7 +2090,7 @@ function traitGlowColor(block) {
     gs.comboPulse=0;
     gs.debTimer=0; gs.shotLock=false; gs.flash=0; gs.hitStop=0; gs.cardIntro=0;
     gs.fireTrail=[]; gs.minis=[]; gs.frozen=new Map(); gs.bounces=0;
-    gs.isLastBooha=false; gs.timeScale=1;
+    gs.isLastBooha=false; gs.timeScale=1; gs.after=null;
     gs.nightmareFlicker=false; gs.nightmareFlickerTimer=0;
     gs.damageConfetti=[];
     bst.stocks=ROSTER.map((b, i) => isBoohaUnlocked(i) ? b.stock : 0);
@@ -2311,6 +2328,20 @@ function traitGlowColor(block) {
   }
 
    
+  // Nightmare flies where it is aimed. As it reaches its first block it
+  // vanishes and comes back at that block from the far side, at that height.
+  function teleportBehind(b, block) {
+    b._teleported=true;
+    spawnTeleport(b.x,b.y);
+    const clear=x=>!gs.blocks.some(bl=>!bl.broken&&
+      dist(x,b.y,clamp(x,bl.x-bl.w/2,bl.x+bl.w/2),clamp(b.y,bl.y-bl.h/2,bl.y+bl.h/2))<b.radius+2);
+    let x=block.x+block.w/2+b.radius+4;
+    while(x<W-b.radius&&!clear(x)) x+=6;
+    const speed=Math.max(14,Math.hypot(b.vx,b.vy)*1.3);
+    b.x=Math.min(x,W-b.radius); b.vx=-speed; b.vy=Math.min(b.vy,0)*0.3-1;
+    spawnTeleport(b.x,b.y);
+  }
+
  // ── v4: Block collision ─────────────────────────────
   function blockCollide(block, idx) {
     const b=gs.booha; if(!b||!b.launched||block.broken) return;
@@ -2321,6 +2352,8 @@ function traitGlowColor(block) {
     if (dsq>b.radius*b.radius) return;
     const spd=Math.hypot(b.vx,b.vy);
     if (spd<MIN_IMPACT) return;
+    if (b.power==='nightmare'&&!b._teleported) { teleportBehind(b, block); return; }
+    if (b.power==='ultimate'&&!b.fuse) b.fuse=ULTIMATE_FUSE;
     sndHit(block.material, spd);
     const power=b.power;
 
@@ -2559,13 +2592,34 @@ function traitGlowColor(block) {
     if(gs.nightmareFlickerTimer<=0)gs.nightmareFlicker=false;
   }
 
+  // ── Between shots ────────────────────────────────────
+  // Falling blocks and ice about to shatter always finish first. Fire, minis and
+  // burning bits only hold things up when this was the last ghost and they could
+  // still win the round.
+  function waitForCalm(least) { gs.after={least, steps:0}; }
+  function fieldIsBusy() {
+    if (gs.frozen.size>0 || gs.blocks.some(bl=>!bl.broken&&bl.falling)) return true;
+    if (bst.stocks.some(n=>n>0)) return false;
+    return gs.minis.length>0 || gs.damageConfetti.some(c=>!c.hitOnce&&!c.bounced) ||
+      gs.blocks.some(bl=>!bl.broken&&bl.burning&&bl.burnDamageEnabled);
+  }
+  function updateAfterShot() {
+    const after=gs.after; if(!after||gs.goalReached)return;
+    after.steps++;
+    if(after.steps<after.least||(after.steps<AFTER_MAX&&fieldIsBusy()))return;
+    gs.after=null;
+    finishShot();
+  }
+
   // ── Update: booha ────────────────────────────────────
   function updateBooha() {
+    updateAfterShot();
     const b=gs.booha; if(!b||!b.launched){ stopRollingFrictionSFX(); return; }
+    if(b.confettiFired){ stopRollingFrictionSFX(); return; }
     if(b.tell){
       stopRollingFrictionSFX();
       const fire=updateTell(b);
-      if(fire){ b.confettiFired=true; triggerDeathExplosion(b); queueNextRound(()=>finishShot(), NEXT_MS); }
+      if(fire){ b.confettiFired=true; triggerDeathExplosion(b); waitForCalm(b.power==='fire'||b.power==='rainbow'?AFTER_MIN+18:AFTER_MIN); }
       return;
     }
     if(b.launched&&!b.confettiFired&&!gs.shotLock){
@@ -2574,21 +2628,13 @@ function traitGlowColor(block) {
         b.y=FLOOR_Y-b.radius; b.vx=0; b.vy=0;
         if(b.power==='nightmare'){
           b.confettiFired=true; triggerDeathExplosion(b);
-          queueNextRound(()=>finishShot(), NEXT_MS+600);
+          waitForCalm(AFTER_MIN+30);
         } else { initTell(b); }
         return;
       }
     }
-    if(b.power==='nightmare'&&!b._teleported){
-      b._teleported=true;
-      const target=gs.blocks.find(bl=>!bl.broken);
-      if(target){
-        spawnTeleport(b.x,b.y);
-        b.x=target.x+target.w*0.5+60; b.y=target.y;
-        b.vx=-Math.abs(b.vx)*1.4-rnd()*3; b.vy=rnd(-4,2);
-        spawnTeleport(b.x,b.y);
-      }
-    }
+    // Ultimate: a short fuse after the first hit, then it stops and blows.
+    if(b.fuse>0&&--b.fuse===0){ initTell(b); return; }
     const ts=gs.timeScale;
     b.vy+=GRAVITY*ts; b.vx*=Math.pow(AIR,ts); b.vy*=Math.pow(AIR,ts);
     b.x+=b.vx*ts; b.y+=b.vy*ts;
@@ -2624,19 +2670,7 @@ function traitGlowColor(block) {
           initTell(b);
         } else if(b.power==='nightmare'&&!b.confettiFired){
           b.confettiFired=true; triggerDeathExplosion(b);
-          queueNextRound(()=>finishShot(), NEXT_MS+600);
-        }
-        if(b.power==='ultimate'&&!b.confettiFired){
-          b.confettiFired=true; initTell(b); spawnDetonation(b.x,b.y);
-           
-          gs.blocks.forEach((block,i)=>{
-          if(!block.broken&&dist(b.x,b.y,block.x,block.y)<220) {
-          if(!powerBlocked(block,'ultimate','hit') && (block.hp < block.maxHp || block.falling))
-          damageBlock(block,block.hp,block.x,block.y,20,i,false,'ultimate');
-       }
-     });
-           
-          gs.pct=(gs.brokenBlocks/gs.totalBlocks)*100;
+          waitForCalm(AFTER_MIN+30);
         }
       }
     } else b.settledF=0;
@@ -2647,6 +2681,7 @@ function traitGlowColor(block) {
   // ── finishShot ───────────────────────────────────────
   function finishShot() {
     if (gs.shotLock) return;
+    gs.after=null;
     gs.shotLock=true;
     stopRollingFrictionSFX();
     gs.timeScale=1;
@@ -2830,8 +2865,14 @@ function traitGlowColor(block) {
     }
     return -1;
   }
-  function htContinue(px,py){const cp=gs.titleCheckpoint;if(!cp)return false;const bx=W/2-140,by=H/2+6,bw=280,bh=54;return px>=bx&&px<=bx+bw&&py>=by&&py<=by+bh;}
-  function htStart(px,py){const off=gs.titleCheckpoint?70:0;const bx=W/2-140,by=H/2+10+off;return px>=bx&&px<=bx+280&&py>=by&&py<=by+70;}
+  // With a saved run the big gold button is CONTINUE and starting over is the
+  // small one below it; without one, START is the big button.
+  const TITLE_BIG = { x:W/2-140, y:H/2+10, w:280, h:70 };
+  const TITLE_SMALL = { x:W/2-110, y:H/2+92, w:220, h:46 };
+  const inRect = (px, py, q) => px>=q.x&&px<=q.x+q.w&&py>=q.y&&py<=q.y+q.h;
+  function htContinue(px,py){return !!gs.titleCheckpoint&&inRect(px,py,TITLE_BIG);}
+  function htStart(px,py){return inRect(px,py,gs.titleCheckpoint?TITLE_SMALL:TITLE_BIG);}
+  function startNewRun(){ beginCampaign(); loadRound(0); showBriefing(); }
   function htSave(px,py){const off=gs.titleCheckpoint?70:0;const bx=W/2-95,by=H/2+128+off;return px>=bx&&px<=bx+190&&py>=by&&py<=by+44;}
   function htAction(px,py){return px>=ACTION_RECT.x&&px<=ACTION_RECT.x+ACTION_RECT.w&&py>=ACTION_RECT.y&&py<=ACTION_RECT.y+ACTION_RECT.h;}
   function showHall(){
@@ -2914,6 +2955,11 @@ function traitGlowColor(block) {
       else if(exitModalHit(p.x,p.y,'exit')){exitConfirmOpen=false;performExit();}
       evt.preventDefault();return;
     }
+    if(startOverOpen){
+      if(exitModalHit(p.x,p.y,'cancel')){startOverOpen=false;needsRender=true;}
+      else if(exitModalHit(p.x,p.y,'exit')){startOverOpen=false;startNewRun();}
+      evt.preventDefault();return;
+    }
     if(pauseOpen){
       const hit = pauseHit(p.x,p.y);
       if(hit === 'resume') closePause();
@@ -2933,7 +2979,7 @@ function traitGlowColor(block) {
 
     if(gs.phase===P.TITLE){
       if(htContinue(p.x,p.y)){ synthPop(650, 0.22, 0.07); restoreDestructionCheckpoint(); }
-      else if(htStart(p.x,p.y)){ synthPop(700, 0.26, 0.09); beginCampaign();loadRound(0);showBriefing();}
+      else if(htStart(p.x,p.y)){ synthPop(700, 0.26, 0.09); if(gs.titleCheckpoint){startOverOpen=true;needsRender=true;} else startNewRun(); }
       else if(htSave(p.x,p.y)){ synthPop(450, 0.18, 0.06); if(window.BoohaSaveMenu) BoohaSaveMenu.open(); }
       evt.preventDefault();return;
     }
@@ -3597,21 +3643,22 @@ function traitGlowColor(block) {
     ctx.fillText('Pull back and let fly! / ひっぱって、はなそう！',W/2,H/2-16);
     const cp=gs.titleCheckpoint;
     const contOffset=cp?70:0;
-    if(cp){
-      const cbx=W/2-140,cby=H/2+6,cbw=280,cbh=54;
-      ctx.fillStyle='rgba(124,255,248,0.12)';ctx.strokeStyle='rgba(124,255,248,0.6)';ctx.lineWidth=2;
-      rr(ctx,cbx,cby,cbw,cbh,16,true,true);
-      ctx.fillStyle='#7cfff8';ctx.font='bold 17px system-ui,sans-serif';
-      ctx.fillText(`CONTINUE — LEVEL ${cp.round+1}`,W/2,cby+21);
-      ctx.font='12px system-ui,sans-serif';ctx.fillStyle='rgba(124,255,248,0.8)';
-      ctx.fillText(`つづきから — レベル${cp.round+1}`,W/2,cby+40);
-    }
-    const bx=W/2-140,by=H/2+10+contOffset,bw=280,bh=70;
+    const {x:bx,y:by,w:bw,h:bh}=TITLE_BIG;
     const bg=ctx.createLinearGradient(bx,by,bx,by+bh);bg.addColorStop(0,'#ffe566');bg.addColorStop(1,'#ff9900');
     ctx.shadowColor='#ffdd44';ctx.shadowBlur=16+glowPulse*10;
     ctx.fillStyle=bg;rr(ctx,bx,by,bw,bh,18,true,false);ctx.shadowBlur=0;
     ctx.strokeStyle='rgba(255,255,255,0.35)';ctx.lineWidth=2;rr(ctx,bx,by,bw,bh,18,false,true);
-    ctx.fillStyle='#1a0e00';ctx.font='bold 25px system-ui,sans-serif';ctx.fillText('START / はじめる',W/2,by+bh/2);
+    ctx.fillStyle='#1a0e00';
+    if(cp){
+      ctx.font='bold 24px system-ui,sans-serif';ctx.fillText('CONTINUE / つづき',W/2,by+26);
+      ctx.font='bold 16px system-ui,sans-serif';ctx.fillText(`ROUND ${cp.round+1} / ラウンド${cp.round+1}`,W/2,by+52);
+      const q=TITLE_SMALL;
+      ctx.fillStyle='rgba(5,8,14,0.72)';ctx.strokeStyle='rgba(255,255,255,0.5)';ctx.lineWidth=1.5;
+      rr(ctx,q.x,q.y,q.w,q.h,14,true,true);
+      ctx.fillStyle='#fff';ctx.font='bold 16px system-ui,sans-serif';ctx.fillText('START OVER / はじめから',W/2,q.y+q.h/2);
+    } else {
+      ctx.font='bold 25px system-ui,sans-serif';ctx.fillText('START / はじめる',W/2,by+bh/2);
+    }
     ctx.font='13px system-ui,sans-serif';ctx.fillStyle='rgba(255,255,255,0.62)';
     ctx.fillText(`${CHAPTERS.length || 5} chapters · ${LEVELS.length} rounds · Best ${scoreText(gs.highScore)}`,W/2,H/2+100+contOffset);
 
@@ -3839,22 +3886,27 @@ function traitGlowColor(block) {
   }
 
   function drawExitConfirm(){
-    if(!exitConfirmOpen)return;
+    if(!exitConfirmOpen&&!startOverOpen)return;
+    const ask=startOverOpen
+      ? {en:'START OVER?',jp:'はじめから やりなおしますか？',
+         note:`You will lose your place at Round ${(gs.titleCheckpoint?.round||0)+1}. / いまの ばしょは きえます`,yes:'START OVER / はい'}
+      : {en:'EXIT GAME?',jp:'ゲームを終了しますか？',
+         note:'Your current run will be saved. / げんざいのランは ほぞんされます',yes:'EXIT / はい'};
     const m=EXIT_MODAL;
     ctx.save();
     ctx.fillStyle='rgba(0,0,0,0.64)';ctx.fillRect(0,0,W,H);
     ctx.fillStyle='rgba(8,10,18,0.97)';ctx.strokeStyle='rgba(255,159,127,0.82)';ctx.lineWidth=2;
     rr(ctx,m.x,m.y,m.w,m.h,18,true,true);
     ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillStyle='#ffb0a8';ctx.font='bold 22px system-ui,sans-serif';ctx.fillText('EXIT GAME?',W/2,m.y+43);
-    ctx.fillStyle='rgba(255,255,255,0.92)';ctx.font='bold 15px system-ui,sans-serif';ctx.fillText('ゲームを終了しますか？',W/2,m.y+76);
+    ctx.fillStyle='#ffb0a8';ctx.font='bold 22px system-ui,sans-serif';ctx.fillText(ask.en,W/2,m.y+43);
+    ctx.fillStyle='rgba(255,255,255,0.92)';ctx.font='bold 15px system-ui,sans-serif';ctx.fillText(ask.jp,W/2,m.y+76);
     ctx.fillStyle='rgba(255,255,255,0.52)';ctx.font='11px system-ui,sans-serif';
-    ctx.fillText(fitText('Your current run will be saved. / げんざいのランは ほぞんされます',m.w-70),W/2,m.y+99);
+    ctx.fillText(fitText(ask.note,m.w-40),W/2,m.y+99);
     const y=m.y+132;
     ctx.fillStyle='rgba(255,105,105,0.18)';ctx.strokeStyle='rgba(255,150,150,0.72)';ctx.lineWidth=1.5;rr(ctx,m.x+268,y,150,46,10,true,true);
     ctx.fillStyle='rgba(255,255,255,0.08)';ctx.strokeStyle='rgba(255,255,255,0.34)';rr(ctx,m.x+82,y,150,46,10,true,true);
     ctx.font='bold 13px system-ui,sans-serif';ctx.fillStyle='#fff';ctx.fillText('CANCEL / いいえ',m.x+157,y+23);
-    ctx.fillStyle='#ffb0a8';ctx.fillText('EXIT / はい',m.x+343,y+23);
+    ctx.fillStyle='#ffb0a8';ctx.fillText(ask.yes,m.x+343,y+23);
     ctx.restore();
   }
 

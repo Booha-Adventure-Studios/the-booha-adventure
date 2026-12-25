@@ -281,6 +281,11 @@
       "reason": "Booha Invaders: energy and boss bars, and every Pause, Game Over and win button on screen at six sizes."
     },
     {
+      "path": "tests/destruction-pass1.test.cjs",
+      "status": "verify",
+      "reason": "Booha Destruction: records survive NEXT, starting over asks first, short waits, and Ultimate and Nightmare do what they say."
+    },
+    {
       "path": "tests/invaders-pass3.test.cjs",
       "status": "verify",
       "reason": "Current Booha Invaders pass 3 contract."

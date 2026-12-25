@@ -287,6 +287,8 @@ const CURRENT_CACHES = {
   // rebuilds itself if it dies. No bump.
   // Booha Invaders pass 21: new energy and boss bars, Pause, Game Over and win screen
   // (js/invaders-hud.js). No bump.
+  // Booha Destruction pass 1: round records survive NEXT, START OVER asks first, shorter
+  // waits, Ultimate and Nightmare fixed (js/destruction_1.js). No bump.
   // Drifter voices pass 1: utsuroba.html and karasuki.html load the voice files
   // (js/utsuroba-voice.js, js/utsuroba-voice-lines.js) and Talk Time House's tap
   // rules; Karasuki clues follow the quest's reading level (js/karasuki.js).
