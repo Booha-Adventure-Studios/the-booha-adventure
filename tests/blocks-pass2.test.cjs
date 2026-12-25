@@ -97,7 +97,7 @@ run('resumeLoop()');frame(10000);
 assert.equal(run('popState.active.t'),popupTime,'pause does not age text or play queued cues');
 
 for(const file of ['assets/fonts/lilita-one-400.woff2','assets/fonts/mochiy-pop-one-kana.woff2',
-  'assets/blocks/pop-letter.wav','assets/blocks/pop-word.wav']){
+  'assets/blocks/pop-letter.mp3','assets/blocks/pop-word.mp3']){
   assert.ok(fs.existsSync(path.join(root,file)),file);
   assert.ok(read('sw.js').includes(file),file+' is precached');
 }

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en" translate="no">
+<head>
+<link rel="icon" type="image/png" href="/the-booha-adventure/icons/icon-192.png">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="google" content="notranslate">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="/the-booha-adventure/manifest.json">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Booha Adventure">
+<link rel="apple-touch-icon" href="/the-booha-adventure/icons/icon-512.png">
+<link rel="stylesheet" href="theme/akiya.css">
+<title>Akiya</title>
+<!-- Akiya, rebuilt: walk through a dark house. Being built in steps and not
+     linked from anywhere yet. Will replace family-room.html. -->
+<style>
+  html.token-checking,
+  html.token-checking body {
+    background: #000;
+    visibility: hidden;
+  }
+</style>
+<script>document.documentElement.classList.add('token-checking');</script>
+<script src="./js/token.js"></script>
+</head>
+<body>
+<canvas id="ak-canvas" aria-label="A dark, empty house. くらい あきや。"></canvas>
+<header class="ak-top">
+  <button id="ak-exit" class="ak-small" type="button"><span>&larr; Go outside</span><span lang="ja">そとへ でる</span></button>
+  <button id="ak-sound" class="ak-small" type="button" aria-pressed="true"><span id="ak-sound-en">Sound on</span><span id="ak-sound-jp" lang="ja">おと オン</span></button>
+</header>
+<p id="ak-room" class="ak-room" aria-live="polite"><span id="ak-room-name"></span><small id="ak-room-jp" lang="ja"></small></p>
+
+<section id="ak-title" class="ak-cover" aria-labelledby="ak-name" hidden>
+  <h1 id="ak-name">AKIYA</h1>
+  <p class="ak-say" lang="ja">ここは あきやです。はいりますか？<span lang="en">This is an akiya. Do you want to go in?</span></p>
+  <div class="ak-choices">
+    <button id="ak-enter" class="ak-choice" type="button"><span lang="ja">はいる</span><small>Go in</small></button>
+    <button id="ak-back" class="ak-choice is-quiet" type="button"><span lang="ja">やめる</span><small>No way</small></button>
+  </div>
+</section>
+
+<section id="ak-ask" class="ak-cover" role="dialog" aria-modal="true" aria-labelledby="ak-ask-text" hidden>
+  <p id="ak-ask-text" class="ak-say" lang="ja">そとへ でますか？<span lang="en">Do you want to go outside?</span></p>
+  <div class="ak-choices">
+    <button id="ak-go" class="ak-choice" type="button"><span lang="ja">でる</span><small>Leave</small></button>
+    <button id="ak-stay" class="ak-choice is-quiet" type="button"><span lang="ja">まだ いる</span><small>Stay</small></button>
+  </div>
+</section>
+
+<div id="ak-upright" role="alert">
+  <p lang="ja">よこに して！</p>
+  <p>Turn sideways. Now.</p>
+  <small><span lang="ja">まわらない ときは、がめんの ロックを はずしてね。</span><br>Won't turn? Switch off your rotation lock.</small>
+</div>
+<div id="ak-fade" class="on"></div>
+
+<script src="./js/calendar.js"></script>
+<script src="./js/core/adventure-core.js"></script>
+<script src="./js/core/save-file.js"></script>
+<script src="./js/core/booha-skins.js"></script>
+<script src="./js/sync-client.js"></script>
+<script src="./js/akiya-rooms.js"></script>
+<script src="./js/akiya-standins.js"></script>
+<script src="./js/akiya-draw.js"></script>
+<script src="./js/akiya-sound.js"></script>
+<script src="./js/akiya.js"></script>
+</body>
+</html>

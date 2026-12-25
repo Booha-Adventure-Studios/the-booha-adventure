@@ -31,11 +31,11 @@ function animateBlockMove(p,dx,dy,soft=false){
   if(dy) m.stretch=soft?0.17:0.09;
 }
 
-function animateBlockRotate(p){
+function animateBlockRotate(p,dir=1){
   const m=syncBlockMotion(p);
   if(BLOCKS_CALM)return;
   // A quarter-turn of the previous square matrix maps exactly to the new one.
-  m.angle=Math.max(-Math.PI,m.angle-Math.PI/2);
+  m.angle=Math.max(-Math.PI,Math.min(Math.PI,m.angle-dir*Math.PI/2));
   m.stretch=-0.09;
 }
 

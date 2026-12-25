@@ -311,10 +311,10 @@ function playUiConfirm(){playBlockSfx('uiConfirm');}
 
 // Keep the local popup effects from Pass 2, but route them through this same
 // bus. The synthesized cue is also available when a buffer isn't ready.
-const POP_SOUND={letter:'blocks:pop-letter.wav',word:'blocks:pop-word.wav'};
+const POP_SOUND={letter:'blocks:pop-letter.mp3',word:'blocks:pop-word.mp3'};
 if(window.BoohaSFX){
-  BoohaSFX.load(POP_SOUND.letter,BASE+'pop-letter.wav');
-  BoohaSFX.load(POP_SOUND.word,BASE+'pop-word.wav');
+  BoohaSFX.load(POP_SOUND.letter,BASE+'pop-letter.mp3');
+  BoohaSFX.load(POP_SOUND.word,BASE+'pop-word.mp3');
 }
 function playPopupSound(kind,index=0){
   if(blockAudioLevels.effects===0||document.hidden)return;

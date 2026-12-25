@@ -25,7 +25,8 @@ const POP_EVENTS={
   level:{en:'LEVEL',jp:'レベルアップ！',color:'mint',enter:'swoop',rank:3,size:52,hold:0.4,wait:true},
   room:{color:'lilac',enter:'swoop',rank:4,size:48,hold:0.62,wait:true},
   danger:{en:'PANIC!',jp:'あぶない！',color:'red',enter:'spin',rank:4,size:52,hold:0.45,wait:true},
-  flip:{en:'FLIP!',jp:'ひっくりかえるよ！',color:'lilac',enter:'spin',rank:5,size:60,hold:0.6},
+  flip:{en:'FLIP!',jp:'ひっくりかえるよ！',color:'lilac',enter:'spin',rank:6,size:60,hold:0.6},
+  flipBack:{en:'FLIP BACK!',jp:'もとにもどるよ！',color:'mint',enter:'spin',rank:6,size:51,hold:0.6},
   boo:{en:'BOO!',jp:'ばあっ！',color:'pink',enter:'swell',rank:4,size:70,hold:0.5},
   over:{en:'GAME OVER',jp:'ゲームオーバー',color:'red',enter:'drop',rank:6,size:48,hold:0.3,sound:false},
   best:{en:'NEW BEST!',jp:'ベストスコア！',color:'gold',enter:'swell',rank:6,size:52,hold:0.4,sound:false}
@@ -143,7 +144,7 @@ function drawPops(){
   ctx.font=jpSize+'px '+POP_JP;
   const fit=Math.min(1,(CW-22)/Math.max(total+size*0.3,ctx.measureText(p.jp).width+jpSize*0.3));
   // Keep the message above the usual bottom stack; text stays upright when the world flips.
-  ctx.translate(CW/2,CH*0.37);
+  ctx.translate(CW/2,CH*(0.5-0.13*blockFlipScale()));
   ctx.scale(fit,fit);
   if(!POP_CALM) ctx.rotate(-0.035);
   const gone=clampPop((p.t-p.duration+POP_LEAVE)/POP_LEAVE);

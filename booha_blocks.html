@@ -93,6 +93,7 @@
         <span class="title-main">Booha Blocks</span>
         <span class="title-sub" id="roomName">BLOCK FACTORY</span>
         <span id="comboBadge" hidden></span>
+        <span id="blockFlipStatus" role="status" aria-live="polite" hidden></span>
       </div>
       <div class="hdr-right">
         <button class="hdr-btn" id="trophyBtn" type="button">&#9733;</button>
@@ -135,6 +136,7 @@
         <p>&#8595; Tap &nbsp; Drop one square<small>タップで1マス落とす</small></p>
         <p>&#8595; Hold &nbsp; Drop faster<small>長押しで速く落とす</small></p>
         <p>SPACE / HARD DROP &nbsp; Hard drop<small>ハードドロップ</small></p>
+        <p>FLIP! — Gravity turns over. DROP follows gravity.<small>ひっくりかえったら、ドロップでうえにおちるよ。</small></p>
         <br>
         <p style="color:#ffd166;font-size:.75rem;">&#9733; Special blocks<small>スペシャルブロック</small></p>
         <p>&#128165; Bomb — clears up to 4 occupied rows<small>ボム — 最大4段を消す</small></p>
@@ -249,6 +251,7 @@
 <script src="./js/blocks-sound.js"></script>
 <script src="./js/blocks-pop.js"></script>
 <script src="./js/blocks-motion.js"></script>
+<script src="./js/blocks-flip.js"></script>
 <script src="./js/blocks-draw.js"></script>
 <script src="./js/blocks-engine.js"></script>
 <script src="./js/blocks-main.js"></script>

@@ -118,7 +118,9 @@ function valid(m,row,col){
     if(m[r][c]){ const nr=row+r,nc=col+c; if(nc<0||nc>=COLS||nr>=ROWS)return false; if(nr>=0&&playfield[nr][nc])return false; }
   return true;
 }
-function rotate(m){ return m[0].map((_,i)=>m.map(r=>r[i]).reverse()); }
+function rotate(m,dir=1){
+  return m[0].map((_,i)=>dir>0?m.map(r=>r[i]).reverse():m.map(r=>r[m[0].length-1-i]));
+}
 function getGhost(){ let g=piece.row; while(valid(piece.matrix,g+1,piece.col))g++; return g; }
 
 /* ── MULTIPLIER BADGE ── */
@@ -147,6 +149,15 @@ function scoreLines(n){
 function updateGravity(){ gravityFrames=Math.max(5,42-currentLevel*3); }
 function calcLevel(){ return Math.max(1,1+Math.floor(linesTotal/10)); }
 
+// The single next-piece boundary is also the safe point for an inversion.
+function advanceBlockPiece(){
+  piece=nextP;
+  nextP=mkPiece();
+  onBlockPieceBoundary();
+  updateHud();
+  updateDanger();
+}
+
 /* ── BOMB HANDLER ── */
 function activateBomb(landRow, landCol){
   popEvent('bomb');
@@ -165,7 +176,7 @@ function activateBomb(landRow, landCol){
     spawnLineClear(filledRows, 4);
   } else {
     combo=0;
-    piece=nextP; nextP=mkPiece(); updateHud(); updateDanger();
+    advanceBlockPiece();
   }
 }
 
@@ -209,8 +220,7 @@ function lockPiece(strength=0.7,hard=false){
 
   if(isX2||isX3){
     combo=0;
-    piece=nextP; nextP=mkPiece();
-    updateHud(); updateDanger(); return;
+    advanceBlockPiece(); return;
   }
 
   const full=[];
@@ -231,7 +241,7 @@ function lockPiece(strength=0.7,hard=false){
     return;
   }
   combo=0;
-  piece=nextP; nextP=mkPiece(); updateHud(); updateDanger();
+  advanceBlockPiece();
 }
 
 function commitClear(){
@@ -251,7 +261,7 @@ function commitClear(){
     updateGravity();
   }
   isClearing=false; clearRows=[];
-  piece=nextP; nextP=mkPiece(); updateHud(); updateDanger();
+  advanceBlockPiece();
 }
 
 /* ── LOOP ── */
@@ -269,6 +279,8 @@ function tickGame(){
     return;
   }
   elapsedMs+=STEP_MS;
+  const wasTurning=blockFlipBusy();
+  tickBlockFlip(STEP_MS/1000);
   tickBlockMusic();
   updateBlockRoom(STEP_MS/1000);
   tickShake(); tickColorOverride(); tickBlockMotion(STEP_MS/1000); updateHud(); updatePops(STEP_MS/1000);
@@ -277,6 +289,7 @@ function tickGame(){
     if(clearTick<=0) commitClear();
     return;
   }
+  if(wasTurning||blockFlipBusy()){draw();drawPops();return;}
   frameCounter++;
   if(frameCounter>=gravityFrames){
     frameCounter=0;
@@ -319,7 +332,7 @@ function pauseRun(){
   pauseBGM();
 }
 
-function canInput(){return gameStarted&&!isGameOver&&!isEnding&&!isPaused&&!isClearing;}
+function canInput(){return gameStarted&&!isGameOver&&!isEnding&&!isPaused&&!isClearing&&!blockFlipBusy();}
 function moveBlock(dx){
   if(!canInput()||!valid(piece.matrix,piece.row,piece.col+dx))return;
   piece.col+=dx;
@@ -330,11 +343,17 @@ function stepL(){moveBlock(-1);}
 function stepR(){moveBlock(1);}
 function stepRot(){
   if(!canInput())return;
-  const turned=rotate(piece.matrix);
+  // A vertical reflection reverses handedness. Keep clockwise rotation
+  // clockwise from the player's point of view in both orientations.
+  const dir=blockWorldInverted()?-1:1;
+  const turned=rotate(piece.matrix,dir);
   if(!valid(turned,piece.row,piece.col))return;
-  if(piece.faceCell)piece.faceCell={r:piece.faceCell.c,c:piece.matrix.length-1-piece.faceCell.r};
+  if(piece.faceCell){
+    const {r,c}=piece.faceCell;
+    piece.faceCell=dir>0?{r:c,c:piece.matrix.length-1-r}:{r:piece.matrix[0].length-1-c,c:r};
+  }
   piece.matrix=turned;
-  animateBlockRotate(piece);
+  animateBlockRotate(piece,dir);
   playBlockSfx('rotate',{col:piece.col+piece.matrix[0].length/2-0.5});
 }
 function stepD(soft=true){
@@ -362,7 +381,7 @@ function triggerGameOver(){
   try{previousBest=Number(window.BoohaAdventure?.scores?.getHighScore?.(SAVE_ID))||0;}catch(_){}
   clearPops();
   popEvent(previousBest>0&&score>previousBest?'best':'over');
-  isEnding=true;endTimer=80;isPaused=true;stopDanger();pauseBGM();releaseControls();
+  isEnding=true;endTimer=80;isPaused=true;endBlockFlip();stopDanger();pauseBGM();releaseControls();
   stopBlockSounds();
   playBlockSfx('over');
   isPaused=true;
@@ -399,7 +418,7 @@ function hardReset(){
   lastFrame=null; accumulatedMs=0;
   currentLevel=1;gravityFrames=42;elapsedMs=0;endTimer=0;
   combo=0;maxCombo=0;runSubmitted=false;
-  clearRows=[];clearTick=0;clearN=0;bombClear=false;parts.length=0;clearPops();clearBlockMotion();
+  clearRows=[];clearTick=0;clearN=0;bombClear=false;parts.length=0;clearPops();clearBlockMotion();resetBlockFlip();
   flashAlpha=0;shakeMag=0;shakeFrames=0;stackAge=0;
   /* Clear override state — do NOT call clearColorOverride() here because
      that scans the playfield; just zero the vars directly */

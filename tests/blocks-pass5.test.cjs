@@ -121,6 +121,14 @@ async function main(){
   awaitSong('gold');
   run("setBlockMusicScene('flip')");
   awaitSong('flip');
+  assert.ok(run('blockMusicProfile().inverted'));
+  assert.equal(run('blockMusicProfile().cutoff'),4800);
+  // The underlying room may already use Ceiling Carnival. The actual
+  // inversion still reverses the written melody bar, rather than leaving
+  // its music identical to the upright room.
+  run("globalThis.savedBell=musicBell;globalThis.flipLead=[];musicBell=(frame,midi)=>flipLead.push(midi);scheduleBlockMusicStep(BLOCK_SONGS.flip,0,effectContext.currentTime,0.23,0.2,blockMusic.channel,false);scheduleBlockMusicStep(BLOCK_SONGS.flip,0,effectContext.currentTime,0.23,0.2,blockMusic.channel,true);musicBell=savedBell");
+  assert.equal(run('flipLead[0]'),run('BLOCK_SONGS.flip.melody[0][0]'));
+  assert.equal(run('flipLead[1]'),run('BLOCK_SONGS.flip.melody[0].at(-1)'));
   run("setBlockMusicScene('boo',1.25)");
   awaitSong('boo');
   advance(1.6);

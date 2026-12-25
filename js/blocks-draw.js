@@ -231,7 +231,7 @@ function drawHardDropTrails(){
 }
 
 function drawActivePiece(danger,beat=0){
-  if(isClearing)return;
+  if(isClearing||blockFlipBusy())return;
   const m=syncBlockMotion(piece),cells=blockOccupied(piece);
   const cx=(piece.col+piece.matrix[0].length/2)*CELL;
   const cy=(piece.row+piece.matrix.length/2)*CELL;
@@ -300,17 +300,26 @@ function drawSpecialLabel(x,y,name){
   ctx.font = `bold ${Math.floor(CELL*.4)}px monospace`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
+  if(blockWorldReflected()){
+    ctx.translate(0,2*y+CELL);
+    ctx.scale(1,-1);
+  }
   ctx.fillText(label, x+CELL/2, y+CELL/2+1);
   ctx.restore();
 }
 
 function draw(){
   ctx.save();
-  if(shakeFrames>0) ctx.translate(shakeX,shakeY);
-  ctx.clearRect(-20,-20,CW+40,CH+40);
+  // Paint a full, dark board first. The reflected world can then squash
+  // through the middle without producing transparent or stale pixels.
+  ctx.clearRect(0,0,CW,CH);
+  ctx.fillStyle='#030610';ctx.fillRect(0,0,CW,CH);
+  ctx.save();
+  if(shakeFrames>0)ctx.translate(shakeX,shakeY);
+  flipBlockWorld(ctx);
 
   /* Board BG */
-  ctx.fillStyle='#030610'; ctx.fillRect(0,0,CW,CH);
+  ctx.fillStyle='#030610';ctx.fillRect(0,0,CW,CH);
   const beat=BLOCKS_CALM?0:blockMusicPulse();
   drawBlockRoomBackground(beat);
   if(beat>0.015){
@@ -376,7 +385,7 @@ function draw(){
   }
 
   /* Ghost piece */
-  if(!isClearing){
+  if(!isClearing&&!blockFlipBusy()){
     const gr=getGhost();
     if(gr!==piece.row) piece.matrix.forEach((row,r)=>row.forEach((v,c)=>{
       if(v){ ctx.save();ctx.globalAlpha=.27;ctx.strokeStyle=displayBlockColor(piece.name, PIECE_COLORS[piece.name]);ctx.lineWidth=1.5;ctx.strokeRect((piece.col+c)*CELL+1,(gr+r)*CELL+1,CELL-2,CELL-2);ctx.restore(); }
@@ -387,6 +396,7 @@ function draw(){
 
   /* Particles */
   drawParts();
+  ctx.restore(); // The world reflects; the flash and text remain screen-upright.
 
   /* Canvas flash */
   if(flashAlpha>0.005){
@@ -404,14 +414,14 @@ function draw(){
 // Small, centered preview uses the same palette and matrix as the board.
 const nextPreview=document.getElementById('nextPreview');
 const previewCtx=nextPreview.getContext('2d');
-let previewName=null, previewColor=null;
+let previewName=null, previewColor=null, previewInverted=false;
 function drawNextPreview(){
-  const color=pieceDisplayColor(nextP.name);
-  if(previewName===nextP.name&&previewColor===color) return;
-  previewName=nextP.name; previewColor=color;
+  const color=pieceDisplayColor(nextP.name),inverted=blockWorldInverted();
+  if(previewName===nextP.name&&previewColor===color&&previewInverted===inverted)return;
+  previewName=nextP.name;previewColor=color;previewInverted=inverted;
   const cells=[];
   nextP.matrix.forEach((row,y)=>row.forEach((value,x)=>{
-    if(value) cells.push({x,y});
+    if(value) cells.push({x,y:inverted?nextP.matrix.length-1-y:y});
   }));
   const minX=Math.min(...cells.map(c=>c.x)), maxX=Math.max(...cells.map(c=>c.x));
   const minY=Math.min(...cells.map(c=>c.y)), maxY=Math.max(...cells.map(c=>c.y));

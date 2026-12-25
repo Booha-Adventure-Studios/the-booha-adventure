@@ -242,7 +242,7 @@ body {
   display:none; align-items:center; justify-content:center; z-index:60; padding:18px;
 }
 .help-card {
-  width:100%; max-width:280px; padding:16px; border-radius:14px;
+  width:100%; max-width:280px; max-height:100%; overflow-y:auto; padding:16px; border-radius:14px;
   background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.10);
   font-size:clamp(.7rem,2.8vw,.8rem); line-height:1.8;
   color:rgba(255,255,255,.75); position:relative;
@@ -452,3 +452,17 @@ body {
   color:color-mix(in srgb,var(--c1) 62%,#fff); white-space:nowrap;
   text-overflow:ellipsis; overflow:hidden;
 }
+
+
+/* A compact, upright status shares the title subline with the combo. */
+.hdr-title.flip-active #roomName {display:none}
+.hdr-title.flip-active {min-width:0;white-space:nowrap}
+#blockFlipStatus {
+  display:inline-block; vertical-align:middle; margin-left:2px;
+  font-family:"Booha Pop","Booha Pop JP",system-ui,sans-serif;
+  font-size:clamp(.46rem,2vw,.58rem); line-height:1.05; white-space:nowrap;
+  color:#fff1a7; text-shadow:0 0 7px #b88554; letter-spacing:.02em;
+}
+#blockFlipStatus[data-state="inverted"] {color:#d7c1ff;text-shadow:0 0 7px #af85ff}
+.hdr-title.combo-active #blockFlipStatus {font-size:clamp(.43rem,1.8vw,.53rem);letter-spacing:0}
+#blockFlipStatus[hidden] {display:none}

@@ -1,0 +1,404 @@
+/* ============================================================
+   Akiya
+   js/akiya.js
+
+   Booha walks through an empty Japanese house in the dark. No story, no
+   English practice: an unlockable horror extra.
+
+   Built in steps. This is step 1, the house: eight joined rooms, the dark,
+   the arrows Booha has to touch, sounds, and the upright-screen shadow.
+   Puzzles, the keychain, the shadows inside, captures and the weekly lock
+   come later. Nothing is saved yet and nothing links here yet:
+   family-room.html is still the Akiya students play.
+
+   Rooms: js/akiya-rooms.js. Drawing: js/akiya-draw.js. Sounds:
+   js/akiya-sound.js. Stand-in pictures: js/akiya-standins.js.
+   ============================================================ */
+(function () {
+  'use strict';
+
+  const R = window.BoohaAkiyaRooms;
+  const D = window.BoohaAkiyaDraw;
+  const S = window.BoohaAkiyaSound;
+  const $ = id => document.getElementById(id);
+  const CALM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  const ZOOM = 1.2;                 // closer than the whole room: some of it is always out of sight
+  const MAX_DPR = 1.5;              // it is dark and soft; older iPads need the pixels back
+  const BOOHA_H = 138;
+  const TOP_SPEED = 400;            // room pixels per second, the same on every screen
+  const LIGHT_R = 375;
+  const TOUCH_R = 74;               // how close Booha comes to an arrow to touch it
+  const SNAP_R = 105;               // a tap this close to an arrow means the arrow
+  const OUT_MS = 620, IN_MS = 700;
+  const UPRIGHT_STEPS = 9;          // steps the shadow needs to reach the screen
+  const UPRIGHT_STEP_MS = 1350;
+  const ROOMS_KEPT = 3;
+  const IMAGE_TIMEOUT_MS = 20000;
+
+  const canvas = $('ak-canvas');
+  const ctx = canvas.getContext('2d');
+  const view = { w: 1, h: 1, dpr: 1, scale: 1, x: 0, y: 0 };
+  const booha = { x: 768, y: 740, vx: 0, vy: 0, img: null, left: false, light: 0 };
+  const pictures = new Map();       // room id -> picture; the last few only
+  const keys = new Set();
+
+  let state = 'loading';            // loading, title, walking, changing, asking, leaving
+  let room = null, picture = null;
+  let target = null, pointer = null;
+  let change = null;                // { exit, t, phase }
+  let armed = {};                   // arrow side -> Booha may use it
+  let raf = 0, last = 0, clock = 0;
+  let walked = 0, stillFor = 0, echoDue = false;
+  let nextHouse = 6000, nextTone = 2500, enteredAt = 0;
+  let upright = { steps: 0, t: 0, caught: 0 };
+
+  const isUpright = () => window.innerHeight > window.innerWidth;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  /* ── Pictures ───────────────────────────────────────────── */
+  function loadImage(src) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      const timer = setTimeout(() => reject(new Error('timeout ' + src)), IMAGE_TIMEOUT_MS);
+      img.onload = () => { clearTimeout(timer); resolve(img); };
+      img.onerror = () => { clearTimeout(timer); reject(new Error('missing ' + src)); };
+      img.src = src;
+    });
+  }
+  async function pictureOf(id) {
+    if (!pictures.has(id)) {
+      const src = R.artSrc(id);
+      const drawn = () => window.BoohaAkiyaStandins.paint(id, R.ROOMS[id]);
+      const pic = src ? await loadImage(src).catch(err => { console.warn('[Akiya]', err.message); return drawn(); }) : drawn();
+      pictures.set(id, pic);
+    }
+    const pic = pictures.get(id);
+    pictures.delete(id); pictures.set(id, pic);                    // newest last
+    while (pictures.size > ROOMS_KEPT) pictures.delete(pictures.keys().next().value);
+    return pic;
+  }
+  function loadBooha() {
+    const usual = 'assets/img/booha_ghost.webp';
+    let src = usual;
+    try { src = (window.BoohaSkins && window.BoohaSkins.asset('karasuki')) || usual; } catch (_) {}
+    return loadImage(src).catch(() => loadImage(usual)).then(img => { booha.img = img; }).catch(() => {});
+  }
+
+  /* ── Screen and camera ──────────────────────────────────── */
+  function resize() {
+    view.w = Math.max(1, canvas.clientWidth); view.h = Math.max(1, canvas.clientHeight);
+    view.dpr = Math.min(MAX_DPR, window.devicePixelRatio || 1);
+    canvas.width = Math.round(view.w * view.dpr); canvas.height = Math.round(view.h * view.dpr);
+    view.scale = Math.max(view.w / R.W, view.h / R.H) * ZOOM;
+    look(1);
+    if (isUpright()) letGo();
+  }
+  // The camera follows Booha and stops at the walls.
+  function look(amount) {
+    const vw = view.w / view.scale, vh = view.h / view.scale;
+    const x = clamp(booha.x - vw / 2, 0, R.W - vw), y = clamp(booha.y - vh * 0.56, 0, R.H - vh);
+    view.x += (x - view.x) * amount; view.y += (y - view.y) * amount;
+  }
+  function toRoom(clientX, clientY) {
+    const box = canvas.getBoundingClientRect();
+    return { x: (clientX - box.left) / view.scale + view.x, y: (clientY - box.top) / view.scale + view.y };
+  }
+
+  /* ── Rooms ──────────────────────────────────────────────── */
+  function placeIn(id, side) {
+    room = R.ROOMS[id];
+    room.id = id;
+    const spot = R.ARRIVE[side];
+    booha.x = spot.x; booha.y = spot.y; booha.vx = 0; booha.vy = 0;
+    booha.light = 0;
+    letGo();
+    armed = {};
+    room.exits.forEach(e => { armed[e.dir] = Math.hypot(e.x - booha.x, e.y - booha.y) > TOUCH_R; });
+    enteredAt = clock; walked = 0; stillFor = 0; echoDue = false;
+    nextTone = clock + 1400;
+    $('ak-room-name').textContent = room.name;
+    $('ak-room-jp').textContent = room.jp;
+    const label = $('ak-room');
+    label.classList.remove('is-shown'); void label.offsetWidth; label.classList.add('is-shown');
+    look(1);
+  }
+  function letGo() { target = null; pointer = null; keys.clear(); }
+
+  function touchArrow(exit) {
+    if (exit.leave) { ask(); return; }
+    state = 'changing';
+    letGo();
+    change = { exit, t: 0, phase: 'out', ready: pictureOf(exit.to) };
+    S.play('door', { pan: exit.dir === 'left' ? -0.6 : exit.dir === 'right' ? 0.6 : 0 });
+  }
+  function stepChange(dt) {
+    change.t += dt;
+    if (change.phase === 'out' && change.t >= (CALM ? 260 : OUT_MS)) {
+      change.phase = 'wait';
+      const { exit, ready } = change;
+      ready.then(pic => {
+        picture = pic;
+        placeIn(exit.to, R.OPPOSITE[exit.dir]);
+        change = { exit, t: 0, phase: 'in' };
+        S.play('board', { level: 1.2 });
+      }).catch(err => {
+        // Never leave the student in the dark: stay in this room.
+        console.warn('[Akiya]', err); change = null; state = 'walking'; armed[exit.dir] = false;
+      });
+    } else if (change.phase === 'in' && change.t >= (CALM ? 260 : IN_MS)) {
+      change = null; state = 'walking';
+    }
+  }
+
+  /* ── The front door ─────────────────────────────────────── */
+  function ask() {
+    state = 'asking'; letGo();
+    armed.down = false;
+    $('ak-ask').hidden = false;
+    $('ak-stay').focus({ preventScroll: true });
+  }
+  function stay() { $('ak-ask').hidden = true; if (state === 'asking') state = 'walking'; }
+  function leave() {
+    if (state === 'leaving') return;
+    state = 'leaving';
+    $('ak-ask').hidden = true;
+    S.play('door');
+    $('ak-fade').classList.add('on');
+    setTimeout(() => { window.location.href = R.LEAVE_HREF; }, CALM ? 60 : 480);
+  }
+
+  /* ── Moving ─────────────────────────────────────────────── */
+  function moveBooha(dt) {
+    let wantX = 0, wantY = 0;
+    const kx = (keys.has('right') ? 1 : 0) - (keys.has('left') ? 1 : 0);
+    const ky = (keys.has('down') ? 1 : 0) - (keys.has('up') ? 1 : 0);
+    if (kx || ky) {
+      const len = Math.hypot(kx, ky);
+      wantX = kx / len * TOP_SPEED; wantY = ky / len * TOP_SPEED;
+    } else if (target) {
+      const dx = target.x - booha.x, dy = target.y - booha.y, dist = Math.hypot(dx, dy);
+      if (dist < 6 && !pointer) target = null;
+      else if (dist > 1) {
+        const speed = Math.min(TOP_SPEED, dist * 4.5);
+        wantX = dx / dist * speed; wantY = dy / dist * speed;
+      }
+    }
+    const grip = 1 - Math.exp(-dt / 130);
+    booha.vx += (wantX - booha.vx) * grip; booha.vy += (wantY - booha.vy) * grip;
+    const x = clamp(booha.x + booha.vx * dt / 1000, R.AREA.x0, R.AREA.x1);
+    const y = clamp(booha.y + booha.vy * dt / 1000, R.AREA.y0, R.AREA.y1);
+    const gone = Math.hypot(x - booha.x, y - booha.y);
+    booha.x = x; booha.y = y;
+    if (Math.abs(booha.vx) > 25) booha.left = booha.vx < 0;
+    listenToFloor(gone, dt);
+  }
+  // Booha floats, so who is making the boards creak? Now and then one more
+  // step comes after he has stopped.
+  function listenToFloor(gone, dt) {
+    walked += gone;
+    if (walked > 175) { walked = Math.random() * 40; S.play('board', { pan: booha.x / R.W * 1.2 - 0.6, level: 0.8 }); echoDue = true; }
+    if (gone > 0.4) { stillFor = 0; return; }
+    const before = stillFor;
+    stillFor += dt;
+    if (echoDue && before < 650 && stillFor >= 650) {
+      echoDue = false;
+      if (Math.random() < 0.3) S.play('board', { pan: booha.left ? 0.7 : -0.7, level: 1.1, far: 0.25 });
+    }
+  }
+  function checkArrows() {
+    for (const exit of room.exits) {
+      const dist = Math.hypot(exit.x - booha.x, exit.y - booha.y);
+      if (!armed[exit.dir]) { if (dist > TOUCH_R + 45) armed[exit.dir] = true; }
+      else if (dist <= TOUCH_R) { touchArrow(exit); return; }
+    }
+  }
+  function houseSounds() {
+    if (clock > nextTone) { S.play(room.tone, { pan: Math.random() - 0.5, far: 0.3 }); nextTone = clock + 3600 + Math.random() * 5200; }
+    if (clock > nextHouse) {
+      nextHouse = clock + 9000 + Math.random() * 13000;
+      const next = room.exits.filter(e => !e.leave);
+      const from = next[Math.floor(Math.random() * next.length)];
+      const pan = from.dir === 'left' ? -0.9 : from.dir === 'right' ? 0.9 : 0;
+      S.play(['knock', 'creak', 'door', 'creak'][Math.floor(Math.random() * 4)], { pan, far: 0.55, level: 0.9 });
+    }
+  }
+
+  /* ── An upright screen ──────────────────────────────────── */
+  function stepUpright(dt) {
+    if (upright.caught) {
+      upright.caught += dt;
+      if (upright.caught > 900 && state !== 'leaving') leave();
+      return;
+    }
+    upright.t += dt;
+    if (upright.t < UPRIGHT_STEP_MS) return;
+    upright.t = 0; upright.steps += 1;
+    const near = upright.steps / UPRIGHT_STEPS;
+    S.play('step', { level: 0.45 + near * 0.8, far: 0.6 * (1 - near) });
+    if (near > 0.45) S.play('heart', { level: near });
+    if (upright.steps >= UPRIGHT_STEPS) { upright.caught = 1; S.play('caught'); }
+  }
+  function drawUpright(now) {
+    ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    D.upright(ctx, view.w, view.h, upright.steps / UPRIGHT_STEPS, now, CALM);
+    if (upright.caught) { ctx.fillStyle = `rgba(0,0,0,${clamp(upright.caught / 260, 0, 1)})`; ctx.fillRect(0, 0, view.w, view.h); }
+  }
+
+  /* ── Drawing ────────────────────────────────────────────── */
+  function draw(now) {
+    const d = view.dpr;
+    let push = 1, black = 0;
+    if (change) {
+      if (change.phase === 'out') { const p = clamp(change.t / (CALM ? 260 : OUT_MS), 0, 1); push = CALM ? 1 : 1 + p * p * 0.55; black = Math.pow(p, 1.6); }
+      else if (change.phase === 'wait') black = 1;
+      else black = 1 - clamp(change.t / (CALM ? 260 : IN_MS), 0, 1);
+    }
+    const k = view.scale;
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#020204'; ctx.fillRect(0, 0, view.w, view.h);
+    ctx.save();
+    // Walking into the opening: the camera pushes toward the arrow.
+    if (push !== 1) {
+      const px = (change.exit.x - view.x) * k, py = (change.exit.y - view.y) * k;
+      ctx.translate(px, py); ctx.scale(push, push); ctx.translate(-px, -py);
+    }
+    ctx.drawImage(picture, view.x, view.y, view.w / k, view.h / k, 0, 0, view.w, view.h);
+
+    const bob = CALM ? 0 : Math.sin(now / 560) * 7;
+    const lights = room.lights.map(l => ({ x: (l.x - view.x) * k, y: (l.y - view.y) * k, r: l.r * k, power: l.power * D.flicker(l.kind, now + l.x, CALM) }));
+    const glow = CALM ? 1 : 0.97 + 0.03 * Math.sin(now / 170);
+    lights.push({ x: (booha.x - view.x) * k, y: (booha.y + bob - view.y) * k, r: LIGHT_R * k * glow * (0.55 + booha.light * 0.45), power: 0.86 * booha.light });
+    D.dark(ctx, view.w, view.h, lights);
+
+    ctx.save();
+    ctx.scale(k, k); ctx.translate(-view.x, -view.y);
+    if (state !== 'title') {
+      const shown = clamp((clock - enteredAt - 500) / 900, 0, 1);
+      room.exits.forEach(exit => {
+        const near = clamp(1 - (Math.hypot(exit.x - booha.x, exit.y - booha.y) - TOUCH_R) / 420, 0, 1);
+        D.arrow(ctx, exit, near, shown, now, CALM, booha);
+      });
+      drawBooha(bob);
+    }
+    ctx.restore();
+    ctx.restore();
+    if (black > 0) { ctx.fillStyle = `rgba(2,2,4,${black})`; ctx.fillRect(0, 0, view.w, view.h); }
+  }
+  function drawBooha(bob) {
+    if (!booha.img) return;
+    const w = BOOHA_H * booha.img.naturalWidth / booha.img.naturalHeight;
+    ctx.save();
+    ctx.globalAlpha = 0.35 + 0.6 * booha.light;
+    ctx.translate(booha.x, booha.y + bob);
+    if (!CALM) ctx.rotate(clamp(booha.vx / TOP_SPEED, -1, 1) * 0.13);
+    if (booha.left) ctx.scale(-1, 1);
+    ctx.drawImage(booha.img, -w / 2, -BOOHA_H / 2, w, BOOHA_H);
+    ctx.restore();
+  }
+
+  function frame(now) {
+    raf = requestAnimationFrame(frame);
+    const dt = clamp(now - last, 0, 50);
+    last = now;
+    if (!room || !picture) return;
+    const up = isUpright();
+    document.body.classList.toggle('is-upright', up);
+    if (up) { stepUpright(dt); drawUpright(now); return; }
+    if (upright.caught) return;                                     // already on the way out
+    // Turned back in time: it backs away, faster than it came.
+    if (upright.steps) { upright.t += dt; if (upright.t > 500) { upright.t = 0; upright.steps -= 1; } }
+    clock += dt;
+    booha.light = Math.min(1, booha.light + dt / 1100);
+    if (state === 'changing' && change) stepChange(dt);
+    if (state === 'walking') { moveBooha(dt); checkArrows(); }
+    if (state === 'walking' || state === 'asking') houseSounds();
+    look(1 - Math.exp(-dt / 190));
+    draw(now);
+  }
+
+  /* ── Hands ──────────────────────────────────────────────── */
+  function aim(event) {
+    const p = toRoom(event.clientX, event.clientY);
+    const near = room.exits.find(e => Math.hypot(e.x - p.x, e.y - p.y) <= SNAP_R);
+    target = near ? { x: near.x, y: near.y } : { x: clamp(p.x, R.AREA.x0, R.AREA.x1), y: clamp(p.y, R.AREA.y0, R.AREA.y1) };
+  }
+  const KEY = { ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right', ArrowUp: 'up', w: 'up', W: 'up', ArrowDown: 'down', s: 'down', S: 'down' };
+
+  function listen() {
+    canvas.addEventListener('pointerdown', e => {
+      S.wake();
+      if (e.button || state !== 'walking' || isUpright()) return;
+      pointer = { id: e.pointerId, clientX: e.clientX, clientY: e.clientY };
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+      aim(e);
+    });
+    canvas.addEventListener('pointermove', e => {
+      if (!pointer || pointer.id !== e.pointerId || state !== 'walking') return;
+      aim(e);
+    });
+    const up = e => { if (pointer && pointer.id === e.pointerId) pointer = null; };
+    canvas.addEventListener('pointerup', up);
+    canvas.addEventListener('pointercancel', up);
+    window.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && state === 'asking') { stay(); return; }
+      const dir = KEY[e.key];
+      if (!dir || state !== 'walking' || isUpright()) return;
+      e.preventDefault(); target = null; keys.add(dir);
+    });
+    window.addEventListener('keyup', e => { if (KEY[e.key]) keys.delete(KEY[e.key]); });
+    window.addEventListener('blur', letGo);
+    window.addEventListener('resize', resize);
+    window.addEventListener('orientationchange', resize);
+    // Back from Utsuroba to a remembered page: start clean, not on the black fade.
+    window.addEventListener('pageshow', e => { if (e.persisted) window.location.reload(); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { cancelAnimationFrame(raf); raf = 0; letGo(); S.rest(); }
+      else { if (state !== 'title') S.wake(); if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+    });
+    $('ak-enter').addEventListener('click', () => {
+      if (state !== 'title') return;
+      S.wake();
+      $('ak-title').hidden = true;
+      state = 'walking';
+      placeIn(R.START, 'down');
+      setTimeout(() => S.play('door'), 120);
+    });
+    $('ak-back').addEventListener('click', leave);
+    $('ak-stay').addEventListener('click', stay);
+    $('ak-go').addEventListener('click', leave);
+    $('ak-exit').addEventListener('click', () => { if (state === 'walking') ask(); });
+    $('ak-sound').addEventListener('click', () => {
+      S.wake();
+      const on = S.isMuted();
+      S.setMuted(!on);
+      $('ak-sound').setAttribute('aria-pressed', String(on));
+      $('ak-sound-en').textContent = on ? 'Sound on' : 'Sound off';
+      $('ak-sound-jp').textContent = on ? 'おと オン' : 'おと オフ';
+    });
+  }
+
+  async function init() {
+    listen();
+    resize();
+    await loadBooha();
+    picture = await pictureOf(R.START);
+    placeIn(R.START, 'down');
+    $('ak-room').classList.remove('is-shown');
+    state = 'title';
+    $('ak-title').hidden = false;
+    $('ak-fade').classList.remove('on');
+    last = performance.now();
+    if (!raf) raf = requestAnimationFrame(frame);
+  }
+
+  // Read only, for tests.
+  window.BoohaAkiya = {
+    state: () => ({ state, room: room && room.id, x: booha.x, y: booha.y, upright: upright.steps, kept: pictures.size }),
+  };
+
+  if (window.BOOHA_READY) init();
+  else document.addEventListener('booha:ready', init, { once: true });
+})();

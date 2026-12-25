@@ -119,7 +119,7 @@ function bindHold(btn,fn,DAS=115,ARR=50){
   if(!btn)return;
   let hold=null,rep=null,active=false;
   const stop=()=>{active=false;clearTimeout(hold);clearInterval(rep);hold=rep=null;};
-  const go=e=>{e.preventDefault();e.stopPropagation();if(active||!canInput())return;active=true;fn();hold=setTimeout(()=>{rep=setInterval(fn,ARR);},DAS);};
+  const go=e=>{e.preventDefault();e.stopPropagation();if(active||!canInput())return;active=true;fn();if(!active)return;hold=setTimeout(()=>{if(active)rep=setInterval(fn,ARR);},DAS);};
   btn.addEventListener('pointerdown',e=>{try{btn.setPointerCapture(e.pointerId);}catch(_){}go(e);},{passive:false});
   btn.addEventListener('pointerup',   stop,{passive:true});
   btn.addEventListener('pointercancel',stop,{passive:true});
@@ -280,6 +280,7 @@ nameInput?.addEventListener('keydown',e=>{if(e.key==='Enter')submitName();});
 const startOverlay=document.getElementById('startOverlay');
 const startInner=document.getElementById('startInner');
 function showStartOverlay(){
+  resetBlockFlip();
   pauseBGM();
   stopBlockSounds();
   gameStarted=false;

@@ -617,7 +617,8 @@ const CURRENT_CACHES = {
   // js/millersburg-save.js, millersburg.html, theme/millersburg.css); network-first, no bump.
   // Millersburg on phones: a turn-back prompt mid-fight, and quiz, power and result screens
   // that scroll (js/millersburg.js, millersburg.html, theme/millersburg.css); network-first, no bump.
-  assets: 'booha-assets-2026-687',
+  // Blocks popup cues use compressed MP3; room photos cache on demand.
+  assets: 'booha-assets-2026-688',
   // Utsuroba episodes gained vocabulary (8 words per memory per level).
   // Drifter clues say "I", word for word as they were recorded.
   // Reading screen: one question at a time, and Bryan's starter line can be answered.
@@ -775,21 +776,17 @@ const CORE_ASSETS = [
   `${BASE}/js/blocks-sound.js`,
   `${BASE}/js/blocks-pop.js`,
   `${BASE}/js/blocks-motion.js`,
+  `${BASE}/js/blocks-flip.js`,
   `${BASE}/js/blocks-draw.js`,
   `${BASE}/js/blocks-engine.js`,
   `${BASE}/js/blocks-main.js`,
   // Blocks pass 2: local arcade fonts and short popup cues.
   `${BASE}/assets/fonts/lilita-one-400.woff2`,
   `${BASE}/assets/fonts/mochiy-pop-one-kana.woff2`,
-  `${BASE}/assets/blocks/pop-letter.wav`,
-  `${BASE}/assets/blocks/pop-word.wav`,
-  // Blocks pass 6: small offline photographs; the game decodes rooms on approach.
-  `${BASE}/assets/blocks/rooms/factory.webp`,
-  `${BASE}/assets/blocks/rooms/mushroom.webp`,
-  `${BASE}/assets/blocks/rooms/upside-down.webp`,
-  `${BASE}/assets/blocks/rooms/golden-toilet.webp`,
-  `${BASE}/assets/blocks/rooms/ghost-kitchen.webp`,
-  `${BASE}/assets/blocks/rooms/booha-brain.webp`,
+  `${BASE}/assets/blocks/pop-letter.mp3`,
+  `${BASE}/assets/blocks/pop-word.mp3`,
+  // Blocks room photographs load when the player enters or approaches a room.
+  // The assets runtime route caches each requested photo for subsequent offline play.
   `${BASE}/family-room.css`,
   `${BASE}/family-room.js`,
   `${BASE}/family-room-exploration.js`,

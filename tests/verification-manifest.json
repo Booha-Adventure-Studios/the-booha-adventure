@@ -11,6 +11,36 @@
   },
   "exceptions": [
     {
+      "path": "tests/blocks-pass2.test.cjs",
+      "status": "verify",
+      "reason": "Blocks pass 2: bilingual popup rendering, local fonts and compressed popup cues, event priorities, combo counter, pause and reset."
+    },
+    {
+      "path": "tests/blocks-pass3.test.cjs",
+      "status": "verify",
+      "reason": "Blocks pass 3: animation follows immediate legal grid actions, touchscreen hard drop, impact and row settling, particle limits and reduced motion."
+    },
+    {
+      "path": "tests/blocks-pass4.test.cjs",
+      "status": "verify",
+      "reason": "Blocks pass 4: shared Web Audio context, effect instruments, rate limits, voice priorities, independent volume, interruptions and result jingle."
+    },
+    {
+      "path": "tests/blocks-pass5.test.cjs",
+      "status": "verify",
+      "reason": "Blocks pass 5: original adaptive scores, tempo, musical transitions, beat visuals, inversion variation, mute and audio-clock recovery."
+    },
+    {
+      "path": "tests/blocks-pass6.test.cjs",
+      "status": "verify",
+      "reason": "Blocks pass 6: six photographic rooms, level progression, per-room music, lazy loading and runtime caching, transitions, image limits and reduced motion."
+    },
+    {
+      "path": "tests/blocks-pass7.test.cjs",
+      "status": "verify",
+      "reason": "Blocks pass 7: warned inversion at piece boundaries, screen-relative inputs, unchanged scoring, upright text, return, pause and reduced motion."
+    },
+    {
       "path": "tests/booha-dash-integration.test.cjs",
       "status": "verify",
       "reason": "Dash weekly arcade backfill, profile cabinet, score persistence and practice isolation, Sunday rollover, Karasuki entrance and cache."

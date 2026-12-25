@@ -94,8 +94,8 @@ async function main(){
     }
   };
   const popupBuffers={
-    'blocks:pop-letter.wav':{duration:0.14},
-    'blocks:pop-word.wav':{duration:0.26}
+    'blocks:pop-letter.mp3':{duration:0.14},
+    'blocks:pop-word.mp3':{duration:0.26}
   };
   const box={
     document,Audio:Media,localStorage:{removeItem:noop,getItem:()=>null},

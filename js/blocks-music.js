@@ -53,14 +53,14 @@ function blockMusicProfile(){
   else if(colorOverride==='silver'||colorOverride==='gold') name=colorOverride;
   else if(combo>=5) name='fast';
 
-  const song=BLOCK_SONGS[name];
+  const song=BLOCK_SONGS[name],inverted=blockMusic.scene==='flip';
   const levelRise=Math.min(15,(currentLevel-1)*2.2);
   const comboRise=Math.min(9,combo*0.85);
-  const tempo=name==='boo'?song.tempo:Math.min(174,song.tempo+levelRise+comboRise+pressure*10);
+  const tempo=name==='boo'?song.tempo:Math.min(174,song.tempo+levelRise+comboRise+pressure*10+(inverted?7:0));
   const fever=colorOverride?0.12:0;
-  const energy=Math.min(1,0.12+pressure*0.55+Math.min(0.28,combo*0.055)+Math.min(0.24,(currentLevel-1)*0.035)+fever);
-  const cutoff=name==='danger'?2600:name==='boo'?1700:name==='silver'?8300:7200-pressure*1400;
-  return {name,song,tempo,energy,cutoff};
+  const energy=Math.min(1,0.12+pressure*0.55+Math.min(0.28,combo*0.055)+Math.min(0.24,(currentLevel-1)*0.035)+fever+(inverted?0.10:0));
+  const cutoff=name==='danger'?(inverted?2200:2600):name==='boo'?1700:name==='silver'?8300:inverted?4800:7200-pressure*1400;
+  return {name,song,tempo,energy,cutoff,inverted};
 }
 
 function musicTarget(param,value,at,tau){
@@ -289,9 +289,10 @@ function musicPad(frame,chord,vol){
   }
 }
 
-function scheduleBlockMusicStep(song,index,at,len,energy,channel){
+function scheduleBlockMusicStep(song,index,at,len,energy,channel,inverted=false){
   const s=index%song.steps,bar=Math.floor(index/song.steps);
-  const chord=song.chords[bar],melody=song.melody[bar][s];
+  // The ceiling arrangement plays each written melody bar backwards.
+  const chord=song.chords[bar],melody=song.melody[bar][inverted?song.steps-1-s:s];
   const frame={at,len,song,channel};
   const style=song.style,root=chord[0],active=energy>=0.35,hot=energy>=0.63;
 
@@ -404,7 +405,7 @@ function tickBlockMusic(){
       switchBlockSong(profile.name,music.nextAt);
     const song=BLOCK_SONGS[music.song],len=30/music.tempo;
     if(music.step%2===0)music.beats.push(music.nextAt);
-    try{scheduleBlockMusicStep(song,music.step,music.nextAt,len,music.energy,music.channel);}catch(_){}
+    try{scheduleBlockMusicStep(song,music.step,music.nextAt,len,music.energy,music.channel,profile.inverted);}catch(_){}
     music.nextAt+=len;
     music.step=(music.step+1)%(song.steps*song.melody.length);
   }

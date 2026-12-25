@@ -131,9 +131,13 @@ assert.equal(reduced.run('roomView.fade'),1);
 assert.equal(reduced.run('roomView.outgoing'),null);
 assert.equal(reduced.run('roomView.art.room.id'),'mushroom','reduced motion switches the photo immediately');
 
+const sw=read('sw.js');
+const coreAssets=sw.match(/const CORE_ASSETS = \[(.*?)\];/s)[1];
+const assetPrefixes=sw.match(/const ASSET_PREFIXES = \[(.*?)\];/s)[1];
+assert.ok(assetPrefixes.includes('${BASE}/assets/')&&sw.includes('cacheFirst(request, ASSET_CACHE)'),'requested room photos use the runtime asset cache');
 for(const id of ['factory','mushroom','upside-down','golden-toilet','ghost-kitchen','booha-brain']){
   const relative='assets/blocks/rooms/'+id+'.webp';
   assert.ok(fs.existsSync(path.join(root,relative)),relative);
-  assert.ok(read('sw.js').includes(relative),relative+' is available offline');
+  assert.ok(!coreAssets.includes(relative),relative+' must load on demand within the install budget');
 }
 console.log('Blocks pass 6: six rooms, real level progression, room music, photo loading, crossfades, cached-image limits, fallback and reduced motion passed.');
