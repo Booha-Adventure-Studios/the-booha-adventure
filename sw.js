@@ -289,6 +289,8 @@ const CURRENT_CACHES = {
   // (js/invaders-hud.js). No bump.
   // Booha Destruction pass 1: round records survive NEXT, START OVER asks first, shorter
   // waits, Ultimate and Nightmare fixed (js/destruction_1.js). No bump.
+  // Booha Destruction pass 2: sound, music and pop words in code (js/destruction-sound.js,
+  // -songs.js, -music.js, -pop.js); its MP3s are gone. No bump.
   // Drifter voices pass 1: utsuroba.html and karasuki.html load the voice files
   // (js/utsuroba-voice.js, js/utsuroba-voice-lines.js) and Talk Time House's tap
   // rules; Karasuki clues follow the quest's reading level (js/karasuki.js).

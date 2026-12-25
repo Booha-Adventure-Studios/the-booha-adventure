@@ -87,6 +87,14 @@
   <link rel="preload" href="./assets/destruction/destruction-1.webp" as="image" />
   <link rel="stylesheet" href="./theme/save-ui.css" />
   <style>
+    @font-face {
+      font-family: "Booha Pop"; font-weight: 100 900; font-display: swap;
+      src: url("./assets/fonts/lilita-one-400.woff2") format("woff2");
+    }
+    @font-face {
+      font-family: "Booha Pop JP"; font-weight: 100 900; font-display: swap;
+      src: url("./assets/fonts/mochiy-pop-one-kana.woff2") format("woff2");
+    }
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       width: 100%; height: 100%;
@@ -134,26 +142,6 @@
       assets: {
         bg: './assets/destruction/destruction-1.webp'
       },
-      audio: {
-        // Material hit/break/pull/snap/rubble/death sounds are recorded
-        // clips (right-sized mono MP3) as of the "real audio files" pass;
-        // only the floor-bounce/landing sound stays procedural (see
-        // playBounceSFX in destruction_1.js).
-        win:        './assets/destruction/100.mp3',
-        fail:       './assets/destruction/fail.mp3',
-        woodHit:    './assets/destruction/sounds/wood.mp3',
-        woodBreak:  './assets/destruction/sounds/wood_break.mp3',
-        stoneHit:   './assets/destruction/sounds/stone.mp3',
-        stoneBreak: './assets/destruction/sounds/rock_break.mp3',
-        glassHit:   './assets/destruction/sounds/glass.mp3',
-        glassBreak: './assets/destruction/sounds/glass_break.mp3',
-        softHit:    './assets/destruction/sounds/rubber.mp3',
-        softBreak:  './assets/destruction/sounds/rubberb_break.mp3',
-        pull:       './assets/destruction/sounds/rubberband.mp3',
-        snap:       './assets/destruction/sounds/twang.mp3',
-        rubble:     './assets/destruction/sounds/many_break.mp3',
-        explosion:  './assets/destruction/sounds/booha_explosion.mp3'
-      },
       gameplay: {
         ghostsPerRound: 3,
         targetPercent:  100
@@ -170,6 +158,12 @@
     checkRotate();
   </script>
 
+  <!-- Sound first: the band and the pop words use it, the engine uses all of them. -->
+  <script src="./js/booha-sfx.js"></script>
+  <script src="./js/destruction-sound.js"></script>
+  <script src="./js/destruction-songs.js"></script>
+  <script src="./js/destruction-music.js"></script>
+  <script src="./js/destruction-pop.js"></script>
   <script src="./js/destruction_levels_1.js"></script>
   <script src="./js/destruction_1.js"></script>
 

@@ -40,7 +40,7 @@ async function open(store) {
     performance: { now: () => now }, requestAnimationFrame() {}, console: { ...console, warn() {} }, fetch: () => Promise.reject(new Error('no sound here')),
     setTimeout: (fn, ms) => { timers.push({ fn, at: now + ms, id: ++ids }); return ids; }, clearTimeout: id => { timers = timers.filter(t => t.id !== id); }
   });
-  vm.runInContext(read('js/destruction_levels_1.js'), context);
+  ['destruction-sound', 'destruction-songs', 'destruction-music', 'destruction-pop', 'destruction_levels_1'].forEach(f => vm.runInContext(read(`js/${f}.js`), context));
   vm.runInContext(engine(), context);
   await new Promise(done => setTimeout(done, 20));
   const g = window.game, gs = g.gs;

@@ -36,9 +36,9 @@
     },
     "js/destruction_1.js": {
       "kind": "exception",
-      "ceiling": 4238,
-      "listedAt": 4138,
-      "reason": "Arcade game (Booha Destruction): self-contained, rarely changed; splitting buys little."
+      "ceiling": 3897,
+      "listedAt": 3797,
+      "reason": "Arcade game (Booha Destruction): being rebuilt in passes; sound, music and pop words have moved to their own files."
     },
     "js/grimmerglen.js": {
       "kind": "split-later",

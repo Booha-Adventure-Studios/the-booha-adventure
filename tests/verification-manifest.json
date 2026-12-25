@@ -286,6 +286,11 @@
       "reason": "Booha Destruction: records survive NEXT, starting over asks first, short waits, and Ultimate and Nightmare do what they say."
     },
     {
+      "path": "tests/destruction-pass2.test.cjs",
+      "status": "verify",
+      "reason": "Booha Destruction: every sound and song made in code, ten ghost voices, sound that rebuilds itself, and the pop words."
+    },
+    {
       "path": "tests/invaders-pass3.test.cjs",
       "status": "verify",
       "reason": "Current Booha Invaders pass 3 contract."

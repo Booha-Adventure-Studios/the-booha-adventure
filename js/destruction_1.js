@@ -18,7 +18,6 @@
 
   const CFG    = window.BOOHA_CFG   || {};
   const ASSETS = CFG.assets         || {};
-  const AUDIO  = CFG.audio          || {};
 
   // ── Layout constants ────────────────────────────────
   const W = 1280, H = 720;
@@ -54,6 +53,7 @@
 
   const IS_MOBILE = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)
     || window.innerWidth < 768;
+  const POP_FONT = '"Booha Pop","Booha Pop JP",system-ui,sans-serif';
   const REDUCED_MOTION = !!(window.matchMedia &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const LOW_POWER = IS_MOBILE || REDUCED_MOTION ||
@@ -178,384 +178,42 @@
   window.addEventListener('orientationchange', checkOrientation);
   checkOrientation();
 
-  // ── Audio ────────────────────────────────────────────
-  let AC = null;
+  // ── Sound ────────────────────────────────────────────
+  // Every sound and the music are made in code: destruction-sound.js,
+  // destruction-songs.js and destruction-music.js. Words that pop up are in
+  // destruction-pop.js. This file only says what happened.
+  const Sound = window.DestructionSound, Music = window.DestructionMusic, Pop = window.DestructionPop;
   const AUDIO_PREF_KEY = 'booha_destruction_muted';
-  const AUDIO_STATE = {
-    muted:false, warned:new Set(), ready:false,
-    master:0.82, maxVoices:8, activeVoices:0,
-    lastPlayed:new Map(), activeBufferSFX:[],
-    landingBurst:{count:0, last:0}
-  };
-
-  function audioWarn(key, error) {
-    if (AUDIO_STATE.warned.has(key)) return;
-    AUDIO_STATE.warned.add(key);
-    console.warn(`[Booha Destruction] Audio unavailable: ${key}`, error || '');
-  }
-
-  function getAC() {
-    if (!AC) {
-      const AudioCtor = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtor) { audioWarn('AudioContext'); return null; }
-      try { AC = new AudioCtor(); }
-      catch (e) { audioWarn('AudioContext', e); return null; }
-    }
-    if (AC.state === 'suspended') {
-      try { const resume = AC.resume(); if (resume?.catch) resume.catch(e => audioWarn('resume', e)); }
-      catch (e) { audioWarn('resume', e); }
-    }
-    AUDIO_STATE.ready = true;
-    return AC;
-  }
-  const audioBuffers = {};
-  const audioPromises = {};
-  async function loadBuffer(key, src) {
-    if (!src || audioBuffers[key]) return audioBuffers[key] || null;
-    if (audioPromises[key]) return audioPromises[key];
-    audioPromises[key] = (async () => {
-      try {
-        const res = await fetch(src);
-        const ab  = await res.arrayBuffer();
-        const ac = getAC();
-        if (!ac) return null;
-        audioBuffers[key] = await ac.decodeAudioData(ab);
-        return audioBuffers[key];
-      } catch(e) {
-        audioWarn(`voice:${key}`, e);
-        return null;
-      } finally {
-        delete audioPromises[key];
-      }
-    })();
-    return audioPromises[key];
-  }
-  function playBuffer(key, vol=1) {
-    if (AUDIO_STATE.muted) return;
-    const buf = audioBuffers[key]; if (!buf) return;
-    if (AUDIO_STATE.activeVoices >= AUDIO_STATE.maxVoices) return;
-    try {
-      const ac = getAC(); if (!ac) return;
-      const src = ac.createBufferSource(), gain = ac.createGain();
-      src.buffer = buf; gain.gain.value = Math.max(0, Math.min(1, vol * AUDIO_STATE.master));
-      src.connect(gain); gain.connect(ac.destination); src.start();
-      AUDIO_STATE.activeVoices++;
-      src.onended = () => { AUDIO_STATE.activeVoices=Math.max(0,AUDIO_STATE.activeVoices-1); };
-    } catch(e) {}
-  }
-  // Material/UI sound effects — decoded AudioBuffers played through the
-  // same WebAudio graph as the character voice lines below, instead of a
-  // pool of <audio> elements. Keeps the cooldown/priority/voice-stealing
-  // behavior the old Audio-pool version had, on its own voice budget
-  // (separate from playBuffer's, so a flurry of hit sounds can't crowd
-  // out a character's launch line or a celebration pop).
-  function playBufferSFX(key, vol=1, rate=1, channel=key, cooldownMs=0, priority=0) {
-    if (!key || AUDIO_STATE.muted) return;
-    const buf = audioBuffers[key]; if (!buf) return;
-    const now = performance.now();
-    const last = AUDIO_STATE.lastPlayed.get(channel) || 0;
-    if (cooldownMs && now - last < cooldownMs) return;
-    AUDIO_STATE.lastPlayed.set(channel, now);
-    AUDIO_STATE.activeBufferSFX = AUDIO_STATE.activeBufferSFX.filter(v => !v.ended);
-    if (AUDIO_STATE.activeBufferSFX.length >= AUDIO_STATE.maxVoices) {
-      if (priority < 2) return;
-      const oldest = AUDIO_STATE.activeBufferSFX.shift();
-      try { oldest.node.stop(); } catch(e) {}
-    }
-    try {
-      const ac = getAC(); if (!ac) return;
-      const src = ac.createBufferSource(), gain = ac.createGain();
-      src.buffer = buf;
-      src.playbackRate.value = rate;
-      gain.gain.value = Math.max(0, Math.min(1, vol * AUDIO_STATE.master));
-      src.connect(gain); gain.connect(ac.destination);
-      const voice = { node: src, ended: false };
-      src.onended = () => { voice.ended = true; };
-      src.start();
-      AUDIO_STATE.activeBufferSFX.push(voice);
-    } catch(e) { audioWarn(key, e); }
-  }
-  function synthPop(freq=500, vol=0.3, dur=0.08) {
-    try {
-      if (AUDIO_STATE.muted) return;
-      if (AUDIO_STATE.activeVoices >= AUDIO_STATE.maxVoices) return;
-      const ac = getAC(); if (!ac) return;
-      const o = ac.createOscillator(), g = ac.createGain();
-      o.connect(g); g.connect(ac.destination); o.type = 'sine';
-      o.frequency.setValueAtTime(freq, ac.currentTime);
-      o.frequency.exponentialRampToValueAtTime(freq * 0.38, ac.currentTime + dur);
-      g.gain.setValueAtTime(vol * AUDIO_STATE.master, ac.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
-      o.start(ac.currentTime); o.stop(ac.currentTime + dur + 0.01);
-      AUDIO_STATE.activeVoices++;
-      o.onended = () => { AUDIO_STATE.activeVoices=Math.max(0,AUDIO_STATE.activeVoices-1); };
-    } catch(e) {}
-  }
-
-  // ── Procedural material SFX — modal-synthesis pass v3 ──────────
-  // v3, after another playtest round flagged the pull, block hits/breaks,
-  // and bounce as all still not landing. The fix isn't just "louder" —
-  // v2 had every sound pitch-BEND (a swooping frequency ramp), including
-  // the block impacts, which is what a squish or a stretch should sound
-  // like but is NOT what a real material impact sounds like. A struck
-  // material rings at roughly fixed frequencies (its resonant modes) and
-  // then decays — it doesn't swoop. So this pass splits sound design
-  // into two families:
-  //   - Material impacts (wood/stone/glass): modal synthesis — a small
-  //     stack of STATIC harmonic/inharmonic partials (sine/triangle
-  //     oscillators at fixed frequencies) with a decay time and noise
-  //     texture tuned per material, per the physical-modeling approach
-  //     you found. Wood = warm, moderate decay, low harmonics. Stone =
-  //     a single low sub-bass thump with almost no ring — heavy, dead,
-  //     over fast. Glass = bright inharmonic high partials that ring
-  //     noticeably longer than either. That decay-time hierarchy
-  //     (stone shortest, wood medium, glass longest) is what should
-  //     make them tellable apart with your eyes closed.
-  //   - Gesture/motion sounds (soft squish, pull creak, bounce, launch)
-  //     keep pitch-bending, since those really are motion, not a struck
-  //     resonance — a squish, a stretch, and an arc all naturally glide.
-  // Everything is still boosted (SYNTH_BOOST) and still cartoon-loud on
-  // purpose; the difference is *which* sounds get the toon swoop.
-  const SYNTH_BOOST = 1.6;
-  function g1(x) { return Math.min(1, x); }
-  let noiseBuffer = null;
-  function getNoiseBuffer(ac) {
-    if (noiseBuffer) return noiseBuffer;
-    const len = Math.floor(ac.sampleRate * 3);
-    noiseBuffer = ac.createBuffer(1, len, ac.sampleRate);
-    const data = noiseBuffer.getChannelData(0);
-    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
-    return noiseBuffer;
-  }
-  function synthCooldownOk(channel, cooldownMs) {
-    const now = performance.now();
-    const last = AUDIO_STATE.lastPlayed.get(channel) || 0;
-    if (cooldownMs && now - last < cooldownMs) return false;
-    AUDIO_STATE.lastPlayed.set(channel, now);
-    return true;
-  }
-  // A short filtered-noise impact burst — the shared "thud/crunch"
-  // texture layer every material's modal ring sits on top of.
-  function playNoiseImpact(ac, now, freq, q, dur, vol, type) {
-    const noise = ac.createBufferSource();
-    noise.buffer = getNoiseBuffer(ac);
-    const filter = ac.createBiquadFilter();
-    filter.type = type || 'bandpass';
-    filter.frequency.setValueAtTime(freq, now);
-    if (q != null) filter.Q.setValueAtTime(q, now);
-    const gain = ac.createGain();
-    gain.gain.setValueAtTime(g1(vol), now);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-    noise.connect(filter).connect(gain).connect(ac.destination);
-    noise.start(now, rnd(0, 2)); noise.stop(now + dur);
-  }
-
-  // Wood — recorded clip (wood.mp3), played through the shared buffer-SFX
-  // voice budget. Light playbackRate jitter (0.94–1.06) on repeatable hits
-  // for variety; break/rubble/explosion stay at rate 1 since those are
-  // rarer, more significant one-off moments.
-  function playWoodSFX(vol=1) {
-    if (AUDIO_STATE.muted) return;
-    const rate = 0.94 + rnd() * 0.12;
-    playBufferSFX('woodHit', Math.max(0.45, Math.min(1, vol)), rate, 'wood-hit', 0, 0);
-  }
-  // Wood break — a dedicated break clip (wood_break.mp3), not the hit
-  // sound plus procedural debris.
-  function playWoodBreakSFX() {
-    if (AUDIO_STATE.muted) return;
-    playBufferSFX('woodBreak', 1, 1, 'break-wood', 150, 1);
-  }
-  // Stone — recorded clip (stone.mp3).
-  function playStoneSFX(vol=1) {
-    if (AUDIO_STATE.muted) return;
-    const rate = 0.94 + rnd() * 0.12;
-    playBufferSFX('stoneHit', Math.max(0.45, Math.min(1, vol)), rate, 'stone-hit', 0, 0);
-  }
-  // Stone break — a dedicated break clip (rock_break.mp3).
-  function playStoneBreakSFX() {
-    if (AUDIO_STATE.muted) return;
-    playBufferSFX('stoneBreak', 1, 1, 'break-stone', 160, 1);
-  }
-  // Soft/rubber — recorded clip (rubber.mp3).
-  function playSoftSFX(vol=1) {
-    if (AUDIO_STATE.muted) return;
-    const rate = 0.94 + rnd() * 0.12;
-    playBufferSFX('softHit', Math.max(0.55, Math.min(1, vol)), rate, 'soft-hit', 0, 0);
-  }
-  // Soft break — a dedicated break clip (rubberb_break.mp3).
-  function playSoftBreakSFX() {
-    if (AUDIO_STATE.muted) return;
-    playBufferSFX('softBreak', 1, 1, 'break-soft', 150, 1);
-  }
-  // Rubble — cascading tower-collapse debris (many_break.mp3).
-  function playRubbleSFX() {
-    if (AUDIO_STATE.muted) return;
-    playBufferSFX('rubble', 1, 1, 'rubble', 260, 1);
-  }
-  // Glass crack — recorded clip (glass.mp3). Used per-hit (sndHit); no
-  // cooldown of its own since sndHit() already gates all hits to HIT_COOL.
-  function playGlassSFX(vol=1) {
-    if (AUDIO_STATE.muted) return;
-    const rate = 0.94 + rnd() * 0.12;
-    playBufferSFX('glassHit', Math.max(0.45, Math.min(1, vol)), rate, 'glass-hit', 0, 0);
-  }
-  // Glass shatter — the big destroy-moment crash (glass_break.mp3).
-  function playGlassShatterSFX() {
-    if (AUDIO_STATE.muted) return;
-    playBufferSFX('glassBreak', 1, 1, 'glass-shatter', 170, 1);
-  }
-  // Bounce/ground contact — a rubbery down-then-up pitch bend (this one
-  // stays a gesture sound, not a modal one — it's motion, not a struck
-  // resonance) over a low noise thump for real floor-contact weight, so
-  // it doesn't read as a thin pure tone. Pitch, punch, and thump all
-  // scale continuously with impact speed.
-  function playBounceSFX(speed, delaySec=0) {
-    if (AUDIO_STATE.muted) return;
-    if (delaySec <= 0 && !synthCooldownOk('bounce', 70)) return;
-    try {
-      const ac = getAC(); if (!ac) return;
-      const now = ac.currentTime + Math.max(0, delaySec), m = AUDIO_STATE.master * SYNTH_BOOST;
-      const energy = Math.max(0, Math.min(1, speed / 40));
-      const peak = 130 + energy * 260;
-      const dur = 0.08 + energy * 0.24;
-      const osc = ac.createOscillator(), g = ac.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(peak * 1.35, now);
-      osc.frequency.exponentialRampToValueAtTime(peak * 0.45, now + dur * 0.4);
-      osc.frequency.exponentialRampToValueAtTime(peak * 0.9, now + dur);
-      g.gain.setValueAtTime(g1((0.5 + energy * 0.45) * m), now);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-      osc.connect(g).connect(ac.destination);
-      osc.start(now); osc.stop(now + dur + 0.02);
-      playNoiseImpact(ac, now, 140, 0.9, 0.05 + energy*0.05, (0.3 + energy*0.35)*m, 'lowpass');
-    } catch (e) { audioWarn('bounce', e); }
-  }
-  // Rolling/sliding friction — a soft, continuously-updated noise loop
-  // tied to the Booha's live ground speed while it rolls to a stop
-  // (above dead-stop, below the bounce threshold). Lazily created the
-  // first time it's needed; its gain/filter are nudged toward a new
-  // target every frame from updateBooha() via updateRollingFrictionSFX
-  // (setTargetAtTime, never a hard jump) — this is never a fire-and-
-  // forget "start once" node. Every place the Booha can stop being
-  // relevant — settle, reset, pause, mute, a fresh shot — calls
-  // stopRollingFrictionSFX() directly and unconditionally, the same
-  // "wire it into every exit path" lesson the old pull drone taught.
-  let rollFriction = null; // { noise, filter, gain }
-  function updateRollingFrictionSFX(spd, active) {
-    if (AUDIO_STATE.muted || !active || spd < ROLL_MIN_SPEED) { stopRollingFrictionSFX(); return; }
-    try {
-      const ac = getAC(); if (!ac) { stopRollingFrictionSFX(); return; }
-      const now = ac.currentTime;
-      const energy = Math.max(0, Math.min(1, (spd - ROLL_MIN_SPEED) / (ROLL_MAX_SPEED - ROLL_MIN_SPEED)));
-      if (!rollFriction) {
-        const noise = ac.createBufferSource();
-        noise.buffer = getNoiseBuffer(ac); noise.loop = true;
-        const filter = ac.createBiquadFilter();
-        filter.type = 'bandpass'; filter.Q.value = 0.8; filter.frequency.value = 400;
-        const gain = ac.createGain(); gain.gain.value = 0.0001;
-        noise.connect(filter).connect(gain).connect(ac.destination);
-        noise.start(now, rnd(0, 2));
-        rollFriction = { noise, filter, gain };
-      }
-      const m = AUDIO_STATE.master * SYNTH_BOOST;
-      rollFriction.gain.gain.setTargetAtTime(g1((0.045 + energy * 0.2) * m), now, 0.05);
-      rollFriction.filter.frequency.setTargetAtTime(260 + energy * 780, now, 0.08);
-    } catch (e) { audioWarn('roll-friction', e); stopRollingFrictionSFX(); }
-  }
-  function stopRollingFrictionSFX() {
-    if (!rollFriction) return;
-    const node = rollFriction; rollFriction = null;
-    try {
-      const ac = getAC();
-      const now = ac ? ac.currentTime : 0;
-      node.gain.gain.cancelScheduledValues(now);
-      node.gain.gain.setTargetAtTime(0.0001, now, 0.03);
-      setTimeout(() => { try { node.noise.stop(); } catch (e) {} }, 150);
-    } catch (e) {}
-  }
-  // Launch — a quick rising "stretch" sweep into a puff of release air.
-  function playLaunchSFX() {
-    if (AUDIO_STATE.muted) return;
-    if (!synthCooldownOk('launch', 120)) return;
-    try {
-      const ac = getAC(); if (!ac) return;
-      const now = ac.currentTime, m = AUDIO_STATE.master * SYNTH_BOOST;
-      const osc = ac.createOscillator(), g = ac.createGain();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(220, now);
-      osc.frequency.exponentialRampToValueAtTime(880, now + 0.09);
-      g.gain.setValueAtTime(0.001, now);
-      g.gain.exponentialRampToValueAtTime(g1(0.6 * m), now + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
-      const lp = ac.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.setValueAtTime(2200, now);
-      osc.connect(lp).connect(g).connect(ac.destination);
-      osc.start(now); osc.stop(now + 0.12);
-      playNoiseImpact(ac, now + 0.02, 1200, null, 0.14, 0.4*m, 'highpass');
-    } catch (e) { audioWarn('launch', e); }
-  }
-  // Release without firing (snapped back to center, cancelled, paused) —
-  // a soft descending "un-stretch" tick, quieter than the real snap. No
-  // matching recorded clip for this one, so it stays procedural.
-  function playPullReleaseSFX() {
-    if (AUDIO_STATE.muted) return;
-    if (!synthCooldownOk('pull-release', 90)) return;
-    try {
-      const ac = getAC(); if (!ac) return;
-      const now = ac.currentTime, m = AUDIO_STATE.master * SYNTH_BOOST;
-      const osc = ac.createOscillator(), g = ac.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(300, now);
-      osc.frequency.exponentialRampToValueAtTime(120, now + 0.11);
-      g.gain.setValueAtTime(0.001, now);
-      g.gain.exponentialRampToValueAtTime(g1(0.32 * m), now + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
-      osc.connect(g).connect(ac.destination);
-      osc.start(now); osc.stop(now + 0.15);
-    } catch (e) { audioWarn('pull-release', e); }
-  }
-  // Slingshot pull — a single recorded stretch clip (rubberband.mp3),
-  // fired once on pull-start (sndPull) rather than the old per-frame
-  // procedural creak.
-  function playPullSFX() {
-    if (AUDIO_STATE.muted) return;
-    playBufferSFX('pull', 0.9, 1, 'pull', 0, 1);
-  }
-  // The real release — a recorded "TWANG" (twang.mp3).
-  function playSlingshotSnapSFX() {
-    if (AUDIO_STATE.muted) return;
-    playBufferSFX('snap', 1, 1, 'snap', 60, 1);
-  }
-
-  function preloadAudio() {
-    // Decode every material/UI sound into an AudioBuffer up front (same
-    // loadBuffer() the character voices use) so the very first hit of a
-    // round doesn't have to wait on a fetch+decode mid-collision.
-    Object.entries(AUDIO).forEach(([key, src]) => {
-      if (src) loadBuffer(key, src);
-    });
-  }
+  Pop.init({ sounds: {
+    letter: (i, p) => Sound.play('letter', { i, sad:p.sad, pitch:p.pitch }),
+    word: p => Sound.play('word', { sad:p.sad }),
+  } });
 
   function readMutePreference() {
-    try { AUDIO_STATE.muted = window.localStorage?.getItem(AUDIO_PREF_KEY) === '1'; }
-    catch (e) { AUDIO_STATE.muted = false; }
+    try { Sound.setMuted(window.localStorage?.getItem(AUDIO_PREF_KEY) === '1'); }
+    catch (e) { Sound.setMuted(false); }
   }
 
   function toggleMute() {
-    AUDIO_STATE.muted = !AUDIO_STATE.muted;
-    if (AUDIO_STATE.muted) {
-      AUDIO_STATE.activeBufferSFX.forEach(v => { try { v.node.stop(); } catch(e) {} });
-      AUDIO_STATE.activeBufferSFX=[];
-      AUDIO_STATE.lastPlayed.clear();
-      stopRollingFrictionSFX();
-    }
-    try { window.localStorage?.setItem(AUDIO_PREF_KEY, AUDIO_STATE.muted ? '1' : '0'); }
+    Sound.setMuted(!Sound.isMuted());
+    try { window.localStorage?.setItem(AUDIO_PREF_KEY, Sound.isMuted() ? '1' : '0'); }
     catch (e) {}
-    setToast(AUDIO_STATE.muted ? 'Sound off / 音声オフ' : 'Sound on / 音声オン', AUDIO_STATE.muted ? '#aaa' : '#7cfff8');
+    setToast(Sound.isMuted() ? 'Sound off / 音声オフ' : 'Sound on / 音声オン', Sound.isMuted() ? '#aaa' : '#7cfff8');
+    Sound.play('confirm');
   }
-  function celebPops(baseFreq=420) {
-    [0,90,190].forEach((d,i) => setTimeout(() => synthPop(baseFreq + i*125, 0.24, 0.09), d));
+
+  // What the band should be doing just now.
+  function tickMusic() {
+    const playing = gs.phase===P.PLAY;
+    let mood = playing ? 'play' : 'menu';
+    if (pauseOpen||exitConfirmOpen||startOverOpen||helpOpen) mood='menu';
+    else if (performance.now() < gs.hushUntil) mood='rest';
+    else if (playing&&gs.after?.lost) mood='down';
+    else if (playing&&gs.dragging) mood='aim';
+    Music.tick({
+      on:!document.hidden, mood, song:(currentLevel().chapter||1)-1, pct:gs.pct,
+      hurry:playing&&(gs.isLastBooha||(currentRule()?.type==='time_attack'&&gs.ruleTime<15)),
+    });
   }
 
   // ── Booha roster ────────────────────────────────────
@@ -563,7 +221,7 @@
     { id:'booha', name:'Yellow Booha', jpName:'イエローブーハー',
       img:'./assets/destruction/optimized/booha_helmet_512.webp',
       thumb:'./assets/destruction/optimized/booha_helmet_256.webp',
-      sfx:'./assets/destruction/boo-boo.mp3', stock:5, power:'normal',
+      stock:5, power:'normal',
       desc:'Classic. Reliable. Friendly.',
       jp:'ベーシックであんていしたブーハーです。',
       tip:'Aim for the middle of tall stacks — the ricochet does the work.',
@@ -571,7 +229,7 @@
     { id:'heavy', name:'Heavy Booha', jpName:'ヘビーブーハー',
       img:'./assets/destruction/optimized/heavy_booha_512.webp',
       thumb:'./assets/destruction/optimized/heavy_booha_256.webp',
-      sfx:'./assets/destruction/boo-heavy.mp3', stock:3, power:'heavy',
+      stock:3, power:'heavy',
       desc:'2× damage. Craters on landing.',
       jp:'とても強く、かたいブロックをこわします。',
       tip:'Drop it from high up — vertical hits compress blocks hardest.',
@@ -579,7 +237,7 @@
     { id:'rock', name:'Rock Booha', jpName:'ロックブーハー',
       img:'./assets/destruction/optimized/rock_booha_512.webp',
       thumb:'./assets/destruction/optimized/rock_booha_256.webp',
-      sfx:'./assets/destruction/boo-rock.mp3', stock:2, power:'rock',
+      stock:2, power:'rock',
       desc:'Pierces one block. Keeps going.',
       jp:'ブロックをつきぬけて、さらに進みます。',
       tip:'Angle through multiple blocks in a line for chain damage.',
@@ -587,7 +245,7 @@
     { id:'ice', name:'Ice Booha', jpName:'アイスブーハー',
       img:'./assets/destruction/optimized/ice_booha_512.webp',
       thumb:'./assets/destruction/optimized/ice_booha_256.webp',
-      sfx:'./assets/destruction/boo-ice.mp3', stock:2, power:'ice',
+      stock:2, power:'ice',
       desc:'Freezes blocks. They shatter.',
       jp:'ブロックをこおらせます。こおったブロックはこわれやすいです。',
       tip:'Freeze a structural base block — when it shatters, everything above falls.',
@@ -595,7 +253,7 @@
     { id:'fire', name:'Fire Booha', jpName:'ファイアブーハー',
       img:'./assets/destruction/optimized/fire_booha_512.webp',
       thumb:'./assets/destruction/optimized/fire_booha_256.webp',
-      sfx:'./assets/destruction/boo-fire.mp3', stock:2, power:'fire',
+      stock:2, power:'fire',
       desc:'Burns nearby blocks over time.',
       jp:'まわりのブロックをだんだんもやします。',
       tip:'Hit a central block — the burn spreads to everything within range.',
@@ -603,7 +261,7 @@
     { id:'princess', name:'Princess Booha', jpName:'プリンセスブーハー',
       img:'./assets/destruction/optimized/princess_booha_512.webp',
       thumb:'./assets/destruction/optimized/princess_booha_256.webp',
-      sfx:'./assets/destruction/boo-princess.mp3', stock:1, power:'princess',
+      stock:1, power:'princess',
       desc:'Light & bouncy. Spawns 3 minis on first hit!',
       jp:'あたると、ちいさいブーハーに３つに分かれます。',
       tip:'The minis scatter unpredictably — hit a dense cluster for max chaos.',
@@ -611,7 +269,7 @@
     { id:'rainbow', name:'Rainbow Booha', jpName:'レインボーブーハー',
       img:'./assets/destruction/optimized/rainbow_booha_512.webp',
       thumb:'./assets/destruction/optimized/rainbow_booha_256.webp',
-      sfx:'./assets/destruction/boo-rainbow.mp3', stock:1, power:'rainbow',
+      stock:1, power:'rainbow',
       desc:'Turns blocks to glass. Shimmer trail.',
       jp:'ブロックをガラスに変えます。',
       tip:'Glass breaks with one hit — convert a whole wall, then finish it off.',
@@ -619,7 +277,7 @@
     { id:'nightmare', name:'Nightmare Booha', jpName:'ナイトメアブーハー',
       img:'./assets/destruction/optimized/nightmare_booha_512.webp',
       thumb:'./assets/destruction/optimized/nightmare_booha_256.webp',
-      sfx:'./assets/destruction/boo-nightmare.mp3', stock:1, power:'nightmare',
+      stock:1, power:'nightmare',
       desc:'Vanishes, then hits from behind!',
       jp:'きえて、ブロックの うしろから あたります。',
       tip:'Aim at a block you cannot reach from behind. It comes back at the same height.',
@@ -627,7 +285,7 @@
     { id:'monster', name:'Monster Booha', jpName:'モンスターブーハー',
       img:'./assets/destruction/optimized/monster_booha_512.webp',
       thumb:'./assets/destruction/optimized/monster_booha_256.webp',
-      sfx:'./assets/destruction/boo-monster.mp3', stock:1, power:'monster',
+      stock:1, power:'monster',
       desc:'Grows with every bounce. HUGE settle.',
       jp:'はねるたびに大きくなります。',
       tip:'Let it bounce off the floor a few times before it hits the blocks.',
@@ -635,7 +293,7 @@
     { id:'ultimate', name:'Ultimate Booha', jpName:'アルティメットブーハー',
       img:'./assets/destruction/optimized/ultimate_booha_512.webp',
       thumb:'./assets/destruction/optimized/ultimate_booha_256.webp',
-      sfx:'./assets/destruction/boo-ultimate.mp3', stock:1, power:'ultimate',
+      stock:1, power:'ultimate',
       desc:'Hits, then BOOM! Everything near it breaks.',
       jp:'あたると ばくはつして、まわりを ぜんぶ こわします。',
       tip:'Hit the middle of the stack. Magenta blocks can take the blast.',
@@ -671,7 +329,7 @@
     titleCheckpoint: null,
     round: 0, roundN: 1,
     running: false,
-    dragging: false, pullPlayed: false,
+    dragging: false,
     lastHit: 0, flash: 0, bestShot: 0,
     hitStop: 0,
     pct: 0, totalBlocks: 0, brokenBlocks: 0,
@@ -732,6 +390,7 @@
     monsterExplodeStage: 0,
     damageConfetti: [],
     after: null,
+    chain: 0, lastNope: 0, hushUntil: 0, stretchAt: 0,
 
     roundTransitionTimer: null,
     roundToken: 0,
@@ -1276,7 +935,6 @@
     ])));
     gs.imgs.bg = await bgPromise;
     await rosterPromise;
-    preloadAudio();
     buildBackgroundCache();
   }
 
@@ -1284,58 +942,23 @@
     const target = currentLevel().targetPercent || 100;
     if (gs.phase !== P.PLAY || gs.goalReached || gs.pct < target) return;
     gs.goalReached = true;
-    setToast('GOAL REACHED! / クリア!', '#ffe66d', 1400);
+    Pop.say('won');
+    gs.hushUntil=performance.now()+2600;
+    Sound.play(gs.round>=LEVELS.length-1?'finale':'win');
     addShake(3);
     // Let the final break and collapse read for a beat, then resolve the
     // round. Previously 100% looked inert until the shot happened to settle.
-    queueNextRound(() => finishShot(), 700);
+    queueNextRound(() => finishShot(), 1500);
   }
 
-  // ── Audio helpers ────────────────────────────────────
-  function sndPull()   { if (gs.pullPlayed) return; gs.pullPlayed = true; playPullSFX(); }
-  function sndLaunch() {
-    playLaunchSFX();
-    const r = ROSTER[bst.sel];
-    if (!r) return;
-    const playVoice = () => playBuffer(r.id, 0.85);
-    if (audioBuffers[r.id]) playVoice();
-    else loadBuffer(r.id, r.sfx).then(() => { if (audioBuffers[r.id]) playVoice(); });
-  }
-  function sndHit(mat, spd) {
+  // ── What happened, for the ears ──────────────────────
+  function sndHit(mat, spd, x) {
     const now = performance.now(); if (now - gs.lastHit < HIT_COOL) return;
     gs.lastHit = now;
-    const volMult = gs.booha?.power === 'monster' ? Math.min(2, 1 + gs.bounces * 0.15) : 1;
-    const vol = Math.max(0.2, Math.min(1, spd/14)) * volMult;
-    if (mat === 'glass') playGlassSFX(vol);
-    else if (mat === 'stone') playStoneSFX(vol);
-    else if (mat === 'soft') playSoftSFX(vol);
-    else playWoodSFX(vol);
+    Sound.play('hit', { mat, hard:spd/20, x });
     gs.flash = Math.max(gs.flash, spd > 12 ? 0.72 : 0.42);
   }
-  function sndBreak(mat) {
-    if (mat === 'glass') playGlassShatterSFX();
-    else if (mat === 'stone') playStoneBreakSFX();
-    else if (mat === 'soft') playSoftBreakSFX();
-    else playWoodBreakSFX();
-  }
-  function sndRub()   { playRubbleSFX(); }
-  function sndGnd(s) {
-    if (s < 12) return;
-    const nowMs = performance.now();
-    if (nowMs - AUDIO_STATE.landingBurst.last < 220) AUDIO_STATE.landingBurst.count++;
-    else AUDIO_STATE.landingBurst.count = 0;
-    AUDIO_STATE.landingBurst.last = nowMs;
-    const n = AUDIO_STATE.landingBurst.count;
-    const delaySec = n === 0 ? 0 : Math.min(0.32, n * (0.02 + Math.random() * 0.045));
-    playBounceSFX(s, delaySec);
-  }
-  function sndWin()   { playBufferSFX('win',  1, 1, 'win', 300, 3); }
-  function sndFail()  { playBufferSFX('fail', 0.85, 1, 'fail', 300, 3); }
-  function sndUnlock() {
-    [0, 120, 250].forEach((delay, index) => {
-      setTimeout(() => synthPop(520 + index * 160, 0.25, 0.1), delay);
-    });
-  }
+  const deepGhost = power => power==='heavy'||power==='rock'||power==='monster';
 
   // ── FX Spawners ──────────────────────────────────────
   function spawnSparks(x, y, mat, spd, n=8) {
@@ -1407,47 +1030,6 @@
     addShake(8);
   }
 
-// ── CLANG labels ─────────────────────────────────────
-  const clangLabels = [];
-
-  function spawnClangLabel(x, y) {
-    clangLabels.push({
-      x, y: y - 20,
-      vy: -1.2,
-      life: 1,
-      text: pick(['CLANG!', 'NOPE!', 'IMMUNE!']),
-    });
-  }
-
-  function updateClangLabels() {
-    for (let i = clangLabels.length - 1; i >= 0; i--) {
-      const c = clangLabels[i];
-      c.y += c.vy;
-      c.vy *= 0.92;
-      c.life -= 0.028;
-      if (c.life <= 0) clangLabels.splice(i, 1);
-    }
-  }
-
-  function drawClangLabels() {
-    for (const c of clangLabels) {
-      ctx.save();
-      ctx.globalAlpha = clamp(c.life, 0, 1);
-      ctx.font = 'bold 18px system-ui,sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.strokeStyle = 'rgba(0,0,0,0.6)';
-      ctx.lineWidth = 4;
-      ctx.strokeText(c.text, c.x, c.y);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(c.text, c.x, c.y);
-      ctx.restore();
-    }
-  }
-
-
-
-   
   function spawnDetonation(x, y) {
     for (let i = 0; i < burstCount(80, 16); i++) {
       const a = rnd(0,Math.PI*2), mag = rnd(8,32);
@@ -1564,22 +1146,13 @@ function traitGlowColor(block) {
     }
     return '';
   }
-  // ── Death explosions ─────────────────────────────────
-  // ── Death-explosion SFX ─────────────────────────────
-  // A single recorded explosion clip (booha_explosion.mp3), used for all
-  // nine powers — per feedback, one strong, consistent death sound reads
-  // better than nine distinct thin ones. Dispatched once per shot from
-  // triggerDeathExplosion() (guarded there by confettiFired, so this
-  // can't double-fire in normal play).
-  function playDeathSFX(power) {
-    playBufferSFX('explosion', 1, 1, 'death', 150, 2);
-  }
+  // ── How each ghost leaves ────────────────────────────
   function triggerDeathExplosion(b) {
     const x = b.x, y = b.y, power = b.power, ri = b.ri;
     const isLast  = gs.isLastBooha;
     const scale   = (isLast ? 1.6 : 1) * BURST_SCALE;
     const token   = gs.roundToken;
-    playDeathSFX(power);
+    Sound.play('leave', { who:ROSTER[ri].id, x });
 
     switch (power) {
       case 'heavy': {
@@ -1711,7 +1284,6 @@ function traitGlowColor(block) {
             });
           }
           spawnTeleport(spawnX, spawnY);
-          celebPops(300);
         }, 480);
         return;
       }
@@ -1740,7 +1312,6 @@ function traitGlowColor(block) {
               });
             }
             pushCapped(waves, CAP.waves, {x, y, r:4, maxR:(50+count)*scale, life:1, col:'#44ff88'});
-            synthPop(200+delay*0.5, 0.3, 0.12);
           }, delay);
         });
         break;
@@ -1792,7 +1363,6 @@ function traitGlowColor(block) {
           });
         }
         spawnDetonation(x, y);
-        celebPops(700);
         break;
       }
       default: {
@@ -1812,9 +1382,6 @@ function traitGlowColor(block) {
         }
         addShake(6 * scale);
       }
-    }
-    if (power !== 'nightmare' && power !== 'monster') {
-      celebPops(power==='princess'?500 : power==='ultimate'?700 : 420);
     }
   }
 
@@ -1958,7 +1525,6 @@ function traitGlowColor(block) {
             wob:0, wobS:0, wobA:0, pls:0, plsS:0, bounce:0.3, bounced:false,
           });
         }
-        synthPop(600+rnd()*200, 0.12, 0.06);
       }
       c.life -= (c.decay||0.014);
       if (c.y > H+200) c.life = 0;
@@ -2076,17 +1642,17 @@ function traitGlowColor(block) {
 
   // ── Atomic round management ──────────────────────────
   function resetRound() {
-    stopRollingFrictionSFX();
+    Sound.endFall();
     sparks.length=0; waves.length=0; impactBursts.length=0; dusts.length=0; confetti.length=0;
     powers.length=0; scorchMarks.length=0;
     CRACKS.clear(); shake.v=0;
-    gs.dragging=false; gs.pullPlayed=false; gs.bestShot=0; gs.pct=0; gs.brokenBlocks=0; gs.goalReached=false;
+    gs.dragging=false; gs.bestShot=0; gs.pct=0; gs.brokenBlocks=0; gs.goalReached=false;
     gs.roundScore=0;
     gs.roundMultiplier=1; gs.roundShotBonus=0; gs.roundDestructionScore=0;
     gs.shotsUsed=0; gs.collapseCount=0; gs.powerUsed=new Set();
     gs.contractComplete=false; gs.contractBonus=0; gs.cardUnlock=''; gs.cardChapter='';
     gs.ruleComplete=false; gs.ruleBonus=0; gs.ruleFailed=false; gs.ruleTime=0; gs.markedTargetIndex=-1;
-    gs.nearMiss=false;
+    gs.nearMiss=false; gs.chain=0; gs.hushUntil=0; Pop.clear();
     gs.comboPulse=0;
     gs.debTimer=0; gs.shotLock=false; gs.flash=0; gs.hitStop=0; gs.cardIntro=0;
     gs.fireTrail=[]; gs.minis=[]; gs.frozen=new Map(); gs.bounces=0;
@@ -2139,10 +1705,16 @@ function traitGlowColor(block) {
     gs.booha = makeBooha();
   }
 
-  function startRound() { gs.running=true; gs.phase=P.PLAY; }
+  function startRound() {
+    gs.running=true; gs.phase=P.PLAY;
+    const boss=!!currentLevel().boss;
+    Pop.say(boss?'boss':'round', { number:gs.roundN });
+    Sound.play(boss?'boss':'start');
+  }
 
   function showCard(phase, title, sub, accent) {
     gs.phase    = phase;
+    Pop.clear();
     gs.cardTitle= title; gs.cardSub=sub; gs.cardAccent=accent;
     gs.cardIntro=18;
     gs.flash = phase===P.WIN ? 1.1 : 0.35;
@@ -2273,6 +1845,16 @@ function traitGlowColor(block) {
 // ── v4: Block damage ─────────────────────────────────
   // power param (string|null): the Booha power causing this damage.
   // Checks powerBlocked() and applies resist scalar before dealing damage.
+  // One shot's blocks are counted together: the bells climb, the number floats
+  // up, and 3, 5, 8 and 12 earn a word.
+  function countBreak(block, mat) {
+    gs.chain++;
+    Sound.play('break', { mat, n:gs.chain, x:block.x });
+    if (gs.chain>1) Pop.note(`×${gs.chain}`, block.x, block.y-block.h/2-8, gs.chain>=8?'pink':gs.chain>=5?'orange':gs.chain>=3?'gold':'cream');
+    const kind=Pop.wordForCount(gs.chain);
+    if (kind) Pop.say(kind);
+  }
+
   function damageBlock(block, amount, hx, hy, spd, idx, doSFX=true, power=null) {
     if (block.broken || block.frozen) return;
 
@@ -2320,7 +1902,7 @@ function traitGlowColor(block) {
       }
       gs.hitStop=Math.max(gs.hitStop, spd>12 ? 5 : 3);
       addShake(Math.min(10, spd*0.6+4));
-      if (doSFX) sndBreak(mat);
+      countBreak(block, mat);
       gs.debTimer=18;
       markIndexDirty();
       checkSupport();
@@ -2332,6 +1914,7 @@ function traitGlowColor(block) {
   // vanishes and comes back at that block from the far side, at that height.
   function teleportBehind(b, block) {
     b._teleported=true;
+    const from=b.x;
     spawnTeleport(b.x,b.y);
     const clear=x=>!gs.blocks.some(bl=>!bl.broken&&
       dist(x,b.y,clamp(x,bl.x-bl.w/2,bl.x+bl.w/2),clamp(b.y,bl.y-bl.h/2,bl.y+bl.h/2))<b.radius+2);
@@ -2339,6 +1922,7 @@ function traitGlowColor(block) {
     while(x<W-b.radius&&!clear(x)) x+=6;
     const speed=Math.max(14,Math.hypot(b.vx,b.vy)*1.3);
     b.x=Math.min(x,W-b.radius); b.vx=-speed; b.vy=Math.min(b.vy,0)*0.3-1;
+    Sound.play('vanish', { x:from, to:b.x });
     spawnTeleport(b.x,b.y);
   }
 
@@ -2353,8 +1937,8 @@ function traitGlowColor(block) {
     const spd=Math.hypot(b.vx,b.vy);
     if (spd<MIN_IMPACT) return;
     if (b.power==='nightmare'&&!b._teleported) { teleportBehind(b, block); return; }
-    if (b.power==='ultimate'&&!b.fuse) b.fuse=ULTIMATE_FUSE;
-    sndHit(block.material, spd);
+    if (b.power==='ultimate'&&!b.fuse) { b.fuse=ULTIMATE_FUSE; Sound.play('fuse', { x:b.x }); }
+    sndHit(block.material, spd, cx);
     const power=b.power;
 
     // v4: immunity checks
@@ -2390,8 +1974,7 @@ function traitGlowColor(block) {
       }
       block.hitFlash = 0.6;
       addShake(2.5);
-      synthPop(900 + rnd()*200, 0.18, 0.06);
-      spawnClangLabel(cx, cy);
+      if (performance.now()-gs.lastNope>260) { gs.lastNope=performance.now(); Pop.note('NOPE!', cx, cy-24, 'blue'); Sound.play('nope', { x:cx }); }
       const nx=dx===0&&dy===0?1:dx/Math.sqrt(dsq||1), ny=dx===0&&dy===0?0:dy/Math.sqrt(dsq||1);
       const dot=b.vx*nx+b.vy*ny;
       b.vx=(b.vx-2*dot*nx)*BOUNCE; b.vy=(b.vy-2*dot*ny)*BOUNCE;
@@ -2405,15 +1988,15 @@ function traitGlowColor(block) {
     if (power==='fire')     { spawnScorch(cx,cy); }
     if (power==='heavy')    { block.compressY=6; }
     if (power==='princess') { b.impactCompress=1; b.impactCompressDir=Math.atan2(dy,dx); }
-    if (power==='nightmare'){ setTimeout(()=>sndHit(block.material,spd),160); }
 
     if (power==='ice' && !block.frozen) {
-      block.frozen=true; gs.frozen.set(idx,90);
+      block.frozen=true; gs.frozen.set(idx,90); Sound.play('freeze', { x:cx });
       spawnWave(cx,cy,'#aaeeff',50); spawnSparks(cx,cy,'ice',spd,10); addShake(4);
     }
     if (power==='rainbow') {
       if (block.material!=='glass') { block.material='glass'; block.hp=1; block.maxHp=1; }
       spawnWave(cx,cy,'#ff88ff',55);
+      Sound.play('colors', { x:cx });
       // "Convert a whole wall" — everything nearby that isn't already
       // glass and isn't marked convertimmune turns fragile too, so one
       // shot primes a cluster instead of softening a single block.
@@ -2429,6 +2012,7 @@ function traitGlowColor(block) {
     }
     if (power==='princess' && !b.spawnedMinis) {
       b.spawnedMinis=true;
+      Sound.play('split', { x:cx });
       for (let m=0;m<3;m++) {
         const ang=-Math.PI*0.5+rnd(-0.6,0.6);
         gs.minis.push({isMini:true, x:cx, y:cy, vx:Math.cos(ang)*rnd(8,14), vy:Math.sin(ang)*rnd(8,14)-rnd(3,6), radius:B_RADIUS*0.45, launched:true, life:1, ri:b.ri});
@@ -2444,13 +2028,14 @@ function traitGlowColor(block) {
 
     // Fire spread
     if (power==='fire') {
+    Sound.play('ignite', { x:cx });
     gs.blocks.forEach((blk,i)=>{
     if(!blk.broken && dist(blk.x,blk.y,block.x,block.y)<80) applyFireBurn(blk);
    });
  }
 
     if (power==='rock'&&!b.piercedOnce) { b.piercedOnce=true; return; }
-    if (power==='monster') { gs.bounces++; b.radius=Math.min(b.baseRadius*(1+gs.bounces*0.22),B_RADIUS*2.8); }
+    if (power==='monster') { gs.bounces++; Sound.play('grow', { n:Math.min(12,gs.bounces), x:b.x }); b.radius=Math.min(b.baseRadius*(1+gs.bounces*0.22),B_RADIUS*2.8); }
 
     const nx=dx===0&&dy===0?1:dx/Math.sqrt(dsq||1), ny=dx===0&&dy===0?0:dy/Math.sqrt(dsq||1);
     const dot=b.vx*nx+b.vy*ny;
@@ -2486,7 +2071,7 @@ function traitGlowColor(block) {
         if (!block.fallen && block.y + block.h / 2 >= FLOOR_Y) {
           block.y = FLOOR_Y - block.h / 2;
           block.fallen = true;
-          const s = Math.abs(block.vy); sndGnd(s);
+          const s = Math.abs(block.vy); if (s > 5) Sound.play('land', { hard:s/24, x:block.x });
           if (s > 6) {
             spawnDust(block.x, FLOOR_Y);
             spawnDust(block.x + rnd(-20,20), FLOOR_Y);
@@ -2511,7 +2096,7 @@ function traitGlowColor(block) {
           block.falling = false;
           anyFallingLanded = true;
 
-          sndGnd(spd);
+          if (spd > 4) Sound.play('land', { hard:spd/20, x:block.x });
           if (spd > 4) {
             spawnDust(block.x, FLOOR_Y);
             addShake(Math.min(5, spd * 0.25));
@@ -2540,7 +2125,7 @@ function traitGlowColor(block) {
                 block.falling = false;
                 anyFallingLanded = true;
 
-                sndGnd(spd);
+                if (spd > 4) Sound.play('land', { hard:spd/20, x:block.x });
                 if (spd > 4) {
                   spawnDust(block.x, otherTop);
                   addShake(Math.min(4, spd * 0.2));
@@ -2566,7 +2151,7 @@ function traitGlowColor(block) {
       checkSupport();
     }
 
-    if (gs.debTimer > 0) { if (gs.debTimer === 18) sndRub(); gs.debTimer--; }
+    if (gs.debTimer > 0) { if (gs.debTimer === 18 && gs.chain >= 3) Sound.play('rubble'); gs.debTimer--; }
     updateBurning();
     updateFrozen();
 
@@ -2606,18 +2191,28 @@ function traitGlowColor(block) {
   function updateAfterShot() {
     const after=gs.after; if(!after||gs.goalReached)return;
     after.steps++;
-    if(after.steps<after.least||(after.steps<AFTER_MAX&&fieldIsBusy()))return;
+    if(after.steps<after.least||(!after.lost&&after.steps<AFTER_MAX&&fieldIsBusy()))return;
+    // A lost round gets its word before the card covers it.
+    const target=currentLevel().targetPercent||100;
+    if(!after.lost&&gs.phase===P.PLAY&&!bst.stocks.some(n=>n>0)&&gs.pct<target){
+      sayLost(gs.pct>=target-10?'close':'lost');
+      return;
+    }
     gs.after=null;
     finishShot();
+  }
+  function sayLost(kind) {
+    Pop.say(kind); Sound.play(kind==='close'?'close':'lose');
+    gs.after={least:84, steps:0, lost:true};
   }
 
   // ── Update: booha ────────────────────────────────────
   function updateBooha() {
     updateAfterShot();
-    const b=gs.booha; if(!b||!b.launched){ stopRollingFrictionSFX(); return; }
-    if(b.confettiFired){ stopRollingFrictionSFX(); return; }
+    const b=gs.booha; if(!b||!b.launched){ Sound.endFall(); return; }
+    if(b.confettiFired){ Sound.endFall(); return; }
     if(b.tell){
-      stopRollingFrictionSFX();
+      Sound.endFall();
       const fire=updateTell(b);
       if(fire){ b.confettiFired=true; triggerDeathExplosion(b); waitForCalm(b.power==='fire'||b.power==='rainbow'?AFTER_MIN+18:AFTER_MIN); }
       return;
@@ -2655,14 +2250,16 @@ function traitGlowColor(block) {
     if(b.x+b.radius>W){b.x=W-b.radius;b.vx*=-BOUNCE;}
     if(b.y+b.radius>=FLOOR_Y){
       const s=Math.abs(b.vy)*ts;
-      if(s>8){sndGnd(s);spawnDust(b.x,FLOOR_Y);addShake(Math.min(4,s*0.2)*(gs.isLastBooha?1.8:1));}
+      if(s>4)Sound.play('bounce',{hard:s/24,x:b.x});
+      if(s>8){spawnDust(b.x,FLOOR_Y);addShake(Math.min(4,s*0.2)*(gs.isLastBooha?1.8:1));}
       b.y=FLOOR_Y-b.radius; b.vy*=-0.38; b.vx*=0.86;
       if(b.power==='heavy'&&s>10){for(let i=0;i<20;i++)spawnSparks(b.x,FLOOR_Y,'stone',s,1);addShake(8*(gs.isLastBooha?1.8:1));}
       if(b.power==='monster'){gs.bounces++;b.radius=Math.min(b.baseRadius*(1+gs.bounces*0.22),B_RADIUS*2.8);}
     }
     for(let i=0;i<gs.blocks.length;i++)blockCollide(gs.blocks[i],i);
     const spd=Math.hypot(b.vx,b.vy), onFloor=Math.abs(b.y-(FLOOR_Y-b.radius))<3;
-    updateRollingFrictionSFX(spd, onFloor && !b.confettiFired);
+    if(onFloor||b.settledF>0){ Sound.endFall(); if(spd>ROLL_MIN_SPEED)Sound.play('roll',{k:clamp(spd/ROLL_MAX_SPEED,0,1),x:b.x}); }
+    else Sound.fly(b.x,b.y,deepGhost(b.power));
     if(spd<REST_THR&&onFloor){
       b.vx*=0.985; b.vy*=0.985; b.settledF++;
       if(!b.confettiFired&&b.settledF>=SETTLE_NEED){
@@ -2683,7 +2280,7 @@ function traitGlowColor(block) {
     if (gs.shotLock) return;
     gs.after=null;
     gs.shotLock=true;
-    stopRollingFrictionSFX();
+    Sound.endFall();
     gs.timeScale=1;
     const shotsLeft=bst.stocks.reduce((a,v)=>a+v,0);
     gs.ghostsLeft=shotsLeft;
@@ -2707,8 +2304,7 @@ function traitGlowColor(block) {
       gs.roundClears = roundResult.clears;
       gs.roundNewBest = roundResult.isNewBest;
       gs.roundMedalUp = roundResult.medalUp;
-      sndWin();
-      if (newlyUnlocked.length || gs.cardChapter) sndUnlock();
+      if (newlyUnlocked.length || gs.cardChapter) Sound.play('unlock');
       const r=ROSTER[bst.sel], cfg=r.conf, cnt=~~(cfg.burst*1.4*BURST_SCALE);
       for(let i=0;i<cnt;i++){
         const ang=rnd(-Math.PI*0.85,-Math.PI*0.15), mag=rnd(4,20);
@@ -2722,7 +2318,6 @@ function traitGlowColor(block) {
           bounce:rnd(0.2,0.45),bounced:false,
         });
       }
-      celebPops(500);
       const finalRound = gs.round >= LEVELS.length - 1;
       if (finalRound) {
         submitRunScore(true);
@@ -2740,7 +2335,6 @@ function traitGlowColor(block) {
         .filter(Boolean).join('  ·  ');
       gs.cardMetaGood = contract.complete || rule.complete || roundResult.isNewBest || roundResult.medalUp;
     } else if (ruleFailed || shotsLeft<=0) {
-      sndFail();
       const lostStreak = gs.combo;
       gs.combo=0;
       gs.nearMiss = gs.pct >= Math.max(0, target - 10);
@@ -2760,12 +2354,13 @@ function traitGlowColor(block) {
       gs.cardMetaGood = gs.nearMiss;
     } else {
       if (gs.booha && gs.booha.damageThisShot <= 0) {
-        setToast('MISS · AIM FOR THE LOAD', '#aab8c4', 1100);
+        Pop.say('miss'); Sound.play('miss');
       }
       gs.shotLock=false;
       advanceSelector();
       const remaining=bst.stocks.reduce((a,v)=>a+v,0);
       gs.isLastBooha=remaining<=1; gs.timeScale=1;
+      if (remaining===1) { Pop.say('last'); Sound.play('lastone'); }
       gs.booha=makeBooha(); gs.bounces=0;
       gs.fireTrail=[]; gs.minis=[]; gs.frozen=new Map(); gs.damageConfetti=[];
     }
@@ -2776,11 +2371,15 @@ function traitGlowColor(block) {
 
   function updateRuleTimer() {
     const rule = currentRule();
-    if (gs.phase !== P.PLAY || !rule || rule.type !== 'time_attack' || gs.ruleFailed || gs.shotLock) return;
+    if (gs.phase !== P.PLAY || !rule || rule.type !== 'time_attack' || gs.ruleFailed || gs.goalReached || gs.shotLock) return;
+    const before = Math.ceil(gs.ruleTime);
     gs.ruleTime = Math.max(0, gs.ruleTime - FIXED_STEP / 1000);
+    if (Math.ceil(gs.ruleTime) < before && gs.ruleTime > 0 && gs.ruleTime <= 10) Sound.play('clock', { n:before });
     if (gs.ruleTime <= 0) {
       gs.ruleFailed = gs.pct < (currentLevel().targetPercent || 100);
-      finishShot();
+      if (!gs.ruleFailed) { finishShot(); return; }
+      gs.dragging = false; gs.booha = null;
+      sayLost('time');
     }
   }
 
@@ -2816,7 +2415,6 @@ function traitGlowColor(block) {
     updateConfetti();
     updateMinis();
     updateNightmareFlicker();
-    updateClangLabels();
   }
 
   // ── Input ────────────────────────────────────────────
@@ -2925,8 +2523,8 @@ function traitGlowColor(block) {
   function openPause() {
     if (gs.phase !== P.PLAY) return;
     pauseOpen = true;
-    gs.dragging = false; gs.pullPlayed = false;
-    stopRollingFrictionSFX();
+    gs.dragging = false;
+    Sound.endFall();
     needsRender = true;
   }
   function closePause() {
@@ -2962,6 +2560,7 @@ function traitGlowColor(block) {
     }
     if(pauseOpen){
       const hit = pauseHit(p.x,p.y);
+      if(hit) Sound.play('click');
       if(hit === 'resume') closePause();
       else if(hit === 'restart'){ closePause(); loadRound(gs.round); showBriefing(); }
       else if(hit === 'save'){ if(window.BoohaSaveMenu) BoohaSaveMenu.open(); }
@@ -2969,29 +2568,31 @@ function traitGlowColor(block) {
       evt.preventDefault();return;
     }
     const dockAction = controlDockHit(p.x, p.y);
+    if(dockAction && dockAction !== 'mute') Sound.play('click');
 
     if(dockAction === 'mute'){toggleMute();evt.preventDefault();return;}
     if(dockAction === 'help'){openHelp();evt.preventDefault();return;}
     if(dockAction === 'hall' && gs.phase !== P.HALL){showHall();evt.preventDefault();return;}
     if(dockAction === 'exit'){ if(gs.phase===P.PLAY) openPause(); else leaveGame(); evt.preventDefault();return;}
     if(dockAction === 'hall' && gs.phase === P.HALL){returnFromHall();evt.preventDefault();return;}
-    getAC();
+    Sound.wake();
 
     if(gs.phase===P.TITLE){
-      if(htContinue(p.x,p.y)){ synthPop(650, 0.22, 0.07); restoreDestructionCheckpoint(); }
-      else if(htStart(p.x,p.y)){ synthPop(700, 0.26, 0.09); if(gs.titleCheckpoint){startOverOpen=true;needsRender=true;} else startNewRun(); }
-      else if(htSave(p.x,p.y)){ synthPop(450, 0.18, 0.06); if(window.BoohaSaveMenu) BoohaSaveMenu.open(); }
+      if(htContinue(p.x,p.y)){ Sound.play('confirm'); restoreDestructionCheckpoint(); }
+      else if(htStart(p.x,p.y)){ Sound.play('confirm'); if(gs.titleCheckpoint){startOverOpen=true;needsRender=true;} else startNewRun(); }
+      else if(htSave(p.x,p.y)){ Sound.play('click'); if(window.BoohaSaveMenu) BoohaSaveMenu.open(); }
       evt.preventDefault();return;
     }
     if(gs.phase===P.HALL){
       evt.preventDefault();return;
     }
     if(gs.phase===P.BRIEF){
-      if(htAction(p.x,p.y)) startRound();
+      if(htAction(p.x,p.y)){ Sound.play('confirm'); startRound(); }
       evt.preventDefault();return;
     }
     if(gs.phase===P.WIN||gs.phase===P.FAIL){
       if(htAction(p.x,p.y)){
+        Sound.play('confirm');
         if(gs.phase===P.WIN && !gs.campaignComplete) advanceRound();
         else if(gs.phase===P.FAIL && gs.campaignActive){loadRound(gs.round);showBriefing();}
         else {beginCampaign();loadRound(0);showBriefing();}
@@ -3007,13 +2608,13 @@ function traitGlowColor(block) {
     if(slot!==-1&&bst.stocks[slot]>0&&!gs.shotLock){
       bst.sel=slot;if(gs.booha&&!gs.booha.launched)gs.booha=makeBooha();
       ensureRosterImage(slot);
-      loadBuffer(ROSTER[slot].id, ROSTER[slot].sfx);
+      Sound.play('pick', { n:slot });
       evt.preventDefault();evt.stopPropagation();return;
     }
     if(!gs.booha||gs.booha.launched||gs.shotLock||gs.goalReached)return;
     if(!gs.running)startRound();
     if(dist(p.x,p.y,gs.booha.x,gs.booha.y)>gs.booha.radius+24)return;
-    gs.dragging=true;gs.pullPlayed=false;sndPull();
+    gs.dragging=true;gs.stretchAt=0;Sound.play('grab');
     evt.preventDefault();evt.stopPropagation();
   }
   function onMove(evt){
@@ -3022,15 +2623,18 @@ function traitGlowColor(block) {
     const dx=p.x-SLING_X,dy=p.y-SLING_Y,d=Math.min(MAX_PULL,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);
     gs.booha.x=SLING_X+Math.cos(a)*d;
     gs.booha.y=Math.min(SLING_Y+Math.sin(a)*d,FLOOR_Y-gs.booha.radius-4);
+    const notch=Math.round(d/MAX_PULL*12);          // the rubber creaks a little higher at each notch
+    if(notch!==gs.stretchAt){gs.stretchAt=notch;Sound.play('stretch',{k:d/MAX_PULL});}
     evt.preventDefault();
   }
   function onUp(evt){
     if(!gs.dragging)return;
-    gs.dragging=false;gs.pullPlayed=false;
+    gs.dragging=false;
     if(!gs.booha||gs.booha.launched||gs.shotLock)return;
     const dx=SLING_X-gs.booha.x,dy=SLING_Y-gs.booha.y,mag=Math.hypot(dx,dy);
-    if(mag<12){gs.booha.x=SLING_X;gs.booha.y=SLING_Y;playPullReleaseSFX();return;}
-    playSlingshotSnapSFX();
+    if(mag<12){gs.booha.x=SLING_X;gs.booha.y=SLING_Y;Sound.play('letgo');return;}
+    Sound.play('twang', { k:mag/MAX_PULL });
+    gs.chain=0;
     bst.stocks[bst.sel]=Math.max(0,bst.stocks[bst.sel]-1);
     gs.shotsUsed++;
     gs.powerUsed.add(gs.booha.power);
@@ -3039,7 +2643,7 @@ function traitGlowColor(block) {
     gs.isLastBooha=remaining===0;
     if(gs.isLastBooha){addShake(5);gs.timeScale=0.8;}
     spawnWave(SLING_X,SLING_Y,ROSTER[bst.sel]?.conf?.cols?.[0]||'#7cfff8',26);
-    sndLaunch();
+    Sound.play('shout', { who:ROSTER[bst.sel].id });
   }
 
   // ── Draw helpers ─────────────────────────────────────
@@ -3480,7 +3084,6 @@ function traitGlowColor(block) {
     }
     ctx.globalAlpha=1;
     drawScorchMarks();
-    drawClangLabels();
   }
   function drawFlash(){
     if(gs.flash<=0)return;
@@ -3500,9 +3103,9 @@ function traitGlowColor(block) {
       ctx.strokeStyle = isPauseBtn ? 'rgba(124,255,248,0.55)' : isExit ? 'rgba(255,150,150,0.64)' : 'rgba(255,255,255,0.35)';
       ctx.lineWidth = 1.5;
       rr(ctx,item.x,item.y,item.w,item.h,10,true,true);
-      ctx.fillStyle = isPauseBtn ? '#7cfff8' : isExit ? '#ffb0a8' : (item.id === 'mute' && !AUDIO_STATE.muted ? '#7cfff8' : '#fff');
+      ctx.fillStyle = isPauseBtn ? '#7cfff8' : isExit ? '#ffb0a8' : (item.id === 'mute' && !Sound.isMuted() ? '#7cfff8' : '#fff');
       ctx.font = `bold ${item.id === 'hall' ? 11 : isPauseBtn ? 15 : 13}px system-ui,sans-serif`;
-      const label = isBack ? 'BACK' : isPauseBtn ? '❚❚' : (item.id === 'mute' && AUDIO_STATE.muted ? '×' : item.label);
+      const label = isBack ? 'BACK' : isPauseBtn ? '❚❚' : (item.id === 'mute' && Sound.isMuted() ? '×' : item.label);
       ctx.fillText(label, item.x + item.w / 2, item.y + item.h / 2);
     }
     ctx.restore();
@@ -3631,9 +3234,9 @@ function traitGlowColor(block) {
     }
 
     const glowPulse=0.5+0.5*Math.sin(t*0.0016);
-    ctx.font='bold 76px system-ui,sans-serif';ctx.fillStyle='#fff';
+    ctx.font=`76px ${POP_FONT}`;ctx.fillStyle='#fff';
     ctx.shadowColor='#aaa';ctx.shadowBlur=10+glowPulse*6;ctx.fillText('BOOHA',W/2,H/2-115);ctx.shadowBlur=0;
-    ctx.font='bold 40px system-ui,sans-serif';ctx.fillStyle='#ffdd44';ctx.shadowColor='#ffaa00';ctx.shadowBlur=10+glowPulse*8;
+    ctx.font=`40px ${POP_FONT}`;ctx.fillStyle='#ffdd44';ctx.shadowColor='#ffaa00';ctx.shadowBlur=10+glowPulse*8;
     ctx.fillText('DESTRUCTION',W/2,H/2-58);ctx.shadowBlur=0;
 
     ctx.strokeStyle='rgba(124,255,248,0.4)';ctx.lineWidth=1.5;
@@ -3676,7 +3279,7 @@ function traitGlowColor(block) {
     const stats=hallStats();
     ctx.fillStyle='rgba(5,4,14,0.94)';ctx.fillRect(0,0,W,H);
     ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillStyle='#ffdf80';ctx.font='bold 34px system-ui,sans-serif';ctx.fillText('HALL OF FAME / 殿堂',W/2,30);
+    ctx.fillStyle='#ffdf80';ctx.font=`34px ${POP_FONT}`;ctx.fillText('HALL OF FAME / 殿堂',W/2,30);
     ctx.fillStyle='rgba(255,255,255,0.5)';ctx.font='12px system-ui,sans-serif';ctx.fillText(`Your records / きろく · Contracts ${stats.contractClears} · Rules ${stats.ruleClears}`,W/2,54);
     const summary=[
       ['BEST / ベスト',scoreText(gs.highScore),'#ffdf80'],
@@ -3740,7 +3343,7 @@ function traitGlowColor(block) {
     ctx.textAlign='center';ctx.textBaseline='middle';
     ctx.fillStyle=chapter.accent || '#ffdf80';ctx.font='bold 15px system-ui,sans-serif';
     ctx.fillText(`CHAPTER ${level.chapter || 1} · ${level.chapterName || 'CAMPAIGN'}`,W/2,H/2-145);
-    ctx.fillStyle='#fff';ctx.font='bold 44px system-ui,sans-serif';
+    ctx.fillStyle='#fff';ctx.font=`44px ${POP_FONT}`;
     ctx.fillText(level.boss ? `BOSS ROUND ${gs.roundN} · ボスラウンド` : `ROUND ${gs.roundN} · ラウンド`,W/2,H/2-96);
     ctx.fillStyle='rgba(255,255,255,0.82)';ctx.font='bold 21px system-ui,sans-serif';
     ctx.fillText(level.name || '',W/2,H/2-58);
@@ -3817,7 +3420,7 @@ function traitGlowColor(block) {
     const introP=1-clamp(gs.cardIntro/18,0,1);
     const titleScale=0.84+introP*0.16;
     ctx.save();ctx.globalAlpha=0.35+introP*0.65;ctx.translate(W/2,H/2-110);ctx.scale(titleScale,titleScale);
-    ctx.font='bold 70px system-ui,sans-serif';ctx.fillStyle=gs.cardAccent;
+    ctx.font=`70px ${POP_FONT}`;ctx.fillStyle=gs.cardAccent;
     ctx.shadowColor=gs.cardAccent;ctx.shadowBlur=18;ctx.fillText(gs.cardTitle,0,0);ctx.restore();
     ctx.font='20px system-ui,sans-serif';ctx.fillStyle='rgba(255,255,255,0.75)';ctx.fillText(fitText(gs.cardSub, 860),W/2,H/2-54);
     ctx.font='14px system-ui,sans-serif';ctx.fillStyle='rgba(255,255,255,0.45)';
@@ -3918,7 +3521,7 @@ function traitGlowColor(block) {
     ctx.fillStyle='rgba(8,10,18,0.97)';ctx.strokeStyle='rgba(124,255,248,0.55)';ctx.lineWidth=2;
     rr(ctx,m.x,m.y,m.w,m.h,20,true,true);
     ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillStyle='#7cfff8';ctx.font='bold 26px system-ui,sans-serif';ctx.fillText('PAUSED',W/2,m.y+50);
+    ctx.fillStyle='#7cfff8';ctx.font=`26px ${POP_FONT}`;ctx.fillText('PAUSED',W/2,m.y+50);
     ctx.fillStyle='rgba(255,255,255,0.6)';ctx.font='13px system-ui,sans-serif';ctx.fillText('いちじていし',W/2,m.y+76);
 
     for (const b of pauseLayout()){
@@ -3960,6 +3563,7 @@ function traitGlowColor(block) {
     else if(gs.phase===P.BRIEF){drawHUD();drawBriefing();}
     else if(gs.phase===P.WIN||gs.phase===P.FAIL){drawHUD();drawCard();}
     else drawHUD();
+    if(gs.phase===P.PLAY) Pop.draw(ctx,W,H);
     drawToast();
     drawPause();
     drawExitConfirm();
@@ -3974,6 +3578,9 @@ function traitGlowColor(block) {
     lastT=now;
     const workStart = performance.now();
 
+    if(gs.phase===P.PLAY && !pauseOpen) Pop.update(frameMs/1000);
+    Sound.check(now/1000);
+    tickMusic();
     if(gs.phase===P.PLAY && !pauseOpen){
       physicsCarry=Math.min(FIXED_STEP*4,physicsCarry+frameMs);
       let steps=0;
