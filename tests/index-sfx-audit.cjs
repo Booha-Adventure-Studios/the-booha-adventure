@@ -80,8 +80,9 @@ for (const g of ['vocab-speed.js', 'sentence-speed.js']) {
   const feed = fs.readFileSync(path.join(root, 'js', 'feed_booha_1.js'), 'utf8');
   const jingle = fs.readFileSync(path.join(root, 'js', 'bonus-jingle.js'), 'utf8');
   assert(blocks.includes('<script src="./js/booha-sfx.js"></script>') && blocks.includes('<script src="./js/bonus-jingle.js"></script>'), 'Blocks loads the shared engine and the end jingle');
-  assert(!blocks.includes('bgmAudio.volume=0;'), 'Blocks must not unlock with volume 0 (iPad ignores it; the music blips)');
-  assert(/const els=\[bgmAudio,dangerAudio\];[\s\S]*?a\.muted=true/.test(blocks), 'Blocks warms its existing music tracks muted inside the start tap');
+  assert(!/new Audio\(|bgmAudio|dangerAudio/.test(blocks), 'Blocks music and effects are played on the Web Audio context');
+  assert(blocks.includes('ensureBlockEffects(true)') && blocks.includes('const c=effectContext'), 'Blocks starts the shared context on a gesture and reuses it for BGM');
+  assert(blocks.includes('blockMusic.master.gain,blockAudioLevels.music*BLOCK_MUSIC_VOLUME'), 'Blocks sets its independent Web Audio music gain');
   assert(blocks.includes('window.BoohaSFX?.context?.()'), 'Blocks effects use the shared Web Audio context');
   assert(blocks.includes('effectLimiter=effectContext.createDynamicsCompressor()') && blocks.includes('MAX_BLOCK_VOICES=16'), 'Blocks effects have a limiter and a voice ceiling');
   assert(blocks.includes("playBlockSfx('over')") && !/goAudio|playBuffered\(SFX\.gameOver/.test(blocks), 'Blocks plays its Web Audio game-over cue');
@@ -133,7 +134,6 @@ for (const g of ['vocab-speed.js', 'sentence-speed.js']) {
     'js/grimmerglen.js': ['setTrackVolume(grimmerglenMusic', 'setTrackVolume(grimmerglenDance', 'setTrackVolume(boohaChangeAudio, 0)'],
     'js/utsuroba.js': ['setTrackVolume(music, 0.65)', 'setTrackVolume(booDance'],
     'js/karasuki.js': ['setTrackVolume(music, 0.65)'],
-    'js/blocks-music.js': ['setTrackVolume(bgmAudio,0.28)', 'setTrackVolume(dangerAudio,0.55)'],
     'happy_house.html': ['setTrackVolume(bgm, 0.65)'],
   };
   for (const [file, calls] of Object.entries(tracks)) {

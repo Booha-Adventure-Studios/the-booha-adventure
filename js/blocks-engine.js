@@ -264,6 +264,7 @@ function tickGame(){
     return;
   }
   elapsedMs+=STEP_MS;
+  tickBlockMusic();
   tickShake(); tickColorOverride(); tickBlockMotion(STEP_MS/1000); updateHud(); updatePops(STEP_MS/1000);
   if(isClearing){
     clearTick--; draw(); drawPops();
@@ -386,6 +387,7 @@ function finalizeGameOver(){
 /* ── RESET ── */
 function hardReset(){
   stopBlockSounds();
+  resetBlockMusic();
   isGameOver=isPaused=isEnding=isClearing=false;
   score=linesTotal=frameCounter=0;
   lastFrame=null; accumulatedMs=0;

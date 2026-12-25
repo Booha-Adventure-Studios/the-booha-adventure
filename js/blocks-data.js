@@ -42,6 +42,5 @@ const PIECE_MATRICES = {
   X3:  [[0,1,0],[1,1,1],[0,0,0]],
 };
 
-/* Existing audio asset paths. */
+/* Local popup sound assets. Music is rendered by the live band. */
 const BASE='assets/blocks/';
-const BLOCK_TRACKS={bgm:['booha-tetris-january.mp3','booha-tetris-january-2.mp3','booha-tetris-january-3.mp3','bgm4.mp3'],danger:'too-high.mp3'};

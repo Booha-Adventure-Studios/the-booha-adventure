@@ -280,6 +280,7 @@ nameInput?.addEventListener('keydown',e=>{if(e.key==='Enter')submitName();});
 const startOverlay=document.getElementById('startOverlay');
 const startInner=document.getElementById('startInner');
 function showStartOverlay(){
+  pauseBGM();
   stopBlockSounds();
   gameStarted=false;
   updateMemoryCard();

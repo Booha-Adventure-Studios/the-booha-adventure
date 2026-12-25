@@ -13,7 +13,7 @@ class AudioParam {
   setValueAtTime(value,time){this.value=value;this.events.push({value,time});}
   exponentialRampToValueAtTime(value,time){assert.ok(value>0);this.value=value;this.events.push({value,time});}
   cancelScheduledValues(){}
-  setTargetAtTime(value){this.value=value;}
+  setTargetAtTime(value,time,tau){this.value=value;this.events.push({value,time,tau});}
 }
 class AudioNode {
   constructor(){this.connections=[];this.disconnected=false;}
@@ -122,8 +122,7 @@ async function main(){
   assert.equal(unlockCount,1);
   assert.equal(context.compressors.length,1,'one dedicated effects limiter');
   assert.equal(run('effectBus.connections[0]===effectLimiter'),true);
-  assert.equal(run('bgmAudio.playMuted[0]&&dangerAudio.playMuted[0]'),true,'music warms silently');
-  assert.equal(run('bgmAudio.paused&&dangerAudio.paused'),true);
+  assert.equal(run('blockMusic.master'),null,'the band does not start before gameplay');
 
   run("hardReset();gameStarted=true;piece=mkPiece('T');piece.row=6;");
   let before=context.sources.length;
@@ -197,12 +196,13 @@ async function main(){
   assert.equal(run('effectVoices.size'),0,'mute cuts active sounds');
   assert.equal(run("playBlockSfx('bomb')"),false);
   run("setBlockAudioLevel('music',0.5);resumeBGM()");
-  assert.equal(run('bgmAudio.volume'),0.14,'music volume is independent from effects');
-  assert.equal(run('dangerAudio.volume'),0.275);
-  assert.equal(run('bgmAudio.paused'),false);
+  assert.equal(run('blockMusic.playing'),true);
+  assert.equal(run('blockMusic.master.gain.value'),0.5*run('BLOCK_MUSIC_VOLUME'),'music volume is independent from effects');
+  assert.equal(run('blockMusic.context===effectContext'),true,'BGM and effects share the same context');
+  assert.equal(run('effectBus.gain.value'),0);
   run("setBlockAudioLevel('music',0)");
-  assert.equal(run('bgmAudio.paused&&dangerAudio.paused'),true);
-  assert.equal(run('bgmAudio.muted&&dangerAudio.muted'),true);
+  assert.equal(run('blockMusic.playing'),false);
+  assert.equal(run('blockMusic.master.gain.value'),0);
   run("setBlockAudioLevel('effects',0.65)");
   assert.ok(Math.abs(run('effectBus.gain.value')-0.507)<0.001);
   run("playBlockSfx('lock');pauseRun()");
@@ -230,4 +230,5 @@ async function main(){
   assert.equal(run("playBlockSfx('bomb')"),false,'hidden pages do not trigger effects');
   console.log('Blocks pass 4: shared Web Audio, event cues, rate limits, priority cap, independent volume, interruption, pause and result jingle passed.');
 }
-main().catch(error=>{console.error(error);process.exitCode=1;});
+if(require.main===module)main().catch(error=>{console.error(error);process.exitCode=1;});
+module.exports={FakeContext};

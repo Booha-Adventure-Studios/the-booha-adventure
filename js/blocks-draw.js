@@ -230,7 +230,7 @@ function drawHardDropTrails(){
   }
 }
 
-function drawActivePiece(danger){
+function drawActivePiece(danger,beat=0){
   if(isClearing)return;
   const m=syncBlockMotion(piece),cells=blockOccupied(piece);
   const cx=(piece.col+piece.matrix[0].length/2)*CELL;
@@ -239,7 +239,7 @@ function drawActivePiece(danger){
   ctx.save();
   ctx.translate(cx+m.x,cy+m.y);
   ctx.rotate(m.angle+m.lean);
-  const stretch=m.stretch+(BLOCKS_CALM?0:Math.sin(blockClock*6)*0.022);
+  const stretch=m.stretch+(BLOCKS_CALM?0:Math.sin(blockClock*6)*0.022+beat*0.035);
   ctx.scale(1-stretch*0.46,1+stretch);
   ctx.translate(-cx,-cy);
   for(const {r,c} of cells){
@@ -311,11 +311,16 @@ function draw(){
 
   /* Board BG */
   ctx.fillStyle='#030610'; ctx.fillRect(0,0,CW,CH);
+  const beat=BLOCKS_CALM?0:blockMusicPulse();
+  if(beat>0.015){
+    ctx.fillStyle='rgba('+blockMusicTint()+','+beat*0.055+')';
+    ctx.fillRect(0,0,CW,CH);
+  }
 
   /* Grid — the playfield becomes warmer and more urgent as the stack rises. */
   const danger=Math.min(1,stackH()/20);
   const pulse=BLOCKS_CALM?0.5:0.5+0.5*Math.sin(blockClock*1000/180);
-  ctx.strokeStyle=`rgba(${125+120*danger},${211-95*danger},${252-125*danger},${.025+danger*.09+pulse*danger*.025})`; ctx.lineWidth=.5;
+  ctx.strokeStyle=`rgba(${125+120*danger},${211-95*danger},${252-125*danger},${.025+danger*.09+pulse*danger*.025+beat*.025})`; ctx.lineWidth=.5;
   for(let c=1;c<COLS;c++){ctx.beginPath();ctx.moveTo(c*CELL,0);ctx.lineTo(c*CELL,CH);ctx.stroke();}
   for(let r=1;r<ROWS;r++){ctx.beginPath();ctx.moveTo(0,r*CELL);ctx.lineTo(CW,r*CELL);ctx.stroke();}
 
@@ -377,7 +382,7 @@ function draw(){
     }));
   }
 
-  drawActivePiece(danger);
+  drawActivePiece(danger,beat);
 
   /* Particles */
   drawParts();

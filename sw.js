@@ -770,6 +770,7 @@ const CORE_ASSETS = [
   `${BASE}/theme/blocks.css`,
   `${BASE}/js/blocks-data.js`,
   `${BASE}/js/blocks-rooms.js`,
+  `${BASE}/js/blocks-songs.js`,
   `${BASE}/js/blocks-music.js`,
   `${BASE}/js/blocks-sound.js`,
   `${BASE}/js/blocks-pop.js`,

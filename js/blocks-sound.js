@@ -2,7 +2,7 @@
    reports events and the sound kit makes short, playable instruments. */
 const blockAudioLevels={music:1,effects:1};
 const MAX_BLOCK_VOICES=16;
-let audioUnlocked=false,mediaWarmup=null;
+let audioUnlocked=false;
 let effectContext=null,effectBus=null,effectLimiter=null,effectNoise=null;
 const effectVoices=new Set(),effectLastPlayed=new Map();
 let resultJingleTimer=null,resultJingleStop=null;
@@ -29,7 +29,7 @@ function ensureBlockEffects(gesture=false){
       const data=effectNoise.getChannelData(0);
       for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
       const context=effectContext;
-      const onState=()=>{if(context===effectContext&&context.state!=='running')stopBlockSounds();};
+      const onState=()=>{if(context===effectContext&&context.state!=='running'){pauseBGM();stopBlockSounds();}};
       if(context.addEventListener)context.addEventListener('statechange',onState);
       else context.onstatechange=onState;
     }
@@ -46,38 +46,17 @@ function ensureBlockEffects(gesture=false){
   }
 }
 
-// On iPad the media elements have to be warmed up in an actual gesture.
-// The countdown is never held indefinitely by a slow or missing music file.
+// The first real tap wakes the one shared Web Audio context. There are no
+// remote tracks to warm up or wait for during the countdown.
 function unlockAudio(){
-  ensureBlockEffects(true);
-  if(audioUnlocked)return mediaWarmup||Promise.resolve();
   audioUnlocked=true;
-  const els=[bgmAudio,dangerAudio];
-  els.forEach(a=>{a.muted=true;});
-  const attempts=els.map(a=>{
-    try{return Promise.resolve(a.play()).catch(()=>{});}catch(_){return Promise.resolve();}
-  });
-  let timeout;
-  mediaWarmup=Promise.race([
-    Promise.all(attempts),
-    new Promise(resolve=>{timeout=setTimeout(resolve,1000);})
-  ]).then(()=>{
-    clearTimeout(timeout);
-    for(const audio of els){
-      try{audio.pause();audio.currentTime=0;}catch(_){}
-      audio.muted=blockAudioLevels.music===0;
-    }
-    mediaWarmup=null;
-  });
-  return mediaWarmup;
+  ensureBlockEffects(true);
+  return Promise.resolve();
 }
 
 function effectGesture(){
   if(!effectContext||effectContext.state!=='running'||!effectBus)ensureBlockEffects(true);
-  if(audioUnlocked&&!mediaWarmup&&typeof gameStarted!=='undefined'&&gameStarted){
-    const selected=dangerOn?dangerAudio:bgmAudio;
-    if(selected.paused)resumeBGM();
-  }
+  if(audioUnlocked&&typeof gameStarted!=='undefined'&&gameStarted)resumeBGM();
 }
 document.addEventListener('pointerdown',effectGesture,{capture:true,passive:true});
 document.addEventListener('touchend',effectGesture,{capture:true,passive:true});
@@ -103,8 +82,8 @@ function stopBlockSounds(keepUi=false){
   // Also stop popup buffers played through older shared-engine versions.
   for(const name of Object.values(POP_SOUND))window.BoohaSFX?.stop?.(name);
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stopBlockSounds();});
-window.addEventListener('pagehide',()=>stopBlockSounds());
+document.addEventListener('visibilitychange',()=>{if(document.hidden){pauseBGM();stopBlockSounds();}});
+window.addEventListener('pagehide',()=>{pauseBGM();stopBlockSounds();});
 
 function setBlockAudioLevel(kind,value){
   if(kind!=='music'&&kind!=='effects')return;
@@ -322,6 +301,7 @@ function playBlockSfx(kind,opts={}){
       lines:Math.max(1,Math.min(4,opts.lines||1)),
       combo:Math.max(1,opts.combo||1),index:Math.max(0,opts.index||0),count:opts.count||1
     });
+    if(played&&sound.rank>=4)duckBlockMusic(kind==='bomb'?0.5:0.22,kind==='bomb'||kind==='boo'?0.35:0.60);
     return played;
   }catch(_){return false;}
 }
