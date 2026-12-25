@@ -1,15 +1,15 @@
 /* Feed Booha: everything that covers the game. The start screen, the room card,
-   a miss, "are you sure?" and how to play. The markup is in feed_booha.html, the
+   the end, a miss, "are you sure?" and how to play. The markup is in feed_booha.html, the
    look in theme/feed_theme_1.css.
 
    One card at a time. Ask and Help open over another card and give it back when
    they close. The engine passes in what to show and gets told what was pressed:
-   init({ play, startOver, exit, next, retry, helper, pick, openRoom, boo, tap, ok }). */
+   init({ play, startOver, exit, next, home, retry, helper, pick, openRoom, boo, tap, ok }). */
 (function () {
   'use strict';
 
   const $ = id => document.getElementById(id);
-  const IDS = ['homeCard', 'roomCard', 'missCard', 'askCard', 'helpCard'];
+  const IDS = ['homeCard', 'roomCard', 'endCard', 'missCard', 'askCard', 'helpCard'];
   const TITLE_COLORS = ['gold', 'pink', 'mint', 'blue', 'orange', 'lilac'];
   let on = {}, open = null, under = null, answer = null, focusBefore = null;
 
@@ -108,17 +108,31 @@
     show('homeCard');
   }
 
+  function rankWords(box, rank) {
+    const en = document.createElement('strong'), jp = document.createElement('span');
+    en.textContent = rank.en; jp.textContent = rank.jp;
+    box.className = `card-rank rank-${rank.color}`;
+    box.replaceChildren(en, jp);
+  }
+
+  // ── The end ────────────────────────────────────────────────
+  // data: { stars, all, score, streak, rank, newBest }
+  function end(data) {
+    title('endCard', 'YOU FED BOOHA!');
+    rankWords($('endRank'), data.rank);
+    $('newBestBadge').hidden = !data.newBest;
+    label($('endLine'), `★ ${data.stars} / ${data.all}   Score ${data.score}   Best streak ×${data.streak}`,
+      data.stars < data.all ? `スターはあと${data.all - data.stars}こ！` : 'スターをぜんぶあつめたよ！');
+    show('endCard', 'endMenuBtn');
+  }
+
   // ── Room card ──────────────────────────────────────────────
-  // data: { title, jp, stars, all, score (null to leave out), rank, newBest,
+  // data: { title, jp, stars, all, score (null to leave out), rank,
   //         items: [{ index, number, stars, open }], next: [en, jp], startOver }
   function room(data) {
     title('roomCard', data.title);
     $('roomCard').querySelector('.card-jp').textContent = data.jp;
-    const rank = $('roomRank'), en = document.createElement('strong'), jp = document.createElement('span');
-    en.textContent = data.rank.en; jp.textContent = data.rank.jp;
-    rank.className = `rank-${data.rank.color}`;
-    rank.replaceChildren(en, jp);
-    $('newBestBadge').hidden = !data.newBest;
+    rankWords($('roomRank'), data.rank);
     $('roomLine').textContent = `★ ${data.stars} / ${data.all}` + (data.score === null ? '' : `   Score ${data.score}`);
     const shelf = $('levelShelf');
     shelf.replaceChildren();
@@ -174,6 +188,8 @@
     press('roomStartOverBtn', 'tap', () => ask('startOver', on.startOver));
     press('exitBtn', 'tap', () => ask('exit', on.exit));
     press('nextBtn', 'ok', () => on.next());
+    press('endMenuBtn', 'ok', () => on.home());
+    press('endAgainBtn', 'tap', () => ask('startOver', on.startOver));
     press('retryBtn', 'ok', () => on.retry());
     press('continueBtn', 'ok', () => on.helper());
     press('backBtn', 'tap', () => on.next());
@@ -188,5 +204,5 @@
     });
   }
 
-  window.FeedCards = { init, home, room, miss, ask, help, hide, isOpen: () => !!open, current: () => open };
+  window.FeedCards = { init, home, room, end, miss, ask, help, hide, isOpen: () => !!open, current: () => open };
 })();

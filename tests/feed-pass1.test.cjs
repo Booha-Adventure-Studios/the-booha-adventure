@@ -46,7 +46,7 @@ const box = {
 };
 box.BoohaAdventure = window.BoohaAdventure;
 vm.createContext(box);
-for (const f of ['js/feed-stage.js', 'js/feed-reward.js', 'js/feed-props.js', 'js/feed_booha_levels_1.js', 'js/feed-rooms.js']) vm.runInContext(read(f), box);
+for (const f of ['js/feed-stage.js', 'js/feed-reward.js', 'js/feed-props.js', 'js/feed-finale.js', 'js/feed-rooms.js']) vm.runInContext(read(f), box);
 let card = null, press = {};
 window.FeedCards = { init(h) { press = h; }, home() { card = 'homeCard'; }, room() { card = 'roomCard'; }, miss() { card = 'missCard'; }, hide() { card = null; }, isOpen: () => !!card, current: () => card };
 for (const f of ['js/feed-sound.js', 'js/feed-songs.js', 'js/feed-music.js']) vm.runInContext(read(f), box);

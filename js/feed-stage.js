@@ -15,12 +15,11 @@
   let canvas = null, ctx = null, backdrop = null, picture = '', glow = null, left = 0, top = 0;
 
   const landscape = () => window.innerWidth > window.innerHeight;
-  const kindFor = level => (landscape() && level.wide ? 'wide' : 'tall');
+  const kindFor = () => (landscape() ? 'wide' : 'tall');
 
-  // The layout of a level that suits the screen now (old levels have only one).
+  // The layout of a level that suits the screen now.
   function layoutOf(level) {
-    const kind = kindFor(level);
-    return level[kind] ? Object.assign({ id: level.id, room: level.room, parCuts: level.parCuts }, level[kind]) : level;
+    return Object.assign({ id: level.id, room: level.room, parCuts: level.parCuts }, level[kindFor()]);
   }
 
   function init(theCanvas, theContext) {
@@ -120,9 +119,9 @@
     ctx.restore();
   }
 
-  // Lights the candy is touching now. Marks them, and says which are new.
+  // Lights the candy is touching now (a giant candy reaches further). Marks them, and says which are new.
   function touchLights(lights, candy) {
-    return (lights || []).filter(l => !l.got && Math.hypot(candy.x - l.x, candy.y - l.y) < LIGHT_REACH && (l.got = true));
+    return (lights || []).filter(l => !l.got && Math.hypot(candy.x - l.x, candy.y - l.y) < LIGHT_REACH + Math.max(0, (candy.r || 26) - 26) * 0.6 && (l.got = true));
   }
 
   Object.assign(stage, { init, setKind, kindFor, layoutOf, fit, point, showRoom, drawHook, drawLights, touchLights });

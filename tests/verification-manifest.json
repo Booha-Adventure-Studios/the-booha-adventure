@@ -191,11 +191,6 @@
       "reason": "Feed Booha pass 2: every sound made in code, five complete songs, a band that follows the streak, voice ceiling, sound button, no recordings."
     },
     {
-      "path": "tests/feed-pass3.test.cjs",
-      "status": "verify",
-      "reason": "Feed Booha pass 3: every rebuilt layout is winnable with all three lights in the real engine; wide and tall stages, rooms, replay card, old saves."
-    },
-    {
       "path": "tests/feed-pass4.test.cjs",
       "status": "verify",
       "reason": "Feed Booha pass 4: ranks, stars then tune over a quiet band, Booha fills up, a missed candy bounces and rests, room card fits."
@@ -211,14 +206,14 @@
       "reason": "Feed Booha pass 6: jelly bounces three times, fans blow only ahead, moths fly a closed loop, older saves open the same room."
     },
     {
+      "path": "tests/feed-pass7.test.cjs",
+      "status": "verify",
+      "reason": "Feed Booha pass 7: pendulums knock the candy away and stay in the room, one giant candy at the end, the ending runs in order, old levels gone."
+    },
+    {
       "path": "tests/feed-rescue-fx.test.cjs",
       "status": "verify",
       "reason": "Current Feed Booha rescue-effects unit test."
-    },
-    {
-      "path": "tests/feed-star-rating.test.cjs",
-      "status": "verify",
-      "reason": "Current Feed Booha star-rating unit test."
     },
     {
       "path": "tests/feed-visual-polish.test.cjs",

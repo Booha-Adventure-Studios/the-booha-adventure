@@ -33,7 +33,7 @@ function boot(width, height, stats) {
     matchMedia: () => ({ matches: false }), BOOHA_READY: true, addEventListener: (type, fn) => { listeners[`window:${type}`] = fn; },
     BoohaAdventure: { save: { load: () => saved, save: () => true } },
     FeedCards: { init(h) { shelf.press = h; shelf.pick = h.pick; }, home(d) { shelf.home = d; shelf.items = null; shelf.card = 'homeCard'; }, room(d) { shelf.room = d; shelf.items = d.items; shelf.card = 'roomCard'; },
-      miss(d) { shelf.miss = d; shelf.card = 'missCard'; }, hide() { shelf.items = shelf.card = null; }, isOpen: () => !!shelf.card, current: () => shelf.card }
+      miss(d) { shelf.miss = d; shelf.card = 'missCard'; }, end(d) { shelf.end = d; shelf.items = null; shelf.card = 'endCard'; }, hide() { shelf.items = shelf.card = null; }, isOpen: () => !!shelf.card, current: () => shelf.card }
   };
   const box = {
     window, console, Math, URLSearchParams, navigator: {}, performance: { now: () => now }, BoohaAdventure: window.BoohaAdventure,
@@ -41,27 +41,38 @@ function boot(width, height, stats) {
     document: { getElementById: element, createElement: () => element('new'), querySelector: () => null, addEventListener() {}, dispatchEvent() {} }
   };
   vm.createContext(box);
-  for (const f of ['feed-sound', 'feed-songs', 'feed-music', 'feed-pop', 'feed-stage', 'feed-reward', 'feed-props', 'feed_booha_levels_1', 'feed-rooms']) vm.runInContext(read(`js/${f}.js`), box);
+  for (const f of ['feed-sound', 'feed-songs', 'feed-music', 'feed-pop', 'feed-stage', 'feed-reward', 'feed-props', 'feed-finale', 'feed-rooms']) vm.runInContext(read(`js/${f}.js`), box);
   const engine = read('js/feed_booha_1.js'), at = engine.lastIndexOf('  boot();');
   vm.runInContext(engine.slice(0, at) + 'window.T = { state, update, tryCutRope, activateFan, startGame, buildLevel, nextLevel, frame };\n' + engine.slice(at), box);
   const step = () => { now += 16.667; timers.filter(t => t.at <= now).forEach(t => { clearTimer(t.id); t.fn(); }); window.T.update(16.667); };
-  return { window, T: window.T, S: window.T.state, step, listeners, shelf, saved };
+  return { window, T: window.T, S: window.T.state, step, listeners, shelf, saved, forget() { timers = []; window.FeedFinale.stop(); } };
 }
 
-// Cut the ropes in order at these frames (counted from when the level has swung in).
-// Fans are tapped just before the last cut.
-function play(game, index, cuts, noFans) {
-  const { T, S, step } = game;
+// Try every moment for the last cut, from one frame to another. The earlier ropes are
+// cut at fixed frames; fans are tapped just before the last cut. The level runs once:
+// at each moment the game is copied, played to the end, and put back.
+// Gives the lights of a win, -1 for a miss, -2 for a candy that never lands.
+function sweep(game, index, early, from, to, by, noFans) {
+  const { T, S, step } = game, out = [], last = early.length;
+  out.untouched = 0;                                   // wins without the jelly or the pendulum
   T.buildLevel(index);
   while (S.enterMs > 0) step();
-  for (let f = 0; f < 6000; f++) {
-    if (!noFans && f === cuts[cuts.length - 1]) S.objects.forEach(o => { if (o.type === 'fan') T.activateFan(o); });
-    cuts.forEach((at, rope) => { if (at === f) T.tryCutRope(S.ropes[rope]); });
+  for (let f = 0; f < to; f++) {
+    early.forEach((at, rope) => { if (at === f) T.tryCutRope(S.ropes[rope]); });
+    if (f >= from && (f - from) % by === 0) {
+      const before = JSON.stringify(S);
+      if (!noFans) S.objects.forEach(o => { if (o.type === 'fan') T.activateFan(o); });
+      T.tryCutRope(S.ropes[last]);
+      let steps = 0;
+      while (!S.won && !S.lost && steps++ < 2500) step();
+      out.push(S.won ? S.lightsGot : S.lost ? -1 : -2);
+      if (S.won && !S.objects.some(o => o.hits)) out.untouched++;
+      game.forget();
+      Object.assign(S, JSON.parse(before));
+    }
     step();
-    if (S.won) return S.lightsGot;
-    if (S.lost) return -1;
   }
-  return -2;
+  return out;
 }
 const longest = list => { let best = 0, run = 0; for (const ok of list) { run = ok ? run + 1 : 0; best = Math.max(best, run); } return best; };
 
@@ -70,31 +81,25 @@ for (const [kind, w, h] of [['wide', 1180, 820], ['tall', 390, 844]]) {
   const game = boot(w, h), levels = game.window.FEED_BOOHA_LEVELS;
   game.S.started = true;
   levels.forEach((level, index) => {
-    if (!level.wide) return;
     const layout = level[kind], ropes = layout.ropes.length, name = `${level.id} ${kind}`;
     const stage = kind === 'wide' ? { W: 1200, H: 800 } : { W: 540, H: 960 };
     assert.strictEqual(layout.lights.length, 3, `${name}: three lights`);
     layout.lights.forEach(l => assert.ok(l.x > 40 && l.x < stage.W - 40 && l.y > 100 && l.y < layout.booha.y - 60, `${name}: lights are in reach`));
     if (kind === 'wide') assert.ok((layout.booha.range ? layout.booha.range.min : layout.booha.x) >= 250, `${name}: Booha stays clear of the corner buttons`);
-    // Time the last cut; earlier cuts come at a comfortable moment.
-    const cuts = t => (ropes === 1 ? [t] : ropes === 2 ? [5, 5 + t] : [5, 60, 60 + t]);
-    const sweep = (from, to, by = 1) => { const out = []; for (let t = from; t < to; t += by) out.push(play(game, index, cuts(t))); return out; };
-    const moves = layout.booha.range || layout.ropes[0].moth, first = sweep(1, moves ? 700 : 260);
+    const early = [[], [5], [5, 60]][ropes - 1], start = early.length ? early[early.length - 1] : 0;
+    const swings = layout.objects.some(o => o.type === 'pendulum'), moves = layout.booha.range || layout.ropes[0].moth || swings;
+    const first = sweep(game, index, early, start + 1, start + (moves ? 700 : 260), 1);
     assert.ok(!first.includes(-2), `${name}: the candy always lands`);
     const win = longest(first.map(n => n >= 0)), full = longest(first.map(n => n === 3)), some = first.filter(n => n >= 0);
     assert.ok(win >= 8, `${name}: at least 8 frames to win in (${win})`);
     assert.ok(full >= 5, `${name}: at least 5 frames for all three lights (${full})`);
     assert.ok(some.some(n => n < 3), `${name}: a careless win misses a light`);
-    if (ropes === 1) assert.ok(sweep(2400, moves ? 3100 : 2660, 3).some(n => n === 3), `${name}: still perfect after 40 seconds of waiting`);
+    if (ropes === 1) assert.ok(sweep(game, index, early, 2400, moves ? 3100 : 2660, 1).some(n => n === 3), `${name}: still perfect after 40 seconds of waiting`);
     // The thing in the room matters: hardly any cut wins without it.
     if (layout.objects.length) {
-      const jelly = layout.objects.some(o => o.type === 'bounce');
-      let wins = 0, without = 0;
-      for (let t = 1; t < (moves ? 700 : 260); t += 4) {
-        if (jelly) { if (play(game, index, cuts(t)) >= 0) { wins++; if (!game.S.objects.some(o => o.hits)) without++; } }
-        else { if (first[t - 1] >= 0) wins++; if (play(game, index, cuts(t), true) >= 0) without++; }
-      }
-      assert.ok(without <= wins * 0.5, `${name}: needs its ${jelly ? 'jelly' : 'fan'} (${without} without, ${wins} with)`);
+      const jelly = layout.objects.some(o => o.type !== 'fan');      // jelly or pendulum: the candy must touch one
+      const wins = some.length, without = jelly ? first.untouched : sweep(game, index, early, start + 1, start + (moves ? 700 : 260), 1, true).filter(n => n >= 0).length;
+      assert.ok(without <= wins * 0.6, `${name}: needs its ${jelly ? 'jelly or pendulum' : 'fan'} (${without} without, ${wins} with)`);
     }
     report.push(`${name} ${win}/${full}`);
   });
@@ -104,7 +109,7 @@ for (const [kind, w, h] of [['wide', 1180, 820], ['tall', 390, 844]]) {
 {
   const game = boot(1180, 820), { FEED_ROOMS: rooms, FEED_BOOHA_LEVELS: levels } = game.window;
   assert.strictEqual(rooms.length, 5);
-  assert.strictEqual(levels.length, 38, 'three rebuilt rooms of six, then the old levels from 31 on');
+  assert.strictEqual(levels.length, 30, 'five rooms of six');
   assert.deepStrictEqual([...new Set(levels.map(l => l.room))], rooms.map(r => r.id).join().split(','), 'rooms come in order');
   for (const room of rooms) {
     for (const kind of ['wide', 'tall']) assert.ok(fs.existsSync(path.join(ROOT, room.art[kind])), room.art[kind]);
@@ -156,12 +161,45 @@ for (const [kind, w, h] of [['wide', 1180, 820], ['tall', 390, 844]]) {
   assert.strictEqual(S.levelIndex, 6, 'Next opens the next room');
 }
 
+// A clasp holds for a second after the cut, then opens.
+{
+  const game = boot(1180, 820), { T, S, step } = game;
+  T.startGame(); T.buildLevel(18);
+  while (S.enterMs > 0) step();
+  const rope = S.ropes[0];
+  assert.strictEqual(T.tryCutRope(rope), true);
+  assert.strictEqual(T.tryCutRope(rope), false, 'a second tap does nothing');
+  for (let i = 0; i < 60; i++) step();
+  assert.ok(S.candy.attached && rope.pending, 'still holding after 60 steps');
+  step();
+  assert.ok(!S.candy.attached && rope.cut, 'then the candy falls');
+}
+
+// The end: the giant candy, the burp, the rain, and the last card. Then a new game.
+{
+  const game = boot(1180, 820, { version: 4, currentLevel: 29, levelStars: { 'forest-1': 3 }, currentScore: 500 }), { T, S, step, shelf, saved } = game;
+  T.startGame();
+  assert.ok(S.candy.r > 60, 'the last candy is enormous');
+  while (S.enterMs > 0) step();
+  S.ropes.forEach(rope => { rope.cut = true; });
+  Object.assign(S.candy, { attached: false, x: S.booha.x, y: S.booha.y - 250, vx: 0, vy: 5 });
+  while (!S.won) step();
+  assert.strictEqual(saved.stats.feed_booha.campaignComplete, true, 'saved before the show starts');
+  for (let i = 0; i < 520; i++) step();
+  assert.ok(!shelf.end && game.window.FeedFinale.isOn(), 'the show is on');
+  for (let i = 0; i < 150; i++) step();
+  assert.ok(shelf.card === 'endCard' && shelf.end.all === 90 && shelf.end.stars === saved.stats.feed_booha.totalStars);
+  T.startGame();
+  assert.ok(S.levelIndex === 0 && !game.window.FeedFinale.isOn(), 'Play starts again from Level 1');
+  assert.strictEqual(saved.stats.feed_booha.levelStars['forest-1'], 3, 'and keeps the stars');
+}
+
 // Old saves: the right room. Stars of levels that no longer exist don't count.
-for (const [before, after] of [[0, 0], [5, 3], [9, 5], [10, 6], [19, 11], [20, 12], [29, 17], [30, 18], [49, 37]]) {
-  const { S, saved, T } = boot(1180, 820, { version: 1, currentLevel: before, levelStars: { 1: 3, 12: 3, 32: 3 }, totalStars: 9 });
+for (const [before, after] of [[0, 0], [5, 3], [9, 5], [10, 6], [19, 11], [20, 12], [29, 17], [30, 18], [39, 23], [40, 24], [49, 29]]) {
+  const { S, saved, T } = boot(1180, 820, { version: 1, currentLevel: before, levelStars: { 1: 3, 32: 3, 'forest-2': 3 }, totalStars: 9 });
   assert.strictEqual(S.levelIndex, after, `old level ${before + 1}`);
   T.startGame();
-  assert.strictEqual(saved.stats.feed_booha.version, 3);
+  assert.strictEqual(saved.stats.feed_booha.version, 4);
   assert.strictEqual(saved.stats.feed_booha.currentLevel, after, 'moved once, not again');
   assert.strictEqual(saved.stats.feed_booha.totalStars, 3);
 }

@@ -45,6 +45,9 @@
     booha:   { en: 'BOOHA!',        jp: 'ブーハー！',         color: 'rainbow', enter: 'swell', rank: 4, size: 116, hold: 0.6 },
     wild:    { en: 'UNSTOPPABLE!',  jp: 'とまらない！',       color: 'rainbow', enter: 'drop',  rank: 4, size: 72, hold: 0.55 },
     chapter: { en: 'SO FULL!',     jp: 'おなかいっぱい！',   color: 'rainbow', enter: 'ripple', rank: 5, size: 92, hold: 0.75 },
+    giant:   { en: 'GIANT GULP!',  jp: 'でっかいごくん！',   color: 'rainbow', enter: 'swell',  rank: 5, size: 84, hold: 0.55 },
+    finale:  { en: 'SO... FULL...', jp: 'おなかがぱんぱん！',         color: 'gold',   enter: 'swell',  rank: 6, size: 80, hold: 1.5 },
+    burp:    { en: 'BUUUURP!!',    jp: 'げえーーっぷ！',     color: 'rainbow', enter: 'swell',  rank: 7, size: 104, hold: 1.6 },
     close:   { en: 'SO CLOSE!',     jp: 'おしい！',           color: 'lilac',  enter: 'drop',   rank: 5, size: 80, hold: 0.3, sad: true },
     miss:    { en: 'OOPS!',         jp: 'ざんねん！',         color: 'red',    enter: 'drop',   rank: 5, size: 100, hold: 0.3, sad: true }
   };

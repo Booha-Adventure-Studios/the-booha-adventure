@@ -366,8 +366,8 @@ fi
 
 # ── 10. Feed Booha playability simulation ───────────────────
 echo "[26/36] Feed Booha playability simulation"
-if node tests/feed-playability-audit.cjs >/dev/null 2>&1; then
-  ok "Feed Booha has a simulated successful feed path for all 50 levels"
+if node tests/feed-pass3.test.cjs >/dev/null 2>&1; then
+  ok "Feed Booha can be won with all three lights on all 30 levels, wide and tall"
 else
   bad "Feed Booha playability simulation failed"
 fi

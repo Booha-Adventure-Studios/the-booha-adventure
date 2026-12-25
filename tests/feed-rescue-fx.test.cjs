@@ -22,7 +22,7 @@ function extractFn(name) {
 }
 
 // Mirrors the engine's own physics constants (same convention already used
-// by tests/feed-playability-audit.cjs, which hardcodes GRAVITY/AIR_DRAG
+// by tests/feed-pass3.test.cjs, which hardcodes GRAVITY/AIR_DRAG
 // rather than extracting them from a canvas-dependent const chain).
 const SAFETY_CATCH_Y     = 850;  // FLOOR_Y (900) - 50
 const SAFETY_CATCH_DIST  = 62;

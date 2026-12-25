@@ -134,7 +134,35 @@
       hiss({ f: 5200, to: 2400, dur: 0.035, g: 0.22, x: o.x });
       note({ f: f * 1.35, to: f, dur: 0.34, type: 'sawtooth', mouth: 2600, mouthTo: 300, wobble: [26, f * 0.05], g: 0.17, x: o.x });
     },
-    fuse(o) { for (let i = 0; i * 0.09 < o.seconds; i++) note({ f: 1500 + i * 130, dur: 0.03, type: 'square', mouth: 3200, g: 0.05, at: i * 0.09, x: o.x }); },
+tick(o) {                          // clockwork: tick, tock, tick, each a little higher
+      const f = [1500, 1150, 1900][o.n] || 1500;
+      note({ f, to: f * 0.8, dur: 0.05, type: 'square', mouth: 3400, g: 0.2, x: o.x }); hiss({ f: 4200, dur: 0.018, g: 0.2, x: o.x });
+      note({ f: f * 0.5, dur: 0.03, type: 'square', mouth: 1800, g: 0.09, at: 0.08, x: o.x });
+    },
+    clasp(o) { hiss({ f: 5200, to: 2200, dur: 0.05, g: 0.3, x: o.x }); [1730, 2590, 3480].forEach((f, i) => note({ f, dur: 0.35 - i * 0.08, type: 'sine', g: 0.08, x: o.x })); note({ f: 260, to: 120, dur: 0.08, type: 'square', mouth: 1500, g: 0.2, x: o.x }); },
+    gong(o) {                          // the brass disc
+      const g = 0.14 + 0.2 * o.hard;
+      [[131, 1.1, 1], [196.5, 0.9, 0.6], [354, 0.7, 0.42], [527, 0.5, 0.28], [811, 0.35, 0.18]].forEach(([f, dur, k]) => note({ f, to: f * 0.992, dur, type: 'sine', g: g * k, x: o.x }));
+      hiss({ f: 1800, to: 700, dur: 0.06, g, x: o.x });
+    },
+    // The ending
+    giant(o) { SFX.gulp(o); note({ f: 300, to: 48, dur: 0.6, type: 'sine', g: 0.42, at: 0.1, x: o.x }); [0.34, 0.5, 0.66].forEach(at => note({ f: 120, via: 260, to: 110, dur: 0.14, type: 'sine', g: 0.3, at, x: o.x })); },
+    swell(o) {                         // a balloon that is much too full
+      note({ f: 70, to: 210, dur: 2.5, type: 'sawtooth', mouth: 260, mouthTo: 1100, wobble: [9, 7], g: 0.2, attack: 0.6, x: o.x });
+      for (let i = 0; i < 16; i++) note({ f: 420 + i * 45 + rand(-30, 30), via: 560 + i * 55, to: 400 + i * 45, dur: 0.09, type: 'sawtooth', mouth: 1500, q: 8, g: 0.05, at: 0.3 + i * (0.19 - i * 0.004), x: o.x });
+    },
+    bigburp(o) {
+      [0, 0.02].forEach((late, i) => {
+        note({ f: 78 + i * 39, via: 128 + i * 60, to: 40 + i * 20, dur: 1.7, type: i ? 'square' : 'sawtooth', mouth: 760, mouthTo: 300, q: 6, wobble: [26 + i * 5, 26], g: i ? 0.13 : 0.45, at: late, x: o.x });
+      });
+      hiss({ f: 420, to: 130, dur: 0.95, g: 0.3, x: o.x }); note({ f: 60, to: 28, dur: 1.2, type: 'sine', g: 0.4 });
+    },
+    patter(o) { bell(step(3 + Math.floor(rand(0, 9))), { g: 0.02 + 0.035 * o.hard, dur: 0.12, x: o.x }); },
+    ending() {                         // the longest fanfare in the game
+      SFX.fanfare({ at: 0 }); SFX.fanfare({ at: 1.25 });
+      [0, 2, 4, 5, 7, 9, 10, 12, 14, 15].forEach((n, i) => bell(step(n), { g: 0.09, at: 2.4 + i * 0.09, dur: 0.5 }));
+      [-12, 0, 4, 7, 12].forEach(up => note({ f: hz(60 + home + up), dur: 1.6, at: 3.2, type: 'sawtooth', mouth: 2400, mouthTo: 700, g: 0.055 }));
+    },
     creak(o) { note({ f: 210, via: 330, to: 240, dur: 0.16, type: 'sawtooth', mouth: 900, q: 9, wobble: [47, 40], g: 0.028, x: o.x }); },
     levelIn() { hiss({ f: 500, to: 2600, dur: 0.26, g: 0.07, attack: 0.16 }); [0, 0.06, 0.12].forEach((at, i) => note({ f: 340 + i * 90, dur: 0.05, type: 'square', mouth: 1300, g: 0.03, at: 0.2 + at })); },
 
@@ -217,8 +245,8 @@
     confirm() { bell(step(2), { g: 0.1, dur: 0.12 }); bell(step(5), { g: 0.1, at: 0.07 }); }
   };
   // Rewards play up front, well over everything else: eating is the point of the game.
-  const UP_FRONT = ['yum', 'chomp', 'gulp', 'tasty', 'perfect', 'lit', 'hot', 'rush', 'wild', 'star', 'reward'];
-  const GAPS = { creak: 0.55, bonk: 0.08, bounce: 0.08, fan: 0.12, click: 0.06, confirm: 0.1, ooh: 0.4, cut: 0.03 };
+  const UP_FRONT = ['yum', 'chomp', 'gulp', 'tasty', 'perfect', 'lit', 'hot', 'rush', 'wild', 'star', 'reward', 'giant', 'bigburp'];
+  const GAPS = { creak: 0.55, bonk: 0.08, bounce: 0.08, fan: 0.12, click: 0.06, confirm: 0.1, ooh: 0.4, cut: 0.03, gong: 0.12, patter: 0.05 };
 
   function play(kind, options) {
     if (muted || !SFX[kind] || !wake() || !effects) return;

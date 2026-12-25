@@ -1,13 +1,11 @@
-/* Feed Booha: the rooms, and the rebuilt levels.
+/* Feed Booha: the five rooms and their thirty levels.
 
-   A rebuilt level has two layouts: `wide` (1200×800) for landscape and `tall`
+   A level has two layouts: `wide` (1200×800) for landscape and `tall`
    (540×960) for portrait. In each: where the candy starts, the ropes ([x, y] of
-   the hook), where Booha waits, three lights, and the things in the room. A light is a star, so a catch is 0 to 3 stars.
+   the hook), where Booha waits, three lights, and the things in the room.
+   A light is a star, so a catch is 0 to 3 stars.
    tests/feed-pass3.test.cjs plays every layout and checks it can be won with
-   all three lights, with time to react.
-
-   The Clock Tower and the Banquet still play the old portrait levels 31 to 50
-   from feed_booha_levels_1.js (one layout, no lights). */
+   all three lights, with time to react. */
 (function () {
   'use strict';
 
@@ -26,11 +24,16 @@
   const jelly = (x, y, width) => ({ type: 'bounce', x, y, width, height: 50, bounces: 3 });
   const fan = (x, y, direction) => ({ type: 'fan', x, y, direction, reach: true });
   const moth = (x, y, wide, high, time) => [x, y, { wide, high, time }];   // time: steps for one loop
+  const clasp = (x, y) => [x, y, 'clasp'];
+  // angle: how far it swings (radians); time: steps there and back, the same as the candy's
+  // swing (or twice it), so the same chance comes round again; start: where in its swing (0 to 1).
+  const pendulum = (x, y, length, angle, time, start) => ({ type: 'pendulum', x, y, length, angle, time, start });
+  const giant = (radius, level) => Object.assign(level, { giant: radius });
   // Hanging still or let go at rest, the candy swings by itself and never tires.
   const layout = (candy, ropes, booha, lights, objects = []) => ({
-    swing: true, launchVx: 0, booha, objects,
+    booha, objects,
     candy: { x: candy[0], y: candy[1] },
-    ropes: ropes.map((r, i) => ({ id: `r${i + 1}`, anchor: { x: r[0], y: r[1] }, type: 'normal', moth: r[2] })),
+    ropes: ropes.map((r, i) => ({ id: `r${i + 1}`, anchor: { x: r[0], y: r[1] }, type: r[2] === 'clasp' ? 'clasp' : 'normal', moth: r[2] === 'clasp' ? null : r[2] })),
     lights: lights.map(l => ({ x: l[0], y: l[1] }))
   });
 
@@ -135,19 +138,89 @@
     }
   ];
 
-  const rebuilt = (room, levels) => levels.map((level, i) => Object.assign({ id: `${room}-${i + 1}`, room, parCuts: level.wide.ropes.length }, level));
-  // The last two rooms still have their old levels (31 to 50).
-  const old = (window.FEED_BOOHA_LEVELS || []).slice(30)
-    .map((level, i) => Object.assign({ room: window.FEED_ROOMS[3 + Math.floor(i / 10)].id }, level));
-  window.FEED_BOOHA_LEVELS = rebuilt('forest', forest).concat(rebuilt('pantry', pantry), rebuilt('greenhouse', greenhouse), old);
+  const clock = [
+    { // 1. The clasp: cut its rope and it opens one second later.
+      wide: layout([410, 295], [clasp(585, 155)], still(920, 650), [[694, 387], [783, 428], [860, 502]]),
+      tall: layout([100, 310], [clasp(180, 180)], still(350, 800), [[256, 334], [276, 476], [288, 605]])
+    },
+    { // 2. The pendulum knocks the candy to Booha.
+      wide: layout([270, 250], [[430, 110]], still(1030, 650), [[602, 310], [744, 410], [872, 482]],
+        [pendulum(755, 160, 310, 0.35, 142.878, 0.25)]),
+      tall: layout([170, 305], [[225, 175]], still(230, 800), [[225, 373], [206, 466], [210, 546]],
+        [pendulum(260, 120, 310, 0.34, 112.213, 0.75)])
+    },
+    { // 3. A rope and a clasp.
+      wide: layout([505, 285], [[375, 115], clasp(660, 180)], still(1020, 650), [[782, 375], [860, 436], [923, 524]]),
+      tall: layout([270, 295], [[150, 130], clasp(360, 170)], still(115, 800), [[338, 349], [273, 453], [200, 628]])
+    },
+    { // 4. The clasp, and Booha goes for a walk in time with the swing.
+      wide: layout([450, 270], [clasp(590, 155)], walks(925, 650, 405, 925, 1.571), [[665, 339], [763, 400], [806, 488]]),
+      tall: layout([185, 255], [clasp(250, 170)], walks(405, 800, 145, 405, 1.3066), [[327, 288], [317, 391], [325, 597]])
+    },
+    { // 5. Off the pendulum, then off the jelly.
+      wide: layout([400, 265], [[500, 115]], still(980, 650), [[693, 299], [853, 409], [957, 397]],
+        [pendulum(665, 145, 285, 0.45, 256.71, 0.25), jelly(705, 610, 170)]),
+      tall: layout([330, 285], [[210, 120]], still(410, 800), [[249, 449], [277, 691], [328, 496]],
+        [pendulum(250, 110, 300, 0.5, 136.98, 0.25), jelly(265, 770, 135)])
+    },
+    { // 6. The clasp and the pendulum.
+      wide: layout([415, 255], [clasp(555, 175)], still(990, 650), [[723, 278], [784, 356], [854, 450]],
+        [pendulum(790, 145, 280, 0.33, 127.545, 0)]),
+      tall: layout([150, 320], [clasp(195, 160)], still(405, 800), [[243, 350], [322, 474], [388, 565]],
+        [pendulum(305, 130, 335, 0.43, 121.142, 0)])
+    }
+  ];
 
-  // Where a level from an older save is now. Version 1: 50 levels, ten a room.
-  // Version 2: six in the Forest, then ten a room. Version 3: this list.
+  const banquet = [
+    { // 1. The fan and the jelly.
+      wide: layout([420, 270], [[515, 100]], still(1045, 650), [[636, 483], [760, 354], [942, 466]],
+        [fan(175, 385, 'right'), jelly(715, 585, 170)]),
+      tall: layout([335, 260], [[385, 130]], still(175, 800), [[293, 420], [196, 367], [116, 430]],
+        [fan(70, 620, 'right'), jelly(280, 570, 145)])
+    },
+    { // 2. The clasp and two jellies.
+      wide: layout([340, 310], [clasp(425, 175)], still(1055, 650), [[474, 415], [746, 465], [915, 395]],
+        [jelly(545, 585, 170), jelly(790, 630, 160)]),
+      tall: layout([345, 305], [clasp(400, 160)], still(125, 800), [[324, 383], [214, 309], [153, 456]],
+        [jelly(285, 695, 140), jelly(260, 440, 125)])
+    },
+    { // 3. The pendulum and the fan.
+      wide: layout([345, 280], [[480, 110]], still(825, 650), [[624, 315], [721, 362], [815, 424]],
+        [pendulum(695, 165, 305, 0.36, 141.83, 0), fan(1105, 530, 'left')]),
+      tall: layout([115, 295], [[170, 120]], still(280, 800), [[202, 334], [321, 410], [358, 631]],
+        [pendulum(210, 215, 245, 0.39, 254.825, 0.75), fan(470, 490, 'left')])
+    },
+    { // 4. The moth and the jelly.
+      wide: layout([555, 340], [moth(585, 190, 195, 35, 265)], still(1040, 650), [[708, 492], [820, 369], [929, 485]],
+        [jelly(715, 580, 180)]),
+      tall: layout([220, 330], [moth(235, 190, 80, 25, 280)], still(200, 800), [[295, 372], [272, 558], [215, 475]],
+        [jelly(230, 615, 130)])
+    },
+    { // 5. A rope, a clasp and a fan (and a jelly where there is room).
+      wide: layout([525, 335], [[315, 100], clasp(650, 155)], still(1015, 650), [[567, 460], [710, 440], [881, 428]],
+        [fan(165, 460, 'right'), jelly(590, 630, 170)]),
+      tall: layout([255, 270], [[120, 120], clasp(355, 180)], still(395, 800), [[366, 335], [375, 449], [397, 577]],
+        [fan(70, 355, 'right')])
+    },
+    { // 6. The giant candy: three ropes, one of them a clasp. Then the ending.
+      wide: giant(74, layout([460, 340], [[255, 105], [450, 110], clasp(580, 175)], still(1050, 650), [[665, 542], [762, 397], [863, 425]],
+        [jelly(660, 640, 300)])),
+      tall: giant(62, layout([285, 330], [[105, 110], [225, 135], clasp(355, 175)], still(130, 800), [[378, 453], [251, 655], [186, 485]],
+        [jelly(355, 740, 190)]))
+    }
+  ];
+
+  const inRoom = (room, levels) => levels.map((level, i) => Object.assign({ id: `${room}-${i + 1}`, room, parCuts: level.wide.ropes.length }, level));
+  window.FEED_BOOHA_LEVELS = [].concat(inRoom('forest', forest), inRoom('pantry', pantry), inRoom('greenhouse', greenhouse), inRoom('clock', clock), inRoom('banquet', banquet));
+
+  // Where a level from an older save is now. The rooms had ten levels each and were
+  // rebuilt with six: version 1 before that, 2 after the Forest, 3 after the
+  // Pantry and the Greenhouse, 4 is this list.
   window.FEED_LEVEL_NOW = (index, version) => {
-    let at = Math.max(0, Number(index) || 0);
-    const from = Number(version) || 1, six = (start, to) => to + Math.floor((at - start) * 0.6);
-    if (from < 2) at = at < 10 ? six(0, 0) : at - 4;
-    if (from < 3) at = at < 6 ? at : at < 16 ? six(6, 6) : at < 26 ? six(16, 12) : at - 8;
-    return at;
+    const at = Math.max(0, Number(index) || 0), rebuilt = [0, 0, 1, 3][Number(version) || 1];
+    if (rebuilt === undefined) return at;
+    if (at < rebuilt * 6) return at;
+    const old = at - rebuilt * 6, room = Math.min(4, rebuilt + Math.floor(old / 10));
+    return room * 6 + Math.min(5, Math.floor((old - (room - rebuilt) * 10) * 0.6));
   };
 })();

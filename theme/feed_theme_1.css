@@ -280,10 +280,10 @@ canvas {
 .room-tile.is-locked strong { margin: auto; font-size: 34px; }
 
 /* ── Room card ──────────────────────────────────── */
-#roomRank { transform: rotate(-4deg); animation: rankSlam 0.5s cubic-bezier(0.3,1.5,0.5,1) 0.25s both; }
-#roomRank.rank-rainbow { animation: rankSlam 0.5s cubic-bezier(0.3,1.5,0.5,1) 0.25s both, rankHue 2.4s linear 0.8s infinite; }
-#roomRank strong { display: block; font-size: clamp(34px, 7.5vh, 62px); font-weight: 400; line-height: 1.05; -webkit-text-stroke: 9px var(--edge); paint-order: stroke fill; }
-#roomRank span { display: block; font-size: 17px; color: #fff; }
+.card-rank { transform: rotate(-4deg); animation: rankSlam 0.5s cubic-bezier(0.3,1.5,0.5,1) 0.25s both; }
+.card-rank.rank-rainbow { animation: rankSlam 0.5s cubic-bezier(0.3,1.5,0.5,1) 0.25s both, rankHue 2.4s linear 0.8s infinite; }
+.card-rank strong { display: block; font-size: clamp(34px, 7.5vh, 62px); font-weight: 400; line-height: 1.05; -webkit-text-stroke: 9px var(--edge); paint-order: stroke fill; }
+.card-rank span { display: block; font-size: 17px; color: #fff; }
 @keyframes rankSlam { from { opacity: 0; transform: rotate(9deg) scale(2.6); } 55% { opacity: 1; } }
 #newBestBadge {
   margin: 0; padding: 4px 18px 6px;
@@ -292,6 +292,11 @@ canvas {
   font-size: 19px; line-height: 1.05;
 }
 #newBestBadge small { display: block; font-size: 11px; }
+
+/* The end: Booha, much too full, still wobbling. */
+.end-scene { width: clamp(110px, 25vh, 240px); }
+.end-boo { display: block; width: 100%; transform-origin: 50% 100%; animation: endWobble 1.5s ease-in-out infinite; }
+@keyframes endWobble { 0%,100% { transform: scale(1.03, 0.97) rotate(-1.5deg); } 50% { transform: scale(0.97, 1.04) rotate(1.5deg); } }
 
 #levelShelf {
   display: grid;
@@ -386,11 +391,12 @@ canvas {
   .room-tile em { font-size: 11px; }
   .big-btn { padding: 7px 20px 9px; font-size: 21px; border-radius: 18px; }
   .big-btn--small { padding: 5px 13px 7px; font-size: 14px; }
-  #roomRank strong { font-size: 30px; }
-  #roomRank span { font-size: 12px; }
+  .card-rank strong { font-size: 30px; }
+  .card-rank span { font-size: 12px; }
   .card-line { font-size: 14px; }
   .shelf-level { min-height: 48px; padding: 2px 2px 4px; }
   .shelf-level strong { font-size: 18px; }
+  .end-scene { width: 96px; margin: -4px 0; }
   .card-booha { width: 130px; margin: -8px 0; }
 }
 @media (max-width: 420px) {

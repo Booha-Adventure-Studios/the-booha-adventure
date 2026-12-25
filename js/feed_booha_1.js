@@ -5,7 +5,7 @@
 // Page: feed_booha.html. Around this file: feed-stage.js (screen, room picture,
 // lights), feed-rooms.js (levels), feed-pop.js (words), feed-sound.js, feed-music.js,
 // feed-reward.js (stars, ranks), feed-cards.js (start screen and every card),
-// feed-props.js (jelly, fans, moths).
+// feed-props.js (jelly, fans, moths, clasps, pendulums), feed-finale.js (the end).
 // =====================================================
 
 (() => {
@@ -38,6 +38,7 @@
   const REWARD = window.FeedReward;
   const CARDS = window.FeedCards;
   const PROPS = window.FeedProps;
+  const FINALE = window.FeedFinale;
   let W = 540, H = 960, FLOOR_Y = 900, SAFETY_CATCH_Y = 850;
   function setStage(kind) {
     STAGE.setKind(kind);
@@ -76,15 +77,10 @@
   const SAFETY_CATCH_DIST  = 62;
   const SAFETY_CATCH_STEER = 0.045;
   const LAST_CHANCE_DIST   = 90;
-  // Fans only push while activated by a tap (see activateFan/tapObjects).
-  // Full impulse while active, so a tap reads as a clear, controllable
-  // shove instead of a constant ambient breeze the player never asked for.
-  const FAN_FORCE          = 0.58;
   // Near-miss camera beat: the instant the safety-catch magnet first grabs
   // a throw (see applyMagnet), briefly slow time and punch the camera in
   // toward the catch point, so the save reads as a dramatic near-miss
-  // instead of an invisible nudge — this is also the exact moment that
-  // now costs the round a star (see starsForCuts).
+  // instead of an invisible nudge.
   const RESCUE_FX_FRAMES     = 14;   // real frames the beat lasts
   const RESCUE_SLOWMO_SCALE  = 0.35; // time scale while the beat plays
   const RESCUE_ZOOM_MAX      = 0.05; // peak camera punch-in, tapers to 0
@@ -107,6 +103,8 @@
     booSurprised: './assets/feed/boo-surprised.webp',
     booWait:      './assets/feed/boo-wait.webp',
     booWin:       './assets/feed/boo-win.webp',
+    booStuffed:   './assets/feed/boo-stuffed.webp',
+    giant:        './assets/feed/giant-candy.webp',
     candy:        './assets/feed/candy-swirl.webp'
   };
 
@@ -143,50 +141,12 @@
   }
 
   // ─────────────────────────────────────────────────
-  // v7 STARS — per-level parCuts, no bounce penalty
-  // unless level sets noBounce: true
-  //
-  // 3★ = cutCount ≤ parCuts
-  // 2★ = cutCount ≤ parCuts + 1
-  // 1★ = anything else that still clears
-  //
-  // v8: parCuts is set equal to a level's total rope count for every one
-  // of the 50 levels (see tests/feed-level-audit.cjs), and a level can't
-  // be won without cutting every rope — so cutCount === par on literally
-  // every legitimate clear, and the tiers above always land on 3★ by
-  // themselves. The real differentiators are now the two assists below,
-  // which dock a star each (floor of 1★) since a round that needed
-  // rescuing wasn't actually a clean throw: using a Helper/continue
-  // (state.continueAssist — a fresh attempt with a wider, stronger
-  // magnet), or needing the last-second safety-catch steer near Booha's
-  // mouth (state.usedSafetyCatch, set in applyMagnet()). Most players
-  // never touch the Helper, so the safety-catch is the one that actually
-  // gives most rounds real variation.
+  // Par: one cut for each rope. Extra cuts cost points, not stars.
   // ─────────────────────────────────────────────────
   function getParCuts() {
     const lvl = state.currentLevel;
     // Fall back to 1 if level author didn't set parCuts
     return (lvl && lvl.parCuts != null) ? lvl.parCuts : 1;
-  }
-
-  function starsForCuts(cutCount, hitBounce) {
-    const par = getParCuts();
-    // Only penalize bounce if the level explicitly opts in
-    const bouncePenalty = hitBounce && state.currentLevel && state.currentLevel.noBounce;
-    let stars;
-    if (bouncePenalty) {
-      // Bounce disqualifies 3★ on noBounce levels
-      stars = (cutCount <= par + 1) ? 2 : 1;
-    } else if (cutCount <= par) {
-      stars = 3;
-    } else if (cutCount <= par + 1) {
-      stars = 2;
-    } else {
-      stars = 1;
-    }
-    if (state.continueAssist)  stars -= 1;
-    if (state.usedSafetyCatch) stars -= 1;
-    return Math.max(1, Math.min(3, stars));
   }
 
   // ─────────────────────────────────────────────────
@@ -395,7 +355,6 @@
   const state = {
     started: false, levelIndex: 0, running: false,
     won: false, lost: false, cutCount: 0,
-    hitBounce: false,
     currentLevel: null, candy: null, ropes: [], objects: [],
     booha: null, boohaSprite: 'booWait',
     effectTimers: [], lastTime: 0,
@@ -407,7 +366,7 @@
     trail: [],
     lastChanceFired: false, boohaJumpOffset: 0, boohaJumpFrame: 0,
     boohaJumpTotal: 16, boohaJumpAmt: 1,
-    cutTimers: {}, missDir: 0,
+    missDir: 0,
     streak: 0, enterMs: 0, enterFromX: 0,
     musicRest: false, swingDir: 0, swingPeak: 0, swingEnergy: null, ropesHeld: 0, steps: 0,
     lights: [], lightsGot: 0, wonAt: 0, starsWon: 0, girth: 0, burped: false, replayFrom: null, card: null,
@@ -422,7 +381,7 @@
   };
 
   const DEFAULT_PROGRESS = () => ({
-    version: 3,
+    version: 4,
     currentLevel: 0,
     currentScore: 0,
     currentStars: 0,
@@ -467,12 +426,11 @@
 
   function normalizeProgress(raw) {
     const next = Object.assign(DEFAULT_PROGRESS(), raw || {});
-    // Version 1 had 50 levels in chapters of ten.
-    // Version 2 had the new Forest. js/feed-rooms.js knows where each level went.
+    // The levels were rebuilt room by room; js/feed-rooms.js knows where each one went.
     if (raw) {
       next.currentLevel = window.FEED_LEVEL_NOW(raw.currentLevel, raw.version);
       next.furthest = window.FEED_LEVEL_NOW(raw.furthest, raw.version);
-      next.version = 3;
+      next.version = 4;
     }
     next.levelStars = Object.assign({}, raw && raw.levelStars);
     next.levelScores = Object.assign({}, raw && raw.levelScores);
@@ -603,8 +561,7 @@
     if (state.pendingFailTimeout)    { clearTimeout(state.pendingFailTimeout);    state.pendingFailTimeout    = null; }
     for (const id of state.effectTimers) clearTimeout(id);
     state.effectTimers = [];
-    for (const id of Object.values(state.cutTimers)) clearTimeout(id);
-    state.cutTimers = {};
+    FINALE.stop();
   }
 
   function setHud(lvl) {
@@ -720,7 +677,6 @@
 
     state.currentLevel    = level;
     state.cutCount        = 0;
-    state.hitBounce       = false;
     state.usedSafetyCatch = false;
     state.won             = false;
     state.lost            = false;
@@ -728,7 +684,6 @@
     state.running         = true;
     state.boohaSprite     = 'booWait';
     state.effectTimers    = [];
-    state.cutTimers       = {};
     state.bounceCooldown  = 0;
     state.shakeFrames     = 0;
     state.rescueFxFrames  = 0;
@@ -742,21 +697,10 @@
 
     ensureChapterContinues(index);
 
-    const ropeCount = (level.ropes || []).length;
-    let kickVx;
-    if (typeof level.launchVx === 'number') {
-      kickVx = level.launchVx;
-    } else if (ropeCount >= 2) {
-      const avgX = level.ropes.reduce((s, r) => s + r.anchor.x, 0) / ropeCount;
-      kickVx = (avgX >= W / 2 ? -1 : 1) * 6;
-    } else {
-      kickVx = (level.candy.x >= W / 2 ? -1 : 1) * 5.5;
-    }
-
     state.candy = {
       x: level.candy.x, y: level.candy.y,
-      vx: kickVx, vy: 0,
-      r: CANDY_R, attached: true, alive: true
+      vx: 0, vy: 0,
+      r: level.giant || CANDY_R, giant: !!level.giant, attached: true, alive: true
     };
 
     state.ropes = (level.ropes || []).map(r => ({
@@ -766,9 +710,7 @@
       moth:    r.moth || null, vx: 0, vy: 0,
       cut:     false,
       type:    r.type    || 'normal',
-      delayMs: r.delayMs || 400,
-      pending: false,
-      releaseAt: 0,
+      pending: false, ticks: 0,            // a clasp that is counting down
       length:  Math.hypot(level.candy.x - r.anchor.x, level.candy.y - r.anchor.y)
     }));
 
@@ -940,9 +882,7 @@
     buildLevel(index);
   }
 
-  // A pending delayed rope has been requested, but it still holds the candy
-  // until its release timer fires. Excluding it here makes delayed ropes
-  // release immediately and only delays their visual cleanup.
+  // A clasp that is ticking still holds the candy until it opens.
   function getActiveRopes() { return state.ropes.filter(r => !r.cut); }
 
   // ─────────────────────────────────────────────────
@@ -978,7 +918,7 @@
   // ─────────────────────────────────────────────────
   // Physics
   // ─────────────────────────────────────────────────
-  // On one taut rope a rebuilt level's candy keeps its energy, so the swing never
+  // On one taut rope the candy keeps its energy, so the swing never
   // dies down and there is always another chance to cut.
   function keepSwinging(c, active) {
     const held = active.length, rope = active[0], before = state.ropesHeld;
@@ -1004,11 +944,7 @@
     }
   }
 
-  // Lights are the stars. Old levels have none: there a star is good aim.
-  function starsForRound() {
-    if (state.lights.length) return state.lightsGot;
-    return Math.min(starsForCuts(state.cutCount, state.hitBounce), REWARD.aimStars(Math.abs(state.candy.x - boohaMouthPoint().x)));
-  }
+  const starsForRound = () => state.lightsGot;     // lights are the stars
 
   // The candies this room has fed Booha so far; the burp lets it all out.
   function updateGirth() {
@@ -1063,7 +999,7 @@
       }
     }
     if (active.some(rope => rope.moth)) { c.vx *= 0.992; c.vy *= 0.992; }
-    else if (!(state.currentLevel.swing && keepSwinging(c, active))) { c.vx *= 0.999; c.vy *= 0.999; }
+    else if (!keepSwinging(c, active)) { c.vx *= 0.999; c.vy *= 0.999; }
     // The rope creaks where the swing turns back, until the swing dies down.
     const dir = Math.sign(c.vx);
     if (dir && dir !== state.swingDir) {
@@ -1124,22 +1060,14 @@
     if (!c) return;
     for (const obj of state.objects) {
       if (obj.type !== 'fan' || obj.fanTimer <= 0) continue;
-      if (obj.reach) {                       // a steady wind in front of the fan
-        if (!c.attached) c.vx += PROPS.wind(obj, c);
-        if (Math.floor(obj.fanTimer / 500) !== Math.floor((obj.fanTimer - dt) / 500)) SOUND.play('breeze', { x: obj.x });
-      } else {                               // old levels: a short push, wherever the candy is
-        if (c.attached) continue;
-        const f = FAN_FORCE * (dt / 16.667);
-        if (obj.direction === 'right') c.vx += f;
-        else if (obj.direction === 'left')  c.vx -= f;
-        else if (obj.direction === 'up')    c.vy -= f * 1.2;
-      }
+      if (!c.attached) c.vx += PROPS.wind(obj, c);          // a steady wind in front of the fan
+      if (Math.floor(obj.fanTimer / 500) !== Math.floor((obj.fanTimer - dt) / 500)) SOUND.play('breeze', { x: obj.x });
       obj.fanTimer -= dt;
     }
   }
 
   function activateFan(obj) {
-    obj.fanTimer = obj.reach ? PROPS.FAN_MS : 600;
+    obj.fanTimer = PROPS.FAN_MS;
     obj.tapped = true;
     SOUND.play('fan', { x: obj.x });
     if (navigator.vibrate) navigator.vibrate(30);
@@ -1217,10 +1145,6 @@
         c.y = obj.y - obj.height / 2 - c.r;
         c.vy = -Math.max(10, Math.abs(c.vy) * 0.95);
         c.vx = c.vx * 1.02 + (obj.pushX || 0);
-        // Only flag hitBounce if level cares about it (noBounce levels)
-        if (state.currentLevel && state.currentLevel.noBounce) {
-          state.hitBounce = true;
-        }
         state.bounceCombo++;
         if (state.bounceCombo >= 2) {
           spawnComboText(obj.x, obj.y - obj.height / 2 - c.r - 14, state.bounceCombo);
@@ -1243,6 +1167,33 @@
         state.shakeFrames = 7; state.shakeAmt = hit.ny === -1 ? 3 : 2;
         state.bounceCooldown = 8;
       }
+    }
+  }
+
+  // The big clock pendulum knocks the candy away, harder when it swings towards it.
+  function hitPendulums() {
+    for (const obj of state.objects) {
+      if (obj.type !== 'pendulum') continue;
+      const hard = PROPS.knock(obj, state.candy, state.steps);
+      if (!hard) continue;
+      obj.hitAt = state.lastTime; obj.hits = (obj.hits || 0) + 1;
+      SOUND.play('gong', { x: state.candy.x, hard: Math.min(1, hard / 18) });
+      state.shakeFrames = 8; state.shakeAmt = 3;
+    }
+  }
+
+  // A clasp ticks for a second, then lets its rope go.
+  function updateClasps() {
+    for (const rope of state.ropes) {
+      if (!rope.pending) continue;
+      if (rope.ticks > 0) {
+        if (rope.ticks % 20 === 0) SOUND.play('tick', { x: rope.anchor.x, n: 3 - rope.ticks / 20 });
+        rope.ticks--;
+        continue;
+      }
+      rope.pending = false;
+      SOUND.play('clasp', { x: rope.anchor.x });
+      releaseRope(rope);
     }
   }
 
@@ -1277,7 +1228,7 @@
   function checkSuccess() {
     if (state.won || state.lost) return;
     const c = state.candy, m = boohaMouthPoint();
-    if (Math.hypot(c.x - m.x, c.y - m.y) >= 52) return;
+    if (Math.hypot(c.x - m.x, c.y - m.y) >= 52 + c.r - CANDY_R) return;
     state.won = true; state.running = false; state.candy.alive = false;
     state.boohaSprite = 'booEat';
 
@@ -1298,7 +1249,8 @@
     }
 
     const milestone = !replay && isRoomEnd(state.levelIndex);
-    const word = milestone ? 'chapter' : POP.wordForCatch(state.streak, perfect, stars === 3 && state.lights.length > 0);
+    const ending = milestone && state.campaignComplete;
+    const word = ending ? 'giant' : milestone ? 'chapter' : POP.wordForCatch(state.streak, perfect, stars === 3 && state.lights.length > 0);
     const huge = milestone || ['boo', 'booha', 'wild'].includes(word);
 
     // The word plays its own rising notes, higher the longer the streak.
@@ -1321,28 +1273,48 @@
       if (!milestone) SOUND.play('reward', { stars, streak: state.streak });
     });
     later(0.55, () => { state.boohaSprite = 'booWin'; });
+    if (ending) { playEnding(oldBest); return; }
     if (milestone) later(1.2, () => { state.burped = true; state.shakeFrames = 40; state.shakeAmt = 5; });
     if (!milestone) {
       state.pendingSuccessTimeout = setTimeout(nextLevel, NEXT_LEVEL_MS);
       return;
     }
-    const newBest = state.campaignComplete && oldBest > 0 && state.campaignScore > oldBest;
-    state.pendingSuccessTimeout = setTimeout(() => showRoomCard({ room: LEVELS[state.levelIndex].room, newBest }), 3000);
+    state.pendingSuccessTimeout = setTimeout(() => showRoomCard({ room: LEVELS[state.levelIndex].room }), 3000);
+  }
+
+  // The giant candy is down: js/feed-finale.js tells the rest, then the last card.
+  function playEnding(oldBest) {
+    const newBest = oldBest > 0 && state.campaignScore > oldBest;
+    FINALE.begin(state.booha, {
+      swell: () => { SOUND.play('swell', { x: state.booha.x }); POP.say('finale'); },
+      burp:  () => { state.burped = true; state.shakeFrames = 80; state.shakeAmt = 9; SOUND.play('bigburp', { x: state.booha.x }); POP.say('burp'); spawnConfetti(state.booha.x, state.booha.y - 120, true); },
+      cheer: () => { SOUND.play('ending'); [0.2, 0.5, 0.8].forEach(at => spawnConfetti(W * at, H * 0.3, true)); },
+      land:  (x, hard) => SOUND.play('patter', { x, hard: Math.min(1, hard / 18) }),
+      card:  () => showEndCard(newBest)
+    });
+  }
+
+  function showEndCard(newBest) {
+    state.musicRest = false;
+    state.card = null;
+    const stars = feedProgress.totalStars, all = TOTAL_LEVELS * 3;
+    SOUND.play('stamp');
+    CARDS.end({ stars, all, score: Math.round(state.campaignScore), streak: feedProgress.bestStreak || 0, rank: REWARD.roomRank(stars, all), newBest });
   }
 
   // The end of a room, or a visit from the start screen: its stars, its rank, and
-  // a shelf to play any of its levels again. card: { room, visit, newBest }
+  // a shelf to play any of its levels again. card: { room, visit }
   function showRoomCard(card) {
     state.musicRest = false;
     state.card = card;
     const room = ROOMS.find(r => r.id === card.room), items = roomItems(card.room);
-    const stars = items.reduce((sum, item) => sum + item.stars, 0), all = items.length * 3, done = state.campaignComplete && !card.visit;
+    const stars = items.reduce((sum, item) => sum + item.stars, 0), all = items.length * 3;
     if (card.visit) showRoomPicture(items[0].index);
     SOUND.play('stamp');
     CARDS.room({
-      title: done ? 'YOU DID IT!' : card.visit ? room.en : 'ROOM CLEAR!', jp: done ? 'ぜんぶクリア！' : card.visit ? room.jp : 'へやをクリア！',
-      stars, all, score: card.visit ? null : Math.round(state.campaignScore), rank: REWARD.roomRank(stars, all), newBest: !!card.newBest,
-      items, next: card.visit ? ['Back', 'もどる'] : done ? ['Menu', 'メニュー'] : ['Next room', 'つぎのへや'], startOver: !card.visit
+      title: card.visit ? room.en : 'ROOM CLEAR!', jp: card.visit ? room.jp : 'へやをクリア！',
+      stars, all, score: card.visit ? null : Math.round(state.campaignScore), rank: REWARD.roomRank(stars, all),
+      items, next: card.visit ? ['Back', 'もどる'] : ['Next room', 'つぎのへや'], startOver: !card.visit
     });
   }
 
@@ -1382,27 +1354,18 @@
 
   function tryCutRope(rope) {
     if (rope.cut || rope.pending || !state.running || state.enterMs > 0) return false;
-    if (rope.type === 'delayed') {
-      rope.pending = true;
-      rope.releaseAt = performance.now() + rope.delayMs;
-      state.cutCount++;
-      SOUND.play('fuse', { x: rope.anchor.x, seconds: rope.delayMs / 1000 });
-      if (navigator.vibrate) navigator.vibrate(40);
-      const id = setTimeout(() => {
-        rope.cut = true; rope.pending = false; rope.releaseAt = 0;
-        SOUND.play('cut', { x: rope.anchor.x, length: rope.length });
-        spawnPoofAtRope(rope);
-        if (!getActiveRopes().length) state.candy.attached = false;
-      }, rope.delayMs);
-      state.cutTimers[rope.id] = id;
-      return true;
-    }
-    rope.cut = true; state.cutCount++;
-    spawnPoofAtRope(rope);
-    SOUND.play('cut', { x: rope.anchor.x, length: rope.length });
+    state.cutCount++;
     if (navigator.vibrate) navigator.vibrate(40);
-    if (!getActiveRopes().length) state.candy.attached = false;
+    if (rope.type === 'clasp') { rope.pending = true; rope.ticks = PROPS.CLASP_STEPS; return true; }
+    SOUND.play('cut', { x: rope.anchor.x, length: rope.length });
+    releaseRope(rope);
     return true;
+  }
+
+  function releaseRope(rope) {
+    rope.cut = true; rope.openedAt = state.lastTime;
+    spawnPoofAtRope(rope);
+    if (!getActiveRopes().length) state.candy.attached = false;
   }
 
   function ropeCurvePoint(rope, t) {
@@ -1455,8 +1418,10 @@
 
   function tapObjects(mx, my) {
     for (const obj of state.objects) {
-      if (obj.type !== 'fan') continue;
-      if (Math.hypot(mx - obj.x, my - obj.y) < (obj.reach ? 78 : 60)) { activateFan(obj); return true; }
+      if (obj.type === 'fan' && Math.hypot(mx - obj.x, my - obj.y) < 78) { activateFan(obj); return true; }
+    }
+    for (const rope of state.ropes) {                // a clasp opens when tapped, like its rope
+      if (rope.type === 'clasp' && !rope.cut && Math.hypot(mx - rope.anchor.x, my - rope.anchor.y + 46) < 58) return tryCutRope(rope);
     }
     return false;
   }
@@ -1509,6 +1474,7 @@
     if (state.shakeFrames > 0) state.shakeFrames--;
     if (state.enterMs > 0) { state.enterMs -= dt; return; }
     if (state.running) {
+      updateClasps();
       updateMoths();
       if (state.candy.attached) {
         updateFans(dt);
@@ -1518,6 +1484,7 @@
         updateFreeCandy(dt);
         updateFans(dt);
         handleBouncePads();
+        hitPendulums();
         checkLastChance();
         checkSuccess();
         checkFail();
@@ -1528,6 +1495,7 @@
     }
     if (state.lost) updateLostCandy();
     if (!state.running) updateMoths();
+    FINALE.step(STAGE.view, FLOOR_Y);
   }
 
   // ─────────────────────────────────────────────────
@@ -1544,7 +1512,10 @@
 
   function drawRopes() {
     const c = state.candy;
-    for (const rope of state.ropes) if (rope.moth) PROPS.drawMoth(ctx, rope, state.lastTime);
+    for (const rope of state.ropes) {
+      if (rope.moth) PROPS.drawMoth(ctx, rope, state.lastTime);
+      if (rope.type === 'clasp') PROPS.drawClasp(ctx, rope, state.lastTime, STAGE.view.top);
+    }
     for (const rope of state.ropes) {
       if (rope.cut) continue;
       const ax=rope.anchor.x, ay=rope.anchor.y, bx=c.x, by=c.y;
@@ -1553,7 +1524,6 @@
       const slack     = Math.max(0, (rope.length||straightD) - straightD);
       const sagY      = Math.min(slack*0.5 + straightD*0.08, 70);
       ctx.save();
-      ctx.globalAlpha = rope.pending ? 0.45 : 1;
       ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(ax,ay); ctx.quadraticCurveTo(mx, my+sagY, bx,by);
       ctx.strokeStyle='#c8a84b'; ctx.lineWidth=7; ctx.stroke();
@@ -1563,13 +1533,14 @@
       ctx.beginPath(); ctx.moveTo(ax,ay); ctx.quadraticCurveTo(mx, my+sagY, bx,by);
       ctx.strokeStyle='rgba(255,245,200,0.35)'; ctx.lineWidth=2; ctx.stroke();
       ctx.setLineDash([]);
-      if (!rope.moth) STAGE.drawHook(ax, ay);
+      if (!rope.moth && rope.type !== 'clasp') STAGE.drawHook(ax, ay);
       ctx.restore();
     }
   }
 
   function drawObjects() {
     for (const obj of state.objects) {
+      if (obj.type === 'pendulum') PROPS.drawPendulum(ctx, obj, state.steps, state.lastTime, STAGE.drawHook);
       if (obj.type === 'bounce') PROPS.drawJelly(ctx, obj, state.lastTime, STAGE.view.top);
       if (obj.type === 'fan') PROPS.drawFan(ctx, obj, state.lastTime, STAGE.view.top);
     }
@@ -1601,28 +1572,32 @@
     for (let i=0;i<state.trail.length;i++) {
       const t=state.trail[i], ratio=1-i/state.trail.length;
       ctx.save(); ctx.globalAlpha=t.alpha*ratio*0.45; ctx.fillStyle=trailColor;
-      ctx.beginPath(); ctx.arc(t.x,t.y,CANDY_R*ratio*0.8,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(t.x,t.y,c.r*ratio*0.8,0,Math.PI*2); ctx.fill();
       ctx.restore();
     }
   }
 
   function drawCandy() {
-    const c = state.candy;
-    if (!c.alive) return;
+    const c = state.candy, picture = c.giant ? images.giant : images.candy;
+    if (!c.alive) {                                  // the giant one takes a moment to go down
+      const u = c.giant && state.won ? (state.lastTime - state.wonAt) / 480 : 1, m = boohaMouthPoint();
+      if (u < 1 && picture) { const s = c.r * (1 - u * u); ctx.drawImage(picture, c.x + (m.x - c.x) * u - s, c.y + (m.y - c.y) * u - s, s * 2, s * 2); }
+      return;
+    }
     // Squash-and-stretch: elongate along the direction of travel when the
     // candy is moving fast in free fall, easing back to round when it's
     // slow or still on a rope — a classic bit of "juice" so the candy
     // reads as something with weight and speed, not a rigid dot.
     const speed = c.attached || state.lost ? 0 : Math.hypot(c.vx, c.vy);
-    const stretch = Math.min(0.35, speed * 0.012);
+    const stretch = Math.min(c.giant ? 0.1 : 0.35, speed * 0.012);
     ctx.save();
     ctx.translate(c.x, c.y);
     if (stretch > 0.01) {
       ctx.rotate(Math.atan2(c.vy, c.vx));
       ctx.scale(1 + stretch, 1 - stretch * 0.7);
     } else if (c.spin) ctx.rotate(c.spin);
-    if (images.candy) {
-      ctx.drawImage(images.candy, -c.r, -c.r, c.r * 2, c.r * 2);
+    if (picture) {
+      ctx.drawImage(picture, -c.r, -c.r, c.r * 2, c.r * 2);
     } else {
       ctx.fillStyle = '#ff5fa8';
       ctx.beginPath(); ctx.arc(0, 0, c.r, 0, Math.PI * 2); ctx.fill();
@@ -1687,10 +1662,11 @@
     drawCandy();
     ctx.restore();
     ctx.save(); ctx.translate((state.enterFromX - state.booha.x) * gap, 0);
-    REWARD.drawFull(ctx, state.booha, state.girth, state.won ? (state.lastTime - state.wonAt) / 1000 : -1, drawBooha);
+    if (!FINALE.isOn() || !FINALE.drawBooha(ctx, images)) REWARD.drawFull(ctx, state.booha, state.girth, state.won ? (state.lastTime - state.wonAt) / 1000 : -1, drawBooha);
     ctx.restore();
     drawConfetti();
-    if (state.won) REWARD.drawStars(ctx, (state.lastTime - state.wonAt) / 1000, state.booha.x, boohaMouthPoint().y - 196, state.starsWon);
+    FINALE.draw(ctx, images.candy);
+    if (state.won && !FINALE.isSwelling()) REWARD.drawStars(ctx, (state.lastTime - state.wonAt) / 1000, state.booha.x, boohaMouthPoint().y - 196, state.starsWon);
     drawDebugOverlay();
     ctx.restore();
     POP.draw(ctx, W, H);   // after the shake and zoom, so words stay readable
@@ -1734,7 +1710,7 @@
     // v8: positive/advancing taps get the cheerful confirm blip; neutral
     // menu/dismiss/confirm-exit taps get the plain click.
     CARDS.init({
-      play: startGame, startOver: resetCampaign, next: nextLevel, helper: useContinue, pick: replayLevel,
+      play: startGame, startOver: resetCampaign, next: nextLevel, home: goHome, helper: useContinue, pick: replayLevel,
       exit: () => { window.location.href = 'karasuki.html?room=room_10'; },
       retry: () => { CARDS.hide(); resetLevel(); },
       openRoom: index => showRoomCard({ room: ROOMS[index].id, visit: true }),
@@ -1810,7 +1786,7 @@
       booha: state.booha && { x: state.booha.x, y: state.booha.y },
       ropes: state.ropes.map(rope => ({
         id: rope.id, cut: rope.cut, pending: rope.pending,
-        releaseAt: rope.releaseAt
+        ticks: rope.ticks
       })),
       objects: state.objects.map(obj => ({
         type: obj.type, x: obj.x, y: obj.y,

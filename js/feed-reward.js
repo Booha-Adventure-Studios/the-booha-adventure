@@ -26,9 +26,6 @@
     return RANKS[part >= 0.8 ? 3 : part >= 0.5 ? 2 : part >= 0.2 ? 1 : 0];
   }
 
-  // Levels without lights are judged by how well Booha's mouth was hit.
-  const aimStars = off => (off < 12 ? 3 : off < 28 ? 2 : 1);
-
   // ── Stars over Booha ───────────────────────────────────────
   function star(ctx, x, y, r, color) {
     ctx.fillStyle = color;
@@ -114,5 +111,5 @@
     }
   }
 
-  window.FeedReward = { rankOf, roomRank, aimStars, starAt, rankAt, drawStars, girth, drawFull, rollCandy, drawCracks };
+  window.FeedReward = { rankOf, roomRank, starAt, rankAt, drawStars, girth, drawFull, rollCandy, drawCracks };
 })();

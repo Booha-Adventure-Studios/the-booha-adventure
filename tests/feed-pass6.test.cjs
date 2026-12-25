@@ -13,7 +13,7 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const window = {};
 const box = { window, Math, Object, Promise, Image: class {}, console };
 vm.createContext(box);
-for (const f of ['feed-props', 'feed_booha_levels_1', 'feed-rooms']) vm.runInContext(read(`js/${f}.js`), box);
+for (const f of ['feed-props', 'feed-rooms']) vm.runInContext(read(`js/${f}.js`), box);
 const props = window.FeedProps, levels = window.FEED_BOOHA_LEVELS, engine = read('js/feed_booha_1.js');
 
 // Wind: only in front of the fan, in the way it faces.
@@ -58,8 +58,10 @@ for (const level of levels) for (const kind of ['wide', 'tall']) for (const rope
   assert.strictEqual(now(5, 2), 5);
   assert.strictEqual(now(6, 2), 6); assert.strictEqual(room(now(15, 2)), 'pantry');
   assert.strictEqual(now(16, 2), 12); assert.strictEqual(room(now(25, 2)), 'greenhouse');
-  assert.strictEqual(now(26, 2), 18); assert.strictEqual(now(45, 2), 37);
-  assert.strictEqual(now(20, 3), 20, 'a new save stays where it is');
+  assert.strictEqual(now(26, 2), 18); assert.strictEqual(now(45, 2), 29);
+  assert.strictEqual(now(17, 3), 17); assert.strictEqual(now(18, 3), 18); assert.strictEqual(room(now(27, 3)), 'clock');
+  assert.strictEqual(now(28, 3), 24); assert.strictEqual(now(37, 3), 29);
+  assert.strictEqual(now(20, 4), 20, 'a new save stays where it is');
   assert.strictEqual(now(undefined, 1), 0);
 }
 
