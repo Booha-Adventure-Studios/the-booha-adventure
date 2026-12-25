@@ -30,9 +30,9 @@ function makeHandleBouncePads() {
   // eslint-disable-next-line no-eval
   const spawnComboText = eval(`(${extractFn('spawnComboText')})`);
   void spawnComboText;
-  // playSfxBounce is audio-only and irrelevant to combo bookkeeping.
-  function playSfxBounce() {}
-  void playSfxBounce;
+  // Sound is irrelevant to combo bookkeeping.
+  const SOUND = { play() {} };
+  void SOUND;
   // eslint-disable-next-line no-eval
   return eval(`(${extractFn('handleBouncePads')})`);
 }

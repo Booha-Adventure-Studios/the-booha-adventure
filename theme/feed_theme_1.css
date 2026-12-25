@@ -890,4 +890,15 @@ canvas {
 /* Portrait: the score needs the row, so the title keeps to one line or steps out. */
 .game-title { white-space: nowrap; }
 @media (orientation: portrait) { .game-subtitle { display: none; } }
-@media (orientation: portrait) and (max-width: 480px) { .title-stack { visibility: hidden; } }
+@media (orientation: portrait) and (max-width: 480px) {
+  .title-stack { display: none; }
+  .topbar { grid-template-columns: auto 1fr; }
+  .topbar-actions { gap: 5px; }
+}
+.topbar-actions .ui-btn { min-width: 36px; min-height: 34px; }
+#soundBtn { position: relative; }
+#soundBtn.is-off { color: rgba(255,255,255,0.45); }
+#soundBtn.is-off::after {
+  content: ''; position: absolute; left: 22%; right: 22%; top: 50%;
+  height: 2.5px; border-radius: 2px; background: #ff7a9c; transform: rotate(-42deg);
+}

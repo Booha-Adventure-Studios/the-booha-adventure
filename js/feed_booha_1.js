@@ -3,8 +3,6 @@
 // Feed Booha — Engine (v7)
 // =====================================================
 // CHANGES v7:
-//   • AUDIO: Global rotating eatSoundIndex (0→1→2→3→0…)
-//             One sound per successful catch, not a chain
 //   • STARS: Per-level parCuts field drives star calculation
 //             3★ = cutCount ≤ parCuts
 //             2★ = cutCount ≤ parCuts + 1
@@ -32,6 +30,7 @@
   const continueBtn    = document.getElementById('continueBtn');
   const nextBtn        = document.getElementById('nextBtn');
   const helpBtn        = document.getElementById('helpBtn');
+  const soundBtn       = document.getElementById('soundBtn');
   const closeHelpBtn   = document.getElementById('closeHelpBtn');
   const confirmExitBtn = document.getElementById('confirmExitBtn');
   const cancelExitBtn  = document.getElementById('cancelExitBtn');
@@ -133,129 +132,32 @@
 
 
   // ─────────────────────────────────────────────────
-  // Audio — v7: rotating global index, one sound per catch
+  // Sound: effects in feed-sound.js, songs in feed-songs.js, band in feed-music.js
   // ─────────────────────────────────────────────────
-  let audioCtx     = null;
-  // Global across the whole session — survives level resets
-  let eatSoundIndex = 0;
+  const SOUND = window.FeedSound;
+  const MUSIC = window.FeedMusic;
+  const playSfxClick   = () => SOUND.play('click');
+  const playSfxConfirm = () => SOUND.play('confirm');
 
-  // Audio Pass 3: share js/booha-sfx.js's context (tap re-unlock after an iPad
-  // interruption) and resume from any non-running state without a stray rejection.
-  function getAudioCtx() {
-    if (!audioCtx) audioCtx = (window.BoohaSFX && window.BoohaSFX.context()) || new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state !== 'running' && audioCtx.state !== 'closed') {
-      const resumed = audioCtx.resume();
-      if (resumed && resumed.catch) resumed.catch(() => {});
-    }
-    return audioCtx;
+  // What the band should be doing right now.
+  function musicMood() {
+    if (state.musicRest) return 'rest';
+    if (document.querySelector('.overlay--show, .help-panel--show')) return 'card';
+    if (state.lost) return 'down';
+    return state.running && !state.candy.attached ? 'hush' : 'play';
   }
-
-  // v7: Play exactly one eat sound, then advance the global index
-  // Index cycles through the four shipped catch sounds.
-  // Audio Pass 3: the catch lands after the candy falls, well after the cut
-  // tap, so a new <audio> element was often blocked on iPad. The sounds now
-  // play from decoded buffers on the shared context; the element is a fallback.
-  const EAT_FILES = ['get-1.mp3', 'get-2.mp3', 'get-3.mp3', 'get-0.mp3'];
-  if (window.BoohaSFX) EAT_FILES.forEach(f => window.BoohaSFX.load('feed:' + f, './assets/feed/' + f));
-  function playEatSound() {
-    const file = EAT_FILES[eatSoundIndex % EAT_FILES.length];
-    eatSoundIndex = (eatSoundIndex + 1) % EAT_FILES.length;
-    const S = window.BoohaSFX;
-    if (S && S.isRunning() && S.has('feed:' + file) && S.play('feed:' + file) > 0) return null;
-    const a = new Audio('./assets/feed/' + file);
-    a.play().catch(() => {});
-    return a;
+  function tickSound() {
+    const c = state.candy;
+    MUSIC.tick({ playing: state.started, mood: state.started ? musicMood() : 'play',
+      room: chapterForLevel(state.levelIndex) - 1, streak: state.streak });
+    if (state.started && state.running && c && !c.attached) SOUND.fall(c.x, c.y); else SOUND.endFall();
   }
-
-  // Synth helpers
-  function playTone({ freq = 440, freq2 = null, type = 'sine', gain = 0.32, duration = 0.18,
-                      attack = 0.01, decay = 0.08, sustain = 0.4, release = 0.10, delay = 0 } = {}) {
-    try {
-      const ac  = getAudioCtx();
-      const osc = ac.createOscillator();
-      const env = ac.createGain();
-      osc.connect(env); env.connect(ac.destination);
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, ac.currentTime + delay);
-      if (freq2) osc.frequency.linearRampToValueAtTime(freq2, ac.currentTime + delay + duration * 0.6);
-      const t0 = ac.currentTime + delay;
-      env.gain.setValueAtTime(0, t0);
-      env.gain.linearRampToValueAtTime(gain, t0 + attack);
-      env.gain.linearRampToValueAtTime(gain * sustain, t0 + attack + decay);
-      env.gain.setValueAtTime(gain * sustain, t0 + duration - release);
-      env.gain.linearRampToValueAtTime(0, t0 + duration);
-      osc.start(t0); osc.stop(t0 + duration + 0.01);
-    } catch(e) {}
-  }
-
-  // v7: Cut sound is now softer — little "snip" tone fits the poof FX better
-  function playSfxCut() {
-    // Soft high snip
-    playTone({ freq: 1400, freq2: 900, type: 'sine', gain: 0.12, duration: 0.08,
-               attack: 0.003, decay: 0.03, sustain: 0.1, release: 0.04 });
-    // Tiny pop body
-    playTone({ freq: 300, freq2: 180, type: 'sine', gain: 0.18, duration: 0.10,
-               attack: 0.004, decay: 0.04, sustain: 0.15, release: 0.04, delay: 0.02 });
-  }
-
-  function playSfxBounce() {
-    playTone({ freq: 190, freq2: 90, type: 'sine', gain: 0.48, duration: 0.18,
-               attack: 0.004, decay: 0.08, sustain: 0.22, release: 0.07 });
-    playTone({ freq: 320, type: 'triangle', gain: 0.12, duration: 0.10,
-               attack: 0.004, decay: 0.04, sustain: 0.1, release: 0.04 });
-  }
-  function playSfxFall() {
-    playTone({ freq: 680, freq2: 300, type: 'sine', gain: 0.20, duration: 0.32,
-               attack: 0.01, decay: 0.10, sustain: 0.55, release: 0.12 });
-  }
-  function playSfxMiss() {
-    playTone({ freq: 440, freq2: 210, type: 'sine', gain: 0.26, duration: 0.28,
-               attack: 0.01, decay: 0.10, sustain: 0.38, release: 0.10 });
-    playTone({ freq: 330, freq2: 155, type: 'triangle', gain: 0.14, duration: 0.22,
-               attack: 0.02, decay: 0.08, sustain: 0.28, release: 0.10, delay: 0.14 });
-  }
-  function playSfxFan() {
-    playTone({ freq: 200, freq2: 620, type: 'sawtooth', gain: 0.10, duration: 0.24,
-               attack: 0.04, decay: 0.10, sustain: 0.28, release: 0.10 });
-  }
-  // Popup words (js/feed-pop.js): each letter plinks up a scale as it lands,
-  // then the finished word thumps. A miss steps down instead.
-  const POP_SCALE = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760, 2093, 2349, 2637, 3136];
-  function playPopLetter(i, p) {
-    const step = p.sad ? Math.max(0, 5 - i) : Math.min(POP_SCALE.length - 1, i + p.pitch);
-    const quiet = p.kind === 'level' ? 0.4 : 1;
-    playTone({ freq: POP_SCALE[step] * (p.sad ? 0.5 : 1), type: 'triangle', gain: 0.15 * quiet, duration: 0.09,
-               attack: 0.003, decay: 0.03, sustain: 0.3, release: 0.04 });
-  }
-  function playPopWord(p) {
-    const quiet = p.kind === 'level' ? 0.4 : 1;
-    playTone({ freq: 210, freq2: 70, type: 'sine', gain: 0.42 * quiet, duration: 0.17,
-               attack: 0.003, decay: 0.07, sustain: 0.25, release: 0.07 });
-    if (p.sad || p.kind === 'level') return;
-    [0, 2, 3, 5].forEach(n => playTone({ freq: POP_SCALE[Math.min(8, n + (p.pitch > 3 ? 3 : 0))], type: 'triangle',
-      gain: 0.09, duration: 0.34, attack: 0.004, decay: 0.1, sustain: 0.4, release: 0.18 }));
-  }
-  function playSfxPerfect() {
-    [0, 0.08, 0.16, 0.26, 0.38, 0.52, 0.68].forEach((d, i) => {
-      playTone({ freq: [523, 784, 1047, 1319, 1047, 1319, 1568][i], type: 'triangle',
-                 gain: 0.28, duration: 0.22, attack: 0.01, decay: 0.06, sustain: 0.45,
-                 release: 0.10, delay: d });
-    });
-  }
-  // v8: every UI button was completely silent before this pass — only
-  // in-game events (cut/bounce/fall/win/etc.) had sound. Two small, cute
-  // taps for menu/overlay buttons, built on the same playTone() helper.
-  function playSfxClick() {
-    // Neutral tap — help/close/dismiss/menu buttons.
-    playTone({ freq: 720, freq2: 560, type: 'sine', gain: 0.14, duration: 0.06,
-               attack: 0.002, decay: 0.02, sustain: 0.2, release: 0.03 });
-  }
-  function playSfxConfirm() {
-    // Cheerful little up-blip — start/next/retry/helper/keep-playing.
-    playTone({ freq: 660, freq2: 880, type: 'triangle', gain: 0.16, duration: 0.10,
-               attack: 0.004, decay: 0.03, sustain: 0.3, release: 0.05 });
-    playTone({ freq: 990, type: 'sine', gain: 0.10, duration: 0.08,
-               attack: 0.003, decay: 0.02, sustain: 0.2, release: 0.04, delay: 0.05 });
+  function setSoundOff(off) {
+    feedProgress.soundOff = !!off;
+    SOUND.setMuted(off);
+    if (!soundBtn) return;
+    soundBtn.classList.toggle('is-off', !!off);
+    soundBtn.setAttribute('aria-pressed', String(!off));
   }
 
   // ─────────────────────────────────────────────────
@@ -524,8 +426,9 @@
     trail: [],
     lastChanceFired: false, boohaJumpOffset: 0, boohaJumpFrame: 0,
     boohaJumpTotal: 16, boohaJumpAmt: 1,
-    cutTimers: {}, missDir: 0, fallSoundPlayed: false,
+    cutTimers: {}, missDir: 0,
     streak: 0, enterMs: 0, enterFromX: 0,
+    musicRest: false, swingDir: 0, swingPeak: 0,
     levelStartedAt: 0,
     campaignStartedAt: 0,
     campaignScore: 0,
@@ -547,6 +450,7 @@
     levelScores: {},
     completedLevels: [],
     bestStreak: 0,
+    soundOff: false,
     attempts: 0,
     campaignComplete: false,
     continuesChapter: 1,
@@ -705,6 +609,7 @@
     state.campaignComplete = !!feedProgress.campaignComplete;
     ensureChapterContinues(state.levelIndex);
     persistenceReady = true;
+    setSoundOff(feedProgress.soundOff);
     syncProgressHud();
   }
 
@@ -884,7 +789,6 @@
     state.boohaJumpFrame  = 0;
     state.boohaJumpTotal  = 16;
     state.boohaJumpAmt    = 1;
-    state.fallSoundPlayed = false;
     state.continueAssist = !!options.assist;
 
     ensureChapterContinues(index);
@@ -927,6 +831,8 @@
     const bh = level.booha;
     state.enterFromX = state.booha ? state.booha.x : bh.x;
     state.enterMs    = ENTER_MS;
+    state.swingDir   = 0;
+    state.swingPeak  = 0;
     let initDir = 1;
     if (bh.range) {
       const mid = (bh.range.min + bh.range.max) / 2;
@@ -954,6 +860,8 @@
       options.assist ? 'Helper' : 'Ready',
       options.assist ? 'たすけモード' : '準備OK'
     );
+    state.musicRest = false;
+    SOUND.play('levelIn');
     POP.say('level', { number: index + 1 });
   }
 
@@ -962,6 +870,7 @@
   // ─────────────────────────────────────────────────
   function startGame() {
     if (!LEVELS.length) return;
+    SOUND.wake();
     if (state.campaignComplete) {
       state.levelIndex = 0;
       state.campaignScore = 0;
@@ -990,6 +899,7 @@
   }
 
   function breakStreak() {
+    if (state.streak >= 2) SOUND.play('streakLost');
     state.streak = 0;
     POP.setStreak(0);
   }
@@ -1203,6 +1113,13 @@
       }
     }
     c.vx *= 0.999; c.vy *= 0.999;
+    // The rope creaks where the swing turns back, until the swing dies down.
+    const dir = Math.sign(c.vx);
+    if (dir && dir !== state.swingDir) {
+      if (state.swingDir && state.swingPeak > 2) SOUND.play('creak', { x: c.x });
+      state.swingDir = dir; state.swingPeak = 0;
+    }
+    state.swingPeak = Math.max(state.swingPeak, Math.abs(c.vx));
   }
 
   function applyMagnet(dt) {
@@ -1266,7 +1183,7 @@
 
   function activateFan(obj) {
     obj.fanTimer = 600;
-    playSfxFan();
+    SOUND.play('fan', { x: obj.x });
     if (navigator.vibrate) navigator.vibrate(30);
   }
 
@@ -1362,7 +1279,7 @@
       }
 
       if (state.bounceCooldown <= 0) {
-        playSfxBounce();
+        SOUND.play(hit.ny === -1 ? 'bounce' : 'bonk', { x: obj.x, combo: state.bounceCombo });
         state.shakeFrames = 7; state.shakeAmt = hit.ny === -1 ? 3 : 2;
         state.bounceCooldown = 8;
       }
@@ -1390,6 +1307,7 @@
     if (dist < SURPRISED_TRIGGER && !c.attached) {
       state.boohaSprite = 'booSurprised';
     } else if (dist < MOUTH_TRIGGER_DIST && !c.attached) {
+      if (state.boohaSprite === 'booWait') SOUND.play('ooh', { x: state.booha.x });
       state.boohaSprite = 'booMouthOpen';
     } else {
       state.boohaSprite = 'booWait';
@@ -1400,22 +1318,12 @@
     }
   }
 
-  function checkFallSound() {
-    if (!state.fallSoundPlayed && !state.candy.attached) {
-      state.fallSoundPlayed = true;
-      playSfxFall();
-    }
-  }
-
   function checkSuccess() {
     if (state.won || state.lost) return;
     const c = state.candy, m = boohaMouthPoint();
     if (Math.hypot(c.x - m.x, c.y - m.y) >= 52) return;
     state.won = true; state.running = false; state.candy.alive = false;
     state.boohaSprite = 'booEat';
-
-    // v7: ONE rotating eat sound per catch
-    playEatSound();
 
     const stars      = starsForCuts(state.cutCount, state.hitBounce);
     const perfect    = Math.abs(c.x - m.x) < PERFECT_DIST;
@@ -1443,7 +1351,8 @@
     state.shakeFrames = huge ? 26 : perfect ? 18 : 8;
     state.shakeAmt    = huge ? 6 : perfect ? 4 : 2;
     triggerBoohaHop(huge ? 30 : perfect ? 26 : 16, huge ? 1.9 : perfect ? 1.6 : 1);
-    if (milestone) playSfxPerfect();
+    SOUND.play(word, { x: c.x });       // every word has its own way of eating
+    state.musicRest = milestone;        // the band stops for the fanfare
 
     state.effectTimers.push(setTimeout(() => { state.boohaSprite = 'booWin'; }, 550));
     if (!milestone) {
@@ -1451,6 +1360,7 @@
       return;
     }
     state.pendingSuccessTimeout = setTimeout(() => {
+      state.musicRest = false;
       const chapter = Math.floor(state.levelIndex / 10) + 1;
       const title = state.campaignComplete
         ? { en: 'You did it!', ja: 'ぜんぶクリア！' }
@@ -1472,9 +1382,10 @@
     state.missDir = c.x < m.x ? -1 : 1;
     state.boohaSprite = 'booSad';
     setHud(state.levelIndex + 1, 'Miss', 'ミス');
-    playSfxMiss();
+    const word = Math.abs(c.x - m.x) < NEAR_MISS_DIST ? 'close' : 'miss';
+    SOUND.play(word, { x: c.x });
     breakStreak();
-    POP.say(Math.abs(c.x - m.x) < NEAR_MISS_DIST ? 'close' : 'miss');
+    POP.say(word);
     state.pendingFailTimeout = setTimeout(showFailureMessage, 1000);
   }
 
@@ -1501,11 +1412,12 @@
       rope.pending = true;
       rope.releaseAt = performance.now() + rope.delayMs;
       state.cutCount++;
-      playSfxCut();
+      SOUND.play('fuse', { x: rope.anchor.x, seconds: rope.delayMs / 1000 });
       if (navigator.vibrate) navigator.vibrate(40);
       setHudCuts();
       const id = setTimeout(() => {
         rope.cut = true; rope.pending = false; rope.releaseAt = 0;
+        SOUND.play('cut', { x: rope.anchor.x, length: rope.length });
         spawnPoofAtRope(rope);
         if (!getActiveRopes().length) state.candy.attached = false;
       }, rope.delayMs);
@@ -1514,7 +1426,7 @@
     }
     rope.cut = true; state.cutCount++;
     spawnPoofAtRope(rope);
-    playSfxCut();
+    SOUND.play('cut', { x: rope.anchor.x, length: rope.length });
     if (navigator.vibrate) navigator.vibrate(40);
     if (!getActiveRopes().length) state.candy.attached = false;
     setHudCuts();
@@ -1627,7 +1539,6 @@
       if (state.candy.attached) {
         updateAttachedCandy(dt);
       } else {
-        checkFallSound();
         applyMagnet(dt);
         updateFreeCandy(dt);
         updateFans(dt);
@@ -1873,6 +1784,7 @@
     const rescueActive = state.rescueFxFrames > 0;
     const dt = rescueActive ? rawDt * RESCUE_SLOWMO_SCALE : rawDt;
     update(dt);
+    tickSound();
     draw();
     if (rescueActive) state.rescueFxFrames--;
     requestAnimationFrame(frame);
@@ -1914,6 +1826,11 @@
     continueBtn?.addEventListener('click', () => { playSfxConfirm(); useContinue(); });
     nextBtn.addEventListener('click', () => { playSfxConfirm(); nextLevel(); });
     helpBtn.addEventListener('click', () => { playSfxClick(); toggleHelp(true); });
+    soundBtn?.addEventListener('click', () => {
+      setSoundOff(!feedProgress.soundOff);
+      writeFeedProgress();
+      playSfxConfirm();
+    });
     closeHelpBtn.addEventListener('click', () => { playSfxClick(); toggleHelp(false); });
     document.getElementById('startExitBtn')?.addEventListener('click', () => { playSfxClick(); requestExit(); });
     bottomExitBtn?.addEventListener('click', () => { playSfxClick(); requestExit(); });
@@ -1961,7 +1878,10 @@
     buildDomParticles();
     fitCanvas();
     window.addEventListener('resize', fitCanvas);
-    POP.init({ sounds: { letter: playPopLetter, word: playPopWord } });
+    POP.init({ sounds: {
+      letter: (i, p) => SOUND.play('letter', { i, pitch: p.pitch, sad: p.sad, quiet: p.kind === 'level' }),
+      word:   p => SOUND.play('word', { sad: p.sad, quiet: p.kind === 'level' })
+    } });
     bindEvents();
     await preloadAssets();
     setHud(1, 'Ready', '準備OK');

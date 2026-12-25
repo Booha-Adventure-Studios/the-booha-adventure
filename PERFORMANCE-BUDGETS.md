@@ -295,12 +295,13 @@ keep history small is fewer, more deliberate art swaps.
    reach iPads that may hold the old file in cache, give it a new filename
    rather than overwriting. Art not yet deployed to students can be
    overwritten.
-4. **Update everything together.** Update every reference (HTML, JS, JSON) and
-   the relevant cache version in `sw.js`: `pages` for changed precached pages,
-   `assets` for changed cache-first assets or `CORE_ASSETS`, and `decks` for
-   curriculum/content JSON. Add or remove precache entries when applicable.
-   Runtime assets under `/assets/` are cache-first even when they are not in
-   `CORE_ASSETS`.
+4. **Update everything together.** Update every reference (HTML, JS, JSON).
+   If replacing bytes at an existing cache-first URL, bump the matching
+   `assets`, `decks` or seasonal-look version in `sw.js`. Profile art that
+   carries `ART_REV` uses its own revision guard. HTML, JS, CSS, Talk Time news
+   and Juku preflights revalidate online. Add or remove precache entries when
+   applicable. Runtime assets under `/assets/` load through cache-first even
+   when they are outside `CORE_ASSETS`.
 5. **Check before committing.** Run `./verify.sh`; the asset-budget,
    tracked-file and video-loading guards must pass. Review the size of the
    change with `git diff --cached --stat` before committing art.

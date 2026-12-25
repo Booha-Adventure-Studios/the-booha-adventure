@@ -85,26 +85,20 @@ fi
 
 # ── 4. Cache bump reminder (needs git) ───────────────────────
 echo "[4/36] Cache bump vs. changed files"
-if git rev-parse --git-dir >/dev/null 2>&1; then
-  changed=$(git diff HEAD --name-only 2>/dev/null; git diff --cached --name-only 2>/dev/null)
-  # JavaScript is served network-first with the asset cache only as an
-  # offline fallback. A JS-only change therefore does not require a cache
-  # version bump; keep the reminder for cache-first/content-sensitive files.
-  # Test manifests are not shipped content, so a tests/*.json-only change
-  # should not produce a false cache-bump reminder.
-  cache_relevant_changed=$(echo "$changed" | grep -vE '^tests/[^/]+\.json$' || true)
-  cached_changed=$(echo "$cache_relevant_changed" | grep -cE '\.(html|css|json)$' || true)
-  network_first_js_changed=$(echo "$changed" | grep -cE '\.m?js$' || true)
-  sw_bumped=$(echo "$changed" | grep -c '^sw\.js$' || true)
-  if [ "$cached_changed" -gt 0 ] && [ "$sw_bumped" -eq 0 ]; then
-    warn "$cached_changed cached file(s) changed but sw.js untouched — did you bump the cache version?"
-  elif [ "$network_first_js_changed" -gt 0 ] && [ "$sw_bumped" -eq 0 ]; then
-    ok "$network_first_js_changed network-first JavaScript file(s) changed; cache bump not required"
+if git rev-parse --verify HEAD >/dev/null 2>&1; then
+  if cache_warnings=$(node tools/cache-bump-check.cjs); then
+    if [ -z "$cache_warnings" ]; then
+      ok "no cache-first replacements require a cache version bump"
+    else
+      while IFS= read -r cache_warning; do
+        [ -z "$cache_warning" ] || warn "$cache_warning"
+      done <<< "$cache_warnings"
+    fi
   else
-    ok "no bump needed, or sw.js already touched"
+    warn "cache bump check could not be completed"
   fi
 else
-  warn "not a git repo here — skipping bump check"
+  warn "not a git repo with HEAD here — skipping bump check"
 fi
 
 # ── 5. No leading-slash asset paths (GitHub Pages trap) ──────

@@ -88,9 +88,10 @@ for (const g of ['vocab-speed.js', 'sentence-speed.js']) {
   assert(blocks.includes("playBlockSfx('over')") && !/goAudio|playBuffered\(SFX\.gameOver/.test(blocks), 'Blocks plays its Web Audio game-over cue');
   assert(blocks.includes('queueBlockResultJingle(stars,prevBest>0&&score>prevBest)') && blocks.includes('BoohaBonusJingle.play({stars,newBest,output:effectBus'), 'Blocks routes the star-following end jingle through its effects bus');
   assert(feedPage.indexOf('<script src="./js/booha-sfx.js"></script>') > -1 && feedPage.indexOf('<script src="./js/booha-sfx.js"></script>') < feedPage.indexOf('<script src="./js/feed_booha_1.js"></script>'), 'Feed Booha loads the shared engine first');
-  assert(/S\.isRunning\(\) && S\.has\('feed:' \+ file\)/.test(feed), 'Feed Booha eat sounds prefer decoded buffers');
+  const feedSound = fs.readFileSync(path.join(root, 'js', 'feed-sound.js'), 'utf8');
+  assert(!/new Audio\(|\.mp3/.test(feed + feedSound), 'Feed Booha makes every sound in code');
   assert(!/function playFile\(|function stopFile\(/.test(feed), 'unused Feed Booha file helpers stay removed');
-  assert(feed.includes("audioCtx.state !== 'running' && audioCtx.state !== 'closed'"), 'Feed Booha resumes from any non-running state');
+  assert(feedSound.includes('window.BoohaSFX.context()') && feedSound.includes("ac.state !== 'running' && ac.state !== 'closed'"), 'Feed Booha resumes from any non-running state');
   assert(sw.includes('${BASE}/js/bonus-jingle.js'), 'service worker precaches the bonus jingle');
   assert(jingle.includes("c.state !== 'running'"), 'the bonus jingle never starts late');
   const vm = require('vm');

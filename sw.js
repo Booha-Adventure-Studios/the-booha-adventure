@@ -619,7 +619,8 @@ const CURRENT_CACHES = {
   // that scroll (js/millersburg.js, millersburg.html, theme/millersburg.css); network-first, no bump.
   // Blocks pass 9: Booha interruptions (js/blocks-events.js); every sound is made in
   // code, so its recordings are gone. Room photos cache on demand.
-  assets: 'booha-assets-2026-689',
+  // Akiya room and puzzle WebPs: metadata-only replacements at existing URLs.
+  assets: 'booha-assets-2026-690',
   // Utsuroba episodes gained vocabulary (8 words per memory per level).
   // Drifter clues say "I", word for word as they were recorded.
   // Reading screen: one question at a time, and Bryan's starter line can be answered.

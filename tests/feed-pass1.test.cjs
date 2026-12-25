@@ -42,11 +42,12 @@ const box = {
   setTimeout: setTimer, clearTimeout: clearTimer, requestAnimationFrame() {}, CustomEvent: class {},
   Image: class {}, Audio: class { play() { return Promise.resolve(); } },
   document: { getElementById: id => (nodes[id] = nodes[id] || element(id)), createElement: () => element('new'),
-    createTextNode: () => ({}), querySelector: () => element('wrap'), addEventListener() {}, dispatchEvent() {}, activeElement: null }
+    createTextNode: () => ({}), querySelector: q => (q.includes('--show') ? null : element('wrap')), addEventListener() {}, dispatchEvent() {}, activeElement: null }
 };
 box.BoohaAdventure = window.BoohaAdventure;
 vm.createContext(box);
 vm.runInContext(read('js/feed_booha_levels_1.js'), box);
+for (const f of ['js/feed-sound.js', 'js/feed-songs.js', 'js/feed-music.js']) vm.runInContext(read(f), box);
 vm.runInContext(popSource, box);
 const engine = read('js/feed_booha_1.js');
 const at = engine.lastIndexOf('  boot();');

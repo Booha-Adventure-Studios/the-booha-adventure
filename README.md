@@ -111,7 +111,7 @@ Before deployment, run:
 Release checklist:
 
 - **Replaced any medal, trophy-token, rank-coin or chest art in `assets/img/profile/`?** Change `ART_REV` in `js/core/profile-art.js` (a date is fine), then run `node tests/profile-art-rev-guard.cjs --update`. Installed iPads only fetch replaced art under a new `ART_REV`; `verify.sh` fails until both steps are done.
-- Changed a precached page or asset? Bump the matching cache version in `sw.js` with a short comment line (`verify.sh` warns if you forget).
+- Replaced an existing cache-first URL? Bump the matching asset, deck or seasonal-look cache version in `sw.js` with a short comment. HTML, JS, CSS, Talk Time news and Juku preflights revalidate online. New filenames load on demand. `verify.sh` checks the current changes against these routing rules.
 
 The verification suite (about 360 checks) covers content data, navigation contracts, game behaviour, scoring and save rules, weekly rollover, service-worker paths, media assets, responsive behaviour, and performance budgets.
 
