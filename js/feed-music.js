@@ -2,7 +2,8 @@
    follows the game:
    - each step of the streak (2, 3, 5, 7, 10) brings in more players, and the
      tempo creeps up;
-   - while the candy falls the band holds its breath, and bursts back on a catch;
+   - while the candy falls the band holds its breath; after a catch it waits for
+     the bite and the reward tune, then bursts back;
    - a miss makes it wind down like an old record; the next try starts it again;
    - behind a card or a question it plays quietly.
    The engine calls tick(state) every frame; it books notes a moment ahead. */
@@ -47,7 +48,7 @@
   }
 
   // [loudness, brightness, tempo]
-  const MOODS = { play: [1, 9000, 1], hush: [0.42, 750, 1], down: [0.5, 420, 0.55], card: [0.4, 2200, 0.92], rest: [0.0001, 2200, 1] };
+  const MOODS = { play: [1, 9000, 1], hush: [0.42, 750, 1], feast: [0.1, 700, 1], down: [0.5, 420, 0.55], card: [0.4, 2200, 0.92], rest: [0.0001, 2200, 1] };
 
   function tick(state) {
     if (!S.isRunning() || S.isMuted() || !state.playing) {
@@ -63,7 +64,7 @@
     }
     const mood = MOODS[state.mood] ? state.mood : 'play', want = MOODS[mood];
     if (mood !== band.mood) {
-      const quick = mood === 'play' && band.mood === 'hush' ? 0.02 : 0.07;
+      const quick = mood === 'feast' || (mood === 'play' && band.mood === 'feast') ? 0.03 : 0.07;
       band.mood = mood;
       band.gain.gain.cancelScheduledValues(now);
       band.gain.gain.setTargetAtTime(want[0], now, quick);

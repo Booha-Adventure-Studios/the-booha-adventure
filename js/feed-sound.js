@@ -11,10 +11,10 @@
 (function () {
   'use strict';
 
-  const VOLUME = { master: 1.2, effects: 1, music: 0.95 };
+  const VOLUME = { master: 1.2, effects: 1, front: 2.5, music: 0.95 };
   const MAX_VOICES = 48;             // old iPads get a ceiling
 
-  let ac = null, out = null, effects = null, music = null, noise = null;
+  let ac = null, out = null, effects = null, front = null, bus = null, music = null, noise = null;
   let stageW = 540, voices = 0, muted = false, home = 0, whistle = null;
   const last = {};
 
@@ -50,6 +50,8 @@
     out = ac.createGain(); out.gain.value = muted ? 0 : VOLUME.master;
     out.connect(limiter); limiter.connect(ac.destination);
     effects = ac.createGain(); effects.gain.value = VOLUME.effects; effects.connect(out);
+    front = ac.createGain(); front.gain.value = VOLUME.front; front.connect(out);
+    bus = effects;
     music = ac.createGain(); music.gain.value = VOLUME.music; music.connect(out);
     noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
     const data = noise.getChannelData(0);
@@ -65,7 +67,7 @@
       pan.pan.value = clamp((o.x / stageW) * 2 - 1, -1, 1) * 0.6;
       gain.connect(pan); end = pan;
     }
-    end.connect(o.out || effects);
+    end.connect(o.out || bus);
     voices++;
     source.onended = () => { voices = Math.max(0, voices - 1); try { end.disconnect(); } catch (_) {} };
     source.start(start);
@@ -171,7 +173,7 @@
     rush(o) { SFX.yum(o); for (let i = 0; i < 14; i++) hiss({ f: rand(3500, 8000), dur: 0.03, g: 0.09, at: 0.1 + i * 0.035 + rand(0, 0.02) }); note({ f: 300, to: 1700, dur: 0.5, type: 'sawtooth', mouth: 2400, g: 0.08, at: 0.12 }); },
     booha(o) { SFX.boo(o); SFX.fanfare({ at: 0.35 }); },
     wild(o) { SFX.rush(o); SFX.fanfare({ at: 0.2 }); },
-    chapter(o) { SFX.gulp(o); SFX.burp({ at: 0.55, x: o.x }); SFX.fanfare({ at: 1.25 }); },
+    chapter(o) { SFX.gulp(o); SFX.burp({ at: 1.2, x: o.x }); SFX.fanfare({ at: 1.95 }); },
     burp(o) {
       const at = o.at || 0;
       note({ f: 92, via: 124, to: 58, dur: 0.75, type: 'sawtooth', mouth: 640, q: 6, wobble: [31, 24], g: 0.5, at, x: o.x });
@@ -179,6 +181,21 @@
       hiss({ f: 340, to: 150, dur: 0.65, g: 0.14, at, x: o.x });
     },
     fanfare(o) { const at = (o && o.at) || 0; [0, 0.13, 0.26].forEach(t => chord(at + t, 0.11, 0.05)); chord(at + 0.4, 0.7, 0.06); [5, 7, 9, 10].forEach((n, i) => bell(step(n), { at: at + 0.4 + i * 0.07, g: 0.09 })); },
+
+    star(o) {                          // slam! each one higher
+      note({ f: 190 + o.i * 30, to: 62, dur: 0.14, type: 'sine', g: 0.2, x: o.x }); hiss({ f: 2200, dur: 0.05, g: 0.08, x: o.x });
+      bell(step(4 + o.i * 2), { g: 0.1, dur: 0.4, x: o.x }); bell(step(6 + o.i * 2), { g: 0.05, dur: 0.4, at: 0.04, x: o.x });
+    },
+    reward(o) {                        // a short tune: more stars, more of it; a streak lifts it
+      const up = Math.min(3, Math.floor((o.streak - 1) / 2));
+      const tune = [[0, 2], [0, 2, 5], [0, 2, 3, 5, 7], [0, 2, 3, 5, 7, 8, 10]][o.stars];
+      const gap = o.stars === 3 ? 0.075 : 0.1;
+      tune.forEach((n, i) => { const last = i === tune.length - 1; bell(step(n + up), { at: i * gap, g: last ? 0.11 : 0.085, dur: last ? 0.8 : 0.2 }); });
+      if (o.stars > 1) chord(tune.length * gap - gap, 0.6, 0.02);
+      if (o.stars === 3) { chord(0, 0.16, 0.02); for (let i = 0; i < 8; i++) note({ f: rand(2600, 5200), dur: 0.12, type: 'sine', g: 0.014, at: 0.5 + i * 0.045 }); }
+    },
+    stamp() { note({ f: 150, to: 48, dur: 0.26, type: 'sine', g: 0.5 }); hiss({ f: 900, to: 200, dur: 0.16, g: 0.3, kind: 'lowpass' }); [0, 2, 3, 5].forEach(n => bell(step(n), { g: 0.08, at: 0.08, dur: 0.7 })); },
+    clack(o) { const g = 0.12 + 0.3 * o.hard; hiss({ f: 3400, to: 1500, dur: 0.03, g, x: o.x }); note({ f: 1250, to: 760, dur: 0.05, type: 'square', mouth: 2600, g: g * 0.5, x: o.x }); [0, 1, 2].forEach(i => hiss({ f: rand(3000, 6500), dur: 0.02, g: g * 0.4, at: 0.03 + i * 0.025, x: o.x })); },
 
     // Misses
     splat(o) { hiss({ f: 1100, to: 260, dur: 0.13, g: 0.3, kind: 'lowpass', x: o.x }); note({ f: 190, to: 70, dur: 0.12, type: 'sine', g: 0.3, x: o.x }); note({ f: 800, to: 300, dur: 0.05, type: 'sine', g: 0.1, at: 0.09, x: o.x }); },
@@ -198,6 +215,8 @@
     click() { note({ f: 620, to: 780, dur: 0.045, g: 0.1 }); },
     confirm() { bell(step(2), { g: 0.1, dur: 0.12 }); bell(step(5), { g: 0.1, at: 0.07 }); }
   };
+  // Rewards play up front, well over everything else: eating is the point of the game.
+  const UP_FRONT = ['yum', 'chomp', 'gulp', 'tasty', 'perfect', 'lit', 'hot', 'rush', 'wild', 'star', 'reward'];
   const GAPS = { creak: 0.55, bonk: 0.08, bounce: 0.08, fan: 0.12, click: 0.06, confirm: 0.1, ooh: 0.4, cut: 0.03 };
 
   function play(kind, options) {
@@ -205,7 +224,9 @@
     const t = now();
     if (GAPS[kind] && t - (last[kind] == null ? -9 : last[kind]) < GAPS[kind]) return;
     last[kind] = t;
+    bus = UP_FRONT.includes(kind) ? front : effects;
     try { SFX[kind](options || {}); } catch (_) {}
+    bus = effects;
   }
 
   // One long whistle that follows the candy: high at the top, low at the floor.

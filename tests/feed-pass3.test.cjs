@@ -32,7 +32,7 @@ function boot(width, height, stats) {
     location: { search: '' }, setTimeout: setTimer, clearTimeout: clearTimer, devicePixelRatio: 2, innerWidth: width, innerHeight: height,
     matchMedia: () => ({ matches: false }), BOOHA_READY: true, addEventListener: (type, fn) => { listeners[`window:${type}`] = fn; },
     BoohaAdventure: { save: { load: () => saved, save: () => true } },
-    FeedShelf: { show(after, items, pick) { shelf.items = items; shelf.pick = pick; }, hide() { shelf.items = null; } }
+    FeedShelf: { show(after, items, rank, pick) { shelf.items = items; shelf.rank = rank; shelf.pick = pick; }, hide() { shelf.items = null; } }
   };
   const box = {
     window, console, Math, URLSearchParams, navigator: {}, performance: { now: () => now }, BoohaAdventure: window.BoohaAdventure,
@@ -40,7 +40,7 @@ function boot(width, height, stats) {
     document: { getElementById: element, createElement: () => element('new'), querySelector: () => null, addEventListener() {}, dispatchEvent() {} }
   };
   vm.createContext(box);
-  for (const f of ['feed-sound', 'feed-songs', 'feed-music', 'feed-pop', 'feed-stage', 'feed_booha_levels_1', 'feed-rooms']) vm.runInContext(read(`js/${f}.js`), box);
+  for (const f of ['feed-sound', 'feed-songs', 'feed-music', 'feed-pop', 'feed-stage', 'feed-reward', 'feed_booha_levels_1', 'feed-rooms']) vm.runInContext(read(`js/${f}.js`), box);
   const engine = read('js/feed_booha_1.js'), at = engine.lastIndexOf('  boot();');
   vm.runInContext(engine.slice(0, at) + 'window.T = { state, update, tryCutRope, startGame, buildLevel, nextLevel, frame };\n' + engine.slice(at), box);
   const step = () => { now += 16.667; timers.filter(t => t.at <= now).forEach(t => { clearTimer(t.id); t.fn(); }); window.T.update(16.667); };
@@ -129,13 +129,13 @@ for (const [kind, w, h] of [['wide', 1180, 820], ['tall', 390, 844]]) {
   };
   T.startGame();
   S.levelIndex = 5; T.buildLevel(5); feed(1);
-  for (let i = 0; i < 140; i++) step();
+  for (let i = 0; i < 190; i++) step();
   assert.strictEqual(shelf.items.length, 6, 'the card shows the six Forest levels');
   assert.strictEqual(shelf.items[5].stars, 1);
   const score = S.campaignScore, next = saved.stats.feed_booha.currentLevel;
   shelf.pick(2);
   assert.strictEqual(S.levelIndex, 2); feed(3);
-  for (let i = 0; i < 100; i++) step();
+  for (let i = 0; i < 130; i++) step();
   assert.strictEqual(shelf.items && shelf.items[2].stars, 3, 'back on the card with the new stars');
   assert.strictEqual(S.campaignScore, score, 'a second try adds no score');
   assert.strictEqual(saved.stats.feed_booha.currentLevel, next, 'and does not move the save back');

@@ -105,6 +105,9 @@
     if (notes.length > 6) notes.shift();
   }
 
+  // A rank slammed down at a slight angle, with its Japanese under it.
+  function stamp(text, jp, x, y, color) { notes.push({ text, jp, x, y, color, t: 0, stamp: true }); }
+
   function setStreak(count) {
     if (count === streak) return;
     if (count > streak) pulse = 1;
@@ -132,7 +135,7 @@
       if (p.t >= p.duration) active = waiting.shift() || null;
     }
     notes.forEach(n => { n.t += dt; });
-    notes = notes.filter(n => n.t < 1.05);
+    notes = notes.filter(n => n.t < (n.stamp ? 1.9 : 1.05));
     shards.forEach(s => { s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 900 * dt; s.turn += dt * s.vx / 14; });
     shards = shards.filter(s => s.t < 0.9);
   }
@@ -159,6 +162,7 @@
     ctx.save();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (const n of notes) {
+      if (n.stamp) { drawStamp(ctx, n, W); continue; }
       const u = clamp(n.t / 0.16), out = clamp((n.t - 0.75) / 0.3);
       const s = CALM ? 1 : Math.max(0.01, back(u));
       ctx.save();
@@ -168,6 +172,20 @@
       ctx.restore();
     }
     drawBig(ctx, W, H);
+    ctx.restore();
+  }
+
+  function drawStamp(ctx, n, W) {
+    const size = 58, u = clamp(n.t / 0.14), s = CALM ? 1 : 1 + (1 - u) * 1.6 + (u >= 1 ? 0.1 * Math.sin((n.t - 0.14) * 24) * Math.exp(-(n.t - 0.14) * 8) : 0);
+    ctx.save();
+    ctx.font = `${size}px ${FONT}`;
+    const half = ctx.measureText(n.text).width / 2 + 14;
+    ctx.globalAlpha = u * (1 - clamp((n.t - 1.65) / 0.25));
+    ctx.translate(Math.max(half, Math.min(W - half, n.x)), n.y);     // never off the stage
+    if (!CALM) ctx.rotate(-0.07);
+    ctx.scale(s, s);
+    word(ctx, n.text, 0, 0, size, faceOf(ctx, n.color, size));
+    word(ctx, n.jp, 0, size * 0.72, 22, '#fff', FONT_JP);
     ctx.restore();
   }
 
@@ -269,7 +287,7 @@
 
   window.FeedPop = {
     setStage(width) { cornerX = width - 54; },
-    init, say, note, setStreak, update, draw, drawStreak, clear, wordForCatch,
+    init, say, note, stamp, setStreak, update, draw, drawStreak, clear, wordForCatch,
     state: () => ({ active: active && active.kind, waiting: waiting.map(p => p.kind), streak, notes: notes.length, shards: shards.length }),
     EVENTS
   };

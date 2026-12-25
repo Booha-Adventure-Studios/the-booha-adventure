@@ -1,17 +1,24 @@
-/* Feed Booha: the shelf on the card at the end of a room. One button for each
+/* Feed Booha: the room's rank and the shelf on the card at its end. One button for each
    level with the stars it has; tapping one plays that level again. */
 (function () {
   'use strict';
 
-  let shelf = null;
+  let shelf = null, stamp = null;
 
-  // items: [{ index, number, stars }]
-  function show(after, items, onPick) {
+  // items: [{ index, number, stars }]; rank: { en, jp, color } for the whole room
+  function show(after, items, rank, onPick) {
     if (!shelf) {
       shelf = document.createElement('div');
       shelf.id = 'levelShelf';
-      after.after(shelf);
+      stamp = document.createElement('div');
+      stamp.id = 'roomRank';
+      after.after(stamp, shelf);
     }
+    const en = document.createElement('strong'), jp = document.createElement('span');
+    en.textContent = rank.en; jp.textContent = rank.jp;
+    stamp.className = `rank-${rank.color}`;
+    stamp.replaceChildren(en, jp);
+    stamp.hidden = false;
     shelf.replaceChildren();
     items.forEach(item => {
       const button = document.createElement('button');
@@ -35,5 +42,5 @@
     shelf.hidden = false;
   }
 
-  window.FeedShelf = { show, hide() { if (shelf) shelf.hidden = true; } };
+  window.FeedShelf = { show, hide() { if (shelf) shelf.hidden = stamp.hidden = true; } };
 })();

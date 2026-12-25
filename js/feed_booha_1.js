@@ -59,6 +59,7 @@
   // setStage() copies its size here for each level, wide or tall.
   const STAGE = window.FeedStage;
   const ROOMS = window.FEED_ROOMS;
+  const REWARD = window.FeedReward;
   let W = 540, H = 960, FLOOR_Y = 900, SAFETY_CATCH_Y = 850;
   function setStage(kind) {
     STAGE.setKind(kind);
@@ -82,7 +83,8 @@
   const PERFECT_DIST       = 10;   // candy lands this close to the middle of the mouth
   const NEAR_MISS_DIST     = 110;  // a miss this close to Booha earns SO CLOSE!
   const ENTER_MS           = 380;  // a new level swings in; no cutting until it has
-  const NEXT_LEVEL_MS      = 1500; // from the catch to the next level
+  const NEXT_LEVEL_MS      = 2000; // from the catch to the next level: stars, rank, tune
+  const HOLD_MUSIC_MS      = 1500; // the band waits this long, so the bite and the tune are heard
   const STREAK_BONUS       = 100;  // extra points per candy in the streak, up to 10
   const TRAIL_LENGTH       = 8;
   const TRAIL_SPEED_THRESH = 6;
@@ -127,7 +129,7 @@
     booSurprised: './assets/feed/boo-surprised.webp',
     booWait:      './assets/feed/boo-wait.webp',
     booWin:       './assets/feed/boo-win.webp',
-    candy:        './assets/feed/candy.webp'
+    candy:        './assets/feed/candy-swirl.webp'
   };
 
 
@@ -145,6 +147,7 @@
     if (state.musicRest) return 'rest';
     if (document.querySelector('.overlay--show, .help-panel--show')) return 'card';
     if (state.lost) return 'down';
+    if (state.won && state.lastTime - state.wonAt < HOLD_MUSIC_MS) return 'feast';
     return state.running && !state.candy.attached ? 'hush' : 'play';
   }
   function tickSound() {
@@ -430,7 +433,7 @@
     cutTimers: {}, missDir: 0,
     streak: 0, enterMs: 0, enterFromX: 0,
     musicRest: false, swingDir: 0, swingPeak: 0, swingEnergy: null, ropesHeld: 0,
-    lights: [], lightsGot: 0, starsAt: 0, replayFrom: null,
+    lights: [], lightsGot: 0, wonAt: 0, starsWon: 0, girth: 0, burped: false, replayFrom: null,
     levelStartedAt: 0,
     campaignStartedAt: 0,
     campaignScore: 0,
@@ -861,7 +864,8 @@
     state.ropesHeld  = 0;
     state.lights     = (level.lights || []).map(l => ({ x: l.x, y: l.y, got: false }));
     state.lightsGot  = 0;
-    state.starsAt    = 0;
+    state.starsWon   = 0;
+    state.burped     = false;
     let initDir = 1;
     if (bh.range) {
       const mid = (bh.range.min + bh.range.max) / 2;
@@ -1159,9 +1163,28 @@
     }
   }
 
-  // Lights are the stars. Old levels have none and keep the old rule.
+  // Lights are the stars. Old levels have none: there a star is good aim.
   function starsForRound() {
-    return state.lights.length ? state.lightsGot : starsForCuts(state.cutCount, state.hitBounce);
+    if (state.lights.length) return state.lightsGot;
+    return Math.min(starsForCuts(state.cutCount, state.hitBounce), REWARD.aimStars(Math.abs(state.candy.x - boohaMouthPoint().x)));
+  }
+
+  // The candies this room has fed Booha so far; the burp lets it all out.
+  function updateGirth() {
+    const level = LEVELS[state.levelIndex], room = LEVELS.filter(l => l.room === level.room);
+    const eaten = state.burped ? 0 : room.indexOf(level) + (state.won ? 1 : 0);
+    state.girth += (REWARD.girth(eaten, room.length) - state.girth) * 0.12;
+  }
+
+  // A missed candy: bounce, roll, crack.
+  function updateLostCandy() {
+    const c = state.candy, hit = REWARD.rollCandy(c, FLOOR_Y, STAGE.view);
+    if (!hit) return;
+    SOUND.play('clack', { x: c.x, hard: Math.min(1, hit / 16) });
+    for (let i = 0; i < 5 + c.cracks * 3; i++) {
+      poofEffects.push({ type: 'star', x: c.x, y: FLOOR_Y - 6, vx: (Math.random() - 0.5) * 9, vy: -Math.random() * 6 - 1,
+        size: Math.random() * 5 + 3, color: i % 2 ? '#e04ad0' : '#5fd0f0', life: 1, decay: 0.035, rot: 0 });
+    }
   }
 
   function updateAttachedCandy(dt) {
@@ -1403,20 +1426,21 @@
     feedProgress.bestStreak = Math.max(feedProgress.bestStreak || 0, state.streak);
     const replay     = state.replayFrom !== null;
     if (replay) persistReplay(stars, levelScore); else persistRoundResult(stars, levelScore);
-    if (state.lights.length) state.starsAt = state.lastTime || 1;
+    state.wonAt = state.lastTime;
+    state.starsWon = stars;
     if (hudStarsEl) {
       hudStarsEl.classList.add('star-flash');
       setTimeout(() => hudStarsEl.classList.remove('star-flash'), 600);
     }
 
     const milestone = !replay && isRoomEnd(state.levelIndex);
-    const word = milestone ? 'chapter' : POP.wordForCatch(state.streak, perfect, state.lights.length > 0 && stars === 3);
+    const word = milestone ? 'chapter' : POP.wordForCatch(state.streak, perfect, stars === 3 && state.lights.length > 0);
     const huge = milestone || ['boo', 'booha', 'wild'].includes(word);
 
     // The word plays its own rising notes, higher the longer the streak.
     POP.setStreak(state.streak);
     POP.say(word, { pitch: Math.min(5, state.streak - 1) });
-    if (!replay) POP.note(`+${levelScore}`, m.x, m.y - 78, perfect ? 'gold' : 'cream');
+    if (!replay) POP.note(`+${levelScore}`, m.x + (m.x > W / 2 ? -150 : 150), m.y - 20, perfect ? 'gold' : 'cream');
     spawnConfetti(m.x, m.y, huge);
     state.shakeFrames = huge ? 26 : perfect ? 18 : 8;
     state.shakeAmt    = huge ? 6 : perfect ? 4 : 2;
@@ -1424,13 +1448,22 @@
     SOUND.play(word, { x: c.x });       // every word has its own way of eating
     state.musicRest = milestone;        // the band stops for the fanfare
 
-    state.effectTimers.push(setTimeout(() => { state.boohaSprite = 'booWin'; }, 550));
+    // Then the stars slam in, the rank is stamped and the tune says how good it was.
+    const later = (seconds, fn) => state.effectTimers.push(setTimeout(fn, seconds * 1000));
+    const rank = REWARD.rankOf(stars), stamped = REWARD.rankAt(stars);
+    for (let i = 0; i < stars; i++) later(REWARD.starAt(i) + 0.1, () => { SOUND.play('star', { x: m.x, i }); state.shakeFrames = 5; state.shakeAmt = 2; });
+    later(stamped, () => {
+      POP.stamp(rank.en, rank.jp, m.x, m.y - 128, rank.color);
+      if (!milestone) SOUND.play('reward', { stars, streak: state.streak });
+    });
+    later(0.55, () => { state.boohaSprite = 'booWin'; });
+    if (milestone) later(1.2, () => { state.burped = true; state.shakeFrames = 40; state.shakeAmt = 5; });
     if (!milestone) {
       state.pendingSuccessTimeout = setTimeout(nextLevel, NEXT_LEVEL_MS);
       return;
     }
     const newBest = state.campaignComplete && oldBest > 0 && state.campaignScore > oldBest;
-    state.pendingSuccessTimeout = setTimeout(() => showRoomCard(newBest), 2100);
+    state.pendingSuccessTimeout = setTimeout(() => showRoomCard(newBest), 3000);
   }
 
   // The end of a room: its stars, and a shelf to play any of its levels again.
@@ -1444,7 +1477,8 @@
       en: `Stars: ${stars} / ${all} · Score: ${Math.round(state.campaignScore)}`,
       ja: `スター: ${stars} / ${all} · スコア: ${Math.round(state.campaignScore)}`
     }, !!newBest);
-    window.FeedShelf.show(messageText, items, index => {
+    SOUND.play('stamp');
+    window.FeedShelf.show(messageText, items, REWARD.roomRank(stars, all), index => {
       playSfxConfirm();
       if (state.replayFrom === null) state.replayFrom = state.levelIndex;
       state.levelIndex = index;
@@ -1460,13 +1494,14 @@
     state.lost = true; state.running = false;
     const m = boohaMouthPoint();
     state.missDir = c.x < m.x ? -1 : 1;
+    state.trail.length = 0;             // it isn't flying any more
     state.boohaSprite = 'booSad';
     setHud(state.levelIndex + 1, 'Miss', 'ミス');
     const word = Math.abs(c.x - m.x) < NEAR_MISS_DIST ? 'close' : 'miss';
     SOUND.play(word, { x: c.x });
     breakStreak();
     POP.say(word);
-    state.pendingFailTimeout = setTimeout(showFailureMessage, 1000);
+    state.pendingFailTimeout = setTimeout(showFailureMessage, 1500);
   }
 
   function clampCandyToFloor() {
@@ -1608,7 +1643,8 @@
   function update(dt) {
     if (!state.started || !state.currentLevel) return;
     updateBooha(dt);
-    updateTrail();
+    if (!state.lost) updateTrail();
+    updateGirth();
     updateConfetti(dt);
     updatePoofEffects(dt);   // v7
     if (state.shakeFrames > 0) state.shakeFrames--;
@@ -1629,7 +1665,7 @@
       if (!state.lost) updateLights();
       updateBoohaMood();
     }
-    // poofEffects update is above — no slashEffects anymore
+    if (state.lost) updateLostCandy();
   }
 
   // ─────────────────────────────────────────────────
@@ -1642,20 +1678,6 @@
     ctx.fillStyle = 'rgba(0,0,0,0.34)';
     ctx.beginPath(); ctx.ellipse(b.x, FLOOR_Y + 4, 66 * lift, 12 * lift, 0, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
-  }
-
-  // The stars of this catch, popping up one by one over Booha.
-  function drawCatchStars() {
-    if (!state.starsAt || !state.won) return;
-    const t = (state.lastTime - state.starsAt) / 1000, m = boohaMouthPoint();
-    for (let i = 0; i < 3; i++) {
-      const u = Math.max(0, Math.min(1, (t - 0.25 - i * 0.13) / 0.2));
-      if (!u) continue;
-      const lit = i < state.lightsGot, size = (i === 1 ? 26 : 21) * (1 + 0.5 * Math.sin(u * Math.PI));
-      const x = m.x + (i - 1) * 54, y = m.y - (i === 1 ? 206 : 194);
-      drawStar5(ctx, x, y + 3, size * 1.32, '#16091f', u);
-      drawStar5(ctx, x, y, size, lit ? '#ffc93d' : '#5a4a66', u);
-    }
   }
 
   function drawRopes() {
@@ -1761,20 +1783,21 @@
     // candy is moving fast in free fall, easing back to round when it's
     // slow or still on a rope — a classic bit of "juice" so the candy
     // reads as something with weight and speed, not a rigid dot.
-    const speed = c.attached ? 0 : Math.hypot(c.vx, c.vy);
+    const speed = c.attached || state.lost ? 0 : Math.hypot(c.vx, c.vy);
     const stretch = Math.min(0.35, speed * 0.012);
     ctx.save();
     ctx.translate(c.x, c.y);
     if (stretch > 0.01) {
       ctx.rotate(Math.atan2(c.vy, c.vx));
       ctx.scale(1 + stretch, 1 - stretch * 0.7);
-    }
+    } else if (c.spin) ctx.rotate(c.spin);
     if (images.candy) {
       ctx.drawImage(images.candy, -c.r, -c.r, c.r * 2, c.r * 2);
     } else {
       ctx.fillStyle = '#ff5fa8';
       ctx.beginPath(); ctx.arc(0, 0, c.r, 0, Math.PI * 2); ctx.fill();
     }
+    REWARD.drawCracks(ctx, c);
     ctx.restore();
   }
 
@@ -1834,10 +1857,10 @@
     drawCandy();
     ctx.restore();
     ctx.save(); ctx.translate((state.enterFromX - state.booha.x) * gap, 0);
-    drawBooha();
+    REWARD.drawFull(ctx, state.booha, state.girth, state.won ? (state.lastTime - state.wonAt) / 1000 : -1, drawBooha);
     ctx.restore();
     drawConfetti();
-    drawCatchStars();
+    if (state.won) REWARD.drawStars(ctx, (state.lastTime - state.wonAt) / 1000, state.booha.x, boohaMouthPoint().y - 196, state.starsWon);
     drawDebugOverlay();
     ctx.restore();
     POP.draw(ctx, W, H);   // after the shake and zoom, so words stay readable

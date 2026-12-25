@@ -46,7 +46,7 @@ const box = {
 };
 box.BoohaAdventure = window.BoohaAdventure;
 vm.createContext(box);
-for (const f of ['js/feed-stage.js', 'js/feed_booha_levels_1.js', 'js/feed-rooms.js']) vm.runInContext(read(f), box);
+for (const f of ['js/feed-stage.js', 'js/feed-reward.js', 'js/feed_booha_levels_1.js', 'js/feed-rooms.js']) vm.runInContext(read(f), box);
 window.FeedShelf = { show() {}, hide() {} };
 for (const f of ['js/feed-sound.js', 'js/feed-songs.js', 'js/feed-music.js']) vm.runInContext(read(f), box);
 vm.runInContext(popSource, box);
@@ -85,21 +85,21 @@ drop(2);
 assert.ok(run(900, () => S.won), 'the candy is caught');
 assert.strictEqual(FeedPop.state().active, 'perfect', 'a catch in the middle of the mouth is PERFECT');
 assert.strictEqual(S.campaignScore, 1000, 'no lights, no stars');
-run(1600);
+run(2100);
 assert.strictEqual(S.levelIndex, 1, 'the next level starts without a tap');
 assert.ok(!cardUp(), 'no card between levels');
 drop(30); assert.ok(run(900, () => S.won));
 assert.strictEqual(FeedPop.state().streak, 2);
 assert.ok(['yum', 'chomp', 'gulp', 'tasty'].includes(FeedPop.state().active), 'an ordinary catch gets a snack word');
 assert.strictEqual(S.campaignScore, 1000 + 1100, 'the streak adds points');
-run(1600);
+run(2100);
 drop(2); assert.ok(run(900, () => S.won));
 assert.strictEqual(FeedPop.state().active, 'hot', 'three in a row beats PERFECT');
 
 // 3) The restart button can't replay a level that is already won.
 listeners['restartBtn:click']();
 assert.ok(S.won, 'a won level stays won');
-run(1600);
+run(2100);
 
 // 4) Restarting after a cut is a miss; restarting before one is not.
 listeners['restartBtn:click']();
@@ -112,7 +112,7 @@ assert.strictEqual(S.streak, 0, 'restarting after a cut loses the streak');
 drop(90);
 assert.ok(run(1500, () => S.lost));
 assert.strictEqual(FeedPop.state().active, 'close', 'a miss beside Booha is SO CLOSE');
-run(1100);
+run(1600);
 assert.ok(cardUp(), 'a miss brings up Retry and the Helper');
 assert.strictEqual(saved.stats.feed_booha.bestStreak, 3, 'the best streak is saved');
 
