@@ -16,7 +16,7 @@ function engine() {
   const src = read('js/destruction_1.js'), at = src.lastIndexOf('  boot();\n');
   assert.ok(at > 0, 'the engine still ends with boot()');
   return src.slice(0, at) + `  window.game = { gs, bst, ROSTER, LEVELS, loadRound, startRound, openLevel, makeBooha, goHome, pause, selectGhost, winLevel,
-    onDown, onMove, onUp, damageBlock, maybeReachGoal, updateFX, updateBlocks, updateBooha, SLING_X, SLING_Y };\n` + src.slice(at);
+    onDown, onMove, onUp, tick, damageBlock, maybeReachGoal, updateFX, updateBlocks, updateBooha, SLING_X, SLING_Y };\n` + src.slice(at);
 }
 const scripts = PARTS.map(f => new vm.Script(read(`js/${f}.js`), { filename: f }));
 const main = new vm.Script(engine(), { filename: 'destruction_1' });
@@ -31,8 +31,8 @@ function open(store = { pageState: {}, unlocks: {}, scores: {} }, seed = 7) {
   const copy = o => JSON.parse(JSON.stringify(o));
   const seen = [], submitted = [], windowEvents = {};
   const window = {
-    innerWidth: 1280, innerHeight: 720, addEventListener(type, fn) { windowEvents[type] = fn; }, matchMedia: () => ({ matches: false }), location: {}, BOOHA_READY: true,
-    localStorage: { getItem: () => '1', setItem() {}, removeItem() {} }, BOOHA_CFG: { canvasId: 'c' },
+    innerWidth: 1280, innerHeight: 720, addEventListener(type, fn) { windowEvents[type] = fn; }, matchMedia: () => ({ matches: false }), location: { reloads: 0, reload() { this.reloads++; } }, BOOHA_READY: true,
+    ArcadeMenu: { unlocked: () => true }, localStorage: { getItem: () => '1', setItem() {}, removeItem() {} }, BOOHA_CFG: { canvasId: 'c' },
     DestructionCards: new Proxy({}, { get: (t, k) => (...args) => { seen.push([k, ...args]); } }),
     // The same shallow patch as js/core/save-file.js.
     BoohaAdventure: {
@@ -52,7 +52,7 @@ function open(store = { pageState: {}, unlocks: {}, scores: {} }, seed = 7) {
   main.runInContext(context);
   const g = window.game, gs = g.gs;
   g.save = window.DestructionSave; g.pop = window.DestructionPop; g.rooms = window.DESTRUCTION_ROOMS; g.tricks = window.DestructionTricks; g.blocks = window.DestructionBlocks; g.towers = window.DESTRUCTION_TOWERS;
-  g.seen = seen; g.submitted = submitted; g.random = random; g.windowEvents = windowEvents;
+  g.window = window; g.seen = seen; g.submitted = submitted; g.random = random; g.windowEvents = windowEvents;
   g.last = kind => { const all = seen.filter(s => s[0] === kind); return all.length ? all[all.length - 1][1] : undefined; };
   g.step = () => {
     now += 1000 / 60;

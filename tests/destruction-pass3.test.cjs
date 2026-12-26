@@ -179,3 +179,69 @@ assert.match(page, /translate="no"/); assert.match(page, /user-scalable=no/); as
 assert.ok(!/googleapis|gstatic/.test(page + css));
 
 console.log(`Booha Destruction pass 3 test passed: 30 levels (random shots win ${Math.round(100 * wins / tries)}%), goals, saves, skip and menus`);
+
+
+// A second finger or a non-primary mouse button cannot release a shot.
+{
+  const g = open(); g.loadRound(0); g.startRound();
+  const first = { identifier: 1, clientX: g.SLING_X, clientY: g.SLING_Y };
+  const second = { identifier: 2, clientX: 0, clientY: 0 };
+  const touch = (touches, changedTouches) => ({ touches, changedTouches, preventDefault() {}, stopPropagation() {} });
+  g.onDown(touch([first], [first]));
+  g.onMove(touch([second, { ...first, clientX: g.SLING_X - 100 }], [first]));
+  g.onUp(touch([first], [second]));
+  assert.ok(g.gs.dragging && !g.gs.booha.launched);
+  g.onUp(touch([], [first]));
+  assert.ok(g.gs.booha.launched);
+  const b = open(); b.loadRound(0); b.startRound();
+  const mouse = (x, y) => ({ clientX:x, clientY:y, button:2, preventDefault() {}, stopPropagation() {} });
+  b.onDown(mouse(b.SLING_X, b.SLING_Y));
+  b.onMove(mouse(b.SLING_X - 100, b.SLING_Y));
+  b.onUp(mouse(0, 0));
+  assert.equal(b.gs.shotsUsed, 0);
+}
+
+// Expired introductions and already-running rounds cannot award stars.
+{
+  const g = open();
+  g.last('init').play(0);
+  const meet = g.seen.find(s => s[0] === 'meet');
+  g.window.ArcadeMenu.unlocked = () => false;
+  meet[2]();
+  assert.equal(g.window.location.reloads, 1);
+  assert.notEqual(g.gs.phase, 'play');
+  const b = open(); b.loadRound(0); b.startRound();
+  b.window.ArcadeMenu.unlocked = () => false;
+  b.knockDown(); b.maybeReachGoal();
+  assert.equal(b.submitted.length, 0);
+  assert.equal(b.window.location.reloads, 1);
+  const c = open();
+  let week = 'one';
+  c.window.CALENDAR = { getCurrentCurriculumWeek: () => week, getCurriculumWeekOccurrenceKey: w => w };
+  c.loadRound(0); c.startRound(); week = 'two';
+  c.tick(1000);
+  assert.equal(c.window.location.reloads, 1);
+}
+
+// Rotation blocks resume, and a failed save rolls back and can be retried.
+{
+  const g = open(); g.loadRound(0); g.startRound();
+  g.window.innerWidth = 390; g.window.innerHeight = 844;
+  g.windowEvents.resize();
+  g.last('init').resume();
+  assert.ok(g.gs.paused);
+  g.window.innerWidth = 1280; g.window.innerHeight = 720;
+  g.windowEvents.resize(); g.last('init').resume();
+  assert.ok(!g.gs.paused);
+  const patch = g.window.BoohaAdventure.save.patch;
+  g.window.BoohaAdventure.save.patch = () => false;
+  g.knockDown(); g.maybeReachGoal();
+  assert.equal(g.save.stars(), 0);
+  assert.equal(g.submitted.length, 0);
+  assert.ok(g.last('miss').saveFailed);
+  g.window.BoohaAdventure.save.patch = patch;
+  g.last('init').retry();
+  assert.ok(g.save.stars() > 0);
+  assert.equal(g.submitted.length, 1);
+  assert.ok(g.last('win'));
+}

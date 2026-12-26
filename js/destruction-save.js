@@ -88,12 +88,13 @@
 
   function win(index, earned) {
     const id = levels[index].id, wasDone = allCleared(), wasFull = allStars(), before = data.reached;
+    const previous = JSON.parse(JSON.stringify(data));
     const oldGoals = goals(id);
     data.goals[id] = oldGoals | earned;
     delete data.misses[id];
     data.reached = Math.max(data.reached, Math.min(levels.length - 1, index + 1));
     data.current = Math.max(data.current, Math.min(levels.length - 1, index + 1));
-    write();
+    if (!write()) { data = previous; return null; }
     submit((starsIn(data.goals[id]) - starsIn(oldGoals)) * STAR_POINTS);
     return { opened: data.reached > before, all: !wasDone && allCleared(), perfect: !wasFull && allStars() };
   }

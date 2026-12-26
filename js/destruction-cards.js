@@ -115,7 +115,7 @@
     });
     show('roomCard');
   }
-  function start(index) { hide(); on.play(index); }
+  function start(index) { on.play(index); }
 
   function goalRow(goal, state) {
     const row = el('li', `goal is-${state}`), words = el('span');
@@ -159,6 +159,16 @@
 
   // ── After a miss ───────────────────────────────────────────
   function miss(data) {
+    label($('retryBtn'), data.saveFailed ? 'SAVE AGAIN' : 'TRY AGAIN', data.saveFailed ? 'もういちど ほぞん' : 'もういちど');
+    if (data.saveFailed) {
+      title('missCard', 'SAVE FAILED');
+      $('missJp').textContent = 'ほぞんできなかったよ';
+      $('missFill').style.width = '100%';
+      label($('missLine'), 'Try saving your stars again', 'もういちど ほぞんしてね');
+      $('skipBtn').hidden = true;
+      show('missCard', 'retryBtn');
+      return;
+    }
     title('missCard', data.blocks <= 2 ? 'SO CLOSE!' : 'TRY AGAIN?');
     $('missJp').textContent = data.blocks <= 2 ? 'おしい！ もういちど？' : 'もういちど？';
     $('missFill').style.width = `${data.pct}%`;
@@ -180,7 +190,7 @@
     title('meetCard', blocks ? (ghosts.length > 1 ? 'NEW BLOCKS!' : 'NEW BLOCK!') : ghosts.length > 1 ? 'YOUR BOOHAS!' : 'NEW BOOHA!');
     $('meetList').classList.toggle('is-blocks', !!blocks);
     $('meetList').replaceChildren(...ghosts.map(g => ghostTile(g, true)));
-    $('meetBtn').onclick = () => { on.sound('confirm'); hide(); then(); };
+    $('meetBtn').onclick = () => { on.sound('confirm'); then(); };
     show('meetCard', 'meetBtn');
   }
   function boohas() {
@@ -259,7 +269,7 @@
     show('pauseCard', 'resumeBtn');
   }
 
-  function resume() { hide(); on.resume(); }
+  function resume() { if (on.resume()) hide(); }
 
   function setRoom(room) {
     const box = $('roomBackdrop'), art = `url("${room.art}")`;
@@ -270,6 +280,16 @@
   }
   function sound(isOn) {
     Menu.sound($('homeSoundBtn'), $('pauseSoundBtn'), isOn);
+  }
+
+  let answer = null;
+  function ask(text, jp, yes, yesJp, color, action) {
+    title('askCard', text);
+    $('askCard').querySelector('.arc-jp').textContent = jp;
+    label($('askYesBtn'), yes, yesJp);
+    $('askYesBtn').className = 'arc-btn arc-btn--' + color;
+    answer = action;
+    cover('askCard', 'askNoBtn');
   }
 
   function init(handlers) {
@@ -284,22 +304,22 @@
     paper();
     press('homeSoundBtn', '', () => on.mute());
     press('pauseSoundBtn', '', () => on.mute());
-    press('pauseExitBtn', 'click', () => { title('askCard', 'BYE BYE?'); cover('askCard', 'askNoBtn'); });
+    press('pauseExitBtn', 'click', () => ask('BYE BYE?', 'おわる？', 'EXIT', 'おわる', 'red', on.exit));
     press('askNoBtn', 'confirm', uncover);
-    press('askYesBtn', 'click', () => on.exit());
+    press('askYesBtn', 'click', () => { const action = answer; uncover(); action?.(); });
     press('pauseBtn', 'click', () => on.pause());
     press('roomBackBtn', 'click', () => on.home());
     press('prevRoomBtn', 'click', () => roomCard(shownRoom - 1));
     press('nextRoomBtn', 'click', () => roomCard(shownRoom + 1));
-    press('winAgainBtn', 'click', () => { hide(); on.retry(); });
+    press('winAgainBtn', 'click', () => on.retry());
     press('winRoomsBtn', 'click', () => on.home());
-    press('retryBtn', 'confirm', () => { hide(); on.retry(); });
-    press('skipBtn', 'click', () => { hide(); on.skip(); });
+    press('retryBtn', 'confirm', () => on.retry());
+    press('skipBtn', 'click', () => on.skip());
     press('missRoomsBtn', 'click', () => on.home());
     press('resumeBtn', 'confirm', resume);
-    press('restartBtn', 'click', () => { hide(); on.retry(); });
+    press('restartBtn', 'click', () => ask('RESTART?', 'はじめから？', 'RESTART', 'はじめから', 'gold', on.retry));
     press('pauseHelpBtn', 'click', () => help());
-    press('pauseRoomsBtn', 'click', () => on.home());
+    press('pauseRoomsBtn', 'click', () => ask('BACK TO ROOMS?', 'へやに もどる？', 'ROOMS', 'へやを えらぶ', 'gold', on.home));
     press('closeHelpBtn', 'confirm', uncover);
     press('closeBoohasBtn', 'confirm', uncover);
     $('homeBooha').addEventListener('click', () => {

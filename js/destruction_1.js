@@ -348,7 +348,13 @@
   function maybeReachGoal() {
     if (gs.phase !== P.PLAY || gs.goalReached || gs.brokenBlocks < gs.totalBlocks) return;
     gs.goalReached = true;
-    recordWin();
+    if (!recordWin()) {
+      if (!accessExpired) {
+        leavePlay();
+        Cards.miss({ pct:100, blocks:0, skip:false, saveFailed:true });
+      }
+      return;
+    }
     Pop.say('won');
     gs.hushUntil=performance.now()+2600;
     Sound.play(gs.round>=LEVELS.length-1?'finale':'win');
@@ -842,13 +848,31 @@
   }
 
   // A level begins: first meet any ghost that is new, then straight in.
+  let activeWeek = null, accessExpired = false, nextAccessCheck = 0;
+  const landscape = () => window.innerWidth >= window.innerHeight;
+  function stillOpen() {
+    if (accessExpired) return false;
+    const calendar = window.CALENDAR;
+    const week = calendar ? calendar.getCurriculumWeekOccurrenceKey(calendar.getCurrentCurriculumWeek()) : null;
+    if (window.ArcadeMenu.unlocked('booha_destruction') && (activeWeek === null || activeWeek === week)) {
+      activeWeek = week;
+      return true;
+    }
+    accessExpired = true;
+    cancelDrag();
+    leavePlay();
+    window.location.reload();
+    return false;
+  }
+
   function openLevel(idx) {
+    if (!landscape() || !stillOpen()) return;
     loadRound(idx);
     const level = currentLevel();
     const fresh = ROSTER.filter(r => level.boohas[r.id] && !Save.hasMet(r.id));
     if (fresh.length) {
       gs.phase = P.CARD;
-      Cards.meet(fresh, () => { Save.meet(fresh.map(r => r.id)); meetBlocks(); });
+      Cards.meet(fresh, () => { if (landscape() && stillOpen()) { Save.meet(fresh.map(r => r.id)); meetBlocks(); } });
       Sound.play('unlock');
     } else meetBlocks();
   }
@@ -857,11 +881,12 @@
     const kinds = Blocks.KINDS.filter(kind => currentLevel().blocks.some(b => b.material===kind) && !Save.hasMet(`block:${kind}`));
     if (!kinds.length) { startRound(); return; }
     gs.phase = P.CARD;
-    Cards.meet(kinds.map(Blocks.card), () => { Save.meet(kinds.map(kind => `block:${kind}`)); startRound(); }, true);
+    Cards.meet(kinds.map(Blocks.card), () => { if (landscape() && stillOpen()) { Save.meet(kinds.map(kind => `block:${kind}`)); startRound(); } }, true);
     Sound.play('unlock');
   }
 
   function startRound() {
+    if (!landscape() || !stillOpen()) return;
     const level = currentLevel();
     gs.phase = P.PLAY; gs.paused = false;
     Save.setCurrent(gs.round);
@@ -889,9 +914,11 @@
   // discard a cleared tower. Keep the card data for the animation's last beat.
   function recordWin() {
     if (gs.winResult) return gs.winResult;
+    if (!stillOpen()) return null;
     const level = currentLevel(), before = Save.goals(level.id);
     const earned = 1 + (bst.left() > 0 ? 2 : 0) + (gs.goldFirst ? 4 : 0);
     const result = Save.win(gs.round, earned);
+    if (!result) return null;
     gs.winResult = {
       number:gs.round+1, earned, before, now:Save.goals(level.id),
       last:gs.round>=LEVELS.length-1, all:result.all, perfect:result.perfect, stars:Save.stars(),
@@ -902,10 +929,12 @@
   function winLevel() {
     if (gs.phase !== P.PLAY) return;
     const result = recordWin();
+    if (!result) return;
     leavePlay();
     Cards.win(result);
   }
   function loseLevel() {
+    if (!stillOpen()) return;
     const level = currentLevel();
     Save.miss(level.id);
     leavePlay();
@@ -1436,8 +1465,9 @@
   }
 
   // ── Input ────────────────────────────────────────────
-  function worldPt(evt) {
-    const r=canvas.getBoundingClientRect(), at=evt.touches?evt.touches[0]:evt;
+  let dragTouch = null;
+  function worldPt(at) {
+    const r=canvas.getBoundingClientRect();
     return {x:(at.clientX-r.left)*(VIEW_W/r.width)-SCENE_X, y:(at.clientY-r.top)*(VIEW_H/r.height)-SCENE_Y};
   }
 
@@ -1450,7 +1480,7 @@
 
   // One tap in the air: the ghost's trick.
   function tapGhost(){
-    if(gs.phase!==P.PLAY||gs.paused||gs.goalReached)return;
+    if(gs.phase!==P.PLAY||gs.paused||gs.goalReached||!landscape()||!stillOpen())return;
     const did=Tricks.tap(gs.booha);
     if(!did||did==='more')return;             // Nightmare: TAP! comes up again
     if(gs.tapHint){ gs.tapHint=false; gs.timeScale=1; }
@@ -1458,18 +1488,22 @@
   }
 
   function onDown(evt){
-    if(gs.phase!==P.PLAY||gs.paused)return;
+    if(gs.phase!==P.PLAY||gs.paused||gs.dragging||!landscape()||(evt.button!=null&&evt.button!==0)||!stillOpen())return;
+    const at=evt.changedTouches?.[0] || evt.touches?.[0] || evt;
     Sound.wake();
     if(gs.booha?.launched){ tapGhost(); evt.preventDefault(); return; }
-    const p=worldPt(evt);
+    const p=worldPt(at);
     if(!gs.booha||gs.shotLock||gs.goalReached)return;
     if(dist(p.x,p.y,gs.booha.x,gs.booha.y)>gs.booha.radius+34)return;
+    dragTouch=at.identifier ?? null;
     gs.dragging=true;gs.stretchAt=0;Sound.play('grab');
     evt.preventDefault();evt.stopPropagation();
   }
   function onMove(evt){
     if(!gs.dragging||!gs.booha||gs.booha.launched)return;
-    const p=worldPt(evt);
+    const at=dragTouch===null ? (evt.touches ? null : evt) : Array.from(evt.touches || []).find(t=>t.identifier===dragTouch);
+    if(!at)return;
+    const p=worldPt(at);
     const dx=p.x-SLING_X,dy=p.y-SLING_Y,d=Math.min(MAX_PULL,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);
     gs.booha.x=SLING_X+Math.cos(a)*d;
     gs.booha.y=Math.min(SLING_Y+Math.sin(a)*d,FLOOR_Y-gs.booha.radius-4);
@@ -1477,13 +1511,18 @@
     if(notch!==gs.stretchAt){gs.stretchAt=notch;Sound.play('stretch',{k:d/MAX_PULL});}
     evt.preventDefault();
   }
-  function cancelDrag(){
+  function cancelDrag(evt){
     if(!gs.dragging)return;
+    if(evt?.changedTouches && !Array.from(evt.changedTouches).some(t=>t.identifier===dragTouch))return;
+    dragTouch=null;
     gs.dragging=false;
     if(gs.booha&&!gs.booha.launched){ gs.booha.x=SLING_X; gs.booha.y=SLING_Y; }
   }
   function onUp(evt){
     if(!gs.dragging)return;
+    if(dragTouch!==null ? !Array.from(evt.changedTouches || []).some(t=>t.identifier===dragTouch) : (evt.changedTouches || (evt.button!=null&&evt.button!==0)))return;
+    if(!landscape()||!stillOpen()){cancelDrag();return;}
+    dragTouch=null;
     if(gs.phase!==P.PLAY||gs.paused||gs.goalReached||evt.type==='touchcancel'){ cancelDrag(); return; }
     gs.dragging=false;
     if(!gs.booha||gs.booha.launched||gs.shotLock)return;
@@ -1796,7 +1835,11 @@
     lastT=now;
     const workStart = performance.now();
 
-    const live=gs.phase===P.PLAY&&!gs.paused;
+    if (gs.phase!==P.HOME && now>=nextAccessCheck) {
+      nextAccessCheck=now+1000;
+      stillOpen();
+    }
+    const live=gs.phase===P.PLAY&&!gs.paused&&landscape()&&!accessExpired;
     if(live) Pop.update(frameMs/1000);
     Sound.check(now/1000);
     tickMusic();
@@ -1864,14 +1907,22 @@
       puff:(x,y,side)=>pushCapped(sparks,CAP.sparks,{x,y,vx:side*rnd(4,11),vy:rnd(-2,1),life:1,r:rnd(7,15),col:pick(['#fff1dd','#ffd9c9','#f7e6b0']),type:'dot',grav:-0.03,rot:0,rotV:0,decay:0.04,alpha:0.65}) });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(Blocks.repaint).catch(() => {});
     // Past the weekly reset: load again, and the page's own gate decides.
-    const ifOpen=go => (...a) => window.ArcadeMenu.unlocked('booha_destruction') ? go(...a) : window.location.reload();
+    const ifOpen=go => (...a) => landscape() && stillOpen() ? go(...a) : false;
     Cards.init({
       levels:LEVELS, rooms:ROOMS, roster:ROSTER, save:Save,
       sound:(kind, o) => { Sound.wake(); Sound.play(kind, o); },
       play:ifOpen(openLevel),
-      retry:ifOpen(() => { loadRound(gs.round); startRound(); }),
+      retry:ifOpen(() => {
+        if (gs.goalReached && !gs.winResult) {
+          const result=recordWin();
+          if (result) Cards.win(result);
+          else if (!accessExpired) Cards.miss({ pct:100, blocks:0, skip:false, saveFailed:true });
+          return;
+        }
+        loadRound(gs.round); startRound();
+      }),
       skip:ifOpen(() => { Save.skip(gs.round); openLevel(gs.round+1); }),
-      resume:ifOpen(() => { gs.paused=false; }),
+      resume:ifOpen(() => { gs.paused=false; return true; }),
       home:goHome, pause, select:selectGhost, mute:toggleMute,
       preview:room => Cards.setRoom(ROOMS[room]),
       exit:() => { window.location.href=window.ArcadeMenu.exit('room_12').url; },
@@ -1888,6 +1939,7 @@
     window.addEventListener('touchend',   onUp,   {passive:false});
     window.addEventListener('touchcancel', cancelDrag, {passive:false});
     window.addEventListener('keydown', e => {
+      if (!landscape()) return;
       if ((e.code==='Escape'||e.code==='KeyP')&&!e.repeat&&!Cards.back()) { if (gs.paused) Cards.resume(); else pause(); }
       if (e.code!=='Space'||gs.phase!==P.PLAY||gs.paused||gs.goalReached||!gs.booha?.launched) return;
       if (e.target?.closest?.('button, input, textarea, select, [contenteditable=true]')) return;
