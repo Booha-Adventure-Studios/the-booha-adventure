@@ -51,6 +51,11 @@
       "reason": "Blocks pass 9: Giant Booha and hiccup interruptions, quiet gaps, flip and PANIC priority, untouched play, reduced motion and no unused recordings."
     },
     {
+      "path": "tests/arcade-menus-dash.test.cjs",
+      "status": "verify",
+      "reason": "Arcade menus pass 1: the shared look and Dash's screens: every button works, asks before a score is lost, sleeps after a run, sound is remembered, taps beside the buttons do nothing, kana only."
+    },
+    {
       "path": "tests/booha-dash-integration.test.cjs",
       "status": "verify",
       "reason": "Dash weekly arcade backfill, profile cabinet, score persistence and practice isolation, Sunday rollover, Karasuki entrance and cache."

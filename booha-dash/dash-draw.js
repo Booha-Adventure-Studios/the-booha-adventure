@@ -39,6 +39,7 @@
     shadow: ['#0a0306', '#4a0f1a', '#ff8a7a']
   };
   const MAX_BITS = 130;
+  const POP = '"Booha Pop","Booha Pop JP",system-ui,sans-serif';   // theme/arcade-menu.css
 
   function image(src) { const i = new Image(); i.decoding = 'async'; i.src = src; return i; }
   const ready = i => !!(i && i.complete && i.naturalWidth);
@@ -536,7 +537,8 @@
       }
     }
 
-    function draw(run, dt) {
+    // scenery: only the forest and the road, for behind the start screen.
+    function draw(run, dt, scenery) {
       const s = run.state;
       const want = MOODS[s.mode];
       if (mood[0] !== want[0]) mood = mood.map((c, i) => mix(c, want[i], Math.min(1, dt * 4)));
@@ -581,6 +583,7 @@
       drawGround(ground, h - ground + 40, mood[2], s, false);
       if (flip > 0.02) { ctx.save(); ctx.translate(0, -(1 - flip) * 160); drawGround(ground - LANE, 200, mood[2], s, true); ctx.restore(); }
 
+      if (scenery) return;
       door(s.section, s);
       const next = run.next();
       door(next, s);
@@ -610,7 +613,7 @@
         t.life -= dt * 1.3; t.y -= dt * 70;
         if (t.life <= 0) { words.splice(i, 1); continue; }
         ctx.globalAlpha = Math.min(1, t.life * 2);
-        ctx.font = `900 ${t.big ? 32 : 20}px system-ui, sans-serif`;
+        ctx.font = `${t.big ? 36 : 23}px ${POP}`;
         ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(10,6,20,.8)'; ctx.strokeText(t.text, t.x, t.y);
         ctx.fillStyle = t.color; ctx.fillText(t.text, t.x, t.y);
       }
@@ -632,7 +635,7 @@
           const grow = 1 + (calm ? 0 : Math.pow(title.life, 6) * 1.6);
           ctx.save(); ctx.translate(w / 2, Math.max(110, ground - 330)); ctx.scale(grow, grow); if (!calm) ctx.rotate(-0.05);
           ctx.globalAlpha = Math.min(1, title.life * 3);
-          ctx.font = `900 ${Math.min(74, w / 10.5)}px Georgia, serif`;
+          ctx.font = `${Math.min(82, w / 9)}px ${POP}`;
           ctx.lineWidth = 14; ctx.lineJoin = 'round'; ctx.strokeStyle = '#120a14'; ctx.strokeText(title.text, 0, 0);
           ctx.fillStyle = want[2]; ctx.fillText(title.text, 0, 0);
           ctx.restore();
@@ -642,7 +645,7 @@
     }
 
     resize();
-    return { resize, draw, event, reset, get bits() { return bits.length; } };
+    return { resize, draw, event, reset, get bits() { return bits.length; }, get road() { return view.ground / view.h; } };
   }
 
   if (root) root.BoohaDashDraw = { createView, ART };

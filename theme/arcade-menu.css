@@ -1,0 +1,186 @@
+/* Arcade menus: the look shared by Booha's arcade games, so their start, pause
+   and game over screens belong to one series. First used by Booha Dash.
+
+   Shared: the letters, the buttons, where things stand and what each color
+   means (pink = go, gold = again, purple = look, red = leave).
+   A game's own: its letter colors (js/arcade-menu.js), its picture, its joke.
+
+     .arc-screen   one full screen; hidden is the closed state
+       .arc-corner   Exit on the left, sound and ? on the right
+       .arc-title    the big letters (filled in by ArcadeMenu.title)
+       .arc-head     title, Japanese line and numbers
+       .arc-menu     the column of buttons
+     .arc-btn      a button with English and a small Japanese line
+     .arc-help     the How to Play pictures
+
+   The Japanese font holds kana and a few kanji only: keep the words in kana. */
+
+@font-face {
+  font-family: "Booha Pop"; font-weight: 100 900; font-display: swap;
+  src: url("../assets/fonts/lilita-one-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Booha Pop JP"; font-weight: 100 900; font-display: swap;
+  src: url("../assets/fonts/mochiy-pop-one-kana.woff2") format("woff2");
+}
+:root {
+  --pop: "Booha Pop", "Booha Pop JP", system-ui, sans-serif;
+  --edge: #16091f;               /* the dark outline round every word and button */
+  --safe-l: max(16px, env(safe-area-inset-left));
+  --safe-r: max(16px, env(safe-area-inset-right));
+  --safe-t: max(14px, env(safe-area-inset-top));
+  --safe-b: max(12px, env(safe-area-inset-bottom));
+}
+
+/* ── A screen ───────────────────────────────────── */
+/* No boxes: the game goes dark and the words stand in it. */
+.arc-screen {
+  position: fixed; inset: 0; z-index: 20;
+  display: flex; flex-direction: column; align-items: center;
+  gap: clamp(12px, 3.2vh, 28px);
+  padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
+  overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  background: rgba(18, 6, 28, 0.76);
+  color: #fff; font-family: var(--pop); font-weight: 400; text-align: center;
+  -webkit-user-select: none; user-select: none;
+  animation: arcIn 0.22s ease-out;
+}
+.arc-screen[hidden], .arc-screen [hidden] { display: none; }
+/* Centred when it fits, scrolled from the top when it doesn't. */
+.arc-screen::before, .arc-screen::after { content: ""; flex: 1 0 0; }
+.arc-home { background: radial-gradient(ellipse at 50% 42%, rgba(18, 6, 28, 0.08), rgba(14, 5, 22, 0.62)); overflow: hidden; }
+.arc-screen img { pointer-events: none; -webkit-user-drag: none; }
+@keyframes arcIn { from { opacity: 0; } }
+
+.arc-corner {
+  position: absolute; z-index: 3;
+  top: var(--safe-t); left: var(--safe-l); right: var(--safe-r);
+  display: flex; gap: 10px; align-items: flex-start; pointer-events: none;
+}
+.arc-corner > * { pointer-events: auto; }
+.arc-corner > :first-child { margin-right: auto; }
+
+/* ── Words ──────────────────────────────────────── */
+.arc-title {
+  margin: 0;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 0 0.26em;
+  font-size: clamp(46px, min(15.5vh, 12vw), 132px);
+  font-weight: 400; line-height: 1.04;
+}
+.arc-word { white-space: nowrap; }
+.arc-letter {
+  display: inline-block;
+  -webkit-text-stroke: 0.2em var(--edge); paint-order: stroke fill;
+  text-shadow: 0 0.07em 0 var(--edge);
+  animation:
+    arcDrop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) calc(var(--n) * 0.045s) both,
+    arcBob 2.6s ease-in-out calc(0.6s + var(--n) * 0.13s) infinite;
+}
+@keyframes arcDrop { from { opacity: 0; transform: translateY(-0.9em) rotate(-25deg) scale(1.5); } }
+@keyframes arcBob { 0%, 100% { transform: none; } 50% { transform: translateY(-0.06em) rotate(2.5deg); } }
+
+.arc-jp, .arc-note { margin: 0; -webkit-text-stroke: 0.26em var(--edge); paint-order: stroke fill; }
+.arc-jp { font-size: clamp(14px, min(3.1vh, 3.9vw), 27px); line-height: 1.2; }
+.arc-jp, .arc-note small, .arc-help small { word-break: keep-all; }      /* break only at the spaces */
+.arc-note { font-size: clamp(16px, 2.6vh, 22px); line-height: 1.2; color: #ffe9c4; }
+.arc-note small { display: block; margin-top: 3px; font-size: max(12px, 0.72em); color: #e5d3ff; }
+
+.arc-head { display: flex; flex-direction: column; align-items: center; gap: clamp(8px, 1.8vh, 16px); }
+.arc-stats { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; gap: clamp(20px, 3.4vw, 40px); }
+.arc-stats li {
+  font-size: clamp(25px, 4.6vh, 40px); line-height: 1; white-space: nowrap;
+  -webkit-text-stroke: 0.2em var(--edge); paint-order: stroke fill;
+}
+.arc-stats span, .arc-stats small { display: block; -webkit-text-stroke-width: 4px; }
+.arc-stats span { margin-top: 6px; font-size: max(13px, 0.46em); color: #fff; }
+.arc-stats small { margin-top: 3px; font-size: max(12px, 0.36em); color: #e5d3ff; }
+.is-gold { color: #ffd94a; } .is-orange { color: #ffa552; } .is-blue { color: #8fd0ff; }
+.is-pink { color: #ff8dc7; } .is-mint { color: #7ee7c1; }
+
+/* ── Buttons ── thick edge, a lit top and a side that goes down when pressed */
+.arc-btn {
+  --face: #7b4a9c; --side: #4d2b66;
+  display: block; min-width: 0; min-height: 48px;
+  padding: 0.34em 0.8em 0.56em;
+  border: 4px solid var(--edge); border-radius: 20px;
+  background: var(--face); color: #fff;
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.35), inset 0 -7px 0 var(--side), 0 6px 0 var(--edge);
+  font: 400 clamp(17px, min(3.1vh, 5vw), 26px)/1.05 var(--pop);
+  text-align: center; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); white-space: nowrap;
+  cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.arc-btn small { display: block; margin-top: 3px; font-size: max(12px, 0.5em); }
+.arc-btn:active { transform: translateY(5px); box-shadow: inset 0 -3px 0 var(--side), 0 1px 0 var(--edge); animation: none; }
+.arc-btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.arc-btn--pink { --face: #ff4fa3; --side: #b8246c; }
+.arc-btn--gold { --face: #f0971c; --side: #a85c08; }
+.arc-btn--red  { --face: #a03048; --side: #6e1c30; }
+.arc-btn.is-off { --face: #4a4152; --side: #302938; }
+.arc-btn--big {                      /* the one thing to press: PLAY, RESUME, TRY AGAIN */
+  border-width: 5px; border-radius: 28px;
+  font-size: clamp(30px, min(6vh, 9.4vw), 50px);
+  animation: arcBeat 1.8s ease-in-out infinite;
+}
+.arc-btn--big small { font-size: max(14px, 0.42em); }
+@keyframes arcBeat { 50% { transform: scale(1.035); } }
+.arc-corner .arc-btn { font-size: 19px; border-radius: 17px; padding: 0.3em 0.75em 0.5em; }
+.arc-btn--icon { width: 58px; height: 58px; padding: 0 0 5px !important; display: flex; align-items: center; justify-content: center; font-size: 28px !important; }
+.arc-btn--icon svg { display: block; width: 30px; height: 30px; fill: none; stroke: #fff; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.arc-btn--icon .horn, .arc-btn--icon .bars { fill: #fff; }
+.arc-btn--icon .bars { stroke: none; }
+.arc-btn--icon:not(.is-off) .cross, .arc-btn--icon.is-off .waves { display: none; }
+
+.arc-menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(13px, 2.3vh, 19px) 16px; width: min(100%, 420px); flex: none; }
+.arc-menu > * { grid-column: 1 / -1; }
+.arc-menu > .is-half { grid-column: auto; padding-left: 4px; padding-right: 4px; }
+/* Just opened by a tapping finger: dim until the buttons wake up. */
+.is-waking .arc-menu { opacity: 0.4; pointer-events: none; }
+
+/* A friend on each side, where there is room. */
+.arc-side { display: none; position: absolute; bottom: 12vh; }
+.arc-side--left { right: calc(50% + 280px); } .arc-side--right { left: calc(50% + 290px); }
+@media (min-width: 1000px) and (min-height: 600px) { .arc-side { display: block; } }
+
+/* ── How to Play ── six pictures, no scrolling */
+.arc-screen--help { background: rgba(18, 6, 28, 0.94); }
+.arc-screen--help .arc-title { font-size: clamp(30px, min(8.6vh, 9vw), 68px); }
+.arc-help { list-style: none; margin: 0; padding: 0; width: min(100%, 960px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(8px, 2.2vh, 20px) clamp(10px, 2vw, 22px); }
+.arc-help li { font-size: clamp(16px, 2.8vh, 23px); line-height: 1.1; }
+.arc-help small { display: block; margin-top: 3px; font-size: max(12px, 0.68em); color: #ffe28a; }
+.arc-pic {
+  position: relative; display: block; height: clamp(62px, 19vh, 160px); margin-bottom: 7px; overflow: hidden;
+  border: 4px solid var(--edge); border-radius: 20px; box-shadow: 0 5px 0 var(--edge);
+  background: #0d1230 center / cover;
+}
+
+/* ── Phones held sideways ── two columns: words left, buttons right */
+@media (orientation: landscape) and (max-height: 520px) {
+  .arc-screen { gap: 10px; }
+  .arc-split { flex-direction: row; justify-content: center; gap: 5vw; }
+  .arc-split::before, .arc-split::after { content: none; }
+  .arc-split .arc-head { flex: 0 1 360px; }
+  .arc-split .arc-menu { flex: 0 1 350px; gap: 10px 12px; }
+  .arc-split .arc-title { font-size: clamp(38px, min(19vh, 8.4vw), 78px); }
+  .arc-btn { min-height: 46px; border-radius: 17px; box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), inset 0 -5px 0 var(--side), 0 4px 0 var(--edge); font-size: 19px; }
+  .arc-btn--big { border-width: 4px; font-size: 31px; }
+  .arc-corner .arc-btn { font-size: 16px; }
+  .arc-btn--icon { width: 50px; height: 50px; }
+  .arc-stats li { font-size: 26px; }
+  .arc-pic { height: 17vh; margin-bottom: 4px; border-width: 3px; border-radius: 14px; }
+  .arc-help { width: min(100%, 720px); }
+  .arc-help li { font-size: 15px; } .arc-help small { margin-top: 1px; }
+  .arc-screen--help .arc-title { font-size: 27px; }
+  .arc-screen--help .arc-btn--big { font-size: 22px; }
+}
+@media (orientation: portrait) {
+  .arc-help { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 560px; }
+  .arc-pic { height: clamp(62px, 14vh, 170px); }
+}
+@media (max-width: 420px) {
+  .arc-help li { font-size: 15px; }
+  .arc-menu { gap: 13px 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arc-screen, .arc-screen *, .arc-screen *::before, .arc-screen *::after { animation: none !important; }
+}

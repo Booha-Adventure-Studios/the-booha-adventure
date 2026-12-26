@@ -1,6 +1,7 @@
 /* Booha Dash: puts the pieces together.
      dash-course.js  what is on the road     dash-engine.js  the rules
      dash-music.js   the sound               dash-draw.js    the picture
+     dash-menu.js    the start screen, Pause, game over and How to Play
    Each frame: move the run, then pass what happened to the sound and picture.
 
    Testing: ?door=flip|giant|float|five|shadow repeats one doorway,
@@ -13,12 +14,17 @@
   const params = new URLSearchParams(window.location.search);
   const music = window.BoohaDashMusic.createMusic();
   const view = window.BoohaDashDraw.createView($('stage'), Engine);
-  const RESTART_LOCK_MS = 550;   // so a mashing finger cannot skip the score
+  const RESTART_LOCK_MS = 900;   // so a mashing finger cannot skip the score
+  const MUTE_KEY = 'booha_dash_muted';
   const SAVE_ID = 'bonus:booha_dash';
 
   const only = Course.DOORS.includes(params.get('door')) ? params.get('door') : null;
   const practice = params.has('door') || params.has('week');
   const fromKarasuki = params.get('from') === 'karasuki';
+  // Return to the entrance if that was the entry point; otherwise open
+  // the profile at its arcade.
+  const EXIT = fromKarasuki ? '../karasuki.html?room=room_11' : '../adventure-profile.html#arcade';
+  const menu = window.BoohaDashMenu.createMenu({ play, resume, restart: () => sure('restart', play), exit: () => sure('exit', leave), mute: toggleMute });
   let run = null;
   let last = 0;
   let screen = 'start';          // start, play, over, pause
@@ -37,8 +43,10 @@
   }
 
   function loadBest() {
-    if (!practice) best = Math.max(best, Number(window.BoohaAdventure.scores.getEntry(SAVE_ID).highScore) || 0);
-    $('startBest').textContent = 'Best: ' + best.toLocaleString('en-US');
+    if (practice) return 0;
+    const entry = window.BoohaAdventure.scores.getEntry(SAVE_ID);
+    best = Math.max(best, Number(entry.highScore) || 0);
+    return Number(entry.attempts) || 0;
   }
 
   function newRun() {
@@ -51,31 +59,48 @@
     deadFor = 0;
   }
 
-  function show(name) {
-    screen = name;
-    ['start', 'over', 'pause'].forEach(k => { $(k).hidden = k !== name; });
-    $('pauseBtn').hidden = name !== 'play';
-    lockedUntil = performance.now() + (name === 'over' ? RESTART_LOCK_MS : 0);
+  function home() {
+    screen = 'start';
+    const runs = window.BOOHA_READY ? loadBest() : 0;
+    menu.start({ best, runs, practice });
   }
 
   function play() {
-    if (!canInteract()) return;
+    if (!canInteract() || performance.now() < lockedUntil) return;
     loadBest();
     music.start();
     newRun();
     music.straighten();
-    show('play');
+    screen = 'play'; menu.play();
     if (music.context && music.context.state === 'running') music.hello();
   }
   function pause() {
     if (screen !== 'play') return;
     run.release();
     music.pause();
-    show('pause');
+    screen = 'pause';
+    const s = run.state;
+    menu.pause({ score: s.score, streak: s.streak, night: s.section.night });
   }
   function resume() {
     if (!canInteract()) return;
-    music.start(); music.straighten(); show('play');
+    music.start(); music.straighten(); screen = 'play'; menu.play();
+  }
+  // Leaving a run throws its score away, so ask first.
+  function sure(kind, yes) {
+    if (!canInteract()) return;
+    if (screen === 'pause' && !practice && run.state.score > 0) menu.ask(kind, yes); else yes();
+  }
+  function leave() {
+    if (performance.now() < lockedUntil) return;
+    run.release(); music.pause();
+    window.location.href = EXIT;
+  }
+  function toggleMute() {
+    if (!canInteract()) return;
+    music.setMuted(!music.muted);
+    try { window.localStorage?.setItem(MUTE_KEY, music.muted ? '1' : '0'); } catch (_) {}
+    menu.sound(!music.muted);
   }
 
   function hud() {
@@ -84,7 +109,7 @@
     if (now.score !== shown.score) $('score').textContent = now.score.toLocaleString('en-US');
     if (now.mult !== shown.mult) { $('mult').textContent = '×' + now.mult; $('mult').className = 'mult m' + now.mult; }
     if (now.energy !== shown.energy) { $('fill').style.transform = `scaleX(${now.energy / 100})`; $('fill').className = now.energy <= 34 ? 'low' : ''; }
-    if (now.night !== shown.night) $('night').textContent = 'Night ' + now.night;
+    if (now.night !== shown.night) $('night').textContent = String(now.night);
     shown = now;
   }
 
@@ -111,12 +136,12 @@
     }
     if (saved || practice) best = Math.max(best, s.score);
     const isBest = best > previousBest && previousBest > 0;
-    $('overTitle').textContent = isBest ? 'New best!' : 'Boo... hoo.';
-    $('overScore').textContent = s.score.toLocaleString('en-US');
-    $('overBest').textContent = practice ? 'Practice · score not saved'
-      : saved ? 'Best: ' + best.toLocaleString('en-US') : 'Score not saved';
     if (isBest) music.event({ type: 'best' }, s);
-    show('over');
+    screen = 'over';
+    lockedUntil = performance.now() + RESTART_LOCK_MS;
+    menu.over({ score: s.score, best, night: s.section.night, isBest, wait: RESTART_LOCK_MS,
+      note: practice ? ['Practice: score not saved', 'れんしゅう：スコアは のこらないよ']
+        : saved ? null : ['Score not saved', 'スコアを ほぞんできなかったよ'] });
   }
 
   function frame(t) {
@@ -143,17 +168,16 @@
     } else if (screen === 'start') {
       s.beat += dt * 0.7;          // the forest drifts by behind the title
     }
-    view.draw(run, dt);
+    view.draw(run, dt, screen === 'start');
   }
 
-  /* ── One button: the whole screen ──────────────────────────────────── */
+  /* ── While running, the whole screen is one button ──────────────────────────────────── */
   function down(e) {
     if (!canInteract()) return;
-    if (e.target.closest && e.target.closest('button, a')) return;
+    if (screen !== 'play' || e.target.closest && e.target.closest('button, a')) return;
     if (e.isPrimary === false) return;
     if (e.cancelable) e.preventDefault();
-    if (screen === 'play') run.press();
-    else if (performance.now() >= lockedUntil) { if (screen === 'pause') resume(); else play(); }
+    run.press();
   }
   document.addEventListener('pointerdown', down);
   ['pointerup', 'pointercancel'].forEach(n => document.addEventListener(n, () => run.release()));
@@ -164,42 +188,37 @@
   document.addEventListener('touchmove', e => { if (screen === 'play' && e.cancelable) e.preventDefault(); }, { passive: false });
   document.addEventListener('keydown', e => {
     if (!canInteract()) return;
-    if (e.code === 'Escape' || e.code === 'KeyP') { if (screen === 'pause') resume(); else pause(); return; }
+    if (e.code === 'Escape' || e.code === 'KeyP') { if (menu.uncover()) return; if (screen === 'pause') resume(); else pause(); return; }
     if (e.code !== 'Space' && e.code !== 'ArrowUp') return;
-    if (e.target.closest && e.target.closest('button') && screen !== 'play') return;
+    if (screen !== 'play' && (menu.covered || e.target.closest && e.target.closest('button, a'))) return;
     e.preventDefault();
     if (e.repeat) return;
     if (screen === 'play') run.press();
-    else if (performance.now() >= lockedUntil) { if (screen === 'pause') resume(); else play(); }
+    else if (screen === 'pause') resume(); else play();
   });
   document.addEventListener('keyup', e => { if (e.code === 'Space' || e.code === 'ArrowUp') run.release(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); music.pause(); } });
 
   $('pauseBtn').addEventListener('click', () => { $('pauseBtn').blur(); pause(); });
-  $('muteBtn').addEventListener('click', () => {
-    if (!canInteract()) return;
-    music.setMuted(!music.muted);
-    $('muteBtn').textContent = music.muted ? 'Sound off' : 'Sound on';
-    $('muteBtn').setAttribute('aria-pressed', String(music.muted));
-    $('muteBtn').blur();
-  });
-  // Return to the entrance if that was the entry point; otherwise open
-  // the profile at its arcade.
-  document.querySelectorAll('[data-exit]').forEach(a => {
-    if (fromKarasuki) a.href = '../karasuki.html?room=room_11';
-    a.addEventListener('click', () => { run.release(); music.pause(); });
-  });
-  $('practiceNote').hidden = !practice;
   $('fullRun').hidden = !practice;
   if (fromKarasuki) $('fullRun').href = 'play.html?from=karasuki';
-  if (window.BOOHA_READY) loadBest();
-  else document.addEventListener('booha:ready', loadBest, { once: true });
+  menu.exitWords(fromKarasuki ? 'カラスキーに もどる' : 'プロフィールに もどる');
+  try { music.setMuted(window.localStorage?.getItem(MUTE_KEY) === '1'); } catch (_) {}
+  menu.sound(!music.muted);
 
-  window.addEventListener('resize', () => { view.resize(); });
+  // The start screen's pictures stand on the road, wherever it is on this screen.
+  function fit() {
+    view.resize();
+    $('start').style.setProperty('--road', (view.road * 100).toFixed(2) + '%');
+    if (screen === 'pause') view.draw(run, 0);      // the picture behind Pause
+  }
+  window.addEventListener('resize', fit);
   window.BoohaDash = { get run() { return run; }, get screen() { return screen; }, music, view };
 
   newRun();
-  show('start');
+  fit();
+  home();
+  if (!window.BOOHA_READY) document.addEventListener('booha:ready', () => { if (screen === 'start') home(); }, { once: true });
   hud();
   requestAnimationFrame(frame);
 })();

@@ -20,7 +20,7 @@ const LOCAL = {
   // Device preferences: about the iPad, not about a student.
   // booha_profile_curr only picks the curriculum tab the profile opens to.
   devicePreference: ['booha_utsu_jp', 'booha_menu_sfx_muted', 'booha_invaders_muted',
-    'booha_destruction_muted', 'booha_profile_curr'],
+    'booha_destruction_muted', 'booha_dash_muted', 'booha_profile_curr'],
   // Device infrastructure.
   deviceInfrastructure: ['booha_device:v1', 'booha_install_shown', 'booha_juku_device:v1'],
   // Shared UX and navigation flags (not progress, not identity).

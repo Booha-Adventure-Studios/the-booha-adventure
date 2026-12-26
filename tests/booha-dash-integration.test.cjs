@@ -90,8 +90,8 @@ function controller(search = '') {
   const classes = new Set(['bonus-checking']);
   const listeners = {};
   const elements = {};
-  for (const id of ['stage','start','over','pause','pauseBtn','score','mult','fill','night','startBest','practiceNote','fullRun','overTitle','overScore','overBest','muteBtn']) {
-    elements[id] = { style: {}, addEventListener() {}, setAttribute() {}, blur() {}, hidden: false };
+  for (const id of ['stage','start','over','pause','pauseBtn','score','mult','fill','night','fullRun']) {
+    elements[id] = { style: { setProperty() {} }, addEventListener() {}, setAttribute() {}, blur() {}, hidden: false };
   }
   const document = {
     documentElement: { classList: { contains: name => classes.has(name) } },
@@ -99,14 +99,16 @@ function controller(search = '') {
     addEventListener(type, fn) { (listeners[type] ||= []).push(fn); },
     querySelectorAll: () => [],
   };
-  let now = 0, frame;
+  let now = 0, frame, pressed;
+  // The menus have their own test: arcade-menus-dash.test.cjs.
+  const menus = { createMenu(on) { pressed = on; return { start() {}, pause() {}, over() {}, play() {}, ask() {}, uncover() { return false; }, sound() {}, exitWords() {}, covered: false }; } };
   const music = { context: null, muted: false, start() { this.context = { state:'running' }; }, straighten() {}, hello() {}, pause() {}, tick() {}, event() {}, setMuted(v) { this.muted = v; } };
-  const window = { BoohaAdventure: BA, BoohaSync: sync, BOOHA_READY: true, BoohaDashCourse: Course, BoohaDashEngine: Engine, BoohaDashMusic: { createMusic: () => music }, BoohaDashDraw: { createView: () => ({ reset() {}, draw() {}, event() {}, resize() {} }) }, location: { search }, addEventListener() {} };
+  const window = { BoohaAdventure: BA, BoohaSync: sync, BOOHA_READY: true, BoohaDashCourse: Course, BoohaDashEngine: Engine, BoohaDashMenu: menus, BoohaDashMusic: { createMusic: () => music }, BoohaDashDraw: { createView: () => ({ reset() {}, draw() {}, event() {}, resize() {} }) }, location: { search }, addEventListener() {} };
   const ctx = { window, document, URLSearchParams, Date, console, performance: { now: () => now }, requestAnimationFrame(fn) { frame = fn; } };
   vm.createContext(ctx);
   vm.runInContext(read('booha-dash/dash-main.js'), ctx);
   const dash = window.BoohaDash;
-  function tap() { listeners.pointerdown.forEach(fn => fn({ isPrimary: true, target: { closest: () => false }, cancelable: false })); }
+  const tap = () => pressed.play();           // PLAY and TRY AGAIN
   function step(n = 1) { for (let i = 0; i < n; i++) { now += 50; frame(now); } }
   function finish(score) { dash.run.state.score = score; dash.run.state.status = 'dead'; step(14); assert.equal(dash.screen, 'over'); }
   return { dash, classes, music, tap, step, finish };
@@ -128,6 +130,7 @@ assert.equal(BA.scores.getEntry(SAVE_ID).recentRuns.length, 1);
 assert.ok(sync.checkpoints > 0);
 assert.match(profileCard().innerHTML, /HI 8,000|HI 8000/);
 
+game.step(20);      // the buttons sleep for a moment after a run
 game.tap();
 game.finish(1000);
 assert.equal(BA.scores.getEntry(SAVE_ID).attempts, 2);
@@ -214,7 +217,8 @@ async function runtimeCacheAudit() {
   const files = [
     'booha-dash/index.html', 'booha-dash/play.html',
     'booha-dash/dash-course.js', 'booha-dash/dash-engine.js',
-    'booha-dash/dash-draw.js', 'booha-dash/dash-music.js', 'booha-dash/dash-main.js',
+    'booha-dash/dash-draw.js', 'booha-dash/dash-music.js', 'booha-dash/dash-menu.js', 'booha-dash/dash-main.js',
+    'theme/arcade-menu.css', 'js/arcade-menu.js',
     ...fs.readdirSync(path.join(ROOT, 'booha-dash/art')).map(name => 'booha-dash/art/' + name),
     'assets/invaders/booha-invad-1.webp', 'assets/invaders/green-boo.webp',
     'assets/invaders/purple-boo.webp', 'assets/invaders/blue-boo.webp',
