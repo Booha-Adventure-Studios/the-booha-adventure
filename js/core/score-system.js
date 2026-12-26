@@ -106,14 +106,19 @@ const BoohaScoreSystem = (() => {
     if (Number.isFinite(opts.lines)) {
       entry.totalLines = (entry.totalLines || 0) + Math.max(0, opts.lines);
     }
+    // An arcade run can first submit at victory and later extend its score.
+    let continuedRun = false;
     if (opts.recentRun && typeof opts.recentRun === 'object' && !Array.isArray(opts.recentRun)) {
+      const previous = Array.isArray(entry.recentRuns) ? entry.recentRuns : [];
+      const runId = opts.recentRun.runId;
+      continuedRun = typeof runId === 'string' && !!runId && previous.some(run => run?.runId === runId);
       entry.recentRuns = [
         { ...opts.recentRun, score: Math.max(0, Number(score) || 0), playedAt: Date.now() },
-        ...(Array.isArray(entry.recentRuns) ? entry.recentRuns : []),
+        ...previous.filter(run => !continuedRun || run?.runId !== runId),
       ].slice(0, 8);
     }
 
-    entry.attempts++;
+    if (!continuedRun) entry.attempts++;
     entry.lastPlayedAt = Date.now();
 
     BoohaAdventure.save.patch('scores', { [gameId]: entry });

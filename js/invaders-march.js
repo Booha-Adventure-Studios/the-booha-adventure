@@ -33,7 +33,7 @@ function marchTempo() {                  // beats per minute
   return base * (1 + waveProgress() * SOUND_CONFIG.tempoRise * (song.calm ? 0.6 : 1)) * lastOne;
 }
 function marchAllowed() {
-  return started && !paused && !muted && !gameOver && !ending.playing && !!currentSong();
+  return started && !paused && !muted && !gameOver && !ending.playing && invadersCanPlayHere() && !accessExpired && !!currentSong();
 }
 
 function buildMarch() {

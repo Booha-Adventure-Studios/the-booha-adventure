@@ -95,7 +95,10 @@ let timedWeapon = { level: 0, mode: null, remaining: 0 };
 const INVADERS_SAVE_ID = "bonus:booha_invaders";
 const INVADERS_PAGE_ID = "booha_invaders";
 let invadersRecord = null;
-let runStartedAt = 0;
+let runStartedAt = 0, runId = "";
+let activeWeek = null, accessExpired = false, nextAccessCheck = 0;
+let victoryRecorded = false, creditedScore = 0, creditedKills = 0;
+let resultSaved = false, resultSaveFailed = false, nextResultRetry = 0;
 
 // BG / overlay
 let bgHue = 240;
@@ -130,6 +133,26 @@ function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 function rand(a, b)     { return a + Math.random() * (b - a); }
 function aabb(ax, ay, aw, ah, bx, by, bw, bh) {
   return ax < bx+bw && ax+aw > bx && ay < by+bh && ay+ah > by;
+}
+
+function invadersCanPlayHere() { return !IS_COARSE || isLandscape(); }
+
+function invadersAccessOpen() {
+  if (accessExpired) return false;
+  // The menu is supplied by the page, but the engine can also run on its own.
+  if (!window.ArcadeMenu) return true;
+  const calendar = window.CALENDAR;
+  const week = calendar ? calendar.getCurriculumWeekOccurrenceKey(calendar.getCurrentCurriculumWeek()) : null;
+  if (ArcadeMenu.unlocked("booha_invaders") && (activeWeek === null || activeWeek === week)) {
+    activeWeek = week;
+    return true;
+  }
+  accessExpired = true;
+  clearInvadersInput();
+  hideEndingButtons();
+  if (canPause()) setPaused(true);
+  location.reload();
+  return false;
 }
 
 function invadersSaveApi() {
@@ -172,6 +195,10 @@ function normalizeInvadersRecord(raw) {
         lives: Math.floor(clamp(Number(cp.lives) || 1, 1, PLAYER_CONFIG.maxLives)),
         maxCombo: Math.floor(Math.max(0, Number(cp.maxCombo) || 0)),
         full: cp.full !== false, won: cp.won === true,
+        runId: typeof cp.runId === "string" ? cp.runId : "",
+        victoryRecorded: cp.victoryRecorded === true && cp.won === true,
+        creditedScore: Math.floor(clamp(Number(cp.creditedScore) || 0, 0, Number(cp.score) || 0)),
+        creditedKills: Math.floor(clamp(Number(cp.creditedKills) || 0, 0, Number(cp.totalKills) || 0)),
         savedAt: Number(cp.savedAt) || 0,
       };
     } else out.checkpoint = null;
@@ -190,15 +217,17 @@ function loadInvadersRecord() {
 }
 function saveInvadersRecord(record) {
   const api = invadersSaveApi();
-  invadersRecord = normalizeInvadersRecord(record);
   if (!api) return false;
   try {
-    invadersRecord.updatedAt = Date.now();
-    return api.patch("pageState", { [INVADERS_PAGE_ID]: invadersRecord });
+    const next = normalizeInvadersRecord(record);
+    next.updatedAt = Date.now();
+    if (!api.patch("pageState", { [INVADERS_PAGE_ID]: next })) return false;
+    invadersRecord = next;
+    return true;
   } catch (_) { return false; }
 }
 function saveInvadersCheckpoint(reason) {
-  if (!started || gameOver || PREVIEW_WAVE) return false;
+  if (!started || gameOver || PREVIEW_WAVE || !invadersAccessOpen()) return false;
   const record = loadInvadersRecord();
   record.active = true;
   record.bestWave = Math.max(record.bestWave || 0, WS.wave);
@@ -206,42 +235,69 @@ function saveInvadersCheckpoint(reason) {
   if (thisRun.full) record.highScore = Math.max(record.highScore || 0, score);
   record.checkpoint = {
     wave: WS.wave, score, totalKills, lives, maxCombo,
-    full: thisRun.full, won: thisRun.won,
+    full: thisRun.full, won: thisRun.won, runId, victoryRecorded, creditedScore, creditedKills,
     savedAt: Date.now(), reason: reason || "checkpoint",
   };
   const ok = saveInvadersRecord(record);
   if (ok) updateInvadersSaveOverlay();
   return ok;
 }
-function finishInvadersRun(completed=false) {
-  if ((!runStartedAt && !started) || PREVIEW_WAVE) return;
+// Credit the victory before its celebration, and only credit additional points
+// if the same run continues beyond the final boss.
+function showResultSaveFailure(failed) {
+  resultSaveFailed = failed;
+  const notice = document.getElementById("invadersSaveNotice");
+  if (notice) notice.hidden = !failed;
+}
+function recordInvadersResult(completed, victoryCheckpoint) {
+  if (PREVIEW_WAVE) return true;
+  if (!started || !invadersAccessOpen()) return false;
+  if (victoryCheckpoint ? victoryRecorded : resultSaved) return true;
   const record = loadInvadersRecord();
   const runScore = Math.max(0, Math.floor(score));
-  // A lost run leaves a bookmark at the start of the room it reached.
+  const scoreDelta = Math.max(0, runScore - creditedScore);
+  const killDelta = Math.max(0, totalKills - creditedKills);
   const from = completed ? 1 : roomStart(WS.wave);
-  record.active = from > 1;
-  record.checkpoint = from > 1 ? { wave:from, score:0, totalKills:0, lives:PLAYER_CONFIG.maxLives, maxCombo:0, full:false, won:false, savedAt:Date.now() } : null;
-  record.totalRuns = (record.totalRuns || 0) + 1;
-  if (!completed) record.totalDeaths = (record.totalDeaths || 0) + 1;
-  record.totalScore = (record.totalScore || 0) + runScore;
-  record.totalKills = (record.totalKills || 0) + totalKills;
-  record.bestWave = Math.max(record.bestWave || 0, WS.wave);
-  record.bestCombo = Math.max(record.bestCombo || 0, maxCombo);
-  if (thisRun.full) record.highScore = Math.max(record.highScore || 0, runScore);
+  record.active = victoryCheckpoint || from > 1;
+  record.checkpoint = victoryCheckpoint
+    ? { wave:WS.wave + 1, score:runScore, totalKills, lives, maxCombo, full:thisRun.full, won:true,
+        runId, victoryRecorded:true, creditedScore:runScore, creditedKills:totalKills, savedAt:Date.now() }
+    : from > 1 ? { wave:from, score:0, totalKills:0, lives:PLAYER_CONFIG.maxLives, maxCombo:0, full:false, won:false, savedAt:Date.now() } : null;
+  if (!victoryRecorded) record.totalRuns++;
+  if (!completed) record.totalDeaths++;
+  record.totalScore += scoreDelta;
+  record.totalKills += killDelta;
+  record.bestWave = Math.max(record.bestWave, WS.wave);
+  record.bestCombo = Math.max(record.bestCombo, maxCombo);
+  if (thisRun.full) record.highScore = Math.max(record.highScore, runScore);
   record.lastRun = { score:runScore, wave:WS.wave, kills:totalKills, maxCombo, completed, playedAt:Date.now() };
-  saveInvadersRecord(record);
+  if (!saveInvadersRecord(record)) {
+    showResultSaveFailure(true);
+    nextResultRetry = performance.now() + 2000;
+    return false;
+  }
+  showResultSaveFailure(false);
+  // The page record must succeed before any score is submitted.
   try {
     const scores = window.BoohaScoreSystem || window.BoohaAdventure?.scores;
-    if (thisRun.full && scores && typeof scores.submit === "function") {
+    if (thisRun.full && (!victoryRecorded || scoreDelta > 0) && scores && typeof scores.submit === "function") {
       scores.submit(INVADERS_SAVE_ID, runScore, {
-        completed, maxCombo,
-        recentRun: { wave:WS.wave, kills:totalKills, lives, completed },
+        completed, maxCombo, totalScoreDelta:scoreDelta,
+        recentRun: { runId, wave:WS.wave, kills:totalKills, lives, completed },
       });
     }
     if (window.BoohaSync) BoohaSync.checkpoint("adventure");
   } catch (e) { console.warn("[Booha Invaders] Score could not be saved:", e); }
-  runStartedAt = 0;
+  creditedScore = runScore;
+  creditedKills = totalKills;
+  if (victoryCheckpoint) victoryRecorded = true;
+  else { resultSaved = true; runStartedAt = 0; }
   updateInvadersSaveOverlay();
+  return true;
+}
+function saveInvadersVictory() { return recordInvadersResult(true, true); }
+function finishInvadersRun(completed=false) {
+  return recordInvadersResult(completed, false);
 }
 function updateInvadersSaveOverlay() {
   const record = loadInvadersRecord();
@@ -260,6 +316,10 @@ function restoreInvadersCheckpoint() {
   resetGame();
   score = cp.score; totalKills = cp.totalKills; lives = cp.lives; maxCombo = cp.maxCombo;
   thisRun.full = cp.full; thisRun.won = cp.won;
+  runId = cp.runId || runId;
+  victoryRecorded = cp.victoryRecorded;
+  creditedScore = victoryRecorded ? cp.creditedScore : 0;
+  creditedKills = victoryRecorded ? cp.creditedKills : 0;
   highScore = Math.max(highScore, loadInvadersRecord().highScore || 0);
   startWave(cp.wave);
   return true;
@@ -336,10 +396,15 @@ function scheduleOrientationGate() {
 scheduleOrientationGate();
 
 function canPause() { return started && !paused && !gameOver && !ending.on && player.energy > 0; }
+function clearInvadersInput() {
+  pointerDown=false; pointerX=null; dragId=null; tapStart=null; keys.clear();
+  tiltVx=0;
+}
 function setPaused(on) {
+  if (!on && (!invadersCanPlayHere() || !invadersAccessOpen())) return;
   if (paused === on) return;
   paused = on;
-  pointerDown=false; pointerX=null; dragId=null; tapStart=null; keys.clear();
+  clearInvadersInput();
   menu.pauseChanged();
   if (!paused) ensureAudio();
 }
@@ -570,6 +635,7 @@ function updateWaveSystem(dt) {
       bossAlive = false;
       WS.phase = "run_done"; WS.phaseT = 0; WS.bossDown = true;
       awardWaveClear();
+      if (WS.wave === FINAL_WAVE && !thisRun.won) saveInvadersVictory();
     }
     return;
   }
@@ -1955,7 +2021,7 @@ const mobileControls = document.getElementById("mobileHoldControls");
 if (IS_COARSE && mobileControls) {
   mobileControls.addEventListener("pointerdown", (e) => {
     if (inEdgeZone(e.clientX,30)) return;
-    if (!started || paused || e.button > 0) return;
+    if (!started || paused || e.button > 0 || !invadersCanPlayHere() || accessExpired) return;
     e.preventDefault();
     if (canPause() && hitPauseBtn(e.clientX, e.clientY)) { setPaused(true); return; }
     if (pointerDown) { tryBoo(); return; }   // a second finger while steering
@@ -1970,7 +2036,7 @@ if (IS_COARSE && mobileControls) {
 }
 
 canvas.addEventListener("pointerdown", (e) => {
-  if (paused || e.button > 0) return;
+  if (paused || e.button > 0 || !invadersCanPlayHere() || accessExpired) return;
   if (ending.on) { e.preventDefault(); tapEnding(e.clientX, e.clientY); return; }
   if (gameOver) { e.preventDefault(); tapGameOver(e.clientX, e.clientY); return; }
   if (IS_COARSE && inEdgeZone(e.clientX,30) && !hitPauseBtn(e.clientX,e.clientY)) return;
@@ -1988,6 +2054,7 @@ canvas.addEventListener("pointercancel",()  => { if (IS_COARSE) return; pointerD
 addEventListener("mousemove", (e) => { if (!pointerDown) return; pointerX=e.clientX; });
 
 addEventListener("keydown", (e) => {
+  if (!invadersCanPlayHere() || accessExpired) return;
   if (gameOver) { if ((e.key==="r"||e.key==="R"||e.key==="Enter") && gameOverReady()) { e.preventDefault(); startInvadersRun(false, roomStart(WS.wave)); } return; }
   if (paused || ending.on) return;
   if (e.key===" " && started) { e.preventDefault(); if (!e.repeat) tryBoo(); return; }
@@ -1995,6 +2062,10 @@ addEventListener("keydown", (e) => {
   keys.add(e.key);
 }, { passive:false });
 addEventListener("keyup", (e) => keys.delete(e.key));
+addEventListener("blur", () => {
+  clearInvadersInput();
+  if (canPause()) setPaused(true);
+});
 
 (function () {
   if (!IS_COARSE) return;
@@ -2033,6 +2104,9 @@ function resetGame() {
   player.energy=100; player.glow=0; player.hitIFrames=0; player.boost=0; player.hurtT=0; player.lean=0;
   resetBoo(); leaveRooms(); resetFlip(); resetGiant();
   ending.on=false; thisRun.full=true; thisRun.won=false;
+  victoryRecorded=false; creditedScore=0; creditedKills=0;
+  resultSaved=false; showResultSaveFailure(false); nextResultRetry=0;
+  hideEndingButtons();
   spawnRocks(1);
   bugs.length=0; booShots.length=0; bugShots.length=0; sparkles.length=0; candies.length=0;
   droppers.length=0; dropperTimer=0;
@@ -2056,8 +2130,9 @@ function resetGame() {
 // ════════════════════════════════════════
 // The last life is gone: straight to the score and a quick retry.
 function endRun() {
-  if (gameOver) return;
+  if (gameOver || !invadersAccessOpen()) return;
   const newHigh = thisRun.full && score > 0 && score > highScore;
+  if (victoryRecorded || (WS.wave === FINAL_WAVE && WS.phase === "run_done")) thisRun.won = true;
   finishInvadersRun(thisRun.won);
   gameOver = { at: performance.now(), newHigh };
   if (IS_COARSE && mobileControls) mobileControls.style.display="none";
@@ -2065,7 +2140,7 @@ function endRun() {
   window._scorePopups=[]; clearPops();
   playSfx("gameOver");
   if (newHigh) playSfx("newBest");
-  if (thisRun.full && score > highScore) { highScore=score; try{localStorage.setItem("booha_hiscore",highScore);}catch(_){} }
+  if ((resultSaved || !invadersSaveApi()) && thisRun.full && score > highScore) { highScore=score; try{localStorage.setItem("booha_hiscore",highScore);}catch(_){} }
 }
 function gameOverReady() { return !!gameOver && performance.now() - gameOver.at > 900; }
 function tapGameOver(x, y) {
@@ -2082,6 +2157,22 @@ function tick(ts) {
     const t=ts/1000;
     const rawDt=Math.min(0.033, (t-last)||0);
     last=t;
+    if (started && ts >= nextAccessCheck) {
+      nextAccessCheck = ts + 1000;
+      if (!invadersAccessOpen()) { tickMarch(); return; }
+    }
+    if (accessExpired) { tickMarch(); return; }
+    if (!invadersCanPlayHere()) {
+      if (canPause()) setPaused(true);
+      hideEndingButtons();
+      tickMarch();
+      draw();
+      return;
+    }
+    if (resultSaveFailed && ts >= nextResultRetry) {
+      if (gameOver) finishInvadersRun(thisRun.won || victoryRecorded);
+      else if (ending.on || (WS.wave === FINAL_WAVE && WS.phase === "run_done")) saveInvadersVictory();
+    }
     updateShake(rawDt);
     tickMarch();
 
@@ -2114,10 +2205,14 @@ function tick(ts) {
 // ════════════════════════════════════════
 function startInvadersRun(continueRun, fromWave = 1) {
   // Past the weekly reset: load again, and the page's own gate decides.
-  if (window.ArcadeMenu && !ArcadeMenu.unlocked("booha_invaders")) { location.reload(); return; }
+  if (!invadersCanPlayHere() || !invadersAccessOpen()) return;
+  if (gameOver && resultSaveFailed && invadersSaveApi() && !finishInvadersRun(thisRun.won)) return;
+  setPaused(false);
+  clearInvadersInput();
   ensureAudio();
   started=true; gameOver=null;
   runStartedAt=performance.now();
+  runId = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
   if (IS_COARSE && mobileControls) mobileControls.style.display="block";
   updateOrientationGate(); LOCKED_SCALE=GAME_SCALE;
   document.getElementById("startOverlay").hidden=true;

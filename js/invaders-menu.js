@@ -40,10 +40,10 @@
     el("resumeBtn").focus({ preventScroll: true });
   };
   function resume() {
-    if (!ArcadeMenu.unlocked(GAME)) { location.reload(); return; }
+    if (!invadersCanPlayHere() || !invadersAccessOpen()) return;
     setPaused(false);
   }
-  function restart() { setPaused(false); startInvadersRun(false); }
+  function restart() { startInvadersRun(false); }
   function leave() { started = false; resetGame(); exitInvaders(); }   // resetGame keeps a new best score
 
   // ── Are you sure? ──
@@ -88,7 +88,7 @@
   press("howCloseBtn", "uiConfirm", uncover);
 
   addEventListener("keydown", e => {
-    if (e.repeat || (e.key !== "Escape" && e.key.toLowerCase() !== "p") || uncover()) return;
+    if (!invadersCanPlayHere() || e.repeat || (e.key !== "Escape" && e.key.toLowerCase() !== "p") || uncover()) return;
     if (paused) resume(); else if (canPause()) setPaused(true);
   });
   ArcadeMenu.keepFocus(() => open() && el(open()));

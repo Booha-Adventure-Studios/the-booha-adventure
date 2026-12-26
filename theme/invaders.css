@@ -113,3 +113,31 @@ canvas {
 #mobileHoldControls .zone { position: absolute; top: 0; bottom: 0; width: 50%; }
 #mobileHoldControls .zone.left { left: 0; }
 #mobileHoldControls .zone.right { right: 0; }
+
+/* Native controls follow the canvas buttons during the victory screen. */
+.ending-control {
+  position: absolute;
+  z-index: 2;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: transparent;
+  cursor: pointer;
+  border-radius: 12px;
+}
+.ending-control:focus { outline: 4px solid white; outline-offset: 3px; }
+#invadersSaveNotice {
+  position: fixed;
+  z-index: 9994;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: #231223;
+  color: #fff;
+  text-align: center;
+  font: 600 14px system-ui, sans-serif;
+}
+#invadersSaveNotice small { display: block; }

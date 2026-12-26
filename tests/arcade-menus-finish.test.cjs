@@ -66,9 +66,10 @@ function open({ wave = 0, week = true, referrer = '' } = {}) {
   vm.runInContext(`let started=false, paused=false, muted=true, score=0, totalKills=0; const WS={wave:1};
     const menu={ready:true,pauseChanged(){},saveChanged(){}};
     function playSfx(){} function readMutePreference(){} function toggleMute(){muted=!muted;} function resetGame(){score=0;}
+    function invadersCanPlayHere(){return true;} function invadersAccessOpen(){if(ArcadeMenu.unlocked("booha_invaders"))return true;location.reload();return false;}
     function canPause(){return started&&!paused;} function setPaused(on){if(paused===on)return;paused=on;menu.pauseChanged();}
     function exitInvaders(){went.push(ArcadeMenu.exit("room_07").url);}
-    function startInvadersRun(go){runs.push(go);started=true;document.getElementById("startOverlay").hidden=true;}`, box);
+    function startInvadersRun(go){setPaused(false);runs.push(go);started=true;document.getElementById("startOverlay").hidden=true;}`, box);
   vm.runInContext(read('js/invaders-menu.js'), box);
   const run = code => vm.runInContext(code, box);
   run(`menu.saveChanged({wave:${wave},best:24300,bestWave:8})`);

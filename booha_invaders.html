@@ -81,7 +81,13 @@
 </head>
 <body>
 
-<div id="gameWrap"><canvas id="c"></canvas></div>
+<div id="gameWrap">
+  <canvas id="c"></canvas>
+  <button id="ending-secret" class="ending-control" type="button" hidden>THE SECRET / ひみつを みる</button>
+  <button id="ending-more" class="ending-control" type="button" hidden>KEEP PLAYING / もっと あそぶ</button>
+  <button id="ending-exit" class="ending-control" type="button" hidden>EXIT / もどる</button>
+</div>
+<p id="invadersSaveNotice" role="status" hidden>Save failed. Retrying… <small>ほぞんできなかったよ。もういちど ほぞんするね。</small></p>
 
 <div id="mobileHoldControls" aria-hidden="true">
   <div class="zone left"></div>

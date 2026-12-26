@@ -12,12 +12,30 @@ const thisRun = { full: true, won: false };
 const ending = { on: false, t: 0, rain: [], playing: false };
 const END_BTNS = { secret: { x:0,y:0,w:0,h:0 }, more: { x:0,y:0,w:0,h:0 }, exit: { x:0,y:0,w:0,h:0 } };
 
+const endingButtons = Object.entries(END_BTNS).map(([id, bounds]) => {
+  const button = document.getElementById(`ending-${id}`);
+  button?.addEventListener("click", () => chooseEnding(id));
+  return { button, bounds };
+});
+function hideEndingButtons() {
+  for (const { button } of endingButtons) if (button) button.hidden = true;
+}
+function syncEndingButtons() {
+  if (!endingReady() || !invadersCanPlayHere() || accessExpired) { hideEndingButtons(); return; }
+  for (const { button, bounds } of endingButtons) {
+    if (!button) continue;
+    Object.assign(button.style, { left:`${bounds.x}px`, top:`${bounds.y}px`, width:`${bounds.w}px`, height:`${bounds.h}px` });
+    button.hidden = false;
+  }
+}
+
 function roomStart(wave) { return Math.floor((wave - 1) / BOSS_CONFIG.every) * BOSS_CONFIG.every + 1; }
 
 function startEnding() {
-  if (ending.on) return;
+  if (ending.on || !invadersAccessOpen()) return;
   ending.on = true; ending.t = 0; ending.playing = false;
   thisRun.won = true;
+  saveInvadersVictory();
   ending.rain = Array.from({ length: 46 }, () => newDrop(true));
   bugs.length = 0; activeFriends.length = 0;
   bugShots.length = 0; booShots.length = 0; candies.length = 0; droppers.length = 0;
@@ -81,20 +99,28 @@ function drawEnding() {
   ctx.globalAlpha = clamp((t - 2.6)*2, 0, 1) * (endingReady() ? 1 : 0.5);
   list.forEach(([id, en, jp, color], i) => popButton(setBtn(END_BTNS[id], x0 + i*(bw+gap), y, bw, bh), en, jp, color, clamp(bw*0.105, 17, 27)));
   ctx.restore();
+  syncEndingButtons();
 }
 
-function tapEnding(x, y) {
-  if (!endingReady()) return;
-  if (inBtn(END_BTNS.secret, x, y)) playSecret();
-  else if (inBtn(END_BTNS.more, x, y)) keepPlaying();
-  else if (inBtn(END_BTNS.exit, x, y)) {
+function chooseEnding(id) {
+  if (!endingReady() || !invadersCanPlayHere() || !invadersAccessOpen()) return;
+  if (id === "secret") playSecret();
+  else if (id === "more") keepPlaying();
+  else if (id === "exit") {
     playSfx("uiClick");
     finishInvadersRun(true);
     exitInvaders();
   }
 }
+function tapEnding(x, y) {
+  const choice = Object.keys(END_BTNS).find(id => inBtn(END_BTNS[id], x, y));
+  if (choice) chooseEnding(choice);
+}
 function keepPlaying() {
+  if (!invadersCanPlayHere() || !invadersAccessOpen()) return;
+  if (invadersSaveApi() && !saveInvadersVictory()) return;
   ending.on = false;
+  hideEndingButtons();
   playSfx("uiConfirm");
   if (IS_COARSE && mobileControls) mobileControls.style.display = "block";
   startWave(WS.wave + 1);            // the friends come back with it
@@ -107,6 +133,7 @@ function playSecret() {
   if (!window.BoohaIntroPlayer || ending.playing) return;
   playSfx("uiConfirm");
   ending.playing = true;
-  const back = () => { BoohaIntroPlayer.close(); ending.playing = false; };
+  hideEndingButtons();
+  const back = () => { BoohaIntroPlayer.close(); ending.playing = false; syncEndingButtons(); };
   BoohaIntroPlayer.play("invadersOutro", { season: BoohaIntroConfig.DEFAULT_SEASON, silent: muted }).then(back, back);
 }
