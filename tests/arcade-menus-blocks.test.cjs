@@ -31,21 +31,31 @@ function element(hidden = false) {
 }
 
 function open({ storage = {}, entry = {}, referrer = '' } = {}) {
-  const ids = {}, listeners = {};
+  const ids = {}, listeners = {}, screenButtons = {};
   for (const [all, id] of markup.matchAll(/<\w+\b[^>]*?\sid="([\w-]+)"[^>]*>/g)) {
     assert.ok(!ids[id], 'two elements are called ' + id);
     ids[id] = element(/\shidden(?=[\s>])/.test(all));
+    ids[id].id = id;
   }
   let now = 0, timers = [], frames = [];
   const later = (fn, ms, every) => { const t = { at: now + ms, fn, every }; timers.push(t); return t; };
   const drop = t => { timers = timers.filter(x => x !== t); };
   const document = {
-    hidden: false, referrer, documentElement: element(), body: element(),
+    hidden: false, referrer, documentElement: element(), body: element(), activeElement: null,
     getElementById: id => ids[id] || null, querySelectorAll: () => [],
     createElement: () => element(), createTextNode: text => ({ textContent: text }),
     addEventListener(type, fn) { (listeners[type] ||= []).push(fn); },
     dispatchEvent(e) { (listeners[e.type] || []).forEach(fn => fn(e)); }
   };
+  // Associate menu buttons with their actual screen and track keyboard focus.
+  for (const [section, , id] of markup.matchAll(/(<section id="([^"]+Screen)"[\s\S]*?<\/section>)/g)) {
+    screenButtons[id] = [...section.matchAll(/<button[^>]*id="([^"]+)"/g)].map(m => ids[m[1]]);
+  }
+  for (const [id, node] of Object.entries(ids)) {
+    node.focus = () => { document.activeElement = node; };
+    node.contains = child => (screenButtons[id] || []).includes(child);
+    node.querySelectorAll = () => (screenButtons[id] || []).filter(button => !button.disabled);
+  }
   const box = {
     document, console, location: { href: 'here', reloads: 0, reload() { this.reloads++; } }, performance: { now: () => now }, matchMedia: () => ({ matches: true }),
     localStorage: { getItem: k => k in storage ? storage[k] : null, setItem(k, v) { storage[k] = v; }, removeItem(k) { delete storage[k]; } },
@@ -62,8 +72,13 @@ function open({ storage = {}, entry = {}, referrer = '' } = {}) {
   document.dispatchEvent({ type: 'booha:ready' });
   const g = {
     ids, storage, run, document, box,
-    click(id) { assert.ok(ids[id], id); if (!ids[id].disabled) ids[id].fire('click'); },
-    key(key, target = {}) { listeners.keydown.forEach(fn => fn({ key, target, preventDefault: noop })); },
+    click(id) { assert.ok(ids[id], id); if (!ids[id].disabled) { ids[id].focus(); ids[id].fire('click'); } },
+    key(key, target = {}, options = {}) {
+      let prevented = false;
+      listeners.keydown.forEach(fn => fn({ key, target, preventDefault() { prevented = true; }, ...options }));
+      return prevented;
+    },
+    frame(ms) { const fn = frames.shift(); assert.ok(fn, 'a frame is scheduled'); now += ms; fn(now); },
     async wait(ms) {
       const end = now + ms;
       for (;;) {
@@ -186,6 +201,88 @@ function open({ storage = {}, entry = {}, referrer = '' } = {}) {
   assert.equal(g.run('piece.col'), col, 'a right click moves nothing');
   g.ids.moveLeftBtn.fire('pointerdown', { button: 0, preventDefault: noop, stopPropagation: noop });
   assert.equal(g.run('piece.col'), col - 1);
+
+  // The same weekly occurrence must still be open when the countdown ends,
+  // when resuming, during a live run, and before a score is submitted.
+  g = open(); g.click('startBtn');
+  g.box.BoohaAdventure.unlocks.isBonusGameUnlocked = () => false;
+  await g.wait(2600);
+  assert.equal(g.run('gameStarted'), false);
+  assert.equal(g.box.location.reloads, 1);
+
+  g = open(); await g.start(); g.click('pauseBtn');
+  g.box.BoohaAdventure.unlocks.isBonusGameUnlocked = () => false;
+  g.click('resumeBtn');
+  assert.equal(g.run('gameStarted'), false);
+  assert.equal(g.box.location.reloads, 1);
+
+  g = open();
+  let week = 'week-a';
+  g.box.CALENDAR = { getCurrentCurriculumWeek: () => ({}), getCurriculumWeekOccurrenceKey: () => week };
+  g.box.BoohaAdventure.save = { load: () => ({ meta: { lastWeeklyKey: week } }) };
+  await g.start();
+  week = 'week-b'; // even if the student has already unlocked the new week
+  g.frame(1000);
+  assert.equal(g.run('gameStarted'), false);
+  assert.equal(g.box.location.reloads, 1);
+
+  g = open(); await g.start();
+  let submissions = 0;
+  g.document.addEventListener('booha:gameEnd', () => submissions++);
+  g.box.BoohaAdventure.unlocks.isBonusGameUnlocked = () => false;
+  g.run('score=700;linesTotal=7;triggerGameOver()');
+  assert.equal(submissions, 0);
+  assert.equal(g.box.location.reloads, 1);
+
+  // Pointer capture belongs to the finger which began the hold. Another
+  // finger on the same control cannot end that hold or steal its capture.
+  g = open(); await g.start(); g.run('piece.col=5;piece.row=5');
+  const left = g.ids.moveLeftBtn, captures = [];
+  left.setPointerCapture = id => captures.push(id);
+  const finger = pointerId => ({ button: 0, pointerId, preventDefault: noop, stopPropagation: noop });
+  left.fire('pointerdown', finger(1));
+  left.fire('pointerdown', finger(2));
+  left.fire('pointerup', finger(2));
+  left.fire('pointercancel', finger(2));
+  left.fire('lostpointercapture', finger(2));
+  await g.wait(200);
+  assert.ok(g.run('piece.col') < 4, 'the first finger continues repeating');
+  assert.deepEqual(captures, [1]);
+  left.fire('pointerup', finger(1));
+  const stoppedAt = g.run('piece.col');
+  await g.wait(200);
+  assert.equal(g.run('piece.col'), stoppedAt, 'the owning finger stops the hold');
+
+  // Menus disable and hide the game controls from assistive technology.
+  // Closing a cover restores its originating button, and Tab wraps inside it.
+  g = open();
+  assert.equal(g.document.activeElement, g.ids.startBtn);
+  assert.equal(g.ids.blockGameShell.inert, true);
+  assert.equal(g.ids.pauseBtn.disabled, true);
+  g.click('homeRecordsBtn');
+  assert.equal(g.document.activeElement, g.ids.recordsBackBtn);
+  g.key('Escape');
+  assert.equal(g.document.activeElement, g.ids.homeRecordsBtn);
+  await g.start();
+  assert.equal(g.ids.blockGameShell.inert, false);
+  assert.equal(g.ids.pauseBtn.disabled, false);
+  assert.equal(g.document.activeElement, g.ids.game);
+  g.click('pauseBtn'); g.click('pauseHelpBtn');
+  assert.equal(g.ids.blockGameShell.inert, true);
+  assert.equal(g.ids.hardDropBtn.disabled, true);
+  assert.equal(g.document.activeElement, g.ids.helpCloseBtn);
+  g.key('Escape');
+  assert.equal(g.document.activeElement, g.ids.pauseHelpBtn);
+  g.ids.pauseExitBtn.focus();
+  assert.ok(g.key('Tab'));
+  assert.equal(g.document.activeElement, g.ids.resumeBtn);
+  assert.ok(g.key('Tab', {}, { shiftKey: true }));
+  assert.equal(g.document.activeElement, g.ids.pauseExitBtn);
+  g.click('resumeBtn');
+  assert.equal(g.document.activeElement, g.ids.game);
+
+  assert.match(markup, /HARD DROP \/ Space: land now/);
+  assert.match(markup, /2x \/ 3x: double \/ triple points \(45 sec\)/);
 
   // One sound button for music and effects, remembered next time.
   g.click('homeSoundBtn');

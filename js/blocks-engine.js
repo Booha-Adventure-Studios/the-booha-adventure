@@ -4,7 +4,7 @@ let isEnding=false, endTimer=0;
 let score=0, linesTotal=0, currentLevel=1;
 let elapsedMs=0;
 const STEP_MS=1000/60;
-let lastFrame=null, accumulatedMs=0;
+let lastFrame=null, accumulatedMs=0, nextBlockGateCheck=0;
 let gravityFrames=42, frameCounter=0, rafId=0;
 let scoreMultiplier=1;
 let combo=0, maxCombo=0, runSubmitted=false, resultPreviousBest=0;
@@ -304,6 +304,10 @@ function tickGame(){
 function loop(now){
   rafId=0;
   if(isGameOver||(!isEnding&&(isPaused||!gameStarted))) return;
+  if(!isEnding&&blockRunWeek!==null&&now>=nextBlockGateCheck){
+    nextBlockGateCheck=now+1000;
+    if(!blockRunAccessValid()){expireBlockRun();return;}
+  }
   if(lastFrame===null) lastFrame=now;
   accumulatedMs+=Math.min(100,Math.max(0,now-lastFrame));
   lastFrame=now;
@@ -395,6 +399,7 @@ function triggerGameOver(){
 function submitBlockRun(){
   if(runSubmitted)return;
   runSubmitted=true;
+  if(!blockRunAccessValid()){expireBlockRun();return;}
   document.dispatchEvent(new CustomEvent('booha:gameEnd',{detail:{
     saveId:SAVE_ID, score, completed:linesTotal>0, time:elapsedMs,
     lines:linesTotal, level:currentLevel, maxCombo,
@@ -422,7 +427,7 @@ function hardReset(){
   resetBlockMusic();
   isGameOver=isPaused=isEnding=isClearing=false;
   score=linesTotal=frameCounter=0;
-  lastFrame=null; accumulatedMs=0;
+  lastFrame=null; accumulatedMs=0; nextBlockGateCheck=0;
   currentLevel=1;gravityFrames=42;elapsedMs=0;endTimer=0;
   combo=0;maxCombo=0;runSubmitted=false;resultPreviousBest=0;
   clearRows=[];clearTick=0;clearN=0;bombClear=clearCalled=false;parts.length=0;clearPops();clearBlockMotion();resetBlockFlip();resetBlockEvents();

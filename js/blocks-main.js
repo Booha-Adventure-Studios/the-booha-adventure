@@ -65,14 +65,18 @@ function releaseControls(){ heldControls.forEach(stop=>stop()); }
 
 function bindHold(btn,fn,DAS=115,ARR=50){
   if(!btn)return;
-  let hold=null,rep=null,active=false;
-  const stop=()=>{active=false;clearTimeout(hold);clearInterval(rep);hold=rep=null;};
-  const go=e=>{e.preventDefault();e.stopPropagation();if(active||!canInput())return;active=true;fn();if(!active)return;hold=setTimeout(()=>{if(active)rep=setInterval(fn,ARR);},DAS);};
-  btn.addEventListener('pointerdown',e=>{if(e.button>0)return;try{btn.setPointerCapture(e.pointerId);}catch(_){}go(e);},{passive:false});
-  btn.addEventListener('pointerup',   stop,{passive:true});
-  btn.addEventListener('pointercancel',stop,{passive:true});
-  btn.addEventListener('pointerleave', stop,{passive:true});
-  btn.addEventListener('lostpointercapture', stop,{passive:true});
+  let hold=null,rep=null,active=false,pointerId=null;
+  const stop=()=>{active=false;pointerId=null;clearTimeout(hold);clearInterval(rep);hold=rep=null;};
+  const end=e=>{if(active&&e.pointerId===pointerId)stop();};
+  btn.addEventListener('pointerdown',e=>{
+    if(e.button>0||active||!canInput())return;
+    e.preventDefault();e.stopPropagation();
+    active=true;pointerId=e.pointerId;
+    try{btn.setPointerCapture(pointerId);}catch(_){}
+    fn();
+    if(active)hold=setTimeout(()=>{if(active)rep=setInterval(fn,ARR);},DAS);
+  },{passive:false});
+  ['pointerup','pointercancel','pointerleave','lostpointercapture'].forEach(type=>btn.addEventListener(type,end,{passive:true}));
   btn.addEventListener('click',e=>{if(e.detail===0)fn();});
   heldControls.push(stop);
 }

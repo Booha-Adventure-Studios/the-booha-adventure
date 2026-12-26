@@ -81,7 +81,7 @@
   <div class="block-room-layer" id="blockRoomLayerA"></div>
   <div class="block-room-layer" id="blockRoomLayerB"></div>
 </div>
-<div class="shell">
+<div class="shell" id="blockGameShell" inert aria-hidden="true">
 
   <div class="hdr">
     <div class="hdr-top">
@@ -103,7 +103,7 @@
   </div>
 
   <div id="gameWrap">
-    <canvas id="game" width="300" height="600"></canvas>
+    <canvas id="game" width="300" height="600" tabindex="-1" aria-label="Booha Blocks playfield / ブロック"></canvas>
   </div>
 
   <div id="mobileControls">
@@ -141,7 +141,7 @@
   </div>
 </section>
 
-<div id="countScreen" class="arc-screen" aria-live="assertive" hidden><strong id="countNumber" class="arc-title"></strong></div>
+<div id="countScreen" class="arc-screen" tabindex="-1" aria-live="assertive" hidden><strong id="countNumber" class="arc-title"></strong></div>
 
 <section id="pauseScreen" class="arc-screen arc-split" role="dialog" aria-modal="true" aria-label="Pause / ちょっと きゅうけい" hidden>
   <img class="arc-side arc-side--left side-booha" src="./assets/img/booha_ghost.webp" alt="">
@@ -160,7 +160,7 @@
   </div>
 </section>
 
-<section id="overScreen" class="arc-screen arc-split" role="dialog" aria-modal="true" aria-label="Game over / おしまい" hidden>
+<section id="overScreen" class="arc-screen arc-split" tabindex="-1" role="dialog" aria-modal="true" aria-label="Game over / おしまい" hidden>
   <img class="arc-side arc-side--left side-sad" src="./assets/feed/boo-sad.webp" alt="">
   <img class="arc-side arc-side--left side-booha" src="./assets/img/booha_ghost.webp" alt="">
   <span class="arc-side arc-side--right side-piece tiles" data-tiles=".T./TtT" aria-hidden="true"></span>
@@ -202,9 +202,9 @@
   <ul class="arc-help">
     <li><span class="arc-pic pic--move"><b>&lsaquo;</b><b>&rsaquo;</b><span class="tiles" data-tiles=".T./TtT"></span></span>Move left and right<small>よこに うごかす</small></li>
     <li><span class="arc-pic pic--turn"><span class="tiles" data-tiles="..L/LlL"></span></span>Turn it around<small>くるっと まわす</small></li>
-    <li><span class="arc-pic pic--drop"><b>&darr;</b><span class="tiles" data-tiles="oO/OO"></span></span>DROP: tap or hold<small>ドロップ：タップか ながおし</small></li>
+    <li><span class="arc-pic pic--drop"><b>&darr;</b><span class="tiles" data-tiles="oO/OO"></span></span>DROP: tap or hold<br>HARD DROP / Space: land now<small>ドロップ：タップか ながおし<br>ハードドロップ・スペース：すぐ おちる</small></li>
     <li><span class="arc-pic pic--line"><span class="tiles" data-tiles="JJIIZ.Oo/SSLLLTTT"></span></span>Fill a line to clear it<small>よこに そろえると きえる</small></li>
-    <li><span class="arc-pic pic--special"><span class="tiles" data-tiles=".B..3/BBB333"></span></span>Bombs and 3x are lucky<small>ボムと 3x は ラッキー！</small></li>
+    <li><span class="arc-pic pic--special"><span class="tiles" data-tiles=".B.23/BBB23"></span></span>Bomb: up to 4 rows<br>2x / 3x: double / triple points (45 sec)<small>ボム：4ラインまで<br>45びょう スコアが2ばい・3ばい</small></li>
     <li><span class="arc-pic pic--flip"><b>&uarr;</b><span class="tiles" data-tiles="sS./.SS"></span></span>FLIP! Blocks fall up<small>フリップ！ うえに おちるよ</small></li>
   </ul>
     <button type="button" id="helpCloseBtn" class="arc-btn arc-btn--big arc-btn--pink">OK!<small>わかった！</small></button>

@@ -44,6 +44,7 @@ function boot(reducedMotion=false){
     pause(){this.paused=true;}
   }
   const box={
+    ArcadeMenu:{unlocked:()=>true},
     document,Audio,location:{href:''},CustomEvent:class{constructor(type,options){this.type=type;this.detail=options.detail;}},matchMedia:()=>({matches:reducedMotion}),
     localStorage:{removeItem:noop,getItem:()=>null},
     requestAnimationFrame:fn=>{frames.set(++frameId,fn);return frameId;},

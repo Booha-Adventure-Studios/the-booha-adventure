@@ -12,25 +12,52 @@ const OVER_SLEEP_MS=900;          // so a finger still dropping blocks can't ski
 const byId=id=>document.getElementById(id);
 const grouped=n=>Number(n||0).toLocaleString('en-US');
 let blockScreen=null,coverStack=[],askAnswer=null,overWakesAt=0,blocksMuted=false,starting=false;
+let blockRunWeek=null;
+const GAME_CONTROL_IDS=['pauseBtn','moveLeftBtn','rotateBtn','moveRightBtn','moveDownBtn','hardDropBtn'];
+const SCREEN_FOCUS={homeScreen:'startBtn',pauseScreen:'resumeBtn',overScreen:'overScreen',countScreen:'countScreen'};
 
 function showScreen(id,focusId){
   BLOCK_SCREENS.forEach(other=>{byId(other).hidden=other!==id;});
   document.body.classList.toggle('is-home',id==='homeScreen');
+  const shell=byId('blockGameShell');
+  GAME_CONTROL_IDS.forEach(control=>{byId(control).disabled=id!==null;});
+  shell.inert=id!==null;
+  shell.setAttribute('aria-hidden',String(id!==null));
   blockScreen=id;
-  if(focusId)byId(focusId).focus({preventScroll:true});
+  const focus=byId(focusId||SCREEN_FOCUS[id]||(id===null?'game':id));
+  focus?.focus({preventScroll:true});
 }
-function coverWith(id,focusId){coverStack.push(blockScreen);showScreen(id,focusId);}
+function coverWith(id,focusId){
+  const active=document.activeElement;
+  const back=byId(blockScreen);
+  coverStack.push({screen:blockScreen,focusId:back?.contains?.(active)?active.id:null});
+  showScreen(id,focusId);
+}
 // Closes the top screen. False when nothing is open over another.
 function uncover(){
   if(!coverStack.length)return false;
   askAnswer=null;
-  showScreen(coverStack.pop());
+  const back=coverStack.pop();
+  const focus=back.focusId&&byId(back.focusId);
+  showScreen(back.screen,focus&&!focus.disabled?back.focusId:null);
   return true;
 }
 
+// Keep keyboard navigation inside the currently displayed menu, including
+// the countdown and the short lock on the game-over buttons.
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Tab'||!blockScreen)return;
+  const screen=byId(blockScreen),buttons=Array.from(screen.querySelectorAll('button:not([disabled])'));
+  const edge=e.shiftKey?buttons[buttons.length-1]:buttons[0];
+  const boundary=e.shiftKey?buttons[0]:buttons[buttons.length-1];
+  if(!buttons.length||!buttons.includes(document.activeElement)||document.activeElement===boundary){
+    e.preventDefault();(edge||screen).focus({preventScroll:true});
+  }
+});
+
 // ── Little blocks for the pictures ───────────────────────────
 // "T" is a tile in that piece's color, "t" the same one with eyes, "." a gap.
-const TILE_COLORS={I:PIECE_COLORS.I,J:PIECE_COLORS.J,L:PIECE_COLORS.L,O:PIECE_COLORS.O,S:PIECE_COLORS.S,Z:PIECE_COLORS.Z,T:PIECE_COLORS.T,B:PIECE_COLORS.BOMB,3:PIECE_COLORS.X3};
+const TILE_COLORS={I:PIECE_COLORS.I,J:PIECE_COLORS.J,L:PIECE_COLORS.L,O:PIECE_COLORS.O,S:PIECE_COLORS.S,Z:PIECE_COLORS.Z,T:PIECE_COLORS.T,B:PIECE_COLORS.BOMB,2:PIECE_COLORS.X2,3:PIECE_COLORS.X3};
 function buildTiles(){
   document.querySelectorAll('.tiles:empty').forEach(box=>{
     const rows=box.dataset.tiles.split('/');
@@ -40,7 +67,7 @@ function buildTiles(){
       if(name==='.')return;
       const tile=document.createElement('i'),color=TILE_COLORS[name.toUpperCase()];
       tile.style.cssText=`grid-area:${r+1}/${c+1};--c:${color}`;
-      if(name==='3')tile.textContent='3x';
+      if(name==='2'||name==='3')tile.textContent=name+'x';
       if(name!==name.toUpperCase()){
         const face=document.createElement('u');
         face.style.animationDelay=`${-1.7*eyes++}s`;
@@ -68,12 +95,27 @@ function showHome(){
   showScreen('homeScreen');
 }
 
+// The weekly permission belongs to the occurrence in which this run began.
+function currentBlockWeek(){
+  const calendar=window.CALENDAR;
+  return calendar?calendar.getCurriculumWeekOccurrenceKey(calendar.getCurrentCurriculumWeek()):null;
+}
+function blockRunAccessValid(){
+  return ArcadeMenu.unlocked(BLOCKS_GAME)&&currentBlockWeek()===blockRunWeek;
+}
+function expireBlockRun(){
+  starting=false;gameStarted=false;isEnding=false;
+  pauseRun();stopDanger();
+  window.location.reload();
+}
+
 // 3, 2, 1, GO! The board behind it is already empty.
 function startRun(){
   if(starting)return;
   // A new week: load again, and the page's own gate decides.
   if(!ArcadeMenu.unlocked(BLOCKS_GAME)){window.location.reload();return;}
   starting=true;
+  blockRunWeek=currentBlockWeek();
   coverStack=[];
   const audioReady=unlockAudio();
   gameStarted=false;
@@ -91,6 +133,7 @@ function startRun(){
     clearInterval(timer);
     setTimeout(async()=>{
       await audioReady;
+      if(!blockRunAccessValid()){expireBlockRun();return;}
       starting=false;
       gameStarted=true;
       showScreen(null);
@@ -111,6 +154,8 @@ function setPaused(on){
     ArcadeMenu.stats(byId('pauseStats'),[[grouped(score),'SCORE','スコア','gold'],[grouped(linesTotal),'LINES','ライン','blue'],[String(currentLevel),'LEVEL','レベル','mint']]);
     showScreen('pauseScreen','resumeBtn');
   }else{
+    if(blockScreen!=='pauseScreen')return;
+    if(!blockRunAccessValid()){expireBlockRun();return;}
     coverStack=[];
     showScreen(null);
     resumeLoop();
@@ -126,9 +171,12 @@ function showGameOver(){
   ArcadeMenu.stats(byId('overStats'),[[grouped(score),'SCORE','スコア','gold'],[grouped(Math.max(score,resultPreviousBest)),'BEST','ベスト','pink'],[grouped(linesTotal),'LINES','ライン','blue']]);
   over.classList.toggle('is-best',best);
   over.classList.add('is-waking');
+  const buttons=['againBtn','overRecordsBtn','overExitBtn'];
+  buttons.forEach(id=>{byId(id).disabled=true;});
   overWakesAt=performance.now()+OVER_SLEEP_MS;
   setTimeout(()=>{
     over.classList.remove('is-waking');
+    buttons.forEach(id=>{byId(id).disabled=false;});
     if(blockScreen==='overScreen')byId('againBtn').focus({preventScroll:true});
   },OVER_SLEEP_MS);
   showScreen('overScreen');
