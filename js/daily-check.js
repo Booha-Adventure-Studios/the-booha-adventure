@@ -547,12 +547,6 @@ window.BoohaDailyCheck = (function () {
     { id: 'br', name: 'Boo-riculum',  jp: 'ブーリキュラム',       hue: 190 },
     { id: 'bc', name: 'Boo-Continuum', jp: 'ブーコンティニュアム', hue: 120 }
   ];
-  const SECTION_LABEL = {
-    vocab:     { en: 'Words',     jp: 'たんご' },
-    sentences: { en: 'Sentences', jp: 'ぶんしょう' },
-    questions: { en: 'Questions', jp: 'しつもん' }
-  };
-
   let styleInjected = false;
 
   /* ── The card (Dec 2026) ────────────────────────────────────────────────
@@ -589,6 +583,13 @@ window.BoohaDailyCheck = (function () {
       justify-content:space-between;max-width:980px;margin:0 auto;}
     .dc-bar .grp{display:flex;flex-direction:column;align-items:center;gap:5px;}
     .dc-bar .nm{font:600 clamp(.68rem,1.5vw,1rem)/1 var(--title);color:var(--cream);}
+    .dc-bar .nm{white-space:nowrap;}
+    .dc-bar .grp.on .nm{color:var(--gold);font-weight:900;transform:scale(1.15);}
+    .dc-bar .nm span{display:inline-block;}
+    /* A new part starts: its name at the top dances, letter by letter. */
+    .dc-bar .nm.dance span{animation:dcDance .62s cubic-bezier(.3,1.4,.5,1) both;animation-delay:calc(var(--i)*45ms);}
+    @keyframes dcDance{0%,100%{transform:none}30%{transform:translateY(-.2em) rotate(-10deg) scale(1.4);color:#fff}
+      55%{transform:translateY(.12em) rotate(8deg) scale(.92)}78%{transform:translateY(-.16em) rotate(-4deg) scale(1.1)}}
     .dc-bar .row{display:flex;gap:clamp(3px,.6vw,7px);}
     .dc-dot{width:clamp(8px,1.5vw,16px);height:clamp(8px,1.5vw,16px);border-radius:50%;background:rgba(255,255,255,.25);}
     .dc-dot.done{background:var(--gold);}
@@ -631,12 +632,6 @@ window.BoohaDailyCheck = (function () {
       animation:dcPop .34s cubic-bezier(.3,1.6,.5,1) both;}
     .dc-audio.nudge{animation:dcNudge 1.2s ease-in-out infinite;}
     @keyframes dcNudge{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
-    .dc-banner{position:fixed;left:0;right:0;top:38%;z-index:3;text-align:center;pointer-events:none;
-      font:900 clamp(2.6rem,9vw,5.4rem)/1.1 var(--title);color:var(--cream);
-      text-shadow:0 4px 0 #1a120a,0 8px 26px #000;animation:dcBanner 1s cubic-bezier(.3,1.5,.5,1) both;}
-    .dc-banner small{display:block;margin-top:6px;font:800 1.4rem/1.2 inherit;font-family:inherit;}
-    @keyframes dcBanner{0%{opacity:0;transform:scale(1.8)}22%{opacity:1;transform:scale(.96)}
-      34%{transform:scale(1.02)}78%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.9) translateY(-20px)}}
     .dc-angry{display:flex;flex-direction:column;align-items:center;}
     html .dc-root.dc-root.angry{background:linear-gradient(rgba(38,4,6,.86),rgba(20,2,4,.95)),#1a0305;}
     .dc-angry .dc-ghost{width:min(38vmin,250px);height:min(38vmin,250px);animation:dcRage .16s linear 8 both;
@@ -677,7 +672,7 @@ window.BoohaDailyCheck = (function () {
     @keyframes dcHop{0%,100%{transform:translateY(0) scale(1)}40%{transform:translateY(-34px) scale(1.08,.94)}
       70%{transform:translateY(0) scale(1.1,.88)}}
     @media (orientation:landscape) and (max-height:600px){
-      .dc-bar .grp{flex-direction:row;} .dc-quiet{top:calc(40px + var(--safe-top,0px));}
+      .dc-bar .grp{flex-direction:row;} .dc-bar .grp.on .nm{transform:none;} .dc-quiet{top:calc(40px + var(--safe-top,0px));}
       .dc-under{height:2.1rem;} .dc-three{font-size:2rem;}
       .dc-head{font-size:1.7rem;margin-top:16px;} .dc-angry .dc-head{font-size:2rem;}
       .dc-card{min-height:34vh;} .dc-quiz .dc-card{min-height:0;}
@@ -689,8 +684,7 @@ window.BoohaDailyCheck = (function () {
     }
     @media (prefers-reduced-motion: reduce){
       .dc-card,.dc-head.pop,.dc-three,.dc-acts .dc-btn,.dc-audio.wide,.dc-audio.nudge,.dc-angry .dc-ghost,
-      .dc-banner,.dc-choice.right,.dc-choice.wrong,.dc-plus,.dc-result-score.slam,.dc-perfect,.dc-ghost.hop,.dc-charm.hop{animation:none;}
-      .dc-banner{opacity:0;}
+      .dc-bar .nm.dance span,.dc-choice.right,.dc-choice.wrong,.dc-plus,.dc-result-score.slam,.dc-perfect,.dc-ghost.hop,.dc-charm.hop{animation:none;}
     }`;
 
   function reducedMotion() {
@@ -999,8 +993,15 @@ window.BoohaDailyCheck = (function () {
       const names = ['Words', 'Sentences', 'Questions', 'Quiz'];
       bar.setAttribute('aria-label', `${names[group]} ${index + 1} / 5`);
       names.forEach((name, g) => {
-        const grp = document.createElement('div'); grp.className = 'grp';
-        const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = name;
+        const grp = document.createElement('div'); grp.className = 'grp' + (g === group ? ' on' : '');
+        const nm = document.createElement('div'); nm.className = 'nm';
+        if (g === group && index === 0) {
+          nm.className = 'nm dance';
+          Array.from(name).forEach((letter, i) => {
+            const s = document.createElement('span'); s.textContent = letter;
+            s.style.setProperty('--i', i); nm.appendChild(s);
+          });
+        } else nm.textContent = name;
         const row = document.createElement('div'); row.className = 'row';
         for (let i = 0; i < 5; i++) {
           const d = document.createElement('div');
@@ -1195,17 +1196,6 @@ window.BoohaDailyCheck = (function () {
       const order = ['vocab', 'sentences', 'questions'];
       let si = 0, ci = 0, cardToken = 0;
 
-      function sectionBanner(type) {
-        if (reducedMotion()) return;
-        const b = document.createElement('div'); b.className = 'dc-banner';
-        b.textContent = SECTION_LABEL[type].en;
-        const sm = document.createElement('small'); sm.textContent = SECTION_LABEL[type].jp;
-        b.appendChild(sm);
-        root.appendChild(b);
-        later(() => b.remove(), 1050);
-        sfx('section');
-      }
-
       function showCard() {
         clear();
         addProgress(si, ci);
@@ -1392,14 +1382,14 @@ window.BoohaDailyCheck = (function () {
           error() { if (live()) { gate.failed(); fillAll(); } }
         };
 
-        // Section start: banner first, then the voice.
+        // New part: its name dances at the top first, then the voice.
         const begin = () => {
           if (!live()) return;
           playUrl(url, hook);
           later(() => { if (!startAt) readInstead(); }, NO_SOUND_MS);
           later(() => yourTurn(readingMs), GATE_CAP_MS);         // never stuck
         };
-        if (ci === 0) { sectionBanner(type); later(begin, reducedMotion() ? 0 : 650); }
+        if (ci === 0) { sfx('section'); later(begin, 800); }
         else begin();
       }
       showCard();

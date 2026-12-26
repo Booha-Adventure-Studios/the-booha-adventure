@@ -700,8 +700,13 @@ function finishCard(root, name = 'card') {
   finishCard(overlayNow());
   assert.ok(!sounds.hushed, 'five cards done properly: effects are back');
 
+  // A new part: its name at the top dances, and nothing covers the card.
+  const dancing = () => { const nm = findDescendant(overlayNow(), child => child.classList.contains('dance')); return nm && nm.children.map(letter => letter.textContent).join(''); };
+  assert.strictEqual(dancing(), 'Sentences');
+  assert.ok(!findDescendant(overlayNow(), child => child.classList.contains('dc-banner')));
+
   // A broken clip: read it instead, and never angry.
-  advance(700);
+  advance(850);
   FakeAudio.last.emit('error');
   assert.strictEqual(headNow(), 'READ');
   for (let i = 0; i < 20; i += 1) tapScreen();
