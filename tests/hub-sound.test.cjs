@@ -1,0 +1,84 @@
+#!/usr/bin/env node
+'use strict';
+
+// Hub sounds (js/hub-sound.js): mashing makes no barrage, buttons are never
+// blocked, earned sounds always ring, and homework clips play one at a time.
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const root = path.join(__dirname, '..');
+const read = p => fs.readFileSync(path.join(root, p), 'utf8');
+const src = read('js/hub-sound.js');
+const index = read('index.html');
+
+let now = 1000, timers = [], rung = 0, starts = 0, el = null, refuse = false;
+function advance(ms) {
+  const end = now + ms;
+  for (;;) {
+    const next = timers.filter(t => t.at <= end).sort((a, b) => a.at - b.at)[0];
+    if (!next) break;
+    timers.splice(timers.indexOf(next), 1); now = next.at; next.fn();
+  }
+  now = end;
+}
+const sb = {
+  window: { DailyCheckSound: { voices(make) { rung += 1; let notes = 0; const v = () => { notes += 1; }; make({ bell: v, note: v, gust: v }); assert.ok(notes, 'a sound has notes'); return true; } } },
+  document: { createElement() { el = { on: {}, addEventListener(t, f) { this.on[t] = f; }, emit(t) { this.on[t] && this.on[t](); }, pause() { this.emit('pause'); }, play() { starts += 1; return refuse ? Promise.reject(new Error('no')) : Promise.resolve(); } }; return el; } },
+  Date: { now: () => now }, setTimeout: (fn, ms) => { timers.push({ fn, at: now + ms }); return timers.length; }
+};
+vm.runInNewContext(src, sb);
+const S = sb.window.BoohaHubSound;
+const count = fn => { const before = rung; fn(); return rung - before; };
+
+// Every name index.html uses exists here.
+const used = new Set([...index.matchAll(/playIndexSfx\('(\w+)'\)/g)].map(m => m[1]));
+assert.ok(used.size >= 8);
+used.forEach(name => assert.ok(S.names.includes(name), `hub sound "${name}" exists`));
+
+// One at a time, across different buttons.
+assert.strictEqual(count(() => { S.play('panelOpen'); S.play('panelClose'); S.play('buttonPress'); }), 1, 'switching buttons does not get around the limit');
+advance(1000);
+assert.strictEqual(count(() => S.play('panelClose')), 1, 'a normal tap a second later is heard');
+advance(5000);
+
+// A masher: eight taps a second for five seconds.
+let heard = count(() => { for (let i = 0; i < 40; i += 1) { S.play(i % 2 ? 'panelOpen' : 'panelClose'); advance(125); } });
+assert.ok(heard <= 2, `five seconds of mashing makes one or two sounds, not ${heard}`);
+assert.ok(S.isSilent());
+assert.strictEqual(count(() => S.earned('charm')), 1, 'an earned charm rings even then');
+advance(2000);
+assert.strictEqual(count(() => S.play('hubPrimary')), 0, 'not calm yet');
+advance(3100);
+assert.strictEqual(count(() => S.play('buttonPress')), 1, 'three calm seconds bring the sounds back');
+assert.strictEqual(count(() => S.play('hubPrimary')), 1, 'leaving the Hub is heard right after another tap');
+advance(9000);
+
+// Homework voice.
+(async () => {
+  const states = [];
+  const say = () => S.say('a.mp3', s => states.push(s));
+  assert.ok(say());
+  el.emit('playing');
+  for (let i = 0; i < 30; i += 1) { say(); advance(50); }
+  assert.strictEqual(starts, 1, 'mashing never restarts or swaps a clip');
+  assert.strictEqual(count(() => S.play('buttonPress')), 0, 'the Hub is quiet while the voice speaks');
+  el.emit('pause'); el.emit('ended');
+  assert.strictEqual(S.clipState(), 'rest');
+  advance(1400); assert.ok(!say(), 'it rests');
+  advance(200); assert.ok(say(), 'then it can play again');
+  assert.deepStrictEqual(states.slice(0, 4), ['starting', 'playing', 'rest', 'idle']);
+  el.emit('error');
+  assert.ok(say(), 'a broken clip can be tried again at once');
+  advance(2600); assert.ok(say(), 'so can one that never starts');
+  el.emit('playing'); S.hush();
+  assert.strictEqual(S.clipState(), 'rest', 'closing the list stops the voice');
+  advance(1600);
+  refuse = true; assert.ok(say()); await new Promise(r => setImmediate(r));
+  assert.strictEqual(S.clipState(), 'idle', 'a refused clip lets go');
+
+  assert.ok(index.indexOf('src="js/daily-check-sound.js"') > 0 && index.indexOf('src="js/daily-check-sound.js"') < index.indexOf('src="js/hub-sound.js"') && index.includes('window.BoohaHubSound.play(name)'));
+  assert.ok(!/new Audio\(|\.mp3/.test(src), 'no sound files');
+  console.log('Hub sound passed: one sound at a time, mashing goes silent, buttons and earned sounds stay, homework clips play to the end.');
+})().catch(e => { console.error(e); process.exit(1); });

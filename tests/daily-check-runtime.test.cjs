@@ -623,8 +623,8 @@ function finishCard(root, name = 'card') {
   advance(350);
   assert.ok(!numberNow(), 'the count disappears');
   assert.ok(findDescendant(overlay, c => c.classList.contains('dc-en')).classList.contains('turn'), 'the green sweep starts');
-  advance(2900);
-  assert.ok(!nextIn(overlay), 'a two-second clip gives three seconds to say it');
+  advance(2300);
+  assert.ok(!nextIn(overlay), 'a two-second clip gives 2.4 seconds to say it');
   advance(200);
   assert.ok(nextIn(overlay), 'then Next appears');
   nextIn(overlay).click();

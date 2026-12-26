@@ -11,6 +11,11 @@
   },
   "exceptions": [
     {
+      "path": "tests/hub-sound.test.cjs",
+      "status": "verify",
+      "reason": "Hub sounds: one at a time across every button, mashing goes silent, earned sounds always ring, and homework clips play to the end one at a time."
+    },
+    {
       "path": "tests/blocks-pass2.test.cjs",
       "status": "verify",
       "reason": "Blocks pass 2: bilingual popup rendering, local fonts, popup cues, event priorities, combo counter, pause and reset."

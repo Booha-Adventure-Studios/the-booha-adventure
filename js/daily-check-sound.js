@@ -109,7 +109,20 @@
     try { SOUNDS[name](value); return true; } catch (_) { return false; }
   }
 
+  // For js/hub-sound.js: the same bells and wind, for its own sounds. Not
+  // hushed by quiet(), which belongs to the check. The first tap on a page may
+  // still be waking the audio up, so wait a moment for it, never longer.
+  function voices(make) {
+    wake();
+    if (!ac) return false;
+    const ring = () => { try { make({ bell, note, gust }); } catch (_) {} };
+    if (ac.state === 'running') { ring(); return true; }
+    const asked = Date.now();
+    try { ac.resume().then(() => { if (ac.state === 'running' && Date.now() - asked < 250) ring(); }).catch(() => {}); } catch (_) {}
+    return true;
+  }
+
   function quiet(on) { hushed = !!on; }
 
-  window.DailyCheckSound = { wake, play, quiet, isQuiet: () => hushed, names: Object.keys(SOUNDS) };
+  window.DailyCheckSound = { wake, play, voices, quiet, isQuiet: () => hushed, names: Object.keys(SOUNDS) };
 })();

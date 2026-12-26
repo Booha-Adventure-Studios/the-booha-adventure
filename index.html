@@ -401,8 +401,11 @@
 
 <script>
 
+// js/hub-sound.js makes the sounds and stops mashing from turning into noise.
+// The older shared palette is only the fallback if that file did not load.
 function playIndexSfx(name) {
   try {
+    if (window.BoohaHubSound) { window.BoohaHubSound.play(name); return; }
     if (window.UtsuSfx && typeof window.UtsuSfx[name] === 'function') window.UtsuSfx[name]();
   } catch (e) {}
 }
@@ -1067,7 +1070,6 @@ const homeworkHideBtn     = document.getElementById('homeworkHideBtn');
 const homeworkProjector   = document.getElementById('homeworkProjector');
 const homeworkProjectorBtn = document.getElementById('homeworkProjectorBtn');
 let homeworkHideEnglish   = false;
-let homeworkAudio         = null;
 let homeworkProjectorList = [];
 let homeworkProjectorIndex = 0;
 const homeworkCache       = new Map();
@@ -1126,21 +1128,16 @@ function repaintOpenHomeworkList() {
 document.addEventListener('booha:ready', repaintOpenHomeworkList);
 document.addEventListener('booha:weeklyReset', repaintOpenHomeworkList);
 
+// One clip at a time, always to the end, then a short rest (js/hub-sound.js).
+// Until then every speaker button in the list is dimmed and does nothing.
 function playHomeworkAudio(button, curr, week, sectionKey, card) {
-  if (!card.mp3) return;
-  try {
-    // Created on the first tap only, so the hub never makes audio at load time.
-    if (!homeworkAudio) { homeworkAudio = document.createElement('audio'); homeworkAudio.preload = 'auto'; }
-    homeworkAudio.pause();
-    document.querySelectorAll('.homeworkRowBtn.is-playing').forEach(el => el.classList.remove('is-playing'));
-    homeworkAudio.src = `${HOMEWORK_AUDIO_ROOT}/${shortMonthKeyFromSlug(week.monthSlug)}/${HOMEWORK_AUDIO_FOLDER[curr]}/${sectionKey}/${card.mp3}`;
-    button.classList.add('is-playing');
-    homeworkAudio.onended = homeworkAudio.onerror = () => button.classList.remove('is-playing');
-    const playback = homeworkAudio.play();
-    if (playback?.catch) playback.catch(() => button.classList.remove('is-playing'));
-  } catch (error) {
-    button.classList.remove('is-playing');
-  }
+  if (!card.mp3 || !window.BoohaHubSound) return;
+  const url = `${HOMEWORK_AUDIO_ROOT}/${shortMonthKeyFromSlug(week.monthSlug)}/${HOMEWORK_AUDIO_FOLDER[curr]}/${sectionKey}/${card.mp3}`;
+  window.BoohaHubSound.say(url, state => {
+    button.classList.toggle('is-playing', state === 'starting' || state === 'playing');
+    if (state === 'idle') delete homeworkList.dataset.voice;
+    else homeworkList.dataset.voice = state;
+  });
 }
 
 function makeHomeworkRow(card, ctx = {}) {
@@ -1194,7 +1191,7 @@ function makeHomeworkRow(card, ctx = {}) {
     if (card.mp3) {
       const speak = document.createElement('button');
       speak.type = 'button';
-      speak.className = 'homeworkRowBtn';
+      speak.className = 'homeworkRowBtn homeworkSpeakBtn';
       speak.innerHTML = HOMEWORK_ICON_SPEAK;
       speak.setAttribute('aria-label', `Hear ${card.en || ''}`);
       speak.addEventListener('click', () => playHomeworkAudio(speak, ctx.curr, ctx.week, ctx.section.key, card));
@@ -1530,7 +1527,7 @@ function closeHomeworkList() {
   if (!homeworkList.classList.contains('show')) return;
   homeworkRenderToken += 1;
   closeHomeworkProjector();
-  homeworkAudio?.pause();
+  window.BoohaHubSound?.hush();
   playIndexSfx('panelClose');
   homeworkList.classList.remove('show');
   homeworkList.setAttribute('aria-hidden', 'true');
@@ -2063,7 +2060,13 @@ function renderOrnamentBanner() {
     const blitzOpen = typeof document.querySelector === 'function' && !!document.querySelector('#vb-overlay, #sb-overlay, #qb-overlay');
     const popCenter = onScreen && !blitzOpen && centerpiecePending;
     BoohaOrnamentBanner.render(el, art, summary, { pop: onScreen ? ornamentPopDays : null, centerpiece, popCenter });
-    if (onScreen) ornamentPopDays = new Set();
+    if (onScreen) {
+      // A new charm rings, unless the Daily Check is still on top with its own fanfare.
+      const covered = typeof document.querySelector === 'function' && !!document.querySelector('.dc-root');
+      if (!covered && summary?.days?.some(d => d.gold && ornamentPopDays.has(d.day))) window.BoohaHubSound?.earned('charm');
+      if (popCenter) window.BoohaHubSound?.earned('blitz');
+      ornamentPopDays = new Set();
+    }
     if (popCenter) centerpiecePending = false;
   } catch (e) { console.error('[OrnamentBanner]', e); }
 }
@@ -2214,6 +2217,7 @@ window.addEventListener('pageshow', ev => {
 <script src="js/core/day-record.js"></script>
 <script src="js/daily-check-sound.js"></script>
 <script src="js/daily-check-guard.js"></script>
+<script src="js/hub-sound.js"></script>
 <script src="js/daily-check.js"></script>
 <script src="js/core/visit-days.js"></script>
 <script src="js/core/homework-store.js"></script>

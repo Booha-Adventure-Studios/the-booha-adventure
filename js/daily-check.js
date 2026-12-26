@@ -553,7 +553,7 @@ window.BoohaDailyCheck = (function () {
      Three steps, and Next is not on the screen until the third:
        listen  gold sweeps through the English while the recording plays
        count   "YOUR TURN" pops and counts 3-2-1
-       say     green sweeps through it, half as long again as the recording
+       say     green sweeps through it, 20% longer than the recording
        ready   Listen and Next appear
      Tapping early shows "TOO FAST!"; keep going and Booha gets angry: effects
      off, a short wait, and the same five cards again.
@@ -563,8 +563,8 @@ window.BoohaDailyCheck = (function () {
   const NO_SOUND_MS = 6000;          // a clip that hasn't started by now is read instead
   const POP_MS = 250;                // YOUR TURN lands, then the count starts
   const COUNT_MS = 350;              // each of 3, 2, 1
-  const SAY_STRETCH = 1.5;           // students get half as long again as the voice
-  const SAY_MIN_MS = 1200, SAY_MAX_MS = 9000;
+  const SAY_STRETCH = 1.2;           // students get 20% longer than the voice
+  const SAY_MIN_MS = 900, SAY_MAX_MS = 9000;
   const WARN_MS = 1300;
   const ANGRY_MS = 5000;             // how long Booha stays on the screen
   const ANSWER_LOCK_MS = 1500;       // reading answers open after this
