@@ -13,7 +13,7 @@
   const $ = id => document.getElementById(id);
   const GAME = 'feed_booha', { label, stats } = window.ArcadeMenu;
   const IDS = ['homeCard', 'pauseCard', 'roomCard', 'endCard', 'missCard', 'askCard', 'helpCard'];
-  let on = {}, open = null, under = null, answer = null, focusBefore = null, streakAtRisk = false;
+  let on = {}, open = null, under = null, answer = null, focusBefore = null, streakAtRisk = false, missReplay = false;
 
   const title = (card, text) => window.ArcadeMenu.title($(card).querySelector('.arc-title'), text, GAME);
 
@@ -147,7 +147,9 @@
     title('missCard', 'TRY AGAIN?');
     label($('continueBtn'), `HELPER ×${data.helpers}`, `たすけ ×${data.helpers}`);
     $('continueBtn').hidden = $('helperLine').hidden = data.helpers <= 0;
-    $('backBtn').hidden = !data.back;
+    missReplay = !!data.back;
+    label($('backBtn'), missReplay ? 'BACK' : 'ROOMS', missReplay ? 'もどる' : 'へやを えらぶ');
+    $('backBtn').hidden = false;
     show('missCard', 'retryBtn');
   }
 
@@ -190,7 +192,7 @@
     press('endAgainBtn', 'tap', () => ask('startOver', on.startOver));
     press('retryBtn', 'ok', () => on.retry());
     press('continueBtn', 'ok', () => on.helper());
-    press('backBtn', 'tap', () => on.next());
+    press('backBtn', 'tap', () => missReplay ? on.next() : on.home());
     press('helpBtn', 'tap', () => { if (open !== 'helpCard') help(); });
     press('closeHelpBtn', 'ok', uncover);
     press('askNoBtn', 'ok', uncover);

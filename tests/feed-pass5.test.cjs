@@ -81,9 +81,13 @@ assert.ok(second.disabled); first.click(); assert.strictEqual(log.pop(), 'pick:3
 assert.ok(!$('roomStartOverBtn').hidden); $('nextBtn').click(); assert.strictEqual(log.pop(), 'next');
 
 // 5) A miss: no Helper button when there are none left.
-C.miss({ helpers: 2, back: false }); assert.ok(!$('continueBtn').hidden && $('backBtn').hidden);
+C.miss({ helpers: 2, back: false }); assert.ok(!$('continueBtn').hidden && !$('backBtn').hidden);
+assert.match($('backBtn').textContent, /^ROOMS/);
+$('backBtn').click(); assert.strictEqual(log.pop(), 'home');
 $('continueBtn').click(); assert.strictEqual(log.pop(), 'helper');
 C.miss({ helpers: 0, back: true }); assert.ok($('continueBtn').hidden && !$('backBtn').hidden);
+assert.match($('backBtn').textContent, /^BACK/);
+$('backBtn').click(); assert.strictEqual(log.pop(), 'next');
 
 // 6) Look: no old boxes, local fonts, pictures on disk, kana the font can draw.
 assert.ok(!/overlay-card|help-card|start-mascot/.test(page + css), 'the old popup boxes are gone');

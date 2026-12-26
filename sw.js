@@ -593,7 +593,8 @@ const CURRENT_CACHES = {
   // code, so its recordings are gone. Room photos cache on demand.
   // Akiya room and puzzle WebPs: metadata-only replacements at existing URLs.
   // Feed Booha sprite and prop WebPs: metadata-only replacements at existing URLs.
-  assets: 'booha-assets-2026-691',
+  // Feed Booha mouth-open sprite: updated artwork and metadata cleanup.
+  assets: 'booha-assets-2026-692',
   // Utsuroba episodes gained vocabulary (8 words per memory per level).
   // Drifter clues say "I", word for word as they were recorded.
   // Reading screen: one question at a time, and Bryan's starter line can be answered.

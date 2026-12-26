@@ -29,13 +29,13 @@ function boot(width, height, stats) {
   const clearTimer = id => { timers = timers.filter(t => t.id !== id); };
   const saved = { stats: stats ? { feed_booha: stats } : {} };
   const window = {
-    location: { search: '' }, setTimeout: setTimer, clearTimeout: clearTimer, devicePixelRatio: 2, innerWidth: width, innerHeight: height,
+    location: { search: '', reloads: 0, reload() { this.reloads++; } }, setTimeout: setTimer, clearTimeout: clearTimer, devicePixelRatio: 2, innerWidth: width, innerHeight: height,
     matchMedia: () => ({ matches: false }), BOOHA_READY: true, addEventListener: (type, fn) => { listeners[`window:${type}`] = fn; },
     BoohaAdventure: { save: { load: () => saved, save: () => true } },
     BoohaScoreSystem: { submit() {}, getHighScore: () => 0 },
     ArcadeMenu: { sound() {}, unlocked: () => true, exit: () => ({ url: '' }) },
     FeedCards: { init(h) { shelf.press = h; shelf.pick = h.pick; }, home(d) { shelf.home = d; shelf.items = null; shelf.card = 'homeCard'; }, room(d) { shelf.room = d; shelf.items = d.items; shelf.card = 'roomCard'; },
-      miss(d) { shelf.miss = d; shelf.card = 'missCard'; }, end(d) { shelf.end = d; shelf.items = null; shelf.card = 'endCard'; }, hide() { shelf.items = shelf.card = null; }, isOpen: () => !!shelf.card, current: () => shelf.card }
+      pause(d) { shelf.pause = d; shelf.card = 'pauseCard'; }, miss(d) { shelf.miss = d; shelf.card = 'missCard'; }, end(d) { shelf.end = d; shelf.items = null; shelf.card = 'endCard'; }, hide() { shelf.items = shelf.card = null; }, isOpen: () => !!shelf.card, current: () => shelf.card }
   };
   const box = {
     window, console, Math, URLSearchParams, navigator: {}, performance: { now: () => now }, BoohaAdventure: window.BoohaAdventure,
@@ -45,7 +45,7 @@ function boot(width, height, stats) {
   vm.createContext(box);
   for (const f of ['feed-sound', 'feed-songs', 'feed-music', 'feed-pop', 'feed-stage', 'feed-reward', 'feed-props', 'feed-finale', 'feed-rooms']) vm.runInContext(read(`js/${f}.js`), box);
   const engine = read('js/feed_booha_1.js'), at = engine.lastIndexOf('  boot();');
-  vm.runInContext(engine.slice(0, at) + 'window.T = { state, update, tryCutRope, activateFan, startGame, buildLevel, nextLevel, frame };\n' + engine.slice(at), box);
+  vm.runInContext(engine.slice(0, at) + 'window.T = { state, update, tryCutRope, activateFan, startGame, buildLevel, nextLevel, frame, pauseGame, tickSound };\n' + engine.slice(at), box);
   const step = () => { now += 16.667; timers.filter(t => t.at <= now).forEach(t => { clearTimer(t.id); t.fn(); }); window.T.update(16.667); };
   return { window, T: window.T, S: window.T.state, step, listeners, shelf, saved, records, forget() { timers = []; window.FeedFinale.stop(); } };
 }
@@ -273,6 +273,89 @@ for (const elapsed of [12000, null]) {
   assert.strictEqual(S.cutCount, 0);
   dispatch('pointerup', point);
   assert.strictEqual(S.cutCount, 1, 'an actual finished tap still cuts');
+}
+
+// Helpers survive a rotation, including while paused. A layout change is
+// still the same attempt and cannot restart the paused campaign clock.
+{
+  const { T, S, saved, shelf, window, listeners, step } = boot(1180, 820);
+  T.startGame(); shelf.press.helper();
+  while (S.enterMs > 0) step();
+  T.pauseGame();
+  const elapsed = saved.stats.feed_booha.campaignElapsedMs, attempts = saved.stats.feed_booha.attempts;
+  assert.ok(S.continueAssist);
+  assert.strictEqual(S.continuesLeft, 2);
+  window.innerWidth = 390; window.innerHeight = 844; listeners['window:resize']();
+  assert.strictEqual(window.FeedStage.kind, 'tall');
+  assert.ok(S.continueAssist, 'the spent helper is still active');
+  assert.strictEqual(S.continuesLeft, 2);
+  assert.strictEqual(S.campaignStartedAt, null);
+  assert.strictEqual(saved.stats.feed_booha.campaignElapsedMs, elapsed);
+  assert.strictEqual(saved.stats.feed_booha.attempts, attempts);
+  shelf.press.resume();
+  assert.notStrictEqual(S.campaignStartedAt, null);
+}
+
+// Retry and Helper recheck access before building a new attempt or spending
+// charges. A catch from an expired run is never submitted or recorded.
+for (const action of ['retry', 'helper']) {
+  const { T, S, saved, shelf, window } = boot(1180, 820);
+  T.startGame();
+  const attempts = saved.stats.feed_booha.attempts, helpers = S.continuesLeft;
+  window.ArcadeMenu.unlocked = () => false;
+  shelf.press[action]();
+  assert.strictEqual(window.location.reloads, 1);
+  assert.strictEqual(saved.stats.feed_booha.attempts, attempts);
+  assert.strictEqual(S.continuesLeft, helpers);
+}
+{
+  const { T, S, saved, records, window, step } = boot(1180, 820);
+  T.startGame(); while (S.enterMs > 0) step();
+  window.ArcadeMenu.unlocked = () => false;
+  Object.assign(S.candy, { attached: false, x: S.booha.x, y: S.booha.y - 12, vx: 0, vy: 0 });
+  step();
+  assert.strictEqual(records.length, 0);
+  assert.strictEqual(saved.stats.feed_booha.currentLevel, 0);
+  assert.strictEqual(window.location.reloads, 1);
+}
+{
+  const { T, S, window } = boot(1180, 820);
+  let week = 'old-week';
+  window.CALENDAR = { getCurrentCurriculumWeek: () => ({}), getCurriculumWeekOccurrenceKey: () => week };
+  T.startGame(); week = 'new-week';
+  T.frame(1000);
+  assert.strictEqual(S.running, false);
+  assert.strictEqual(window.location.reloads, 1, 'an active run cannot cross into a new occurrence');
+}
+
+// The arcade's high score is the running campaign total, but the lifetime
+// total should receive only the points earned in the level that just ended.
+{
+  const { T, S, records, step } = boot(1180, 820);
+  T.startGame();
+  for (let i = 0; i < 2; i++) {
+    while (S.enterMs > 0) step();
+    Object.assign(S.candy, { attached: false, x: S.booha.x, y: S.booha.y - 12, vx: 0, vy: 0 });
+    step(); assert.ok(S.won);
+    if (i === 0) T.nextLevel();
+  }
+  assert.strictEqual(records.length, 2);
+  assert.strictEqual(records[0].totalScoreDelta, records[0].score);
+  assert.strictEqual(records[1].totalScoreDelta, records[1].score - records[0].score);
+}
+
+// Pause immediately stops the fall loop and keeps it stopped until play resumes.
+{
+  const { T, S, shelf, window } = boot(1180, 820);
+  let falls = 0, stops = 0;
+  window.FeedSound.fall = () => falls++;
+  window.FeedSound.endFall = () => stops++;
+  T.startGame(); S.candy.attached = false;
+  T.tickSound(); assert.strictEqual(falls, 1);
+  const before = stops;
+  T.pauseGame(); assert.ok(stops > before);
+  T.tickSound(); assert.strictEqual(falls, 1);
+  shelf.press.resume(); T.tickSound(); assert.strictEqual(falls, 2);
 }
 
 console.log(`Feed Booha pass 3 test passed (frames to win / for all lights): ${report.join(', ')}`);

@@ -97,7 +97,7 @@
   // JS was a pure wasted download of the largest image in the set.
   const imageSources = {
     booEat:       './assets/feed/boo-eat.webp',
-    booMouthOpen: './assets/feed/boo-mouth-open.webp',
+    booMouthOpen: './assets/feed/boo-mouth-open.webp?v=2',
     booSad:       './assets/feed/boo-sad.webp',
     booSurprised: './assets/feed/boo-surprised.webp',
     booWait:      './assets/feed/boo-wait.webp',
@@ -129,7 +129,7 @@
     const c = state.candy;
     MUSIC.tick({ playing: state.started || CARDS.isOpen(), mood: musicMood(),
       room: chapterForLevel(state.levelIndex) - 1, streak: state.streak });
-    if (state.started && state.running && c && !c.attached) SOUND.fall(c.x, c.y); else SOUND.endFall();
+    if (state.started && state.running && !CARDS.isOpen() && c && !c.attached) SOUND.fall(c.x, c.y); else SOUND.endFall();
   }
   function setSoundOff(off) {
     feedProgress.soundOff = !!off;
@@ -401,6 +401,7 @@
 
   let feedProgress = DEFAULT_PROGRESS();
   let persistenceReady = false;
+  let activeWeek = null, accessExpired = false;
 
   function getSaveSystem() {
     try {
@@ -589,7 +590,7 @@
   }
 
   function startCampaignClock() {
-    if (state.replayFrom === null && state.campaignStartedAt === null && !document.hidden) {
+    if (state.replayFrom === null && state.campaignStartedAt === null && !document.hidden && !CARDS.isOpen()) {
       state.campaignStartedAt = performance.now();
     }
   }
@@ -641,6 +642,7 @@
         detail: {
           saveId: GAME_ID,
           score: state.campaignScore,
+          totalScoreDelta: levelScore,
           completed: state.campaignComplete,
           time: elapsed
         }
@@ -681,7 +683,10 @@
     STAGE.fit();
     showRoomPicture(state.levelIndex);
     if (state.started && state.running && state.cutCount === 0
-        && STAGE.kindFor(LEVELS[state.levelIndex]) !== STAGE.kind) buildLevel(state.levelIndex);
+        && STAGE.kindFor(LEVELS[state.levelIndex]) !== STAGE.kind) {
+      if (!stillOpen()) return;
+      buildLevel(state.levelIndex, { assist: state.continueAssist, relayout: true });
+    }
   }
 
   function buildLevel(index, options = {}) {
@@ -775,7 +780,7 @@
     state.levelStartedAt = performance.now();
     startCampaignClock();
     if (persistenceReady) {
-      feedProgress.attempts++;
+      if (!options.relayout) feedProgress.attempts++;
       feedProgress.lastPlayedAt = Date.now();
       writeFeedProgress();
     }
@@ -855,6 +860,7 @@
   function pauseGame() {
     if (!canPause()) return;
     swipe.active = false;
+    SOUND.endFall();
     if (state.won) { clearTimeout(state.pendingSuccessTimeout); state.pendingSuccessTimeout = null; state.nextWaits = true; }
     if (state.campaignStartedAt !== null) { stopCampaignClock(); writeFeedProgress(); }
     CARDS.pause({ level: state.levelIndex + 1, score: Math.round(state.campaignScore), streak: state.streak,
@@ -865,9 +871,22 @@
     CARDS.hide();
     if (state.nextWaits) nextLevel(); else startCampaignClock();
   }
-  // The page can stay open past the weekly reset. Then load it again, and its own gate decides.
+  // A running attempt belongs to the weekly occurrence in which it began.
+  // Reload if that occurrence or the student's permission has changed.
   function stillOpen() {
-    if (MENU.unlocked('feed_booha')) return true;
+    if (accessExpired) return false;
+    const calendar = window.CALENDAR;
+    const week = calendar ? calendar.getCurriculumWeekOccurrenceKey(calendar.getCurrentCurriculumWeek()) : null;
+    if (MENU.unlocked('feed_booha') && (activeWeek === null || activeWeek === week)) {
+      activeWeek = week;
+      return true;
+    }
+    accessExpired = true;
+    stopCampaignClock();
+    stopAllTimers();
+    state.running = false;
+    swipe.active = false;
+    SOUND.endFall();
     window.location.reload();
     return false;
   }
@@ -880,7 +899,7 @@
     if (!stillOpen()) return;
     CARDS.hide();
     if (state.cutCount > 0) breakStreak();
-    resetLevel();
+    buildLevel(state.levelIndex);
   }
 
   function breakStreak() {
@@ -890,10 +909,14 @@
     POP.setStreak(0);
   }
 
-  function resetLevel() { buildLevel(state.levelIndex); }
+  function resetLevel() {
+    if (!stillOpen()) return;
+    CARDS.hide();
+    buildLevel(state.levelIndex);
+  }
 
   function useContinue() {
-    if (state.continuesLeft <= 0 || state.won) return;
+    if (state.continuesLeft <= 0 || state.won || !stillOpen()) return;
     state.continuesLeft--;
     feedProgress.continuesLeft = state.continuesLeft;
     feedProgress.helpersByChapter[feedProgress.continuesChapter] = state.continuesLeft;
@@ -1301,7 +1324,7 @@
   function checkSuccess() {
     if (state.won || state.lost) return;
     const c = state.candy, m = boohaMouthPoint();
-    if (Math.hypot(c.x - m.x, c.y - m.y) >= 52 + c.r - CANDY_R) return;
+    if (Math.hypot(c.x - m.x, c.y - m.y) >= 52 + c.r - CANDY_R || !stillOpen()) return;
     stopCampaignClock();
     state.won = true; state.running = false; state.candy.alive = false;
     swipe.active = false;
@@ -1397,7 +1420,7 @@
   function checkFail() {
     if (state.won || state.lost) return;
     const c = state.candy;
-    if (c.y + c.r < FLOOR_Y - FAIL_BUFFER) return;
+    if (c.y + c.r < FLOOR_Y - FAIL_BUFFER || !stillOpen()) return;
     stopCampaignClock();
     writeFeedProgress();
     state.lost = true; state.running = false;
@@ -1756,8 +1779,13 @@
   // Main loop
   // ─────────────────────────────────────────────────
   const STEP_MS = 16.667;
-  let stepDebt = 0;
+  let stepDebt = 0, nextGateCheck = 0;
   function frame(ts) {
+    if (accessExpired) return;
+    if (state.started && state.running && ts >= nextGateCheck) {
+      nextGateCheck = ts + 1000;
+      if (!stillOpen()) return;
+    }
     const rawDt = state.lastTime ? Math.min(ts - state.lastTime, 50) : 16.67;
     state.lastTime = ts;
     // While the near-miss beat is playing, stretch time briefly so the
@@ -1795,7 +1823,7 @@
       exit: () => { window.location.href = MENU.exit('room_10').url; },
       resume: resumeGame, restart: restartLevel,
       sound: () => { setSoundOff(!feedProgress.soundOff); writeFeedProgress(); },
-      retry: () => { CARDS.hide(); resetLevel(); },
+      retry: resetLevel,
       openRoom: index => showRoomCard({ room: ROOMS[index].id, visit: true }),
       boo: () => SOUND.play('boo'), tap: playSfxClick, ok: playSfxConfirm
     });

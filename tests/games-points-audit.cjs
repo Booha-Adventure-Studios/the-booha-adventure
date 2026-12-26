@@ -152,6 +152,15 @@ assert.strictEqual(stored.scores[destruction].highScore, 4000);
 assert.strictEqual(stored.weekly.gameScores[destruction], 4000);
 assert.strictEqual(stored.scores['bonus:booha_blocks'].totalScore, 5000, 'ordinary runs retain their existing totals');
 
+// Feed submits its campaign total via the shared gameEnd event and supplies
+// the newly earned level points separately, including when a campaign resumes.
+const feed = 'bonus:feed_booha';
+fire({ saveId: feed, score: 1000, totalScoreDelta: 1000 });
+fire({ saveId: feed, score: 2100, totalScoreDelta: 1100 });
+assert.strictEqual(stored.scores[feed].highScore, 2100);
+assert.strictEqual(stored.scores[feed].totalScore, 2100);
+assert.strictEqual(stored.weekly.gameScores[feed], 2100);
+
 assert.strictEqual(BA.scores.weeklyPointsForGame('pb:vocab_tap'), 3625);
 assert.strictEqual(BA.scores.weeklyCrownForGame('pb:vocab_tap'), true);
 assert.strictEqual(BA.scores.weeklyCrownsFor('pb'), 1);
