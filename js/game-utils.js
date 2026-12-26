@@ -541,8 +541,16 @@ const UTILS = {
       if (!rr.pace) detail = { ...detail, recentRun: { ...rr, pace: lp.pace } };
       if (detail.rainbow === undefined) detail = { ...detail, rainbow: detail.completed !== false && UTILS.readyPace(lp.pace, detail.saveId) };
     }
+    // Last or next week's page: practice only (js/core/practice-week.js). No
+    // booha:gameEnd, so it never reaches stars, the nine, records or reports.
+    const practice = window.BoohaPracticeWeek;
+    const week = window.GAME_CONFIG && window.GAME_CONFIG.weekParam;
     const send = () => {
       try {
+        if (practice && practice.isPractice(week)) {
+          practice.record(week, detail && detail.saveId, detail && detail.score);
+          return;
+        }
         document.dispatchEvent(new CustomEvent('booha:gameEnd', { detail }));
       } catch (error) {
         console.error('[game-utils] Could not submit game result:', error);

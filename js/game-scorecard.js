@@ -539,8 +539,11 @@
     var key = tierFor(correct, total, fullCombo);
     var tier = TIERS[key];
     var stars = starsFor(opts.gameId, pct);
-    var rainbow = stars >= 1 && !!(run && run.pace && U && typeof U.readyPace === 'function' && U.readyPace(run.pace, opts.gameId));
-    var before = priorBest(opts.gameId);
+    // Practice week: compared with earlier practice only, and no week records or rainbow.
+    var PW = window.BoohaPracticeWeek;
+    var practice = !!(PW && PW.isPractice(cfg.weekParam));
+    var rainbow = !practice && stars >= 1 && !!(run && run.pace && U && typeof U.readyPace === 'function' && U.readyPace(run.pace, opts.gameId));
+    var before = practice ? PW.best(cfg.weekParam, opts.gameId) : priorBest(opts.gameId);
     var best = Math.max(before, pct);
     var newBest = pct > before && before > 0;
     var kana = cfg.curriculum === 'pb';
@@ -555,7 +558,7 @@
 
     var head = el('div', 'bsc-head');
     head.appendChild(el('span', 'bsc-game', opts.title || ''));
-    head.appendChild(el('span', 'bsc-week', cfg.weekLabel || ''));
+    head.appendChild(el('span', 'bsc-week', (cfg.weekLabel || '') + (practice ? ' · Practice れんしゅう' : '')));
     card.appendChild(head);
 
     if (key === 'legend') {
@@ -633,7 +636,8 @@
       var pvEl = el('b', 'bsc-points-value', calm ? pv.toLocaleString('en-US') : '0');
       pvEl.dataset.final = pv.toLocaleString('en-US');
       pts.appendChild(pvEl);
-      if (weekBest <= 0) pts.appendChild(el('span', 'bsc-best bsc-first', 'FIRST SCORE · はじめて'));
+      if (practice) { /* no week best */ }
+      else if (weekBest <= 0) pts.appendChild(el('span', 'bsc-best bsc-first', 'FIRST SCORE · はじめて'));
       else if (pv > weekBest) pts.appendChild(el('span', 'bsc-best bsc-new', 'NEW WEEK BEST!'));
       else pts.appendChild(el('span', 'bsc-best', 'Week best ' + weekBest.toLocaleString('en-US')));
       card.appendChild(pts);

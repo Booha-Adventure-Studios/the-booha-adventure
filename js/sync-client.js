@@ -196,6 +196,7 @@ window.BoohaSync = (() => {
     if (m.checkIn && Object.keys(m.checkIn).length) return false;
     const w = d.weekly || {};
     if (w.completedGames && Object.keys(w.completedGames).length) return false;
+    if (w.practice && Object.keys(w.practice).length) return false;
     if (w.drifterQuest) return false;
     if (w.worlds?.utsuroba?.drifterQuest) return false;
     if (w.worlds?.utsuroba?.drifters && Object.keys(w.worlds.utsuroba.drifters).length) return false;

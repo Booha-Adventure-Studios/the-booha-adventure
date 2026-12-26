@@ -2105,6 +2105,13 @@ else
   bad "Maze arrival test failed"
 fi
 
+echo "[player] Practice weeks"
+if run_node tests/practice-week.test.cjs; then
+  ok "Last and next week's games never count for this week; the Maze names its three weeks right in January"
+else
+  bad "practice week test failed"
+fi
+
 echo "[player] Daily Check reminders"
 if run_node tests/daily-check-reminder.test.cjs; then
   ok "Daily Check reminded on hub, maze and games boards until done; opens in place; never a gate"

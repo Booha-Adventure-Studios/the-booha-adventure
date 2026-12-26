@@ -322,6 +322,8 @@ const CURRENT_CACHES = {
   // Homework notebook: index.html and theme/hub-panels.css must arrive together.
   // Daily Test: js/daily-test.js, js/daily-check.js, theme/index-start.css, theme/profile.css.
   // Daily Test: persist the final answer immediately, contain dialog focus, record missed cards.
+  // Practice weeks: game.html adds js/core/practice-week.js; maze.html and theme/maze.css fix
+  // week names, taps and the phone card. All network-first, so they arrive together. No bump.
   pages:  'booha-pages-2026-649',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.

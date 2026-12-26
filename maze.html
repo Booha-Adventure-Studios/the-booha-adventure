@@ -778,8 +778,17 @@ const CP_FAIRIES=CHECKPOINTS.map(()=>Array.from({length:8},(_,i)=>({
 
 let rafHandle=null;
 
+// The Maze saves the week it left from as a number (47). The games page saves
+// its own name ("pb_dec_w3"). Both come back as the week number.
+function weekNumberFrom(saved){
+  const m=/^(?:pb|br|bc)_([a-z]{3})_w([1-5])$/.exec(String(saved||'').toLowerCase());
+  if(!m)return parseInt(saved||'',10);
+  const month=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(m[1]);
+  return month<0?NaN:month*4+Math.min(4,Number(m[2]));
+}
+
 function restoreMazeFromCheckpoint(){
-  const returnWeek=parseInt(sessionStorage.getItem('booha_return_week')||'',10);
+  const returnWeek=weekNumberFrom(sessionStorage.getItem('booha_return_week'));
   const returnGhost=parseInt(sessionStorage.getItem('booha_return_ghost')||'',10);
   const returnIX=parseInt(sessionStorage.getItem('booha_return_ix')||'',10);
   const returnIY=parseInt(sessionStorage.getItem('booha_return_iy')||'',10);
@@ -791,7 +800,7 @@ function restoreMazeFromCheckpoint(){
   sessionStorage.removeItem('booha_return_iy');
   sessionStorage.removeItem('booha_reopen_popup');
   if(Number.isInteger(returnGhost)&&returnGhost>=0&&returnGhost<GHOSTS.length){activeGhostIdx=returnGhost;applyEquippedMazeSkin();}
-  if(Number.isInteger(returnWeek)&&returnWeek>=1&&returnWeek<=CHECKPOINTS.length)activeWeek=returnWeek;
+  if(OPEN_WEEKS.includes(returnWeek))activeWeek=returnWeek;
   else activeWeek=CURRENT_WEEK;
   const cp=CHECKPOINTS.find(c=>c.w===activeWeek)||startCP;
   // Use stored exact position (tree coords) if available, otherwise fall back to week CP.
@@ -1483,9 +1492,11 @@ function hitTest(clientX,clientY){
   const pool=CHECKPOINTS.filter(c=>OPEN_WEEKS.includes(c.w));
   let best=null,bestD=Infinity;pool.forEach(cp=>{const d=Math.hypot(cp.ix-ix,cp.iy-iy);if(d<HIT_R&&d<bestD){bestD=d;best=cp;}});return best;
 }
-function hitKarasukiTree(clientX,clientY){
+// The tree under a tap, unless a week checkpoint is closer to it (Week 1 is).
+function hitKarasukiTree(clientX,clientY,cp){
   const rect=canvas.getBoundingClientRect();const{ix,iy}=cssToImg(clientX-rect.left,clientY-rect.top);
-  return Math.hypot(ix-KR_TREE_IX,iy-KR_TREE_IY)<KR_TREE_HIT_R;
+  const d=Math.hypot(ix-KR_TREE_IX,iy-KR_TREE_IY);
+  return d<KR_TREE_HIT_R&&!(cp&&Math.hypot(cp.ix-ix,cp.iy-iy)<d);
 }
 
 function startGhostTravelToKRTree(){
@@ -1542,9 +1553,8 @@ canvas.addEventListener('click',e=>{
   if(ghostLocked||popupOpen())return;
   if(['allGlow','dropping','hovering','settling'].includes(introPhase))return;
   
-  if(hitKarasukiTree(e.clientX,e.clientY)){ startGhostTravelToKRTree(); return; }
-  
   const cp=hitTest(e.clientX,e.clientY);
+  if(hitKarasukiTree(e.clientX,e.clientY,cp)){ startGhostTravelToKRTree(); return; }
   const ent=entranceAt(e.clientX,e.clientY,cp);
   if(ent){startGhostTravelToEntrance(ent);return;}
   if(cp)startGhostTravel(cp);
@@ -1556,9 +1566,8 @@ canvas.addEventListener('touchend',e=>{
   if(!e.changedTouches.length)return;
   const t0=e.changedTouches[0];
   
-  if(hitKarasukiTree(t0.clientX,t0.clientY)){startGhostTravelToKRTree();e.preventDefault();return;}
-  
   const cp=hitTest(t0.clientX,t0.clientY);
+  if(hitKarasukiTree(t0.clientX,t0.clientY,cp)){startGhostTravelToKRTree();e.preventDefault();return;}
   const ent=entranceAt(t0.clientX,t0.clientY,cp);
   if(ent){startGhostTravelToEntrance(ent);e.preventDefault();return;}
   if(cp){startGhostTravel(cp);e.preventDefault();}
@@ -1572,16 +1581,10 @@ function startGhostTravel(cp){
 
 
 function showPopupAtCP(cp){
-  // Resolve cp's actual week dates through calendar.js — handles repeat weeks correctly.
-  // Shift the current week's Sunday start by (cp.w - CURRENT_WEEK) * 7 days, then resolve.
-  const cpWeekData = window.CALENDAR.getCurrentCurriculumWeek(
-    new Date(new Date(CURRENT_WEEK_DATA.weekStart + 'T12:00:00Z').getTime()
-      + (cp.w - CURRENT_WEEK) * 7 * 24 * 60 * 60 * 1000)
-  );
-  // Diff based on resolved weekId strings, not raw week numbers
-  const sameWeek = cpWeekData.weekId === CURRENT_WEEK_DATA.weekId;
-  const isPast   = cp.w < CURRENT_WEEK;
-  const diff     = sameWeek ? 0 : isPast ? -1 : 1;
+  // Only last, this and next week are ever open. Week numbers start again at 1
+  // in January, so compare with the calendar's own neighbours, never by size.
+  const diff = cp.w === CURRENT_WEEK ? 0 : cp.w === _nextW ? 1 : -1;
+  const cpWeekData = diff === 0 ? CURRENT_WEEK_DATA : diff > 0 ? _nextData : _lastData;
   cpWeekLabel.textContent=diff===0?'今週のブーハー':diff<0?'先週のブーハー':'来週のブーハー';
   const col1=monthPrimary(cp.w),col2=monthSecondary(cp.w);
   cpPopupBar.style.background=`linear-gradient(90deg,${col1},${col2})`;cpPopupBar.style.boxShadow=`0 0 14px ${col1}88,0 0 28px ${col2}55`;
