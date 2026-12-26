@@ -126,7 +126,8 @@
     <!-- Rendered by renderDailyCheckOpening():
            not done today     → Daily Check + "Skip today" (asks first)
            done               → To the Hub
-           skipped / failed   → To the Hub + the check, still one tap away -->
+           skipped / failed / test missed → To the Hub + the check, one tap away
+         dailyTestBtn / dtNote: BoohaDailyTest.status() (js/daily-test.js) -->
     <div class="startBtns" id="startBtns" data-dc-state="pending">
       <button id="dailyCheckBtn" class="startMain" type="button">
         <span class="startEn halloweenLabel">Trick or Treat?</span>
@@ -137,6 +138,11 @@
         <span class="startEn">To the Hub</span>
         <span class="startJp" id="dcContinueJp">ハブへ</span>
       </button>
+      <button id="dailyTestBtn" class="startSecond" type="button" hidden>
+        <span class="startEn">Already know it?</span>
+        <span class="startJp">もう わかる！ デイリーテスト</span>
+      </button>
+      <p id="dtNote" class="dtNote" hidden></p>
       <button id="dcSideLink" class="startSkip" type="button" hidden></button>
     </div>
     <div id="dcSkipConfirm" class="dcConfirm" role="dialog" aria-modal="true" aria-labelledby="dcSkipConfirmTitle" hidden>
@@ -1840,6 +1846,7 @@ function reactHalloweenButton(button) {
      skipped → To the Hub + "do it now"
      failed  → To the Hub + "try again" (a technical problem is
                never treated as a skip)
+     missed  → To the Hub + "do it now" (missed the Daily Test)
    Closing the check with × returns here still pending. The module and save
    layer finish loading later in the body, so state is read at render time;
    until identity is ready the screen shows the pending layout. */
@@ -1867,8 +1874,22 @@ const DC_OPENING = {
   done:    { jp: 'きょうの チェックは おわったよ！' },
   skipped: { jp: 'ハブへ', link: ['Do the Daily Check', 'いま チェックする'] },
   failed:  { jp: 'ハブへ', link: ['Try the check again', 'もういちど チェックする'] },
+  missed:  { jp: 'ハブへ', link: ['Do the Daily Check', 'いま チェックする'] },
   pending: { link: ['きょうは スキップ · Skip today'] }
 };
+// "Already know it?" while the test is open, or how many checks open it.
+function renderDailyTest() {
+  let test = { state: 'none' };
+  try { if (window.BoohaDailyTest) test = BoohaDailyTest.status(); } catch (e) {}
+  document.getElementById('dailyTestBtn').hidden = test.state !== 'open';
+  const note = document.getElementById('dtNote');
+  note.hidden = test.state !== 'waiting';
+  if (note.hidden) return;
+  const n = test.left;
+  note.innerHTML = n
+    ? `<span lang="ja">あと${n}かいで デイリーテスト！</span> <span>Daily Test opens after ${n} more ${n === 1 ? 'check' : 'checks'}</span>`
+    : '<span lang="ja">あしたは デイリーテスト！</span> <span>Daily Test opens tomorrow</span>';
+}
 function renderDailyCheckOpening() {
   const box = document.getElementById('startBtns');
   if (!box) return;
@@ -1883,6 +1904,7 @@ function renderDailyCheckOpening() {
   const [en, jp] = copy.link || [''];
   link.innerHTML = jp ? `<span class="startEn">${en}</span><span class="startJp">${jp}</span>` : en;
   link.hidden = !copy.link || (state === 'pending' && !dcSkipLinkReady);
+  renderDailyTest();
   renderHubDcReminder();
 }
 // Hub nudge until today's check is done (a student can reach the hub without
@@ -1906,6 +1928,16 @@ if (dailyCheckBtn) dailyCheckBtn.addEventListener('click', () => {
   reactHalloweenButton(dailyCheckBtn);
   playIndexSfx('mischiefReward');
   launchDailyCheck();
+});
+document.getElementById('dailyTestBtn').addEventListener('click', () => {
+  if (started) return;
+  BoohaDailyTest.open({
+    onSound: playIndexSfx,
+    onPass: () => { try { jumpToHub(); } catch (e) { showScene(hubScene); } },
+    onCheck: () => { renderDailyCheckOpening(); playIndexSfx('mischiefReward'); launchDailyCheck(); },
+    onHub: () => { renderDailyCheckOpening(); playIndexSfx('hubPrimary'); startIntro(); },
+    onCancel: renderDailyCheckOpening
+  });
 });
 document.getElementById('dcSideLink').addEventListener('click', () => {
   if (started) return;
@@ -2175,6 +2207,7 @@ window.addEventListener('pageshow', ev => {
 <script src="js/daily-check-guard.js"></script>
 <script src="js/hub-sound.js"></script>
 <script src="js/daily-check.js"></script>
+<script src="js/daily-test.js"></script>
 <script src="js/core/visit-days.js"></script>
 <script src="js/core/homework-store.js"></script>
 <script src="js/core/postcards.js"></script>

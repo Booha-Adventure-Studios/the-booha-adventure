@@ -305,19 +305,22 @@ const BoohaAdventureLog = (() => {
   }
 
   /* Daily Check events (meta.dailyCheckEvents, see daily-check.js): skips,
-     closes and technical failures. A day with a completed check keeps no
-     event record at all: a skip followed by the check is just a checked day.
+     closes and technical failures, and the Daily Test. A day with a completed
+     check keeps no skip, close or failure: a skip followed by the check is
+     just a checked day. A missed or unfinished test stays, beside the check.
      On days without a check, a skip is a red dot (players should do the
      check every day), while a technical problem or closing partway is a
      quiet grey mark. Tapping the day shows each event's reason and time.
      A loading failure is never a skip. */
-  const DC_KIND = { student_skip: 'skip', legacy_skip: 'skip', closed: 'closed', load_failure: 'tech', save_failure: 'tech' };
+  const DC_KIND = { student_skip: 'skip', legacy_skip: 'skip', closed: 'closed', load_failure: 'tech', save_failure: 'tech', test_miss: 'test', test_start: 'test' };
   const DC_TEXT = {
     student_skip: ['スキップ', 'Skipped today'],
     legacy_skip: ['あとで', 'Later (older record)'],
     closed: ['とちゅうで とじた', 'Closed before finishing'],
     load_failure: ['よみこみ エラー', 'Couldn’t load (technical)'],
     save_failure: ['ほぞん エラー', 'Couldn’t save (technical)'],
+    test_miss: ['デイリーテスト ミス', 'Daily Test missed'],
+    test_start: ['デイリーテスト とちゅうまで', 'Daily Test not finished'],
   };
   function tokyoTime(ts) {
     const n = Number(ts);
@@ -340,7 +343,13 @@ const BoohaAdventureLog = (() => {
     // Read-time rule, the save is not changed: events sync between devices
     // by merging, so a deleted skip could come back from another copy.
     Object.keys(byDay).forEach(day => {
-      if (checkIn && checkIn[day] && checkIn[day].st === 'done') delete byDay[day];
+      const rec = checkIn && checkIn[day];
+      const done = !!rec && rec.st === 'done';
+      // The start of a test only matters when no result followed it.
+      const passed = done && (rec.test || (Array.isArray(rec.retries) && rec.retries.some(r => r && r.test)));
+      const ended = passed || byDay[day].some(ev => ev.type === 'test_miss');
+      byDay[day] = byDay[day].filter(ev => (ev.type === 'test_start' ? !ended : ev.type === 'test_miss' || !done));
+      if (!byDay[day].length) delete byDay[day];
     });
     Object.keys(byDay).forEach(day => byDay[day].sort((a, b) => (Number(a.ts) || 0) - (Number(b.ts) || 0)));
     return byDay;
@@ -348,12 +357,13 @@ const BoohaAdventureLog = (() => {
   function dcDetailLines(dayEvents, rec) {
     const lines = (dayEvents || []).map(ev => {
       const [jp, en] = DC_TEXT[ev.type];
-      const pct = ev.type === 'save_failure' && ev.detail && typeof ev.detail.pct === 'number' ? ` (${ev.detail.pct}%)` : '';
+      const pct = ev.type === 'save_failure' && ev.detail && typeof ev.detail.pct === 'number' ? ` (${ev.detail.pct}%)`
+        : ev.type === 'test_miss' && ev.detail && ev.detail.n ? ` (${ev.detail.n}/10)` : '';
       return { ts: Number(ev.ts) || 0, kind: DC_KIND[ev.type], text: `${tokyoTime(ev.ts) || '—'}  ${jp}${pct} · ${en}` };
     });
     if (rec && rec.st === 'done') {
       const pct = typeof rec.pct === 'number' ? ` ${rec.pct}%` : '';
-      lines.push({ ts: Number(rec.ts) || 0, kind: 'done', text: `${tokyoTime(rec.ts) || '—'}  チェック クリア${pct} · Daily Check done` });
+      lines.push({ ts: Number(rec.ts) || 0, kind: 'done', text: `${tokyoTime(rec.ts) || '—'}  ${rec.test ? `デイリーテスト クリア${pct} · Daily Test passed` : `チェック クリア${pct} · Daily Check done`}` });
     }
     return lines.sort((a, b) => a.ts - b.ts);
   }
@@ -405,7 +415,7 @@ const BoohaAdventureLog = (() => {
 
     let playedDays = 0;
     let checkedDays = 0;
-    const dcDays = { skip: 0, tech: 0, closed: 0 };
+    const dcDays = { skip: 0, tech: 0, closed: 0, test: 0 };
     const detail = el('div', 'rb-cal-detail');
     detail.setAttribute('aria-live', 'polite');
     detail.hidden = true;
@@ -434,13 +444,13 @@ const BoohaAdventureLog = (() => {
       if (checked) parts.push('チェック');
       // Secondary Daily Check marks: one per kind that happened that day.
       const dayEvents = future ? [] : (dcByDay[key] || []);
-      const kinds = ['skip', 'tech', 'closed'].filter(k => dayEvents.some(ev => DC_KIND[ev.type] === k));
+      const kinds = ['skip', 'tech', 'closed', 'test'].filter(k => dayEvents.some(ev => DC_KIND[ev.type] === k));
       kinds.forEach(k => { dcDays[k]++; });
       if (kinds.length) {
         const flags = el('span', 'rb-cal-flags');
         kinds.forEach(k => flags.appendChild(el('i', 'rb-cal-flag ' + k)));
         cell.appendChild(flags);
-        parts.push(kinds.map(k => ({ skip: 'スキップ', tech: 'トラブル', closed: 'とじた' })[k]).join(' · '));
+        parts.push(kinds.map(k => ({ skip: 'スキップ', tech: 'トラブル', closed: 'とじた', test: 'テスト' })[k]).join(' · '));
       }
       cell.setAttribute('aria-label', parts.join(' · '));
       const lines = future ? [] : dcDetailLines(dayEvents, checkIn[key]);
@@ -472,6 +482,7 @@ const BoohaAdventureLog = (() => {
     if (dcDays.skip) legendItems.push(['flag skip', 'スキップ']);
     if (dcDays.tech) legendItems.push(['flag tech', 'トラブル']);
     if (dcDays.closed) legendItems.push(['flag closed', 'とちゅうで とじた']);
+    if (dcDays.test) legendItems.push(['flag test', 'テスト ミス']);
     legendItems.forEach(([cls, text]) => {
       const item = el('span', 'rb-legend-item');
       item.appendChild(el('span', 'rb-legend-key ' + cls));
@@ -493,10 +504,10 @@ const BoohaAdventureLog = (() => {
 
     // Daily Check exceptions this month, never lumped together: a student's
     // choice to skip vs a technical problem vs closing partway.
-    if (dcDays.skip || dcDays.tech || dcDays.closed) {
+    if (dcDays.skip || dcDays.tech || dcDays.closed || dcDays.test) {
       const sum = el('div', 'rb-cal-dcsum');
       sum.appendChild(el('b', null, 'デイリーチェック · こんげつ'));
-      [['skip', dcDays.skip, 'スキップ', 'Skipped'], ['tech', dcDays.tech, 'トラブル', 'Technical problem'], ['closed', dcDays.closed, 'とちゅうで とじた', 'Closed early']]
+      [['skip', dcDays.skip, 'スキップ', 'Skipped'], ['tech', dcDays.tech, 'トラブル', 'Technical problem'], ['closed', dcDays.closed, 'とちゅうで とじた', 'Closed early'], ['test', dcDays.test, 'テスト ミス', 'Daily Test not passed']]
         .filter(([, n]) => n > 0)
         .forEach(([k, n, jp, en]) => {
           const item = el('span', 'rb-cal-dcsum-item ' + k);
@@ -699,7 +710,7 @@ const BoohaAdventureLog = (() => {
   }
   document.addEventListener('booha:dayRecorded', init);
 
-  return { init, _test: { inferCurriculum, weekStatus, streak, fmtMs, recentFullWeekAverage, dcEventsByDay, calendarEarliest } };
+  return { init, _test: { inferCurriculum, weekStatus, streak, fmtMs, recentFullWeekAverage, dcEventsByDay, dcDetailLines, calendarEarliest } };
 })();
 
 window.BoohaAdventureLog = BoohaAdventureLog;

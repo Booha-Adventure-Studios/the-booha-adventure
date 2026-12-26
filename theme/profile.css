@@ -631,10 +631,12 @@
     /* Not the student's choice, or not a skip: quiet grey. */
     .rb-cal-flag.tech { background:#8f98a6; }
     .rb-cal-flag.closed { background:transparent; border:1.5px solid #8f98a6; width:6px; height:6px; }
+    .rb-cal-flag.test { background:#b99bff; }      /* Daily Test missed or not finished */
     .rb-legend-key.flag { width:8px; height:8px; border-radius:50%; }
     .rb-legend-key.flag.skip { width:9px; height:9px; background:#ff3b4e; box-shadow:0 0 6px rgba(255,59,78,.8); }
     .rb-legend-key.flag.tech { background:#8f98a6; }
     .rb-legend-key.flag.closed { border:1.5px solid #8f98a6; }
+    .rb-legend-key.flag.test { background:#b99bff; }
     .rb-cal-detail { display:flex; flex-direction:column; gap:4px; margin-top:10px; padding:10px 12px; border-radius:12px; background:#1b1626; border:1px solid #3a2f4c; font-size:12px; color:#d9cbb0; }
     .rb-cal-detail[hidden] { display:none; }
     .rb-cal-detail b { color:#fff6dc; font-size:12px; }
@@ -642,6 +644,7 @@
     .rb-cal-detail-line.done { color:#5cffd0; }
     .rb-cal-detail-line.skip { color:#ffc890; }
     .rb-cal-detail-line.tech { color:#9fd8ff; }
+    .rb-cal-detail-line.test { color:#d3c2ff; }
     .rb-cal-dcsum { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; margin-top:8px; padding:10px 12px; border-radius:12px; background:#1b1626; font-size:11px; color:#d9cbb0; }
     .rb-cal-dcsum b { width:100%; color:#fff6dc; font-size:12px; }
     .rb-cal-dcsum-item { display:inline-flex; align-items:center; gap:5px; }

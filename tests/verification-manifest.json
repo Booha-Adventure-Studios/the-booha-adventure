@@ -491,6 +491,11 @@
       "reason": "Current Maze seasonal-unlock wiring, popup-once, stale-week, mixed-curriculum, and reset contract."
     },
     {
+      "path": "tests/daily-test.test.cjs",
+      "status": "verify",
+      "reason": "Daily Test: opens after three real checks in the class, one try a day, fixed questions, own date, no card dealt for a pass, and its Adventure Log lines."
+    },
+    {
       "path": "tests/daily-check-runtime.test.cjs",
       "status": "verify",
       "reason": "Current Daily Check content-loader, full runner, quiz completion, record, and sync-checkpoint runtime contract."

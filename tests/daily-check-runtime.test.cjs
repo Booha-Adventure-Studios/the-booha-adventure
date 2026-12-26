@@ -803,9 +803,65 @@ function finishCard(root, name = 'card') {
   FakeElement.prototype.animate = plainAnimate;
   delete context.window.OfflineAudioContext;
   context.fetch = pageFetch;
+
+  /* ── The Daily Test on the same quiz (js/daily-test.js) ── */
+  const answerNow = right => {
+    advance(400);
+    const bar = findDescendant(overlayNow(), child => child.classList.contains('dc-bar'));
+    if (isListening()) { FakeAudio.last.emit('playing'); FakeAudio.last.emit('ended'); }
+    advance(1600);
+    const n = Number(/(\d+) \/ 10/.exec(bar.attributes['aria-label'])[1]);
+    const q = testRun.quiz[n - 1];
+    const at = q.choices.findIndex(c => (c.n === q.answerN) === right);
+    choicesNow()[at].click();
+    return n;
+  };
+  const testRun = { log: [], quiz: null, missed: 0 };
+  const hooks = {
+    length: 10,
+    build(content) {
+      const cards = content.sets.vocab;
+      testRun.quiz = cards.slice(0, 10).map((c, i) => Object.assign(daily.makeQuizItem('pb', c, cards, 'vocab', 's' + i), i === 1 ? { mode: 'listen' } : {}));
+      return testRun.quiz;
+    },
+    onAnswer(content, n, right) { testRun.log.push([content.day, n, right]); },
+    onMiss() { testRun.missed += 1; }
+  };
+  const startTest = async () => {
+    while (overlayNow()) overlayNow().remove();
+    clock = { now: 0, timers: [] };                              // nothing left over from the check above
+    save.meta.checkIn = {}; testRun.log = []; testRun.missed = 0;
+    todayKey = '2026-09-30';
+    daily.run({ curr: 'pb', test: hooks });
+    await settle();
+  };
+  await startTest();
+  assert.strictEqual(answerNow(true), 1);
+  advance(6000);
+  assert.strictEqual(answerNow(true), 2, 'a listening question');
+  advance(6000);
+  todayKey = '2026-10-01';                                       // midnight in the middle
+  answerNow(false);
+  assert.deepStrictEqual(testRun.log.map(l => l.join()), ['2026-09-30,1,true', '2026-09-30,2,true', '2026-09-30,3,false'],
+    'each answer is reported at the tap, with the day the test was opened');
+  assert.strictEqual(testRun.missed, 0, 'the right answer is shown and heard first');
+  advance(6000);
+  assert.strictEqual(testRun.missed, 1);
+  assert.ok(!overlayNow(), 'a miss ends the test');
+  assert.deepStrictEqual(Object.keys(save.meta.checkIn), [], 'and finishes nothing');
+
+  await startTest();
+  for (let i = 0; i < 10; i += 1) {
+    if (i === 9) todayKey = '2026-10-01';
+    answerNow(true);
+    advance(6000);
+  }
+  const passed = save.meta.checkIn['2026-09-30'];
+  assert.ok(passed && !save.meta.checkIn['2026-10-01'], 'a pass belongs to the day it was opened');
+  assert.deepStrictEqual([passed.st, passed.pct, passed.curr, passed.test], ['done', 100, 'pb', true]);
   clock = null;
 
-  console.log('Daily Check runtime passed: content loading, day construction, skip/first-attempt/retake records, full 15-card runner, five-question quiz, completion, sync checkpoint, the three-check deal, same-Japanese choices, the listening questions and their fallbacks, the week change at midnight, the speaking turn and its 3-2-1, the play-button cooldown, the mashing rules, and sweeps timed to the voice hold.');
+  console.log('Daily Check runtime passed: content loading, day construction, skip/first-attempt/retake records, full 15-card runner, five-question quiz, completion, sync checkpoint, the three-check deal, same-Japanese choices, the listening questions and their fallbacks, the week change at midnight, the speaking turn and its 3-2-1, the play-button cooldown, the mashing rules, sweeps timed to the voice, and the Daily Test on the same quiz hold.');
 })().catch(error => {
   console.error(error);
   process.exitCode = 1;

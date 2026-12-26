@@ -18,14 +18,17 @@
 
    Records to  booha_save.meta.checkIn[<todayKey>]  =
        { st:'done'|'skip', pct:<first 0-100|null>, curr, ts:<first ms>,
-         retries:[{ pct, curr, ts }, ...] }
+         retries:[{ pct, curr, ts }, ...], test?:true }
+   test:true = the day was cleared by the Daily Test (js/daily-test.js): it is
+   a finished day for everything, but moves no cards in the week's deal.
    Flat, dayKey-keyed — the exact shape a future Wix sync will lift as-is.
    Only completions live here ('skip' records are legacy, read-only).
 
    Everything that is NOT a completion goes to
        booha_save.meta.dailyCheckEvents[<eventId>] =
        { day, type, ts, curr, mode?, detail? }
-   type: 'student_skip' | 'closed' | 'load_failure' | 'save_failure'.
+   type: 'student_skip' | 'closed' | 'load_failure' | 'save_failure'
+       | 'test_start' | 'test_miss'   (Daily Test: the try is used / ended).
    A map keyed by unique id (not an array) so syncs merge instead of
    clobbering, and a later completion never erases the history.
 
@@ -33,6 +36,8 @@
      'done'    — completed today
      'skipped' — the student confirmed "Skip today" (latest bypass)
      'failed'  — a load or save failure (latest bypass); never "disobedience"
+     'missed'  — tried the Daily Test and missed (latest bypass): the Hub is
+                 open, the check is still waiting
      'pending' — none of the above. Closing with × does NOT grant entry.
    Streak is COMPUTED at read time (see BoohaDailyCheck.streak); never stored.
 
@@ -111,9 +116,9 @@ window.BoohaDailyCheck = (function () {
     return meta;
   }
   /* ── Event log (skips, closes, technical failures) ────────────────────── */
-  const EVENT_TYPES = ['student_skip', 'closed', 'load_failure', 'save_failure'];
+  const EVENT_TYPES = ['student_skip', 'closed', 'load_failure', 'save_failure', 'test_start', 'test_miss'];
   // Events that let the student through the opening for the rest of the day.
-  const BYPASS_STATE = { student_skip: 'skipped', load_failure: 'failed', save_failure: 'failed' };
+  const BYPASS_STATE = { student_skip: 'skipped', load_failure: 'failed', save_failure: 'failed', test_miss: 'missed' };
   const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
 
   // Tab-session mirror: the opening honours a bypass in this tab even when
@@ -167,7 +172,8 @@ window.BoohaDailyCheck = (function () {
 
   function recordEvent(type, curr, extra) {
     if (!EVENT_TYPES.includes(type)) return null;
-    const day = todayKey();
+    // extra.day: the Daily Test keeps the day it was opened, past midnight.
+    const day = (extra && extra.day) || todayKey();
     if (!day) { console.error('[DailyCheck] CALENDAR missing — event not recorded.'); return null; }
     const ts = Date.now();
     const id = day + '_' + ts.toString(36) + '_' + Math.random().toString(36).slice(2, 6);
@@ -188,13 +194,16 @@ window.BoohaDailyCheck = (function () {
     return id;
   }
   // Events recorded before identity was ready live only in the tab mirror;
-  // copy today's into the save once it is safe, so the Adventure Log has them.
+  // copy them into the save once it is safe, so the Adventure Log has them.
+  // Yesterday's too: a save can fail just before midnight.
   function flushMirror() {
     const day = todayKey();
     if (!day || !window.BOOHA_READY) return;
     const saved = savedEvents();
     const missing = {};
-    const mirror = mirrorRead(day);
+    const before = new Date(day + 'T00:00:00Z');
+    before.setUTCDate(before.getUTCDate() - 1);
+    const mirror = Object.assign(mirrorRead(before.toISOString().slice(0, 10)), mirrorRead(day));
     Object.keys(mirror).forEach(id => { if (!saved[id] && isObj(mirror[id])) missing[id] = mirror[id]; });
     if (!Object.keys(missing).length) return;
     try {
@@ -258,7 +267,7 @@ window.BoohaDailyCheck = (function () {
     return CALENDAR.getCurrentCurriculumWeek().weekStart === content.week.weekStart
       ? todayKey() : content.day;
   }
-  function write(st, pct, curr, day) {
+  function write(st, pct, curr, day, isTest) {
     const k = day || todayKey();
     if (!k) {
       console.error('[DailyCheck] CALENDAR missing — not recorded.');
@@ -276,7 +285,7 @@ window.BoohaDailyCheck = (function () {
       // First-attempt pct/ts/curr are immutable. Every later completion is a
       // retake, so completion count and streak still advance only once.
       const retries = Array.isArray(existing.retries) ? existing.retries.slice() : [];
-      retries.push({ pct: score, curr: curr || null, ts: now });
+      retries.push(Object.assign({ pct: score, curr: curr || null, ts: now }, isTest ? { test: true } : null));
       meta.checkIn[k] = Object.assign({}, existing, { retries });
     } else {
       // A prior "skip" means "later," not an attempt; the first completion
@@ -288,6 +297,7 @@ window.BoohaDailyCheck = (function () {
         ts: now,
         retries: []
       };
+      if (isTest) meta.checkIn[k].test = true;
     }
 
     const ok = window.BoohaSaveFile.patch('meta', meta);
@@ -430,10 +440,12 @@ window.BoohaDailyCheck = (function () {
      dealPosition = dates this week, strictly before today, with a finished
      check in this class. Today never counts, so a retake shows the same cards.
      Retakes are read too: a second class finished on the same date (an old
-     tab, a second device) is stored there, and each date counts once a class. */
+     tab, a second device) is stored there, and each date counts once a class.
+     A Daily Test pass shows no cards, so it never counts; a normal check done
+     for practice after it is stored as a retake, and does. */
   function finishedClassOn(rec, curr) {
     if (!isObj(rec) || rec.st !== 'done') return false;
-    const same = r => isObj(r) && (!r.curr || r.curr === curr);
+    const same = r => isObj(r) && !r.test && (!r.curr || r.curr === curr);
     return same(rec) || (Array.isArray(rec.retries) && rec.retries.some(same));
   }
   function dealPosition(curr, weekStart, today) {
@@ -448,6 +460,39 @@ window.BoohaDailyCheck = (function () {
     const hand = deck.slice(start, start + PER_STEP);
     // A week with fewer than 15 cards: fill the last hand from the top.
     return hand.concat(deck.slice(0, Math.min(start, PER_STEP - hand.length)));
+  }
+
+  /* One question. `shownJp` is the Japanese this class sees. Null when the week
+     has too few different answers to choose from. */
+  function shownJpFor(curr) {
+    const key = curr === 'pb' ? 'hira' : 'jp';
+    return c => c[key] || c.jp || c.en;
+  }
+  function makeQuizItem(curr, item, sameType, type, seed) {
+    const shownJp = shownJpFor(curr);
+    const jpKey = c => String(shownJp(c) || '').replace(/\s+/g, '');
+    const used = new Set([jpKey(item)]);
+    const distractors = seededShuffle(
+      sameType.filter(c => c.n !== item.n), seed + '|d'
+    ).filter(c => {
+      const key = jpKey(c);
+      if (used.has(key)) return false;
+      used.add(key);
+      return true;
+    }).slice(0, QUIZ_CHOICES - 1);
+    if (distractors.length < QUIZ_CHOICES - 1) return null;
+    const choices = seededShuffle(
+      [item, ...distractors], seed + '|c'
+    ).map(c => ({ n: c.n, label: c.en, jp: shownJp(c) }));
+    return {
+      type,
+      mode: 'read',
+      prompt: shownJp(item), // Japanese shown
+      en: item.en,
+      mp3: item.mp3,
+      answerN: item.n,
+      choices,
+    };
   }
 
   /* Build the day's picks: 5 of each type + a 5-item MIXED quiz drawn from
@@ -465,8 +510,6 @@ window.BoohaDailyCheck = (function () {
     const today = content.day || todayKey();
     const seedBase = today + '|' + content.curr;
     const promptKey = content.curr === 'pb' ? 'hira' : 'jp';
-    const shownJp = c => c[promptKey] || c.jp || c.en;
-    const jpKey = c => String(shownJp(c) || '').replace(/\s+/g, '');
     const position = dealPosition(content.curr, content.week.weekStart, today);
 
     // 5 of each type, tagged with their source type for the quiz + audio path.
@@ -480,33 +523,8 @@ window.BoohaDailyCheck = (function () {
       pool.push(...chosen);
     }
 
-    function makeQuizItem(item, sameType, type, seed) {
-      const used = new Set([jpKey(item)]);
-      const distractors = seededShuffle(
-        sameType.filter(c => c.n !== item.n), seed + '|d'
-      ).filter(c => {
-        const key = jpKey(c);
-        if (used.has(key)) return false;
-        used.add(key);
-        return true;
-      }).slice(0, QUIZ_CHOICES - 1);
-      if (distractors.length < QUIZ_CHOICES - 1) return null;
-      const choices = seededShuffle(
-        [item, ...distractors], seed + '|c'
-      ).map(c => ({ n: c.n, label: c.en, jp: shownJp(c) }));
-      return {
-        type,
-        mode: 'read',
-        prompt: shownJp(item), // Japanese shown
-        en: item.en,
-        mp3: item.mp3,
-        answerN: item.n,
-        choices,
-      };
-    }
-
     // Quiz: 5 mixed items sampled from the 15 the student just saw.
-    const quizItem = item => makeQuizItem(item, content.sets[item._type], item._type,
+    const quizItem = item => makeQuizItem(content.curr, item, content.sets[item._type], item._type,
       seedBase + '|quiz|' + item._type + item.n);
     const mixed = seededShuffle(pool, seedBase + '|quiz');
     const heard = [
@@ -522,7 +540,7 @@ window.BoohaDailyCheck = (function () {
     // word instead of adding another card to the three review sections.
     if (content.spacedReview) {
       const review = content.spacedReview;
-      const spaced = makeQuizItem(review.item, review.cards, 'vocab',
+      const spaced = makeQuizItem(content.curr, review.item, review.cards, 'vocab',
         seedBase + '|spaced|' + review.item.n);
       if (spaced) {
         spaced.isSpacedReview = true;
@@ -587,6 +605,7 @@ window.BoohaDailyCheck = (function () {
       --title:BoohaCheckTitle,Georgia,'Hiragino Mincho ProN','Yu Mincho',serif;}
     .dc-bar{position:absolute;left:68px;right:14px;top:calc(14px + var(--safe-top,0px));display:flex;
       justify-content:space-between;max-width:980px;margin:0 auto;}
+    .dc-bar.one{right:68px;justify-content:center;}
     .dc-bar .grp{display:flex;flex-direction:column;align-items:center;gap:5px;}
     .dc-bar .nm{font:600 clamp(.68rem,1.5vw,1rem)/1 var(--title);color:var(--cream);}
     .dc-bar .nm{white-space:nowrap;}
@@ -973,11 +992,14 @@ window.BoohaDailyCheck = (function () {
     const onSkip = typeof opts.onSkip === 'function' ? opts.onSkip : function () {};
     const onCancel = typeof opts.onCancel === 'function' ? opts.onCancel : onSkip;
     const fixedCurr = ['pb', 'br', 'bc'].includes(opts.curr) ? opts.curr : null;
-    const mode = opts.mode === 'retake' ? 'retake' : 'check';
+    // The Daily Test uses this same quiz: { build(content) → quiz items,
+    // onAnswer(content, number, right), onMiss() }. See js/daily-test.js.
+    const test = opts.test || null;
+    const mode = test ? 'test' : opts.mode === 'retake' ? 'retake' : 'check';
     // Closing today's first check with × is recorded as 'closed' (it does not
     // let the student through). Journal-launched checks and retakes pass
     // recordSkipOnCancel:false and leave no record.
-    const recordCloseOnCancel = opts.recordSkipOnCancel !== false && mode !== 'retake';
+    const recordCloseOnCancel = opts.recordSkipOnCancel !== false && mode === 'check';
     const doneLabel = opts.doneLabel ||
       (mode === 'retake' ? 'ログにもどる' : 'ハブへ');
     injectStyles();
@@ -987,6 +1009,7 @@ window.BoohaDailyCheck = (function () {
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-modal', 'true');
     root.setAttribute('aria-label', 'デイリーチェック / Daily Check');
+    if (test) root.setAttribute('aria-label', 'デイリーテスト / Daily Test');
     // Everything already on the page sits behind the check: inert keeps
     // keyboard and screen-reader focus inside the dialog until it closes.
     const inertBehind = Array.from(document.body.children)
@@ -1042,11 +1065,14 @@ window.BoohaDailyCheck = (function () {
     }
 
     // Four groups of five along the top: the three card groups, then the quiz.
+    // The Daily Test is one group of ten.
     function addProgress(group, index) {
-      const bar = document.createElement('div'); bar.className = 'dc-bar';
+      const bar = document.createElement('div'); bar.className = test ? 'dc-bar one' : 'dc-bar';
       bar.setAttribute('role', 'img');
-      const names = ['Words', 'Sentences', 'Questions', 'Quiz'];
-      bar.setAttribute('aria-label', `${names[group]} ${index + 1} / 5`);
+      const names = test ? ['Daily Test'] : ['Words', 'Sentences', 'Questions', 'Quiz'];
+      const each = test ? test.length : 5;
+      if (test) group = 0;
+      bar.setAttribute('aria-label', `${names[group]} ${index + 1} / ${each}`);
       names.forEach((name, g) => {
         const grp = document.createElement('div'); grp.className = 'grp' + (g === group ? ' on' : '');
         const nm = document.createElement('div'); nm.className = 'nm';
@@ -1054,11 +1080,12 @@ window.BoohaDailyCheck = (function () {
           nm.className = 'nm dance';
           Array.from(name).forEach((letter, i) => {
             const s = document.createElement('span'); s.textContent = letter;
+            if (letter === ' ') s.style.whiteSpace = 'pre';
             s.style.setProperty('--i', i); nm.appendChild(s);
           });
         } else nm.textContent = name;
         const row = document.createElement('div'); row.className = 'row';
-        for (let i = 0; i < 5; i++) {
+        for (let i = 0; i < each; i++) {
           const d = document.createElement('div');
           d.className = 'dc-dot' + (g < group || (g === group && i < index) ? ' done' : g === group && i === index ? ' on' : '');
           row.appendChild(d);
@@ -1223,6 +1250,7 @@ window.BoohaDailyCheck = (function () {
       t.textContent = 'よみこみ中…'; root.appendChild(t);
 
       loadContent(curr).then(content => {
+        if (test) { startQuiz(content, { quiz: test.build(content) }); return; }
         const day = buildDay(content);
         // Preload quiz + card audio quietly (best-effort).
         runSections(content, day);
@@ -1630,6 +1658,8 @@ window.BoohaDailyCheck = (function () {
             watch?.forget();
             if (panel) panel.reveal();
             const isRight = choice.n === q.answerN;
+            // Saved at once: closing the page now does not undo the answer.
+            if (test) test.onAnswer(content, qi + 1, isRight);
             if (isRight) {
               correct++;
               combo++;
@@ -1662,6 +1692,7 @@ window.BoohaDailyCheck = (function () {
               if (moved || waitBeat || waitVoice || tok !== qToken || closed) return;
               moved = true;
               audioHook = null;
+              if (test && !isRight) { teardown(); test.onMiss(); return; }
               qi++;
               if (qi >= day.quiz.length) finish();
               else showQ();
@@ -1697,6 +1728,8 @@ window.BoohaDailyCheck = (function () {
 
       function finish() {
         const pct = Math.round((correct / day.quiz.length) * 100);
+        // A test always belongs to the day it was opened.
+        const resultDay = () => (test ? content.day : saveDay(content));
         let saving = false;
         isEarly = null; onAngry = null;
         calmDown();
@@ -1705,7 +1738,7 @@ window.BoohaDailyCheck = (function () {
         function renderSaveFailure() {
           if (!saveFailureLogged) {
             saveFailureLogged = true;
-            recordEvent('save_failure', content.curr, { mode, detail: { pct } });
+            recordEvent('save_failure', content.curr, { mode, day: test ? content.day : null, detail: { pct } });
           }
           clear();
           root.appendChild(ghost());
@@ -1731,7 +1764,7 @@ window.BoohaDailyCheck = (function () {
           const st = streak();
           clear();
           // Today's charm, where the page has the charm art (the Hub does).
-          const art = mode === 'check' && window.BoohaOrnamentBanner?.artForDay?.(saveDay(content));
+          const art = mode !== 'retake' && window.BoohaOrnamentBanner?.artForDay?.(resultDay());
           let g;
           if (art) {
             g = document.createElement('img');
@@ -1744,6 +1777,7 @@ window.BoohaDailyCheck = (function () {
           got.textContent = art ? 'きょうの チャームを ゲット！' : 'よくできました！'; root.appendChild(got);
           const en = document.createElement('div'); en.className = 'dc-sub dc-result-en';
           en.textContent = 'Well done! Daily Check complete.'; root.appendChild(en);
+          if (test) en.textContent = 'You passed the Daily Test!';
           const sc = document.createElement('div'); sc.className = 'dc-result-score slam';
           sc.textContent = `${correct}/${day.quiz.length}`; root.appendChild(sc);
           if (correct === day.quiz.length) {
@@ -1783,7 +1817,7 @@ window.BoohaDailyCheck = (function () {
         function persistResult() {
           if (saving) return;
           saving = true;
-          if (write('done', pct, content.curr, saveDay(content))) {
+          if (write('done', pct, content.curr, resultDay(), !!test)) {
             renderSuccess();
           } else {
             saving = false;
@@ -1869,6 +1903,8 @@ window.BoohaDailyCheck = (function () {
     recordEvent, events, EVENT_TYPES,
     // content
     loadContent, buildDay, weekInfo, audioUrl, weekSummary,
+    // shared with js/daily-test.js
+    makeQuizItem, seededShuffle, dealPosition,
     // runner
     run,
     // constants

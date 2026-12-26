@@ -58,7 +58,14 @@ html[data-season] #startScene::after { z-index: 2; }
   color: #f0e6ce; font-size: 17px; font-weight: 800; line-height: 1.3;
   text-decoration: underline; text-underline-offset: 4px; text-shadow: var(--hf-shade);
 }
-.startMain[hidden], .startSecond[hidden], .startSkip[hidden], .dcConfirm[hidden], .hubDcReminder[hidden] { display: none; }
+/* How many more checks open the Daily Test. */
+.dtNote {
+  margin: 0; padding: 6px 16px; border-radius: 12px; background: rgba(8,10,20,.62); color: #ffe0a3;
+  font: 700 16px/1.45 system-ui, 'Hiragino Sans', sans-serif; text-align: center;
+}
+.dtNote span { display: block; }
+.dtNote span + span { color: #e6dcc4; font-size: 14px; font-weight: 500; }
+.dtNote[hidden], .startMain[hidden], .startSecond[hidden], .startSkip[hidden], .dcConfirm[hidden], .hubDcReminder[hidden] { display: none; }
 @media (hover: hover) { .startMain:hover, .startSecond:hover, .startSkip:hover { filter: brightness(1.08); } }
 .startMain:active, .startSecond:active, .startSkip:active { transform: translateY(3px) scale(.98); filter: brightness(.88); }
 .startMain:focus-visible, .startSecond:focus-visible, .startSkip:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
@@ -81,7 +88,7 @@ html[data-season="halloween"] .startMain.pressed { animation: none; filter: brig
 @keyframes halloweenPumpkinFlicker { 0%, 100% { filter: brightness(1); } 48% { filter: brightness(1.02); } 52% { filter: brightness(1.12); } 56% { filter: brightness(.98); } }
 
 /* ══ Skip today? ══ */
-.dcConfirm { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; padding: 18px; background: rgba(4,6,14,.72); overflow-y: auto; }
+.dcConfirm { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; padding: 18px; background: rgba(4,6,14,.72); overflow-y: auto; font-family: var(--hf-title); }
 .dcConfirmCard {
   width: min(560px, 100%); padding: clamp(18px, 4vw, 32px);
   border: 3px solid var(--hf-line); border-radius: 20px;
@@ -110,8 +117,12 @@ html[data-season="halloween"] .startMain.pressed { animation: none; filter: brig
   #startScene > .ghostOuter { grid-row: 2; grid-column: 1; width: min(120px, 34vh); height: min(120px, 34vh); margin: 44px 0 0; }
   .startBtns { grid-row: 2; grid-column: 2; gap: 8px; }
   .dcStamp.show { grid-row: 2; grid-column: 2; align-self: start; margin: 4px 0 0; padding: 2px 12px; font-size: 13px; }
-  .startMain { min-height: 80px; }
-  .startEn { font-size: 28px; }
+  .startMain { min-height: 72px; padding: 6px 18px; }
+  .startEn { font-size: 26px; }
+  .startSecond { min-height: 52px; padding: 5px 16px; }
+  .startSkip { min-height: 44px; padding: 4px 18px; }
+  .dtNote { padding: 3px 14px; font-size: 14px; }
+  .dtNote span + span { font-size: 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) { html[data-season="halloween"] .startMain { animation: none; } }
