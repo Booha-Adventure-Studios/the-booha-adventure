@@ -15,7 +15,6 @@ const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 const expected = [
   'background-1',
   'booha_ghost',
-  'profile',
   'pre-boo',
   'boo-tree',
   'cont-tree',
@@ -38,4 +37,4 @@ assert(!index.includes('assets/img/cont-tree.png'), 'index Boo-continuum referen
 assert(sw.includes('const CORE_ASSETS = ['), 'service worker needs a static asset precache list');
 assert(sw.includes('cacheUrlsIndividually(cache, CORE_ASSETS'), 'static asset precache must target the asset cache');
 
-console.log('Index 22A+22B performance audit passed: six WebP references, removed PNG sources, and correct asset precaching.');
+console.log('Index 22A+22B performance audit passed: WebP references, removed PNG sources, and correct asset precaching.');

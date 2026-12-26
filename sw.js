@@ -316,7 +316,9 @@ const CURRENT_CACHES = {
   // Akiya: the Utsuroba door and the arcade open akiya.html.
   // Arcade menus last pass: Feed, Destruction and Invaders use the shared look; Invaders' save
   // panel is gone from its page. No bump.
-  pages:  'booha-pages-2026-644',
+  // Forest Hub: theme/hub-forest.css joins the page cache. Its globes and lettering are
+  // cached on first use.
+  pages:  'booha-pages-2026-645',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first
@@ -720,6 +722,7 @@ const CORE_FILES = [
   // They were precached here before, inside those pages, so they stay in
   // the page cache (and out of the CORE_ASSETS budget).
   `${BASE}/theme/hub.css`,
+  `${BASE}/theme/hub-forest.css`,
   `${BASE}/theme/hub-panels.css`,
   `${BASE}/theme/profile.css`,
   `${BASE}/theme/juku-noir.css`,

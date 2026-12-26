@@ -3,6 +3,7 @@
   "families": {
     "index.html": [
       "theme/hub.css",
+      "theme/hub-forest.css",
       "theme/hub-panels.css"
     ],
     "profile.html": [

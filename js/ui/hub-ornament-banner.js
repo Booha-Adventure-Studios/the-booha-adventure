@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    hub-ornament-banner.js  —  The Booha Adventure  ·  Weekly ornament banner
    ─────────────────────────────────────────────────────────────────────
-   The strand above the hub title. It replaces the hub's old decorative
+   The strand under the hub title. It replaces the hub's old decorative
    string lights; the start screen keeps its own atmospheric lights.
 
      · A wire with plain beads is always there (a finished base strand).
@@ -66,8 +66,9 @@
   const WIRE_TOP = 6;
   const WIRE_SAG = 14;
   const BEADS = 11;
-  const STEP = 7.5;        // % of banner width between neighbouring ornaments
-  const CENTER_GAP = 10.5; // % from the middle to the nearest day ornament when the centerpiece hangs
+  const STEP = 13.6;       // % of banner width between neighbouring ornaments
+  const CENTER_GAP = 15.5; // % from the middle to the nearest day ornament when the centerpiece hangs
+  const EDGE = 6;          // % kept free at both ends; a full side moves closer together
 
   function artForDay(dayKey) {
     const m = /^\d{4}-(\d{2})-\d{2}$/.exec(String(dayKey || ''));
@@ -87,8 +88,9 @@
     const xs = [];
     if (centerpiece) {
       const left = Math.ceil(count / 2);
+      const step = left > 1 ? Math.min(STEP, (50 - CENTER_GAP - EDGE) / (left - 1)) : STEP;
       for (let i = 0; i < count; i++) {
-        xs.push(i < left ? 50 - CENTER_GAP - (left - 1 - i) * STEP : 50 + CENTER_GAP + (i - left) * STEP);
+        xs.push(i < left ? 50 - CENTER_GAP - (left - 1 - i) * step : 50 + CENTER_GAP + (i - left) * step);
       }
     } else {
       for (let i = 0; i < count; i++) xs.push(50 + (i - (count - 1) / 2) * STEP);

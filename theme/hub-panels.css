@@ -1,4 +1,4 @@
-/* theme/hub-panels.css: hub page styles, part 2 (picker, panels, Blitz arcade, Maze CTA, phone layouts). Moved out of index.html unchanged (Pass 1, Nov 2026).
+/* theme/hub-panels.css: hub page styles, part 2 (picker, panels, gold button, liveliness). The Hub itself is in hub-forest.css. Moved out of index.html unchanged (Pass 1, Nov 2026).
    url() paths are relative to this file. Loaded network-first by sw.js. */
     /* ══════════════════════════════════════════
        PICKER
@@ -644,228 +644,18 @@
     @media (prefers-reduced-motion: reduce) {
       .ghostWrap { animation: none; }
       #fade { transition: none; }
-      .weekCard, .weekCard::before,
       .pickerPanel, .pickerPanel::before { animation: none; }
-      .weekCard.currentWeek,
-      .weekCard.currentWeek:hover,
-      .weekCard.currentWeek:active { transform: none; }
     }
 
-
-/* ══ BLITZ ARCADE ═══════════════════════════════════════════ */
-.blitzArcade {
-  grid-column: 2;
-  width: 100%;
-  margin: 0 auto;
-  padding: clamp(12px, 1.8vw, 18px) clamp(14px, 2vw, 22px);
-  border-radius: 22px;
-  text-align: center;
-  background: rgba(0,0,0,.40);
-  border: 1px solid rgba(255,255,255,.15);
-  box-shadow:
-    inset 0 0 0 1px rgba(255,255,255,.07),
-    0 12px 34px rgba(0,0,0,.5),
-    0 0 30px rgba(255,220,90,.12);
-  backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
-}
-
-.blitzStripHeader { display: flex; align-items: baseline; gap: 8px; text-align: left; }
-.blitzStripTitle { color: #ffe66d; font-size: clamp(12px, 1.7vw, 16px); font-weight: 1000; letter-spacing: 3px; text-transform: uppercase; text-shadow: 0 0 18px rgba(255,210,80,.45); }
-.blitzStripSub { color: rgba(255,255,255,.55); font-size: clamp(8px, .95vw, 10px); font-weight: 800; letter-spacing: 1px; }
-.blitzMedals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: clamp(7px, 1vw, 11px); align-items: stretch; margin-top: 10px; }
-.blitzMedalItems { display: contents; }
-.blitzMedal,
-.blitzRecordsBtn { appearance: none; min-height: 58px; border-radius: 16px; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform 150ms ease, filter 150ms ease, box-shadow 150ms ease; }
-.blitzMedal { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 8px 10px; color: #fff; background: rgba(255,255,255,.04); border: 1px dashed rgba(255,255,255,.42); }
-.blitzMedal.is-record { color: #211707; background: linear-gradient(180deg, #fff2a0, #ffc943); border-style: solid; border-color: #ffe27a; box-shadow: 0 0 18px rgba(255,210,72,.42), inset 0 1px 0 rgba(255,255,255,.7); }
-.blitzMedal:hover, .blitzRecordsBtn:hover { filter: brightness(1.13); transform: translateY(-2px); }
-.blitzMedal:active, .blitzRecordsBtn:active { transform: scale(.97); }
-.blitzMedal:focus-visible, .blitzRecordsBtn:focus-visible { outline: 3px solid #fff3a8; outline-offset: 3px; }
-.blitzMedalIcon { font-size: 20px; line-height: 1; }
-.blitzMedalIcon svg { display: block; }
-.blitzMedal.is-record .blitzMedalIcon svg { fill: #ffcf5c; stroke: #8a5a00; }
-.blitzMedalCopy { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
-.blitzMedalName { font-size: clamp(9px, 1.1vw, 12px); font-weight: 1000; letter-spacing: .4px; }
-.blitzMedalJp { color: rgba(255,255,255,.62); font-size: clamp(7px, .8vw, 9px); font-weight: 700; }
-.blitzMedal.is-record .blitzMedalJp { color: rgba(33,23,7,.68); }
-.blitzRecordsBtn { width: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #ffe88a; background: rgba(255,255,255,.04); border: 1px solid rgba(255,224,102,.72); box-shadow: 0 0 14px rgba(255,205,75,.18); }
-.blitzRecordsIcon { font-size: 19px; line-height: 1; }
-.blitzRecordsLabel { font-size: 7px; font-weight: 1000; letter-spacing: 1px; }
-.blitzArcade.is-perfect-week {
-  border-color: rgba(255,214,120,.85);
-  background: linear-gradient(145deg, rgba(60,44,8,.82), rgba(24,18,6,.80));
-}
-.blitzArcade.is-perfect-week .blitzStripSub::after {
-  content: " · PERFECT WEEK ✦";
-  color: #ffd875;
-}
-
-@media (max-width: 600px) {
-  .blitzMedals { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .blitzRecordsBtn { grid-column: 1 / -1; width: 100%; min-height: 44px; flex-direction: row; }
-  .blitzMedal { min-height: 64px; padding: 7px 4px; flex-direction: column; gap: 3px; }
-  .blitzMedalCopy { align-items: center; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .blitzMedal, .blitzRecordsBtn { transition: none; }
-}
-
-/* ══ MAZE CTA ═══════════════════════════════════════════════
-   The one button every kid needs to find. Pulled out of the small
-   button row it used to share with the PWA-install button (equal
-   size/weight to an "add to homescreen" prompt was the actual bug —
-   see the polish pass this replaces), given the app's primary
-   pink→gold gradient treatment, its own breathing glow, and a JP
-   caption so it reads as a destination, not a utility button. */
-.mazeCta {
-  appearance: none; border: 0; cursor: pointer;
-  display: flex; align-items: center; justify-content: center; gap: 10px;
-  width: min(420px, 100%);
-  padding: clamp(14px,2.2vw,18px) clamp(20px,3vw,28px);
-  border-radius: 999px;
-  background: linear-gradient(120deg, var(--pink) 0%, #ff9ed0 35%, #ffd9a0 70%, var(--pink2) 100%);
-  background-size: 220% 100%;
-  color: #2a0f22;
-  box-shadow:
-    0 10px 26px rgba(255,59,189,.35),
-    0 0 0 2px rgba(255,255,255,.18),
-    0 0 30px rgba(255,180,120,.35);
-  -webkit-tap-highlight-color: transparent;
-  transform: translateZ(0);
-  animation: mazeCtaGlow 3.2s ease-in-out infinite, mazeCtaSheen 7s linear infinite;
-}
-.mazeCta:hover {
-  box-shadow:
-    0 14px 32px rgba(255,59,189,.45),
-    0 0 0 2px rgba(255,255,255,.3),
-    0 0 42px rgba(255,180,120,.5);
-}
-.mazeCta:active { transform: scale(.98) translateZ(0); }
-.mazeCta.is-complete {
-  background: linear-gradient(120deg, #d6ffe0 0%, #75eda0 45%, #20bd70 100%);
-  background-size: 100% 100%;
-  color: #082619;
-  box-shadow:
-    0 10px 26px rgba(32,205,112,.34),
-    0 0 0 2px rgba(225,255,231,.34),
-    0 0 30px rgba(76,236,145,.38);
-  animation: mazeCtaCompleteGlow 3.4s ease-in-out infinite;
-}
-.mazeCta.is-complete:hover {
-  box-shadow:
-    0 12px 28px rgba(32,205,112,.44),
-    0 0 0 2px rgba(225,255,231,.48),
-    0 0 38px rgba(76,236,145,.5);
-}
-.mazeCta.is-complete .mazeCtaJp { color: rgba(8,38,25,.72); }
-/* Pass 8: new-friend cue (see updateMazeFriendCue). Transform/opacity only. */
-.mazeCtaFriend {
-  flex: 0 0 auto;
-  width: 46px; height: 46px;
-  margin: -6px 2px -6px -6px;
-  object-fit: contain;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255,240,190,.95) 0%, rgba(255,214,110,.55) 55%, rgba(255,214,110,0) 72%);
-  animation: mazeFriendBob 2.4s ease-in-out infinite;
-}
-.mazeCtaFriend[hidden] { display: none; }
-/* Gold ring on a pseudo-element: the Maze glow animates box-shadow, which
-   would hide a ring drawn with box-shadow here. */
-.mazeCta.has-new-friend { position: relative; }
-.mazeCta.has-new-friend::after {
-  content: '';
-  position: absolute; inset: -5px;
-  border-radius: inherit;
-  border: 3px solid rgba(255,214,110,.9);
-  box-shadow: 0 0 22px rgba(255,214,110,.55);
-  pointer-events: none;
-}
-@keyframes mazeFriendBob {
-  0%, 100% { transform: translateY(0) rotate(-3deg); }
-  50%      { transform: translateY(-3px) rotate(3deg); }
-}
-html.hub-reduced-motion .mazeCtaFriend,
-html.hub-low-power .mazeCtaFriend { animation: none; }
-@media (prefers-reduced-motion: reduce) { .mazeCtaFriend { animation: none; } }
-
-.mazeCtaMain { display: flex; flex-direction: column; align-items: center; line-height: 1.25; }
-.mazeCtaEn {
-  font-size: clamp(14px,2vw,18px); font-weight: 900; letter-spacing: .4px;
-}
-.mazeCtaJp {
-  font-size: clamp(9px,1.1vw,11px); font-weight: 700; letter-spacing: 1px;
-  color: rgba(42,15,34,.72);
-}
-.mazeCtaArrow {
-  font-size: clamp(16px,2.2vw,20px); font-weight: 900;
-  animation: mazeCtaNudge 1.6s ease-in-out infinite;
-}
-
-@keyframes mazeCtaGlow {
-  0%, 100% {
-    box-shadow:
-      0 10px 26px rgba(255,59,189,.32),
-      0 0 0 2px rgba(255,255,255,.16),
-      0 0 26px rgba(255,180,120,.28);
-  }
-  50% {
-    box-shadow:
-      0 12px 30px rgba(255,59,189,.42),
-      0 0 0 2px rgba(255,255,255,.28),
-      0 0 40px rgba(255,180,120,.44);
-  }
-}
-@keyframes mazeCtaCompleteGlow {
-  0%, 100% {
-    box-shadow:
-      0 10px 26px rgba(32,205,112,.28),
-      0 0 0 2px rgba(225,255,231,.28),
-      0 0 24px rgba(76,236,145,.30);
-  }
-  50% {
-    box-shadow:
-      0 12px 30px rgba(32,205,112,.42),
-      0 0 0 2px rgba(225,255,231,.42),
-      0 0 42px rgba(76,236,145,.48);
-  }
-}
-@keyframes mazeCtaSheen {
-  0%   { background-position: 0% 50%; }
-  100% { background-position: 220% 50%; }
-}
-@keyframes mazeCtaNudge {
-  0%, 100% { transform: translateX(0); }
-  50%      { transform: translateX(4px); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .mazeCta { animation: none; }
-  .mazeCta.is-complete { animation: none; }
-  .mazeCtaArrow { animation: none; }
-}
-
-/* ── PWA install: demoted to a small icon-only control so it never
-   competes with the Maze CTA above (it's also hidden by default —
-   see #pwa-install-btn — and only appears when the browser offers
-   the install prompt at all). ── */
-.pwaIconBtn {
-  /* Centered with text-align/line-height, not flex: pwa-init.js sets
-     this button's inline display style directly (block/none), which
-     would silently break flex centering if we relied on it here. */
-  appearance: none; cursor: pointer;
-  width: 40px; height: 40px; border-radius: 50%;
-  padding: 0; text-align: center; line-height: 40px;
-  font-size: 17px;
-  background: rgba(255,255,255,.08);
-  border: 1px solid rgba(255,255,255,.22);
-  color: rgba(255,255,255,.85);
-  box-shadow: 0 4px 12px rgba(0,0,0,.3);
-  -webkit-tap-highlight-color: transparent;
-  transition: background 160ms ease, transform 160ms ease;
-}
-.pwaIconBtn:hover { background: rgba(255,255,255,.16); }
-.pwaIconBtn:active { transform: scale(.92); }
+    /* The class tiles' slow rainbow edge and shimmer. */
+    @property --hue { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+    @keyframes rainbowHue { from { --hue: 0deg; } to { --hue: 360deg; } }
+    @keyframes shimmerSweep {
+      0%   { transform: translateX(-100%) skewX(-12deg); opacity: 0; }
+      20%  { opacity: 1; }
+      60%  { transform: translateX(200%)  skewX(-12deg); opacity: 0; }
+      100% { transform: translateX(200%)  skewX(-12deg); opacity: 0; }
+    }
 
 @keyframes goldShift {
   0%   { background-position: 0% 50%; }
@@ -942,7 +732,7 @@ html.hub-low-power .mazeCtaFriend { animation: none; }
 .hlGlow {
   position: absolute; inset: 0;
   background:
-    radial-gradient(ellipse 60% 34% at 50% 14%, rgba(255,214,140,.5) 0%, rgba(255,190,110,.2) 45%, rgba(0,0,0,0) 72%),
+    radial-gradient(ellipse 60% 34% at 50% 14%, rgba(255,214,140,.3) 0%, rgba(255,190,110,.12) 45%, rgba(0,0,0,0) 72%),
     radial-gradient(ellipse 70% 30% at 50% 100%, rgba(255,214,140,.34) 0%, rgba(255,186,104,.12) 45%, rgba(0,0,0,0) 72%);
   opacity: 0;
   transition: opacity 1.2s ease;
@@ -982,88 +772,3 @@ html[data-motion="reduced"] .hlFly, html[data-motion="reduced"] .hlDrift,
 html[data-power="reduced"] .hlDrift,
 html[data-power="minimal"] .hlFly, html[data-power="minimal"] .hlDrift { display: none !important; }
 @media (prefers-reduced-motion: reduce) { .hlFly, .hlDrift { display: none !important; } .hlGlow { transition: none; } }
-
-/* ══ Hub Pass 6: phone layouts ═══════════════════════════════════════════
-   Layout B — phones held upright: everything already fits, so only the week
-   doors under the card get slimmer (one line, no dates).
-   Layout C — phones held sideways (short screens): two columns. Title,
-   ornaments, links and class picker on the left; the week card (with the
-   layout-A corner doors), Maze, Homework and Blitz on the right, so the
-   Maze is on the first screen without scrolling. CSS only — no markup moves.
-   These rules sit last in the sheet so they win over the Blitz/Maze rules. */
-@media (max-width: 600px) and (orientation: portrait) {
-  .hubWeekTab { min-height: 48px; padding: 6px 10px; }
-  .hubWeekTabDate { display: none; }
-  .hubWeekTabLabel { font-size: 8px; }
-}
-
-@media (orientation: landscape) and (max-height: 500px) and (max-width: 999px) {
-  .hub {
-    width: 100%;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
-    grid-template-rows: auto auto;
-    grid-template-areas: "head hero" "head blitz";
-    column-gap: 14px;
-    row-gap: 8px;
-  }
-  .hubHeader {
-    grid-area: head;
-    align-self: start;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "title" "left" "curriculum";
-    row-gap: 8px;
-  }
-  .hubHero { grid-area: hero; }
-  .hubBlitzMount { grid-area: blitz; }
-
-  /* left column: compact title block */
-  .ornamentBanner { --ob-h: 32px; margin: 0 auto -4px; }
-  .hubTitle { padding: 0 4px; }
-  .hubHeading { font-size: clamp(20px, 3.3vw, 28px); letter-spacing: 1.5px; }
-  .hubHeadingJp { font-size: 9px; letter-spacing: 1.5px; }
-  .playerGreeting { margin-top: 4px; }
-  .greetingEn { font-size: 12px; letter-spacing: 2px; }
-  .greetingJp { font-size: 9px; }
-  .hubHeaderLeft { align-items: stretch; }
-  .hubUtilityNav { flex-wrap: nowrap; }
-  .hubUtilityNav .hubUtilityBtn { flex: 1 1 0; min-width: 0; }
-  .hubCurriculumBtn { justify-self: stretch; min-height: 44px; }
-
-  /* right column: layout-A card with the week doors in its corners */
-  .hubWeekLayout {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "current";
-    align-items: start;
-  }
-  #hubPrevWeekBtn { grid-area: current; justify-self: start; }
-  #hubNextWeekBtn { grid-area: current; justify-self: end; padding: 4px 8px 4px 10px; }
-  .hubWeekTab {
-    min-height: 44px;
-    margin: 8px;
-    align-self: start;
-    padding: 4px 10px 4px 8px;
-    border-radius: 999px;
-    flex-direction: row;
-    gap: 6px;
-  }
-  .hubWeekTabLabel, .hubWeekTabDate { display: none; }
-  .hubWeekTabTitle { margin-top: 0; font-size: 11px; }
-  .hubWeekTabArrow { font-size: 18px; }
-  .hubCurrentWeekMount .weekCard { padding: 12px 14px 12px; }
-  .hubCurrentWeekMount .weekCard.currentWeek .weekTag { font-size: 9px; }
-  .hubCurrentWeekMount .weekCard.currentWeek .weekTitle { font-size: clamp(17px, 2.6vw, 22px); margin-top: 6px; }
-  .hubCurrentWeekMount .weekCard.currentWeek .weekDates { font-size: 10px; margin-top: 3px; }
-  .hubMazeLabel { margin-top: 8px; font-size: 10px; }
-  .hubProgress { margin-top: 5px; gap: 4px; }
-  .hubProgressHint { display: none; }
-  .hubCurrentWeekMount .hubHeroActions { margin-top: 10px; flex-wrap: nowrap; align-items: stretch; }
-  .hubHeroActions .mazeCta { flex: 1 1 auto; min-width: 0; min-height: 48px; }
-  .hubHeroActions .hubHomeworkBtn { flex: 0 0 auto; width: auto; }
-
-  /* Blitz: one compact row */
-  .blitzArcade { padding: 8px 10px; border-radius: 16px; }
-  .blitzMedals { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 6px; margin-top: 6px; }
-  .blitzMedal { min-height: 44px; padding: 4px 6px; flex-direction: row; gap: 5px; }
-  .blitzMedalCopy { align-items: flex-start; }
-  .blitzRecordsBtn { grid-column: auto; width: 52px; min-height: 44px; flex-direction: column; }
-}

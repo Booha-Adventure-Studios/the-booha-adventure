@@ -91,6 +91,7 @@
 <!-- ═══════════════════════════════════════════════════════ -->
   
   <link rel="stylesheet" href="theme/hub.css">
+  <link rel="stylesheet" href="theme/hub-forest.css">
   <link rel="stylesheet" href="theme/hub-panels.css">
 </head>
 <body>
@@ -149,73 +150,66 @@
     <div class="hubScroll">
       <div class="hub">
         <header class="hubHeader">
-          <div class="hubHeaderLeft">
-            <nav class="hubUtilityNav" aria-label="Adventure links">
-              <a href="profile.html" id="alog-icon-btn" class="hubUtilityBtn" aria-label="ぼうけんログ / Adventure Log">
-                <img src="assets/img/profile.webp" alt="" decoding="async">
-                <span>Adventure Log<small>ぼうけんログ</small></span>
-                <span class="hub-medal-badge" data-medal-badge hidden aria-label="new medals"></span>
-              </a>
-              <a href="juku.html" id="juku-icon-btn" class="hubUtilityBtn" aria-label="英語塾 / English Juku">
-                <img src="assets/img/juku-logo.png" alt="" decoding="async">
-                <span>Juku<small>英語塾</small></span>
-              </a>
-            </nav>
-          </div>
+          <nav class="hubUtilityNav" aria-label="Adventure links">
+            <a href="profile.html" id="alog-icon-btn" class="hubUtilityBtn" aria-label="ぼうけんログ / Adventure Log">
+              <span>Adventure Log<small>ぼうけんログ</small></span>
+              <span class="hub-medal-badge" data-medal-badge hidden aria-label="new medals"></span>
+            </a>
+            <a href="juku.html" id="juku-icon-btn" class="hubUtilityBtn" aria-label="英語塾 / English Juku">
+              <span>Juku<small>英語塾</small></span>
+            </a>
+            <button id="pwa-install-btn" class="pwaIconBtn" type="button" onclick="boohaInstallPWA()" aria-label="Install app / インストール">📲</button>
+          </nav>
           <div class="hubTitle">
-            <div class="sparkleField" aria-hidden="true"></div>
-            <div id="hubOrnamentBanner" class="ornamentBanner" role="img" aria-label="This week" hidden></div>
             <div class="hubHeading">BOOHA ADVENTURE</div>
-            <div class="hubHeadingJp">ブーハー・アドベンチャー</div>
             <div id="playerGreeting" class="playerGreeting">
-              <div class="greetingEn">WELCOME BACK, <span class="greetName" id="greetNameSlot">PLAYER</span></div>
-              <div class="greetingJp">おかえりなさい</div>
+              <div class="greetingEn">Welcome back, <span class="greetName" id="greetNameSlot">Player</span></div>
             </div>
-            <button id="hubDcReminder" class="hubDcReminder" type="button" hidden>デイリーチェック まだだよ · Daily Check →</button>
           </div>
-          <button id="hubCurriculumBtn" class="hubCurriculumBtn hub-glow-gold" type="button" aria-label="Choose curriculum">
+          <button id="hubCurriculumBtn" class="hubCurriculumBtn" type="button" aria-label="Choose curriculum">
             <img id="hubCurriculumIcon" class="hubCurriculumIcon" src="assets/img/pre-boo.webp" alt="">
             <span class="hubCurriculumCopy">
-              <span id="hubCurriculumName" class="hubCurriculumName">Choose class</span>
-              <span id="hubCurriculumJp" class="hubCurriculumJp">クラスをえらぶ</span>
+              <span class="hubCurriculumName"><span id="hubCurriculumName">Choose class</span> <span class="hubCurriculumChevron" aria-hidden="true">▾</span></span>
+              <span class="hubCurriculumJp">クラスを かえる</span>
             </span>
-            <span class="hubCurriculumChevron" aria-hidden="true">▾</span>
           </button>
         </header>
-        <section class="hubHero" aria-label="Weekly adventure">
-          <div class="hubWeekLayout" aria-label="Week navigation">
-            <button id="hubPrevWeekBtn" class="hubWeekTab hub-glow-violet" type="button" aria-label="Open last week">
-              <span class="hubWeekTabArrow" aria-hidden="true">‹</span>
-              <span class="hubWeekTabCopy">
-                <span id="hubPrevWeekLabel" class="hubWeekTabLabel">LAST WEEK · 先週</span>
-                <span id="hubPrevWeekTitle" class="hubWeekTabTitle">—</span>
-                <span id="hubPrevWeekDate" class="hubWeekTabDate">—</span>
-              </span>
-            </button>
-            <div id="weekCards" class="hubCurrentWeekMount"></div>
-            <button id="hubNextWeekBtn" class="hubWeekTab hub-glow-teal" type="button" aria-label="Open next week">
-              <span class="hubWeekTabCopy">
-                <span id="hubNextWeekLabel" class="hubWeekTabLabel">NEXT WEEK · 来週</span>
-                <span id="hubNextWeekTitle" class="hubWeekTabTitle">—</span>
-                <span id="hubNextWeekDate" class="hubWeekTabDate">—</span>
-              </span>
-              <span class="hubWeekTabArrow" aria-hidden="true">›</span>
-            </button>
-          </div>
-          <div class="hubHeroActions">
-          <button id="mazeBtn" class="mazeCta" type="button">
-            <img id="mazeCtaFriend" class="mazeCtaFriend" alt="" decoding="async" hidden>
-            <span class="mazeCtaMain">
-              <span class="mazeCtaEn">Enter the Maze</span>
-              <span class="mazeCtaJp">今日のゲームはここから</span>
-            </span>
-            <span class="mazeCtaArrow" aria-hidden="true">→</span>
+
+        <!-- This week's charms on their wire (js/ui/hub-ornament-banner.js). -->
+        <div id="hubOrnamentBanner" class="ornamentBanner" role="img" aria-label="This week" hidden></div>
+
+        <div class="hubWeekLayout" role="group" aria-label="Week navigation">
+          <button id="hubPrevWeekBtn" class="hubWeekTab" type="button" aria-label="Open last week">
+            <span aria-hidden="true">‹</span> <span class="hubWeekTabWord">Last week</span>
+            <span class="hubWeekTabJp">せんしゅう</span>
           </button>
-          <button id="hubHomeworkBtn" class="hubHomeworkBtn" type="button"><span id="hubHomeworkCount" class="hubHomeworkCount" hidden></span><svg class="hubHomeworkPencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20l4-1 11-11-3-3L5 16l-1 4z"/><path d="M14 6l3 3"/></svg><span class="hubHomeworkText">HOMEWORK <span>しゅくだい</span></span></button>
-          <button id="pwa-install-btn" class="pwaIconBtn" type="button" onclick="boohaInstallPWA()" aria-label="Install app / インストール">📲</button>
-          </div>
-        </section>
+          <div id="weekCards" class="hubCurrentWeekMount"></div>
+          <button id="hubNextWeekBtn" class="hubWeekTab" type="button" aria-label="Open next week">
+            <span class="hubWeekTabWord">Next week</span> <span aria-hidden="true">›</span>
+            <span class="hubWeekTabJp">らいしゅう</span>
+          </button>
+        </div>
+
+        <!-- Hangs in the middle of the path until today's check is done. -->
+        <button id="hubDcReminder" class="hubDcReminder" type="button" hidden>
+          <span class="hubSignEn">Daily Check</span>
+          <span class="hubSignJp">まだだよ！ きょうの チャームを もらおう</span>
+        </button>
+
         <div id="hubBlitzMount" class="hubBlitzMount"></div>
+
+        <button id="mazeBtn" class="mazeCta" type="button">
+          <img id="mazeCtaFriend" class="mazeCtaFriend" alt="" decoding="async" hidden>
+          <span class="mazeCtaEn">Enter the Maze</span>
+          <span class="mazeCtaJp">めいろへ</span>
+          <span id="hubProgress" class="hubProgress" aria-hidden="true"></span>
+          <span id="hubProgressHint" class="hubProgressHint"></span>
+        </button>
+
+        <div class="hubDesk">
+          <button id="hubHomeworkBtn" class="hubHomeworkBtn" type="button"><span id="hubHomeworkCount" class="hubHomeworkCount" hidden></span><span class="hubHomeworkText">Homework <span>しゅくだい</span></span></button>
+          <button id="hubRecordsBtn" class="hubRecordsBtn" type="button"><span class="hubRecordsWord">Blitz</span> Records<small><span class="hubRecordsWord">ブリッツの</span> きろく</small></button>
+        </div>
       </div>
     </div>
   </section>
@@ -326,7 +320,6 @@
 .dcConfirmEn{margin:0 0 6px;font-size:.8rem;line-height:1.45;color:var(--muted);}
 .dcConfirm .btn small{display:block;font-size:.7rem;font-weight:700;opacity:.8;}
 .dcConfirmSkip{appearance:none;background:none;border:0;padding:10px;color:var(--muted);font:inherit;font-size:.8rem;text-decoration:underline;text-underline-offset:3px;cursor:pointer;}
-.hubDcReminder{appearance:none;display:block;margin:8px auto 0;padding:5px 14px;border-radius:999px;border:1px solid rgba(242,201,92,.5);background:rgba(242,201,92,.1);color:#f6d98a;font:inherit;font-size:.78rem;font-weight:800;letter-spacing:.02em;cursor:pointer;}
 .btnGold{background:linear-gradient(135deg,#f5c451,#e0a32e);color:#2a1c00;box-shadow:0 8px 24px rgba(224,163,46,.45);}
 .btnGhost{background:transparent;border:1.5px solid rgba(255,59,189,.55);box-shadow:none;color:var(--pink2);font-weight:700;}
 .dcStamp{min-height:1.4em;margin-bottom:10px;font-weight:800;color:var(--pink2);opacity:0;transition:opacity .3s;}
@@ -526,7 +519,8 @@ function showGreeting() {
   if (!greeting) return;
 
   const nameSlot = document.getElementById('greetNameSlot');
-  if (nameSlot) nameSlot.textContent = getBoohaFirstName();
+  const caps = getBoohaFirstName();
+  if (nameSlot) nameSlot.textContent = caps.charAt(0) + caps.slice(1).toLowerCase();
 
   // No typewriter — the name is set once, then the whole greeting fades/
   // scales in together (see .playerGreeting.show), matching the title's
@@ -546,8 +540,7 @@ function updateHubCurriculumButton() {
   const button = document.getElementById('hubCurriculumBtn');
   const icon = document.getElementById('hubCurriculumIcon');
   const name = document.getElementById('hubCurriculumName');
-  const jp = document.getElementById('hubCurriculumJp');
-  if (!button || !icon || !name || !jp) return;
+  if (!button || !icon || !name) return;
   const code = window.BoohaCurriculum?.get?.() || 'pb';
   const copy = HUB_CURRICULUM_COPY[code] || {
     name: 'Choose class',
@@ -557,7 +550,6 @@ function updateHubCurriculumButton() {
   icon.src = copy.icon;
   icon.alt = code ? copy.name : '';
   name.textContent = copy.name;
-  jp.textContent = copy.jp;
   button.setAttribute('aria-label', code ? `Change curriculum from ${copy.name}` : 'Choose curriculum');
 }
   
@@ -688,10 +680,6 @@ function fadeToBlack(on) { fade.classList.toggle('on', !!on); }
    SPARKLES
 ════════════════════════════════════════════════════════════ */
 (function () {
-  // querySelectorAll, not querySelector: the hub title now carries its own
-  // .sparkleField too (see hubTitle markup), same particle system as the
-  // start scene's ghost — every field on the page gets seeded, not just
-  // the first one in the DOM.
   document.querySelectorAll('.sparkleField').forEach(field => {
     for (let i = 0; i < 32; i++) {
       const sp    = document.createElement('div');
@@ -805,13 +793,9 @@ document.addEventListener('booha:ready', updateHubLiveliness);
 document.addEventListener('booha:weeklyReset', updateHubLiveliness);
 document.addEventListener('booha:gameEnd', () => setTimeout(updateHubLiveliness, 0));
 
-function setHubWeekTab(buttonId, titleId, dateId, wk, direction) {
+function setHubWeekTab(buttonId, wk, direction) {
   const button = document.getElementById(buttonId);
-  const title = document.getElementById(titleId);
-  const date = document.getElementById(dateId);
-  if (!button || !title || !date || !wk) return;
-  title.textContent = `${shortMonthKeyFromSlug(wk.monthSlug).toUpperCase()} · W${wk.weekNumber}`;
-  date.textContent = String(wk.range || '').split('（')[0].trim();
+  if (!button || !wk) return;
   button.setAttribute('aria-label', `Open ${direction}: ${wk.title}, ${wk.range}`);
   button.onclick = () => {
     const savedCurr = window.BoohaCurriculum?.get?.() || 'pb';
@@ -819,9 +803,19 @@ function setHubWeekTab(buttonId, titleId, dateId, wk, direction) {
   };
 }
 
+// The nine segments and the line under them on the Maze button.
+function renderMazeProgress(completed) {
+  const bar = document.getElementById('hubProgress');
+  const hint = document.getElementById('hubProgressHint');
+  if (!bar || !hint) return;
+  bar.innerHTML = Array.from({ length: 9 }, (_, index) =>
+    `<span class="hubProgressSegment${index < completed ? ' is-complete' : ''}"></span>`
+  ).join('');
+  hint.textContent = completed < 9 ? `${completed} / 9 · 9つで せかいが ひらく` : '9 / 9 · せかいが ひらいたよ！';
+}
+
 function renderHub() {
   const container = document.getElementById('weekCards');
-  const heroActions = document.querySelector('.hubHeroActions');
   container.innerHTML = '';
 
   updateHubCurriculumButton();
@@ -845,36 +839,29 @@ function renderHub() {
   const mazeButton = document.getElementById('mazeBtn');
   if (mazeButton) {
     const mazeAvailable = completed < 9;
-    mazeButton.classList.toggle('hub-glow-pink', mazeAvailable);
+    mazeButton.classList.toggle('is-open', mazeAvailable);
     mazeButton.classList.toggle('is-complete', !mazeAvailable);
   }
+  renderMazeProgress(completed);
   updateMazeFriendCue();
   updateHomeworkCountBadge();
   updateHubLiveliness();
 
-const MEDAL_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 2.5L11 9M15.5 2.5L13 9"></path><circle cx="12" cy="15" r="6"></circle></svg>';
 const PILLS = [
-    { type: 'vocab',     label: 'Vocab',     jp: 'たんご', icon: MEDAL_SVG },
-    { type: 'sentences', label: 'Sentence',  jp: 'ぶんしょう', icon: MEDAL_SVG },
-    { type: 'questions', label: 'Question',  jp: 'しつもん', icon: MEDAL_SVG },
+    { type: 'vocab',     label: 'Words',     jp: 'たんご',     orb: 'globe-words',     color: '#ffb44d' },
+    { type: 'sentences', label: 'Sentences', jp: 'ぶんしょう', orb: 'globe-sentences', color: '#ff7ac4' },
+    { type: 'questions', label: 'Questions', jp: 'しつもん',   orb: 'globe-questions', color: '#b9ff7a' },
   ];
 
-  
   const arcade = document.createElement('div');
   arcade.id = 'blitzArcade';
-  arcade.className = 'blitzArcade hub-glow-soft';
+  arcade.className = 'blitzArcade';
   arcade.innerHTML = `
     <div class="blitzStripHeader">
-      <span class="blitzStripTitle">BLITZ</span>
-      <span class="blitzStripSub">this week · ブリッツ</span>
+      <span class="blitzStripTitle">Blitz</span>
+      <span class="blitzStripSub">ブリッツ</span>
     </div>
-    <div class="blitzMedals">
-      <div id="blitzMedalItems" class="blitzMedalItems"></div>
-      <button class="blitzRecordsBtn" type="button" aria-label="Open Blitz records">
-        <span class="blitzRecordsIcon" aria-hidden="true">🏆</span>
-        <span class="blitzRecordsLabel">RECORDS</span>
-      </button>
-    </div>
+    <div id="blitzMedalItems" class="blitzMedalItems"></div>
   `;
 
   const gamesEl = arcade.querySelector('#blitzMedalItems');
@@ -891,18 +878,20 @@ const PILLS = [
     `${cw.monthSlug}:w${cw.weekNumber}`;
 
   let perfectCount = 0;
-  PILLS.forEach(({ type, label, jp, icon }) => {
+  PILLS.forEach(({ type, label, jp, orb, color }) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'blitzMedal';
-    btn.innerHTML = `<span class="blitzMedalIcon" aria-hidden="true">${icon}</span><span class="blitzMedalCopy"><span class="blitzMedalName">${label}</span><span class="blitzMedalJp">${jp}</span></span>`;
+    btn.style.setProperty('--orb', color);
+    btn.innerHTML = `<span class="blitzOrb" aria-hidden="true"><img src="assets/img/blitz/${orb}.webp" alt="" decoding="async"></span><span class="blitzBase" aria-hidden="true"></span><span class="blitzMedalName">${label}</span><span class="blitzMedalJp">${jp}</span><span class="blitzState">あそぶ ›</span>`;
 
     /* Weekly completion — a time can only exist for a perfect run.
        getWeeklyScore self-guards against stale week buckets. */
     let done = null;
     try { done = ENGINES[type]?.getWeeklyScore?.(activeTab, weekId) || null; } catch (e) {}
     if (done) {
-      btn.classList.add('is-record', 'hub-glow-medal');
+      btn.classList.add('is-record');
+      btn.querySelector('.blitzState').textContent = '✓ クリア';
       perfectCount++;
     }
 
@@ -911,14 +900,16 @@ const PILLS = [
       playIndexSfx('buttonPress');
       let engine = ENGINES[type];
       if (!engine) {
+        const state = btn.querySelector('.blitzState');
+        const stateText = state.textContent;
         btn.disabled = true;
-        btn.textContent = 'LOADING…';
+        state.textContent = 'まってね…';
         try {
           engine = (await loadBlitzEngines())[type];
           initPillsWhenEnginesReady();
         } catch (error) {
           btn.disabled = false;
-          btn.textContent = label;
+          state.textContent = stateText;
           console.error('Blitz load error:', error);
           alert('Blitz could not be loaded. Please try again.');
           return;
@@ -936,8 +927,6 @@ const PILLS = [
   });
   const perfectWeek = perfectCount === PILLS.length;
   arcade.classList.toggle('is-perfect-week', perfectWeek);
-  arcade.classList.toggle('hub-glow-soft', !perfectWeek);
-  arcade.classList.toggle('hub-glow-gold', perfectWeek);
 }
 
   const hubEventHandlers = {
@@ -952,7 +941,7 @@ const PILLS = [
   document.addEventListener('booha:weeklyReset', hubEventHandlers.weeklyReset);
 
   
- arcade.querySelector('.blitzRecordsBtn').addEventListener('click', async () => {
+ document.getElementById('hubRecordsBtn').onclick = async () => {
     playIndexSfx('panelOpen');
     try {
       await loadBlitzEngines();
@@ -968,7 +957,7 @@ const PILLS = [
       console.error('Blitz load error:', error);
       alert('Blitz could not be loaded. Please try again.');
     }
-  });
+  };
 
 /* Pills render immediately with whatever is already known, but the
    "done" star needs each game's getWeeklyScore(), which lives on the
@@ -1002,38 +991,23 @@ const PILLS = [
 
   const weekData = buildWeekData();
   const currentWeek = weekData.find(wk => wk.isCurrent) || weekData[1];
-  const activeCurriculum = window.BoohaCurriculum?.get?.() || 'pb';
-  setHubWeekTab('hubPrevWeekBtn', 'hubPrevWeekTitle', 'hubPrevWeekDate', weekData[0], 'last week');
-  setHubWeekTab('hubNextWeekBtn', 'hubNextWeekTitle', 'hubNextWeekDate', weekData[2], 'next week');
+  setHubWeekTab('hubPrevWeekBtn', weekData[0], 'last week');
+  setHubWeekTab('hubNextWeekBtn', weekData[2], 'next week');
 
-  const card = document.createElement('article');
-  card.className = 'weekCard currentWeek';
+  // The week's name is a button: it opens this week's words, sentences and questions.
+  const card = document.createElement('button');
+  card.type = 'button';
+  card.className = 'weekCardOpen';
   card.dataset.weekId = currentWeek.weekId;
-  card.setAttribute('role', 'group');
   card.setAttribute('aria-current', 'date');
-  card.setAttribute('aria-label', `${currentWeek.tagEn}: ${currentWeek.title}`);
-  const cardCompleted = hubWeeklyCompletedFor(activeCurriculum);
-  const segments = Array.from({ length: 9 }, (_, index) =>
-    `<span class="hubProgressSegment${index < cardCompleted ? ' is-complete' : ''}" aria-hidden="true"></span>`
-  ).join('');
-  card.innerHTML = `
-    <button class="weekCardOpen" type="button" aria-label="${currentWeek.tagEn}: ${currentWeek.title}. Open curriculum choices.">
-      <span>
-        <span class="weekTag">${currentWeek.tagEn}<span>（${currentWeek.tagJp}）</span></span>
-        <span class="weekTitle">${currentWeek.title}</span>
-        <span class="weekDates">${currentWeek.range}</span>
-        <span class="hubMazeLabel"><span>Maze games <span>めいろのゲーム</span></span><span class="hubProgressCount">${cardCompleted} / 9</span></span>
-        <span class="hubProgress" role="progressbar" aria-label="${cardCompleted} of 9 maze games completed" aria-valuemin="0" aria-valuemax="9" aria-valuenow="${cardCompleted}">${segments}</span>
-        <span class="hubProgressHint">Finish all 9 to open the worlds this week · 9つで せかいが ひらく</span>
-      </span>
-    </button>`;
-  const openCurrentWeek = () => {
+  card.setAttribute('aria-label', `${currentWeek.tagEn}: ${currentWeek.title}, ${currentWeek.range}. Open this week.`);
+  const [datesEn, datesJp] = currentWeek.range.split('（');
+  card.innerHTML = `<span class="weekTitle">${currentWeek.title}</span><span class="weekDates">${datesEn}<span class="weekDatesJp">${datesJp ? `（${datesJp}` : ''}</span></span>`;
+  card.addEventListener('click', () => {
     const savedCurr = window.BoohaCurriculum?.get?.() || 'pb';
     navigateToCurriculum(currentWeek.weekId, savedCurr);
-  };
-  card.querySelector('.weekCardOpen')?.addEventListener('click', openCurrentWeek);
+  });
   container.appendChild(card);
-  if (heroActions) card.appendChild(heroActions);
 }
 
 /* ════════════════════════════════════════════════════════════
@@ -1975,7 +1949,8 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !document.getElementById('dcSkipConfirm').hidden) closeSkipConfirm();
 });
 document.getElementById('hubDcReminder').addEventListener('click', () => {
-  launchDailyCheck({ onDone: renderDailyCheckOpening, onCancel: renderDailyCheckOpening });
+  const back = () => { renderDailyCheckOpening(); renderOrnamentBanner(); };
+  launchDailyCheck({ onDone: back, onCancel: back });
 });
 setTimeout(() => { dcSkipLinkReady = true; renderDailyCheckOpening(); }, DC_LINK_FALLBACK_MS);
 function onDailyCheckReady() { dcSkipLinkReady = true; renderDailyCheckOpening(); }
@@ -2050,7 +2025,8 @@ function renderOrnamentBanner() {
     const art = BoohaOrnamentBanner.artForDay(seasonTodayKey());
     const summary = window.BOOHA_READY && window.BoohaVisitDays ? BoohaVisitDays.current() : null;
     const hub = document.getElementById('hubScene');
-    const onScreen = !!(hub && hub.classList.contains('active')) && !document.hidden;
+    const onScreen = !!(hub && hub.classList.contains('active')) && !document.hidden
+      && !(typeof document.querySelector === 'function' && document.querySelector('.dc-root'));   // not under the Daily Check
     const centerpiece = hubHasBlitzCenterpiece();
     if (window.BOOHA_READY) {
       if (centerpiece && centerpieceShown === false) centerpiecePending = true;
@@ -2061,9 +2037,7 @@ function renderOrnamentBanner() {
     const popCenter = onScreen && !blitzOpen && centerpiecePending;
     BoohaOrnamentBanner.render(el, art, summary, { pop: onScreen ? ornamentPopDays : null, centerpiece, popCenter });
     if (onScreen) {
-      // A new charm rings, unless the Daily Check is still on top with its own fanfare.
-      const covered = typeof document.querySelector === 'function' && !!document.querySelector('.dc-root');
-      if (!covered && summary?.days?.some(d => d.gold && ornamentPopDays.has(d.day))) window.BoohaHubSound?.earned('charm');
+      if (summary?.days?.some(d => d.gold && ornamentPopDays.has(d.day))) window.BoohaHubSound?.earned('charm');
       if (popCenter) window.BoohaHubSound?.earned('blitz');
       ornamentPopDays = new Set();
     }

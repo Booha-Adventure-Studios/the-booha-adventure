@@ -58,23 +58,10 @@ assert.strictEqual(JSON.stringify(weeks.map(week => [week.monthSlug, week.weekNu
   'week data must carry the metadata used by the side tabs'
 );
 
-for (const [id, value] of [
-  ['hubPrevWeekBtn', {}],
-  ['hubPrevWeekTitle', {}],
-  ['hubPrevWeekDate', {}],
-]) {
-  nodes.set(id, {
-    ...value,
-    textContent: '',
-    setAttribute(name, attributeValue) { this[name] = attributeValue; },
-  });
-}
+nodes.set('hubPrevWeekBtn', { setAttribute(name, value) { this[name] = value; } });
 
-assert.doesNotThrow(() => context.setHubWeekTab(
-  'hubPrevWeekBtn', 'hubPrevWeekTitle', 'hubPrevWeekDate', weeks[0], 'last week'
-));
-assert.strictEqual(nodes.get('hubPrevWeekTitle').textContent, 'OCT · W1');
-assert.strictEqual(nodes.get('hubPrevWeekDate').textContent, '2026-10-04 – 2026-10-10');
+assert.doesNotThrow(() => context.setHubWeekTab('hubPrevWeekBtn', weeks[0], 'last week'));
+assert.match(nodes.get('hubPrevWeekBtn')['aria-label'], /^Open last week: October Week 1, /, 'screen readers hear which week');
 nodes.get('hubPrevWeekBtn').onclick();
 assert.strictEqual(JSON.stringify(context.navigation), JSON.stringify({ weekId: 'october_w1', curriculum: 'pb' }));
 assert.strictEqual(context.pickerOpened, undefined, 'a remembered/default curriculum must skip the picker');

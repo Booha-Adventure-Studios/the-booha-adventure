@@ -81,11 +81,11 @@ const seven = Banner.positions(7);
 assert.strictEqual(seven.length, 7);
 assert.strictEqual(Banner.positions(12).length, 7, 'never more than a week of ornaments');
 for (let i = 1; i < seven.length; i++) {
-  assert.ok(Math.abs((seven[i].x - seven[i - 1].x) - 7.5) < 0.01, 'even spacing, no gaps');
+  assert.ok(Math.abs((seven[i].x - seven[i - 1].x) - 13.6) < 0.01, 'even spacing, no gaps');
 }
 assert.ok(Math.abs(seven[0].x + seven[6].x - 100) < 0.01, 'gathered around the centre');
 seven.forEach(p => {
-  assert.ok(p.x > 0 && p.x < 100, 'inside the banner');
+  assert.ok(p.x > 6 && p.x < 94, 'a full week fits, with the big art inside the wire');
   assert.ok(Math.abs(p.y - Banner.wireY(p.x / 100)) < 0.01, 'each ornament hangs on the wire');
 });
 assert.strictEqual(Banner.beadPositions().length, 11, 'base strand beads');
@@ -165,7 +165,7 @@ assert.strictEqual(doc.created - createdBefore, 3, 'only the new ornament (span 
 const thu = ornaments()[1];
 assert.ok(thu.classList.contains('is-new'), 'the newly earned ornament hangs itself');
 assert.ok(!tue.classList.contains('is-new'));
-assert.deepStrictEqual([tue.style.left, thu.style.left], ['46.25%', '53.75%'], 'two ornaments share the centre');
+assert.deepStrictEqual([tue.style.left, thu.style.left], ['43.2%', '56.8%'], 'two ornaments share the centre');
 assert.strictEqual(thu.dataset.wd, '4', 'tilt follows the weekday, not insertion order');
 
 Banner.render(el, nov, sum(['2026-11-03'], ['2026-11-05', true]), { pop: new Set(['2026-11-05']) });

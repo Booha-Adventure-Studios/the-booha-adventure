@@ -72,8 +72,8 @@ const index = readFamily('index.html');
 // the atmospheric string lights.
 assert.strictEqual((index.match(/class="stringLights"/g) || []).length, 1,
   'atmospheric string lights stay on the first screen only');
-assert.ok(/<div class="hubTitle">[\s\S]*id="hubOrnamentBanner"[\s\S]*class="hubHeading"/.test(index),
-  'the hub title carries the ornament banner above the heading');
+assert.ok(/<div class="hubTitle">[\s\S]*class="hubHeading"[\s\S]*id="hubOrnamentBanner"/.test(index),
+  'the ornament banner hangs under the hub title');
 const bannerSandbox = { console, Date, Math, JSON };
 bannerSandbox.window = bannerSandbox;
 vm.createContext(bannerSandbox);

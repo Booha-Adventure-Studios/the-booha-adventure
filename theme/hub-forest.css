@@ -1,0 +1,428 @@
+/* theme/hub-forest.css: the Hub. The forest path just before the maze.
+   Same lettering as the intros and the Daily Check. Loaded after hub.css (base,
+   start screen, ornament strand) and before hub-panels.css (panels over the Hub).
+
+   Colors: --hf-line is every border, --hf-maze the Maze button. Each season sets
+   its own two; html[data-season] comes from the season calendar in
+   js/core/booha-skins.js. No dates here.
+
+   Layouts: wide (iPad or computer sideways), tall (iPad upright), phone upright,
+   phone sideways. The markup never moves; only the grid changes. */
+@font-face { font-family: 'BoohaHubTitle'; font-weight: 600; font-display: swap; src: url('../assets/fonts/cinzel-600.woff2') format('woff2'); }
+@font-face { font-family: 'BoohaHubTitle'; font-weight: 900; font-display: swap; src: url('../assets/fonts/cinzel-900.woff2') format('woff2'); }
+
+:root {
+  --hf-title: 'BoohaHubTitle', Georgia, 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  --hf-line: #d9b877;
+  --hf-cream: #fdf0cf;
+  --hf-plate: rgba(10,12,24,.88);
+  --hf-gold: linear-gradient(180deg, #ffe6ab, #e3a443);
+  --hf-maze: linear-gradient(180deg, #5b3d8a, #28184a);
+  --hf-shade: 0 2px 6px #000, 0 0 14px rgba(0,0,0,.8);
+}
+html[data-season="christmas"] { --hf-maze: linear-gradient(180deg, #a3293c, #64101f); }
+html[data-season="winter"]    { --hf-line: #a9d3ee; --hf-maze: linear-gradient(180deg, #2f6f9e, #123450); }
+html[data-season="halloween"] { --hf-line: #ffbc65; --hf-maze: linear-gradient(180deg, #a34a12, #47184f); }
+
+/* ══ Page ══ */
+#hubScene {
+  display: none;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background: linear-gradient(180deg, rgba(5,7,16,.72), rgba(5,7,16,.05) 34%, rgba(5,7,16,.05) 58%, rgba(5,7,16,.66));
+  color: var(--hf-cream);
+  font-family: var(--hf-title);
+}
+#hubScene.active { display: block; }
+.hubScroll {
+  min-height: 100%;
+  display: flex;
+  justify-content: center;
+  padding:
+    calc(18px + var(--safe-top))
+    calc(24px + var(--safe-right))
+    calc(18px + var(--safe-bottom))
+    calc(24px + var(--safe-left));
+}
+.hub {
+  --hf-orb: clamp(84px, 14.5vh, 124px);
+  width: min(1240px, 100%);
+  display: grid;
+  grid-template-columns: minmax(0, 396px) minmax(0, 360px) minmax(0, 260px);
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "head head head"
+    "strand strand strand"
+    "week week week"
+    "sign sign sign"
+    "blitz maze desk";
+  justify-content: space-between;
+  align-items: end;
+  gap: 8px clamp(12px, 2vw, 28px);
+}
+
+/* ══ Buttons that open something ══ */
+.hubUtilityBtn, .hubCurriculumBtn, .hubWeekTab, .weekCardOpen, .hubRecordsBtn {
+  appearance: none;
+  min-height: 56px;
+  padding: 7px 14px;
+  border: 2px solid var(--hf-line);
+  border-radius: 12px;
+  background: var(--hf-plate);
+  color: var(--hf-cream);
+  box-shadow: 0 8px 18px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.14);
+  font: 900 17px/1.12 var(--hf-title);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.hubUtilityBtn, .hubCurriculumBtn, .hubWeekTab, .weekCardOpen, .hubRecordsBtn,
+.hubDcReminder, .mazeCta, .blitzMedal, .hubHomeworkBtn {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 90ms ease, filter 90ms ease;
+}
+.hubUtilityBtn small, .hubCurriculumJp, .hubWeekTabJp, .hubRecordsBtn small {
+  display: block;
+  margin-top: 3px;
+  font-size: 14px;
+  font-weight: 700;
+}
+@media (hover: hover) {
+  .hubUtilityBtn:hover, .hubCurriculumBtn:hover, .hubWeekTab:hover, .weekCardOpen:hover, .hubRecordsBtn:hover,
+  .hubDcReminder:hover, .mazeCta:hover, .blitzMedal:hover, .hubHomeworkBtn:hover { filter: brightness(1.1); }
+}
+.hubUtilityBtn:active, .hubCurriculumBtn:active, .hubWeekTab:active, .weekCardOpen:active, .hubRecordsBtn:active,
+.mazeCta:active, .blitzMedal:active, .hubHomeworkBtn:active { transform: translateY(3px) scale(.98); filter: brightness(.88); }
+.hubUtilityBtn:focus-visible, .hubCurriculumBtn:focus-visible, .hubWeekTab:focus-visible, .weekCardOpen:focus-visible,
+.hubRecordsBtn:focus-visible, .hubDcReminder:focus-visible, .mazeCta:focus-visible, .blitzMedal:focus-visible,
+.hubHomeworkBtn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+/* ══ Top: links, title, class ══ */
+.hubHeader {
+  grid-area: head;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-areas: "links title class";
+  align-items: start;
+  gap: 12px;
+}
+.hubUtilityNav { grid-area: links; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.hubUtilityBtn { position: relative; display: flex; align-items: center; white-space: nowrap; }
+.hubUtilityBtn > span:first-child { flex: 1; }
+.hub-medal-badge {
+  position: absolute; top: -13px; right: -12px;
+  min-width: 28px; height: 28px; padding: 0 6px;
+  border: 2px solid #fff; border-radius: 999px;
+  background: #d3263c; color: #fff;
+  font: 900 14px/24px system-ui, sans-serif; text-align: center;
+  animation: hubMedalPulse 1.8s ease-in-out infinite;
+}
+.hub-medal-badge[hidden] { display: none; }
+#alog-icon-btn.has-new-medals { border-color: #ffd77a; }
+@keyframes hubMedalPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.14); } }
+
+.hubTitle { grid-area: title; text-align: center; }
+.hubHeading {
+  font-size: clamp(38px, 4.1vw, 54px);
+  font-weight: 900;
+  line-height: 1.05;
+  white-space: nowrap;
+  color: #eadbb6;
+  background: linear-gradient(180deg, #fdf6e4 0%, #eadbb6 42%, #b9955a 78%, #8d6a36 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 0 #1a120a) drop-shadow(0 4px 9px rgba(0,0,0,.85));
+}
+.playerGreeting { margin-top: 6px; opacity: 0; transition: opacity 420ms ease; }
+.playerGreeting.show { opacity: 1; }
+.playerGreeting .greetingEn { font-size: 22px; font-weight: 600; line-height: 1.2; color: #f6e9c6; text-shadow: var(--hf-shade); }
+
+.hubCurriculumBtn { grid-area: class; justify-self: end; display: flex; align-items: center; gap: 10px; padding: 5px 14px 5px 10px; }
+.hubCurriculumIcon { flex: none; width: 42px; height: 42px; object-fit: contain; }
+.hubCurriculumName { display: block; white-space: nowrap; }
+.hubCurriculumChevron { font-size: 15px; }
+
+/* Shown by pwa-init.js (inline display) only when the browser offers it. */
+#pwa-install-btn { display: none; }
+.pwaIconBtn {
+  appearance: none; flex: none; cursor: pointer;
+  width: 44px; height: 44px; padding: 0;
+  border: 2px solid var(--hf-line); border-radius: 50%;
+  background: var(--hf-plate); font-size: 18px; line-height: 38px; text-align: center;
+}
+
+/* ══ The week ══ */
+.hub > .ornamentBanner { grid-area: strand; justify-self: center; }
+.hubWeekLayout {
+  grid-area: week;
+  justify-self: center;
+  display: grid;
+  grid-template-columns: auto minmax(0, auto) auto;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 1.6vw, 20px);
+}
+.hubCurrentWeekMount { min-width: 0; }
+.hubWeekTab { white-space: nowrap; }
+.weekCardOpen { display: block; padding: 7px 26px 8px; border-color: rgba(255,255,255,.34); }
+.weekTitle { display: block; font-size: clamp(26px, 2.9vw, 34px); line-height: 1.1; color: #fff6df; }
+.weekDates { display: block; margin-top: 3px; font-size: 16px; font-weight: 600; color: #f3e7c8; }
+
+/* ══ Daily Check not done: a sign hangs in the middle of the path ══ */
+.hubDcReminder {
+  grid-area: sign;
+  appearance: none;
+  position: relative;
+  justify-self: center;
+  align-self: start;
+  width: min(470px, 100%);
+  margin-top: 24px;
+  padding: 12px 16px 13px;
+  border: 0; border-radius: 14px;
+  background: var(--hf-gold);
+  color: #2a1709;
+  box-shadow: 0 12px 28px rgba(0,0,0,.6), 0 0 60px 8px rgba(255,190,90,.6);
+  font-family: var(--hf-title);
+  cursor: pointer;
+  transform-origin: 50% -40px;
+  animation: hubSignSway 3.6s ease-in-out infinite;
+}
+.hubDcReminder::before, .hubDcReminder::after {
+  content: ''; position: absolute; top: -25px; width: 3px; height: 26px; background: var(--hf-line);
+}
+.hubDcReminder::before { left: 9%; }
+.hubDcReminder::after { right: 9%; }
+.hubDcReminder:active { filter: brightness(.9); }
+.hubSignEn { display: block; font-size: clamp(28px, 3vw, 38px); font-weight: 900; line-height: 1.1; }
+.hubSignJp { display: block; margin-top: 4px; font-size: 17px; font-weight: 800; line-height: 1.25; }
+@keyframes hubSignSway { 0%,100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
+
+/* ══ Enter the Maze ══ */
+.mazeCta {
+  grid-area: maze;
+  appearance: none;
+  position: relative;
+  width: 100%;
+  padding: 14px 20px 13px;
+  border: 3px solid var(--hf-line); border-radius: 16px;
+  background: var(--hf-maze);
+  color: #fff6df;
+  box-shadow: 0 12px 26px rgba(0,0,0,.6);
+  font-family: var(--hf-title);
+  text-align: center;
+  cursor: pointer;
+}
+/* The one glow on the Hub: games are waiting. */
+.mazeCta.is-open::before {
+  content: ''; position: absolute; inset: -3px; border-radius: inherit;
+  box-shadow: 0 0 34px 4px rgba(255,205,120,.55);
+  pointer-events: none;
+  animation: hubMazeGlow 3.2s ease-in-out infinite;
+}
+@keyframes hubMazeGlow { 0%,100% { opacity: .45; } 50% { opacity: 1; } }
+.mazeCta.is-complete { background: linear-gradient(180deg, #2b8a58, #0f4a2c); border-color: #9af0c0; }
+.mazeCtaEn { display: block; font-size: clamp(27px, 2.9vw, 34px); font-weight: 900; line-height: 1.12; }
+.mazeCtaJp { display: block; margin-top: 3px; font-size: 18px; font-weight: 800; }
+.hubProgress { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 5px; margin-top: 10px; }
+.hubProgressSegment { height: 10px; border-radius: 5px; background: rgba(255,255,255,.26); }
+.hubProgressSegment.is-complete { background: #ffd27a; box-shadow: 0 0 8px rgba(255,210,122,.6); }
+.hubProgressHint { display: block; margin-top: 8px; font: 700 14px/1.3 system-ui, 'Hiragino Sans', sans-serif; }
+/* A new friend is waiting in the maze (updateMazeFriendCue). */
+.mazeCtaFriend {
+  position: absolute; left: -26px; top: -42px;
+  width: 72px; height: 72px; object-fit: contain; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,240,190,.95) 0%, rgba(255,214,110,.55) 55%, rgba(255,214,110,0) 72%);
+  animation: mazeFriendBob 2.4s ease-in-out infinite;
+}
+.mazeCtaFriend[hidden] { display: none; }
+.mazeCta.has-new-friend { border-color: #ffd66e; }
+@keyframes mazeFriendBob { 0%,100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-3px) rotate(3deg); } }
+
+/* ══ Blitz: three globes. Dark = not cleared this week, lit = cleared ══ */
+.hubBlitzMount { grid-area: blitz; min-width: 0; }
+.blitzStripHeader { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; text-shadow: var(--hf-shade); }
+.blitzStripTitle { font-size: 25px; font-weight: 900; line-height: 1.1; }
+.blitzStripSub { font-size: 17px; font-weight: 800; }
+.blitzArcade.is-perfect-week .blitzStripSub::after { content: " · PERFECT WEEK ✦"; color: #ffd875; font-size: 15px; }
+.blitzMedalItems { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.blitzMedal {
+  appearance: none; min-width: 0; padding: 0; border: 0; background: none;
+  color: var(--hf-cream); font-family: var(--hf-title); text-align: center; cursor: pointer;
+}
+.blitzOrb {
+  position: relative; display: block; overflow: hidden;
+  width: var(--hf-orb); height: var(--hf-orb); margin: 0 auto; border-radius: 50%;
+  box-shadow: 0 14px 18px rgba(0,0,0,.6);
+}
+.blitzOrb img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: .34; }
+.blitzOrb::after {
+  content: ''; position: absolute; inset: 0; border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 24%, rgba(255,255,255,.6) 0 5%, rgba(255,255,255,.12) 16%, rgba(255,255,255,0) 34%),
+    radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 56%, rgba(5,6,14,.62) 100%);
+}
+.blitzOrb { background: #14161d; }
+.blitzMedal.is-record .blitzOrb { box-shadow: 0 0 36px var(--orb, #ffb44d), 0 14px 18px rgba(0,0,0,.6); }
+.blitzMedal.is-record .blitzOrb img { opacity: 1; }
+.blitzBase {
+  position: relative; display: block; width: calc(var(--hf-orb) * .78); height: 13px; margin: -6px auto 0;
+  border-radius: 4px 4px 8px 8px; background: linear-gradient(180deg, #c49a55, #5c3f1c); box-shadow: 0 8px 12px rgba(0,0,0,.6);
+}
+.blitzMedalName { display: block; margin-top: 8px; font-size: 19px; font-weight: 900; line-height: 1.15; text-shadow: var(--hf-shade); }
+.blitzMedalJp { display: block; font-size: 15px; font-weight: 800; line-height: 1.3; color: #ffe0a3; text-shadow: var(--hf-shade); }
+.blitzState {
+  display: block; width: min(104px, 100%); margin: 6px auto 0; padding: 6px 0;
+  border-radius: 9px; background: var(--hf-gold); color: #2a1709; font-size: 15px; font-weight: 900; line-height: 1.25;
+}
+.blitzMedal.is-record .blitzState { background: #1f7a4d; color: #fff; }
+
+/* ══ Homework (a notebook) and Blitz Records ══ */
+.hubDesk { grid-area: desk; display: grid; gap: 18px; min-width: 0; }
+.hubHomeworkBtn {
+  appearance: none; position: relative;
+  min-height: 118px; padding: 10px 12px 10px 44px;
+  border: 0; border-radius: 4px 12px 12px 4px;
+  color: #2b2438;
+  background-color: #f4ecd8;
+  background-image:
+    linear-gradient(90deg, rgba(60,30,10,.35) 0 8px, rgba(190,60,60,0) 8px 28px, rgba(190,60,60,.55) 28px 29px, rgba(0,0,0,0) 29px),
+    repeating-linear-gradient(180deg, rgba(0,0,0,0) 0 27px, rgba(70,100,160,.28) 27px 28px);
+  box-shadow: 6px 7px 0 -1px #e3d7bb, 8px 9px 0 -1px #5b2a21, 0 24px 26px rgba(0,0,0,.6);
+  font: 900 27px/1.1 var(--hf-title);
+  text-align: left;
+  cursor: pointer;
+}
+.hubHomeworkText span { display: block; margin-top: 4px; font-size: 18px; font-weight: 800; }
+/* Items left to copy this week (updateHomeworkCountBadge). */
+.hubHomeworkCount {
+  position: absolute; top: -10px; right: -8px;
+  min-width: 34px; padding: 4px 8px 3px;
+  border-radius: 999px;
+  background: #2c4f86; color: #fffaf0;
+  font: 900 15px/1.3 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  box-shadow: 0 2px 6px rgba(0,0,0,.35);
+  pointer-events: none;
+}
+.hubHomeworkCount[hidden] { display: none; }
+.hubRecordsBtn { width: 100%; font-size: 19px; }
+
+/* Small iPads sideways: room for the links beside the title. */
+@media (max-width: 1100px) { .hubHeading { font-size: 36px; } }
+/* A projector or a big monitor: the same Hub, larger. */
+@media (min-width: 1500px) and (min-height: 860px) { .hub { zoom: 1.2; } }
+
+/* ══ Tall: iPad upright, and narrow windows ══ */
+@media (orientation: portrait), (max-width: 899px) {
+  .hub {
+    --hf-orb: clamp(84px, 13.5vw, 124px);
+    grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "head head"
+      "strand strand"
+      "week week"
+      "sign sign"
+      "maze maze"
+      "blitz desk";
+    gap: 14px 28px;
+  }
+  .hubHeader { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "links class" "title title"; gap: 24px 12px; }
+  .hubHeading { font-size: clamp(38px, 7.2vw, 62px); }
+  .mazeCta { justify-self: center; width: min(560px, 100%); margin-bottom: 8px; }
+  .mazeCtaEn { font-size: 38px; }
+}
+
+/* ══ Phone, upright ══ */
+@media (max-width: 600px) and (orientation: portrait) {
+  .hubScroll { padding: calc(14px + var(--safe-top)) 12px calc(16px + var(--safe-bottom)); }
+  .hub {
+    --hf-orb: 76px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas: "head" "strand" "sign" "week" "maze" "blitz" "desk";
+    gap: 12px;
+  }
+  .hubHeader { gap: 12px 8px; }
+  .hubUtilityNav { gap: 8px; }
+  .hubUtilityBtn, .hubCurriculumBtn, .hubWeekTab, .hubRecordsBtn { min-height: 48px; padding: 5px 9px; font-size: 13px; }
+  .hubUtilityBtn small, .hubCurriculumJp, .hubWeekTabJp, .hubRecordsBtn small { font-size: 12px; }
+  .hubCurriculumIcon { display: none; }
+  .hubHeading { font-size: clamp(26px, 8vw, 40px); }
+  .playerGreeting { margin-top: 2px; }
+  .playerGreeting .greetingEn { font-size: 18px; }
+  .hubDcReminder { margin-top: 18px; width: min(330px, 100%); }
+  .hubSignEn { font-size: 25px; }
+  .hubSignJp { font-size: 14px; }
+  .hubWeekLayout { grid-template-columns: auto minmax(0, 1fr) auto; width: 100%; gap: 8px; }
+  .hubWeekTab { padding: 5px 6px; }
+  .hubWeekTabWord, .weekDatesJp, .hubRecordsWord { display: none; }
+  .weekCardOpen { width: 100%; min-height: 48px; padding: 6px 6px 7px; }
+  .weekTitle { font-size: clamp(15px, 4.5vw, 23px); white-space: nowrap; }
+  .weekDates { font-size: 12px; }
+  .mazeCta { margin-bottom: 4px; }
+  .mazeCtaFriend { left: -8px; top: -34px; width: 62px; height: 62px; }
+  .mazeCtaEn { font-size: 27px; }
+  .mazeCtaJp { font-size: 15px; }
+  .hubDesk { grid-template-columns: minmax(0, 1fr) 118px; gap: 20px; align-items: center; margin-top: 8px; }
+  .hubHomeworkBtn { min-height: 62px; padding: 6px 8px 6px 40px; font-size: 19px; }
+  .hubHomeworkText span { margin-top: 2px; font-size: 14px; }
+  .hubRecordsBtn { min-height: 58px; font-size: 14px; }
+}
+
+/* ══ Phone, sideways: two columns ══ */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 999px) {
+  .hubScroll { padding: calc(8px + var(--safe-top)) calc(12px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(12px + var(--safe-left)); }
+  .hub {
+    --hf-orb: 62px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "head maze" "strand blitz" "sign blitz" "week desk";
+    gap: 6px 18px;
+    align-items: start;
+  }
+  .hubHeader { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "links class" "title title"; gap: 6px 8px; }
+  .hubUtilityNav { gap: 8px; }
+  .hubUtilityBtn, .hubCurriculumBtn, .hubWeekTab, .hubRecordsBtn, .weekCardOpen { min-height: 44px; padding: 3px 9px; font-size: 12px; }
+  .hubUtilityBtn small, .hubCurriculumJp, .hubWeekTabJp, .hubRecordsBtn small { margin-top: 1px; font-size: 11px; }
+  .hubWeekTab { padding: 3px 5px; }
+  .hubWeekLayout { gap: 6px; }
+  .hubCurriculumIcon, .hubWeekTabWord, .weekDatesJp, .hubRecordsWord { display: none; }
+  .hub-medal-badge { top: -7px; right: -8px; min-width: 22px; height: 22px; padding: 0 4px; font-size: 12px; line-height: 18px; }
+  .hubHeading { font-size: clamp(22px, 4vw, 34px); }
+  .playerGreeting { margin-top: 0; }
+  .playerGreeting .greetingEn { font-size: 14px; }
+  .hubDcReminder { margin-top: 12px; padding: 5px 10px 6px; }
+  .hubDcReminder::before, .hubDcReminder::after { top: -13px; height: 14px; }
+  .hubSignEn { font-size: 20px; }
+  .hubSignJp { margin-top: 1px; font-size: 12px; }
+  .hubWeekLayout { width: 100%; grid-template-columns: auto minmax(0, 1fr) auto; }
+  .weekCardOpen { width: 100%; }
+  .weekTitle { font-size: clamp(13px, 2.1vw, 18px); white-space: nowrap; }
+  .weekDates { margin-top: 1px; font-size: 11px; }
+  .mazeCta { margin: 0; padding: 7px 14px 8px; }
+  .mazeCtaEn { font-size: 24px; }
+  .mazeCtaJp { margin-top: 0; font-size: 13px; }
+  .hubProgress { margin-top: 5px; }
+  .hubProgressSegment { height: 7px; }
+  .hubProgressHint { margin-top: 4px; font-size: 11px; }
+  .blitzStripHeader { display: none; }
+  .blitzMedalName { margin-top: 4px; font-size: 14px; }
+  .blitzMedalJp { font-size: 12px; }
+  .blitzState { margin-top: 3px; padding: 3px 0; font-size: 12px; }
+  .hubDesk { grid-template-columns: minmax(0, 1fr) 108px; gap: 16px; }
+  .hubHomeworkBtn { min-height: 46px; padding: 4px 8px 4px 40px; font-size: 16px; }
+  .hubHomeworkText span { margin-top: 1px; font-size: 12px; }
+}
+
+/* ══ Less motion ══ */
+html.hub-reduced-motion .hub-medal-badge, html.hub-low-power .hub-medal-badge,
+html.hub-reduced-motion .hubDcReminder, html.hub-low-power .hubDcReminder,
+html.hub-reduced-motion .mazeCta::before, html.hub-low-power .mazeCta::before,
+html.hub-reduced-motion .mazeCtaFriend, html.hub-low-power .mazeCtaFriend { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .hub-medal-badge, .hubDcReminder, .mazeCta::before, .mazeCtaFriend { animation: none; }
+}

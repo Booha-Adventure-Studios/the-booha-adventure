@@ -16,8 +16,7 @@ assert((index.match(/@keyframes goldShift/g) || []).length === 1, 'goldShift mus
 assert((index.match(/@keyframes goldGlimmer/g) || []).length === 1, 'goldGlimmer must have one shared definition');
 assert(index.includes('id="boohaGhost"') && index.includes('decoding="async"'), 'hero Booha image should decode asynchronously');
 assert((index.match(/loading="lazy" decoding="async"/g) || []).length === 3, 'hidden curriculum icons should be lazy and async');
-assert(index.includes('assets/img/profile.webp" alt="" decoding="async"'), 'profile icon should decode asynchronously');
-assert(index.includes('assets/img/juku-logo.png" alt="" decoding="async"'), 'Juku icon should decode asynchronously');
+assert(index.includes('.webp" alt="" decoding="async"></span><span class="blitzBase"'), 'Blitz globes should decode asynchronously');
 assert(verify.includes('tests/index-css-hints-audit.cjs'), 'verify.sh must run the 22C index audit');
 
 console.log('Index 22C audit passed: duplicate keyframes removed and image decoding hints are scoped safely.');

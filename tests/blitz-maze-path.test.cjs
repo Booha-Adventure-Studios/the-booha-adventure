@@ -118,14 +118,14 @@ assert.strictEqual((() => { const h = harness({ ready: false }); h.ctx.updateMaz
   assert.ok(new RegExp(`addEventListener\\('${ev}', (\\(\\) => setTimeout\\()?updateMazeFriendCue`).test(index), `cue refreshes on ${ev}`));
 // Pass 13: the same close hook also re-renders the ornament banner (Blitz centerpiece).
 assert.match(index, /const relight = \(\) => \{ renderPills\(\); updateMazeFriendCue\(\); renderOrnamentBanner\(\); \};/, 'cue refreshes when a Blitz closes');
-assert.match(index, /mazeButton\.classList\.toggle\('is-complete', !mazeAvailable\);\s*\}\s*updateMazeFriendCue\(\);/, 'cue refreshes with the hub');
+assert.match(index, /mazeButton\.classList\.toggle\('is-complete', !mazeAvailable\);\s*\}\s*renderMazeProgress\(completed\);\s*updateMazeFriendCue\(\);/, 'cue refreshes with the hub');
 assert.match(index, /<img id="mazeCtaFriend" class="mazeCtaFriend" alt="" decoding="async" hidden>/, 'face starts hidden');
 
-// Cue CSS: ring on a pseudo-element (the glow animates box-shadow), motion gated.
-assert.match(index, /\.mazeCta\.has-new-friend::after \{[^}]*border: 3px solid/);
-assert.match(index, /@keyframes mazeFriendBob \{\s*0%, 100% \{ transform: [^}]*\}\s*50% +\{ transform: [^}]*\}\s*\}/, 'bob uses transform only');
-assert.match(index, /html\.hub-reduced-motion \.mazeCtaFriend,\s*html\.hub-low-power \.mazeCtaFriend \{ animation: none; \}/);
-assert.match(index, /@media \(prefers-reduced-motion: reduce\) \{ \.mazeCtaFriend \{ animation: none; \} \}/);
+// Cue CSS: a gold edge on the button, motion gated.
+assert.match(index, /\.mazeCta\.has-new-friend \{ border-color: #ffd66e; \}/);
+assert.match(index, /@keyframes mazeFriendBob \{\s*0%,\s*100% \{ transform: [^}]*\}\s*50% +\{ transform: [^}]*\}\s*\}/, 'bob uses transform only');
+assert.match(index, /html\.hub-reduced-motion \.mazeCtaFriend, html\.hub-low-power \.mazeCtaFriend \{ animation: none; \}/);
+assert.match(index, /@media \(prefers-reduced-motion: reduce\) \{\s*[^{}]*\.mazeCtaFriend \{ animation: none; \}/);
 
 // ── Maze reveal in Christmas colours ─────────────────────────────────────
 const xmas = maze.split('\n').filter(l => l.includes('html[data-season="christmas"] #seasonalUnlock'));

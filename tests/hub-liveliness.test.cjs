@@ -103,7 +103,7 @@ assert.strictEqual((layer[0].match(/class="hlDrift"/g) || []).length, 12);
 assert.strictEqual((layer[0].match(/class="hlGlow"/g) || []).length, 1);
 
 // ── CSS: quiet adds nothing; levels only add; motion rules ──────────────
-const css = slice('/* ══ Hub Pass 11: liveliness', '/* ══ Hub Pass 6: phone layouts');
+const css = index.slice(index.indexOf('/* ══ Hub Pass 11: liveliness'));
 assert.match(css, /\.hubLively \{ position: fixed; inset: 0; z-index: 0; pointer-events: none;/);
 assert.match(css, /\.hubScroll \{ position: relative; z-index: 1; \}/);
 assert.match(css, /\.hlGlow \{[\s\S]*?opacity: 0;/, 'quiet: no glow');

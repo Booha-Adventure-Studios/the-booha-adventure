@@ -50,13 +50,13 @@ for (let n = 0; n <= 7; n++) {
   assert.strictEqual(p.length, n);
   for (let i = 1; i < n; i++) assert.ok(p[i].x > p[i - 1].x, `${n}: days stay in order left to right`);
   p.forEach(o => {
-    assert.ok(Math.abs(o.x - 50) >= 10.5 - 1e-9, `${n}: nothing under the centerpiece`);
-    assert.ok(o.x > 0 && o.x < 100, `${n}: inside the banner`);
+    assert.ok(Math.abs(o.x - 50) >= 15.5 - 1e-9, `${n}: nothing under the centerpiece`);
+    assert.ok(o.x >= 6 && o.x <= 94, `${n}: inside the banner`);
     assert.ok(Math.abs(o.y - Banner.wireY(o.x / 100)) < 0.01, `${n}: on the wire`);
   });
   assert.strictEqual(p.filter(o => o.x < 50).length, Math.ceil(n / 2), `${n}: first half (rounded up) on the left`);
 }
-assert.deepStrictEqual(plain(Banner.positions(2, true)).map(p => p.x), [39.5, 60.5]);
+assert.deepStrictEqual(plain(Banner.positions(2, true)).map(p => p.x), [34.5, 65.5]);
 assert.deepStrictEqual(plain(Banner.positions(3)), plain(Banner.positions(3, false)), 'without it, nothing moves');
 assert.deepStrictEqual(plain(Banner.positions(1)).map(p => p.x), [50]);
 
@@ -106,7 +106,7 @@ assert.ok(c.children[1].children[0].src.endsWith('ornament-november-tree-r2.webp
 assert.ok(c.children[2].src.endsWith('ornament-centerpiece-bow-r1.webp'));
 assert.strictEqual(c.children[2].alt, '');
 assert.ok(!c.classList.contains('is-new'), 'no animation unless asked');
-assert.deepStrictEqual(dayNodes().map(n => n.style.left), ['39.5%', '32%', '60.5%'].map(String).sort((a, b) => 0) && plain(Banner.positions(3, true)).map(p => p.x + '%'),
+assert.deepStrictEqual(dayNodes().map(n => n.style.left), plain(Banner.positions(3, true)).map(p => p.x + '%'),
   'days move aside');
 assert.deepStrictEqual(dayNodes().map(n => n.classList.contains('gold')), [true, false, true], 'gold stays gold');
 assert.strictEqual(el.dataset.centerpiece, '1');
