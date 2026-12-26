@@ -27,13 +27,13 @@ const LOCAL = {
   sharedUx: ['booha_closet_intro_v1', 'hh_return_scene'],
   // Shared local arcade records: intentionally per-iPad. booha_hiscore stores
   // a number only; per-student Invaders records live in the save.
-  sharedArcade: ['booha_hiscore', 'booha_blocks_lb_v2'],
+  sharedArcade: ['booha_hiscore'],
   // Shared local multiplayer records: classmates' names are intentionally
   // visible, always escaped, and labelled "RECORDS ON THIS iPAD".
   sharedMultiplayer: ['booha_liar_machine', 'booha_snap_test_records', 'booha_tug_o_war'],
   // Retired: removal only, never read, written or migrated.
   // booha_dev_worlds moved to sessionStorage (Nov 2026); the old copy is removed.
-  retired: ['booha_dev_worlds', 'booha_blocks_name', 'booha_destruction_round_records_v1',
+  retired: ['booha_dev_worlds', 'booha_blocks_name', 'booha_blocks_lb_v2', 'booha_destruction_round_records_v1',
     'booha_destruction_roster_unlocks_v1', 'booha_week_sealed_seen'],
 };
 

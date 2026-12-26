@@ -302,6 +302,7 @@ const CURRENT_CACHES = {
   // Arcade menus pass 1: the shared look (theme/arcade-menu.css, js/arcade-menu.js) and Booha
   // Dash's new start, Pause, game over and How to Play (booha-dash/dash-menu.js). No bump.
   // Arcade menus pass 2: Booha Blocks' new screens (js/blocks-menu.js), without Google Fonts.
+  // Its name scoreboard is gone.
   // Drifter voices pass 1: utsuroba.html and karasuki.html load the voice files
   // (js/utsuroba-voice.js, js/utsuroba-voice-lines.js) and Talk Time House's tap
   // rules; Karasuki clues follow the quest's reading level (js/karasuki.js).

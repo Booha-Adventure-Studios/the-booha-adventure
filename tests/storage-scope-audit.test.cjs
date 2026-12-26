@@ -14,7 +14,7 @@ const verify = fs.readFileSync(path.join(root, 'verify.sh'), 'utf8');
 // Retired legacy keys may appear only inside a removeItem() call. Strip those
 // calls before checking that nothing else reads or writes the keys.
 const RETIRED = {
-  'booha_blocks.html': ['booha_blocks_name'],
+  'booha_blocks.html': ['booha_blocks_name', 'booha_blocks_lb_v2'],
   'js/destruction_1.js': ['booha_destruction_round_records_v1', 'booha_destruction_roster_unlocks_v1'],
 };
 const withoutRemovals = (src) => src
@@ -23,12 +23,8 @@ const withoutRemovals = (src) => src
 const blocksRest = withoutRemovals(blocks);
 const destructionRest = withoutRemovals(destruction);
 
-assert.match(blocks, /const LB_KEY='booha_blocks_lb_v2';/,
-  'Blocks may keep the shared local leaderboard, but not a shared saved name');
-assert.doesNotMatch(blocksRest, /booha_blocks_name|getSavedName|saveName\s*\(/,
-  'Blocks must not persist or prefill one student\'s name for the next student');
-assert.match(blocks, /nameInput\.value='';/,
-  'Blocks must clear the name field at the start of every submission');
+assert.doesNotMatch(blocksRest, /booha_blocks_name|booha_blocks_lb_v2|getSavedName|saveName\s*\(|<input/,
+  'Blocks must not ask for, store or show student names on the device');
 
 assert.doesNotMatch(destructionRest, /booha_destruction_round_records_v1|booha_destruction_roster_unlocks_v1/,
   'Destruction progress must not use device-wide legacy storage keys');
@@ -53,7 +49,7 @@ const removedKeys = (src) => [...src.matchAll(/removeItem\(\s*'([^']+)'\s*\)/g)]
   .concat([...src.matchAll(/\[\s*('booha_destruction_[^\]]+)\]\.forEach/g)]
     .flatMap((m) => [...m[1].matchAll(/'([^']+)'/g)].map((k) => k[1])));
 assert.deepStrictEqual(removedKeys(blocks).sort(), RETIRED['booha_blocks.html'].slice().sort(),
-  'Blocks must retire exactly booha_blocks_name');
+  'Blocks must retire exactly its saved name and its name scoreboard');
 assert.deepStrictEqual(removedKeys(destruction).sort(), RETIRED['js/destruction_1.js'].slice().sort(),
   'Destruction must retire exactly its two legacy progress keys');
 for (const [name, src] of [['booha_blocks.html', blocks], ['js/destruction_1.js', destruction]]) {

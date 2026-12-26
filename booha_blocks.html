@@ -136,7 +136,7 @@
     <div class="arc-play">
     <button type="button" id="startBtn" class="arc-btn arc-btn--big arc-btn--pink">PLAY<small>スタート</small></button>
       <ul id="homeStats" class="arc-stats"></ul>
-    <button type="button" id="homeRecordsBtn" class="arc-btn ">RECORDS<small>きろく</small></button>
+    <button type="button" id="homeRecordsBtn" class="arc-btn">RECORDS<small>きろく</small></button>
     </div>
   </div>
 </section>
@@ -171,8 +171,7 @@
   </div>
   <div class="arc-menu">
     <button type="button" id="againBtn" class="arc-btn arc-btn--big arc-btn--pink">TRY AGAIN<small>もういちど</small></button>
-    <button type="button" id="overNameBtn" class="arc-btn is-half">ADD NAME<small>なまえを のこす</small></button>
-    <button type="button" id="overRecordsBtn" class="arc-btn is-half">RECORDS<small>きろく</small></button>
+    <button type="button" id="overRecordsBtn" class="arc-btn">RECORDS<small>きろく</small></button>
     <button type="button" id="overExitBtn" class="arc-btn arc-btn--red">EXIT<small>カラスキーに もどる</small></button>
   </div>
 </section>
@@ -189,36 +188,12 @@
   </div>
 </section>
 
-<section id="nameScreen" class="arc-screen arc-split" role="dialog" aria-modal="true" aria-label="Add your name / なまえを のこす" hidden>
-  <div class="arc-head">
-    <h2 id="nameTitle" class="arc-title"></h2>
-    <p class="arc-note">For the scoreboard on this device<small>この たんまつの スコアボードに のこるよ</small></p>
-    <input id="nameInput" class="name-input" type="text" inputmode="text" aria-label="Name / なまえ"
-      autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ブーハー" maxlength="18">
-  </div>
-  <div class="arc-menu">
-    <button type="button" id="nameOkBtn" class="arc-btn arc-btn--big arc-btn--pink">SAVE<small>ほぞんする</small></button>
-    <button type="button" id="nameBackBtn" class="arc-btn ">BACK<small>もどる</small></button>
-  </div>
-</section>
-
 <section id="recordsScreen" class="arc-screen arc-lists" role="dialog" aria-modal="true" aria-label="Records / きろく" hidden>
   <h2 id="recordsTitle" class="arc-title"></h2>
   <ul id="recordsStats" class="arc-stats"></ul>
   <ol id="recentList" class="arc-list" aria-label="Recent runs / さいきんの プレイ"></ol>
   <div class="arc-menu">
-    <button type="button" id="boardBtn" class="arc-btn is-half">SCOREBOARD<small>スコアボード</small></button>
-    <button type="button" id="recordsBackBtn" class="arc-btn arc-btn--pink is-half">BACK<small>もどる</small></button>
-  </div>
-</section>
-
-<section id="boardScreen" class="arc-screen arc-lists" role="dialog" aria-modal="true" aria-label="Scoreboard / スコアボード" hidden>
-  <h2 id="boardTitle" class="arc-title"></h2>
-  <p class="arc-jp">この たんまつの スコアボード</p>
-  <ol id="boardList" class="arc-list is-ranked"></ol>
-  <div class="arc-menu">
-    <button type="button" id="boardResetBtn" class="arc-btn arc-btn--red is-half">RESET<small>ぜんぶ けす</small></button>
-    <button type="button" id="boardBackBtn" class="arc-btn arc-btn--pink is-half">BACK<small>もどる</small></button>
+    <button type="button" id="recordsBackBtn" class="arc-btn arc-btn--pink">BACK<small>もどる</small></button>
   </div>
 </section>
 

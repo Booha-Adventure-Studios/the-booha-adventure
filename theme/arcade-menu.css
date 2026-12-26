@@ -166,7 +166,6 @@
   border: 3px solid var(--edge); border-radius: 15px; background: rgba(66, 34, 88, 0.92);
   font-size: clamp(14px, 2.2vh, 18px); line-height: 1.1; text-align: left; white-space: nowrap;
 }
-.arc-list.is-ranked li:first-child:not(.is-empty) { background: #a8660f; }
 .arc-list b { font-weight: 400; font-size: 1.35em; color: #ffd94a; }
 .arc-list em { font-style: normal; flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 1.15em; }
 .arc-list small { font-size: 12px; color: #e5d3ff; }

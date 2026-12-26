@@ -53,7 +53,7 @@
     {
       "path": "tests/arcade-menus-blocks.test.cjs",
       "status": "verify",
-      "reason": "Arcade menus pass 2: every Blocks screen and button, one question before a score is lost, sleeping buttons after a run, remembered sound, own records kept apart from the device scoreboard, kana only."
+      "reason": "Arcade menus pass 2: every Blocks screen and button, one question before a score is lost, sleeping buttons after a run, remembered sound, own records only, no names kept on the device, kana only."
     },
     {
       "path": "tests/arcade-menus-dash.test.cjs",

@@ -7,11 +7,11 @@
    the keyboard and boots. Nothing here touches the page until showHome(). */
 
 const BLOCKS_GAME='booha_blocks',BLOCKS_MUTE_KEY='booha_blocks_muted';
-const BLOCK_SCREENS=['homeScreen','countScreen','pauseScreen','overScreen','askScreen','nameScreen','recordsScreen','boardScreen','helpScreen'];
+const BLOCK_SCREENS=['homeScreen','countScreen','pauseScreen','overScreen','askScreen','recordsScreen','helpScreen'];
 const OVER_SLEEP_MS=900;          // so a finger still dropping blocks can't skip the score
 const byId=id=>document.getElementById(id);
 const grouped=n=>Number(n||0).toLocaleString('en-US');
-let blockScreen=null,coverStack=[],askAnswer=null,overWakesAt=0,blocksMuted=false,starting=false,nameSaved=false;
+let blockScreen=null,coverStack=[],askAnswer=null,overWakesAt=0,blocksMuted=false,starting=false;
 
 function showScreen(id,focusId){
   BLOCK_SCREENS.forEach(other=>{byId(other).hidden=other!==id;});
@@ -121,11 +121,9 @@ function setPaused(on){
 function showGameOver(){
   const best=resultPreviousBest>0&&score>resultPreviousBest,over=byId('overScreen');
   coverStack=[];
-  nameSaved=false;
   ArcadeMenu.title(byId('overTitle'),best?'NEW BEST!':'BOO... HOO',BLOCKS_GAME);
   byId('overJp').textContent=best?'しんきろく！':'ざんねん！';
   ArcadeMenu.stats(byId('overStats'),[[grouped(score),'SCORE','スコア','gold'],[grouped(Math.max(score,resultPreviousBest)),'BEST','ベスト','pink'],[grouped(linesTotal),'LINES','ライン','blue']]);
-  byId('overNameBtn').disabled=false;
   over.classList.toggle('is-best',best);
   over.classList.add('is-waking');
   overWakesAt=performance.now()+OVER_SLEEP_MS;
@@ -140,8 +138,7 @@ const overAsleep=()=>blockScreen==='overScreen'&&performance.now()<overWakesAt;
 // ── Are you sure? ────────────────────────────────────────────
 const BLOCK_QUESTIONS={
   restart:{title:'START OVER?',jp:'はじめから？',note:["This score won't be saved",'この スコアは のこらないよ'],yes:['RESTART','はじめから'],no:['KEEP PLAYING','つづける'],color:'gold'},
-  exit:{title:'BYE BYE?',jp:'やめる？',note:["This score won't be saved",'この スコアは のこらないよ'],yes:['EXIT','やめる'],no:['KEEP PLAYING','つづける'],color:'red'},
-  reset:{title:'ERASE IT ALL?',jp:'ぜんぶ けす？',note:['Every name on the scoreboard','スコアボードの なまえ ぜんぶ'],yes:['ERASE','けす'],no:['KEEP IT','のこす'],color:'red'}
+  exit:{title:'BYE BYE?',jp:'やめる？',note:["This score won't be saved",'この スコアは のこらないよ'],yes:['EXIT','やめる'],no:['KEEP PLAYING','つづける'],color:'red'}
 };
 function askFirst(kind,yes){
   const q=BLOCK_QUESTIONS[kind];
@@ -224,48 +221,9 @@ function showRecords(){
   coverWith('recordsScreen','recordsBackBtn');
 }
 
-// ── Scoreboard: names typed in on this device ────────────────
-const LB_KEY='booha_blocks_lb_v2';
-// Retired Nov 2026: a device-wide saved name carried one student's name to the
-// next on shared iPads. Remove the old key without reading its value.
-try{localStorage.removeItem('booha_blocks_name');}catch(_){}
-function getBoard(){try{const b=JSON.parse(localStorage.getItem(LB_KEY)||'[]');return Array.isArray(b)?b:[];}catch(_){return[];}}
-function setBoard(a){try{localStorage.setItem(LB_KEY,JSON.stringify(a));}catch(_){}}
-function saveScore(name){
-  name=String(name||'').trim().slice(0,18)||'ブーハー';
-  const b=getBoard();
-  b.push({name,lines:linesTotal,score,level:currentLevel,time:elapsedMs,at:Date.now()});
-  b.sort((a,b2)=>(b2.score-a.score)||(b2.lines-a.lines)||(b2.at-a.at));
-  setBoard(b.slice(0,20));
-}
-function renderBoard(){
-  const board=getBoard();
-  byId('boardList').replaceChildren(...(board.length
-    ?board.map((e,i)=>listRow(`${i+1}`,String(e.name??''),e.score,[`${e.lines||0} LINES`,`LV ${e.level||1}`,shortDate(e.at)]))
-    :[emptyRow('No names yet','まだ なまえが ないよ')]));
-  byId('boardResetBtn').disabled=!board.length;
-}
-function showBoard(){
-  ArcadeMenu.title(byId('boardTitle'),'SCOREBOARD',BLOCKS_GAME);
-  renderBoard();
-  coverWith('boardScreen','boardBackBtn');
-}
-function showName(){
-  if(nameSaved)return;
-  const nameInput=byId('nameInput');
-  ArcadeMenu.title(byId('nameTitle'),'YOUR NAME?',BLOCKS_GAME);
-  // Names are entered per run; do not carry one student's name to the next.
-  nameInput.value='';
-  coverWith('nameScreen','nameInput');
-}
-function submitName(){
-  if(blockScreen!=='nameScreen'||nameSaved)return;
-  nameSaved=true;
-  saveScore(byId('nameInput').value);
-  byId('overNameBtn').disabled=true;       // one name for each run
-  uncover();
-  showBoard();
-}
+// Retired Nov and Dec 2026: names once typed on this device. The scoreboard that
+// showed them is gone, so remove them without reading them.
+try{localStorage.removeItem('booha_blocks_name');localStorage.removeItem('booha_blocks_lb_v2');}catch(_){}
 
 // ── Buttons ──────────────────────────────────────────────────
 function menuButton(id,sound,action){
@@ -287,17 +245,10 @@ menuButton('pauseSoundBtn',null,toggleSound);
 menuButton('pauseHelpBtn',playUiClick,showHelp);
 menuButton('pauseExitBtn',playUiClick,()=>leaveRun('exit',exitToAdventure));
 menuButton('againBtn',null,startRun);
-menuButton('overNameBtn',playUiClick,showName);
 menuButton('overRecordsBtn',playUiClick,showRecords);
 menuButton('overExitBtn',playUiClick,exitToAdventure);
 menuButton('askNoBtn',playUiConfirm,uncover);
 menuButton('askYesBtn',playUiClick,()=>{const yes=askAnswer;uncover();if(yes)yes();});
-menuButton('nameOkBtn',playUiConfirm,submitName);
-menuButton('nameBackBtn',playUiClick,uncover);
-menuButton('boardBtn',playUiClick,showBoard);
 menuButton('recordsBackBtn',playUiClick,uncover);
-menuButton('boardResetBtn',playUiClick,()=>askFirst('reset',()=>{setBoard([]);renderBoard();}));
-menuButton('boardBackBtn',playUiClick,uncover);
 menuButton('helpCloseBtn',playUiConfirm,uncover);
-byId('nameInput')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();submitName();}});
 document.addEventListener('booha:scoreSubmitted',()=>{if(blockScreen==='recordsScreen')renderRecords();});

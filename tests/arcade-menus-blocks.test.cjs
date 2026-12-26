@@ -154,32 +154,14 @@ function open({ storage = {}, entry = {}, referrer = '' } = {}) {
   assert.equal(g.title('overTitle'), 'NEW BEST!');
   await g.wait(1000);
 
-  // A name is optional, typed fresh, saved once a run, and stays on the device.
-  g.click('overNameBtn');
-  assert.equal(g.showing(), 'nameScreen');
-  assert.equal(g.ids.nameInput.value, '');
-  g.key('p', { tagName: 'INPUT' });
-  assert.equal(g.showing(), 'nameScreen', 'typing a p closes nothing');
-  g.ids.nameInput.value = '<b>Sakura</b>';
-  g.click('nameOkBtn');
-  assert.equal(g.showing(), 'boardScreen');
-  assert.match(g.ids.boardList.textContent, /1,200<b>Sakura<\/b>/, 'names are text, never markup');
-  g.click('boardBackBtn'); assert.equal(g.showing(), 'overScreen');
-  g.click('overNameBtn'); assert.equal(g.showing(), 'overScreen');
-  assert.equal(g.run('getBoard().length'), 1);
-
-  // Own records come from the save, never from the device scoreboard.
+  // Own records come from the save. Nothing asks for a name or keeps one on the
+  // device, and what older versions kept is removed.
   g.click('overRecordsBtn');
   assert.match(g.ids.recordsStats.textContent, /800BEST/);
   assert.match(g.ids.recentList.textContent, /No runs yet/);
-  g.click('boardBtn'); g.click('boardResetBtn');
-  assert.equal(g.showing(), 'askScreen');
-  g.click('askNoBtn'); assert.equal(g.run('getBoard().length'), 1);
-  g.click('boardResetBtn'); g.click('askYesBtn');
-  assert.equal(g.showing(), 'boardScreen');
-  assert.equal(g.run('getBoard().length'), 0);
-  assert.match(g.ids.boardList.textContent, /No names yet/);
-  g.click('boardBackBtn'); g.click('recordsBackBtn');
+  assert.deepEqual(Object.keys(open({ storage: { booha_blocks_lb_v2: '[]', booha_blocks_name: 'x', other: '1' } }).storage), ['other']);
+  assert.doesNotMatch(markup, /<input|SCOREBOARD/);
+  g.click('recordsBackBtn');
   assert.equal(g.showing(), 'overScreen');
   g.click('overExitBtn');
   assert.equal(g.box.location.href, 'adventure-profile.html#arcade', 'back to where the player came from');
@@ -222,5 +204,5 @@ function open({ storage = {}, entry = {}, referrer = '' } = {}) {
   for (const file of ['theme/arcade-menu.css', 'js/arcade-menu.js', 'js/blocks-menu.js']) assert.ok(read('sw.js').includes(`\${BASE}/${file}`), file + ' is kept for offline play');
   // iPads too old for these would lose the layout.
   assert.doesNotMatch(read('theme/arcade-menu.css') + read('theme/blocks.css'), /:has\(|color-mix\(/);
-  console.log('Arcade menus, Booha Blocks: start, countdown, Pause, game over, questions, names, records, sound and exits passed.');
+  console.log('Arcade menus, Booha Blocks: start, countdown, Pause, game over, questions, records, sound and exits passed.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

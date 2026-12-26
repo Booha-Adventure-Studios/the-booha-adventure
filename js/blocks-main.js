@@ -100,7 +100,7 @@ window.addEventListener('blur',releaseControls);
 
 // Escape or P: closes what is open, otherwise pauses and goes on again.
 document.addEventListener('keydown',e=>{
-  if(e.repeat||e.target?.tagName==='INPUT'&&e.key!=='Escape')return;
+  if(e.repeat)return;
   if(e.key!=='Escape'&&e.key!=='p'&&e.key!=='P')return;
   if(uncover())return;
   setPaused(!isPaused);
