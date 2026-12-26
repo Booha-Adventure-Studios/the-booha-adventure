@@ -32,14 +32,49 @@
   let runWeek = null;
   let lockedUntil = 0;
   let deadFor = 0;
+  let result = null;
+  let heldInput = null;
+  const pageWeek = Course.weekSeed(new Date());
+  let refreshingWeek = false;
   let warned = -1;
   let shown = {};
 
   function canInteract() {
     const classes = document.documentElement.classList;
-    return !!$('stage') && window.BOOHA_READY === true &&
-      !classes.contains('token-checking') && !classes.contains('bonus-checking') &&
-      !$('booha-install-overlay');
+    if (!$('stage') || window.BOOHA_READY !== true || classes.contains('token-checking') ||
+        classes.contains('bonus-checking') || $('booha-install-overlay')) return false;
+    if (refreshingWeek) return false;
+    if (Course.weekSeed(new Date()) !== pageWeek) {
+      refreshingWeek = true;
+      releaseInput(); music.pause();
+      // The core rechecks the durable weekly save on boot, even if the
+      // student has left this page open through midnight without switching tabs.
+      if (typeof window.location.reload === 'function') window.location.reload();
+      else window.location.href = '../index.html';
+      return false;
+    }
+    return true;
+  }
+
+  function hasCurrentUnlock() {
+    try {
+      const adventure = window.BoohaAdventure;
+      if (!adventure.unlocks.isBonusGameUnlocked('booha_dash')) return false;
+      const calendar = window.CALENDAR;
+      if (calendar && adventure.save) {
+        const week = calendar.getCurriculumWeekOccurrenceKey(calendar.getCurrentCurriculumWeek());
+        if (adventure.save.load().meta?.lastWeeklyKey !== week) return false;
+      }
+      return true;
+    } catch (_) { return false; }
+  }
+
+  function allowPlay() {
+    if (!canInteract()) return false;
+    if (hasCurrentUnlock()) return true;
+    releaseInput(); music.pause();
+    window.location.href = '../index.html';
+    return false;
   }
 
   function loadBest() {
@@ -50,6 +85,8 @@
   }
 
   function newRun() {
+    releaseInput();
+    result = null;
     runWeek = Course.weekSeed(new Date());
     const seed = (practice && parseInt(params.get('week'), 10)) || runWeek;
     // A doorway test starts right in front of its door.
@@ -66,7 +103,8 @@
   }
 
   function play() {
-    if (!canInteract() || performance.now() < lockedUntil) return;
+    if (screen === 'play') { if (run.state.status === 'dead') finish(); return; }
+    if (!allowPlay() || performance.now() < lockedUntil) return;
     loadBest();
     music.start();
     newRun();
@@ -76,14 +114,16 @@
   }
   function pause() {
     if (screen !== 'play') return;
-    run.release();
+    if (run.state.status === 'dead') { finish(); return; }
+    releaseInput();
     music.pause();
     screen = 'pause';
     const s = run.state;
     menu.pause({ score: s.score, streak: s.streak, night: s.section.night });
   }
   function resume() {
-    if (!canInteract()) return;
+    if (screen !== 'pause' || !allowPlay()) return;
+    releaseInput();
     music.start(); music.straighten(); screen = 'play'; menu.play();
   }
   // Leaving a run throws its score away, so ask first.
@@ -93,7 +133,7 @@
   }
   function leave() {
     if (performance.now() < lockedUntil) return;
-    run.release(); music.pause();
+    releaseInput(); music.pause();
     window.location.href = EXIT;
   }
   function toggleMute() {
@@ -113,13 +153,12 @@
     shown = now;
   }
 
-  function finish() {
-    if (screen !== 'play') return;
+  function recordResult() {
+    if (result) return result;
     const s = run.state;
     const previousBest = best;
     let saved = false;
-    if (!practice && runWeek === Course.weekSeed(new Date()) &&
-        window.BoohaAdventure.unlocks.isBonusGameUnlocked('booha_dash')) {
+    if (!practice && runWeek === Course.weekSeed(new Date()) && hasCurrentUnlock()) {
       try {
         const scores = window.BoohaAdventure.scores;
         const attempts = scores.getEntry(SAVE_ID).attempts;
@@ -135,13 +174,22 @@
       }
     }
     if (saved || practice) best = Math.max(best, s.score);
-    const isBest = best > previousBest && previousBest > 0;
-    if (isBest) music.event({ type: 'best' }, s);
+    result = {
+      score: s.score, best, night: s.section.night, isBest: best > previousBest && previousBest > 0, wait: RESTART_LOCK_MS,
+      note: practice ? ['Practice: score not saved', 'れんしゅう：スコアは のこらないよ']
+        : saved ? null : ['Score not saved', 'スコアを ほぞんできなかったよ']
+    };
+    return result;
+  }
+
+  function finish() {
+    if (screen !== 'play' || run.state.status !== 'dead') return;
+    const data = recordResult();
+    releaseInput();
+    if (data.isBest) music.event({ type: 'best' }, run.state);
     screen = 'over';
     lockedUntil = performance.now() + RESTART_LOCK_MS;
-    menu.over({ score: s.score, best, night: s.section.night, isBest, wait: RESTART_LOCK_MS,
-      note: practice ? ['Practice: score not saved', 'れんしゅう：スコアは のこらないよ']
-        : saved ? null : ['Score not saved', 'スコアを ほぞんできなかったよ'] });
+    menu.over(data);
   }
 
   function frame(t) {
@@ -154,6 +202,7 @@
     const s = run.state;
     if (screen === 'play' && s.status === 'playing') {
       run.step(dt * run.bpm / 60);
+      if (s.status === 'dead') recordResult();
       music.tick(run);
       const next = run.next();
       if (next.mode !== 'run' && warned !== next.i && next.start - s.beat < 2) {
@@ -163,6 +212,7 @@
       run.takeEvents().forEach(e => { music.event(e, s); view.event(e, s); });
       hud();
     } else if (screen === 'play') {
+      recordResult();
       deadFor += dt;
       if (deadFor > 0.45) finish();
     } else if (screen === 'start') {
@@ -172,15 +222,27 @@
   }
 
   /* ── While running, the whole screen is one button ──────────────────────────────────── */
-  function down(e) {
-    if (!canInteract()) return;
-    if (screen !== 'play' || e.target.closest && e.target.closest('button, a')) return;
-    if (e.isPrimary === false) return;
-    if (e.cancelable) e.preventDefault();
+  function releaseInput() {
+    heldInput = null;
+    if (run) run.release();
+  }
+  function holdInput(kind, id) {
+    if (heldInput || run.state.status !== 'playing') return;
+    heldInput = { kind, id };
     run.press();
   }
+  function releaseHeld(kind, id) {
+    if (heldInput && heldInput.kind === kind && heldInput.id === id) releaseInput();
+  }
+  const isControl = e => e.target?.closest?.('button, a, input, textarea, select, [contenteditable=true]');
+  function down(e) {
+    if (!canInteract() || screen !== 'play' || isControl(e)) return;
+    if (e.isPrimary === false || (e.button != null && e.button !== 0)) return;
+    if (e.cancelable) e.preventDefault();
+    holdInput('pointer', e.pointerId);
+  }
   document.addEventListener('pointerdown', down);
-  ['pointerup', 'pointercancel'].forEach(n => document.addEventListener(n, () => run.release()));
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => document.addEventListener(n, e => releaseHeld('pointer', e.pointerId)));
   // Safari only unlocks sound on a finished tap.
   ['touchend', 'click'].forEach(n => document.addEventListener(n, () => { if (canInteract() && screen === 'play') music.start(); }));
   document.addEventListener('contextmenu', e => e.preventDefault());
@@ -188,16 +250,24 @@
   document.addEventListener('touchmove', e => { if (screen === 'play' && e.cancelable) e.preventDefault(); }, { passive: false });
   document.addEventListener('keydown', e => {
     if (!canInteract()) return;
-    if (e.code === 'Escape' || e.code === 'KeyP') { if (menu.uncover()) return; if (screen === 'pause') resume(); else pause(); return; }
+    if (e.code === 'Escape' || e.code === 'KeyP') {
+      if (!e.repeat) { if (menu.uncover()) return; if (screen === 'pause') resume(); else pause(); }
+      return;
+    }
     if (e.code !== 'Space' && e.code !== 'ArrowUp') return;
-    if (screen !== 'play' && (menu.covered || e.target.closest && e.target.closest('button, a'))) return;
+    if (isControl(e) || (screen !== 'play' && menu.covered)) return;
     e.preventDefault();
     if (e.repeat) return;
-    if (screen === 'play') run.press();
+    if (screen === 'play') holdInput('key', e.code);
     else if (screen === 'pause') resume(); else play();
   });
-  document.addEventListener('keyup', e => { if (e.code === 'Space' || e.code === 'ArrowUp') run.release(); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); music.pause(); } });
+  document.addEventListener('keyup', e => releaseHeld('key', e.code));
+  window.addEventListener('blur', releaseInput);
+  window.addEventListener('pagehide', () => {
+    if (screen === 'play' && run.state.status === 'dead') recordResult();
+    releaseInput(); music.pause();
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); releaseInput(); music.pause(); } });
 
   $('pauseBtn').addEventListener('click', () => { $('pauseBtn').blur(); pause(); });
   $('fullRun').hidden = !practice;
