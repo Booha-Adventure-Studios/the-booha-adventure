@@ -12,7 +12,7 @@
    same screens, sounds, mashing rules and broken-clip handling.
 
    Saved in meta.dailyCheckEvents: 'test_start' (first answer right) and
-   'test_miss' ({ n: question number }). A pass is meta.checkIn[day] with
+   'test_miss' ({ n: question number, type, card: card number }). A pass is meta.checkIn[day] with
    test:true. The day is the one the test was opened on, even past midnight.
    ═══════════════════════════════════════════════════════════════════════ */
 window.BoohaDailyTest = (function () {
@@ -82,6 +82,10 @@ window.BoohaDailyTest = (function () {
 
   /* ── The two cards (theme/index-start.css) ───────────────────────────── */
   function card({ id, title, lines, main, second, onClose }) {
+    if (document.getElementById(id)) return;
+    const previousFocus = document.activeElement;
+    const inertBehind = Array.from(document.body.children)
+      .filter(el => el.tagName !== 'SCRIPT' && !el.inert);
     const root = document.createElement('div');
     root.id = id; root.className = 'dcConfirm';
     root.setAttribute('role', 'dialog');
@@ -101,8 +105,23 @@ window.BoohaDailyTest = (function () {
       box.appendChild(p);
     });
     const acts = document.createElement('div'); acts.className = 'dcConfirmActs';
-    const close = then => { document.removeEventListener('keydown', onKey); root.remove(); then(); };
-    const onKey = e => { if (e.key === 'Escape') close(onClose); };
+    let closed = false;
+    const close = then => {
+      if (closed) return;
+      closed = true;
+      document.removeEventListener('keydown', onKey);
+      root.remove();
+      inertBehind.forEach(el => { el.inert = false; });
+      if (previousFocus?.isConnected) previousFocus.focus();
+      then();
+    };
+    const onKey = e => {
+      if (e.key === 'Escape') { e.preventDefault(); close(onClose); }
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        (document.activeElement === main.el ? second.el : main.el).focus();
+      }
+    };
     [[main, 'startMain'], [second, 'startSecond']].forEach(([b, cls]) => {
       const button = document.createElement('button'); button.type = 'button'; button.className = cls;
       [['startEn', b.en], ['startJp', b.jp]].forEach(([c, text]) => {
@@ -114,6 +133,7 @@ window.BoohaDailyTest = (function () {
       b.el = button;
     });
     box.appendChild(acts); root.appendChild(box);
+    inertBehind.forEach(el => { el.inert = true; });
     document.body.appendChild(root);
     document.addEventListener('keydown', onKey);
     main.el.focus();
@@ -148,8 +168,10 @@ window.BoohaDailyTest = (function () {
       test: {
         length: LENGTH,
         build,
-        onAnswer(content, n, right) {
-          if (!right) DC().recordEvent('test_miss', content.curr, { day: content.day, detail: { n } });
+        onAnswer(content, n, right, question) {
+          if (!right) DC().recordEvent('test_miss', content.curr, {
+            day: content.day, detail: { n, type: question.type, card: question.answerN }
+          });
           else if (n === 1) DC().recordEvent('test_start', content.curr, { day: content.day });
         },
         onMiss() {

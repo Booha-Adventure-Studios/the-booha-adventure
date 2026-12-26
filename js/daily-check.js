@@ -993,7 +993,7 @@ window.BoohaDailyCheck = (function () {
     const onCancel = typeof opts.onCancel === 'function' ? opts.onCancel : onSkip;
     const fixedCurr = ['pb', 'br', 'bc'].includes(opts.curr) ? opts.curr : null;
     // The Daily Test uses this same quiz: { build(content) → quiz items,
-    // onAnswer(content, number, right), onMiss() }. See js/daily-test.js.
+    // onAnswer(content, number, right, question), onMiss() }. See js/daily-test.js.
     const test = opts.test || null;
     const mode = test ? 'test' : opts.mode === 'retake' ? 'retake' : 'check';
     // Closing today's first check with × is recorded as 'closed' (it does not
@@ -1658,10 +1658,14 @@ window.BoohaDailyCheck = (function () {
             watch?.forget();
             if (panel) panel.reveal();
             const isRight = choice.n === q.answerN;
-            // Saved at once: closing the page now does not undo the answer.
-            if (test) test.onAnswer(content, qi + 1, isRight);
+            // Consume the attempt and save a perfect test before feedback.
+            if (test) test.onAnswer(content, qi + 1, isRight, q);
+            let testSaved;
             if (isRight) {
               correct++;
+              if (test && correct === day.quiz.length) {
+                testSaved = write('done', 100, content.curr, content.day, true);
+              }
               combo++;
               b.classList.add('right');
               const r = root.getBoundingClientRect();
@@ -1694,7 +1698,7 @@ window.BoohaDailyCheck = (function () {
               audioHook = null;
               if (test && !isRight) { teardown(); test.onMiss(); return; }
               qi++;
-              if (qi >= day.quiz.length) finish();
+              if (qi >= day.quiz.length) finish(testSaved);
               else showQ();
             };
             const voiceDone = () => { waitVoice = false; go(); };
@@ -1726,7 +1730,7 @@ window.BoohaDailyCheck = (function () {
         } else later(openChoices, ANSWER_LOCK_MS);
       }
 
-      function finish() {
+      function finish(testSaved) {
         const pct = Math.round((correct / day.quiz.length) * 100);
         // A test always belongs to the day it was opened.
         const resultDay = () => (test ? content.day : saveDay(content));
@@ -1825,7 +1829,9 @@ window.BoohaDailyCheck = (function () {
           }
         }
 
-        persistResult();
+        if (testSaved === true) renderSuccess();
+        else if (testSaved === false) renderSaveFailure();
+        else persistResult();
       }
 
       showQ();

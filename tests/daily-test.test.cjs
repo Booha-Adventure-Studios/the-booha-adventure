@@ -104,6 +104,66 @@ reset(three());
 DC.recordEvent('test_start', 'pb', { day: today });
 assert.strictEqual(DC.todayState(), 'pending', 'closing a test halfway does not open the Hub');
 
+/* ── Confirmation cards and the real test hooks ── */
+{
+  reset(three());
+  const listeners = new Map();
+  class Element {
+    constructor(tag) { this.tagName = tag.toUpperCase(); this.children = []; this.listeners = {}; this.inert = false; }
+    appendChild(el) { this.children.push(el); el.parent = this; return el; }
+    setAttribute() {}
+    addEventListener(type, fn) { this.listeners[type] = fn; }
+    remove() { this.parent.children = this.parent.children.filter(el => el !== this); this.parent = null; }
+    focus() { assert.ok(!this.inert); document.activeElement = this; }
+    get isConnected() { return this === document.body || !!this.parent?.isConnected; }
+  }
+  const find = (el, pred) => pred(el) ? el : el.children.map(child => find(child, pred)).find(Boolean);
+  Object.assign(document, {
+    body: new Element('body'), createElement: tag => new Element(tag), createTextNode: () => new Element('text'),
+    getElementById: id => find(document.body, el => el.id === id),
+    addEventListener: (type, fn) => listeners.set(type, fn),
+    removeEventListener: (type, fn) => { if (listeners.get(type) === fn) listeners.delete(type); }
+  });
+  const trigger = document.body.appendChild(new Element('button'));
+  const alreadyInert = document.body.appendChild(new Element('div'));
+  alreadyInert.inert = true;
+  trigger.focus();
+  let cancelled = 0, runner;
+  const originalRun = DC.run;
+  DC.run = opts => { runner = opts; };
+  const opts = { onCancel: () => cancelled++, onCheck() {}, onHub() {}, onPass() {} };
+  const press = key => listeners.get('keydown')({ key, preventDefault() {} });
+  DT.open(opts);
+  const dialog = document.getElementById('dtStart');
+  const acts = find(dialog, el => el.className === 'dcConfirmActs');
+  assert.ok(trigger.inert && alreadyInert.inert);
+  assert.strictEqual(document.activeElement, acts.children[0]);
+  press('Tab');
+  assert.strictEqual(document.activeElement, acts.children[1]);
+  press('Tab');
+  assert.strictEqual(document.activeElement, acts.children[0]);
+  DT.open(opts);
+  assert.strictEqual(document.getElementById('dtStart'), dialog, 'duplicate opening keeps one dialog');
+  press('Escape');
+  assert.strictEqual(cancelled, 1);
+  assert.strictEqual(document.activeElement, trigger);
+  assert.ok(!trigger.inert && alreadyInert.inert, 'only the background changed by the dialog is restored');
+  assert.ok(!listeners.has('keydown'));
+
+  DT.open(opts);
+  const start = find(document.getElementById('dtStart'), el => el.className === 'dcConfirmActs').children[0];
+  start.listeners.click();
+  start.listeners.click(); // stale click must do nothing
+  assert.ok(runner && !trigger.inert);
+  runner.test.onAnswer({ curr: 'pb', day: today }, 1, false, { type: 'vocab', answerN: 17 });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(DC.events(today)[0].detail)), { n: 1, type: 'vocab', card: 17 });
+  runner.test.onMiss();
+  assert.ok(trigger.inert && document.getElementById('dtMiss'));
+  press('Escape');
+  assert.ok(!trigger.inert && alreadyInert.inert && !document.getElementById('dtMiss'));
+  DC.run = originalRun;
+}
+
 /* ── Its own day, past midnight, even when the save fails ── */
 reset(three());
 today = dayOf(4); failSave = true;

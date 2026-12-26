@@ -321,7 +321,8 @@ const CURRENT_CACHES = {
   // Forest first screen: theme/index-start.css joins the page cache.
   // Homework notebook: index.html and theme/hub-panels.css must arrive together.
   // Daily Test: js/daily-test.js, js/daily-check.js, theme/index-start.css, theme/profile.css.
-  pages:  'booha-pages-2026-648',
+  // Daily Test: persist the final answer immediately, contain dialog focus, record missed cards.
+  pages:  'booha-pages-2026-649',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first

@@ -824,7 +824,10 @@ function finishCard(root, name = 'card') {
       testRun.quiz = cards.slice(0, 10).map((c, i) => Object.assign(daily.makeQuizItem('pb', c, cards, 'vocab', 's' + i), i === 1 ? { mode: 'listen' } : {}));
       return testRun.quiz;
     },
-    onAnswer(content, n, right) { testRun.log.push([content.day, n, right]); },
+    onAnswer(content, n, right, question) {
+      assert.strictEqual(question, testRun.quiz[n - 1], 'the hook receives the actual question');
+      testRun.log.push([content.day, n, right]);
+    },
     onMiss() { testRun.missed += 1; }
   };
   const startTest = async () => {
@@ -854,11 +857,38 @@ function finishCard(root, name = 'card') {
   for (let i = 0; i < 10; i += 1) {
     if (i === 9) todayKey = '2026-10-01';
     answerNow(true);
-    advance(6000);
+    if (i < 9) advance(6000);
   }
   const passed = save.meta.checkIn['2026-09-30'];
-  assert.ok(passed && !save.meta.checkIn['2026-10-01'], 'a pass belongs to the day it was opened');
+  assert.ok(passed && !save.meta.checkIn['2026-10-01'], 'a pass is saved at the final tap under the opening date');
   assert.deepStrictEqual([passed.st, passed.pct, passed.curr, passed.test], ['done', 100, 'pb', true]);
+  advance(6000);
+  assert.strictEqual(save.meta.checkIn['2026-09-30'].retries.length, 0, 'the result screen does not save the test again');
+
+  await startTest();
+  for (let i = 0; i < 9; i += 1) { answerNow(true); advance(6000); }
+  answerNow(true);
+  findDescendant(overlayNow(), child => child.classList.contains('dc-close')).click();
+  advance(6000);
+  assert.ok(!overlayNow(), 'closing during final-answer feedback dismisses the test');
+  assert.strictEqual(save.meta.checkIn['2026-09-30'].pct, 100, 'closing during feedback preserves the pass');
+  assert.strictEqual(save.meta.checkIn['2026-09-30'].retries.length, 0);
+
+  await startTest();
+  for (let i = 0; i < 9; i += 1) { answerNow(true); advance(6000); }
+  const normalLoad = saveFile.load, normalPatch = saveFile.patch;
+  saveFile.load = () => JSON.parse(JSON.stringify(save));
+  saveFile.patch = () => false;
+  answerNow(true);
+  assert.ok(!save.meta.checkIn['2026-09-30'], 'a failed save must not award a pass');
+  advance(6000);
+  const retrySave = findDescendant(overlayNow(), child => child.textContent.includes('RETRY SAVE'));
+  assert.ok(retrySave, 'a failed final-answer save offers the existing retry screen');
+  saveFile.load = normalLoad;
+  saveFile.patch = normalPatch;
+  retrySave.click();
+  assert.strictEqual(save.meta.checkIn['2026-09-30'].pct, 100);
+  assert.strictEqual(save.meta.checkIn['2026-09-30'].retries.length, 0);
   clock = null;
 
   console.log('Daily Check runtime passed: content loading, day construction, skip/first-attempt/retake records, full 15-card runner, five-question quiz, completion, sync checkpoint, the three-check deal, same-Japanese choices, the listening questions and their fallbacks, the week change at midnight, the speaking turn and its 3-2-1, the play-button cooldown, the mashing rules, sweeps timed to the voice, and the Daily Test on the same quiz hold.');
