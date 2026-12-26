@@ -82,6 +82,94 @@ g = open(store); assert.strictEqual(g.save.goals(1), 7); assert.strictEqual(g.sa
 g.save.meet(ids); g.openLevel(0); g.release('booha', 0.4); g.wait(0.3); g.pause();
 const where = g.gs.booha.x; g.wait(1); assert.strictEqual(g.gs.booha.x, where); assert.ok(g.gs.paused);
 
+// The final block commits the result immediately, including the first-shot
+// gold goal if that block is the last one. The celebration only shows it.
+{
+  const store = blank(), g = open(store);
+  g.loadRound(0); g.startRound(); g.release('heavy', 0.4);
+  const gold = g.gs.blocks.findIndex(b => b.gold);
+  g.gs.blocks.forEach((block, i) => { if (i !== gold) { block.broken = true; g.gs.brokenBlocks++; } });
+  const block = g.gs.blocks[gold];
+  g.damageBlock(block, block.hp, block.x, block.y, 20, gold);
+  assert.ok(g.gs.goalReached);
+  assert.strictEqual(saved(store).goals[1], 7, 'all goals survive closing during the animation');
+  assert.strictEqual(g.submitted.length, 1);
+  g.wait(2);
+  assert.strictEqual(g.last('win').earned, 7);
+  assert.strictEqual(g.submitted.length, 1, 'the card does not submit again');
+  const resumed = open(store);
+  assert.strictEqual(resumed.save.current(), 1);
+  assert.strictEqual(resumed.save.stars(), 3);
+}
+{
+  const store = blank(), g = open(store);
+  g.loadRound(0); g.startRound(); g.knockDown(); g.maybeReachGoal();
+  g.goHome(); g.wait(2);
+  assert.strictEqual(open(store).save.stars(), 2, 'leaving before the victory card keeps the win');
+  assert.strictEqual(g.submitted.length, 1);
+}
+
+// Replays and older checkpoints cannot move the Continue button backwards.
+{
+  const store = blank(), g = open(store);
+  for (let i = 0; i < 6; i++) g.save.win(i, 1);
+  assert.strictEqual(g.save.current(), 6);
+  g.loadRound(0); g.startRound();
+  assert.strictEqual(g.save.current(), 6);
+  g.save.win(0, 7);
+  assert.strictEqual(g.save.current(), 6);
+  assert.strictEqual(g.submitted.at(-1)[2].totalScoreDelta, 2000);
+  g.save.win(0, 7);
+  assert.strictEqual(g.submitted.at(-1)[2].totalScoreDelta, 0, 'a replay with no new goals adds no lifetime points');
+  assert.strictEqual(g.submitted.at(-1)[1], 8000, 'the cumulative high score remains available for weekly records');
+  saved(store).current = 1;
+  assert.strictEqual(open(store).save.current(), 6, 'repair an older rolled-back checkpoint');
+}
+
+// Cancellation and blur lower the sling without consuming a ghost.
+{
+  const g = open(); g.loadRound(0); g.startRound();
+  const at = (x, y) => ({ clientX:x, clientY:y, preventDefault() {}, stopPropagation() {} });
+  const initial = g.bst.left();
+  for (const type of ['touchcancel', 'blur']) {
+    g.onDown(at(g.SLING_X, g.SLING_Y));
+    g.onMove(at(g.SLING_X - 100, g.SLING_Y + 40));
+    assert.ok(g.gs.dragging);
+    g.windowEvents[type]({ type });
+    g.onUp({});
+    assert.ok(!g.gs.dragging && !g.gs.booha.launched);
+    assert.strictEqual(g.bst.left(), initial);
+    assert.strictEqual(g.gs.shotsUsed, 0);
+    assert.strictEqual(g.gs.booha.x, g.SLING_X);
+    assert.strictEqual(g.gs.booha.y, g.SLING_Y);
+  }
+  g.release('heavy', 0.4);
+  assert.ok(g.gs.booha.launched);
+  assert.strictEqual(g.bst.left(), initial - 1);
+}
+
+// Space remains available for native button activation and a paused flight.
+{
+  const g = open(); g.loadRound(0); g.startRound(); g.release('heavy', 0.8); g.wait(0.2);
+  assert.ok(g.tricks.canTap(g.gs.booha));
+  const key = (target, repeat = false) => {
+    let prevented = false;
+    g.windowEvents.keydown({ code:'Space', target, repeat, preventDefault() { prevented = true; } });
+    return prevented;
+  };
+  assert.ok(!key({ closest:() => ({}) }), 'a focused button receives its native keypress');
+  assert.ok(!g.gs.booha.tapped);
+  assert.ok(key(null, true), 'held Space prevents scrolling but does not repeat the trick');
+  assert.ok(!g.gs.booha.tapped);
+  g.pause();
+  assert.ok(!key(null), 'the paused page receives Space normally');
+  assert.ok(!g.gs.booha.tapped);
+  g.gs.paused = false;
+  assert.ok(key(null));
+  assert.ok(g.gs.booha.tapped);
+}
+assert.match(cards, /Gold on first shot/, 'the goal describes the existing first-shot rule');
+
 // 10) Every id the menus use is in the page; Japanese the font can draw; no emoji.
 [...cards.matchAll(/(?:\$|press|label\(\$)\('([A-Za-z]+)'/g)].forEach(m => assert.ok(page.includes(`id="${m[1]}"`) || m[1] === 'downFill', `the page has #${m[1]}`));
 const body = page.slice(page.indexOf('<body')).replace(/<!--[\s\S]*?-->/g, '');

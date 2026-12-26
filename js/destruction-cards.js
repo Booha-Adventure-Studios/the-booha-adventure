@@ -15,7 +15,7 @@
   const GOALS = [
     { en: 'Knock it all down', jp: 'ぜんぶ たおす' },
     { en: 'Save one Booha',    jp: 'ブーハーを ひとり のこす' },
-    { en: 'Gold block first',  jp: 'さいしょに きんの ブロック' }
+    { en: 'Gold on first shot', jp: '1かいめで きんの ブロック' }
   ];
   const RANKS = [
     { title: 'CRACKED IT!',  jp: 'やったね！' },

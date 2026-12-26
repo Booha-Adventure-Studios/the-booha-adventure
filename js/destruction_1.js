@@ -234,7 +234,7 @@
     lastHit: 0, flash: 0,
     hitStop: 0,
     pct: 0, totalBlocks: 0, brokenBlocks: 0,
-    goalReached: false,
+    goalReached: false, winResult: null,
     shotLock: false,
     booha: null,
     blocks: [],
@@ -348,6 +348,7 @@
   function maybeReachGoal() {
     if (gs.phase !== P.PLAY || gs.goalReached || gs.brokenBlocks < gs.totalBlocks) return;
     gs.goalReached = true;
+    recordWin();
     Pop.say('won');
     gs.hushUntil=performance.now()+2600;
     Sound.play(gs.round>=LEVELS.length-1?'finale':'win');
@@ -811,7 +812,7 @@
     sparks.length=0; waves.length=0; impactBursts.length=0; dusts.length=0; confetti.length=0;
     scorchMarks.length=0;
     CRACKS.clear(); shake.v=0;
-    gs.dragging=false; gs.pct=0; gs.brokenBlocks=0; gs.goalReached=false;
+    gs.dragging=false; gs.pct=0; gs.brokenBlocks=0; gs.goalReached=false; gs.winResult=null;
     gs.shotsUsed=0; gs.goldFirst=false; gs.goldGone=false; gs.collapseCount=0; gs.chain=0; gs.hushUntil=0;
     gs.debTimer=0; gs.shotLock=false; gs.flash=0; gs.hitStop=0;
     gs.minis=[]; gs.frozen=new Map(); gs.bounces=0;
@@ -884,17 +885,25 @@
       .filter(g => currentLevel().boohas[g.id]), bst.sel);
   }
 
-  function winLevel() {
-    if (gs.phase !== P.PLAY) return;
+  // Commit the goals before the celebration starts, so closing the page cannot
+  // discard a cleared tower. Keep the card data for the animation's last beat.
+  function recordWin() {
+    if (gs.winResult) return gs.winResult;
     const level = currentLevel(), before = Save.goals(level.id);
     const earned = 1 + (bst.left() > 0 ? 2 : 0) + (gs.goldFirst ? 4 : 0);
     const result = Save.win(gs.round, earned);
-    leavePlay();
-    Cards.win({
+    gs.winResult = {
       number:gs.round+1, earned, before, now:Save.goals(level.id),
       last:gs.round>=LEVELS.length-1, all:result.all, perfect:result.perfect, stars:Save.stars(),
       roomOpened:gs.round+1<LEVELS.length&&LEVELS[gs.round+1].room!==level.room&&result.opened ? ROOMS[LEVELS[gs.round+1].room] : null,
-    });
+    };
+    return gs.winResult;
+  }
+  function winLevel() {
+    if (gs.phase !== P.PLAY) return;
+    const result = recordWin();
+    leavePlay();
+    Cards.win(result);
   }
   function loseLevel() {
     const level = currentLevel();
@@ -912,7 +921,7 @@
   function pause() {
     if (gs.phase !== P.PLAY || gs.paused || gs.goalReached) return;
     gs.paused = true;
-    if (gs.dragging) { gs.dragging = false; if (gs.booha&&!gs.booha.launched) gs.booha = makeBooha(); }
+    cancelDrag();
     Sound.endFall();
     Cards.pause({ number:gs.round+1 });
   }
@@ -1017,7 +1026,6 @@
     if (block.hp<=0) {
       block.broken=true; gs.brokenBlocks++;
       gs.pct=(gs.brokenBlocks/gs.totalBlocks)*100;
-      maybeReachGoal();
       if (gs.booha) gs.booha.damageThisShot=gs.pct;
       if (mat==='bubble') { spawnGlass(block.x,block.y,block.w,block.h); spawnWave(block.x,block.y,'#b7ecff',70); }
       else { spawnSparks(block.x,block.y,mat,spd+4,20); spawnWave(block.x,block.y,m.spark,60); }
@@ -1032,6 +1040,7 @@
         gs.goldGone=true;
         if (gs.shotsUsed===1) { gs.goldFirst=true; Pop.say('gold'); Sound.play('gold', { x:block.x }); }
       }
+      maybeReachGoal();
       showGoals();
       gs.debTimer=18;
       markIndexDirty();
@@ -1441,7 +1450,7 @@
 
   // One tap in the air: the ghost's trick.
   function tapGhost(){
-    if(gs.phase!==P.PLAY||gs.paused)return;
+    if(gs.phase!==P.PLAY||gs.paused||gs.goalReached)return;
     const did=Tricks.tap(gs.booha);
     if(!did||did==='more')return;             // Nightmare: TAP! comes up again
     if(gs.tapHint){ gs.tapHint=false; gs.timeScale=1; }
@@ -1468,8 +1477,14 @@
     if(notch!==gs.stretchAt){gs.stretchAt=notch;Sound.play('stretch',{k:d/MAX_PULL});}
     evt.preventDefault();
   }
+  function cancelDrag(){
+    if(!gs.dragging)return;
+    gs.dragging=false;
+    if(gs.booha&&!gs.booha.launched){ gs.booha.x=SLING_X; gs.booha.y=SLING_Y; }
+  }
   function onUp(evt){
     if(!gs.dragging)return;
+    if(gs.phase!==P.PLAY||gs.paused||gs.goalReached||evt.type==='touchcancel'){ cancelDrag(); return; }
     gs.dragging=false;
     if(!gs.booha||gs.booha.launched||gs.shotLock)return;
     const dx=SLING_X-gs.booha.x,dy=SLING_Y-gs.booha.y,mag=Math.hypot(dx,dy);
@@ -1869,9 +1884,14 @@
     canvas.addEventListener('touchstart', onDown, {passive:false});
     window.addEventListener('touchmove',  onMove, {passive:false});
     window.addEventListener('touchend',   onUp,   {passive:false});
-    canvas.addEventListener('touchcancel', onUp,  {passive:false});
-    window.addEventListener('keydown', e => { if (e.code==='Space'&&gs.booha?.launched) { tapGhost(); e.preventDefault(); } });
-    window.addEventListener('blur', () => { if (gs.dragging) onUp({preventDefault(){}}); });
+    window.addEventListener('touchcancel', cancelDrag, {passive:false});
+    window.addEventListener('keydown', e => {
+      if (e.code!=='Space'||gs.phase!==P.PLAY||gs.paused||gs.goalReached||!gs.booha?.launched) return;
+      if (e.target?.closest?.('button, input, textarea, select, [contenteditable=true]')) return;
+      e.preventDefault();
+      if (!e.repeat) tapGhost();
+    });
+    window.addEventListener('blur', cancelDrag);
     document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
     // The student's save is ready once the core has booted.
     const open=() => { Save.load(); goHome(); };

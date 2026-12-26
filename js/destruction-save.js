@@ -3,7 +3,7 @@
 
    reached   the last open level, counted from 0
    current   the level Continue goes to
-   goals     { level id: 1 cleared + 2 one ghost left over + 4 gold block first }.
+   goals     { level id: 1 cleared + 2 one ghost left over + 4 gold block on the first shot }.
              A goal stays once it is earned, in any try that clears the level.
    misses    { level id: tries lost since the last win }
    met       ghosts and blocks already introduced (blocks as 'block:jelly')
@@ -41,7 +41,9 @@
       if (lost) next.misses[level.id] = lost;
     });
     next.reached = whole(raw.reached, levels.length - 1);
-    next.current = Math.min(next.reached, whole(raw.current, levels.length - 1));
+    const storedReach = Number(raw.reached);
+    next.current = Number.isInteger(storedReach) && storedReach >= 0 && storedReach < levels.length
+      ? next.reached : Math.min(next.reached, whole(raw.current, levels.length - 1));
     const names = list => (Array.isArray(list) ? list.filter(id => typeof id === 'string').slice(0, 40) : []);
     next.met = names(raw.met);
     const taps = raw.taps || {};
@@ -86,18 +88,19 @@
 
   function win(index, earned) {
     const id = levels[index].id, wasDone = allCleared(), wasFull = allStars(), before = data.reached;
-    data.goals[id] = goals(id) | earned;
+    const oldGoals = goals(id);
+    data.goals[id] = oldGoals | earned;
     delete data.misses[id];
     data.reached = Math.max(data.reached, Math.min(levels.length - 1, index + 1));
-    data.current = Math.min(levels.length - 1, index + 1);
+    data.current = Math.max(data.current, Math.min(levels.length - 1, index + 1));
     write();
-    submit();
+    submit((starsIn(data.goals[id]) - starsIn(oldGoals)) * STAR_POINTS);
     return { opened: data.reached > before, all: !wasDone && allCleared(), perfect: !wasFull && allStars() };
   }
-  function submit() {
+  function submit(newPoints) {
     try {
       const scores = window.BoohaScoreSystem || (window.BoohaAdventure && window.BoohaAdventure.scores);
-      if (scores && scores.submit) scores.submit(SCORE_ID, stars() * STAR_POINTS, { completed: allCleared() });
+      if (scores && scores.submit) scores.submit(SCORE_ID, stars() * STAR_POINTS, { completed: allCleared(), totalScoreDelta: newPoints });
     } catch (e) { console.warn('[Booha Destruction] Could not save the score:', e); }
   }
 
@@ -130,7 +133,7 @@
     load, goals, stars, starsIn, cleared, allCleared, allStars, win, miss, canSkip, skip,
     isOpen: index => index <= data.reached,
     current: () => data.current,
-    setCurrent(index) { if (index !== data.current && index <= data.reached) { data.current = index; write(); } },
+    setCurrent(index) { if (index > data.current && index <= data.reached) { data.current = index; write(); } },
     started: () => data.reached > 0 || stars() > 0,
     hasMet: id => data.met.includes(id),
     meet(ids) { ids.forEach(id => { if (!data.met.includes(id)) data.met.push(id); }); write(); },

@@ -141,6 +141,17 @@ fire({ saveId: 'bonus:booha_blocks', score: 5000, completed: true, maxCombo: 7 }
 assert.strictEqual(stored.scores['bonus:booha_blocks'].bestPoints, 0);
 assert.strictEqual(stored.weekly.gamePoints['bonus:booha_blocks'], undefined);
 
+// Collection scores may rise across multiple clears; only newly earned points
+// increase the lifetime total. The high and weekly scores remain cumulative.
+const destruction = 'bonus:booha_destruction';
+BA.scores.submit(destruction, 3000, { totalScoreDelta: 3000 });
+BA.scores.submit(destruction, 4000, { totalScoreDelta: 1000 });
+BA.scores.submit(destruction, 4000, { totalScoreDelta: 0 });
+assert.strictEqual(stored.scores[destruction].totalScore, 4000);
+assert.strictEqual(stored.scores[destruction].highScore, 4000);
+assert.strictEqual(stored.weekly.gameScores[destruction], 4000);
+assert.strictEqual(stored.scores['bonus:booha_blocks'].totalScore, 5000, 'ordinary runs retain their existing totals');
+
 assert.strictEqual(BA.scores.weeklyPointsForGame('pb:vocab_tap'), 3625);
 assert.strictEqual(BA.scores.weeklyCrownForGame('pb:vocab_tap'), true);
 assert.strictEqual(BA.scores.weeklyCrownsFor('pb'), 1);
