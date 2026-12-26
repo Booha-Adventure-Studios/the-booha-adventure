@@ -7,10 +7,10 @@
    destruction-save.js (what a student has done), destruction-cards.js (menus and
    the bar on top), destruction-tricks.js (the tap, and how a ghost leaves),
    destruction-sound.js / -songs.js / -music.js, and
-   destruction-pop.js (big words). destruction_levels_1.js holds the towers.
+   destruction-pop.js (big words). destruction-blocks.js and
+   destruction-towers.js hold the blocks and the towers.
 
-   Blocks can carry traits (proof against one ghost) and resist (hurt less by
-   one): hasTrait, getResist, powerBlocked.
+   Blocks can carry traits (proof against one ghost): hasTrait, powerBlocked.
    ===================================================== */
 (() => {
   'use strict';
@@ -34,7 +34,7 @@
   // calm. Counted in physics steps (60 a second), so every device agrees.
   const AFTER_MIN  = 26;
   const AFTER_MAX  = 240;
-  const ULTIMATE_REACH = 165;
+  const ULTIMATE_REACH = 185;
   const ULTIMATE_FUSE  = 16;
   const HIT_COOL   = 130;
   const ROLL_MIN_SPEED = 0.55, ROLL_MAX_SPEED = 11;
@@ -88,7 +88,6 @@
   const impactBursts = [];
   const dusts       = [];
   const confetti    = [];
-  const powers      = [];
   const scorchMarks = [];
   const shake       = { v:0, decay:0.87 };
 
@@ -165,52 +164,52 @@
 
   // ── Booha roster ────────────────────────────────────
   const ROSTER = [
-    { id:'booha', name:'Yellow Booha', jpName:'イエローブーハー',
+    { id:'booha', name:'Yellow Booha', jpName:'イエローブーハー', says:'BOO!',
       img:'./assets/destruction/optimized/booha_helmet_512.webp',
       thumb:'./assets/destruction/optimized/booha_helmet_256.webp',
       power:'normal', trick:'Tap: BOO! Blocks fly', trickJP:'タップで ばあっ！',
       conf:{cols:['#fff','#ffe','#ddf','#fdd','#dfd','#ffd'],sh:['circle','star','sparkle'],sz:[4,10],burst:65,spin:true}},
-    { id:'heavy', name:'Heavy Booha', jpName:'ヘビーブーハー',
+    { id:'heavy', name:'Heavy Booha', jpName:'ヘビーブーハー', says:'BONK!',
       img:'./assets/destruction/optimized/heavy_booha_512.webp',
       thumb:'./assets/destruction/optimized/heavy_booha_256.webp',
       power:'heavy', trick:'Tap: drops straight down', trickJP:'タップで まっすぐ おちる',
       conf:{cols:['#f60','#f90','#fc0','#f40','#fa0','#c30'],sh:['chunk','rect','circle'],sz:[7,18],burst:90,spin:false}},
-    { id:'rock', name:'Rock Booha', jpName:'ロックブーハー',
+    { id:'rock', name:'Rock Booha', jpName:'ロックブーハー', says:'DRRRR!',
       img:'./assets/destruction/optimized/rock_booha_512.webp',
       thumb:'./assets/destruction/optimized/rock_booha_256.webp',
       power:'rock', trick:'Tap: drills through', trickJP:'タップで ドリル',
       conf:{cols:['#9ab','#cde','#678','#e0e','#456','#abc'],sh:['shard','rect','crystal'],sz:[5,13],burst:58,spin:true}},
-    { id:'ice', name:'Ice Booha', jpName:'アイスブーハー',
+    { id:'ice', name:'Ice Booha', jpName:'アイスブーハー', says:'FREEZE!',
       img:'./assets/destruction/optimized/ice_booha_512.webp',
       thumb:'./assets/destruction/optimized/ice_booha_256.webp',
       power:'ice', trick:'Tap: freeze, then smash', trickJP:'タップで こおらせて こわす',
       conf:{cols:['#aef','#dff','#8df','#fff','#bcf','#6df'],sh:['crystal','sparkle','star'],sz:[4,12],burst:80,spin:true}},
-    { id:'fire', name:'Fire Booha', jpName:'ファイアブーハー',
+    { id:'fire', name:'Fire Booha', jpName:'ファイアブーハー', says:'BURN!',
       img:'./assets/destruction/optimized/fire_booha_512.webp',
       thumb:'./assets/destruction/optimized/fire_booha_256.webp',
       power:'fire', trick:'Tap: sticks and burns', trickJP:'タップで くっついて もえる',
       conf:{cols:['#f22','#f70','#fa0','#fe0','#f50','#f33'],sh:['flame','circle','sparkle'],sz:[5,14],burst:105,spin:false}},
-    { id:'princess', name:'Princess Booha', jpName:'プリンセスブーハー',
+    { id:'princess', name:'Princess Booha', jpName:'プリンセスブーハー', says:'ONE, TWO, THREE!',
       img:'./assets/destruction/optimized/princess_booha_512.webp',
       thumb:'./assets/destruction/optimized/princess_booha_256.webp',
       power:'princess', trick:'Tap: one, two, three!', trickJP:'タップで ３にんに わかれる',
       conf:{cols:['#f8c','#fae','#c4a','#fde','#fff','#fbd'],sh:['heart','star','sparkle','circle'],sz:[4,11],burst:125,spin:true}},
-    { id:'rainbow', name:'Rainbow Booha', jpName:'レインボーブーハー',
+    { id:'rainbow', name:'Rainbow Booha', jpName:'レインボーブーハー', says:'BUBBLES!',
       img:'./assets/destruction/optimized/rainbow_booha_512.webp',
       thumb:'./assets/destruction/optimized/rainbow_booha_256.webp',
       power:'rainbow', trick:'Tap: bubbles!', trickJP:'タップで ブロックが あわに なる',
       conf:{cols:['#f06','#f80','#ff0','#0f6','#08f','#80f','#f0f'],sh:['sparkle','star','crystal'],sz:[5,13],burst:130,spin:true}},
-    { id:'nightmare', name:'Nightmare Booha', jpName:'ナイトメアブーハー',
+    { id:'nightmare', name:'Nightmare Booha', jpName:'ナイトメアブーハー', says:'PEEKABOO!',
       img:'./assets/destruction/optimized/nightmare_booha_512.webp',
       thumb:'./assets/destruction/optimized/nightmare_booha_256.webp',
       power:'nightmare', trick:'Tap: gone! Tap: back!', trickJP:'タップで きえて もういちどで でる',
       conf:{cols:['#508','#80c','#b0f','#d4f','#304','#f0f'],sh:['shard','star','sparkle'],sz:[4,13],burst:88,spin:true}},
-    { id:'monster', name:'Monster Booha', jpName:'モンスターブーハー',
+    { id:'monster', name:'Monster Booha', jpName:'モンスターブーハー', says:'BURP!',
       img:'./assets/destruction/optimized/monster_booha_512.webp',
       thumb:'./assets/destruction/optimized/monster_booha_256.webp',
       power:'monster', trick:'Tap: eats blocks', trickJP:'タップで ブロックを たべる',
       conf:{cols:['#0c4','#4f8','#cf0','#0f6','#3a0','#8f0'],sh:['chunk','circle','sparkle'],sz:[6,16],burst:95,spin:false}},
-    { id:'ultimate', name:'Ultimate Booha', jpName:'アルティメットブーハー',
+    { id:'ultimate', name:'Ultimate Booha', jpName:'アルティメットブーハー', says:'BOOM!',
       img:'./assets/destruction/optimized/ultimate_booha_512.webp',
       thumb:'./assets/destruction/optimized/ultimate_booha_256.webp',
       power:'ultimate', trick:'Tap: pulls in, then BOOM!', trickJP:'タップで すいこんで だいばくはつ',
@@ -240,7 +239,6 @@
     booha: null,
     blocks: [],
     debTimer: 0,
-    fireTrail: [],
     minis: [],
     frozen: new Map(),
     bounces: 0,
@@ -316,24 +314,6 @@
     return x + r < -20-SCENE_X || x - r > W + 20 + SCENE_X || y + r < -20-SCENE_Y || y - r > H + 100;
   }
 
-  function hexRGB(hex) {
-    const h = hex.replace('#','');
-    return h.length === 3
-      ? [parseInt(h[0]+h[0],16), parseInt(h[1]+h[1],16), parseInt(h[2]+h[2],16)]
-      : [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16)];
-  }
-  function lighten(hex,a){ const[r,g,b]=hexRGB(hex); return `rgb(${clamp((r+a*255)|0,0,255)},${clamp((g+a*255)|0,0,255)},${clamp((b+a*255)|0,0,255)})`; }
-  function darken(hex,a){ return lighten(hex,-a); }
-
- // ── Resist glow colours (per power) ─────────────────
-  const RESIST_COLORS = {
-    fire:     '#ff4400',
-    ice:      '#00ccff',
-    heavy:    '#ffaa00',
-    rock:     '#888888',
-    rainbow:  '#88ff44',
-    ultimate: '#ff00ff',
-  };
 
   // ── Image loader ────────────────────────────────────
   const imagePromises = new Map();
@@ -488,15 +468,9 @@
       col:'#9900ff', type:'ghost', grav:0, rot:0, rotV:0, decay:rnd(0.04,0.07), ri});
   }
 
-  // ── v4: Trait / resist helpers ───────────────────────
+  // ── Traits ───────────────────────
   function hasTrait(block, trait) {
     return Array.isArray(block.traits) && block.traits.includes(trait);
-  }
-
-  function getResist(block, power) {
-    return block.resist && typeof block.resist[power] === 'number'
-      ? block.resist[power]
-      : 1;
   }
 
   // Returns true if the hit/effect should be fully blocked.
@@ -518,39 +492,9 @@
     return false;
   }
 
-  // Returns a colour to tint the block border based on its dominant trait.
-  // Used by drawBlocks() for visual teaching.
-function traitGlowColor(block) {
-    if (!block.traits || !block.traits.length) {
-      // Resist-only blocks: pick color based on strongest resist key
-      if (block.resist) {
-        const keys = Object.keys(block.resist);
-        if (!keys.length) return null;
-        // Lowest value = strongest resistance
-        const dominant = keys.reduce((a, b) => block.resist[a] <= block.resist[b] ? a : b);
-        return RESIST_COLORS[dominant] || '#dddddd';
-      }
-      return null;
-    }
-    if (hasTrait(block, 'ultimateproof')) return '#ff00ff';
-    if (hasTrait(block, 'fireproof'))     return '#ff4400';
-    if (hasTrait(block, 'iceproof'))      return '#00ccff';
-    if (hasTrait(block, 'heavyproof'))    return '#ffaa00';
-    if (hasTrait(block, 'rockproof'))     return '#888888';
-    if (hasTrait(block, 'rainbowproof'))  return '#88ff44';
-    if (hasTrait(block, 'burnimmune'))    return '#ff6600';
-    if (hasTrait(block, 'freezeimmune'))  return '#aaddff';
-    if (hasTrait(block, 'convertimmune')) return '#ccff88';
-    // Has traits but none matched above — fall back to resist dominant
-    if (block.resist) {
-      const keys = Object.keys(block.resist);
-      if (keys.length) {
-        const dominant = keys.reduce((a, b) => block.resist[a] <= block.resist[b] ? a : b);
-        return RESIST_COLORS[dominant] || '#dddddd';
-      }
-    }
-    return '#dddddd';
-  }
+  // The color of the spark when a ghost can't hurt a block.
+  const PROOF_COLORS = { ultimateproof:'#ff00ff', fireproof:'#ff4400', iceproof:'#00ccff', heavyproof:'#ffaa00', rockproof:'#888888', rainbowproof:'#88ff44' };
+  const proofColor = block => { const trait = (block.traits || []).find(t => PROOF_COLORS[t]); return trait ? PROOF_COLORS[trait] : '#dddddd'; };
 
   // ── The only real explosion ──────────────────────────
   // Ultimate's. The others leave in their own ways (destruction-tricks.js).
@@ -865,12 +809,12 @@ function traitGlowColor(block) {
   function resetRound() {
     Sound.endFall(); Pop.clear();
     sparks.length=0; waves.length=0; impactBursts.length=0; dusts.length=0; confetti.length=0;
-    powers.length=0; scorchMarks.length=0;
+    scorchMarks.length=0;
     CRACKS.clear(); shake.v=0;
     gs.dragging=false; gs.pct=0; gs.brokenBlocks=0; gs.goalReached=false;
     gs.shotsUsed=0; gs.goldFirst=false; gs.goldGone=false; gs.collapseCount=0; gs.chain=0; gs.hushUntil=0;
     gs.debTimer=0; gs.shotLock=false; gs.flash=0; gs.hitStop=0;
-    gs.fireTrail=[]; gs.minis=[]; gs.frozen=new Map(); gs.bounces=0;
+    gs.minis=[]; gs.frozen=new Map(); gs.bounces=0;
     gs.isLastBooha=false; gs.timeScale=1; gs.after=null; gs.tapHint=false;
     gs.dim=0;
     gs.damageConfetti=[];
@@ -948,7 +892,7 @@ function traitGlowColor(block) {
     leavePlay();
     Cards.win({
       number:gs.round+1, earned, before, now:Save.goals(level.id),
-      last:gs.round>=LEVELS.length-1, all:result.all, stars:Save.stars(),
+      last:gs.round>=LEVELS.length-1, all:result.all, perfect:result.perfect, stars:Save.stars(),
       roomOpened:gs.round+1<LEVELS.length&&LEVELS[gs.round+1].room!==level.room&&result.opened ? ROOMS[LEVELS[gs.round+1].room] : null,
     });
   }
@@ -992,7 +936,6 @@ function traitGlowColor(block) {
     };
   }
 
-  // v4: cloneBlock reads traits and resist from level def
   function cloneBlock(def, idx) {
     const y = typeof def.floorOffset==='number' ? FLOOR_Y-def.floorOffset : def.y;
     CRACKS.delete(idx);
@@ -1006,9 +949,7 @@ function traitGlowColor(block) {
       clump:false,                              // part of the frozen lump
       frozen:false, burning:false, burnTimer:0, ringCrack:false, compressY:0,
        
-      // v4: trait & resist system
       traits: Array.isArray(def.traits) ? [...def.traits] : [],
-      resist: def.resist ? {...def.resist} : {},
       gold: false,
       burns: 0,
     };
@@ -1028,9 +969,9 @@ function traitGlowColor(block) {
     }
   }
 
-// ── v4: Block damage ─────────────────────────────────
+// ── Block damage ─────────────────────────────────
   // power param (string|null): the Booha power causing this damage.
-  // Checks powerBlocked() and applies resist scalar before dealing damage.
+  // Checks powerBlocked() first.
   // One shot's blocks are counted together: the bells climb, the number floats
   // up, and 3, 5, 8 and 12 earn a word.
   function countBreak(block, mat) {
@@ -1050,22 +991,17 @@ function traitGlowColor(block) {
     // Check full immunity first
     if (power && powerBlocked(block, power, 'hit')) {
       spawnWave(hx, hy, '#ffffff', 26);
-      spawnImpact(hx, hy, traitGlowColor(block) || '#ffffff', spd, 'immune');
+      spawnImpact(hx, hy, proofColor(block), spd, 'immune');
       block.hitFlash = 0.35;
       block.shake = 0.65;
       addShake(1.5);
       return;
     }
 
-    // Apply damage resistance (scalar 0–1 means less damage)
-    const resist = power ? getResist(block, power) : 1;
-    const actualAmount = amount * resist;
-    if (actualAmount <= 0) return;
-
     const load=supportLoad(block,idx);
     const weakHit=load>1;
-    block.hp -= actualAmount;
-    if (gs.booha) gs.booha.damageThisShot=Math.max(gs.booha.damageThisShot,actualAmount);
+    block.hp -= amount;
+    if (gs.booha) gs.booha.damageThisShot=Math.max(gs.booha.damageThisShot,amount);
     block.shake=weakHit?1.45:1.15; block.hitFlash=1;
     block.compressY=Math.max(block.compressY||0,weakHit?8:3);
     const mat=block.material, m=Blocks.look(block);
@@ -1105,7 +1041,7 @@ function traitGlowColor(block) {
   }
 
    
- // ── v4: Block collision ─────────────────────────────
+ // ── Block collision ─────────────────────────────
   function blockCollide(block, idx) {
     const b=gs.booha; if(!b||!b.launched||block.broken) return;
     if (b.tell||b.leaving||b.stuck) return;
@@ -1127,7 +1063,7 @@ function traitGlowColor(block) {
     sndHit(block.material, spd, cx);
     const power=b.power;
 
-    // v4: immunity checks
+    // Can this ghost hurt it at all?
     const fireImmune     = powerBlocked(block, 'fire',     'hit');
     const iceImmune      = powerBlocked(block, 'ice',      'hit') || powerBlocked(block, 'ice',     'freeze');
     const rainbowImmune  = powerBlocked(block, 'rainbow',  'hit') || powerBlocked(block, 'rainbow', 'convert');
@@ -1145,15 +1081,15 @@ function traitGlowColor(block) {
 
     if (fullyBlocked) {
       spawnWave(cx, cy, '#ffffff', 32);
-      spawnWave(cx, cy, traitGlowColor(block) || '#ffffff', 22);
-      spawnImpact(cx, cy, traitGlowColor(block) || '#ffffff', spd, 'immune');
+      spawnWave(cx, cy, proofColor(block), 22);
+      spawnImpact(cx, cy, proofColor(block), spd, 'immune');
       for (let i = 0; i < 10; i++) {
         const a = rnd(0, Math.PI*2), mag = rnd(2, 7);
         pushCapped(sparks, CAP.sparks, {
           x: cx, y: cy,
           vx: Math.cos(a)*mag, vy: Math.sin(a)*mag - rnd(1, 3),
           life: 1, r: rnd(2, 5),
-          col: traitGlowColor(block) || '#ffffff',
+          col: proofColor(block),
           type: 'dot', grav: 0.18, rot: 0, rotV: 0,
           decay: rnd(0.03, 0.06)
         });
@@ -1455,7 +1391,7 @@ function traitGlowColor(block) {
     gs.isLastBooha=bst.left()===1;
     if (gs.isLastBooha) { Pop.say('last'); Sound.play('lastone'); }
     gs.booha=makeBooha(); gs.bounces=0; gs.tapHint=false;
-    gs.fireTrail=[]; gs.minis=[]; gs.frozen=new Map(); gs.damageConfetti=[];
+    gs.minis=[]; gs.frozen=new Map(); gs.damageConfetti=[];
     showGoals(); showGhosts();
   }
   function advanceSelector() {
@@ -1677,7 +1613,6 @@ function traitGlowColor(block) {
     });
   }
 
-  // v4: drawBlocks — adds trait glow border on immune/resistant blocks
   function drawBlocks(){
     const glowTime=performance.now();
     for(let i=0;i<gs.blocks.length;i++){

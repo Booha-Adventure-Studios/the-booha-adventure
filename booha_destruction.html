@@ -100,6 +100,7 @@
     <div class="home-tools">
       <button id="homeSoundBtn" class="round-btn" type="button" aria-label="Sound on or off / おとの オン・オフ" aria-pressed="true">&#9835;</button>
       <button id="homeHelpBtn" class="round-btn" type="button" aria-label="How to play / あそびかた">?</button>
+      <button id="endingBtn" class="round-btn round-btn--ending" type="button" hidden>The ending<small>エンディング</small></button>
       <button id="exitBtn" class="round-btn round-btn--exit" type="button">Exit<small>おわる</small></button>
     </div>
     <button id="homeBooha" class="home-booha" type="button" aria-label="Booha / ブーハー"><img src="./assets/destruction/optimized/booha_helmet_512.webp" alt="" draggable="false"></button>
@@ -184,6 +185,16 @@
     <div class="card-buttons"><button id="closeBoohasBtn" class="big-btn big-btn--mint" type="button">Back<small>もどる</small></button></div>
   </section>
 
+  <section id="endCard" class="card" role="dialog" aria-modal="true" aria-label="The ending / エンディング" hidden>
+    <div id="endPaper" aria-hidden="true"></div>
+    <h2 class="pop-title"></h2>
+    <p id="endLine" class="card-line"></p>
+    <div id="endCrew"></div>
+    <p id="endStars" class="home-stars"></p>
+    <p class="card-line">Thank you for playing!<small>あそんでくれて ありがとう！</small></p>
+    <div class="card-buttons"><button id="endBtn" class="big-btn big-btn--pink" type="button">BOO!<small>おしまい</small></button></div>
+  </section>
+
   <div id="rotateCard"><i></i><p>Turn me sideways!<small>よこむきに してね</small></p></div>
 
   <script>window.BOOHA_CFG = { canvasId: 'gameCanvas' };</script>
@@ -194,7 +205,6 @@
   <script src="./js/destruction-music.js"></script>
   <script src="./js/destruction-pop.js"></script>
   <script src="./js/destruction-blocks.js"></script>
-  <script src="./js/destruction_levels_1.js"></script>
   <script src="./js/destruction-towers.js"></script>
   <script src="./js/destruction-rooms.js"></script>
   <script src="./js/destruction-save.js"></script>

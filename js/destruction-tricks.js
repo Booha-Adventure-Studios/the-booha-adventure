@@ -30,7 +30,7 @@
   const FIRE_JUMPS = 9, FIRE_GAP = 34, BURN_STEPS = 34, FLARE_STEPS = 20;
   const FAN = 0.3, BUBBLE_REACH = 128, BUBBLES = 8, BUBBLE_STEPS = 44;
   const GONE_STEPS = 75, BACK_SPEED = 18, BACK_BLOCKS = 3, BACK_REACH = 16;
-  const BITES = 5, HUNGRY_STEPS = 18, BITE_REACH = 12, PULL_REACH = 215, PULL_STEPS = 40;
+  const BITES = 5, HUNGRY_STEPS = 18, BITE_REACH = 12, PULL_REACH = 250, PULL_STEPS = 40;
   let k = null;
 
   const between = (a, b) => a + Math.random() * (b - a);

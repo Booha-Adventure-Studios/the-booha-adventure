@@ -2,14 +2,15 @@
    booha_destruction.html, the look in theme/destruction.css.
 
    One card at a time: home, room, win, miss, pause, help, meet (a new ghost),
-   boohas (all ten). Help and boohas open over another card and give it back.
+   boohas (all ten), end (the ending: once every level is cleared, and again with
+   all the stars; then it can be opened from home). Help and boohas open over another card and give it back.
    The engine says what happened (win, miss, goals...) and is told what was
    pressed through init({ play, retry, skip, resume, home, pause, select, ... }). */
 (function () {
   'use strict';
 
   const $ = id => document.getElementById(id);
-  const IDS = ['homeCard', 'roomCard', 'winCard', 'missCard', 'pauseCard', 'helpCard', 'meetCard', 'boohasCard'];
+  const IDS = ['homeCard', 'roomCard', 'winCard', 'missCard', 'pauseCard', 'helpCard', 'meetCard', 'boohasCard', 'endCard'];
   const COLORS = ['gold', 'pink', 'mint', 'blue', 'orange', 'lilac'];
   const GOALS = [
     { en: 'Knock it all down', jp: 'ぜんぶ たおす' },
@@ -72,6 +73,7 @@
     title('homeCard', 'BOOHA DESTRUCTION');
     if (save.started()) label($('startBtn'), 'CONTINUE', `つづき：レベル ${next + 1}`); else label($('startBtn'), 'PLAY', 'スタート');
     $('homeStars').textContent = `★ ${save.stars()} / ${on.levels.length * 3}`;
+    $('endingBtn').hidden = !save.allCleared();
     const box = $('homeRooms');
     box.replaceChildren();
     on.rooms.forEach((room, index) => {
@@ -133,11 +135,11 @@
   }
 
   // ── After a win ────────────────────────────────────────────
-  // data: { number, earned, before, now, last, all, stars, roomOpened }; earned,
+  // data: { number, earned, before, now, last, all, perfect, stars, roomOpened }; earned,
   // before and now hold one bit for each goal.
   function win(data) {
     const got = on.save.starsIn(data.earned);
-    title('winCard', data.all ? 'ALL FLATTENED!' : RANKS[got - 1].title);
+    title('winCard', data.all ? 'ALL FLAT!' : RANKS[got - 1].title);
     $('winJp').textContent = data.all ? 'ぜんぶの タワーを こわした！' : RANKS[got - 1].jp;
     const list = $('winGoals');
     list.replaceChildren();
@@ -151,8 +153,9 @@
     const news = $('winNews');
     news.hidden = !data.roomOpened;
     if (data.roomOpened) label(news, `New room: ${data.roomOpened.en}`, `あたらしい へや：${data.roomOpened.jp}`);
-    if (data.last) label($('nextBtn'), 'Rooms', 'へやを えらぶ'); else label($('nextBtn'), 'NEXT', 'つぎへ');
-    $('nextBtn').onclick = () => { on.sound('confirm'); if (data.last) on.home(); else start(data.number); };
+    const ending = data.all || data.perfect;
+    if (data.last && !ending) label($('nextBtn'), 'Rooms', 'へやを えらぶ'); else label($('nextBtn'), 'NEXT', 'つぎへ');
+    $('nextBtn').onclick = () => { on.sound('confirm'); if (ending) end(); else if (data.last) on.home(); else start(data.number); };
     show('winCard', 'nextBtn');
     if (data.roomOpened) later(1700, () => on.sound('unlock'));
     // The stars slam down one by one. (Booked after show(), which clears timers.)
@@ -194,6 +197,42 @@
     title('boohasCard', 'MY BOOHAS');
     $('boohasList').replaceChildren(...on.roster.map(g => ghostTile(g, on.save.hasMet(g.id))));
     cover('boohasCard', 'closeBoohasBtn');
+  }
+
+  // ── The ending ─────────────────────────────────────────────
+  // All ten jump on one by one and shout their line, then take a bow together.
+  // Tapping one makes it do it again.
+  function end() {
+    const save = on.save, full = save.allStars();
+    title('endCard', full ? 'PERFECT CREW!' : 'YOU DID IT!');
+    label($('endLine'), `${on.levels.length} towers. All flat!`, 'タワーを ぜんぶ こわした！');
+    label($('endStars'), `★ ${save.stars()} / ${on.levels.length * 3}`, full ? 'スターも ぜんぶ！ かんぺき！' : 'スターを ぜんぶ あつめよう！');
+    const crew = $('endCrew'), jump = ghost => { ghost.classList.remove('is-boo'); void ghost.offsetWidth; ghost.classList.add('is-boo'); };
+    const ghosts = on.roster.map((g, i) => {
+      const button = el('button', 'crew-ghost is-off');
+      button.type = 'button'; button.setAttribute('aria-label', `${g.name} / ${g.jpName}`);
+      button.append(el('span', '', g.says), picture(g.thumb));
+      button.addEventListener('click', () => { on.sound('shout', { who: g.id, x: 200 + i * 98 }); jump(button); });
+      return button;
+    });
+    crew.replaceChildren(...ghosts);
+    $('endCard').classList.remove('is-done');
+    on.preview(on.rooms.length - 1);
+    show('endCard');
+    on.sound('start');
+    ghosts.forEach((ghost, i) => later(500 + i * 520, () => { ghost.classList.remove('is-off'); on.sound('shout', { who: on.roster[i].id, x: 200 + i * 98 }); jump(ghost); }));
+    later(500 + ghosts.length * 520 + 350, () => {
+      $('endCard').classList.add('is-done');
+      ghosts.forEach(jump); on.sound('finale');
+      $('endBtn').focus({ preventScroll: true });
+    });
+  }
+  function paper() {                             // the falling paper, made once
+    $('endPaper').replaceChildren(...Array.from({ length: 26 }, (_, i) => {
+      const bit = el('i', `is-${COLORS[i % COLORS.length]}`);
+      bit.style.cssText = `left:${(i * 37 + 4) % 100}%;animation-delay:${-(i * 0.73 % 5)}s;animation-duration:${4 + i * 0.37 % 3}s`;
+      return bit;
+    }));
   }
 
   // ── While playing ──────────────────────────────────────────
@@ -244,6 +283,9 @@
     press('boohasBtn', 'click', boohas);
     press('homeHelpBtn', 'click', () => help());
     press('exitBtn', 'click', () => on.exit());
+    press('endingBtn', 'confirm', end);
+    press('endBtn', 'confirm', () => on.home());
+    paper();
     press('homeSoundBtn', '', () => on.mute());
     press('soundBtn', '', () => on.mute());
     press('pauseBtn', 'click', () => on.pause());
@@ -273,7 +315,7 @@
   function help() { title('helpCard', 'HOW TO PLAY'); cover('helpCard', 'closeHelpBtn'); }
 
   window.DestructionCards = {
-    init, home, room: roomCard, win, miss, meet, pause, play, goals, ghosts, hint, setRoom, sound, help,
+    init, home, room: roomCard, win, miss, meet, pause, play, goals, ghosts, hint, setRoom, sound, help, end,
     fit(scale) { document.documentElement.style.setProperty('--u', `${scale}px`); },
     current: () => open, GOALS
   };

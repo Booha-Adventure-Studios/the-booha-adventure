@@ -50,8 +50,8 @@ assert.ok(!meets()[0][3]); meets()[0][2](); assert.ok(meets()[1][3], 'then the b
 meets()[1][2](); assert.strictEqual(g.gs.phase, 'play'); g.openLevel(0); assert.strictEqual(meets().length, 2, 'only once');
 g = open(s, 5); g.openLevel(0); assert.strictEqual(meets().length, 2 - 2, 'remembered');
 
-// 8) Rooms 1 and 2: real towers. Nothing floats, nothing overlaps, nothing moves before the first shot.
-for (let n = 0; n < 12; n++) {
+// 8) Real towers. Nothing floats, nothing overlaps, nothing moves before the first shot.
+for (let n = 0; n < 30; n++) {
   g.loadRound(n); g.startRound(); const all = g.gs.blocks, start = all.map(b => b.y); assert.ok(all.length >= 14, `level ${n + 1}`);
   all.forEach((a, i) => {
     const feet = a.y + a.h / 2; assert.ok(feet <= 641 && a.x - a.w / 2 > 590 && a.x + a.w / 2 < 1270 && a.y - a.h / 2 > 200, `level ${n + 1} block ${i} is on the stage`);
@@ -60,7 +60,7 @@ for (let n = 0; n < 12; n++) {
   });
   g.wait(1); assert.ok(all.every((b, i) => b.y === start[i]));
 }
-const kinds = new Set(g.LEVELS.slice(0, 12).flatMap(l => l.blocks.map(b => b.material))); assert.strictEqual(kinds.size, 6);
+const kinds = new Set(g.LEVELS.flatMap(l => l.blocks.map(b => b.material))); assert.strictEqual(kinds.size, 6);
 assert.ok(g.LEVELS.every(l => l.blocks.every(b => g.blocks.HITS[b.material])), 'no unknown kinds');
-assert.match(read('booha_destruction.html'), /destruction-blocks\.js[\s\S]*destruction_levels_1\.js[\s\S]*destruction-towers\.js[\s\S]*destruction-rooms\.js/);
-console.log('Booha Destruction pass 6 test passed: six kinds of block and twelve towers that stand up');
+assert.match(read('booha_destruction.html'), /destruction-blocks\.js[\s\S]*destruction-towers\.js[\s\S]*destruction-rooms\.js/);
+console.log('Booha Destruction pass 6 test passed: six kinds of block and thirty towers that stand up');

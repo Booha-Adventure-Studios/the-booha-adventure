@@ -1,6 +1,6 @@
 /* Booha Destruction: five rooms of six levels, and what each level hands out.
 
-   tower   which tower (its id in destruction-towers.js or destruction_levels_1.js)
+   tower   which tower (its id in destruction-towers.js)
    boohas  the ghosts for this level. Few on purpose: the last star needs a plan.
    gold    the gold block (its place in the tower's list, counted from 0)
    The sixth level of a room is its boss tower.
@@ -37,26 +37,26 @@
     { tower: 111, boohas: { heavy: 2, rock: 1, ice: 1 }, gold: 2 },
     { tower: 112, boohas: { heavy: 1, ice: 1, fire: 1 }, gold: 17 },
     // Greenhouse: Princess, then Rainbow
-    { tower: 23, boohas: { booha: 2, heavy: 1, ice: 1, princess: 1 }, gold: 0 },
-    { tower: 22, boohas: { heavy: 2, fire: 1, princess: 2 }, gold: 17 },
-    { tower: 21, boohas: { booha: 1, heavy: 2, fire: 1, rainbow: 1 }, gold: 4 },
-    { tower: 24, boohas: { rock: 1, princess: 1, rainbow: 1 }, gold: 5 },
-    { tower: 27, boohas: { booha: 1, heavy: 1, ice: 1, princess: 1, rainbow: 1 }, gold: 15 },
-    { tower: 30, boohas: { booha: 1, rock: 2, princess: 1, rainbow: 1 }, gold: 11 },
+    { tower: 113, boohas: { booha: 2, heavy: 1, ice: 1, princess: 1 }, gold: 12 },
+    { tower: 114, boohas: { booha: 1, ice: 1, princess: 1 }, gold: 10 },
+    { tower: 115, boohas: { booha: 1, heavy: 2, fire: 1, rainbow: 1 }, gold: 5 },
+    { tower: 116, boohas: { rock: 1, princess: 1, rainbow: 1 }, gold: 5 },
+    { tower: 117, boohas: { booha: 1, heavy: 1, rainbow: 1 }, gold: 15 },
+    { tower: 118, boohas: { heavy: 1, ice: 1, princess: 1, rainbow: 1 }, gold: 1 },
     // Clock Tower: Nightmare, then Monster
-    { tower: 38, boohas: { booha: 1, heavy: 1, ice: 2, nightmare: 1 }, gold: 5 },
-    { tower: 34, boohas: { fire: 1, rainbow: 2, nightmare: 1 }, gold: 7 },
-    { tower: 33, boohas: { booha: 1, heavy: 1, rock: 1, fire: 1, monster: 1 }, gold: 0 },
-    { tower: 31, boohas: { booha: 1, heavy: 1, ice: 1, princess: 1, nightmare: 1 }, gold: 16 },
-    { tower: 37, boohas: { rock: 1, ice: 1, rainbow: 3 }, gold: 0 },
-    { tower: 40, boohas: { heavy: 1, ice: 1, princess: 1, rainbow: 1, monster: 1 }, gold: 4 },
+    { tower: 119, boohas: { booha: 1, heavy: 1, ice: 1, nightmare: 1 }, gold: 5 },
+    { tower: 120, boohas: { fire: 1, rainbow: 2, nightmare: 1 }, gold: 19 },
+    { tower: 121, boohas: { booha: 1, heavy: 1, rock: 1, fire: 1, monster: 1 }, gold: 0 },
+    { tower: 122, boohas: { heavy: 1, ice: 1, princess: 1, nightmare: 1 }, gold: 1 },
+    { tower: 123, boohas: { rock: 1, ice: 1, rainbow: 1, monster: 1 }, gold: 0 },
+    { tower: 124, boohas: { heavy: 1, rock: 1, ice: 1, nightmare: 1, monster: 1 }, gold: 7 },
     // Midnight Feast: Ultimate
-    { tower: 41, boohas: { ice: 1, nightmare: 1, monster: 1, ultimate: 1 }, gold: 19 },
-    { tower: 42, boohas: { rock: 1, princess: 1, rainbow: 1, nightmare: 1, monster: 1 }, gold: 2 },
-    { tower: 46, boohas: { nightmare: 1, monster: 1, ultimate: 2 }, gold: 17 },
-    { tower: 44, boohas: { ice: 1, fire: 2, ultimate: 1 }, gold: 2 },
-    { tower: 48, boohas: { rock: 1, princess: 1, monster: 2, ultimate: 1 }, gold: 1 },
-    { tower: 50, boohas: { ice: 1, fire: 1, rainbow: 1, nightmare: 1, ultimate: 1 }, gold: 0 }
+    { tower: 125, boohas: { ice: 1, nightmare: 1, monster: 1, ultimate: 1 }, gold: 14 },
+    { tower: 126, boohas: { ice: 1, princess: 1, ultimate: 1 }, gold: 2 },
+    { tower: 127, boohas: { heavy: 1, nightmare: 2 }, gold: 17 },
+    { tower: 128, boohas: { rock: 1, nightmare: 1, monster: 1 }, gold: 2 },
+    { tower: 129, boohas: { rock: 2, monster: 1, ultimate: 1 }, gold: 0 },
+    { tower: 130, boohas: { ice: 1, fire: 1, rainbow: 1, nightmare: 1, ultimate: 1 }, gold: 13 }
   ];
 
   window.DESTRUCTION_ROOMS = ROOMS;

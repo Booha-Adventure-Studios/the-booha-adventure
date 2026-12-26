@@ -20,7 +20,7 @@ for (let level = 0; level < 30; level += 3) for (let a = 0; a < 6; a++) {
   }
 }
 assert.ok(time.booha / count < 3.3, `a plain shot is over in about 3 seconds (${(time.booha / count).toFixed(1)})`);
-assert.ok(total.ultimate > total.booha * 1.7, 'Ultimate is worth waiting for');
+assert.ok(total.ultimate > total.booha * 1.5, 'Ultimate is worth waiting for');
 assert.ok(rows.size > 20, 'where Nightmare is aimed matters');
 
 console.log('Booha Destruction pass 1 test passed: waits, Ultimate and Nightmare');

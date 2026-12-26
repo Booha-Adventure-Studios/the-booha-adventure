@@ -9,7 +9,7 @@ const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '../..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const PARTS = ['destruction-sound', 'destruction-songs', 'destruction-music', 'destruction-pop', 'destruction-blocks', 'destruction_levels_1', 'destruction-towers', 'destruction-rooms', 'destruction-save', 'destruction-tricks'];
+const PARTS = ['destruction-sound', 'destruction-songs', 'destruction-music', 'destruction-pop', 'destruction-blocks', 'destruction-towers', 'destruction-rooms', 'destruction-save', 'destruction-tricks'];
 
 // Opens the last line of the engine so a test can reach inside.
 function engine() {

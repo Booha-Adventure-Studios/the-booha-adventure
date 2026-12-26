@@ -82,16 +82,17 @@
   const stars = () => levels.reduce((n, l) => n + starsIn(goals(l.id)), 0);
   const cleared = index => !!(goals(levels[index].id) & 1);
   const allCleared = () => levels.every((_, i) => cleared(i));
+  const allStars = () => stars() === levels.length * 3;
 
   function win(index, earned) {
-    const id = levels[index].id, wasDone = allCleared(), before = data.reached;
+    const id = levels[index].id, wasDone = allCleared(), wasFull = allStars(), before = data.reached;
     data.goals[id] = goals(id) | earned;
     delete data.misses[id];
     data.reached = Math.max(data.reached, Math.min(levels.length - 1, index + 1));
     data.current = Math.min(levels.length - 1, index + 1);
     write();
     submit();
-    return { opened: data.reached > before, all: !wasDone && allCleared() };
+    return { opened: data.reached > before, all: !wasDone && allCleared(), perfect: !wasFull && allStars() };
   }
   function submit() {
     try {
@@ -126,7 +127,7 @@
 
   window.DestructionSave = {
     wantsHint, tapped,
-    load, goals, stars, starsIn, cleared, win, miss, canSkip, skip,
+    load, goals, stars, starsIn, cleared, allCleared, allStars, win, miss, canSkip, skip,
     isOpen: index => index <= data.reached,
     current: () => data.current,
     setCurrent(index) { if (index !== data.current && index <= data.reached) { data.current = index; write(); } },

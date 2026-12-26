@@ -297,6 +297,8 @@ const CURRENT_CACHES = {
   // Booha Destruction pass 5: tap tricks and exits for the other five. No bump.
   // Booha Destruction pass 6: six kinds of block (js/destruction-blocks.js) and new
   // towers for rooms 1 and 2 (js/destruction-towers.js). No bump.
+  // Booha Destruction pass 7: new towers for rooms 3 to 5 and an ending; the old
+  // js/destruction_levels_1.js is gone. No bump.
   // Drifter voices pass 1: utsuroba.html and karasuki.html load the voice files
   // (js/utsuroba-voice.js, js/utsuroba-voice-lines.js) and Talk Time House's tap
   // rules; Karasuki clues follow the quest's reading level (js/karasuki.js).
