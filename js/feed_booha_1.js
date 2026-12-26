@@ -401,6 +401,7 @@
 
   let feedProgress = DEFAULT_PROGRESS();
   let persistenceReady = false;
+  let pendingCatch = null;
   let activeWeek = null, accessExpired = false;
 
   function getSaveSystem() {
@@ -474,13 +475,13 @@
     }
   }
 
-  function writeFeedProgress() {
+  function writeFeedProgress(progress = feedProgress) {
     const save = getSaveSystem();
     if (!save || typeof save.load !== 'function' || typeof save.save !== 'function') return false;
     try {
       const data = save.load();
       if (!data.stats || typeof data.stats !== 'object') data.stats = {};
-      data.stats.feed_booha = normalizeProgress(feedProgress);
+      data.stats.feed_booha = normalizeProgress(progress);
       return save.save(data);
     } catch (e) {
       console.warn('[Feed Booha] Progress save failed:', e);
@@ -603,70 +604,64 @@
     );
   }
 
-  function persistRoundResult(stars, levelScore) {
-    state.campaignScore += levelScore;
-    state.campaignStars += stars;
-    state.campaignComplete = state.levelIndex >= TOTAL_LEVELS - 1;
+  function persistRoundResult(stars, levelScore, streak) {
+    const campaignScore = state.campaignScore + levelScore;
+    const campaignStars = state.campaignStars + stars;
+    const campaignComplete = state.levelIndex >= TOTAL_LEVELS - 1;
+    let isNewBest = false;
 
-    if (!persistenceReady) {
-      syncProgressHud();
-      return false;
+    if (persistenceReady) {
+      const next = normalizeProgress(feedProgress);
+      const key = levelKey(state.levelIndex);
+      next.levelStars[key] = Math.max(Number(next.levelStars[key]) || 0, stars);
+      const previousBestScore = Number(next.levelScores[key]) || 0;
+      isNewBest = previousBestScore > 0 && levelScore > previousBestScore;
+      next.levelScores[key] = Math.max(previousBestScore, levelScore);
+      next.totalStars = LEVELS.reduce((sum, _, i) => sum + (Number(next.levelStars[levelKey(i)]) || 0), 0);
+      if (!next.completedLevels.includes(state.levelIndex + 1)) next.completedLevels.push(state.levelIndex + 1);
+      next.currentLevel = campaignComplete ? 0 : state.levelIndex + 1;
+      next.furthest = Math.max(next.furthest, next.currentLevel);
+      next.currentScore = campaignScore;
+      next.currentStars = campaignStars;
+      next.campaignComplete = campaignComplete;
+      next.lastPlayedAt = Date.now();
+      next.bestStreak = Math.max(next.bestStreak, streak);
+      const scores = getScoreSystem();
+      if (!scores || typeof scores.submit !== 'function') return null;
+      next.bestScore = Math.max(next.bestScore, campaignScore, Number(scores.getHighScore(GAME_ID)) || 0);
+
+      const detail = {
+        saveId: GAME_ID,
+        score: campaignScore,
+        totalScoreDelta: levelScore,
+        completed: campaignComplete,
+        time: campaignComplete && Number.isFinite(next.campaignElapsedMs) ? Math.round(next.campaignElapsedMs) : null,
+        progress: { stats: { feed_booha: next } }
+      };
+      // The core saves the score and this checkpoint in a single write.
+      document.dispatchEvent(new CustomEvent('booha:gameEnd', { detail }));
+      if (!detail.saved) return null;
+      feedProgress = next;
     }
 
-    const key = levelKey(state.levelIndex);
-    const previousBestStars = Number(feedProgress.levelStars[key]) || 0;
-    const previousBestScore = Number(feedProgress.levelScores[key]) || 0;
-    // Only a real improvement over an *established* best counts — a level's
-    // very first clear trivially "beats" a previousBestScore of 0, but that
-    // isn't a meaningful new best worth celebrating.
-    const isNewBest = previousBestScore > 0 && levelScore > previousBestScore;
-
-    feedProgress.levelStars[key] = Math.max(previousBestStars, stars);
-    feedProgress.levelScores[key] = Math.max(previousBestScore, levelScore);
-    feedProgress.totalStars = LEVELS.reduce((sum, _, i) => sum + (Number(feedProgress.levelStars[levelKey(i)]) || 0), 0);
-    if (!feedProgress.completedLevels.includes(state.levelIndex + 1)) {
-      feedProgress.completedLevels.push(state.levelIndex + 1);
-    }
-    feedProgress.currentLevel = state.campaignComplete ? 0 : state.levelIndex + 1;
-    feedProgress.furthest = Math.max(feedProgress.furthest || 0, feedProgress.currentLevel);
-    feedProgress.currentScore = state.campaignScore;
-    feedProgress.currentStars = state.campaignStars;
-    feedProgress.campaignComplete = state.campaignComplete;
-    feedProgress.lastPlayedAt = Date.now();
-
-    const scores = getScoreSystem();
-    if (scores && typeof scores.submit === 'function') {
-      const elapsed = state.campaignComplete && Number.isFinite(feedProgress.campaignElapsedMs)
-        ? Math.round(feedProgress.campaignElapsedMs) : null;
-      document.dispatchEvent(new CustomEvent('booha:gameEnd', {
-        detail: {
-          saveId: GAME_ID,
-          score: state.campaignScore,
-          totalScoreDelta: levelScore,
-          completed: state.campaignComplete,
-          time: elapsed
-        }
-      }));
-      feedProgress.bestScore = Math.max(
-        feedProgress.bestScore,
-        Number(scores.getHighScore(GAME_ID)) || 0
-      );
-    }
-
-    feedProgress.bestScore = Math.max(feedProgress.bestScore, state.campaignScore);
-    writeFeedProgress();
+    state.campaignScore = campaignScore;
+    state.campaignStars = campaignStars;
+    state.campaignComplete = campaignComplete;
     syncProgressHud();
     return isNewBest;
   }
 
   // Playing a level again from the room card: better stars count, the run's score doesn't.
   function persistReplay(stars, levelScore) {
+    const next = normalizeProgress(feedProgress);
     const key = levelKey(state.levelIndex);
-    feedProgress.levelStars[key] = Math.max(Number(feedProgress.levelStars[key]) || 0, stars);
-    feedProgress.levelScores[key] = Math.max(Number(feedProgress.levelScores[key]) || 0, levelScore);
-    feedProgress.totalStars = LEVELS.reduce((sum, _, i) => sum + (Number(feedProgress.levelStars[levelKey(i)]) || 0), 0);
-    writeFeedProgress();
+    next.levelStars[key] = Math.max(Number(next.levelStars[key]) || 0, stars);
+    next.levelScores[key] = Math.max(Number(next.levelScores[key]) || 0, levelScore);
+    next.totalStars = LEVELS.reduce((sum, _, i) => sum + (Number(next.levelStars[levelKey(i)]) || 0), 0);
+    if (persistenceReady && !writeFeedProgress(next)) return false;
+    feedProgress = next;
     syncProgressHud();
+    return true;
   }
 
   // ─────────────────────────────────────────────────
@@ -822,6 +817,7 @@
 
   // The start screen, at any time. Leaving after a cut counts as a miss.
   function goHome() {
+    if (pendingCatch) { pendingCatch = null; breakStreak(); }
     if (state.running && state.cutCount > 0) breakStreak();
     if (state.campaignStartedAt !== null) {
       stopCampaignClock();
@@ -911,6 +907,7 @@
 
   function resetLevel() {
     if (!stillOpen()) return;
+    if (pendingCatch) { finishCatch(); return; }
     CARDS.hide();
     buildLevel(state.levelIndex);
   }
@@ -953,7 +950,7 @@
   }
 
   function nextLevel() {
-    if (!stillOpen()) return;
+    if (!stillOpen() || pendingCatch) return;
     state.nextWaits = false;
     if (state.replayFrom !== null) {        // back to the card after a second try
       state.levelIndex = state.replayFrom;
@@ -1333,13 +1330,25 @@
     const stars      = starsForRound();
     const perfect    = Math.abs(c.x - m.x) < PERFECT_DIST;
     const replay     = state.replayFrom !== null;
-    if (!replay) state.streak++;
-    const streak = replay ? 1 : state.streak;
+    const streak = replay ? 1 : state.streak + 1;
     const levelScore = calculateLevelScore(state.cutCount, stars)
       + Math.min(10, streak - 1) * STREAK_BONUS;
-    const oldBest    = feedProgress.bestScore;
-    if (!replay) feedProgress.bestStreak = Math.max(feedProgress.bestStreak || 0, state.streak);
-    if (replay) persistReplay(stars, levelScore); else persistRoundResult(stars, levelScore);
+    pendingCatch = { stars, perfect, replay, streak, levelScore, oldBest: feedProgress.bestScore, m, c };
+    finishCatch();
+  }
+
+  function finishCatch() {
+    if (!pendingCatch || !stillOpen()) return;
+    const { stars, perfect, replay, streak, levelScore, oldBest, m, c } = pendingCatch;
+    const saved = replay ? persistReplay(stars, levelScore) : persistRoundResult(stars, levelScore, streak) !== null;
+    if (!saved) {
+      SOUND.endFall();
+      CARDS.miss({ saveFailed:true, helpers:0, back:false });
+      return;
+    }
+    if (CARDS.current() === 'missCard') CARDS.hide();
+    pendingCatch = null;
+    if (!replay) state.streak = streak;
     state.wonAt = state.lastTime;
     state.starsWon = stars;
     if (hudStarsEl) {

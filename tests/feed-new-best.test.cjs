@@ -29,15 +29,12 @@ function makePersistRoundResult() {
   // eslint-disable-next-line no-eval
   const levelKey = eval(`(${extractFn('levelKey')})`);
   void levelKey;
-  // getScoreSystem reads `window`, which is undefined here — its own
-  // try/catch already handles that and returns null, so persistRoundResult
-  // skips the scoreboard-submission branch entirely, same as a page with
-  // no BoohaScoreSystem installed.
-  // eslint-disable-next-line no-eval
-  const getScoreSystem = eval(`(${extractFn('getScoreSystem')})`);
-  void getScoreSystem;
-  function writeFeedProgress() {}
-  void writeFeedProgress;
+  const getScoreSystem = () => ({ submit() {}, getHighScore: () => 0 });
+  const normalizeProgress = data => JSON.parse(JSON.stringify(data));
+  const GAME_ID = 'bonus:feed_booha';
+  const CustomEvent = class { constructor(type, options) { this.type = type; this.detail = options.detail; } };
+  const document = { dispatchEvent(e) { e.detail.saved = true; } };
+  void getScoreSystem; void normalizeProgress; void GAME_ID; void CustomEvent; void document;
   function syncProgressHud() {}
   void syncProgressHud;
   // eslint-disable-next-line no-eval
@@ -49,7 +46,7 @@ function freshFeedProgress() {
     levelStars: {}, levelScores: {}, totalStars: 0,
     completedLevels: [], currentLevel: 0, currentScore: 0,
     currentStars: 0, campaignComplete: false, lastPlayedAt: 0,
-    bestScore: 0
+    bestScore: 0, bestStreak: 0, furthest: 0
   };
 }
 
@@ -64,7 +61,7 @@ LEVELS = [{ id: 1 }, { id: 2 }, { id: 3 }];
   state = freshState();
   feedProgress = freshFeedProgress();
   persistenceReady = true;
-  const isNewBest = makePersistRoundResult()(3, 500);
+  const isNewBest = makePersistRoundResult()(3, 500, 1);
   assert.strictEqual(isNewBest, false, 'a first-ever clear should not be a "new best"');
   assert.strictEqual(feedProgress.levelScores['1'], 500, 'the score should still be recorded');
 }
@@ -75,7 +72,7 @@ LEVELS = [{ id: 1 }, { id: 2 }, { id: 3 }];
   feedProgress = freshFeedProgress();
   feedProgress.levelScores['1'] = 500;
   persistenceReady = true;
-  const isNewBest = makePersistRoundResult()(3, 650);
+  const isNewBest = makePersistRoundResult()(3, 650, 1);
   assert.strictEqual(isNewBest, true, 'beating a real previous best should flag isNewBest');
   assert.strictEqual(feedProgress.levelScores['1'], 650, 'the higher score should be recorded');
 }
@@ -86,11 +83,11 @@ LEVELS = [{ id: 1 }, { id: 2 }, { id: 3 }];
   feedProgress = freshFeedProgress();
   feedProgress.levelScores['1'] = 500;
   persistenceReady = true;
-  const tie = makePersistRoundResult()(3, 500);
+  const tie = makePersistRoundResult()(3, 500, 1);
   assert.strictEqual(tie, false, 'tying the previous best should not flag isNewBest');
 
   feedProgress.levelScores['1'] = 500;
-  const lower = makePersistRoundResult()(1, 300);
+  const lower = makePersistRoundResult()(1, 300, 1);
   assert.strictEqual(lower, false, 'a lower score should not flag isNewBest');
   assert.strictEqual(feedProgress.levelScores['1'], 500, 'a lower score must not overwrite the recorded best');
 }
@@ -101,7 +98,7 @@ LEVELS = [{ id: 1 }, { id: 2 }, { id: 3 }];
   state = freshState();
   feedProgress = freshFeedProgress();
   persistenceReady = false;
-  const isNewBest = makePersistRoundResult()(3, 999);
+  const isNewBest = makePersistRoundResult()(3, 999, 1);
   assert.strictEqual(isNewBest, false, 'persistRoundResult should return false, not throw, before persistence is ready');
 }
 

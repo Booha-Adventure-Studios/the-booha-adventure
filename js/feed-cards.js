@@ -144,7 +144,9 @@
 
   // ── A miss ─────────────────────────────────────────────────
   function miss(data) {
-    title('missCard', 'TRY AGAIN?');
+    title('missCard', data.saveFailed ? 'SAVE FAILED' : 'TRY AGAIN?');
+    $('missCard').querySelector('.arc-jp').textContent = data.saveFailed ? 'ほぞんできなかったよ' : 'もういちど？';
+    label($('retryBtn'), data.saveFailed ? 'SAVE AGAIN' : 'TRY AGAIN', data.saveFailed ? 'もういちど ほぞん' : 'もういちど');
     label($('continueBtn'), `HELPER ×${data.helpers}`, `たすけ ×${data.helpers}`);
     $('continueBtn').hidden = $('helperLine').hidden = data.helpers <= 0;
     missReplay = !!data.back;

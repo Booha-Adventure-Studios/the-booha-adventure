@@ -94,15 +94,16 @@
     delete data.misses[id];
     data.reached = Math.max(data.reached, Math.min(levels.length - 1, index + 1));
     data.current = Math.max(data.current, Math.min(levels.length - 1, index + 1));
-    if (!write()) { data = previous; return null; }
-    submit((starsIn(data.goals[id]) - starsIn(oldGoals)) * STAR_POINTS);
+    if (!submit((starsIn(data.goals[id]) - starsIn(oldGoals)) * STAR_POINTS)) { data = previous; return null; }
     return { opened: data.reached > before, all: !wasDone && allCleared(), perfect: !wasFull && allStars() };
   }
   function submit(newPoints) {
     try {
       const scores = window.BoohaScoreSystem || (window.BoohaAdventure && window.BoohaAdventure.scores);
-      if (scores && scores.submit) scores.submit(SCORE_ID, stars() * STAR_POINTS, { completed: allCleared(), totalScoreDelta: newPoints });
-    } catch (e) { console.warn('[Booha Destruction] Could not save the score:', e); }
+      return !!(scores && scores.submit && scores.submit(SCORE_ID, stars() * STAR_POINTS, {
+        completed: allCleared(), totalScoreDelta: newPoints, progress: { pageState: { [PAGE]: data } }
+      }));
+    } catch (e) { console.warn('[Booha Destruction] Could not save the score:', e); return false; }
   }
 
   function miss(id) { data.misses[id] = whole((data.misses[id] || 0) + 1, 99); write(); }
@@ -114,8 +115,9 @@
   }
   function skip(index) {
     if (!canSkip(index)) return false;
+    const previous = { reached: data.reached, current: data.current };
     data.reached = data.current = index + 1;
-    write();
+    if (!write()) { Object.assign(data, previous); return false; }
     return true;
   }
 

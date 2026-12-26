@@ -245,3 +245,22 @@ console.log(`Booha Destruction pass 3 test passed: 30 levels (random shots win $
   assert.equal(g.submitted.length, 1);
   assert.ok(g.last('win'));
 }
+
+
+// Skip advancement waits for its corresponding save.
+{
+  const store = { pageState:{}, unlocks:{}, scores:{} }, g = open(store);
+  g.loadRound(0); g.startRound();
+  for (let i = 0; i < 5; i++) g.save.miss(g.LEVELS[0].id);
+  const patch = g.window.BoohaAdventure.save.patch;
+  g.window.BoohaAdventure.save.patch = () => false;
+  g.last('init').skip();
+  assert.strictEqual(g.gs.round, 0);
+  assert.strictEqual(g.save.current(), 0);
+  assert.strictEqual(store.pageState.booha_destruction.reached, 0);
+  assert.ok(g.last('miss').skipSaveFailed);
+  g.window.BoohaAdventure.save.patch = patch;
+  g.last('init').skip();
+  assert.strictEqual(g.gs.round, 1);
+  assert.strictEqual(store.pageState.booha_destruction.reached, 1);
+}

@@ -271,23 +271,31 @@ function recordInvadersResult(completed, victoryCheckpoint) {
   record.bestCombo = Math.max(record.bestCombo, maxCombo);
   if (thisRun.full) record.highScore = Math.max(record.highScore, runScore);
   record.lastRun = { score:runScore, wave:WS.wave, kills:totalKills, maxCombo, completed, playedAt:Date.now() };
-  if (!saveInvadersRecord(record)) {
+  const needsScore = thisRun.full && (!victoryRecorded || scoreDelta > 0);
+  let saved = false;
+  try {
+    if (needsScore) {
+      const scores = window.BoohaScoreSystem || window.BoohaAdventure?.scores;
+      const next = normalizeInvadersRecord(record);
+      next.updatedAt = Date.now();
+      if (invadersSaveApi() && scores && typeof scores.submit === "function") {
+        saved = !!scores.submit(INVADERS_SAVE_ID, runScore, {
+          completed, maxCombo, totalScoreDelta:scoreDelta,
+          recentRun: { runId, wave:WS.wave, kills:totalKills, lives, completed },
+          progress: { pageState: { [INVADERS_PAGE_ID]: next } },
+        });
+        if (saved) invadersRecord = next;
+      }
+    } else saved = saveInvadersRecord(record);
+  } catch (e) { console.warn("[Booha Invaders] Result could not be saved:", e); }
+  if (!saved) {
     showResultSaveFailure(true);
     nextResultRetry = performance.now() + 2000;
     return false;
   }
   showResultSaveFailure(false);
-  // The page record must succeed before any score is submitted.
-  try {
-    const scores = window.BoohaScoreSystem || window.BoohaAdventure?.scores;
-    if (thisRun.full && (!victoryRecorded || scoreDelta > 0) && scores && typeof scores.submit === "function") {
-      scores.submit(INVADERS_SAVE_ID, runScore, {
-        completed, maxCombo, totalScoreDelta:scoreDelta,
-        recentRun: { runId, wave:WS.wave, kills:totalKills, lives, completed },
-      });
-    }
-    if (window.BoohaSync) BoohaSync.checkpoint("adventure");
-  } catch (e) { console.warn("[Booha Invaders] Score could not be saved:", e); }
+  try { if (window.BoohaSync) BoohaSync.checkpoint("adventure"); }
+  catch (e) { console.warn("[Booha Invaders] Sync checkpoint failed:", e); }
   creditedScore = runScore;
   creditedKills = totalKills;
   if (victoryCheckpoint) victoryRecorded = true;

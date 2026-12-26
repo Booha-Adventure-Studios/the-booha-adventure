@@ -169,6 +169,7 @@ const CLEAR = "bugs.length=0; bugShots.length=0; booShots.length=0; candies.leng
     const save = { pageState: {} };
     g.box.BoohaSaveFile = { key: () => 'student', load: () => save,
       patch: (section, update) => { Object.assign(save[section], update); return true; } };
+    g.box.BoohaScoreSystem = { submit: (_id, _score, opts) => g.box.BoohaSaveFile.patch("pageState", opts.progress.pageState) };
     g.run('startWave(FINAL_WAVE); startEnding(); keepPlaying(); score = 12345; endRun();');
     assert.strictEqual(g.run('loadInvadersRecord().lastRun.completed'), true);
     assert.strictEqual(g.run('loadInvadersRecord().totalDeaths'), 0);

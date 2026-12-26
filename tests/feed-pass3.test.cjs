@@ -31,7 +31,7 @@ function boot(width, height, stats) {
   const window = {
     location: { search: '', reloads: 0, reload() { this.reloads++; } }, setTimeout: setTimer, clearTimeout: clearTimer, devicePixelRatio: 2, innerWidth: width, innerHeight: height,
     matchMedia: () => ({ matches: false }), BOOHA_READY: true, addEventListener: (type, fn) => { listeners[`window:${type}`] = fn; },
-    BoohaAdventure: { save: { load: () => saved, save: () => true } },
+    BoohaAdventure: { save: { load: () => JSON.parse(JSON.stringify(saved)), save: data => { Object.assign(saved, JSON.parse(JSON.stringify(data))); return true; } } },
     BoohaScoreSystem: { submit() {}, getHighScore: () => 0 },
     ArcadeMenu: { sound() {}, unlocked: () => true, exit: () => ({ url: '' }) },
     FeedCards: { init(h) { shelf.press = h; shelf.pick = h.pick; }, home(d) { shelf.home = d; shelf.items = null; shelf.card = 'homeCard'; }, room(d) { shelf.room = d; shelf.items = d.items; shelf.card = 'roomCard'; },
@@ -40,7 +40,13 @@ function boot(width, height, stats) {
   const box = {
     window, console, Math, URLSearchParams, navigator: {}, performance: { now: () => now }, BoohaAdventure: window.BoohaAdventure,
     setTimeout: setTimer, clearTimeout: clearTimer, requestAnimationFrame() {}, CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options.detail; } }, Image: class {},
-    document: { getElementById: element, createElement: () => element('new'), querySelector: () => null, addEventListener() {}, dispatchEvent(event) { if (event.type === 'booha:gameEnd') records.push(event.detail); } }
+    document: { getElementById: element, createElement: () => element('new'), querySelector: () => null, addEventListener() {}, dispatchEvent(event) {
+      if (event.type !== 'booha:gameEnd') return;
+      const detail = event.detail, api = window.BoohaAdventure.save, data = api.load();
+      Object.assign(data.stats, detail.progress.stats);
+      detail.saved = api.save(data);
+      if (detail.saved) records.push(detail);
+    } }
   };
   vm.createContext(box);
   for (const f of ['feed-sound', 'feed-songs', 'feed-music', 'feed-pop', 'feed-stage', 'feed-reward', 'feed-props', 'feed-finale', 'feed-rooms']) vm.runInContext(read(`js/${f}.js`), box);
@@ -359,3 +365,29 @@ for (const action of ['retry', 'helper']) {
 }
 
 console.log(`Feed Booha pass 3 test passed (frames to win / for all lights): ${report.join(', ')}`);
+
+
+// A catch whose combined save fails waits on the save card and can be
+// retried without advancing the campaign, awarding points, or adding a streak.
+{
+  const { T, S, saved, records, window, shelf, step } = boot(1180, 820);
+  T.startGame();
+  while (S.enterMs > 0) step();
+  const save = window.BoohaAdventure.save.save;
+  window.BoohaAdventure.save.save = () => false;
+  Object.assign(S.candy, { attached:false, x:S.booha.x, y:S.booha.y - 12, vx:0, vy:0 });
+  step();
+  assert.ok(shelf.miss.saveFailed);
+  assert.strictEqual(saved.stats.feed_booha.currentLevel, 0);
+  assert.strictEqual(S.campaignScore, 0);
+  assert.strictEqual(S.streak, 0);
+  assert.strictEqual(records.length, 0);
+  T.nextLevel();
+  assert.strictEqual(S.levelIndex, 0);
+  window.BoohaAdventure.save.save = save;
+  shelf.press.retry();
+  assert.strictEqual(records.length, 1);
+  assert.strictEqual(saved.stats.feed_booha.currentLevel, 1);
+  assert.strictEqual(S.campaignScore, records[0].score);
+  assert.strictEqual(S.streak, 1);
+}

@@ -156,7 +156,11 @@ for (const [w, h] of SIZES) {
   let fail = true;
   g.box.BoohaSaveFile = { key: () => 'student', load: () => JSON.parse(JSON.stringify(state)),
     patch: (section, update) => { if (fail) return false; Object.assign(state[section], update); return true; } };
-  g.box.BoohaScoreSystem = { submit: (...args) => submitted.push(args) };
+  g.box.BoohaScoreSystem = { submit: (...args) => {
+    if (!g.box.BoohaSaveFile.patch('pageState', args[2].progress.pageState)) return false;
+    submitted.push(args);
+    return true;
+  } };
   g.run('score=1234; lives=0; player.energy=0; endRun()');
   assert.strictEqual(submitted.length, 0);
   assert.ok(g.run('resultSaveFailed'));
@@ -175,13 +179,21 @@ for (const [w, h] of SIZES) {
 // finishing the extended run preserves one attempt and only adds new points.
 {
   const g=game(), state={ pageState:{}, scores:{}, weekly:{}, meta:{ allTimeStars:0 } };
+  let failCommit = false;
   const api = { key: () => 'student', load: () => JSON.parse(JSON.stringify(state)),
     patch: (section, update) => { Object.assign(state[section], JSON.parse(JSON.stringify(update))); return true; },
-    save: data => { Object.assign(state, JSON.parse(JSON.stringify(data))); return true; } };
+    save: data => { if (failCommit) return false; Object.assign(state, JSON.parse(JSON.stringify(data))); return true; } };
   g.box.BoohaSaveFile = api;
   g.box.BoohaAdventure = { save:api, registry:{ starsForScore: () => 3 }, registerSystem() {} };
   vm.runInContext(read('js/core/score-system.js'), g.box);
-  g.run('startInvadersRun(false); startWave(FINAL_WAVE); score=5000; totalKills=20; WS.phase="boss"; bugs.length=0; updateWaveSystem(0.02)');
+  g.run('startInvadersRun(false); startWave(FINAL_WAVE); score=5000; totalKills=20; WS.phase="boss"; bugs.length=0;');
+  const before = JSON.stringify(state);
+  failCommit = true;
+  g.run('updateWaveSystem(0.02)');
+  assert.strictEqual(JSON.stringify(state), before, 'failed result leaves both the checkpoint and profile untouched');
+  assert.ok(g.run('resultSaveFailed && !victoryRecorded'));
+  failCommit = false;
+  g.run('saveInvadersVictory()');
   const earned = g.run('score');
   const victory = state.pageState.booha_invaders;
   assert.ok(victory.lastRun.completed && victory.checkpoint.won && victory.checkpoint.victoryRecorded);

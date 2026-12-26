@@ -38,7 +38,11 @@ function open(store = { pageState: {}, unlocks: {}, scores: {} }, seed = 7) {
     BoohaAdventure: {
       save: { key: () => 'k', load: () => copy(store), save(d) { Object.keys(store).forEach(k => delete store[k]); Object.assign(store, copy(d)); return true; },
         patch(section, part) { Object.assign(store[section], copy(part)); return true; } },
-      scores: { submit: (...args) => submitted.push(args) }
+      scores: { submit: (...args) => {
+        if (!window.BoohaAdventure.save.patch('pageState', args[2].progress.pageState)) return false;
+        submitted.push(args);
+        return true;
+      } }
     }
   };
   class Image { set src(v) {} }

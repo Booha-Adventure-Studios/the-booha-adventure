@@ -76,4 +76,14 @@ source.split('\n').forEach((line, i) => {
   if (!call || !REPORTING.includes(call[1])) return;
   assert.ok(defined.has(call[1]), `verify.sh line ${i + 1} calls undefined helper "${call[1]}" (use ok, bad or warn)`);
 });
+const runner = source.match(/^run_node\(\) \{[\s\S]*?^\}/m)?.[0];
+assert.ok(runner, 'verification must capture test diagnostics');
+const { spawnSync } = require('child_process');
+const failedRun = spawnSync('bash', ['-c', runner + '\nrun_node -e "console.error(\'test diagnostic\'); process.exit(7)"'], { encoding:'utf8' });
+assert.strictEqual(failedRun.status, 7);
+assert.match(failedRun.stdout, /test diagnostic/);
+const passedRun = spawnSync('bash', ['-c', runner + '\nrun_node -e "console.log(\'quiet success\')"'], { encoding:'utf8' });
+assert.strictEqual(passedRun.status, 0);
+assert.strictEqual(passedRun.stdout, '');
+
 console.log('Verification-script hardening audit passed.');

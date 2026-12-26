@@ -76,9 +76,10 @@ let stored = {
   meta: { lastWeeklyKey: '2026-10-18|october-w3', allTimeStars: 0 },
   weekly: { completedGames: {}, gameScores: {}, gameStars: {}, gamePoints: { 'pb:vocab_tap': 9999 }, gameCrowns: { 'pb:vocab_tap': true }, unlockedBonusGames: {}, wanderers: [] },
 };
+let failWrite = false;
 const localStorage = {
   getItem(n) { if (n === 'booha_userid') return 'points-student'; if (n === key) return JSON.stringify(stored); return null; },
-  setItem(n, v) { if (n === key) stored = JSON.parse(v); },
+  setItem(n, v) { if (n === key) { if (failWrite) throw new Error("simulated storage failure"); stored = JSON.parse(v); } },
   removeItem() {},
 };
 const listeners = {};
@@ -165,5 +166,26 @@ assert.strictEqual(BA.scores.weeklyPointsForGame('pb:vocab_tap'), 3625);
 assert.strictEqual(BA.scores.weeklyCrownForGame('pb:vocab_tap'), true);
 assert.strictEqual(BA.scores.weeklyCrownsFor('pb'), 1);
 assert.strictEqual(BA.scores.getBestPoints('pb:vocab_tap'), 3625);
+
+// A failed storage write must leave lifetime, weekly, meta and progress
+// untouched and emit no successful-score event. A retry commits them together.
+{
+  const id = 'bonus:booha_invaders';
+  const before = JSON.stringify(stored);
+  let submissions = 0;
+  document.addEventListener('booha:scoreSubmitted', () => submissions++);
+  const opts = { completed:true, totalScoreDelta:5000,
+    progress:{ pageState:{ booha_invaders:{ completed:true } } } };
+  failWrite = true;
+  assert.strictEqual(BA.scores.submit(id, 5000, opts), false);
+  assert.strictEqual(JSON.stringify(stored), before);
+  assert.strictEqual(submissions, 0);
+  failWrite = false;
+  assert.ok(BA.scores.submit(id, 5000, opts));
+  assert.strictEqual(stored.scores[id].totalScore, 5000);
+  assert.strictEqual(stored.weekly.gameScores[id], 5000);
+  assert.strictEqual(stored.pageState.booha_invaders.completed, true);
+  assert.strictEqual(submissions, 1);
+}
 
 console.log('Games points audit passed: tracker rules, nine engines wired, additive weekly save, stars untouched.');

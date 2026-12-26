@@ -169,8 +169,9 @@
       show('missCard', 'retryBtn');
       return;
     }
-    title('missCard', data.blocks <= 2 ? 'SO CLOSE!' : 'TRY AGAIN?');
-    $('missJp').textContent = data.blocks <= 2 ? 'おしい！ もういちど？' : 'もういちど？';
+    label($('skipBtn'), data.skipSaveFailed ? 'SAVE SKIP' : 'SKIP FOR NOW', data.skipSaveFailed ? 'もういちど ほぞん' : 'あとで やる');
+    title('missCard', data.skipSaveFailed ? 'SAVE FAILED' : data.blocks <= 2 ? 'SO CLOSE!' : 'TRY AGAIN?');
+    $('missJp').textContent = data.skipSaveFailed ? 'ほぞんできなかったよ' : data.blocks <= 2 ? 'おしい！ もういちど？' : 'もういちど？';
     $('missFill').style.width = `${data.pct}%`;
     label($('missLine'), data.blocks === 1 ? '1 block left' : `${data.blocks} blocks left`, `のこり ${data.blocks}こ`);
     $('skipBtn').hidden = !data.skip;

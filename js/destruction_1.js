@@ -1921,7 +1921,11 @@
         }
         loadRound(gs.round); startRound();
       }),
-      skip:ifOpen(() => { Save.skip(gs.round); openLevel(gs.round+1); }),
+      skip:ifOpen(() => {
+        if (Save.skip(gs.round)) openLevel(gs.round+1);
+        else Cards.miss({ number:gs.round+1, pct:Math.floor(gs.pct), blocks:gs.totalBlocks-gs.brokenBlocks,
+          skip:Save.canSkip(gs.round), skipSaveFailed:Save.canSkip(gs.round) });
+      }),
       resume:ifOpen(() => { gs.paused=false; return true; }),
       home:goHome, pause, select:selectGhost, mute:toggleMute,
       preview:room => Cards.setRoom(ROOMS[room]),

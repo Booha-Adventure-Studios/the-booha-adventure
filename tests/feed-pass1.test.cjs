@@ -35,14 +35,15 @@ const saved = { stats: {} };
 const window = {
   location: { search: '' }, setTimeout: setTimer, clearTimeout: clearTimer, addEventListener() {}, devicePixelRatio: 1, innerWidth: 540, innerHeight: 960,
   matchMedia: () => ({ matches: false }), BOOHA_READY: true,
-  BoohaAdventure: { save: { load: () => saved, save: () => true } }
+  BoohaAdventure: { save: { load: () => saved, save: () => true } },
+  BoohaScoreSystem: { submit() {}, getHighScore: () => 0 }
 };
 const box = {
   window, console, Math, Promise, URLSearchParams, navigator: {}, performance: { now: () => now },
-  setTimeout: setTimer, clearTimeout: clearTimer, requestAnimationFrame() {}, CustomEvent: class {},
+  setTimeout: setTimer, clearTimeout: clearTimer, requestAnimationFrame() {}, CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options.detail; } },
   Image: class {}, Audio: class { play() { return Promise.resolve(); } },
   document: { getElementById: id => (nodes[id] = nodes[id] || element(id)), createElement: () => element('new'),
-    createTextNode: () => ({}), querySelector: () => element('wrap'), addEventListener() {}, dispatchEvent() {}, activeElement: null }
+    createTextNode: () => ({}), querySelector: () => element('wrap'), addEventListener() {}, dispatchEvent(event) { if (event.type === 'booha:gameEnd') { Object.assign(saved.stats, event.detail.progress.stats); event.detail.saved = true; } }, activeElement: null }
 };
 box.BoohaAdventure = window.BoohaAdventure;
 vm.createContext(box);

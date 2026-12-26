@@ -184,6 +184,7 @@ const lose = 'lives=0; player.energy=0;';
   const g = game();
   const store = {};
   g.box.BoohaSaveFile = { key: () => 'k', load: () => ({ pageState: store }), patch: (_, v) => Object.assign(store, JSON.parse(JSON.stringify(v))) };
+  g.box.BoohaScoreSystem = { submit: (_id, _score, opts) => g.box.BoohaSaveFile.patch('pageState', opts.progress.pageState) };
   g.run(`startWave(13); score=700; ${lose}`);
   g.play(1);
   const saved = store.booha_invaders;

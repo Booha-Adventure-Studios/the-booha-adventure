@@ -165,18 +165,25 @@ const BoohaAdventure = (() => {
 
     // ── Auto-submit scores from booha:gameEnd ────────────────────────────────
     document.addEventListener('booha:gameEnd', (e) => {
-      const { saveId, score, completed, time, lines, level, maxCombo, recentRun, points, crown, rainbow, totalScoreDelta } = e.detail || {};
+      const { saveId, score, completed, time, lines, level, maxCombo, recentRun, points, crown, rainbow, totalScoreDelta, progress } = e.detail || {};
       if (!saveId || score == null) {
         console.warn('[BoohaAdventure] booha:gameEnd missing saveId or score.', e.detail);
         return;
       }
       if (BoohaAdventure.scores) {
-        BoohaAdventure.scores.submit(saveId, score, { completed, time, lines, level, maxCombo, recentRun, points, crown, rainbow, totalScoreDelta });
+        let saved = false;
+        try {
+          saved = BoohaAdventure.scores.submit(saveId, score, { completed, time, lines, level, maxCombo, recentRun, points, crown, rainbow, totalScoreDelta, progress });
+        } catch (err) { console.warn('[BoohaAdventure] Score save failed:', err); }
+        e.detail.saved = !!saved;
+        if (!saved) { e.stopImmediatePropagation?.(); return; }
         if (window.BoohaSync) BoohaSync.checkpoint('adventure');
       } else {
+        e.detail.saved = false;
+        e.stopImmediatePropagation?.();
         console.warn('[BoohaAdventure] booha:gameEnd fired before scoreSystem ready.');
       }
-    });
+    }, true);
 
     // Adventure Tokens "World Traveler": trophy-case.js owns the save write
     // (recordWorldVisit); the four world pages load it, and this just says

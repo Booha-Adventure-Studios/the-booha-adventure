@@ -48,7 +48,8 @@ const BoohaScoreSystem = (() => {
     const registry = BoohaAdventure.registry;
 
     // ── 1. Update permanent scores ─────────────────────────────────────────
-    const scores      = _getScores();
+    const data        = JSON.parse(JSON.stringify(BoohaAdventure.save.load()));
+    const scores      = data.scores || {};
     const entry       = scores[gameId] || _defaultEntry(gameId);
     const prevStars   = entry.stars;
 
@@ -121,11 +122,12 @@ const BoohaScoreSystem = (() => {
     if (!continuedRun) entry.attempts++;
     entry.lastPlayedAt = Date.now();
 
-    BoohaAdventure.save.patch('scores', { [gameId]: entry });
+    scores[gameId] = entry;
+    data.scores = scores;
 
     // ── 2. Update weekly data ──────────────────────────────────────────────
-    const data         = BoohaAdventure.save.load();
     const weekly       = data.weekly || {};
+    data.weekly = weekly;
     const wScores      = weekly.gameScores      || {};
     const wStars       = weekly.gameStars       || {};
     const wCompleted   = weekly.completedGames  || {};
@@ -134,7 +136,7 @@ const BoohaScoreSystem = (() => {
     const wCrowns      = weekly.gameCrowns      || {};
     const wRainbow     = weekly.gameRainbow     || {};
 
-    const wasNewGame = !(wScores[gameId]);   // wScores is fresh from the new load()
+    const wasNewGame = !(wScores[gameId]);
 
     // Weekly high score
     if (!wScores[gameId] || score > wScores[gameId]) {
@@ -193,14 +195,20 @@ const BoohaScoreSystem = (() => {
       data.meta.allTimeStars += starDelta;
     }
 
-    BoohaAdventure.save.save(data);
+    // An arcade can include its checkpoint in this same save, so its progress
+    // and score cannot be committed independently of each other.
+    for (const section of ['pageState', 'stats']) {
+      if (opts.progress?.[section]) data[section] = { ...data[section], ...opts.progress[section] };
+    }
+    if (!BoohaAdventure.save.save(data)) return false;
 
     // ── 6. Fire events ─────────────────────────────────────────────────────
     const detail = { gameId, score, isHighScore, isBestTime, stars: entry.stars, wasCompleted, points, isBestPoints, crown: crowned, rainbow };
     document.dispatchEvent(new CustomEvent('booha:scoreSubmitted', { detail }));
 
     // Trigger unlock checks (achievements + bonus games)
-    if (BoohaAdventure.unlocks) BoohaAdventure.unlocks.checkAll();
+    try { if (BoohaAdventure.unlocks) BoohaAdventure.unlocks.checkAll(); }
+    catch (e) { console.warn('[BoohaScoreSystem] Unlock check failed:', e); }
 
     return detail;
   }
