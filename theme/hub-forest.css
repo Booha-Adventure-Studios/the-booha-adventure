@@ -1,6 +1,7 @@
 /* theme/hub-forest.css: the Hub. The forest path just before the maze.
    Same lettering as the intros and the Daily Check. Loaded after hub.css (base,
-   start screen, ornament strand) and before hub-panels.css (panels over the Hub).
+   season scenery, ornament strand) and before hub-panels.css (panels over the Hub).
+   The first screen (index-start.css) borrows its lettering and colors.
 
    Colors: --hf-line is every border, --hf-maze the Maze button. Each season sets
    its own two; html[data-season] comes from the season calendar in

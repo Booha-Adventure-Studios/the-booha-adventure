@@ -1,0 +1,118 @@
+/* theme/index-start.css: the first screen. The same forest path as the Hub
+   (hub-forest.css has the lettering, gold and plate colors used here).
+   The season's own pieces stay in hub.css: background, snow, string lights,
+   Booha's greeting and the Halloween opening. */
+#startScene {
+  --hs-main: var(--hf-gold);
+  font-family: var(--hf-title);
+  color: var(--hf-cream);
+  justify-content: center;
+  gap: 0;
+}
+html[data-season="halloween"] #startScene { --hs-main: linear-gradient(180deg, #ffb34b, #db661d); }
+
+/* The season's dark edges stay behind the title and the buttons. */
+html[data-season] #startScene::after { z-index: 2; }
+
+.startTitle { position: relative; z-index: 3; flex: none; text-align: center; }
+.startWelcome {
+  margin: 0 0 clamp(2px, .8vh, 8px);
+  font-size: clamp(15px, 2.2vw, 22px); font-weight: 600; letter-spacing: .3em; text-indent: .3em;
+  color: #e6d8b2; text-shadow: var(--hf-shade);
+}
+.startHeading { margin: 0; font-size: clamp(31px, 7.6vw, 76px); }
+
+/* Room above Booha for the season's greeting bubble. */
+#startScene > .ghostOuter {
+  width: clamp(120px, 27vmin, 240px);
+  height: clamp(120px, 27vmin, 240px);
+  margin: clamp(64px, 11vh, 104px) 0 clamp(14px, 3vh, 36px);
+}
+
+/* ══ Buttons ══ */
+.startBtns { position: relative; z-index: 3; flex: none; display: flex; flex-direction: column; align-items: center; gap: clamp(8px, 1.6vh, 16px); width: min(480px, 100%); }
+.startMain, .startSecond, .startSkip {
+  appearance: none; cursor: pointer; font-family: var(--hf-title);
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  transition: transform 90ms ease, filter 90ms ease;
+}
+.startMain {
+  width: 100%; min-height: clamp(84px, 15vh, 124px); padding: 12px 18px;
+  border: 0; border-radius: 14px;
+  background: var(--hs-main); color: #2a1709;
+  box-shadow: 0 10px 24px rgba(0,0,0,.55), 0 0 34px rgba(255,190,90,.45);
+}
+.startEn { display: block; font-size: clamp(30px, 4vw, 40px); font-weight: 900; line-height: 1.12; }
+.startJp { display: block; margin-top: 4px; font-size: clamp(16px, 2vw, 20px); font-weight: 800; line-height: 1.3; }
+/* Skipped or failed today: the check is still one tap away. */
+.startSecond {
+  width: 100%; min-height: 64px; padding: 9px 16px;
+  border: 2px solid var(--hf-line); border-radius: 14px;
+  background: var(--hf-plate); color: var(--hf-cream);
+  box-shadow: 0 8px 18px rgba(0,0,0,.5);
+}
+.startSecond .startEn { font-size: clamp(18px, 2.6vw, 23px); }
+.startSecond .startJp { margin-top: 2px; font-size: 15px; }
+.startSkip {
+  min-height: 48px; padding: 8px 18px; border: 0; background: none;
+  color: #f0e6ce; font-size: 17px; font-weight: 800; line-height: 1.3;
+  text-decoration: underline; text-underline-offset: 4px; text-shadow: var(--hf-shade);
+}
+.startMain[hidden], .startSecond[hidden], .startSkip[hidden], .dcConfirm[hidden], .hubDcReminder[hidden] { display: none; }
+@media (hover: hover) { .startMain:hover, .startSecond:hover, .startSkip:hover { filter: brightness(1.08); } }
+.startMain:active, .startSecond:active, .startSkip:active { transform: translateY(3px) scale(.98); filter: brightness(.88); }
+.startMain:focus-visible, .startSecond:focus-visible, .startSkip:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+/* The check-in streak, once today's check is done. */
+.dcStamp { display: none; }
+.dcStamp.show {
+  position: relative; z-index: 3; display: block; margin-bottom: 14px; padding: 5px 16px;
+  border: 1px solid var(--hf-line); border-radius: 999px;
+  background: var(--hf-plate); color: #ffe0a3;
+  font: 800 16px/1.4 system-ui, 'Hiragino Sans', sans-serif;
+}
+
+/* Halloween: the door says Trick or Treat, and the pumpkin light flickers. */
+.halloweenLabel { display: none; }
+html[data-season="halloween"] .halloweenLabel { display: block; }
+html[data-season="halloween"] .defaultLabel { display: none; }
+html[data-season="halloween"] .startMain { animation: halloweenPumpkinFlicker 3.8s ease-in-out infinite; }
+html[data-season="halloween"] .startMain.pressed { animation: none; filter: brightness(1.28); transform: scale(.96) translateY(2px); }
+@keyframes halloweenPumpkinFlicker { 0%, 100% { filter: brightness(1); } 48% { filter: brightness(1.02); } 52% { filter: brightness(1.12); } 56% { filter: brightness(.98); } }
+
+/* ══ Skip today? ══ */
+.dcConfirm { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; padding: 18px; background: rgba(4,6,14,.72); overflow-y: auto; }
+.dcConfirmCard {
+  width: min(560px, 100%); padding: clamp(18px, 4vw, 32px);
+  border: 3px solid var(--hf-line); border-radius: 20px;
+  background: #10131f; color: var(--hf-cream); text-align: center;
+  box-shadow: 0 30px 60px #000;
+}
+.dcConfirmHead { margin: 0; font-size: clamp(27px, 5.4vw, 40px); }
+.dcConfirmTitle { margin: 6px 0 0; font-size: clamp(17px, 3vw, 22px); font-weight: 800; line-height: 1.4; }
+.dcConfirmJp { margin: 14px 0 0; font: 500 16px/1.7 system-ui, 'Hiragino Sans', sans-serif; }
+.dcConfirmJp rt { font-size: .55em; }
+.dcConfirm .nw { white-space: nowrap; }   /* Japanese phrases never split mid-word */
+.dcConfirmEn { margin: 6px 0 0; font: 400 14px/1.5 system-ui, sans-serif; color: #cfc4a8; }
+.dcConfirmActs { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; margin-top: 20px; }
+.dcConfirmActs .startMain, .dcConfirmActs .startSecond { min-height: 76px; padding: 8px; }
+.dcConfirmActs .startMain { background: var(--hf-gold); }
+.dcConfirmActs .startEn { font-size: clamp(19px, 3.6vw, 27px); }
+.dcConfirmActs .startJp { margin-top: 2px; font-size: 15px; }
+.dcConfirmActs .startSecond .startEn { font-size: 18px; }
+
+/* ══ Phone, sideways: Booha on the left, buttons on the right ══ */
+@media (orientation: landscape) and (max-height: 500px) {
+  #startScene.active { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 24px; justify-items: center; align-items: center; }
+  .startTitle { grid-column: 1 / -1; padding-top: 14px; }
+  .startWelcome { font-size: 13px; }
+  .startHeading { font-size: clamp(28px, 5.4vw, 44px); }
+  #startScene > .ghostOuter { grid-row: 2; grid-column: 1; width: min(120px, 34vh); height: min(120px, 34vh); margin: 44px 0 0; }
+  .startBtns { grid-row: 2; grid-column: 2; gap: 8px; }
+  .dcStamp.show { grid-row: 2; grid-column: 2; align-self: start; margin: 4px 0 0; padding: 2px 12px; font-size: 13px; }
+  .startMain { min-height: 80px; }
+  .startEn { font-size: 28px; }
+}
+
+@media (prefers-reduced-motion: reduce) { html[data-season="halloween"] .startMain { animation: none; } }
+html.hub-reduced-motion .startMain, html.hub-low-power .startMain { animation: none; }

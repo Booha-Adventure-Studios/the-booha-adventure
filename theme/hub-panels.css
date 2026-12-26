@@ -1,4 +1,4 @@
-/* theme/hub-panels.css: hub page styles, part 2 (picker, panels, gold button, liveliness). The Hub itself is in hub-forest.css. Moved out of index.html unchanged (Pass 1, Nov 2026).
+/* theme/hub-panels.css: hub page styles, part 2 (picker, panels, liveliness). The Hub itself is in hub-forest.css. Moved out of index.html unchanged (Pass 1, Nov 2026).
    url() paths are relative to this file. Loaded network-first by sw.js. */
     /* ══════════════════════════════════════════
        PICKER
@@ -656,64 +656,6 @@
       60%  { transform: translateX(200%)  skewX(-12deg); opacity: 0; }
       100% { transform: translateX(200%)  skewX(-12deg); opacity: 0; }
     }
-
-@keyframes goldShift {
-  0%   { background-position: 0% 50%; }
-  50%  { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-@keyframes goldGlimmer {
-  0%   { left: -80%; opacity: 0; }
-  20%  { opacity: 1; }
-  55%  { left: 130%; opacity: 0; }
-  100% { left: 130%; opacity: 0; }
-}
-
-
-.btnGold {
-  position: relative;
-  overflow: hidden;
-  color: #1a0f00;
-  background: linear-gradient(135deg,
-    #ffe066 0%,
-    #ffd700 25%,
-    #ffb300 50%,
-    #ffd700 75%,
-    #ffe066 100%);
-  background-size: 200% 100%;
-  animation: goldShift 4s ease-in-out infinite;
-  box-shadow:
-    0 6px 20px rgba(255,185,0,0.5),
-    0 0 0 1px rgba(255,215,0,0.4),
-    0 0 32px rgba(255,185,0,0.25),
-    inset 0 1px 0 rgba(255,255,255,0.4);
-  border: 0;
-}
-
-.btnGold::after {
-  content: '';
-  position: absolute;
-  top: 0; left: -80%;
-  width: 60%; height: 100%;
-  background: linear-gradient(
-    105deg,
-    transparent 0%,
-    rgba(255,255,255,0.45) 50%,
-    transparent 100%
-  );
-  transform: skewX(-15deg);
-  animation: goldGlimmer 3.5s ease-in-out infinite;
-}
-
-.btnGold:hover {
-  box-shadow:
-    0 10px 28px rgba(255,185,0,0.65),
-    0 0 0 1px rgba(255,215,0,0.6),
-    0 0 48px rgba(255,185,0,0.35),
-    inset 0 1px 0 rgba(255,255,255,0.5);
-  transform: translateY(-2px) scale(1.03) translateZ(0);
-}
-
 
 /* ══ Hub Pass 11: liveliness ═════════════════════════════════════════════
    The hub gains a little life as the student completes this week's Maze

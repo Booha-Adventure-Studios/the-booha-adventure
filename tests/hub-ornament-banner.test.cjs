@@ -3,8 +3,8 @@
 
 // Hub Pass 3: the weekly ornament banner above the hub title.
 //   · Art by Tokyo month (Nov round, Dec bulb, Jan shimenawa, Feb oni).
-//   · Base strand (wire + beads) always; one ornament per earned day; gold
-//     for a Daily Check; no empty slots.
+//   · Base strand (wire + beads) always; one gold ornament per finished Daily
+//     Check; a visit alone hangs nothing (Dec 2026); no empty slots.
 //   · Wire is built once per art; ornaments update in place (no rebuild),
 //     so a new ornament shows without the strand flashing.
 //   · Only transform/opacity animate, and motion/power settings stop it.
@@ -134,31 +134,34 @@ const wire = el.children[0];
 assert.strictEqual(wire.attrs.class, 'obWire');
 assert.strictEqual(el.children.filter(c => c.className === 'obBead').length, 11, 'beads show from the start');
 assert.strictEqual(ornaments().length, 0, 'no ornaments before the save is ready');
-assert.strictEqual(el.dataset.visits, '0');
+assert.strictEqual(el.dataset.checks, '0');
 
-// Class-day student: one plain ornament.
 const sum = (...days) => ({
   visits: days.length,
   checks: days.filter(d => d[1]).length,
   days: days.map(([day, gold]) => ({ day, gold: !!gold })),
 });
-Banner.render(el, nov, sum(['2026-11-03']), {});
+// A visit without the check hangs nothing, whatever the pop set says.
+Banner.render(el, nov, sum(['2026-11-03'], ['2026-11-05']), { pop: new Set(['2026-11-05']) });
+assert.strictEqual(ornaments().length, 0, 'visits hang nothing');
+assert.match(el.getAttribute('aria-label'), /^This week: 0 Daily Checks · 今週 デイリーチェック 0回$/);
+
+// Tuesday's check: one gold ornament in the middle.
+Banner.render(el, nov, sum(['2026-11-02'], ['2026-11-03', true]), {});
 assert.strictEqual(ornaments().length, 1);
 const tue = ornaments()[0];
 assert.strictEqual(tue.dataset.day, '2026-11-03');
-assert.strictEqual(tue.children[0].className, 'obArt', 'art sits in a tilt/tint wrapper');
+assert.strictEqual(tue.className, 'obOrn gold');
+assert.strictEqual(tue.children[0].className, 'obArt', 'art sits in a tilt wrapper');
 assert.strictEqual(tue.children[0].children[0].src, 'assets/img/hub/ornaments/ornament-november-tree-r2.webp');
 assert.strictEqual(tue.children[0].children[0].alt, '');
 assert.strictEqual(tue.dataset.wd, '2', 'Tuesday hangs with Tuesday\'s tilt');
 assert.strictEqual(tue.style.left, '50%');
-assert.ok(!tue.classList.contains('gold'));
 assert.ok(!tue.classList.contains('is-new'), 'no animation unless asked');
-assert.match(el.getAttribute('aria-label'), /This week: 1 visit, 0 Daily Checks/);
-assert.match(el.getAttribute('aria-label'), /今週 1回/);
 
-// Thursday visit then Daily Check: reuse nodes, update in place, pop only the changed day.
+// Thursday's check: reuse nodes, update in place, pop only the new one.
 const createdBefore = doc.created;
-Banner.render(el, nov, sum(['2026-11-03'], ['2026-11-05']), { pop: new Set(['2026-11-05']) });
+Banner.render(el, nov, sum(['2026-11-03', true], ['2026-11-05', true]), { pop: new Set(['2026-11-05']) });
 assert.strictEqual(el.children[0], wire, 'wire is not rebuilt for a new ornament');
 assert.strictEqual(ornaments()[0], tue, 'existing ornament is reused');
 assert.strictEqual(doc.created - createdBefore, 3, 'only the new ornament (span + art + img) is created');
@@ -167,12 +170,8 @@ assert.ok(thu.classList.contains('is-new'), 'the newly earned ornament hangs its
 assert.ok(!tue.classList.contains('is-new'));
 assert.deepStrictEqual([tue.style.left, thu.style.left], ['43.2%', '56.8%'], 'two ornaments share the centre');
 assert.strictEqual(thu.dataset.wd, '4', 'tilt follows the weekday, not insertion order');
-
-Banner.render(el, nov, sum(['2026-11-03'], ['2026-11-05', true]), { pop: new Set(['2026-11-05']) });
-assert.ok(thu.classList.contains('gold'), 'Daily Check turns the day gold');
-assert.ok(!tue.classList.contains('gold'));
-assert.strictEqual(el.dataset.checks, '1');
-assert.match(el.getAttribute('aria-label'), /2 visits, 1 Daily Check /);
+assert.strictEqual(el.dataset.checks, '2');
+assert.match(el.getAttribute('aria-label'), /2 Daily Checks/);
 
 // Sunday reset: fresh strand, wire kept.
 Banner.render(el, nov, sum(), {});
@@ -181,7 +180,7 @@ assert.strictEqual(el.children[0], wire);
 
 // December: art changes → rebuild with bulbs in Christmas colours.
 const dec = Banner.artForDay('2026-12-02');
-Banner.render(el, dec, sum(['2026-11-29'], ['2026-11-30'], ['2026-12-01', true], ['2026-12-02']), {});
+Banner.render(el, dec, sum(['2026-11-29', true], ['2026-11-30', true], ['2026-12-01', true], ['2026-12-02', true]), {});
 assert.notStrictEqual(el.children[0], wire, 'new month art rebuilds the strand');
 assert.strictEqual(el.dataset.art, 'december-stocking');
 assert.strictEqual(el.style['--ob-loop'], '0.028', 'per-art loop updates with the month');
@@ -201,7 +200,7 @@ const b = index.indexOf('<script src="js/ui/hub-ornament-banner.js"></script>');
 assert.ok(v > 0 && b > v, 'banner loads after the visit record');
 assert.ok(/id="hubOrnamentBanner" class="ornamentBanner" role="img"[^>]*hidden/.test(index),
   'banner starts hidden and is labelled for screen readers');
-['booha:visitRecorded', 'booha:checkIn', 'booha:weeklyReset', 'DOMContentLoaded'].forEach(ev => {
+['booha:checkIn', 'booha:weeklyReset', 'DOMContentLoaded'].forEach(ev => {
   assert.ok(new RegExp(`addEventListener\\('${ev}',[^\\n]*`).test(index), `banner listens for ${ev}`);
 });
 // Pass 13 added the centerpiece options after pop.

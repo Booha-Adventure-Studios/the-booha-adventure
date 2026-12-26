@@ -318,7 +318,8 @@ const CURRENT_CACHES = {
   // panel is gone from its page. No bump.
   // Forest Hub: theme/hub-forest.css joins the page cache. Its globes and lettering are
   // cached on first use.
-  pages:  'booha-pages-2026-645',
+  // Forest first screen: theme/index-start.css joins the page cache.
+  pages:  'booha-pages-2026-646',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first
@@ -723,6 +724,7 @@ const CORE_FILES = [
   // the page cache (and out of the CORE_ASSETS budget).
   `${BASE}/theme/hub.css`,
   `${BASE}/theme/hub-forest.css`,
+  `${BASE}/theme/index-start.css`,
   `${BASE}/theme/hub-panels.css`,
   `${BASE}/theme/profile.css`,
   `${BASE}/theme/juku-noir.css`,

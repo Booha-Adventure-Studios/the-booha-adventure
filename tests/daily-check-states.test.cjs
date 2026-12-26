@@ -213,7 +213,8 @@ const evs = h => Object.values((h.blob().meta || {}).dailyCheckEvents || {});
   const html = read('index.html');
   for (const phrase of ['Enter anyway', 'ENTER ANYWAY', '<span>あとで</span>', 'optional homework'])
     assert(!html.includes(phrase), `index.html must not offer "${phrase}"`);
-  assert.match(html, /<button id="dcSideLink" class="dcSideLink"/, 'small Skip link, not a peer button');
+  assert.match(html, /<button id="dcSideLink" class="startSkip" type="button" hidden>/, 'small Skip link, not a peer button');
+  assert.match(html, /link\.className = state === 'pending' \? 'startSkip' : 'startSecond';/, 'after a skip or a failure the check is a real button');
   // Compare visible text (tags removed, furigana readings dropped).
   const dlg = html.slice(html.indexOf('<div id="dcSkipConfirm"'), html.indexOf('<button id="dcConfirmCheck"'));
   const visible = dlg.replace(/<rt>[^<]*<\/rt>/g, '').replace(/<[^>]+>/g, '');
@@ -221,8 +222,8 @@ const evs = h => Object.values((h.blob().meta || {}).dailyCheckEvents || {});
   assert.match(visible, /ぼうけんログに のこり、先生も見られます。/, 'confirmation says the skip is kept and the teacher can see it');
   assert.match(dlg, /<span class="nw"><ruby>先生<rt>せんせい<\/rt><\/ruby>も<ruby>見<rt>み<\/rt><\/ruby>られます。<\/span>/,
     'the last phrase never breaks (no orphaned す。)');
-  assert.match(html, /<button id="dcConfirmCheck" class="btn btnGold"/, '"Do the check" is the primary confirmation');
-  assert.match(html, /<button id="dcConfirmSkip" class="dcConfirmSkip"/, '"Skip and continue" is subdued');
+  assert.match(html, /<button id="dcConfirmCheck" class="startMain"/, '"Do the check" is the primary confirmation');
+  assert.match(html, /<button id="dcConfirmSkip" class="startSecond"/, '"Skip" is subdued');
   const cont = html.slice(html.indexOf("startBtn.addEventListener('click'"), html.indexOf("startBtn.addEventListener('click'") + 400);
   assert(!/markSkip/.test(cont), 'Continue records nothing');
   assert(/dailyCheckState\(\) === 'pending'/.test(cont), 'Continue refuses while pending');

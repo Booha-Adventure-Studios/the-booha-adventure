@@ -25,7 +25,7 @@ function slice(startMarker, endMarker) {
   return index.slice(start, end);
 }
 const refreshSrc = slice('function seasonTodayKey()', "document.addEventListener('visibilitychange'");
-const visitSrc = slice('/* Weekly visit record for the hub ornament banner', '\nlet started = false');
+const visitSrc = slice('/* Weekly visit record for the postcards', '\nlet started = false');
 
 // ── Fake DOM (only what the banner and page code touch) ──────────────────
 class FakeNode {
@@ -116,34 +116,42 @@ function nextDay() {
   if (sundayOf(today) === today) sundayReset();
   ctx.refreshSeasonIfDateChanged();
 }
+// A student who does the check every day (charms come from checks only).
+function nextDayWithCheck() { nextDay(); dailyCheck(today); }
+function fresh(day) { today = day; save.weekly.visitDays = {}; save.meta.checkIn = {}; }
 
-// Page opened on Sunday Nov 29 (identity already ready): today's visit hangs.
+// Page opened on Sunday Nov 29 (identity already ready): the visit is saved
+// for the postcards, but nothing hangs until the check is done.
 assert.strictEqual(save.weekly.visitDays['2026-11-29'], 1, 'opening the page records today');
 assert.strictEqual(banner.hidden, false);
 assert.strictEqual(banner.dataset.art, 'november-tree');
+assert.deepStrictEqual(days(), [], 'a visit hangs nothing');
+dailyCheck('2026-11-29');
 assert.deepStrictEqual(days(), ['2026-11-29']);
+assert.ok(orn()[0].classList.contains('is-new'), 'the charm hangs itself while the hub is on screen');
 
-// Monday Nov 30: page left open past midnight → a visit; then a Daily Check.
+// Monday Nov 30: page left open past midnight, then a Daily Check.
 nextDay();
-assert.deepStrictEqual(days(), ['2026-11-29', '2026-11-30']);
+assert.strictEqual(save.weekly.visitDays['2026-11-30'], 1, 'the visit is still recorded');
+assert.deepStrictEqual(days(), ['2026-11-29']);
 const novWire = banner.children[0];
 dailyCheck('2026-11-30');
-assert.ok(orn()[1].classList.contains('gold'), 'Daily Check turns Monday gold');
-assert.ok(orn()[1].classList.contains('is-new'), 'the gold upgrade hangs itself while the hub is on screen');
+assert.deepStrictEqual(days(), ['2026-11-29', '2026-11-30']);
+assert.ok(orn()[1].classList.contains('is-new'));
 assert.strictEqual(banner.children[0], novWire, 'no rebuild for a check-in');
 
 // Tuesday Dec 1: mid-week month change. The whole week becomes December
-// stockings (one art per month) and the gold day stays gold.
+// stockings (one art per month).
 nextDay();
 assert.strictEqual(banner.dataset.art, 'december-stocking', 'December art takes over on Dec 1');
 assert.strictEqual(banner.style['--ob-loop'], '0.028', 'the loop offset follows the new art');
 assert.notStrictEqual(banner.children[0], novWire, 'new art rebuilds the strand');
-assert.deepStrictEqual(days(), ['2026-11-29', '2026-11-30', '2026-12-01']);
+assert.deepStrictEqual(days(), ['2026-11-29', '2026-11-30']);
+dailyCheck('2026-12-01');
 assert.ok(srcs().every(s => s === 'december-stocking-r2.webp'), 'earlier days this week re-hang as stockings');
-assert.deepStrictEqual(orn().map(o => o.classList.contains('gold')), [false, true, false], 'gold survives the art change');
 assert.ok(orn()[2].classList.contains('is-new'), 'today\'s new stocking hangs itself');
 assert.ok(!orn()[0].classList.contains('is-new'), 're-hung earlier days do not animate');
-assert.strictEqual(banner.dataset.visits, '3');
+assert.strictEqual(banner.dataset.checks, '3');
 
 // Same day again (interval tick): nothing changes.
 const sameWire = banner.children[0];
@@ -151,60 +159,46 @@ ctx.refreshSeasonIfDateChanged();
 assert.strictEqual(banner.children[0], sameWire);
 assert.strictEqual(orn().length, 3);
 
-// Wed → Sat: the page stays open; each day adds one bulb.
-for (let i = 0; i < 4; i++) nextDay();
+// Wed → Sat: the page stays open; each day's check adds one.
+for (let i = 0; i < 4; i++) nextDayWithCheck();
 assert.strictEqual(today, '2026-12-05');
 assert.strictEqual(orn().length, 7, 'a full week is seven ornaments');
 
-// Sunday Dec 6: weekly reset → fresh strand with only today.
+// Sunday Dec 6: weekly reset → fresh strand.
 nextDay();
 assert.strictEqual(today, '2026-12-06');
-assert.deepStrictEqual(days(), ['2026-12-06'], 'the new week starts with one ornament (today)');
+assert.deepStrictEqual(days(), [], 'the new week starts empty');
+dailyCheck(today);
+assert.deepStrictEqual(days(), ['2026-12-06']);
 assert.strictEqual(banner.dataset.art, 'december-stocking');
 
-// Jump ahead: Wed Dec 30 → Fri Jan 1 (New Year art inside the Christmas season).
-today = '2026-12-29'; sundayReset(); save.weekly.visitDays = { '2026-12-27': 1 };
-nextDay();                                   // Wed Dec 30
+// Wed Dec 30 → Fri Jan 1 (New Year art inside the Christmas season).
+fresh('2026-12-29');
+nextDayWithCheck();                          // Wed Dec 30
 assert.strictEqual(banner.dataset.art, 'december-stocking');
-nextDay();                                   // Thu Dec 31
-nextDay();                                   // Fri Jan 1
+nextDayWithCheck();                          // Thu Dec 31
+nextDayWithCheck();                          // Fri Jan 1
 assert.strictEqual(today, '2027-01-01');
 assert.strictEqual(banner.dataset.art, 'january-shimenawa', 'shimenawa on New Year\'s Day');
-assert.deepStrictEqual(days(), ['2026-12-27', '2026-12-30', '2026-12-31', '2027-01-01']);
+assert.deepStrictEqual(days(), ['2026-12-30', '2026-12-31', '2027-01-01']);
 assert.ok(srcs().every(s => s === 'january-shimenawa-r2.webp'));
 
-// Sun Jan 31 → Mon Feb 1.
-today = '2027-01-30'; save.weekly.visitDays = {};
-nextDay();                                   // Sun Jan 31 (reset)
-assert.strictEqual(banner.dataset.art, 'january-shimenawa');
-nextDay();                                   // Mon Feb 1
-assert.strictEqual(banner.dataset.art, 'february-oni');
-assert.deepStrictEqual(days(), ['2027-01-31', '2027-02-01']);
-
-// Sun Feb 28 → Mon Mar 1: hinamatsuri lanterns.
-today = '2027-02-27'; save.weekly.visitDays = {};
-nextDay();                                   // Sun Feb 28
-assert.strictEqual(banner.dataset.art, 'february-oni');
-nextDay();                                   // Mon Mar 1
-assert.strictEqual(banner.hidden, false);
-assert.strictEqual(banner.dataset.art, 'march-hinamatsuri');
-assert.deepStrictEqual(days(), ['2027-02-28', '2027-03-01']);
-
-// Sat Oct 31 → Sun Nov 1: pumpkins → trees, and the week resets.
-today = '2027-10-30'; save.weekly.visitDays = {};
-nextDay();                                   // Sun Oct 31 2027
-assert.strictEqual(banner.dataset.art, 'october-pumpkin');
-nextDay();                                   // Mon Nov 1 2027
-assert.strictEqual(banner.dataset.art, 'november-tree');
-
-// Leap year: Feb 29 is February; Mar 1 is March.
-today = '2028-02-28'; save.weekly.visitDays = {};
-nextDay();                                   // Tue Feb 29 2028
-assert.strictEqual(today, '2028-02-29');
-assert.strictEqual(banner.hidden, false);
-assert.strictEqual(banner.dataset.art, 'february-oni');
-nextDay();
-assert.strictEqual(banner.dataset.art, 'march-hinamatsuri');
+// Every other month boundary: [day before, art, next day's art].
+for (const [from, before, after] of [
+  ['2027-01-30', 'january-shimenawa', 'february-oni'],
+  ['2027-02-27', 'february-oni', 'march-hinamatsuri'],
+  ['2027-10-30', 'october-pumpkin', 'november-tree'],
+  ['2028-02-28', 'february-oni', 'march-hinamatsuri'],   // leap year: Feb 29
+]) {
+  fresh(from);
+  nextDayWithCheck();
+  assert.strictEqual(banner.dataset.art, before, `${today}: ${before}`);
+  nextDayWithCheck();
+  assert.strictEqual(banner.hidden, false);
+  assert.strictEqual(banner.dataset.art, after, `${today}: ${after}`);
+  assert.strictEqual(orn().length, 2, `${today}: both days hang`);
+}
+assert.strictEqual(today, '2028-03-01');
 
 // A hidden tab crossing midnight records nothing and hangs nothing new.
 today = '2026-11-10'; save.weekly.visitDays = {};

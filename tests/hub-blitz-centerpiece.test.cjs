@@ -83,7 +83,7 @@ const doc = { createElement: t => new Node(doc, t), createElementNS: (ns, t) => 
 const el = new Node(doc, 'div');
 const nov = Banner.artForDay('2026-11-05');
 const sum = (...days) => ({ visits: days.length, checks: days.filter(d => d.gold).length, days });
-const week = sum({ day: '2026-11-02', gold: true }, { day: '2026-11-03', gold: false }, { day: '2026-11-04', gold: true });
+const week = sum({ day: '2026-11-02', gold: true }, { day: '2026-11-03', gold: true }, { day: '2026-11-04', gold: true });
 const center = () => el._ob.wrap.children.find(c => c.dataset.center === '1') || null;
 const dayNodes = () => el._ob.wrap.children.filter(c => c.dataset.day);
 
@@ -108,7 +108,6 @@ assert.strictEqual(c.children[2].alt, '');
 assert.ok(!c.classList.contains('is-new'), 'no animation unless asked');
 assert.deepStrictEqual(dayNodes().map(n => n.style.left), plain(Banner.positions(3, true)).map(p => p.x + '%'),
   'days move aside');
-assert.deepStrictEqual(dayNodes().map(n => n.classList.contains('gold')), [true, false, true], 'gold stays gold');
 assert.strictEqual(el.dataset.centerpiece, '1');
 assert.match(el.attrs['aria-label'], /Blitz 3\/3 · .*ブリッツ 3\/3$/, 'screen readers hear it');
 assert.match(el.style['--ob-bow-knot'], /^0\.4\d+$/, 'knot height reaches the CSS');
@@ -153,7 +152,7 @@ assert.ok(center(), 'it can hang on its own');
 // ── Hub wiring (index.html) ──────────────────────────────────────────────
 const index = readFamily('index.html');
 function slice(a, b) { const s = index.indexOf(a); const e = index.indexOf(b, s); assert.ok(s >= 0 && e > s, `${a} extractable`); return index.slice(s, e); }
-const src = slice('let centerpieceShown = null;', "document.addEventListener('booha:visitRecorded'");
+const src = slice('let centerpieceShown = null;', "document.addEventListener('booha:checkIn', e => {");
 assert.match(src, /window\.BoohaSkins\?\.hasCurrentBlitzTriple\?\.\(window\.BoohaAdventure\?\.save\?\.load\?\.\(\)\)/, 'same rule as the skin unlock, read from the student\'s save');
 
 function hub() {

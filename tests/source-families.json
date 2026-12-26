@@ -4,6 +4,7 @@
     "index.html": [
       "theme/hub.css",
       "theme/hub-forest.css",
+      "theme/index-start.css",
       "theme/hub-panels.css"
     ],
     "profile.html": [

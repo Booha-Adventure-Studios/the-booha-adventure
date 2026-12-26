@@ -12,8 +12,8 @@ const root = path.join(__dirname, '..');
 const index = readFamily('index.html');
 const verify = fs.readFileSync(path.join(root, 'verify.sh'), 'utf8');
 
-assert((index.match(/@keyframes goldShift/g) || []).length === 1, 'goldShift must have one shared definition');
-assert((index.match(/@keyframes goldGlimmer/g) || []).length === 1, 'goldGlimmer must have one shared definition');
+const frames = [...index.matchAll(/@keyframes (\w+)/g)].map(m => m[1]);
+assert.deepStrictEqual(frames.filter((name, i) => frames.indexOf(name) !== i), [], 'every keyframe has one definition');
 assert(index.includes('id="boohaGhost"') && index.includes('decoding="async"'), 'hero Booha image should decode asynchronously');
 assert((index.match(/loading="lazy" decoding="async"/g) || []).length === 3, 'hidden curriculum icons should be lazy and async');
 assert(index.includes('.webp" alt="" decoding="async"></span><span class="blitzBase"'), 'Blitz globes should decode asynchronously');

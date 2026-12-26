@@ -24,8 +24,8 @@
     },
     "index.html": {
       "kind": "split-later",
-      "ceiling": 2393,
-      "listedAt": 2293,
+      "ceiling": 2289,
+      "listedAt": 2189,
       "reason": "Hub page; its CSS moved to theme/hub.css and theme/hub-panels.css in Pass 1. Inline script (about 77 KB) is what remains to move."
     },
     "js/utsuroba.js": {

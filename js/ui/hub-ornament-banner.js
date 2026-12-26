@@ -5,8 +5,8 @@
    string lights; the start screen keeps its own atmospheric lights.
 
      · A wire with plain beads is always there (a finished base strand).
-     · Each day the student visited this week hangs one ornament.
-     · A completed Daily Check turns that day's ornament gold.
+     · Each finished Daily Check this week hangs one ornament, lit gold.
+     · A visit alone hangs nothing (Dec 2026; it used to).
      · Only earned ornaments exist — no empty slots, no "missed" days.
      · Data comes from BoohaVisitDays.current(); this module never writes.
      · Blitz centerpiece (Pass 13): when the hub says all three Blitz games
@@ -116,12 +116,9 @@
     return Number.isFinite(t) ? new Date(t).getUTCDay() : 0;
   }
 
-  function label(summary, centerpiece) {
-    const v = summary ? summary.visits : 0;
-    const c = summary ? summary.checks : 0;
-    return `This week: ${v} ${v === 1 ? 'visit' : 'visits'}, ${c} Daily ${c === 1 ? 'Check' : 'Checks'}` +
-      (centerpiece ? ', Blitz 3/3' : '') + ' · ' +
-      `今週 ${v}回 · デイリーチェック ${c}回` + (centerpiece ? ' · ブリッツ 3/3' : '');
+  function label(checks, centerpiece) {
+    return `This week: ${checks} Daily ${checks === 1 ? 'Check' : 'Checks'}` + (centerpiece ? ', Blitz 3/3' : '') + ' · ' +
+      `今週 デイリーチェック ${checks}回` + (centerpiece ? ' · ブリッツ 3/3' : '');
   }
 
   /* ── DOM ─────────────────────────────────────────────────────────────── */
@@ -194,7 +191,7 @@
     //   span.obArt — static per-day tilt + December glass tint (::after)
     //     img
     const o = doc.createElement('span');
-    o.className = 'obOrn';
+    o.className = 'obOrn gold';
     o.dataset.day = day;
     o.dataset.wd = String(weekday(day));
     const artBox = doc.createElement('span');
@@ -213,7 +210,7 @@
    * render(el, art, summary, { pop, centerpiece, popCenter })
    *   art          artForDay(today) or null (null hides the banner)
    *   summary      BoohaVisitDays summary, or null before identity is ready
-   *   pop          Set of day keys to animate in (new or just turned gold)
+   *   pop          Set of day keys to animate in (just earned)
    *   centerpiece  true when all three Blitz games are done this week
    *   popCenter    animate the centerpiece in (just earned, hub on screen)
    */
@@ -230,7 +227,7 @@
     if (!el._ob || el.dataset.art !== art.id) build(el, art);
 
     const state = el._ob;
-    const days = summary && Array.isArray(summary.days) ? summary.days.slice(0, 7) : [];
+    const days = summary && Array.isArray(summary.days) ? summary.days.filter(d => d.gold).slice(0, 7) : [];
     const center = !!(opts && opts.centerpiece);
     const pos = positions(days.length, center);
     const pop = opts && opts.pop;
@@ -262,7 +259,6 @@
       }
       node.style.left = pos[i].x + '%';
       node.style.top = pos[i].y + '%';
-      node.classList.toggle('gold', !!d.gold);
       if (pop && typeof pop.has === 'function' && pop.has(d.day)) {
         node.classList.remove('is-new');
         void node.offsetWidth;            // restart the one-shot animation
@@ -270,10 +266,9 @@
       }
     });
 
-    el.dataset.visits = String(days.length);
-    el.dataset.checks = String(days.filter(d => d.gold).length);
+    el.dataset.checks = String(days.length);
     el.dataset.centerpiece = center ? '1' : '0';
-    el.setAttribute('aria-label', label(summary, center));
+    el.setAttribute('aria-label', label(days.length, center));
   }
 
   return { ART_BY_MONTH, CENTERPIECE_BOW, artForDay, wireY, positions, beadPositions, weekday, label, render };

@@ -250,9 +250,11 @@
       animation: halloweenHintIn 1000ms ease 2375ms forwards;
     }
     @keyframes halloweenHintIn { to { opacity: .8; } }
+    html.halloween-opening #startScene > .startTitle,
     html.halloween-opening #startScene > .ghostOuter,
     html.halloween-opening #startScene > .dcStamp,
     html.halloween-opening #startScene > .startBtns { opacity: 0; }
+    html.halloween-revealed #startScene > .startTitle { animation: halloweenReveal 480ms ease both; }
     html.halloween-revealed #startScene > .ghostOuter { animation: halloweenGhostDrop 820ms cubic-bezier(.16,.92,.25,1.15) both; }
     html.halloween-revealed #startScene > .dcStamp.show { animation: halloweenReveal 420ms ease 360ms both; }
     html.halloween-revealed #startScene > .startBtns { animation: halloweenReveal 480ms ease 520ms both; }
@@ -265,39 +267,6 @@
       from { opacity: 0; transform: translateY(14px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    html[data-season="halloween"] .btnGold {
-      border-radius: 18px 18px 12px 12px;
-      background: linear-gradient(180deg, #ffb34b, #db661d);
-      color: #241006;
-      box-shadow: 0 8px 24px rgba(225,99,28,.42), inset 0 1px 0 rgba(255,245,190,.62), 0 0 20px rgba(255,129,38,.28);
-      animation: halloweenPumpkinFlicker 3.8s ease-in-out infinite;
-    }
-    html[data-season="halloween"] .btnGhost {
-      border: 1.5px solid rgba(202,185,207,.62);
-      border-radius: 48% 48% 10px 10px;
-      color: rgba(239,228,243,.9);
-      background: linear-gradient(180deg, rgba(124,108,130,.42), rgba(42,35,51,.9));
-      box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 8px 22px rgba(0,0,0,.42);
-    }
-    html[data-season="halloween"] .btnGold.pressed { filter: brightness(1.28); transform: scale(.96) translateY(2px); }
-    html[data-season="halloween"] .btnGhost.pressed { filter: brightness(1.2); transform: scale(.97) translateY(2px); }
-    @keyframes halloweenPumpkinFlicker {
-      0%, 100% { filter: brightness(1); }
-      48% { filter: brightness(1.02); }
-      52% { filter: brightness(1.12); }
-      56% { filter: brightness(.98); }
-    }
-    html[data-season="halloween"] .dcStamp {
-      color: #ffc46d;
-      border: 1px solid rgba(255,170,75,.4);
-      border-radius: 999px;
-      padding: 4px 12px;
-      background: rgba(74,31,69,.5);
-      text-shadow: 0 0 12px rgba(255,145,45,.7);
-    }
-    .halloweenLabel { display: none !important; }
-    html[data-season="halloween"] .halloweenLabel { display: block !important; color: #ffbc65; text-shadow: 0 0 12px rgba(255,131,34,.56); }
-    html[data-season="halloween"] .defaultLabel { display: none !important; }
     html[data-season="christmas"] #startScene {
       background:
         linear-gradient(180deg, rgba(4,16,20,.42) 0%, rgba(19,5,15,.68) 100%),
@@ -382,8 +351,8 @@
     html.hub-low-power .stringLights .bulb { animation: none; opacity: .92; }
 
     /* Weekly ornament strand under the Hub title (js/ui/hub-ornament-banner.js).
-       A gold wire with plain beads is always there; each visit day this week
-       hangs one ornament; a completed Daily Check turns it gold. The
+       A gold wire with plain beads is always there; each finished Daily Check
+       this week hangs one gold-lit ornament. The
        charms are the student's own prize, so they hang big and in the middle.
        The art carries no glow — CSS lights it. Only transform/opacity
        animate, and no filters (cheap on older iPads). */
@@ -565,34 +534,10 @@
       background: var(--season-white, #fffaf0);
       box-shadow: 0 0 4px 1px var(--season-white, #fffaf0), 0 0 12px 3px var(--season-green, #267448);
     }
-    html[data-season="christmas"] .btnGold {
-      border-radius: 18px 18px 12px 12px;
-      background: linear-gradient(180deg, var(--season-gold, #f2c95c), var(--season-red, #c7354b));
-      color: #241006;
-      box-shadow: 0 8px 24px rgba(199,53,75,.34), inset 0 1px 0 rgba(255,255,255,.62), 0 0 20px rgba(242,201,92,.2);
-    }
-    html[data-season="christmas"] .btnGhost {
-      border: 1.5px solid rgba(38,116,72,.8);
-      border-radius: 48% 48% 10px 10px;
-      color: var(--season-white, #fffaf0);
-      background: linear-gradient(180deg, rgba(38,116,72,.52), rgba(11,45,28,.92));
-      box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 8px 22px rgba(0,0,0,.42);
-    }
-    html[data-season="christmas"] .btnGold.pressed { filter: brightness(1.18); transform: scale(.96) translateY(2px); }
-    html[data-season="christmas"] .btnGhost.pressed { filter: brightness(1.16); transform: scale(.97) translateY(2px); }
-    html[data-season="christmas"] .dcStamp {
-      color: var(--season-gold, #f2c95c);
-      border: 1px solid rgba(38,116,72,.62);
-      border-radius: 999px;
-      padding: 4px 12px;
-      background: rgba(38,116,72,.34);
-      text-shadow: 0 0 12px rgba(242,201,92,.56);
-    }
     @media (prefers-reduced-motion: reduce) {
       .sp { animation: none; }
       html[data-season="halloween"] #halloweenOpening,
-      html[data-season="halloween"] #startScene::before,
-      html[data-season="halloween"] .btnGold { animation: none; }
+      html[data-season="halloween"] #startScene::before { animation: none; }
       html[data-season="halloween"] #halloweenOpening { display: none; }
       html[data-season="christmas"] #startScene::before { animation: none; }
       html[data-season="christmas"] .seasonGreeting.show { animation: none; }
@@ -613,29 +558,6 @@
     .ghostBtn:focus-visible {
       outline: 3px solid #fff3a8;
       outline-offset: 3px;
-    }
-
-    /* ── Shared button ── */
-    .btn {
-      appearance: none; border: 0;
-      border-radius: 999px;
-      padding: clamp(10px,1.6vw,13px) clamp(16px,2.5vw,22px);
-      font-size: clamp(13px,1.8vw,17px);
-      font-weight: 900; letter-spacing: .6px;
-      cursor: pointer; color: #000;
-      background: linear-gradient(180deg, var(--pink2), var(--pink));
-      box-shadow:
-        0 8px 18px rgba(255,59,189,.28),
-        0 0 0 2px rgba(255,59,189,.15),
-        0 0 22px rgba(255,59,189,.30);
-      transform: translateZ(0);
-      -webkit-tap-highlight-color: transparent;
-      white-space: nowrap;
-    }
-    .btn:active { transform: scale(.98) translateZ(0); }
-    .btnSmall {
-      padding: clamp(8px,1.2vw,11px) clamp(12px,2vw,18px);
-      font-size: clamp(12px,1.5vw,14px);
     }
 
     /* ── Fade layer ── */
