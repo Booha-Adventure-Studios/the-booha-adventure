@@ -1,17 +1,19 @@
 /* Booha Destruction: the menus and the bar on top. The markup is in
-   booha_destruction.html, the look in theme/destruction.css.
+   booha_destruction.html, the look in theme/arcade-menu.css (shared
+   with the other arcade games) and theme/destruction.css.
 
    One card at a time: home, room, win, miss, pause, help, meet (a new ghost),
    boohas (all ten), end (the ending: once every level is cleared, and again with
-   all the stars; then it can be opened from home). Help and boohas open over another card and give it back.
+   all the stars; then it can be opened from home). 
+   Help, ask (leaving a level) and boohas open over another card and give it back.
    The engine says what happened (win, miss, goals...) and is told what was
    pressed through init({ play, retry, skip, resume, home, pause, select, ... }). */
 (function () {
   'use strict';
 
   const $ = id => document.getElementById(id);
-  const IDS = ['homeCard', 'roomCard', 'winCard', 'missCard', 'pauseCard', 'helpCard', 'meetCard', 'boohasCard', 'endCard'];
-  const COLORS = ['gold', 'pink', 'mint', 'blue', 'orange', 'lilac'];
+  const IDS = ['homeCard', 'roomCard', 'winCard', 'missCard', 'pauseCard', 'askCard', 'helpCard', 'meetCard', 'boohasCard', 'endCard'];
+  const GAME = 'booha_destruction', Menu = window.ArcadeMenu, label = Menu.label;
   const GOALS = [
     { en: 'Knock it all down', jp: 'ぜんぶ たおす' },
     { en: 'Save one Booha',    jp: 'ブーハーを ひとり のこす' },
@@ -22,7 +24,7 @@
     { title: 'SMASHED IT!',  jp: 'すごい！' },
     { title: 'TOTAL WRECK!', jp: 'かんぺき！' }
   ];
-  let on = {}, open = null, under = null, timers = [], shownRoom = 0, goalState = '';
+  let on = {}, open = null, under = null, focusBefore = null, timers = [], shownRoom = 0, goalState = '';
 
   const el = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -30,25 +32,9 @@
     if (text != null) node.textContent = text;
     return node;
   };
-  function label(node, en, jp) { node.replaceChildren(document.createTextNode(en), el('small', '', jp)); }
   function picture(src, className) { const img = el('img', className); img.src = src; img.alt = ''; img.draggable = false; return img; }
 
-  // Big letters that drop in one after another and keep bobbing.
-  function title(card, text) {
-    const box = $(card).querySelector('.pop-title');
-    box.setAttribute('aria-label', text);
-    box.replaceChildren();
-    let n = 0;
-    text.split(' ').forEach(word => {
-      const group = el('span', 'pop-word');
-      Array.from(word).forEach(letter => {
-        const node = el('span', `pop-letter is-${COLORS[n % COLORS.length]}`, letter);
-        node.style.setProperty('--n', n++);
-        group.append(node);
-      });
-      box.append(group);
-    });
-  }
+  const title = (card, text) => Menu.title($(card).querySelector('.arc-title'), text, GAME);
   function starRow(count) {
     const row = el('span', 'star-row');
     [0, 1, 2].forEach(i => row.append(el('i', i < count ? 'on' : '', '★')));
@@ -64,15 +50,19 @@
   }
   function later(ms, fn) { timers.push(setTimeout(fn, ms)); }
   function hide() { under = null; show(null); }
-  function cover(id, focusId) { if (id !== open) { under = open; show(id, focusId); } }
-  function uncover() { const back = under; under = null; show(back); }
+  function cover(id, focusId) { if (id !== open) { under = open; focusBefore = document.activeElement; show(id, focusId); } }
+  function uncover() { const back = under; under = null; show(back); focusBefore?.focus({ preventScroll: true }); }
+  // Escape: closes what lies over another card. False when nothing does.
+  function back() { if (!under) return false; uncover(); return true; }
+
+  const stars = () => [`★ ${on.save.stars()}/${on.levels.length * 3}`, 'STARS', 'スター', 'gold'];
 
   // ── Start screen ───────────────────────────────────────────
   function home() {
     const save = on.save, next = save.current();
     title('homeCard', 'BOOHA DESTRUCTION');
     if (save.started()) label($('startBtn'), 'CONTINUE', `つづき：レベル ${next + 1}`); else label($('startBtn'), 'PLAY', 'スタート');
-    $('homeStars').textContent = `★ ${save.stars()} / ${on.levels.length * 3}`;
+    Menu.stats($('homeStats'), [stars()]);
     $('endingBtn').hidden = !save.allCleared();
     const box = $('homeRooms');
     box.replaceChildren();
@@ -154,7 +144,7 @@
     news.hidden = !data.roomOpened;
     if (data.roomOpened) label(news, `New room: ${data.roomOpened.en}`, `あたらしい へや：${data.roomOpened.jp}`);
     const ending = data.all || data.perfect;
-    if (data.last && !ending) label($('nextBtn'), 'Rooms', 'へやを えらぶ'); else label($('nextBtn'), 'NEXT', 'つぎへ');
+    if (data.last && !ending) label($('nextBtn'), 'ROOMS', 'へやを えらぶ'); else label($('nextBtn'), 'NEXT', 'つぎへ');
     $('nextBtn').onclick = () => { on.sound('confirm'); if (ending) end(); else if (data.last) on.home(); else start(data.number); };
     show('winCard', 'nextBtn');
     if (data.roomOpened) later(1700, () => on.sound('unlock'));
@@ -229,8 +219,8 @@
   }
   function paper() {                             // the falling paper, made once
     $('endPaper').replaceChildren(...Array.from({ length: 26 }, (_, i) => {
-      const bit = el('i', `is-${COLORS[i % COLORS.length]}`);
-      bit.style.cssText = `left:${(i * 37 + 4) % 100}%;animation-delay:${-(i * 0.73 % 5)}s;animation-duration:${4 + i * 0.37 % 3}s`;
+      const bit = el('i');
+      bit.style.cssText = `color:${Menu.COLORS[GAME][i % 6]};left:${(i * 37 + 4) % 100}%;animation-delay:${-(i * 0.73 % 5)}s;animation-duration:${4 + i * 0.37 % 3}s`;
       return bit;
     }));
   }
@@ -263,7 +253,13 @@
     }));
   }
   function hint(visible) { $('pullHint').hidden = !visible; }
-  function pause(data) { title('pauseCard', 'PAUSE'); label($('pauseLine'), `Level ${data.number}`, `レベル ${data.number}`); show('pauseCard', 'resumeBtn'); }
+  function pause(data) {
+    title('pauseCard', 'PAUSE');
+    Menu.stats($('pauseStats'), [[String(data.number), 'LEVEL', 'レベル', 'mint'], stars()]);
+    show('pauseCard', 'resumeBtn');
+  }
+
+  function resume() { hide(); on.resume(); }
 
   function setRoom(room) {
     const box = $('roomBackdrop'), art = `url("${room.art}")`;
@@ -273,7 +269,7 @@
     box.classList.remove('room-in'); void box.offsetWidth; box.classList.add('room-in');
   }
   function sound(isOn) {
-    ['soundBtn', 'homeSoundBtn'].forEach(id => { $(id).classList.toggle('is-off', !isOn); $(id).setAttribute('aria-pressed', String(isOn)); });
+    Menu.sound($('homeSoundBtn'), $('pauseSoundBtn'), isOn);
   }
 
   function init(handlers) {
@@ -287,7 +283,10 @@
     press('endBtn', 'confirm', () => on.home());
     paper();
     press('homeSoundBtn', '', () => on.mute());
-    press('soundBtn', '', () => on.mute());
+    press('pauseSoundBtn', '', () => on.mute());
+    press('pauseExitBtn', 'click', () => { title('askCard', 'BYE BYE?'); cover('askCard', 'askNoBtn'); });
+    press('askNoBtn', 'confirm', uncover);
+    press('askYesBtn', 'click', () => on.exit());
     press('pauseBtn', 'click', () => on.pause());
     press('roomBackBtn', 'click', () => on.home());
     press('prevRoomBtn', 'click', () => roomCard(shownRoom - 1));
@@ -297,7 +296,7 @@
     press('retryBtn', 'confirm', () => { hide(); on.retry(); });
     press('skipBtn', 'click', () => { hide(); on.skip(); });
     press('missRoomsBtn', 'click', () => on.home());
-    press('resumeBtn', 'confirm', () => { hide(); on.resume(); });
+    press('resumeBtn', 'confirm', resume);
     press('restartBtn', 'click', () => { hide(); on.retry(); });
     press('pauseHelpBtn', 'click', () => help());
     press('pauseRoomsBtn', 'click', () => on.home());
@@ -314,8 +313,9 @@
   }
   function help() { title('helpCard', 'HOW TO PLAY'); cover('helpCard', 'closeHelpBtn'); }
 
+  Menu.keepFocus(() => open && $(open));
   window.DestructionCards = {
-    init, home, room: roomCard, win, miss, meet, pause, play, goals, ghosts, hint, setRoom, sound, help, end,
+    init, home, room: roomCard, win, miss, meet, pause, resume, back, play, goals, ghosts, hint, setRoom, sound, help, end,
     fit(scale) { document.documentElement.style.setProperty('--u', `${scale}px`); },
     current: () => open, GOALS
   };

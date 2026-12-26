@@ -136,7 +136,8 @@ const big = g => g.run('pops.big && pops.big.kind');
 
 // The fonts: in the app, loaded by the page's stylesheet, no outside server.
 {
-  const css = read('theme/invaders.css');
+  const css = read('theme/arcade-menu.css');
+  assert.ok(page.includes('./theme/arcade-menu.css'));
   for (const file of ['lilita-one-400.woff2', 'mochiy-pop-one-kana.woff2']) {
     assert.ok(css.includes(`../assets/fonts/${file}`) && fs.existsSync(path.join(ROOT, 'assets/fonts', file)), file);
   }

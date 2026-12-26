@@ -33,6 +33,7 @@ function boot(width, height, stats) {
     matchMedia: () => ({ matches: false }), BOOHA_READY: true, addEventListener: (type, fn) => { listeners[`window:${type}`] = fn; },
     BoohaAdventure: { save: { load: () => saved, save: () => true } },
     BoohaScoreSystem: { submit() {}, getHighScore: () => 0 },
+    ArcadeMenu: { sound() {}, unlocked: () => true, exit: () => ({ url: '' }) },
     FeedCards: { init(h) { shelf.press = h; shelf.pick = h.pick; }, home(d) { shelf.home = d; shelf.items = null; shelf.card = 'homeCard'; }, room(d) { shelf.room = d; shelf.items = d.items; shelf.card = 'roomCard'; },
       miss(d) { shelf.miss = d; shelf.card = 'missCard'; }, end(d) { shelf.end = d; shelf.items = null; shelf.card = 'endCard'; }, hide() { shelf.items = shelf.card = null; }, isOpen: () => !!shelf.card, current: () => shelf.card }
   };

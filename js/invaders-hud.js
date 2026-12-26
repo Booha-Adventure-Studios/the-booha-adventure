@@ -1,21 +1,21 @@
 /* Booha Invaders: everything around the game. The energy bar, boss bar, wave,
-   score and pause button while playing; the Pause and Game Over screens; and
-   the chunky button they share (the start screen's buttons look the same, in
-   theme/invaders.css).
+   score and pause button while playing; the Game Over screen; and its chunky
+   buttons. The start and pause screens are in booha_invaders.html; the buttons
+   there look the same (theme/arcade-menu.css).
 
    Words use popInk and drawPop from invaders-pop.js. Taps are handled in
    invaders-engine.js, which reads the button places written here
-   (PAUSE_..._BTN, OVER_..._BTN). Loads before the engine. */
+   (PAUSE_BTN, OVER_..._BTN). Loads before the engine. */
 
 const HUD_BACK = "#3a2148";      // the empty part of a bar
 const BUTTON_COLORS = {          // face, side
   pink:   ["#ff4fa3", "#b8246c"],
   mint:   ["#14784a", "#0c5031"],
-  purple: ["#6d3f8c", "#4d2b66"],
-  grey:   ["#4a4152", "#302938"],
+  gold:   ["#f0971c", "#a85c08"],
+  purple: ["#7b4a9c", "#4d2b66"],
   red:    ["#a03048", "#6e1c30"],
 };
-const hud = { seenAt: 0, energy: 100, trail: 100, boss: null, bossTrail: 1, pauseAt: 0, pauseSeen: -9 };
+const hud = { seenAt: 0, energy: 100, trail: 100, boss: null, bossTrail: 1 };
 
 function resetHud() { hud.energy = hud.trail = 100; hud.boss = null; hud.bossTrail = 1; }
 
@@ -184,10 +184,7 @@ function drawPauseButton() {
   ctx.restore();
 }
 
-// ── Pause ────────────────────────────────────────────────────
-const PAUSE_WORDS = { en: "PAUSE", jp: "ちょっと きゅうけい", color: "lilac", gap: 0.04, tilt: -0.05, enter: "hop", dur: Infinity };
-const RESUME_BTN = { x: 0, y: 0, w: 0, h: 0 };
-
+// ── Pieces of Game Over ──────────────────────────────────────
 function statLine(list, cx, y, step, size) {
   const small = Math.max(12, size*0.38);
   list.forEach(([value, en, jp, color], i) => {
@@ -199,42 +196,6 @@ function statLine(list, cx, y, step, size) {
 }
 function dimScreen(a) { ctx.fillStyle = `rgba(18,6,28,${a})`; ctx.fillRect(0, 0, W(), H()); }
 function flatScreen() { return H() < 520 && W() > H(); }   // a phone on its side: two columns
-
-// Tapping anywhere but SAVE, SOUND and EXIT goes on with the game.
-function drawPauseOverlay() {
-  const now = performance.now()/1000;
-  if (now - hud.pauseSeen > 0.3) hud.pauseAt = now;        // just opened
-  hud.pauseSeen = now;
-  const t = now - hud.pauseAt, w = W(), h = H(), flat = flatScreen(), k = flat ? clamp(h/390, 0.8, 1.2) : clamp(Math.min(h/820, w/760), 0.6, 1.15);
-  ctx.save(); dimScreen(0.78);
-  const stats = [[score.toLocaleString(), "SCORE", "スコア", "#ffd94a"], [String(WS.wave), "WAVE", "ウェーブ", "#63eeb0"], [String(totalKills), "BUGS", "たおした むし", "#ff9ddb"]];
-  const beat = POP_CALM ? 0 : Math.sin(t*3.5);
-  let cx, y, bw;
-  if (flat) {
-    const lx = w*0.27;
-    drawPop(PAUSE_WORDS, t, lx, h*0.2, 82*k);
-    statLine(stats, lx, h*0.57, Math.min(118*k, w*0.15), 27*k);
-    if (IMG.booIdle) drawSprite(IMG.booIdle, lx - 36*k, h - (82 + beat*3)*k, 72*k, 72*k);
-    cx = w*0.735; bw = Math.min(350*k, w*0.42); y = h/2 - 131*k;
-  } else {
-    drawPop(PAUSE_WORDS, t, w/2, h*0.165, 140*k);
-    statLine(stats, w/2, h*0.415, Math.min(218*k, w*0.3), 46*k);
-    cx = w/2; bw = Math.min(420*k, w*0.8); y = h*0.555;
-    if (w > 900) {
-      const bug = dottyArt("normal"), base = y + 250*k;
-      if (IMG.booIdle) drawSprite(IMG.booIdle, cx - bw/2 - 262*k, base - (208 + beat*6)*k, 200*k, 208*k);
-      if (bug) { drawSpriteWide(bug, cx + bw/2 + 60*k, base - (128 - beat*5)*k, 146*k, 128*k); drawSpriteWide(bug, cx + bw/2 + 176*k, base - (228 + beat*5)*k, 106*k, 94*k); }
-    }
-  }
-  const x = cx - bw/2, rowW = (bw - 16*k)/2, high = (flat ? 88 : 104)*k, low = Math.max(46, (flat ? 62 : 70)*k), step = 18*k, saveY = y + high + step;
-  const grow = beat*0.012;
-  popButton(setBtn(RESUME_BTN, x - bw*grow, y - high*grow, bw*(1 + grow*2), high*(1 + grow*2)), "RESUME", "つづける", "pink", (flat ? 36 : 45)*k);
-  const size = Math.max(18, 25*k);
-  popButton(setBtn(PAUSE_SAVE_BTN, x, saveY, rowW, low), "SAVE", "セーブ", "mint", size);
-  popButton(setBtn(PAUSE_MUTE_BTN, x + rowW + 16*k, saveY, rowW, low), muted ? "SOUND OFF" : "SOUND ON", muted ? "サウンド オフ" : "サウンド オン", muted ? "grey" : "purple", size);
-  popButton(setBtn(PAUSE_EXIT_BTN, x, saveY + low + step, bw, low), "EXIT", "カラスキーに もどる", "red", size);
-  ctx.restore();
-}
 
 // ── Game Over ────────────────────────────────────────────────
 const OVER_WORDS = { en: "GAME OVER", jp: "ゲームオーバー", color: "red", gap: 0.05, tilt: -0.045, enter: "drop", dur: Infinity };
@@ -283,9 +244,9 @@ function drawGameOver() {
   const bw = Math.min((flat ? 350 : 520)*k, w*(flat ? 0.42 : 0.86)), x = rx - bw/2, high = (flat ? 72 : 88)*k, low = Math.max(46, (flat ? 54 : 62)*k);
   const y = flat ? h - high - low - 40*k : Math.min(h*0.775, h - high - low - 38*k), rowY = y + high + 17*k, rowW = (bw - 16*k)/2, size = Math.max(18, 24*k);
   popButton(setBtn(OVER_RETRY_BTN, x, y, bw, high), "TRY AGAIN", again ? `もういちど ・ ウェーブ ${roomStart(WS.wave)}から` : "もういちど", "pink", (flat ? 31 : 39)*k);
-  if (again) popButton(setBtn(OVER_FIRST_BTN, x, rowY, rowW, low), "START OVER", "さいしょから", "mint", size);
+  if (again) popButton(setBtn(OVER_FIRST_BTN, x, rowY, rowW, low), "START OVER", "さいしょから", "gold", size);
   else OVER_FIRST_BTN.w = 0;
-  popButton(setBtn(OVER_EXIT_BTN, again ? x + rowW + 16*k : x, rowY, again ? rowW : bw, low), "EXIT", "カラスキーに もどる", "red", size);
+  popButton(setBtn(OVER_EXIT_BTN, again ? x + rowW + 16*k : x, rowY, again ? rowW : bw, low), "EXIT", "もどる", "red", size);
   ctx.globalAlpha = 1;
   if (!flat && w > 900) {                                  // Booha sees stars; the Dotties are pleased
     const base = h - 40*k, bug = dottyArt("normal"), hop = i => POP_CALM ? 0 : Math.abs(Math.sin(t*4.2 + i))*18*k;

@@ -1863,16 +1863,18 @@
       support:()=>{ markIndexDirty(); checkSupport(); },
       puff:(x,y,side)=>pushCapped(sparks,CAP.sparks,{x,y,vx:side*rnd(4,11),vy:rnd(-2,1),life:1,r:rnd(7,15),col:pick(['#fff1dd','#ffd9c9','#f7e6b0']),type:'dot',grav:-0.03,rot:0,rotV:0,decay:0.04,alpha:0.65}) });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(Blocks.repaint).catch(() => {});
+    // Past the weekly reset: load again, and the page's own gate decides.
+    const ifOpen=go => (...a) => window.ArcadeMenu.unlocked('booha_destruction') ? go(...a) : window.location.reload();
     Cards.init({
       levels:LEVELS, rooms:ROOMS, roster:ROSTER, save:Save,
       sound:(kind, o) => { Sound.wake(); Sound.play(kind, o); },
-      play:openLevel,
-      retry:() => { loadRound(gs.round); startRound(); },
-      skip:() => { Save.skip(gs.round); openLevel(gs.round+1); },
-      resume:() => { gs.paused=false; },
+      play:ifOpen(openLevel),
+      retry:ifOpen(() => { loadRound(gs.round); startRound(); }),
+      skip:ifOpen(() => { Save.skip(gs.round); openLevel(gs.round+1); }),
+      resume:ifOpen(() => { gs.paused=false; }),
       home:goHome, pause, select:selectGhost, mute:toggleMute,
       preview:room => Cards.setRoom(ROOMS[room]),
-      exit:() => { window.location.href='karasuki.html?room=room_12'; },
+      exit:() => { window.location.href=window.ArcadeMenu.exit('room_12').url; },
     });
     readMutePreference();
     Cards.sound(!Sound.isMuted());
@@ -1886,6 +1888,7 @@
     window.addEventListener('touchend',   onUp,   {passive:false});
     window.addEventListener('touchcancel', cancelDrag, {passive:false});
     window.addEventListener('keydown', e => {
+      if ((e.code==='Escape'||e.code==='KeyP')&&!e.repeat&&!Cards.back()) { if (gs.paused) Cards.resume(); else pause(); }
       if (e.code!=='Space'||gs.phase!==P.PLAY||gs.paused||gs.goalReached||!gs.booha?.launched) return;
       if (e.target?.closest?.('button, input, textarea, select, [contenteditable=true]')) return;
       e.preventDefault();

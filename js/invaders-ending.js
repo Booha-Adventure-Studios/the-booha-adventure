@@ -77,7 +77,7 @@ function drawEnding() {
   const points = POP_CALM ? score : Math.round(score * clamp((t - 1)/1.4, 0, 1));
   hudText(points.toLocaleString(), cx, H()*0.07 + 163*k, 50*k, "#ffd94a"); hudText("SCORE ・ スコア", cx, H()*0.07 + 200*k, Math.max(12, 16*k), "#fff");
   const gap = 22, bw = clamp((W() - 60 - gap*2)/3, 140, 260), bh = clamp(H()*0.13, 52, 76), y = H()*0.07 + 232*k, x0 = cx - (bw*3 + gap*2)/2;
-  const list = [["secret", "THE SECRET", "ひみつを みる", "pink"], ["more", "KEEP PLAYING", "もっと あそぶ", "mint"], ["exit", "EXIT", "カラスキーに もどる", "red"]];
+  const list = [["secret", "THE SECRET", "ひみつを みる", "pink"], ["more", "KEEP PLAYING", "もっと あそぶ", "mint"], ["exit", "EXIT", "もどる", "red"]];
   ctx.globalAlpha = clamp((t - 2.6)*2, 0, 1) * (endingReady() ? 1 : 0.5);
   list.forEach(([id, en, jp, color], i) => popButton(setBtn(END_BTNS[id], x0 + i*(bw+gap), y, bw, bh), en, jp, color, clamp(bw*0.105, 17, 27)));
   ctx.restore();
@@ -90,7 +90,7 @@ function tapEnding(x, y) {
   else if (inBtn(END_BTNS.exit, x, y)) {
     playSfx("uiClick");
     finishInvadersRun(true);
-    window.location.href = "karasuki.html?room=room_07";
+    exitInvaders();
   }
 }
 function keepPlaying() {

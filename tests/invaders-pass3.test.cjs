@@ -25,12 +25,7 @@ assert.match(engine, /function finishInvadersRun\(completed=false\)/);
 assert.match(engine, /scores\.submit\(INVADERS_SAVE_ID, runScore/);
 assert.match(engine, /finishInvadersRun\(thisRun\.won\)/);
 assert.match(engine, /function restoreInvadersCheckpoint\(\)/);
-assert.match(engine, /startInvadersRun\(true\)/);
-
-assert.match(page, /id="invadersSavePanel"/);
-assert.match(page, /id="invadersContinueBtn"/);
-assert.match(page, /Auto-save ready/);
-assert.match(css, /#invadersSavePanel/);
+assert.match(page, /id="newGameBtn"[^>]*hidden/);     // Continue: tests/arcade-menus-finish.test.cjs
 assert.match(registry, /saveId:\s*'bonus:booha_invaders'/);
 
 console.log('Booha Invaders pass 3 checks passed.');

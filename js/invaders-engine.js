@@ -29,6 +29,7 @@ let DPR = 1;
 const IS_COARSE = !!(window.matchMedia?.("(pointer:coarse)").matches);
 
 let started = false, paused = false;
+const menu = { ready: false, pauseChanged() {}, saveChanged() {} };   // js/invaders-menu.js fills these in
 let gameOver = null;   // { at, newHigh } once the last life is gone
 let last = 0, stageTime = 0;
 let GAME_SCALE = 1, LOCKED_SCALE = 1;
@@ -67,9 +68,6 @@ let bossAlive = false;
 const SAFE = { top: 0, right: 0, left: 0 };
 const HUD_PAD = 12;
 const PAUSE_BTN = { x: 0, y: 0, w: 36, h: 36 };
-const PAUSE_EXIT_BTN = { x: 0, y: 0, w: 0, h: 0 };
-const PAUSE_SAVE_BTN = { x: 0, y: 0, w: 0, h: 0 };
-const PAUSE_MUTE_BTN = { x: 0, y: 0, w: 0, h: 0 };
 const OVER_RETRY_BTN = { x: 0, y: 0, w: 0, h: 0 };
 const OVER_EXIT_BTN = { x: 0, y: 0, w: 0, h: 0 };
 const OVER_FIRST_BTN = { x: 0, y: 0, w: 0, h: 0 };
@@ -246,20 +244,15 @@ function finishInvadersRun(completed=false) {
   updateInvadersSaveOverlay();
 }
 function updateInvadersSaveOverlay() {
-  const status = document.getElementById("invadersSaveStatus");
-  const continueBtn = document.getElementById("invadersContinueBtn");
-  if (!status || !continueBtn) return;
   const record = loadInvadersRecord();
   try {
     const scores = window.BoohaScoreSystem || window.BoohaAdventure?.scores;
     if (scores && typeof scores.getHighScore === "function") highScore = Math.max(highScore, scores.getHighScore(INVADERS_SAVE_ID) || 0);
   } catch (_) {}
-  const cp = record.checkpoint, saved = !!(cp && record.active);
-  document.getElementById("startOverlay")?.classList?.toggle("has-save", saved);
-  continueBtn.hidden = !saved;
-  if (saved) continueBtn.querySelector(".save-jp").textContent = `つづきから ・ ウェーブ ${cp.wave}`;
-  const best = Math.max(record.highScore || 0, highScore || 0);
-  status.innerHTML = best > 0 ? `BEST ${best.toLocaleString()}<span>ベスト</span>` : `Auto-save ready<span>オートセーブ OK</span>`;
+  menu.saveChanged({
+    wave: record.active && record.checkpoint ? record.checkpoint.wave : 0,   // 0: nothing to continue
+    best: Math.max(record.highScore || 0, highScore || 0), bestWave: record.bestWave || 0,
+  });
 }
 function restoreInvadersCheckpoint() {
   const cp = loadInvadersRecord().checkpoint;
@@ -333,8 +326,7 @@ function updateOrientationGate() {
   if (rotateOverlay) rotateOverlay.style.display = need ? "flex" : "none";
   if (started) {
     if (gameOver) return;
-    paused = need;
-    if (!need) ensureAudio();
+    if (need && canPause()) setPaused(true);      // turned back: the pause screen is waiting
   }
 }
 function scheduleOrientationGate() {
@@ -343,9 +335,12 @@ function scheduleOrientationGate() {
 }
 scheduleOrientationGate();
 
+function canPause() { return started && !paused && !gameOver && !ending.on && player.energy > 0; }
 function setPaused(on) {
   if (paused === on) return;
   paused = on;
+  pointerDown=false; pointerX=null; dragId=null; tapStart=null; keys.clear();
+  menu.pauseChanged();
   if (!paused) ensureAudio();
 }
 
@@ -1937,7 +1932,6 @@ function draw() {
     drawPops();
   }
 
-  if (started && paused)                        drawPauseOverlay();
   if (gameOver) drawGameOver();
   drawEnding();
 }
@@ -1961,25 +1955,9 @@ const mobileControls = document.getElementById("mobileHoldControls");
 if (IS_COARSE && mobileControls) {
   mobileControls.addEventListener("pointerdown", (e) => {
     if (inEdgeZone(e.clientX,30)) return;
-    if (paused) {
-      e.preventDefault();
-      const ex=PAUSE_EXIT_BTN, sv=PAUSE_SAVE_BTN, mt=PAUSE_MUTE_BTN;
-      if (e.clientX>=sv.x&&e.clientX<=sv.x+sv.w&&e.clientY>=sv.y&&e.clientY<=sv.y+sv.h) {
-        if (window.BoohaSaveMenu) BoohaSaveMenu.open();
-        return;
-      }
-      if (e.clientX>=mt.x&&e.clientX<=mt.x+mt.w&&e.clientY>=mt.y&&e.clientY<=mt.y+mt.h) {
-        toggleMute();
-        return;
-      }
-      if (e.clientX>=ex.x&&e.clientX<=ex.x+ex.w&&e.clientY>=ex.y&&e.clientY<=ex.y+ex.h) {
-        setPaused(false); started=false; resetGame(); window.location.href="karasuki.html";
-      } else { setPaused(false); }
-      return;
-    }
-    if (!started) return;
+    if (!started || paused || e.button > 0) return;
     e.preventDefault();
-    if (hitPauseBtn(e.clientX, e.clientY)) { setPaused(true); return; }
+    if (canPause() && hitPauseBtn(e.clientX, e.clientY)) { setPaused(true); return; }
     if (pointerDown) { tryBoo(); return; }   // a second finger while steering
     dragId=e.pointerId; startTap(e);
     pointerDown=true; pointerX=e.clientX;
@@ -1992,27 +1970,12 @@ if (IS_COARSE && mobileControls) {
 }
 
 canvas.addEventListener("pointerdown", (e) => {
+  if (paused || e.button > 0) return;
   if (ending.on) { e.preventDefault(); tapEnding(e.clientX, e.clientY); return; }
   if (gameOver) { e.preventDefault(); tapGameOver(e.clientX, e.clientY); return; }
   if (IS_COARSE && inEdgeZone(e.clientX,30) && !hitPauseBtn(e.clientX,e.clientY)) return;
-  if (IS_COARSE && !paused && !hitPauseBtn(e.clientX,e.clientY)) { if (started) { e.preventDefault(); tryBoo(); } return; }
-  if (paused) {
-    e.preventDefault();
-    const ex=PAUSE_EXIT_BTN, sv=PAUSE_SAVE_BTN, mt=PAUSE_MUTE_BTN;
-    if (e.clientX>=sv.x&&e.clientX<=sv.x+sv.w&&e.clientY>=sv.y&&e.clientY<=sv.y+sv.h) {
-      if (window.BoohaSaveMenu) BoohaSaveMenu.open();
-      return;
-    }
-    if (e.clientX>=mt.x&&e.clientX<=mt.x+mt.w&&e.clientY>=mt.y&&e.clientY<=mt.y+mt.h) {
-      toggleMute();
-      return;
-    }
-    if (e.clientX>=ex.x&&e.clientX<=ex.x+ex.w&&e.clientY>=ex.y&&e.clientY<=ex.y+ex.h) {
-      setPaused(false); started=false; resetGame(); window.location.href="karasuki.html"; return;
-    }
-    setPaused(false); return;
-  }
-  if (started && player.energy>0 && hitPauseBtn(e.clientX,e.clientY)) { e.preventDefault(); setPaused(true); return; }
+  if (canPause() && hitPauseBtn(e.clientX,e.clientY)) { e.preventDefault(); setPaused(true); return; }
+  if (IS_COARSE) { if (started) { e.preventDefault(); tryBoo(); } return; }
   if (!IS_COARSE) {
     e.preventDefault(); startTap(e); pointerDown=true; pointerX=e.clientX;
     dragOffsetX=pointerX-(player.x+player.w/2);
@@ -2026,7 +1989,6 @@ addEventListener("mousemove", (e) => { if (!pointerDown) return; pointerX=e.clie
 
 addEventListener("keydown", (e) => {
   if (gameOver) { if ((e.key==="r"||e.key==="R"||e.key==="Enter") && gameOverReady()) { e.preventDefault(); startInvadersRun(false, roomStart(WS.wave)); } return; }
-  if (started && player.energy>0) { if (e.key==="p"||e.key==="P") { e.preventDefault(); setPaused(!paused); return; } }
   if (paused || ending.on) return;
   if (e.key===" " && started) { e.preventDefault(); if (!e.repeat) tryBoo(); return; }
   if (e.key==="ArrowLeft"||e.key==="ArrowRight") { e.preventDefault(); pointerX=null; }
@@ -2050,7 +2012,7 @@ addEventListener("keyup", (e) => keys.delete(e.key));
 })(canvas);
 
 history.pushState(null,"",location.href);
-window.addEventListener("popstate",()=>{ history.pushState(null,"",location.href); if(started&&!paused&&!gameOver&&!ending.on) setPaused(true); });
+window.addEventListener("popstate",()=>{ history.pushState(null,"",location.href); if(canPause()) setPaused(true); });
 
 function handleTiltEvent(e) {
   const beta=typeof e.beta==="number"?e.beta:0, gamma=typeof e.gamma==="number"?e.gamma:0;
@@ -2110,8 +2072,9 @@ function tapGameOver(x, y) {
   if (!gameOverReady()) return;
   if (inBtn(OVER_RETRY_BTN, x, y)) { playSfx("uiConfirm"); startInvadersRun(false, roomStart(WS.wave)); }
   else if (OVER_FIRST_BTN.w && inBtn(OVER_FIRST_BTN, x, y)) { playSfx("uiConfirm"); startInvadersRun(false); }
-  else if (inBtn(OVER_EXIT_BTN, x, y)) { playSfx("uiClick"); window.location.href = "karasuki.html?room=room_07"; }
+  else if (inBtn(OVER_EXIT_BTN, x, y)) { playSfx("uiClick"); exitInvaders(); }
 }
+function exitInvaders() { window.location.href = window.ArcadeMenu.exit("room_07").url; }
 
 function tick(ts) {
   requestAnimationFrame(tick);
@@ -2150,12 +2113,14 @@ function tick(ts) {
 // BOOT
 // ════════════════════════════════════════
 function startInvadersRun(continueRun, fromWave = 1) {
+  // Past the weekly reset: load again, and the page's own gate decides.
+  if (window.ArcadeMenu && !ArcadeMenu.unlocked("booha_invaders")) { location.reload(); return; }
   ensureAudio();
   started=true; gameOver=null;
   runStartedAt=performance.now();
   if (IS_COARSE && mobileControls) mobileControls.style.display="block";
   updateOrientationGate(); LOCKED_SCALE=GAME_SCALE;
-  document.getElementById("startOverlay").style.display="none";
+  document.getElementById("startOverlay").hidden=true;
   if (continueRun && restoreInvadersCheckpoint()) {
     popRestored();
   } else {
@@ -2201,19 +2166,11 @@ function startInvadersRun(continueRun, fromWave = 1) {
   } catch(err) { console.warn("Asset load:", err); }
 
   resetGame();
+  menu.ready = true;
   updateInvadersSaveOverlay();
   document.addEventListener("booha:ready", updateInvadersSaveOverlay);
   document.addEventListener("booha:saved", updateInvadersSaveOverlay);
   window.addEventListener("deviceorientation", handleTiltEvent, true);
-
-  const startBtn = document.getElementById("startBtn");
-  if (startBtn) {
-    startBtn.addEventListener("click", () => { playSfx("uiConfirm"); startInvadersRun(false); });
-  }
-  const continueBtn = document.getElementById("invadersContinueBtn");
-  if (continueBtn) continueBtn.addEventListener("click", () => { playSfx("uiConfirm"); startInvadersRun(true); });
-  const saveMenuBtn = document.getElementById("invadersSaveMenuBtn");
-  if (saveMenuBtn) saveMenuBtn.addEventListener("click", () => { playSfx("uiClick"); if (window.BoohaSaveMenu) BoohaSaveMenu.open(); });
 
   // If the sound was interrupted (a call, another app),
   // the next real user gesture gives us a safe opportunity to resume it.
@@ -2224,13 +2181,9 @@ function startInvadersRun(continueRun, fromWave = 1) {
   addEventListener("pointerdown", retryAudioFromGesture, { passive: true });
   addEventListener("keydown", retryAudioFromGesture, { passive: true });
   addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && started && !paused) ensureAudio();
+    if (document.visibilityState !== "visible") { if (canPause()) setPaused(true); }
+    else if (started && !paused) ensureAudio();
   });
 
- document.getElementById("startExitBtn")?.addEventListener("pointerdown", e => {
-    e.preventDefault(); e.stopPropagation();
-    playSfx("uiClick");
-    window.location.href = "karasuki.html?room=room_07";
-  }, { passive: false });
   requestAnimationFrame(tick);
 })();

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 
-// Booha Invaders pass 21: the bars, Pause, Game Over and win screen
+// Booha Invaders pass 21: the bars, Game Over and win screen
 // (js/invaders-hud.js). Every button is on the screen, big enough for a finger,
 // and none covers another. Plays the real files in a small pretend browser.
 
@@ -80,9 +80,7 @@ for (const [w, h] of SIZES) {
   Object.assign(g.box, { innerWidth: w, innerHeight: h });
   g.play(0.5);
   checkButtons(g, ['PAUSE_BTN'], w, h, 'playing');
-  g.run('setPaused(true)'); g.play(0.5);
-  checkButtons(g, ['RESUME_BTN', 'PAUSE_SAVE_BTN', 'PAUSE_MUTE_BTN', 'PAUSE_EXIT_BTN'], w, h, 'pause');
-  g.run(`setPaused(false); startWave(8); ${LOSE}`); g.play(2);
+  g.run(`startWave(8); ${LOSE}`); g.play(2);
   checkButtons(g, ['OVER_RETRY_BTN', 'OVER_FIRST_BTN', 'OVER_EXIT_BTN'], w, h, 'game over');
   g.run('startInvadersRun(false); startEnding();'); g.play(4);
   checkButtons(g, ['END_BTNS.secret', 'END_BTNS.more', 'END_BTNS.exit'], w, h, 'win');

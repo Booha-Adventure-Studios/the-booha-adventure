@@ -61,6 +61,11 @@
       "reason": "Arcade menus pass 1: the shared look and Dash's screens: every button works, asks before a score is lost, sleeps after a run, sound is remembered, taps beside the buttons do nothing, kana only."
     },
     {
+      "path": "tests/arcade-menus-finish.test.cjs",
+      "status": "verify",
+      "reason": "Arcade menus last pass: one pause button and the same Pause in Feed, Destruction and Invaders; pausing when the player leaves, asking first, remembered sound, exits to the right room, the weekly unlock, kana only."
+    },
+    {
       "path": "tests/booha-dash-integration.test.cjs",
       "status": "verify",
       "reason": "Dash weekly arcade backfill, profile cabinet, score persistence and practice isolation, Sunday rollover, Karasuki entrance and cache."
@@ -588,7 +593,7 @@
     {
       "path": "tests/invaders-pass10.test.cjs",
       "status": "verify",
-      "reason": "Persistent mute preference, shared output silence and pause controls."
+      "reason": "Persistent mute preference and shared output silence."
     },
     {
       "path": "tests/invaders-pass2.test.cjs",
@@ -603,7 +608,7 @@
     {
       "path": "tests/invaders-pass9.test.cjs",
       "status": "verify",
-      "reason": "Title and pause save-menu wiring, including overlay stacking."
+      "reason": "Invaders saves by itself: no Save button or save panel on its page; the panel stays in the profile."
     },
     {
       "path": "tests/karasuki-arrival.test.cjs",

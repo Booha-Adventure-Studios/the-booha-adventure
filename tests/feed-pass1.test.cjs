@@ -10,7 +10,7 @@ const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const page = read('feed_booha.html'), css = read('theme/feed_theme_1.css'), popSource = read('js/feed-pop.js');
+const page = read('feed_booha.html'), css = read('theme/arcade-menu.css') + read('theme/feed_theme_1.css'), popSource = read('js/feed-pop.js');
 
 let now = 0, timers = [], nextId = 1;
 const listeners = {};
@@ -47,8 +47,9 @@ const box = {
 box.BoohaAdventure = window.BoohaAdventure;
 vm.createContext(box);
 for (const f of ['js/feed-stage.js', 'js/feed-reward.js', 'js/feed-props.js', 'js/feed-finale.js', 'js/feed-rooms.js']) vm.runInContext(read(f), box);
-let card = null, press = {};
-window.FeedCards = { init(h) { press = h; }, home() { card = 'homeCard'; }, room() { card = 'roomCard'; }, miss() { card = 'missCard'; }, hide() { card = null; }, isOpen: () => !!card, current: () => card };
+let card = null, press = {}, paused = null;
+window.ArcadeMenu = { sound() {}, unlocked: () => true, exit: () => ({ url: '' }) };
+window.FeedCards = { init(h) { press = h; }, home() { card = 'homeCard'; }, room() { card = 'roomCard'; }, miss() { card = 'missCard'; }, pause(d) { card = 'pauseCard'; paused = d; }, back: () => false, hide() { card = null; }, isOpen: () => !!card, current: () => card };
 for (const f of ['js/feed-sound.js', 'js/feed-songs.js', 'js/feed-music.js']) vm.runInContext(read(f), box);
 vm.runInContext(popSource, box);
 const engine = read('js/feed_booha_1.js');
@@ -98,15 +99,15 @@ drop(2); assert.ok(run(900, () => S.won));
 assert.strictEqual(FeedPop.state().active, 'hot', 'three in a row beats PERFECT');
 
 // 3) The restart button can't replay a level that is already won.
-listeners['restartBtn:click']();
+press.restart();
 assert.ok(S.won, 'a won level stays won');
 run(2100);
 
 // 4) Restarting after a cut is a miss; restarting before one is not.
-listeners['restartBtn:click']();
+press.restart();
 assert.strictEqual(S.streak, 3, 'restarting an untouched level keeps the streak');
 run(420); T.cut();
-listeners['restartBtn:click']();
+press.restart();
 assert.strictEqual(S.streak, 0, 'restarting after a cut loses the streak');
 
 // 5) A miss: SO CLOSE or OOPS, streak gone, then the card.
@@ -116,6 +117,22 @@ assert.strictEqual(FeedPop.state().active, 'close', 'a miss beside Booha is SO C
 run(1600);
 assert.ok(cardUp(), 'a miss brings up Retry and the Helper');
 assert.strictEqual(saved.stats.feed_booha.bestStreak, 3, 'the best streak is saved');
+
+// 5b) Pause: the candy hangs still, and between two levels it holds the next one back.
+press.retry(); run(420);
+listeners['pauseBtn:click']();
+assert.strictEqual(card, 'pauseCard'); assert.strictEqual(paused.risk, false, 'nothing is cut yet');
+press.resume(); assert.ok(!cardUp());
+drop(2); assert.ok(run(900, () => S.won));
+{
+  const level = S.levelIndex;
+  run(300); listeners['pauseBtn:click'](); run(4000);
+  assert.strictEqual(S.levelIndex, level, 'the next level waits'); assert.strictEqual(card, 'pauseCard');
+  press.resume(); assert.strictEqual(S.levelIndex, level + 1); assert.ok(S.running && !cardUp());
+}
+run(420); T.cut(); S.streak = 2;
+listeners['pauseBtn:click'](); assert.strictEqual(paused.risk, true, 'leaving now would lose the streak');
+press.resume();
 
 // 6) Milestone words.
 assert.deepStrictEqual([3, 5, 7, 10, 15, 20].map(n => FeedPop.wordForCatch(n, true)), ['hot', 'boo', 'rush', 'booha', 'wild', 'wild']);
@@ -136,6 +153,6 @@ assert.ok(page.indexOf('js/feed-pop.js') > 0 && page.indexOf('js/feed-pop.js') <
 assert.ok(!/googleapis|Fredoka|Nunito/.test(css), 'fonts come from the app');
 assert.ok(css.includes('lilita-one-400.woff2') && css.includes('mochiy-pop-one-kana.woff2'));
 assert.ok(!/Fewer cuts/.test(page), 'the rules no longer promise stars for fewer cuts');
-assert.ok(/\.card \{\n  position: absolute; inset: 0;/.test(css), 'cards cover the screen, so Start is reachable on a sideways phone');
+assert.ok(/\.arc-screen \{\n  position: fixed; inset: 0;/.test(css), 'cards cover the screen, so Start is reachable on a sideways phone');
 
 console.log('Feed Booha pass 1 test passed: popups, streak, and levels that run on');

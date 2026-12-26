@@ -1,48 +1,26 @@
 /* Feed Booha: everything that covers the game. The start screen, the room card,
-   the end, a miss, "are you sure?" and how to play. The markup is in feed_booha.html, the
-   look in theme/feed_theme_1.css.
+   Pause, the end, a miss, "are you sure?" and how to play. The markup is in
+   feed_booha.html. The look is shared with the other arcade games
+   (theme/arcade-menu.css), with Feed's own parts in theme/feed_theme_1.css.
 
    One card at a time. Ask and Help open over another card and give it back when
    they close. The engine passes in what to show and gets told what was pressed:
-   init({ play, startOver, exit, next, home, retry, helper, pick, openRoom, boo, tap, ok }). */
+   init({ play, startOver, exit, next, home, retry, helper, pick, openRoom, resume,
+          restart, sound, boo, tap, ok }). */
 (function () {
   'use strict';
 
   const $ = id => document.getElementById(id);
-  const IDS = ['homeCard', 'roomCard', 'endCard', 'missCard', 'askCard', 'helpCard'];
-  const TITLE_COLORS = ['gold', 'pink', 'mint', 'blue', 'orange', 'lilac'];
-  let on = {}, open = null, under = null, answer = null, focusBefore = null;
+  const GAME = 'feed_booha', { label, stats } = window.ArcadeMenu;
+  const IDS = ['homeCard', 'pauseCard', 'roomCard', 'endCard', 'missCard', 'askCard', 'helpCard'];
+  let on = {}, open = null, under = null, answer = null, focusBefore = null, streakAtRisk = false;
 
-  // Big letters that drop in one after another and keep bobbing.
-  function title(card, text) {
-    const box = $(card).querySelector('.pop-title');
-    box.setAttribute('aria-label', text);
-    box.replaceChildren();
-    let n = 0;
-    text.split(' ').forEach(word => {
-      const group = document.createElement('span');
-      group.className = 'pop-word';
-      Array.from(word).forEach(letter => {
-        const el = document.createElement('span');
-        el.className = `pop-letter is-${TITLE_COLORS[n % TITLE_COLORS.length]}`;
-        el.textContent = letter;
-        el.style.setProperty('--n', n++);
-        group.append(el);
-      });
-      box.append(group);
-    });
-  }
-  function label(el, en, jp) {
-    const small = document.createElement('small');
-    small.textContent = jp;
-    el.replaceChildren(document.createTextNode(en), small);
-  }
+  const title = (card, text) => window.ArcadeMenu.title($(card).querySelector('.arc-title'), text, GAME);
 
   function show(id, focusId) {
     IDS.forEach(other => { $(other).hidden = other !== id; });
     open = id;
-    document.body.classList.toggle('is-home', id === 'homeCard');
-    document.body.classList.toggle('has-card', !!id);
+    $('topbar').hidden = !!id;            // the score and Pause belong to the game
     if (focusId) window.setTimeout(() => { if (open === id) $(focusId).focus({ preventScroll: true }); }, 0);
   }
   function hide() { under = answer = null; show(null); }
@@ -77,7 +55,7 @@
     title('homeCard', 'FEED BOOHA');
     if (data.level) label($('startBtn'), 'CONTINUE', `Level ${data.level} つづきから`); else label($('startBtn'), 'PLAY', 'スタート');
     $('startOverBtn').hidden = !data.started;
-    label($('homeStats'), `★ ${data.stars} / ${data.all}   Best streak ×${data.streak}`, `ベストれんぞく ×${data.streak}`);
+    stats($('homeStats'), [[`★ ${data.stars}/${data.all}`, 'STARS', 'スター', 'gold'], [`×${data.streak}`, 'STREAK', 'れんぞく', 'pink']]);
     const rooms = $('homeRooms');
     rooms.replaceChildren();
     data.rooms.forEach((room, index) => {
@@ -115,6 +93,16 @@
     box.replaceChildren(en, jp);
   }
 
+  // ── Pause ──────────────────────────────────────────────────
+  // data: { level, score, streak, risk: a rope is cut, so leaving loses the streak }
+  function pause(data) {
+    streakAtRisk = data.risk;
+    title('pauseCard', 'PAUSE');
+    stats($('pauseStats'), [[String(data.level), 'LEVEL', 'レベル', 'mint'], [data.score.toLocaleString('en-US'), 'SCORE', 'スコア', 'gold'], [`×${data.streak}`, 'STREAK', 'れんぞく', 'pink']]);
+    show('pauseCard', 'resumeBtn');
+  }
+  const risky = (kind, yes) => { if (streakAtRisk) ask(kind, yes); else yes(); };
+
   // ── The end ────────────────────────────────────────────────
   // data: { stars, all, score, streak, rank, newBest }
   function end(data) {
@@ -131,7 +119,7 @@
   //         items: [{ index, number, stars, open }], next: [en, jp], startOver }
   function room(data) {
     title('roomCard', data.title);
-    $('roomCard').querySelector('.card-jp').textContent = data.jp;
+    $('roomCard').querySelector('.arc-jp').textContent = data.jp;
     rankWords($('roomRank'), data.rank);
     $('roomLine').textContent = `★ ${data.stars} / ${data.all}` + (data.score === null ? '' : `   Score ${data.score}`);
     const shelf = $('levelShelf');
@@ -157,7 +145,7 @@
   // ── A miss ─────────────────────────────────────────────────
   function miss(data) {
     title('missCard', 'TRY AGAIN?');
-    label($('continueBtn'), `Helper ×${data.helpers}`, `たすけ ×${data.helpers}`);
+    label($('continueBtn'), `HELPER ×${data.helpers}`, `たすけ ×${data.helpers}`);
     $('continueBtn').hidden = $('helperLine').hidden = data.helpers <= 0;
     $('backBtn').hidden = !data.back;
     show('missCard', 'retryBtn');
@@ -165,15 +153,18 @@
 
   // ── Are you sure? ──────────────────────────────────────────
   const QUESTIONS = {
-    startOver: { title: 'LEVEL 1?', jp: 'レベル1から？', line: ['Your stars and best score stay', 'スターとベストスコアはのこるよ'], yes: ['Start over', 'はじめから'] },
-    exit:      { title: 'BYE BYE?', jp: 'おわる？',      line: ['Your game is saved', 'ゲームはほぞんされているよ'],       yes: ['Exit', 'おわる'] }
+    startOver: { title: 'LEVEL 1?', jp: 'レベル1から？', line: ['Your stars and best score stay', 'スターと ベストスコアは のこるよ'], yes: ['START OVER', 'はじめから'], color: 'gold' },
+    restart:   { title: 'START AGAIN?', jp: 'はじめから？', line: ['Your streak goes back to 0', 'れんぞくは 0に もどるよ'], yes: ['RESTART', 'はじめから'], color: 'gold' },
+    rooms:     { title: 'STOP HERE?', jp: 'やめる？', line: ['Your streak goes back to 0', 'れんぞくは 0に もどるよ'], yes: ['ROOMS', 'へやを えらぶ'], color: 'gold' },
+    exit:      { title: 'BYE BYE?', jp: 'おわる？', line: ['Your game is saved', 'ゲームは ほぞんされて いるよ'], yes: ['EXIT', 'おわる'], color: 'red' }
   };
   function ask(kind, yes) {
     const q = QUESTIONS[kind], card = $('askCard');
     title('askCard', q.title);
-    card.querySelector('.card-jp').textContent = q.jp;
-    label(card.querySelector('.card-line'), q.line[0], q.line[1]);
+    card.querySelector('.arc-jp').textContent = q.jp;
+    label(card.querySelector('.arc-note'), q.line[0], q.line[1]);
     label($('askYesBtn'), q.yes[0], q.yes[1]);
+    $('askYesBtn').className = 'arc-btn arc-btn--' + q.color;
     answer = yes;
     cover('askCard', 'askNoBtn');
   }
@@ -186,7 +177,14 @@
     press('startBtn', 'ok', () => on.play());
     press('startOverBtn', 'tap', () => ask('startOver', on.startOver));
     press('roomStartOverBtn', 'tap', () => ask('startOver', on.startOver));
-    press('exitBtn', 'tap', () => ask('exit', on.exit));
+    press('exitBtn', 'tap', () => on.exit());            // nothing is lost from here
+    press('soundBtn', 'tap', () => on.sound());
+    press('resumeBtn', 'ok', () => on.resume());
+    press('restartBtn', 'tap', () => risky('restart', on.restart));
+    press('menuBtn', 'tap', () => risky('rooms', on.home));
+    press('pauseSoundBtn', 'tap', () => on.sound());
+    press('pauseHelpBtn', 'tap', help);
+    press('pauseExitBtn', 'tap', () => ask('exit', on.exit));
     press('nextBtn', 'ok', () => on.next());
     press('endMenuBtn', 'ok', () => on.home());
     press('endAgainBtn', 'tap', () => ask('startOver', on.startOver));
@@ -204,5 +202,13 @@
     });
   }
 
-  window.FeedCards = { init, home, room, end, miss, ask, help, hide, isOpen: () => !!open, current: () => open };
+  // Escape: closes Ask or Help. False when neither is open.
+  function back() {
+    if (open !== 'askCard' && open !== 'helpCard') return false;
+    uncover();
+    return true;
+  }
+
+  window.ArcadeMenu.keepFocus(() => open && $(open));
+  window.FeedCards = { init, home, pause, back, room, end, miss, ask, help, hide, isOpen: () => !!open, current: () => open };
 })();

@@ -314,6 +314,8 @@ const CURRENT_CACHES = {
   // (js/utsuroba-garden.js, js/utsuroba-restored.js), and a gate that can be reached.
   // Memories start fresh every week and are counted for life (utsuroba-profile.html).
   // Akiya: the Utsuroba door and the arcade open akiya.html.
+  // Arcade menus last pass: Feed, Destruction and Invaders use the shared look; Invaders' save
+  // panel is gone from its page. No bump.
   pages:  'booha-pages-2026-644',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.

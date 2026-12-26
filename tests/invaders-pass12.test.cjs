@@ -21,14 +21,12 @@ const ALLOWLIST = new Set([
   'BOSS', 'WAVE', 'BEST:', 'KILLS:', 'DOTTY',       // HUD labels + boss/wave banners (JP line follows)
   'STREAK', 'ENERGY',                                // HUD labels (JP line follows)
   'GUN',                                             // timed-weapon HUD: "<mode> GUN Ns" + JP line below
-  'PAUSE', 'RESUME', 'SAVE', 'OFF', 'ON', 'EXIT',    // pause menu buttons (JP line follows each)
-  'Tap', 'anywhere', 'else', 'to', 'resume',         // pause menu hint (JP line follows)
+  'EXIT',                                            // game-over button (JP line follows)
   'GAME', 'OVER',                                    // game-over headline (JP line follows)
   'KILLS', 'BEST',                                   // pause/game-over summary lines (JP line follows)
   'SCORE',                                           // "SCORE / スコア" combined label + score headline
   'NEW', 'HIGH', 'SCORE!',                           // "NEW HIGH SCORE" toast (新記録！ follows)
   'RETRY',                                           // game-over button (JP line follows)
-  'SOUND',                                           // pause menu sound switch (JP line follows)
 ]);
 
 // Extract the literal (non-interpolated) text from every ctx.fillText call
@@ -39,18 +37,18 @@ const re = /ctx\.fillText\(\s*(muted \? "[^"]*" : "[^"]*"|`[^`]*`|"[^"]*")/g;
 let m;
 while ((m = re.exec(engine))) calls.push(m[1]);
 
-// Since pass 21 the bars, Pause and Game Over are in js/invaders-hud.js. Every
+// Since pass 21 the bars and Game Over are in js/invaders-hud.js. Every
 // button there takes an English and a Japanese label, and so does every stat.
 const hudFile = fs.readFileSync(path.join(ROOT, 'js/invaders-hud.js'), 'utf8');
 const ending = fs.readFileSync(path.join(ROOT, 'js/invaders-ending.js'), 'utf8');
 const JP = /[぀-ヿ]/;
-const buttons = [...hudFile.matchAll(/popButton\(setBtn\([^\n]*\), "[^\n]*|popButton\(setBtn\([^\n]*\), muted[^\n]*/g)].map(x => x[0]);
-assert.ok(buttons.length >= 6, `expected the Pause and Game Over buttons, found ${buttons.length}`);
+const buttons = [...hudFile.matchAll(/popButton\(setBtn\([^\n]*\), "[^\n]*/g)].map(x => x[0]);
+assert.ok(buttons.length >= 3, `expected the Game Over buttons, found ${buttons.length}`);
 buttons.forEach(line => assert.match(line, JP, `button without Japanese: ${line.trim()}`));
 const stats = [...hudFile.matchAll(/"(SCORE|WAVE|BUGS|STREAK)", "([^"]*)"/g)];
-assert.ok(stats.length >= 6);
+assert.ok(stats.length >= 3);
 stats.forEach(([line, , jp]) => assert.match(jp, JP, line));
-for (const words of [hudFile.match(/PAUSE_WORDS = .*/)[0], hudFile.match(/OVER_WORDS = .*/)[0], ending.match(/WIN_WORDS = .*/)[0]]) assert.match(words, JP);
+for (const words of [hudFile.match(/OVER_WORDS = .*/)[0], ending.match(/WIN_WORDS = .*/)[0]]) assert.match(words, JP);
 
 function literalWords(expr) {
   const stripped = expr.replace(/\$\{[^}]*\}/g, ' '); // blank out interpolations
@@ -81,25 +79,17 @@ assert.deepStrictEqual(
   `found English fillText text not in the pass-12 allowlist (translate it, or add it to ALLOWLIST with a reason): ${JSON.stringify(unexpected)}`
 );
 
-// Structural check on the title screen: every .save-en span must have a
-// .save-jp sibling right after it (covers Continue and the pass-9 Save
-// Menu button, and any future button following the same markup pattern).
-const enSpans = [...page.matchAll(/<span class="save-en">([^<]*)<\/span>\s*\n?\s*<span class="save-jp">/g)];
-const enSpanCount = (page.match(/class="save-en"/g) || []).length;
-assert.strictEqual(
-  enSpans.length,
-  enSpanCount,
-  'every .save-en span must be immediately followed by a .save-jp span'
-);
-assert.ok(enSpanCount >= 2, 'expected at least Continue + Save Menu buttons');
+// The start and pause screens: every button has its Japanese line, or says it
+// in its label (the icons).
+const start = page.slice(page.indexOf('id="startOverlay"'), page.indexOf('id="tiltOverlay"'));
+const menuButtons = [...start.matchAll(/<button([^>]*)>([\s\S]*?)<\/button>/g)].filter(b => !/id="ask/.test(b[1]));   // the question fills those in
+assert.ok(menuButtons.length >= 10);
+menuButtons.forEach(b => assert.match(b[1] + b[2], JP));
 
 // CSS must not carry any visible English text via content: (buttons and
 // labels all come from the DOM/canvas, not CSS-generated content).
 assert.doesNotMatch(css, /content:\s*["'][A-Za-z]/);
 
 console.log(
-  `Booha Invaders pass 12 checks passed (${calls.length} fillText calls swept, ${enSpanCount} save-en/save-jp pairs verified).`
+  `Booha Invaders pass 12 checks passed (${calls.length} fillText calls swept, ${menuButtons.length} menu buttons checked).`
 );
-console.log('NOTE: js/ui/save-menu.js and js/ui/memory-code-ui.js (shared with Booha Destruction) show');
-console.log('English-only status toasts ("Save file downloaded!", "Adventure reset.", "Copied! ✓", etc.)');
-console.log('Left untouched here since editing them affects Destruction too -- flagged for a separate decision.');

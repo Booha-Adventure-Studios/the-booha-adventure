@@ -1,11 +1,11 @@
 
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" translate="no">
 <head>
 <link rel="icon" type="image/png" href="/the-booha-adventure/icons/icon-192.png">
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -77,6 +77,8 @@
   <!-- ═══════════════════════════════════════════════════════ -->  
 
   
+  <!-- The menus' shared look, then Feed's own. -->
+  <link rel="stylesheet" href="./theme/arcade-menu.css" />
   <link rel="stylesheet" href="./theme/feed_theme_1.css" />
 </head>
 <body>
@@ -89,8 +91,8 @@
       <!-- Canvas: fills the screen; feed-stage.js fits the stage inside it -->
       <canvas id="gameCanvas" width="540" height="960" aria-label="Game canvas / ゲームキャンバス"></canvas>
 
-      <!-- Top bar: score on the left, buttons on the right -->
-      <header class="topbar">
+      <!-- Top bar: score on the left, Pause on the right -->
+      <header class="topbar" id="topbar">
         <div class="scoreboard" id="scoreboard" aria-label="Game status / ゲームの状態">
           <div class="score-chip score-chip--level">
             <span class="chip-label">LV</span>
@@ -105,95 +107,119 @@
             <strong id="totalStars" class="chip-value">0</strong>
           </div>
         </div>
-        <nav class="topbar-actions" aria-label="Game controls / ゲーム操作">
-          <button id="soundBtn"   class="round-btn" type="button" aria-label="Sound on or off / おとのオン・オフ" aria-pressed="true">&#9835;</button>
-          <button id="helpBtn"    class="round-btn" type="button" aria-label="How to play / あそびかた">?</button>
-          <button id="restartBtn" class="round-btn" type="button" aria-label="Restart level / レベルをリスタート">&#8635;</button>
-          <button id="menuBtn"    class="round-btn round-btn--menu" type="button">Menu<small>メニュー</small></button>
-          <button id="exitBtn"    class="round-btn round-btn--exit" type="button">Exit<small>おわる</small></button>
-        </nav>
+        <button id="pauseBtn" class="arc-btn arc-btn--icon" type="button" aria-label="Pause / ちょっと きゅうけい"><svg viewBox="0 0 34 34" aria-hidden="true"><path class="bars" d="M8 6h7v22H8zM19 6h7v22h-7z"/></svg></button>
       </header>
 
       <!-- Cards (js/feed-cards.js). One at a time; hidden is the closed state. -->
 
       <!-- Start screen -->
-      <section id="homeCard" class="card home" aria-label="Start screen / スタート画面" hidden>
-        <h1 class="pop-title" aria-label="Feed Booha"></h1>
-        <p class="home-jp">ブーハーにキャンディをあげよう</p>
-        <button id="homeBooha" class="home-booha" type="button" aria-label="Booha says boo / ブーハー">
-          <span class="home-rope" aria-hidden="true"><img src="./assets/feed/candy-swirl.webp" alt=""></span>
-          <img class="home-boo" src="./assets/feed/boo-wait.webp" alt="">
-          <img class="home-boo home-boo--open" src="./assets/feed/boo-mouth-open.webp" alt="">
-        </button>
-        <div class="home-play">
-          <button id="startBtn" class="big-btn big-btn--pink" type="button"></button>
-          <button id="startOverBtn" class="big-btn big-btn--small" type="button">Start from Level 1<small>レベル1から</small></button>
-          <p id="homeStats" class="home-stats"></p>
+      <section id="homeCard" class="arc-screen arc-home arc-staged arc-staged--rooms" aria-label="Start screen / スタート画面" hidden>
+        <div class="arc-corner">
+          <button id="exitBtn" class="arc-btn arc-btn--red" type="button">EXIT<small>もどる</small></button>
+          <button id="soundBtn" class="arc-btn arc-btn--icon" type="button" aria-label="Sound on or off / おとのオン・オフ" aria-pressed="true"><svg viewBox="0 0 34 34" aria-hidden="true"><path class="horn" d="M5 13h6l8-7v22l-8-7H5z"/><path class="waves" d="M24 12c3 3 3 7 0 10M28 8c5 5 5 13 0 18"/><path class="cross" d="M24 13l7 8M31 13l-7 8"/></svg></button>
+          <button id="helpBtn" class="arc-btn arc-btn--icon" type="button" aria-label="How to play / あそびかた">?</button>
         </div>
-        <div id="homeRooms" class="home-rooms" aria-label="Rooms / へや"></div>
+        <h1 class="arc-title" aria-label="Feed Booha"></h1>
+        <p class="arc-jp">ブーハーに キャンディを あげよう</p>
+        <div class="arc-stage">
+          <div class="arc-hero">
+            <button id="homeBooha" class="home-booha" type="button" aria-label="Booha says boo / ブーハー">
+              <span class="home-rope" aria-hidden="true"><img src="./assets/feed/candy-swirl.webp" alt=""></span>
+              <img class="home-boo" src="./assets/feed/boo-wait.webp" alt="">
+              <img class="home-boo home-boo--open" src="./assets/feed/boo-mouth-open.webp" alt="">
+            </button>
+          </div>
+          <div class="arc-play arc-play--row">
+            <button id="startBtn" class="arc-btn arc-btn--big arc-btn--pink" type="button"></button>
+            <ul id="homeStats" class="arc-stats"></ul>
+            <button id="startOverBtn" class="arc-btn arc-btn--gold" type="button">START OVER<small>レベル1から</small></button>
+          </div>
+        </div>
+        <div id="homeRooms" class="arc-rooms" aria-label="Rooms / へや"></div>
+      </section>
+
+      <!-- Pause -->
+      <section id="pauseCard" class="arc-screen arc-split" role="dialog" aria-modal="true" aria-label="Pause / ちょっと きゅうけい" hidden>
+        <img class="arc-side arc-side--left side-booha" src="./assets/img/booha_ghost.webp" alt="">
+        <img class="arc-side arc-side--right side-candy" src="./assets/feed/candy-swirl.webp" alt="">
+        <div class="arc-head">
+          <h2 class="arc-title"></h2>
+          <p class="arc-jp">ちょっと きゅうけい</p>
+          <ul id="pauseStats" class="arc-stats"></ul>
+        </div>
+        <div class="arc-menu">
+          <button id="resumeBtn" class="arc-btn arc-btn--big arc-btn--pink" type="button">RESUME<small>つづける</small></button>
+          <button id="restartBtn" class="arc-btn arc-btn--gold is-half" type="button">RESTART<small>はじめから</small></button>
+          <button id="menuBtn" class="arc-btn is-half" type="button">ROOMS<small>へやを えらぶ</small></button>
+          <button id="pauseSoundBtn" class="arc-btn is-half" type="button" aria-pressed="true">SOUND ON<small>サウンド オン</small></button>
+          <button id="pauseHelpBtn" class="arc-btn is-half" type="button">HOW TO PLAY<small>あそびかた</small></button>
+          <button id="pauseExitBtn" class="arc-btn arc-btn--red" type="button">EXIT<small>もどる</small></button>
+        </div>
       </section>
 
       <!-- A room: at its end, or opened from the start screen -->
-      <section id="roomCard" class="card" role="dialog" aria-modal="true" aria-label="Room / へや" hidden>
-        <h2 class="pop-title"></h2>
-        <p class="card-jp"></p>
+      <section id="roomCard" class="arc-screen" role="dialog" aria-modal="true" aria-label="Room / へや" hidden>
+        <h2 class="arc-title"></h2>
+        <p class="arc-jp"></p>
         <div id="roomRank" class="card-rank"></div>
-        <p id="roomLine" class="card-line"></p>
+        <p id="roomLine" class="arc-note"></p>
         <div id="levelShelf"></div>
-        <div class="card-buttons">
-          <button id="nextBtn" class="big-btn big-btn--pink" type="button"></button>
-          <button id="roomStartOverBtn" class="big-btn big-btn--small" type="button">Start from Level 1<small>レベル1から</small></button>
+        <div class="arc-row">
+          <button id="nextBtn" class="arc-btn arc-btn--big arc-btn--pink" type="button"></button>
+          <button id="roomStartOverBtn" class="arc-btn arc-btn--gold" type="button">START OVER<small>レベル1から</small></button>
+        </div>
+      </section>
+
+      <!-- The end -->
+      <section id="endCard" class="arc-screen" role="dialog" aria-modal="true" aria-label="The end / おしまい" hidden>
+        <h2 class="arc-title"></h2>
+        <p class="arc-jp">ぜんぶクリア！</p>
+        <div class="end-scene" aria-hidden="true"><img class="end-boo" src="./assets/feed/boo-stuffed.webp" alt=""></div>
+        <div id="endRank" class="card-rank"></div>
+        <p id="newBestBadge" hidden>NEW BEST!<small>ベストスコア！</small></p>
+        <p id="endLine" class="arc-note"></p>
+        <div class="arc-row">
+          <button id="endMenuBtn" class="arc-btn arc-btn--big arc-btn--pink" type="button">MENU<small>メニュー</small></button>
+          <button id="endAgainBtn" class="arc-btn arc-btn--gold" type="button">START OVER<small>レベル1から</small></button>
         </div>
       </section>
 
       <!-- A miss -->
-      <section id="endCard" class="card" role="dialog" aria-modal="true" aria-label="The end / おしまい" hidden>
-        <h2 class="pop-title"></h2>
-        <p class="card-jp">ぜんぶクリア！</p>
-        <div class="end-scene" aria-hidden="true"><img class="end-boo" src="./assets/feed/boo-stuffed.webp" alt=""></div>
-        <div id="endRank" class="card-rank"></div>
-        <p id="newBestBadge" hidden>NEW BEST!<small>ベストスコア！</small></p>
-        <p id="endLine" class="card-line"></p>
-        <div class="card-buttons">
-          <button id="endMenuBtn" class="big-btn big-btn--pink" type="button">Menu<small>メニュー</small></button>
-          <button id="endAgainBtn" class="big-btn big-btn--small" type="button">Start from Level 1<small>レベル1から</small></button>
-        </div>
-      </section>
-      <section id="missCard" class="card" role="dialog" aria-modal="true" aria-label="Try again / もういちど" hidden>
-        <h2 class="pop-title"></h2>
-        <p class="card-jp">もういちど？</p>
+      <section id="missCard" class="arc-screen" role="dialog" aria-modal="true" aria-label="Try again / もういちど" hidden>
+        <h2 class="arc-title"></h2>
+        <p class="arc-jp">もういちど？</p>
         <img class="card-booha" src="./assets/feed/boo-sad.webp" alt="">
-        <div class="card-buttons">
-          <button id="retryBtn" class="big-btn big-btn--mint" type="button">Retry<small>もういちど</small></button>
-          <button id="continueBtn" class="big-btn big-btn--gold" type="button"></button>
-          <button id="backBtn" class="big-btn big-btn--small" type="button">Back<small>もどる</small></button>
+        <div class="arc-row">
+          <button id="retryBtn" class="arc-btn arc-btn--big arc-btn--pink" type="button">TRY AGAIN<small>もういちど</small></button>
+          <button id="continueBtn" class="arc-btn arc-btn--gold" type="button"></button>
+          <button id="backBtn" class="arc-btn" type="button">BACK<small>もどる</small></button>
         </div>
-        <p id="helperLine" class="card-line">Use Helper: Booha pulls the candy to him<small>たすけ：ブーハーがキャンディをひきよせるよ</small></p>
+        <p id="helperLine" class="arc-note">Use Helper: Booha pulls the candy to him<small>たすけ：ブーハーがキャンディをひきよせるよ</small></p>
       </section>
 
       <!-- Are you sure? -->
-      <section id="askCard" class="card" role="dialog" aria-modal="true" aria-label="Are you sure? / いい？" hidden>
-        <h2 class="pop-title"></h2>
-        <p class="card-jp"></p>
-        <p class="card-line"></p>
-        <div class="card-buttons">
-          <button id="askYesBtn" class="big-btn big-btn--red" type="button"></button>
-          <button id="askNoBtn" class="big-btn big-btn--mint" type="button">Keep playing<small>つづける</small></button>
+      <section id="askCard" class="arc-screen" role="dialog" aria-modal="true" aria-label="Are you sure? / いい？" hidden>
+        <h2 class="arc-title"></h2>
+        <p class="arc-jp"></p>
+        <p class="arc-note"></p>
+        <div class="arc-row">
+          <button id="askYesBtn" class="arc-btn arc-btn--red" type="button"></button>
+          <button id="askNoBtn" class="arc-btn arc-btn--big arc-btn--pink" type="button">KEEP PLAYING<small>つづける</small></button>
         </div>
       </section>
 
       <!-- How to play -->
-      <section id="helpCard" class="card" role="dialog" aria-modal="true" aria-label="How to Play / あそびかた" hidden>
-        <h2 class="pop-title"></h2>
-        <p class="card-jp">あそびかた</p>
-        <ul class="help-steps">
-          <li><span class="help-pic help-pic--rope"><i></i><img src="./assets/feed/candy-swirl.webp" alt=""><b></b></span>Cut the rope<small>ロープをきる</small></li>
-          <li><span class="help-pic help-pic--light"><i></i><i></i><i></i></span>Each light is a star<small>ひかり1つでスター1つ</small></li>
-          <li><span class="help-pic"><img class="help-boo" src="./assets/feed/boo-mouth-open.webp" alt=""></span>Feed Booha<small>ブーハーにたべさせる</small></li>
-          <li><span class="help-pic"><img class="help-fan" src="./assets/feed/fan-still.webp" alt=""></span>Tap the fan<small>せんぷうきをタップ</small></li>
+      <section id="helpCard" class="arc-screen arc-screen--help" role="dialog" aria-modal="true" aria-label="How to Play / あそびかた" hidden>
+        <h2 class="arc-title"></h2>
+        <p class="arc-jp">あそびかた</p>
+        <ul class="arc-help">
+          <li><span class="arc-pic pic--rope"><i></i><img src="./assets/feed/candy-swirl.webp" alt=""><b></b></span>Cut the rope<small>ロープをきる</small></li>
+          <li><span class="arc-pic pic--light"><i></i><i></i><i></i></span>Each light is a star<small>ひかり1つでスター1つ</small></li>
+          <li><span class="arc-pic"><img class="help-boo" src="./assets/feed/boo-mouth-open.webp" alt=""></span>Feed Booha<small>ブーハーにたべさせる</small></li>
+          <li><span class="arc-pic"><img class="help-fan" src="./assets/feed/fan-still.webp" alt=""></span>Tap the fan<small>せんぷうきをタップ</small></li>
         </ul>
-        <p class="card-line">Don&rsquo;t miss: a streak scores more<small>ミスしないでつづけるとスコアアップ</small></p>
-        <div class="card-buttons"><button id="closeHelpBtn" class="big-btn big-btn--mint" type="button">Got it!<small>わかった！</small></button></div>
+        <p class="arc-note">Don&rsquo;t miss: a streak scores more<small>ミスしないでつづけるとスコアアップ</small></p>
+        <div class="arc-row"><button id="closeHelpBtn" class="arc-btn arc-btn--big arc-btn--pink" type="button">OK!<small>わかった！</small></button></div>
       </section>
 
     </main>
@@ -208,6 +234,7 @@
   <script src="./js/feed-reward.js"></script>
   <script src="./js/feed-props.js"></script>
   <script src="./js/feed-finale.js"></script>
+  <script src="./js/arcade-menu.js"></script>
   <script src="./js/feed-cards.js"></script>
   <script src="./js/feed-rooms.js"></script>
   <script src="./js/feed_booha_1.js"></script>

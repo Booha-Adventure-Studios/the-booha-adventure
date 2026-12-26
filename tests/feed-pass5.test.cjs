@@ -28,9 +28,10 @@ function element(id) {
 const nodes = {};
 const document = {
   getElementById(id) { assert.ok(page.includes(`id="${id}"`), `the page has #${id}`); return (nodes[id] = nodes[id] || element(id)); },
-  createElement: () => element(), createTextNode: text => ({ textContent: text }), body: element('body'), activeElement: null
+  createElement: () => element(), createTextNode: text => ({ textContent: text }), body: element('body'), activeElement: null, addEventListener() {}
 };
 const window = { setTimeout: fn => fn() };
+vm.runInNewContext(read('js/arcade-menu.js'), { window, document });
 vm.runInNewContext(cards, { window, document });
 const C = window.FeedCards, $ = document.getElementById, log = [];
 C.init(new Proxy({}, { get: (t, k) => arg => { if (k !== 'tap' && k !== 'ok') log.push(arg === undefined ? k : `${k}:${arg}`); } }));
@@ -49,12 +50,23 @@ assert.deepStrictEqual(tiles.map(t => t.disabled), [false, false, true, true, tr
 tiles[1].click(); assert.strictEqual(log.pop(), 'openRoom:1');
 $('startBtn').click(); assert.strictEqual(log.pop(), 'play');
 
-// 2) Starting over and leaving both ask first, and No goes back.
+// 2) Starting over and leaving a level both ask first, and No goes back.
+//    From the start screen nothing is lost, so Exit just goes.
 $('startOverBtn').click();
 assert.strictEqual(C.current(), 'askCard'); assert.strictEqual(log.length, 0, 'nothing happens yet');
 $('askNoBtn').click(); assert.strictEqual(C.current(), 'homeCard');
 $('startOverBtn').click(); $('askYesBtn').click(); assert.strictEqual(log.pop(), 'startOver');
-$('exitBtn').click(); $('askYesBtn').click(); assert.strictEqual(log.pop(), 'exit');
+$('exitBtn').click(); assert.strictEqual(log.pop(), 'exit'); C.home({ level: 0, started: false, stars: 0, all: 90, streak: 0, rooms: roomsNow });
+C.pause({ level: 3, score: 2500, streak: 4, risk: true });
+$('pauseExitBtn').click(); assert.strictEqual(C.current(), 'askCard'); assert.ok(C.back()); assert.strictEqual(C.current(), 'pauseCard');
+$('pauseExitBtn').click(); $('askYesBtn').click(); assert.strictEqual(log.pop(), 'exit');
+// Restart and Rooms ask only when a cut rope puts the streak at risk.
+for (const [button, wish] of [['restartBtn', 'restart'], ['menuBtn', 'home']]) {
+  C.pause({ level: 3, score: 2500, streak: 4, risk: true }); $(button).click(); assert.strictEqual(C.current(), 'askCard', button);
+  $('askYesBtn').click(); assert.strictEqual(log.pop(), wish);
+  C.pause({ level: 3, score: 2500, streak: 4, risk: false }); $(button).click(); assert.strictEqual(log.pop(), wish, 'straight away');
+}
+C.home({ level: 0, started: false, stars: 0, all: 90, streak: 0, rooms: roomsNow });
 
 // 3) Help over the game gives the game back.
 C.hide(); $('helpBtn').click();

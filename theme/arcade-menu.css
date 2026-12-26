@@ -9,9 +9,12 @@
        .arc-corner   Exit on the left, sound and ? on the right
        .arc-title    the big letters (filled in by ArcadeMenu.title)
        .arc-head     title, Japanese line and numbers
-       .arc-menu     the column of buttons
+       .arc-menu     the column of buttons (or .arc-row, side by side)
      .arc-staged   a start screen with an .arc-stage in it:
                    .arc-hero (the joke) beside .arc-play
+     .arc-play--row  on phones, what is under PLAY stands side by side
+     .arc-staged--rooms  a start screen with .arc-rooms under it
+     .arc-rooms    the row of rooms under a start screen (Feed, Destruction)
      .arc-list     rows of records; the only thing that scrolls
      .arc-btn      a button with English and a small Japanese line
      .arc-help     the How to Play pictures
@@ -137,6 +140,8 @@
 .arc-menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(13px, 2.3vh, 19px) 16px; width: min(100%, 420px); flex: none; }
 .arc-menu > * { grid-column: 1 / -1; }
 .arc-menu > .is-half { grid-column: auto; padding-left: 4px; padding-right: 4px; }
+/* A few buttons side by side, for the smaller screens. */
+.arc-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 14px; padding-bottom: 6px; }
 /* Just opened by a tapping finger: dim until the buttons wake up. */
 .is-waking .arc-menu { opacity: 0.4; pointer-events: none; }
 
@@ -152,6 +157,24 @@
 .arc-play { display: flex; flex-direction: column; align-items: center; gap: clamp(10px, 2.4vh, 22px); }
 .arc-play .arc-btn--big { min-width: clamp(210px, 29vw, 340px); font-size: clamp(34px, 7vh, 58px); }
 .arc-staged .arc-title { margin-top: clamp(0px, 5vh, 44px); }
+
+/* ── Rooms to visit ── */
+.arc-rooms { flex: none; display: flex; justify-content: center; gap: clamp(7px, 1vw, 12px); width: 100%; max-width: 1100px; }
+.room-tile {
+  position: relative; flex: 0 1 210px; min-width: 0; height: clamp(74px, 15.5vh, 134px); padding: 0 4px 6px;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  border: 4px solid var(--edge); border-radius: 18px;
+  background: #2b1a36 center / cover; color: #fff;
+  box-shadow: 0 5px 0 var(--edge), inset 0 0 0 2px rgba(255,233,196,.35), inset 0 -58px 34px -14px rgba(10,4,16,.92);
+  font: 400 16px/1.1 var(--pop); cursor: pointer; touch-action: manipulation;
+}
+.room-tile:active { transform: translateY(4px); }
+.room-tile:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.room-tile strong { font-size: clamp(12px, 2.2vh, 19px); font-weight: 400; text-shadow: 0 2px 0 var(--edge); }
+.room-tile strong small { display: block; font-size: max(11px, .7em); color: #e5d3ec; }
+.room-tile em { font-style: normal; font-size: clamp(14px, 2.1vh, 18px); color: #ffcc3d; text-shadow: 0 2px 0 var(--edge); }
+.room-tile.is-locked { background-image: none !important; background-color: rgba(30, 18, 42, .82); box-shadow: 0 5px 0 var(--edge); cursor: default; }
+.room-tile.is-locked strong { margin: auto; font-size: 34px; color: #a48fb5; }
 
 /* ── Rows of records ── */
 .arc-lists { background: rgba(18, 6, 28, 0.92); }
@@ -200,6 +223,11 @@
   .arc-corner .arc-btn { font-size: 16px; }
   .arc-btn--icon { width: 50px; height: 50px; }
   .arc-stats li { font-size: 26px; }
+  .arc-staged--rooms .arc-stage { grid-template-columns: 1fr 1.25fr; }
+  .arc-play--row { flex-flow: row wrap; justify-content: center; gap: 8px 14px; max-width: 350px; }
+  .arc-play--row .arc-btn--big { flex: 0 0 88%; } .arc-play--row .arc-stats { gap: 14px; }
+  .arc-row { gap: 8px 12px; padding-bottom: 4px; } .arc-row .arc-btn--big { font-size: 25px; }
+  .arc-rooms { gap: 7px; } .room-tile { height: 68px; padding-bottom: 3px; border-width: 3px; border-radius: 14px; }
   .arc-pic { height: 17vh; margin-bottom: 4px; border-width: 3px; border-radius: 14px; }
   .arc-help { width: min(100%, 720px); }
   .arc-help li { font-size: 15px; } .arc-help small { margin-top: 1px; }
@@ -211,6 +239,8 @@
   .arc-stage { grid-template-columns: 1fr; grid-template-rows: 1fr auto; row-gap: clamp(12px, 3vh, 34px); padding-bottom: clamp(6px, 3vh, 50px); }
   .arc-play { flex-flow: row wrap; justify-content: center; gap: 14px 26px; max-width: min(100%, 420px); }
   .arc-play .arc-btn--big { flex: 0 0 min(66vw, 380px); min-width: 0; font-size: clamp(30px, 4.6vh, 58px); }
+  .arc-staged--rooms { gap: clamp(8px, 1.2vh, 20px); } .arc-staged--rooms .arc-stage { row-gap: clamp(8px, 1.4vh, 26px); padding-bottom: 1.2vh; }
+  .arc-rooms { flex-wrap: wrap; } .room-tile { flex: 0 0 calc((100% - 26px) / 3); height: clamp(62px, 10vh, 128px); }
   .arc-list li { flex-wrap: wrap; } .arc-list small { flex-basis: 100%; }
   .arc-help { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 560px; }
   .arc-pic { height: clamp(62px, 14vh, 170px); }
@@ -219,7 +249,8 @@
   .arc-staged { gap: 9px; }
   .arc-staged .arc-title { margin-top: 60px; font-size: min(17vw, 9.4vh); line-height: 1; }
   .arc-stage { row-gap: 9px; padding-bottom: 0; }
-  .arc-play { gap: 9px 26px; }
+  .arc-play { gap: 7px 22px; }
+  .arc-staged--rooms .arc-title { font-size: min(15vw, 8.4vh); }
 }
 @media (max-width: 420px) {
   .arc-help li { font-size: 15px; }

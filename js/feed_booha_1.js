@@ -4,7 +4,7 @@
 // =====================================================
 // Page: feed_booha.html. Around this file: feed-stage.js (screen, room picture,
 // lights), feed-rooms.js (levels), feed-pop.js (words), feed-sound.js, feed-music.js,
-// feed-reward.js (stars, ranks), feed-cards.js (start screen and every card),
+// feed-reward.js (stars, ranks), feed-cards.js (start screen, Pause and every card),
 // feed-props.js (jelly, fans, moths, clasps, pendulums), feed-finale.js (the end).
 // =====================================================
 
@@ -13,9 +13,8 @@
 
   const canvas         = document.getElementById('gameCanvas');
   const ctx            = canvas.getContext('2d');
-  const restartBtn     = document.getElementById('restartBtn');
-  const menuBtn        = document.getElementById('menuBtn');
-  const soundBtn       = document.getElementById('soundBtn');
+  const pauseBtn       = document.getElementById('pauseBtn');
+  const MENU           = window.ArcadeMenu;
   const LEVELS         = window.FEED_BOOHA_LEVELS || [];
   const levelText      = document.getElementById('levelText');
   const totalStarsEl   = document.getElementById('totalStars');
@@ -135,9 +134,7 @@
   function setSoundOff(off) {
     feedProgress.soundOff = !!off;
     SOUND.setMuted(off);
-    if (!soundBtn) return;
-    soundBtn.classList.toggle('is-off', !!off);
-    soundBtn.setAttribute('aria-pressed', String(!off));
+    MENU.sound(document.getElementById('soundBtn'), document.getElementById('pauseSoundBtn'), !off);
   }
 
   // ─────────────────────────────────────────────────
@@ -794,7 +791,7 @@
   // Flow
   // ─────────────────────────────────────────────────
   function startGame() {
-    if (!LEVELS.length) return;
+    if (!LEVELS.length || !stillOpen()) return;
     SOUND.wake();
     if (state.campaignComplete) {
       state.levelIndex = 0;
@@ -828,7 +825,7 @@
     swipe.active = false;
     stopAllTimers();
     POP.clear();
-    Object.assign(state, { started: false, running: false, won: false, lost: false, musicRest: false,
+    Object.assign(state, { started: false, running: false, won: false, lost: false, musicRest: false, nextWaits: false,
       currentLevel: null, replayFrom: null, card: null, levelIndex: feedProgress.currentLevel });
     showRoomPicture(state.levelIndex);
     CARDS.home({
@@ -849,10 +846,39 @@
         open: index <= Math.max(feedProgress.furthest || 0, feedProgress.currentLevel) }));
   }
 
-  // The restart button. A level that is already won is on its way out, and
+  // ── Pause ──
+  // Between two levels there is a moment when nothing can be cut: pausing then
+  // holds the next level back. After a miss or a room's end a card is coming anyway.
+  function canPause() {
+    return state.started && !CARDS.isOpen() && (state.running || (state.won && !!state.pendingSuccessTimeout && !state.musicRest));
+  }
+  function pauseGame() {
+    if (!canPause()) return;
+    swipe.active = false;
+    if (state.won) { clearTimeout(state.pendingSuccessTimeout); state.pendingSuccessTimeout = null; state.nextWaits = true; }
+    if (state.campaignStartedAt !== null) { stopCampaignClock(); writeFeedProgress(); }
+    CARDS.pause({ level: state.levelIndex + 1, score: Math.round(state.campaignScore), streak: state.streak,
+      risk: state.running && state.cutCount > 0 && state.streak > 0 && state.replayFrom === null });
+  }
+  function resumeGame() {
+    if (!stillOpen()) return;
+    CARDS.hide();
+    if (state.nextWaits) nextLevel(); else startCampaignClock();
+  }
+  // The page can stay open past the weekly reset. Then load it again, and its own gate decides.
+  function stillOpen() {
+    if (MENU.unlocked('feed_booha')) return true;
+    window.location.reload();
+    return false;
+  }
+
+  // Restart, in Pause. A level that is already won is on its way out, and
   // restarting after a cut counts as a miss, so a bad drop can't be undone.
   function restartLevel() {
-    if (!state.started || state.won) return;
+    if (!state.started) return;
+    if (state.won) { resumeGame(); return; }
+    if (!stillOpen()) return;
+    CARDS.hide();
     if (state.cutCount > 0) breakStreak();
     resetLevel();
   }
@@ -879,6 +905,7 @@
   }
 
   function resetCampaign() {
+    if (!stillOpen()) return;
     state.replayFrom = null;
     state.started = true;
     SOUND.wake();
@@ -903,6 +930,8 @@
   }
 
   function nextLevel() {
+    if (!stillOpen()) return;
+    state.nextWaits = false;
     if (state.replayFrom !== null) {        // back to the card after a second try
       state.levelIndex = state.replayFrom;
       state.replayFrom = null;
@@ -918,6 +947,7 @@
 
   // Any level of a room again, from its card. Better stars count, the score doesn't.
   function replayLevel(index) {
+    if (!stillOpen()) return;
     if (state.replayFrom === null) state.replayFrom = state.levelIndex;
     state.started = true;
     state.levelIndex = index;
@@ -1360,7 +1390,7 @@
     CARDS.room({
       title: card.visit ? room.en : 'ROOM CLEAR!', jp: card.visit ? room.jp : 'へやをクリア！',
       stars, all, score: card.visit ? null : Math.round(state.campaignScore), rank: REWARD.roomRank(stars, all),
-      items, next: card.visit ? ['Back', 'もどる'] : ['Next room', 'つぎのへや'], startOver: !card.visit
+      items, next: card.visit ? ['BACK', 'もどる'] : ['NEXT ROOM', 'つぎの へや'], startOver: !card.visit
     });
   }
 
@@ -1738,8 +1768,9 @@
     // The world moves in steps of 1/60 s whatever the screen does, so a throw
     // lands the same on every device. A near-60 Hz screen gets exactly one step.
     stepDebt += rescueActive ? rawDt * RESCUE_SLOWMO_SCALE : Math.abs(rawDt - STEP_MS) < 2.5 ? STEP_MS : rawDt;
-    const paused = CARDS.isOpen() && state.running;      // Help and Menu questions wait for you
+    const paused = CARDS.isOpen() && state.running;      // the game waits behind Pause
     while (stepDebt >= STEP_MS - 0.01) { stepDebt -= STEP_MS; if (!paused) update(STEP_MS); }
+    pauseBtn.disabled = !canPause();
     tickSound();
     draw();
     if (rescueActive) state.rescueFxFrames--;
@@ -1761,17 +1792,18 @@
     // menu/dismiss/confirm-exit taps get the plain click.
     CARDS.init({
       play: startGame, startOver: resetCampaign, next: nextLevel, home: goHome, helper: useContinue, pick: replayLevel,
-      exit: () => { window.location.href = 'karasuki.html?room=room_10'; },
+      exit: () => { window.location.href = MENU.exit('room_10').url; },
+      resume: resumeGame, restart: restartLevel,
+      sound: () => { setSoundOff(!feedProgress.soundOff); writeFeedProgress(); },
       retry: () => { CARDS.hide(); resetLevel(); },
       openRoom: index => showRoomCard({ room: ROOMS[index].id, visit: true }),
       boo: () => SOUND.play('boo'), tap: playSfxClick, ok: playSfxConfirm
     });
-    restartBtn.addEventListener('click', () => { playSfxClick(); restartLevel(); });
-    menuBtn.addEventListener('click', () => { playSfxClick(); goHome(); });
-    soundBtn.addEventListener('click', () => {
-      setSoundOff(!feedProgress.soundOff);
-      writeFeedProgress();
-      playSfxConfirm();
+    pauseBtn.addEventListener('click', () => { playSfxClick(); pauseGame(); });
+    document.addEventListener('keydown', evt => {
+      if (evt.repeat || (evt.key !== 'Escape' && evt.key.toLowerCase() !== 'p')) return;
+      if (CARDS.back()) return;
+      if (CARDS.current() === 'pauseCard') resumeGame(); else pauseGame();
     });
     // Pointer events unify touch, stylus, and mouse. A short press is a tap;
     // any longer stroke is treated as a slash across the rope path.
@@ -1822,8 +1854,9 @@
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         swipe.active = false;
+        pauseGame();
         if (state.campaignStartedAt !== null) { stopCampaignClock(); writeFeedProgress(); }
-      } else if (state.started && state.running) startCampaignClock();
+      } else if (state.started && state.running && !CARDS.isOpen()) startCampaignClock();
     });
     window.addEventListener('pagehide', () => {
       if (state.campaignStartedAt !== null) { stopCampaignClock(); writeFeedProgress(); }

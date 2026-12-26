@@ -45,14 +45,6 @@
   <script src="./js/core/unlock-system.js"></script>
   <script src="./js/booha-sfx.js"></script>
 
-  <!-- Adventure Save panel — same save/memory-code system as
-       Booha Destruction (js/ui/save-menu.js), opened from a button on
-       the title screen and from the pause menu. -->
-  <script src="./js/core/save-utils.js"></script>
-  <script src="./js/core/save-code.js"></script>
-  <script src="./js/ui/memory-code-ui.js"></script>
-  <script src="./js/ui/save-menu.js"></script>
-
   <script>
     (function () {
       'use strict';
@@ -83,7 +75,8 @@
   </script>
   <!-- ═══════════════════════════════════════════════════════ -->
 
-<link rel="stylesheet" href="./theme/save-ui.css"/>
+<!-- The menus' shared look, then Invaders' own. -->
+<link rel="stylesheet" href="./theme/arcade-menu.css"/>
 <link rel="stylesheet" href="theme/invaders.css"/>
 </head>
 <body>
@@ -103,58 +96,68 @@
   </div>
 </div>
 
-<div id="startOverlay">
-  <div class="start-bugs" aria-hidden="true"><img src="./assets/invaders/dotty-normal.webp" alt=""><img src="./assets/invaders/dotty-normal.webp" alt=""><img src="./assets/invaders/dotty-normal.webp" alt=""><img src="./assets/invaders/dotty-normal.webp" alt=""><img src="./assets/invaders/dotty-normal.webp" alt=""><img src="./assets/invaders/dotty-normal.webp" alt=""><img src="./assets/invaders/dotty-normal.webp" alt=""></div>
-
-  <h1 class="start-title" aria-label="Booha Invaders">
-    <span class="title-booha" aria-hidden="true"><span style="--n:0">B</span><span style="--n:1">O</span><span style="--n:2">O</span><span style="--n:3">H</span><span style="--n:4">A</span></span>
-    <span class="title-invaders" aria-hidden="true"><span style="--n:3">I</span><span style="--n:4">N</span><span style="--n:5">V</span><span style="--n:6">A</span><span style="--n:7">D</span><span style="--n:8">E</span><span style="--n:9">R</span><span style="--n:10">S</span></span>
-    <span class="title-jp">ブーハー・インベーダーズ</span>
-  </h1>
-
-  <img class="start-booha" src="./assets/invaders/booha-scream.webp" alt="">
-  <img class="start-diver" src="./assets/invaders/dotty-diving.webp" alt="">
-
-  <!-- With a saved run Continue is the big button; without one, Play is.
-       The engine puts has-save on #startOverlay. -->
-  <div id="invadersSavePanel">
-    <button id="invadersContinueBtn" class="inv-btn inv-btn--main" type="button" hidden>
-      <span class="save-en">CONTINUE</span>
-      <span class="save-jp">つづきから</span>
-    </button>
-    <button id="startBtn" class="inv-btn" type="button">
-      <span class="when-new">PLAY!<small>スタート！</small></span>
-      <span class="when-saved">NEW GAME<small>さいしょから</small></span>
-    </button>
-    <div class="start-row">
-      <button id="howToBtn" class="inv-btn inv-btn--small" type="button">HOW TO PLAY<small>あそびかた</small></button>
-      <button id="invadersSaveMenuBtn" class="inv-btn inv-btn--small" type="button">
-        <span class="save-en">SAVE</span>
-        <span class="save-jp">セーブ</span>
-      </button>
+<!-- The screens over the game (js/invaders-menu.js). hidden is the closed state. -->
+<section id="startOverlay" class="arc-screen arc-home arc-staged" aria-label="Start screen / スタート">
+  <div class="start-bugs" aria-hidden="true"><img src="./assets/invaders/dotty-normal.webp" alt=""><img src="./assets/invaders/dotty-normal.webp" alt=""><img src="./assets/invaders/dotty-normal.webp" alt=""><img src="./assets/invaders/dotty-normal.webp" alt=""></div>
+  <div class="arc-corner">
+    <button id="startExitBtn" class="arc-btn arc-btn--red" type="button">EXIT<small>もどる</small></button>
+    <button id="startSoundBtn" class="arc-btn arc-btn--icon" type="button" aria-label="Sound on or off / おとの オン・オフ" aria-pressed="true"><svg viewBox="0 0 34 34" aria-hidden="true"><path class="horn" d="M5 13h6l8-7v22l-8-7H5z"/><path class="waves" d="M24 12c3 3 3 7 0 10M28 8c5 5 5 13 0 18"/><path class="cross" d="M24 13l7 8M31 13l-7 8"/></svg></button>
+    <button id="howToBtn" class="arc-btn arc-btn--icon" type="button" aria-label="How to play / あそびかた">?</button>
+  </div>
+  <h1 class="arc-title" aria-label="Booha Invaders"></h1>
+  <p class="arc-jp">ブーハー・インベーダーズ</p>
+  <div class="arc-stage">
+    <div class="arc-hero"><img class="start-booha" src="./assets/img/booha_ghost.webp" alt=""></div>
+    <!-- With a saved run the big button is Continue, and New Game is under it. -->
+    <div class="arc-play arc-play--row">
+      <button id="startBtn" class="arc-btn arc-btn--big arc-btn--pink" type="button">PLAY<small>スタート</small></button>
+      <ul id="startStats" class="arc-stats"></ul>
+      <button id="newGameBtn" class="arc-btn arc-btn--gold" type="button" hidden>NEW GAME<small>さいしょから</small></button>
     </div>
   </div>
+</section>
 
-  <button id="startExitBtn" class="inv-btn inv-btn--small inv-btn--red" type="button">EXIT<small>もどる</small></button>
-  <button id="startSoundBtn" class="inv-btn inv-btn--small" type="button" aria-label="Sound / サウンド">
-    <svg viewBox="0 0 34 34" aria-hidden="true"><path class="horn" d="M5 13h6l8-7v22l-8-7H5z"/><path class="waves" d="M24 12c3 3 3 7 0 10M28 8c5 5 5 13 0 18"/><path class="cross" d="M24 13l7 8M31 13l-7 8"/></svg>
-  </button>
-  <div id="invadersSaveStatus" aria-live="polite">Auto-save ready<span>オートセーブ OK</span></div>
+<section id="pauseScreen" class="arc-screen arc-split" role="dialog" aria-modal="true" aria-label="Pause / ちょっと きゅうけい" hidden>
+  <img class="arc-side arc-side--left side-booha" src="./assets/img/booha_ghost.webp" alt="">
+  <img class="arc-side arc-side--right side-dotty" src="./assets/invaders/dotty-normal.webp" alt="">
+  <div class="arc-head">
+    <h2 class="arc-title"></h2>
+    <p class="arc-jp">ちょっと きゅうけい</p>
+    <ul id="pauseStats" class="arc-stats"></ul>
+  </div>
+  <div class="arc-menu">
+    <button id="resumeBtn" class="arc-btn arc-btn--big arc-btn--pink" type="button">RESUME<small>つづける</small></button>
+    <button id="restartBtn" class="arc-btn arc-btn--gold" type="button">RESTART<small>はじめから</small></button>
+    <button id="pauseSoundBtn" class="arc-btn is-half" type="button" aria-pressed="true">SOUND ON<small>サウンド オン</small></button>
+    <button id="pauseHelpBtn" class="arc-btn is-half" type="button">HOW TO PLAY<small>あそびかた</small></button>
+    <button id="pauseExitBtn" class="arc-btn arc-btn--red" type="button">EXIT<small>もどる</small></button>
+  </div>
+</section>
 
-  <section id="howCard" role="dialog" aria-modal="true" aria-label="How to play / あそびかた" hidden>
-    <h2>HOW TO PLAY<small>あそびかた</small></h2>
-    <ul class="how-steps">
-      <li><span class="how-pic how-pic--move"><b>&lsaquo;</b><img src="./assets/invaders/booha-leaning.webp" alt=""><b>&rsaquo;</b></span>Move and dodge<small>よこに うごいて よけよう</small></li>
-      <li><span class="how-pic how-pic--streak"><b>×12</b></span>Keep your streak<small>れんぞくで あてると つよくなる</small></li>
-      <li><span class="how-pic how-pic--boo"><i></i><img src="./assets/invaders/booha-scream.webp" alt=""></span><span class="for-touch">Ring full? Tap to BOO!</span><span class="for-keys">Ring full? Space to BOO!</span><small>わっかが いっぱいで ばあっ！</small></li>
-      <li><span class="how-pic how-pic--candy"><img src="./assets/invaders/candy-pink-swirl.webp" alt=""><img src="./assets/invaders/candy-purple-star.webp" alt=""><img src="./assets/invaders/candy-blue-wrapped.webp" alt=""></span>Catch the candy<small>キャンディで パワーアップ</small></li>
-      <li><span class="how-pic how-pic--boss"><img src="./assets/invaders/bug-3.webp" alt=""></span>A boss every 5 waves<small>5ウェーブごとに ボス</small></li>
-      <li><span class="how-pic how-pic--bomb"><i></i><b>!</b></span>Dodge the ! bombs<small>「！」の ばくだんを よけよう</small></li>
-    </ul>
-    <p class="how-friends"><img src="./assets/invaders/pink-boo.webp" alt=""><img src="./assets/invaders/blue-boo.webp" alt=""><span>Booha's friends join the fight!<small>なかまも くわわるよ！</small></span><img src="./assets/invaders/green-boo.webp" alt=""><img src="./assets/invaders/purple-boo.webp" alt=""></p>
-    <button id="howCloseBtn" class="inv-btn inv-btn--main" type="button">OK!<small>わかった！</small></button>
-  </section>
-</div>
+<section id="askScreen" class="arc-screen" role="dialog" aria-modal="true" aria-label="Are you sure? / いい？" hidden>
+  <h2 class="arc-title"></h2>
+  <p class="arc-jp"></p>
+  <p class="arc-note"></p>
+  <div class="arc-menu">
+    <button id="askNoBtn" class="arc-btn arc-btn--big arc-btn--pink" type="button"></button>
+    <button id="askYesBtn" class="arc-btn" type="button"></button>
+  </div>
+</section>
+
+<section id="howCard" class="arc-screen arc-screen--help" role="dialog" aria-modal="true" aria-label="How to play / あそびかた" hidden>
+  <h2 class="arc-title"></h2>
+  <p class="arc-jp">あそびかた</p>
+  <ul class="arc-help">
+    <li><span class="arc-pic pic--move"><b>&lsaquo;</b><img src="./assets/invaders/booha-leaning.webp" alt=""><b>&rsaquo;</b></span>Move and dodge<small>よこに うごいて よけよう</small></li>
+    <li><span class="arc-pic pic--streak"><b>×12</b></span>Keep your streak<small>れんぞくで あてると つよくなる</small></li>
+    <li><span class="arc-pic pic--boo"><i></i><img src="./assets/invaders/booha-scream.webp" alt=""></span><span class="for-touch">Ring full? Tap to BOO!</span><span class="for-keys">Ring full? Space to BOO!</span><small>わっかが いっぱいで ばあっ！</small></li>
+    <li><span class="arc-pic pic--candy"><img src="./assets/invaders/candy-pink-swirl.webp" alt=""><img src="./assets/invaders/candy-purple-star.webp" alt=""><img src="./assets/invaders/candy-blue-wrapped.webp" alt=""></span>Catch the candy<small>キャンディで パワーアップ</small></li>
+    <li><span class="arc-pic pic--boss"><img src="./assets/invaders/bug-3.webp" alt=""></span>A boss every 5 waves<small>5ウェーブごとに ボス</small></li>
+    <li><span class="arc-pic pic--bomb"><i></i><b>!</b></span>Dodge the ! bombs<small>「！」の ばくだんを よけよう</small></li>
+  </ul>
+  <p class="how-friends"><img src="./assets/invaders/pink-boo.webp" alt=""><img src="./assets/invaders/blue-boo.webp" alt=""><span>Booha's friends join the fight!<small>なかまも くわわるよ！</small></span><img src="./assets/invaders/green-boo.webp" alt=""><img src="./assets/invaders/purple-boo.webp" alt=""></p>
+  <button id="howCloseBtn" class="arc-btn arc-btn--big arc-btn--pink" type="button">OK!<small>わかった！</small></button>
+</section>
 
 <!-- tilt overlay kept as empty placeholder (engine may reference it) -->
 <div id="tiltOverlay" style="display:none"></div>
@@ -181,21 +184,8 @@
 <script src="js/invaders-giant.js"></script>
 <script src="js/invaders-ending.js"></script>
 <script src="js/invaders-engine.js"></script>
+<script src="js/arcade-menu.js"></script>
 <script src="js/invaders-menu.js"></script>
-
-<script>
-  // Inject the save panel once the core stack is up, but skip the
-  // floating 💾 toggle it normally adds — Invaders already has dedicated
-  // canvas/DOM buttons for this (title screen + pause menu), same as
-  // Booha Destruction.
-  document.addEventListener('booha:ready', function () {
-    if (!window.BoohaSaveMenu) return;
-    BoohaSaveMenu.init().then(function () {
-      var toggle = document.getElementById('booha-save-toggle');
-      if (toggle) toggle.remove();
-    });
-  });
-</script>
 
 </body>
 </html>

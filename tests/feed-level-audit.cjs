@@ -23,9 +23,9 @@ assert.match(engineSource, /const MAX_CONTINUES\s*=\s*3/,
   'each chapter must provide three continues');
 assert.match(engineSource, /CARDS\.miss\(\{ helpers: state\.continuesLeft/, 'failures must present an explicit choice screen');
 assert.match(htmlSource, /id="askCard"/, 'exit and starting over must ask first');
-assert.match(cardsSource, /press\('exitBtn', 'tap', \(\) => ask\('exit'/, 'exit asks for confirmation');
+assert.match(cardsSource, /press\('pauseExitBtn', 'tap', \(\) => ask\('exit'/, 'leaving a level asks for confirmation');
 assert.match(cardsSource, /press\('startOverBtn', 'tap', \(\) => ask\('startOver'/, 'start from level 1 asks for confirmation');
-assert.match(htmlSource, /id="menuBtn"/, 'the start screen must be reachable during play');
+assert.match(htmlSource, /id="menuBtn"/, 'the rooms must be reachable during play');
 assert.match(htmlSource, /How to Play \/ あそびかた/, 'help must be bilingual');
 assert.match(htmlSource, /Use Helper/, 'the failure card must explain the helper');
 

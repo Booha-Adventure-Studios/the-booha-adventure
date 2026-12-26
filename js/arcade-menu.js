@@ -5,7 +5,10 @@
 
   const COLORS = {
     booha_dash: ['#ffd66b', '#ffa552', '#8fd0ff', '#fff0c2', '#c3b1ff'],               // lanterns and moonlight
-    booha_blocks: ['#7dd3fc', '#c084fc', '#ff8dc7', '#ffd166', '#7ee7c1', '#ff7a90']   // the falling blocks
+    booha_blocks: ['#7dd3fc', '#c084fc', '#ff8dc7', '#ffd166', '#7ee7c1', '#ff7a90'],   // the falling blocks
+    feed_booha: ['#ff7ac4', '#ffe08a', '#8be8c4', '#c3a4ff', '#ff9fb0'],               // sweets
+    booha_destruction: ['#ffc93d', '#ff7ac4', '#63eeb0', '#72d3ff', '#ff9a4a', '#c3a4ff'],   // everything at once
+    booha_invaders: ['#ffc93d', '#ff6fbd', '#b9ec5c']               // Booha, candy, Dotties
   };
 
   // Big letters that drop in one after another and keep bobbing.
@@ -69,5 +72,25 @@
     } catch (_) { return false; }
   }
 
-  root.ArcadeMenu = { title, label, stats, exit, unlocked, COLORS };
+  // Tab stays inside the screen that is open. screen() gives it, or null in play.
+  function keepFocus(screen) {
+    document.addEventListener('keydown', e => {
+      const box = e.key === 'Tab' && screen();
+      if (!box) return;
+      const buttons = Array.from(box.querySelectorAll('button:not([disabled]), a[href]')).filter(b => b.offsetParent);
+      const first = buttons[0], last = buttons[buttons.length - 1], at = buttons.indexOf(document.activeElement);
+      if (at < 0 || document.activeElement === (e.shiftKey ? first : last)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first)?.focus({ preventScroll: true });
+      }
+    });
+  }
+
+  // One sound setting, two buttons: the icon on the start screen, the words in Pause.
+  function sound(icon, button, isOn) {
+    [icon, button].forEach(b => { b.classList.toggle('is-off', !isOn); b.setAttribute('aria-pressed', String(isOn)); });
+    label(button, isOn ? 'SOUND ON' : 'SOUND OFF', isOn ? 'サウンド オン' : 'サウンド オフ');
+  }
+
+  root.ArcadeMenu = { title, label, stats, exit, unlocked, keepFocus, sound, COLORS };
 })(window);

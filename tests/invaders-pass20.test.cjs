@@ -118,17 +118,15 @@ function game() {
   assert.ok(g.run('SOUND_CONFIG.duckTo') >= 0.4);
 }
 
-// The start screen: every button is there, nothing scrolls, and the engine
-// picks which one is big.
+// The start screen: every button is there, and six pictures explain the game.
 {
-  for (const id of ['startBtn', 'invadersContinueBtn', 'invadersSaveMenuBtn', 'howToBtn', 'howCloseBtn', 'howCard', 'startSoundBtn', 'startExitBtn', 'invadersSaveStatus']) {
+  for (const id of ['startBtn', 'newGameBtn', 'howToBtn', 'howCloseBtn', 'howCard', 'startSoundBtn', 'startExitBtn', 'startStats']) {
     assert.strictEqual(page.split(`id="${id}"`).length, 2, id);
   }
   assert.ok(page.indexOf('src="js/invaders-menu.js"') > page.indexOf('src="js/invaders-engine.js"'), 'the menu shares the engine\'s names');
-  assert.match(read('js/invaders-engine.js'), /toggle\("has-save", saved\)/);
   const start = page.slice(page.indexOf('id="startOverlay"'), page.indexOf('id="tiltOverlay"'));
   for (const [, file] of start.matchAll(/src="\.\/([^"]+)"/g)) assert.ok(fs.existsSync(path.join(ROOT, file)), file);
-  assert.strictEqual((start.match(/class="how-pic/g) || []).length, 6);
+  assert.strictEqual((start.match(/class="arc-pic/g) || []).length, 6);
 }
 
 console.log('Booha Invaders pass 20 checks passed.');
