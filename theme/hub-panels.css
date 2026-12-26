@@ -1,661 +1,348 @@
-/* theme/hub-panels.css: hub page styles, part 2 (picker, panels, liveliness). The Hub itself is in hub-forest.css. Moved out of index.html unchanged (Pass 1, Nov 2026).
+/* theme/hub-panels.css: everything that opens over the Hub: the class picker, the
+   Homework notebook, the Juku door, and the Hub's own liveliness. The Hub itself is
+   in hub-forest.css, and its lettering and colors (--hf-*) are used here too.
    url() paths are relative to this file. Loaded network-first by sw.js. */
-    /* ══════════════════════════════════════════
-       PICKER
-    ══════════════════════════════════════════ */
-    .picker {
-      position: absolute; inset: 0;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-      padding:
-        calc(clamp(10px,2vw,16px) + var(--safe-top))
-        calc(clamp(10px,2vw,16px) + var(--safe-right))
-        calc(clamp(10px,2vw,16px) + var(--safe-bottom))
-        calc(clamp(10px,2vw,16px) + var(--safe-left));
-      background:
-        radial-gradient(ellipse at center,
-          rgba(0,0,0,.55) 0%,
-          rgba(0,0,0,.82) 65%,
-          rgba(0,0,0,.92) 100%);
-      backdrop-filter: blur(10px) saturate(130%);
-      -webkit-backdrop-filter: blur(10px) saturate(130%);
-      z-index: 60;
-    }
-    .picker.show { display: flex; }
 
-    .pickerPanel {
-      position: relative;
-      width: min(420px, 92%);
-      border-radius: clamp(20px,3vw,28px);
-      overflow: hidden;
-      padding: clamp(14px,2.5vw,20px) clamp(14px,2vw,18px);
-      margin: auto;
+/* ══ Shared: the dark behind a panel, and its close button ══ */
+.picker, .homeworkList {
+  position: absolute; inset: 0;
+  display: none;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding:
+    calc(clamp(8px, 2.4vh, 24px) + var(--safe-top))
+    calc(clamp(8px, 2.4vw, 24px) + var(--safe-right))
+    calc(clamp(8px, 2.4vh, 24px) + var(--safe-bottom))
+    calc(clamp(8px, 2.4vw, 24px) + var(--safe-left));
+  background: rgba(4,6,14,.74);
+}
+.picker { z-index: 60; }
+.homeworkList { z-index: 61; }
+.picker.show, .homeworkList.show { display: flex; }
 
-      background: rgba(255,255,255,.09);
-      backdrop-filter: blur(22px) saturate(160%);
-      -webkit-backdrop-filter: blur(22px) saturate(160%);
-      will-change: transform;
+.ghostBtn {
+  appearance: none; flex: none;
+  min-width: 88px; min-height: 52px; padding: 6px 14px;
+  border: 2px solid var(--hf-line); border-radius: 12px;
+  background: #1d2030; color: var(--hf-cream);
+  font: 900 16px/1.1 var(--hf-title);
+  cursor: pointer;
+}
+.ghostBtn small, .jukuPopup button small { display: block; margin-top: 3px; font-size: 13px; font-weight: 700; }
+.ghostBtn, .pickTile, .homeworkTrackTab, .homeworkPartTab, .homeworkActionBtn, .homeworkPlayBtn, .homeworkRowBtn, .jukuPopup button {
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  transition: transform 90ms ease, filter 90ms ease;
+}
+@media (hover: hover) {
+  .ghostBtn:hover, .pickTile:hover, .homeworkTrackTab:hover, .homeworkPartTab:hover, .homeworkActionBtn:hover,
+  .homeworkPlayBtn:hover, .homeworkRowBtn:hover, .jukuPopup button:hover { filter: brightness(1.08); }
+}
+.ghostBtn:active, .pickTile:active, .homeworkTrackTab:active, .homeworkPartTab:active, .homeworkActionBtn:active,
+.homeworkPlayBtn:active, .homeworkRowBtn:active, .jukuPopup button:active { transform: translateY(2px) scale(.98); filter: brightness(.9); }
+.pickTile:focus-visible, .jukuPopup button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
-      box-shadow:
-        inset 0 0 0 1px rgba(255,255,255,.22),
-        0 26px 70px rgba(0,0,0,.75),
-        0 0 0 2px hsl(var(--hue,0deg) 90% 65% / .75),
-        0 0 34px 8px hsl(var(--hue,0deg) 90% 65% / .35);
+/* ══ Your class ══ */
+.pickerPanel, .jukuPopup .card {
+  width: min(620px, 100%); margin: auto;
+  padding: clamp(16px, 3.6vw, 34px);
+  border: 3px solid var(--hf-line); border-radius: 20px;
+  background: #10131f; color: var(--hf-cream);
+  font-family: var(--hf-title);
+  box-shadow: 0 30px 60px #000;
+}
+.pickerTop { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pickerTitle { min-width: 0; color: #f3dfae; font-size: clamp(22px, 4.6vw, 34px); font-weight: 900; line-height: 1.15; }
+.pickerSub { margin-top: 4px; font-size: 16px; font-weight: 700; }
+.pickerSub:empty { display: none; }
+.pickerSub2 { margin-top: 6px; color: #d8cba6; font: 700 15px/1.5 system-ui, 'Hiragino Sans', sans-serif; }
+.pickerGrid { display: grid; gap: clamp(8px, 1.6vh, 14px); margin-top: clamp(12px, 2.4vh, 20px); }
+.pickTile {
+  appearance: none; width: 100%; min-height: clamp(68px, 11vh, 92px); padding: 8px 20px;
+  border: 3px solid rgba(217,184,119,.42); border-radius: 14px;
+  background: #1c1f2d; color: var(--hf-cream);
+  font-family: inherit; text-align: left; cursor: pointer;
+}
+.pickTile.is-current { border-color: #ffd77a; background: #40372a; }
+.tileTop { display: flex; align-items: center; gap: clamp(12px, 2.6vw, 20px); }
+.pickTile.is-current .tileTop::after { content: '✓'; margin-left: auto; color: #ffd77a; font: 900 28px/1 system-ui, sans-serif; }
+.tileIcon { flex: none; width: clamp(48px, 9vh, 66px); height: clamp(48px, 9vh, 66px); }
+.tileIcon img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+.tileName { font-size: clamp(20px, 3.8vw, 27px); font-weight: 900; line-height: 1.1; }
+.tileJp { display: block; margin-top: 3px; font-size: 16px; font-weight: 700; }
 
-      animation: rainbowHue 5s linear infinite;
-    }
+/* ══ The Juku door ══ */
+.jukuPopup { position: fixed; inset: 0; z-index: 200; display: none; overflow-y: auto; padding: 18px; background: rgba(4,6,14,.74); }
+.jukuPopup.open { display: flex; }
+.jukuPopup .card { width: min(520px, 100%); text-align: center; }
+.jukuPopup .card p { margin: 0; word-break: keep-all; font: 600 clamp(15px, 3.5vw, 17px)/1.8 system-ui, 'Hiragino Sans', sans-serif; }
+.jukuPopup .card .en { margin-top: 14px; color: #cfc4a8; font-size: 15px; font-weight: 400; line-height: 1.6; }
+.jukuPopup .card button {
+  min-width: 150px; min-height: 56px; margin-top: 20px; padding: 7px 24px;
+  border: 0; border-radius: 12px; background: var(--hf-gold); color: #2a1709;
+  font: 900 19px/1.1 var(--hf-title); cursor: pointer;
+}
 
-    .pickerPanel::before {
-      content: '';
-      position: absolute; inset: 0;
-      background: linear-gradient(
-        120deg,
-        transparent 35%,
-        rgba(255,255,255,.14) 50%,
-        transparent 65%
-      );
-      transform: translateX(-110%) skewX(-12deg);
-      animation: shimmerSweep 4.2s ease-in-out infinite;
-      pointer-events: none;
-    }
+/* ══ Homework: a notebook ══
+   One part at a time (words, sentences, questions), all 15 on the page.
+   Paper prints all three parts: see @media print below. */
+.homeworkList { --ink: #2a2233; --ink-soft: #655b66; --red: #7a2c1f; --rule: #d3c5aa; }
+.homeworkListPanel {
+  width: min(1080px, 100%); margin: auto; padding: clamp(12px, 2.4vh, 24px) clamp(12px, 3vw, 34px);
+  border-radius: 6px 20px 20px 6px;
+  background: #f4ead6; color: var(--ink);
+  font-family: system-ui, 'Hiragino Sans', sans-serif;
+  box-shadow: 8px 8px 0 #57261c, 0 26px 60px #000;
+}
+.homeworkListPanel button:focus-visible, #homeworkListContent:focus-visible, .homeworkListEn:focus-visible { outline: 3px solid #1f5fd0; outline-offset: 2px; }
 
-    .pickerTop {
-      display: flex; align-items: center;
-      justify-content: space-between; gap: 8px;
-      position: relative; z-index: 1;
-    }
+.homeworkListTop { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px 24px; }
+.homeworkListKicker { font: 900 clamp(26px, 3.4vw, 36px)/1.05 var(--hf-title); white-space: nowrap; }
+.homeworkListKicker small { font-size: .56em; font-weight: 700; }
+.homeworkListWeek { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; margin-top: 4px; }
+.homeworkListTitle { margin: 0; font: 700 17px/1.3 var(--hf-title); }
+.homeworkListDates { color: var(--ink-soft); font-size: 14px; }
 
-    .pickerTitle {
-      font-family: 'Bowlby One', system-ui, sans-serif;
-      font-size: clamp(13px, 2.2vw, 20px);
-      letter-spacing: 2px;
-      text-align: center; flex: 1;
-      text-shadow:
-        0 0 24px rgba(255,140,255,.55),
-        0 2px 10px rgba(0,0,0,.85);
-    }
+.homeworkTrackTabs, .homeworkPartTabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.homeworkTrackTabs { justify-self: end; width: min(480px, 100%); }
+.homeworkTrackTab {
+  appearance: none;
+  min-height: 48px; padding: 5px 4px;
+  border: 2px solid transparent; border-radius: 10px;
+  background: rgba(42,34,51,.08); color: var(--ink);
+  font: 800 14px/1.15 var(--hf-title); cursor: pointer;
+}
+.homeworkTrackTab span { display: block; margin-top: 2px; font-size: 11px; font-weight: 700; }
+.homeworkTrackTab.active { border-color: var(--ink); background: var(--ink); color: #fff6e0; }
 
-    .ghostBtn {
-      appearance: none;
-      border: 1px solid rgba(255,255,255,.18);
-      background: rgba(0,0,0,.22);
-      color: rgba(255,255,255,.92);
-      border-radius: 999px;
-      padding: clamp(6px,1vw,9px) clamp(10px,1.6vw,14px);
-      font-size: clamp(10px,1.4vw,13px);
-      font-weight: 900; letter-spacing: .4px;
-      cursor: pointer;
-      -webkit-tap-highlight-color: transparent;
-      white-space: nowrap;
-      flex-shrink: 0;
-      box-shadow:
-        inset 0 0 0 1px rgba(255,255,255,.10),
-        0 8px 18px rgba(0,0,0,.30);
-    }
-    .ghostBtn:hover  { background: rgba(255,255,255,.10); }
-    .ghostBtn:active { transform: scale(.99); }
+.homeworkNote { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; margin: 6px 0; font-size: 14px; line-height: 1.4; color: var(--ink-soft); }
+.homeworkListIntro { margin: 0; }
+.homeworkListStatus { font-weight: 700; }
+.homeworkListStatus.error { color: #a3172b; }
 
-    .pickerSub {
-      margin-top: 6px;
-      color: rgba(255,255,255,.72);
-      font-size: clamp(10px,1.5vw,13px);
-      text-align: center;
-      position: relative; z-index: 1;
-    }
+.homeworkPartTab {
+  appearance: none; min-height: 54px; padding: 5px 6px;
+  border: 2px solid var(--red); border-radius: 10px;
+  background: #e8d7c1; color: var(--red);
+  font: 900 clamp(15px, 2.3vw, 20px)/1.1 var(--hf-title); cursor: pointer;
+}
+.homeworkPartTab small { display: block; margin-top: 3px; font-size: 14px; font-weight: 700; }
+.homeworkPartTab[aria-pressed="true"] { background: var(--red); color: #fff3da; }
 
-    .pickerSub2 {
-      margin-top: 4px;
-      font-size: clamp(9px,1.2vw,12px);
-      color: rgba(255,255,255,.45);
-      text-align: center;
-      position: relative; z-index: 1;
-    }
+/* The part's Blitz scene: how many are copied, and the game itself. */
+.homeworkSceneStrip {
+  position: relative; overflow: hidden;
+  margin-top: 10px; border-radius: 10px;
+  background: #000 center / cover no-repeat;
+}
+.homeworkListSectionTitle { display: none; }          /* the tabs say it; paper shows it */
+.homeworkBlitzBar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px;
+  min-height: 56px; padding: 6px 8px 6px 16px;
+  background: linear-gradient(90deg, rgba(8,8,20,.86), rgba(8,8,20,.62)); color: #fff;
+  font-size: 15px; font-weight: 700;
+}
+.homeworkSceneName { display: block; color: var(--hw-scene); font: 900 13px/1.2 var(--hf-title); letter-spacing: 1px; }
+.homeworkBlitzStatus.is-done { color: #8ff5bd; }
+.homeworkCopiedCount { font-variant-numeric: tabular-nums; }
+.homeworkCopiedCount b { font-size: 20px; }
+.homeworkPlayBtn {
+  appearance: none; margin-left: auto; min-width: 112px; min-height: 46px; padding: 4px 16px;
+  border: 0; border-radius: 10px; background: var(--hf-gold); color: #2a1709;
+  font: 900 17px/1.1 var(--hf-title); cursor: pointer;
+}
+.homeworkPlayBtn span { display: block; margin-top: 2px; font-size: 13px; font-weight: 700; }
 
-    .pickerGrid {
-      display: flex;
-      flex-direction: column;
-      gap: clamp(7px,1.2vw,10px);
-      margin-top: clamp(10px,1.8vw,14px);
-      position: relative; z-index: 1;
-    }
+/* Down the left page, then down the right one. */
+.homeworkListRows { display: grid; margin-top: 4px; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--hw-rows, 8), auto); grid-auto-flow: column; column-gap: clamp(20px, 4vw, 44px); }
+.homeworkListRow {
+  display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  min-width: 0; min-height: 50px; padding: 2px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.homeworkListNumber { color: var(--red); font: 900 18px/1 var(--hf-title); text-align: right; }
+.homeworkListEn { font-size: clamp(17px, 1.75vw, 20px); font-weight: 700; line-height: 1.22; overflow-wrap: anywhere; }
+.homeworkListJp, .homeworkListHira { display: inline-block; max-width: 100%; margin: 1px 12px 0 0; color: #4d4350; font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
+.homeworkListHira { color: var(--ink-soft); font-size: 13px; }
 
-    .pickTile {
-      appearance: none; border: 0;
-      border-radius: clamp(12px,2vw,18px);
-      padding: clamp(10px,1.6vw,14px) clamp(14px,2vw,18px);
-      cursor: pointer;
-      text-align: left;
-      color: #fff;
-      width: 100%;
-      background: rgba(0,0,0,.16);
-      box-shadow:
-        inset 0 0 0 1px rgba(255,255,255,.18),
-        0 12px 24px rgba(0,0,0,.30),
-        0 0 0 2px hsl(var(--tileHue,210deg) 90% 65% / .50),
-        0 0 20px 4px hsl(var(--tileHue,210deg) 90% 65% / .18);
-      transition: transform 160ms ease, box-shadow 200ms ease, background 200ms ease;
-      -webkit-tap-highlight-color: transparent;
-      will-change: transform;
-    }
+/* Hear it, and the "I copied it" tick. */
+.homeworkRowActs { display: flex; gap: 6px; }
+.homeworkRowBtn {
+  appearance: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  border: 2px solid #a36a5b; border-radius: 10px; background: #fdf7ea; color: #a08d84; cursor: pointer;
+}
+.homeworkRowBtn svg { width: 20px; height: 20px; }
+.homeworkRowBtn.is-on { border-color: #1f7a4d; background: #1f7a4d; color: #fff; }
+.homeworkSpeakBtn { width: 72px; color: var(--red); font: 800 15px/1 system-ui, 'Hiragino Sans', sans-serif; transition: opacity .2s; }
+.homeworkSpeakBtn .now, .homeworkSpeakBtn.is-playing .hear { display: none; }
+.homeworkSpeakBtn.is-playing { border-color: var(--red); background: #f0b956; }
+.homeworkSpeakBtn.is-playing .now { display: inline; }
+.homeworkList[data-voice] .homeworkSpeakBtn:not(.is-playing) { opacity: .4; }
+.homeworkListRow.is-copied .homeworkListNumber { color: #1f7a4d; }
+.homeworkListEn.is-hidden {
+  position: relative; min-height: 26px; border-radius: 6px; color: transparent; user-select: none; -webkit-user-select: none; cursor: pointer;
+  background: repeating-linear-gradient(135deg, #e3d4b9 0 8px, #eadec7 8px 16px);
+}
+.homeworkListEn.is-hidden::after { content: 'タップ · tap to check'; position: absolute; left: 8px; top: 50%; transform: translateY(-50%); color: #5c4f50; font-size: 13px; white-space: nowrap; }
 
-    .pickTile:hover {
-      transform: translateY(-2px) translateZ(0);
-      background: rgba(255,255,255,.08);
-    }
-    .pickTile:active { transform: scale(.99) translateZ(0); }
+/* Foot of the page: this week's reward, and the tools. */
+.homeworkFoot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 10px clamp(20px, 4vw, 44px); margin-top: 10px; }
+.homeworkPayoff { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; padding: 8px 14px; border-radius: 12px; background: #1b1e2e; color: #fdf0cf; }
+.homeworkPayoff[hidden] { display: none; }
+.homeworkPayoffSkin { width: 72px; aspect-ratio: 1; object-fit: contain; transition: filter 600ms ease; }
+.homeworkPayoffSkin.is-locked { filter: brightness(0) drop-shadow(0 0 8px rgba(255,255,255,.55)); }
+.homeworkPayoffSkin.is-unlocked { filter: drop-shadow(0 0 12px rgba(247,207,106,.7)); }
+.homeworkPayoffTitle { margin: 0; font: 900 17px/1.2 var(--hf-title); }
+.homeworkPayoffTitle em { color: #ffd77a; font-style: normal; }
+.homeworkPayoffJp { margin-top: 2px; font-size: 13px; line-height: 1.4; }
+.homeworkBlitzChips { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 4px; }
+.homeworkBlitzChip { color: #cdc3ac; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.homeworkBlitzChip.is-done { color: #8ff5bd; }
+.homeworkPayoffMeter { height: 7px; margin-top: 6px; border-radius: 999px; background: rgba(255,255,255,.16); overflow: hidden; }
+.homeworkPayoffMeter i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #ffe6ab, #e3a443); transition: width 500ms ease; }
+.homeworkListActions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.homeworkActionBtn {
+  appearance: none; min-height: 48px; padding: 5px 8px;
+  border: 2px solid var(--ink); border-radius: 10px;
+  background: transparent; color: var(--ink);
+  font: 900 15px/1.1 var(--hf-title); cursor: pointer;
+}
+.homeworkActionBtn span { display: block; margin-top: 2px; font-size: 13px; font-weight: 700; }
+.homeworkActionBtn.primary { border-color: #c98a2c; background: var(--hf-gold); color: #2a1709; }
+.homeworkActionBtn[aria-pressed="true"] { background: var(--ink); color: #fff6e0; }
 
-    .pickTile[data-curr="preboo"]       { --tileHue: 315deg; }
-    .pickTile[data-curr="booriculum"]   { --tileHue: 190deg; }
-    .pickTile[data-curr="boocontinuum"] { --tileHue: 120deg; }
+/* iPad upright: one long page, class tabs under the title. */
+@media (max-width: 940px) {
+  .homeworkListTop { grid-template-columns: minmax(0, 1fr) auto; }
+  .homeworkTrackTabs { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; width: auto; }
+  .homeworkListRows { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-flow: row; }
+}
+@media (max-width: 640px) {
+  .homeworkListPanel { box-shadow: 4px 4px 0 #57261c, 0 26px 60px #000; }
+  .homeworkTrackTab { font-size: clamp(10px, 3vw, 13px); }
+  .homeworkPartTab small { font-size: 12px; }
+  .homeworkListRow { grid-template-columns: 22px minmax(0, 1fr) auto; gap: 8px; }
+  .homeworkSpeakBtn { width: 64px; font-size: 14px; }
+  .homeworkBlitzBar { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding-left: 12px; font-size: 14px; }
+  .homeworkPlayBtn { grid-column: 2; grid-row: 1 / span 2; min-height: 54px; }
+  .homeworkCopiedCount span { display: none; }
+  .homeworkTrackTab span { display: none; }
+  .homeworkListDates { font-size: 12px; }
+  .homeworkFoot { grid-template-columns: minmax(0, 1fr); }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .pickerPanel, .jukuPopup .card { padding: 12px 20px; }
+  .jukuPopup .card p { font-size: 15px; line-height: 1.6; }
+  .jukuPopup .card .en { margin-top: 8px; font-size: 14px; line-height: 1.45; }
+  .jukuPopup .card button { min-height: 48px; margin-top: 10px; }
+  .pickerGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pickTile { padding: 8px 10px; }
+  .tileTop { gap: 10px; }
+  .tileName { font-size: 16px; }
+  .tileJp { font-size: 12px; }
+  .pickTile.is-current .tileTop::after { font-size: 20px; }
+}
+@media screen { .homeworkListSection:not(.is-open) { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .ghostWrap { animation: none; }
+  #fade { transition: none; }
+  .homeworkPayoffSkin, .homeworkPayoffMeter i { transition: none; }
+}
 
-    .tileTop {
-      display: flex;
-      align-items: center;
-      gap: clamp(8px,1.4vw,12px);
-    }
+/* ── Projector mode (teachers) ── */
+.homeworkProjector {
+  position: fixed; inset: 0; z-index: 70;
+  display: grid; grid-template-rows: auto 1fr auto;
+  padding: calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(16px + var(--safe-left));
+  background: #07050d center / cover no-repeat;
+}
+.homeworkProjector[hidden] { display: none; }
+.homeworkProjector::before { content: ''; position: absolute; inset: 0; background: rgba(7,5,13,.72); }
+.homeworkProjector > * { position: relative; }
+.homeworkProjectorTop { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: rgba(255,255,255,.62); font-size: 13px; font-weight: 900; letter-spacing: 2px; }
+.homeworkProjectorBtn { min-height: 44px; padding: 8px 16px; border: 1px solid rgba(255,255,255,.25); border-radius: 12px; color: #fff; background: rgba(0,0,0,.35); font-weight: 900; cursor: pointer; }
+.homeworkProjectorCard { display: grid; place-content: center; gap: 14px; padding: 16px; text-align: center; }
+.homeworkProjectorJp { font-family: 'Noto Sans JP', system-ui, sans-serif; font-size: clamp(40px,8vw,104px); font-weight: 900; line-height: 1.15; text-wrap: balance; text-shadow: 0 4px 24px rgba(0,0,0,.7); }
+.homeworkProjectorHira { color: #d9d1f2; font-family: 'Noto Sans JP', system-ui, sans-serif; font-size: clamp(18px,2.6vw,34px); }
+.homeworkProjectorEn { min-height: 1.2em; color: var(--hw-scene, #f7cf6a); font-size: clamp(30px,5.6vw,72px); font-weight: 900; text-shadow: 0 4px 20px rgba(0,0,0,.7); }
+.homeworkProjectorEn.is-hidden { color: transparent; text-shadow: none; }
+.homeworkProjectorEn.is-hidden::after { content: 'SPACE to reveal'; color: rgba(255,255,255,.4); font-size: 18px; letter-spacing: 2px; }
+.homeworkProjectorNav { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
 
-    .tileIcon {
-      flex-shrink: 0;
-      width:  clamp(32px,4.5vw,48px);
-      height: clamp(32px,4.5vw,48px);
-      border-radius: clamp(8px,1.4vw,14px);
-      display: grid; place-items: center;
-      background: rgba(255,255,255,.08);
-      box-shadow: inset 0 0 0 1px rgba(255,255,255,.18);
-    }
-
-    .tileIcon img {
-      width: 70%; height: 70%;
-      object-fit: contain;
-      pointer-events: none;
-      user-select: none;
-      -webkit-user-drag: none;
-      filter: drop-shadow(0 0 8px rgba(255,255,255,.35));
-      transition: transform 200ms ease;
-    }
-    .pickTile:hover .tileIcon img { transform: scale(1.10); }
-
-    .tileName {
-      font-size: clamp(13px,1.8vw,17px);
-      font-weight: 900; letter-spacing: .3px; line-height: 1.1;
-    }
-
-    .tileJp {
-      display: block;
-      margin-top: 3px;
-      font-size: clamp(10px,1.2vw,12px);
-      color: rgba(255,255,255,.65);
-    }
-
-    .pickerNote {
-      margin-top: clamp(8px,1.4vw,12px);
-      font-size: clamp(9px,1.1vw,11px);
-      color: rgba(255,255,255,.45);
-      text-align: center;
-      position: relative; z-index: 1;
-    }
-
-    /* ══════════════════════════════════════════
-       WEEKLY HOMEWORK LIST
-    ══════════════════════════════════════════ */
-    .homeworkList {
-      position: absolute; inset: 0;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-      padding:
-        calc(clamp(10px,2vw,16px) + var(--safe-top))
-        calc(clamp(10px,2vw,16px) + var(--safe-right))
-        calc(clamp(10px,2vw,16px) + var(--safe-bottom))
-        calc(clamp(10px,2vw,16px) + var(--safe-left));
-      background:
-        radial-gradient(ellipse at center,
-          rgba(0,0,0,.58) 0%,
-          rgba(0,0,0,.86) 68%,
-          rgba(0,0,0,.94) 100%);
-      backdrop-filter: blur(10px) saturate(130%);
-      -webkit-backdrop-filter: blur(10px) saturate(130%);
-      z-index: 61;
-    }
-    .homeworkList.show { display: flex; }
-
-    .homeworkListPanel {
-      position: relative;
-      width: min(760px, 96%);
-      max-height: 100%;
-      overflow-y: auto;
-      border-radius: clamp(20px,3vw,28px);
-      padding: clamp(14px,2.5vw,22px);
-      margin: auto;
-      background: rgba(25,12,47,.92);
-      box-shadow:
-        inset 0 0 0 1px rgba(255,255,255,.22),
-        0 26px 70px rgba(0,0,0,.78),
-        0 0 0 2px rgba(255,224,102,.82),
-        0 0 34px 8px rgba(255,111,181,.26);
-    }
-
-    .homeworkListTop {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .homeworkListKicker {
-      color: #fff3a8;
-      font-size: clamp(9px,1.3vw,12px);
-      font-weight: 900;
-      letter-spacing: 1.6px;
-      text-transform: uppercase;
-    }
-
-    .homeworkListTitle {
-      margin: 3px 0 0;
-      font-family: 'Bowlby One', system-ui, sans-serif;
-      font-size: clamp(16px,2.8vw,26px);
-      letter-spacing: 1px;
-      line-height: 1.05;
-      text-shadow: 0 0 20px rgba(255,140,255,.42);
-    }
-
-    .homeworkListDates {
-      margin-top: 6px;
-      color: rgba(255,255,255,.68);
-      font-size: clamp(10px,1.5vw,14px);
-    }
-
-    .homeworkListIntro {
-      margin: 12px 0 0;
-      color: rgba(255,255,255,.72);
-      font-size: clamp(11px,1.5vw,14px);
-      line-height: 1.45;
-    }
-
-    .homeworkTrackTabs {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0,1fr));
-      gap: 7px;
-      margin-top: 14px;
-    }
-
-    .homeworkTrackTab {
-      appearance: none;
-      border: 1px solid rgba(255,255,255,.18);
-      border-radius: 12px;
-      min-height: 44px;
-      padding: 9px 6px 8px;
-      color: rgba(255,255,255,.72);
-      background: rgba(0,0,0,.22);
-      cursor: pointer;
-      font-size: clamp(9px,1.3vw,12px);
-      font-weight: 900;
-      letter-spacing: .5px;
-      line-height: 1.1;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .homeworkTrackTab span {
-      display: block;
-      margin-top: 3px;
-      color: rgba(255,255,255,.48);
-      font-size: .9em;
-      font-weight: 700;
-    }
-    .homeworkTrackTab.active {
-      color: #fff;
-      border-color: rgba(255,224,102,.84);
-      background: linear-gradient(145deg, rgba(255,224,102,.22), rgba(255,91,202,.22));
-      box-shadow: 0 0 16px rgba(255,111,181,.22);
-    }
-
-    .homeworkListActions {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0,1fr));
-      gap: 8px;
-      margin-top: 10px;
-    }
-
-    .homeworkActionBtn {
-      appearance: none;
-      border: 1px solid rgba(255,255,255,.22);
-      border-radius: 12px;
-      min-height: 44px;
-      padding: 8px 7px 7px;
-      color: #fff;
-      background: rgba(255,255,255,.09);
-      box-shadow: inset 0 0 0 1px rgba(255,255,255,.05);
-      cursor: pointer;
-      font-size: clamp(9px,1.3vw,12px);
-      font-weight: 900;
-      letter-spacing: .7px;
-      line-height: 1.05;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .homeworkActionBtn span {
-      display: block;
-      margin-top: 3px;
-      color: rgba(255,255,255,.55);
-      font-size: .88em;
-      font-weight: 700;
-      letter-spacing: .2px;
-    }
-    .homeworkActionBtn:hover { background: rgba(255,255,255,.15); }
-    .homeworkActionBtn:active { transform: scale(.985); }
-    .homeworkActionBtn.primary {
-      color: #241200;
-      border-color: rgba(255,238,133,.82);
-      background: linear-gradient(180deg, #fff2a0, #ffc95b);
-      box-shadow: 0 5px 14px rgba(255,190,74,.24);
-    }
-    .homeworkActionBtn.primary span { color: rgba(36,18,0,.68); }
-    .homeworkActionBtn[aria-pressed="true"] {
-      color: #1a1430;
-      border-color: #f4f1fb;
-      background: #f4f1fb;
-    }
-    .homeworkActionBtn[aria-pressed="true"] span { color: rgba(26,20,48,.68); }
-
-    .homeworkListStatus {
-      min-height: 21px;
-      margin: 13px 2px 0;
-      color: rgba(255,255,255,.62);
-      font-size: clamp(10px,1.4vw,13px);
-    }
-    .homeworkListStatus.error { color: #ffb5cf; }
-
-    .homeworkListSection {
-      margin-top: 12px;
-      padding: 12px;
-      border-radius: 16px;
-      background: rgba(255,255,255,.07);
-      box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
-    }
-
-    .homeworkListSectionTitle {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 8px;
-      color: #fff3a8;
-      font-size: clamp(11px,1.6vw,15px);
-      font-weight: 900;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-    }
-    .homeworkListSectionTitle span {
-      color: rgba(255,255,255,.52);
-      font-size: .82em;
-      letter-spacing: .3px;
-      text-transform: none;
-    }
-
-    .homeworkListRows {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0,1fr));
-      gap: 6px 9px;
-    }
-
-    .homeworkListRow {
-      display: grid;
-      grid-template-columns: 25px minmax(0,1fr) auto;
-      gap: 7px;
-      align-items: start;
-      min-width: 0;
-      padding: 7px 8px;
-      border-radius: 10px;
-      background: rgba(0,0,0,.18);
-    }
-    .homeworkListNumber {
-      color: rgba(255,255,255,.42);
-      font-size: 11px;
-      font-weight: 900;
-      text-align: right;
-    }
-    .homeworkListEn {
-      color: #fff;
-      font-size: clamp(14px,1.8vw,18px);
-      font-weight: 800;
-      line-height: 1.22;
-      overflow-wrap: anywhere;
-    }
-    .homeworkListJp,
-    .homeworkListHira {
-      display: block;
-      margin-top: 2px;
-      color: #ece6ff;
-      font-family: 'Noto Sans JP', system-ui, sans-serif;
-      font-size: clamp(13px,1.7vw,17px);
-      font-weight: 700;
-      line-height: 1.35;
-      overflow-wrap: anywhere;
-    }
-    .homeworkListHira {
-      color: rgba(255,255,255,.55);
-      font-size: clamp(11px,1.3vw,13px);
-      font-weight: 500;
-    }
-
-    /* ── Payoff: this week's seasonal skin and the three Blitz ── */
-    .homeworkPayoff {
-      display: grid;
-      grid-template-columns: auto minmax(0,1fr);
-      gap: clamp(12px,2.6vw,22px);
-      align-items: center;
-      margin-top: 14px;
-      padding: clamp(12px,2.2vw,18px);
-      border: 1px solid rgba(247,207,106,.35);
-      border-radius: 18px;
-      background:
-        radial-gradient(circle at 12% 50%, rgba(247,207,106,.20), transparent 42%),
-        linear-gradient(120deg, #2a1f4d, #1c1536);
-    }
-    .homeworkPayoff[hidden] { display: none; }
-    .homeworkPayoffSkin { width: clamp(76px,12vw,112px); aspect-ratio: 1; object-fit: contain; transition: filter 600ms ease; }
-    .homeworkPayoffSkin.is-locked { filter: brightness(0) drop-shadow(0 0 10px rgba(255,255,255,.35)); }
-    .homeworkPayoffSkin.is-unlocked { filter: drop-shadow(0 0 16px rgba(247,207,106,.7)); }
-    .homeworkPayoffTitle { margin: 0; font-family: 'Bowlby One', system-ui, sans-serif; font-size: clamp(15px,2.6vw,22px); line-height: 1.15; letter-spacing: .5px; }
-    .homeworkPayoffTitle em { font-style: normal; color: #f7cf6a; }
-    .homeworkPayoffJp { margin-top: 4px; color: rgba(255,255,255,.62); font-family: 'Noto Sans JP', system-ui, sans-serif; font-size: clamp(11px,1.4vw,13px); }
-    .homeworkBlitzChips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-    .homeworkBlitzChip {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 5px 10px; border-radius: 999px;
-      border: 1px solid rgba(255,255,255,.16); background: rgba(0,0,0,.18);
-      color: rgba(255,255,255,.62); font-size: clamp(10px,1.3vw,12px); font-weight: 800;
-    }
-    .homeworkBlitzChip.is-done { color: #0a2016; background: #7ff0b0; border-color: #7ff0b0; }
-    .homeworkPayoffMeter { margin-top: 10px; height: 7px; max-width: 340px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; }
-    .homeworkPayoffMeter i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #f7cf6a, #ff9d5c); transition: width 500ms ease; }
-
-    /* ── Scene strip + Blitz bar per section ── */
-    .homeworkListSection.has-scene { padding: 0; overflow: hidden; }
-    .homeworkSceneStrip {
-      position: relative;
-      display: flex; align-items: flex-end; gap: 10px;
-      min-height: clamp(64px,9vw,92px);
-      padding: 10px 14px;
-      background: #000 center / cover no-repeat;
-    }
-    .homeworkSceneStrip::before {
-      content: ''; position: absolute; inset: 0;
-      background: linear-gradient(90deg, rgba(10,6,22,.88), rgba(10,6,22,.35) 60%, rgba(10,6,22,.6)), linear-gradient(0deg, rgba(10,6,22,.6), transparent 60%);
-    }
-    .homeworkSceneStrip > * { position: relative; }
-    .homeworkListSection.has-scene .homeworkListSectionTitle { margin: 0; color: var(--hw-scene, #fff3a8); font-size: clamp(15px,2.4vw,22px); text-shadow: 0 2px 10px rgba(0,0,0,.7); }
-    .homeworkListSection.has-scene .homeworkListSectionTitle span { color: #fff; }
-    .homeworkSceneName { margin-left: auto; color: rgba(255,255,255,.8); font-size: 10px; font-weight: 900; letter-spacing: 2px; text-shadow: 0 1px 6px #000; }
-    .homeworkBlitzBar {
-      display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
-      padding: 9px 14px;
-      border-bottom: 1px solid rgba(255,255,255,.10);
-      background: rgba(0,0,0,.18);
-    }
-    .homeworkBlitzStatus { color: rgba(255,255,255,.62); font-size: clamp(11px,1.4vw,13px); font-weight: 800; }
-    .homeworkBlitzStatus.is-done { color: #7ff0b0; }
-    .homeworkCopiedCount { color: rgba(255,255,255,.55); font-size: clamp(10px,1.3vw,12px); font-variant-numeric: tabular-nums; }
-    .homeworkCopiedCount b { color: #fff; }
-    .homeworkPlayBtn {
-      margin-left: auto; min-height: 36px; padding: 6px 14px;
-      border: 0; border-radius: 10px;
-      color: #1a1206; background: var(--hw-scene, #f7cf6a);
-      font-size: clamp(11px,1.4vw,13px); font-weight: 900; letter-spacing: .5px; cursor: pointer;
-    }
-    .homeworkPlayBtn span { margin-left: 6px; font-weight: 700; opacity: .75; }
-    .homeworkListSection.has-scene .homeworkListRows { padding: 10px; }
-
-    /* ── Row actions: tap to hear, copied tick, hidden English ── */
-    .homeworkRowActs { display: grid; gap: 5px; }
-    .homeworkRowBtn {
-      width: 36px; height: 36px; display: grid; place-items: center;
-      border: 1px solid rgba(255,255,255,.18); border-radius: 10px;
-      color: rgba(255,255,255,.82); background: rgba(0,0,0,.25); cursor: pointer;
-    }
-    .homeworkRowBtn svg { width: 17px; height: 17px; }
-    .homeworkRowBtn.is-on { color: #0a2016; background: #7ff0b0; border-color: #7ff0b0; }
-    .homeworkRowBtn.is-playing { color: var(--hw-scene, #f7cf6a); border-color: currentColor; }
-    .homeworkSpeakBtn { transition: opacity .2s; }
-    .homeworkList[data-voice] .homeworkSpeakBtn:not(.is-playing) { opacity: .4; }
-    .homeworkListRow.is-copied { box-shadow: inset 0 0 0 1px rgba(127,240,176,.45); background: rgba(127,240,176,.08); }
-    .homeworkListEn.is-hidden {
-      position: relative; cursor: pointer; color: transparent; user-select: none; border-radius: 6px;
-      background: repeating-linear-gradient(135deg, rgba(255,255,255,.08) 0 8px, rgba(255,255,255,.04) 8px 16px);
-    }
-    .homeworkListEn.is-hidden::after {
-      content: 'tap to check · タップ'; position: absolute; left: 8px; top: 50%; transform: translateY(-50%);
-      color: rgba(255,255,255,.55); font-size: 11px; font-weight: 800; white-space: nowrap;
-    }
-
-    /* ── Projector mode (teachers) ── */
-    .homeworkProjector {
-      position: fixed; inset: 0; z-index: 70;
-      display: grid; grid-template-rows: auto 1fr auto;
-      padding: calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(16px + var(--safe-left));
-      background: #07050d center / cover no-repeat;
-    }
-    .homeworkProjector[hidden] { display: none; }
-    .homeworkProjector::before { content: ''; position: absolute; inset: 0; background: rgba(7,5,13,.72); }
-    .homeworkProjector > * { position: relative; }
-    .homeworkProjectorTop { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: rgba(255,255,255,.62); font-size: 13px; font-weight: 900; letter-spacing: 2px; }
-    .homeworkProjectorBtn { min-height: 44px; padding: 8px 16px; border: 1px solid rgba(255,255,255,.25); border-radius: 12px; color: #fff; background: rgba(0,0,0,.35); font-weight: 900; cursor: pointer; }
-    .homeworkProjectorCard { display: grid; place-content: center; gap: 14px; padding: 16px; text-align: center; }
-    .homeworkProjectorJp { font-family: 'Noto Sans JP', system-ui, sans-serif; font-size: clamp(40px,8vw,104px); font-weight: 900; line-height: 1.15; text-wrap: balance; text-shadow: 0 4px 24px rgba(0,0,0,.7); }
-    .homeworkProjectorHira { color: #d9d1f2; font-family: 'Noto Sans JP', system-ui, sans-serif; font-size: clamp(18px,2.6vw,34px); }
-    .homeworkProjectorEn { min-height: 1.2em; color: var(--hw-scene, #f7cf6a); font-size: clamp(30px,5.6vw,72px); font-weight: 900; text-shadow: 0 4px 20px rgba(0,0,0,.7); }
-    .homeworkProjectorEn.is-hidden { color: transparent; text-shadow: none; }
-    .homeworkProjectorEn.is-hidden::after { content: 'SPACE to reveal'; color: rgba(255,255,255,.4); font-size: 18px; letter-spacing: 2px; }
-    .homeworkProjectorNav { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
-
-    @media (max-width: 560px) {
-      .homeworkListPanel { width: 100%; }
-      .homeworkListRows { grid-template-columns: 1fr; }
-      .homeworkListActions { grid-template-columns: repeat(2, minmax(0,1fr)); }
-      .homeworkPayoff { grid-template-columns: minmax(0,1fr); justify-items: start; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .homeworkPayoffSkin, .homeworkPayoffMeter i { transition: none; }
-    }
-
-    @media print {
-      html,
-      body {
-        height: auto !important;
-        min-height: 0 !important;
-        overflow: visible !important;
-      }
-      #app {
-        position: static !important;
-        inset: auto !important;
-        height: auto !important;
-        min-height: 0 !important;
-        overflow: visible !important;
-        background: #fff !important;
-      }
-      body * { visibility: hidden !important; }
-      #homeworkList.show,
-      #homeworkList.show * { visibility: visible !important; }
-      #homeworkList.show {
-        position: static;
-        display: block !important;
-        min-height: 0;
-        overflow: visible;
-        padding: 0;
-        background: #fff;
-        color: #111;
-      }
-      #homeworkList.show .homeworkListPanel {
-        width: auto;
-        max-height: none;
-        overflow: visible;
-        padding: 0;
-        background: #fff;
-        box-shadow: none;
-      }
-      #homeworkList.show .homeworkListKicker,
-      #homeworkList.show .homeworkListIntro,
-      #homeworkList.show .homeworkTrackTabs,
-      #homeworkList.show .homeworkListActions,
-      #homeworkList.show .homeworkListStatus,
-      #homeworkList.show .homeworkPayoff,
-      #homeworkList.show .homeworkBlitzBar,
-      #homeworkList.show .homeworkRowActs,
-      #homeworkList.show .homeworkSceneName,
-      #homeworkList.show .homeworkProjector,
-      #homeworkList.show #homeworkListClose { display: none; }
-      #homeworkList.show .homeworkSceneStrip { min-height: 0; padding: 0; background: none !important; }
-      #homeworkList.show .homeworkSceneStrip::before { display: none; }
-      #homeworkList.show .homeworkListSection.has-scene .homeworkListRows { padding: 0; }
-      #homeworkList.show .homeworkListEn.is-hidden { color: #111; background: none; }
-      #homeworkList.show .homeworkListEn.is-hidden::after { content: none; }
-      #homeworkList.show .homeworkListRow.is-copied { box-shadow: none; }
-      #homeworkList.show .homeworkListTitle,
-      #homeworkList.show .homeworkListDates,
-      #homeworkList.show .homeworkListSectionTitle,
-      #homeworkList.show .homeworkListEn,
-      #homeworkList.show .homeworkListJp,
-      #homeworkList.show .homeworkListHira,
-      #homeworkList.show .homeworkListNumber { color: #111; text-shadow: none; }
-      #homeworkList.show .homeworkListRows { grid-template-columns: 1fr; }
-      #homeworkList.show .homeworkListSection {
-        margin-top: 14px;
-        padding: 0 0 8px;
-        border-radius: 0;
-        background: #fff;
-        box-shadow: none;
-        break-inside: avoid;
-        page-break-inside: avoid;
-      }
-      #homeworkList.show .homeworkListRow {
-        border-bottom: 1px solid #bbb;
-        border-radius: 0;
-        padding: 8px 0;
-        background: #fff;
-        break-inside: avoid;
-        page-break-inside: avoid;
-      }
-    }
-
-    /* ══ REDUCED MOTION ══ */
-    @media (prefers-reduced-motion: reduce) {
-      .ghostWrap { animation: none; }
-      #fade { transition: none; }
-      .pickerPanel, .pickerPanel::before { animation: none; }
-    }
-
-    /* The class tiles' slow rainbow edge and shimmer. */
-    @property --hue { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
-    @keyframes rainbowHue { from { --hue: 0deg; } to { --hue: 360deg; } }
-    @keyframes shimmerSweep {
-      0%   { transform: translateX(-100%) skewX(-12deg); opacity: 0; }
-      20%  { opacity: 1; }
-      60%  { transform: translateX(200%)  skewX(-12deg); opacity: 0; }
-      100% { transform: translateX(200%)  skewX(-12deg); opacity: 0; }
-    }
+@media print {
+  html,
+  body {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+  #app {
+    position: static !important;
+    inset: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+  body * { visibility: hidden !important; }
+  #homeworkList.show,
+  #homeworkList.show * { visibility: visible !important; }
+  #homeworkList.show {
+    position: static;
+    display: block !important;
+    min-height: 0;
+    overflow: visible;
+    padding: 0;
+    background: #fff;
+    color: #111;
+  }
+  #homeworkList.show .homeworkListPanel {
+    width: auto;
+    max-height: none;
+    overflow: visible;
+    padding: 0;
+    background: #fff;
+    box-shadow: none;
+  }
+  #homeworkList.show .homeworkListKicker,
+  #homeworkList.show .homeworkNote,
+  #homeworkList.show .homeworkTrackTabs,
+  #homeworkList.show .homeworkPartTabs,
+  #homeworkList.show .homeworkFoot,
+  #homeworkList.show .homeworkBlitzBar,
+  #homeworkList.show .homeworkRowActs,
+  #homeworkList.show .homeworkProjector,
+  #homeworkList.show #homeworkListClose { display: none; }
+  #homeworkList.show .homeworkSceneStrip { margin: 0; background: none !important; }
+  #homeworkList.show .homeworkListSectionTitle { display: flex; justify-content: space-between; font: 900 16px/1.6 var(--hf-title); }
+  #homeworkList.show .homeworkListEn.is-hidden { color: #111; background: none; }
+  #homeworkList.show .homeworkListEn.is-hidden::after { content: none; }
+  #homeworkList.show .homeworkListTitle,
+  #homeworkList.show .homeworkListDates,
+  #homeworkList.show .homeworkListSectionTitle,
+  #homeworkList.show .homeworkListEn,
+  #homeworkList.show .homeworkListJp,
+  #homeworkList.show .homeworkListHira,
+  #homeworkList.show .homeworkListNumber { color: #111; text-shadow: none; }
+  #homeworkList.show .homeworkListRows { grid-template-columns: 1fr; }
+  #homeworkList.show .homeworkListRows { grid-template-rows: none; grid-auto-flow: row; }
+  #homeworkList.show .homeworkListSection {
+    margin-top: 14px;
+    padding: 0 0 8px;
+    border-radius: 0;
+    background: #fff;
+    box-shadow: none;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  #homeworkList.show .homeworkListRow {
+    border-bottom: 1px solid #bbb;
+    border-radius: 0;
+    padding: 8px 0;
+    background: #fff;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
 
 /* ══ Hub Pass 11: liveliness ═════════════════════════════════════════════
    The hub gains a little life as the student completes this week's Maze

@@ -486,16 +486,19 @@
     @media (orientation: portrait), (max-width: 899px) { .ornamentBanner, .ornamentBanner[data-centerpiece="1"] { --ob-h: min(150px, 17vw, 14.5vh); } }
     @media (orientation: landscape) and (max-height: 500px) and (max-width: 999px) { .ornamentBanner, .ornamentBanner[data-centerpiece="1"] { --ob-h: min(64px, 8.4vw); } }
 
-    /* Grubb greets students on the first screen. The line comes from the
-       Christmas season phase (November: first snow, December: lights on). */
+    /* Grubb greets students on the first screen at Christmas, and Marshy in
+       winter. The line comes from the season's phases
+       (js/core/booha-skins.js); no line, no bubble. */
     .seasonGreeting { display: none; }
-    html[data-season="christmas"] .seasonGreeting.show {
+    .seasonGreeting.show {
       display: block;
       position: absolute;
       left: 50%;
       bottom: calc(100% + 12px);
       z-index: 2;
-      white-space: nowrap;
+      width: max-content;
+      max-width: calc(100vw - 28px);
+      text-align: center;
       padding: 8px 15px 7px;
       border-radius: 16px;
       background: rgba(255,250,240,.95);
@@ -503,12 +506,12 @@
       font-weight: 800;
       font-size: clamp(14px, 2.6vmin, 19px);
       line-height: 1.2;
-      box-shadow: 0 0 0 2px rgba(199,53,75,.6), 0 8px 20px rgba(0,0,0,.38), 0 0 22px rgba(207,234,255,.28);
+      box-shadow: 0 0 0 2px var(--greet-ring, rgba(199,53,75,.6)), 0 8px 20px rgba(0,0,0,.38), 0 0 22px rgba(207,234,255,.28);
       pointer-events: none;
       transform: translateX(-50%);
       animation: seasonGreetingPop 560ms cubic-bezier(.2,1.45,.4,1) 650ms both;
     }
-    html[data-season="christmas"] .seasonGreeting.show::after {
+    .seasonGreeting.show::after {
       content: '';
       position: absolute;
       left: 50%;
@@ -518,12 +521,14 @@
       border-top-color: rgba(255,250,240,.95);
       border-bottom: 0;
     }
+    @media (orientation: landscape) and (max-height: 500px) { .seasonGreeting.show { max-width: calc(50vw - 28px); } }
+    html[data-season="winter"] .seasonGreeting { --greet-ring: rgba(74,143,190,.75); --greet-jp: #245a80; }
     .seasonGreeting .sgJp {
       display: block;
       margin-top: 2px;
       font-size: .72em;
       font-weight: 700;
-      color: #2c5d43;
+      color: var(--greet-jp, #2c5d43);
     }
     .ghostWrap.flyAway ~ .seasonGreeting.show { animation: none; opacity: 0; transition: opacity 220ms ease; }
     @keyframes seasonGreetingPop {
@@ -540,7 +545,7 @@
       html[data-season="halloween"] #startScene::before { animation: none; }
       html[data-season="halloween"] #halloweenOpening { display: none; }
       html[data-season="christmas"] #startScene::before { animation: none; }
-      html[data-season="christmas"] .seasonGreeting.show { animation: none; }
+      .seasonGreeting.show { animation: none; }
       .stringLights .bulb { animation: none; opacity: .92; }
     }
 

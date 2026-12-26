@@ -551,9 +551,10 @@ window.BoohaDailyCheck = (function () {
 
   /* ── The card (Dec 2026) ────────────────────────────────────────────────
      Three steps, and Next is not on the screen until the third:
-       listen  gold sweeps through the English while the recording plays
+       listen  gold sweeps through the English with the voice in the recording
+               (not the silence around it: see voiceSpan)
        count   "YOUR TURN" pops and counts 3-2-1
-       say     green sweeps through it, 20% longer than the recording
+       say     green sweeps through it, longer than the voice (SAY_TIME)
        ready   Listen and Next appear
      Tapping early shows "TOO FAST!"; keep going and Booha gets angry: effects
      off, a short wait, and the same five cards again.
@@ -563,8 +564,13 @@ window.BoohaDailyCheck = (function () {
   const NO_SOUND_MS = 6000;          // a clip that hasn't started by now is read instead
   const POP_MS = 250;                // YOUR TURN lands, then the count starts
   const COUNT_MS = 350;              // each of 3, 2, 1
-  const SAY_STRETCH = 1.2;           // students get 20% longer than the voice
-  const SAY_MIN_MS = 900, SAY_MAX_MS = 9000;
+  // YOUR TURN: the length of the voice × stretch, never shorter than min.
+  const SAY_TIME = {
+    vocab:     { stretch: 1.8, min: 2000 },
+    sentences: { stretch: 1.4, min: 2500 },
+    questions: { stretch: 1.4, min: 2500 }
+  };
+  const SAY_MAX_MS = 14000;
   const WARN_MS = 1300;
   const ANGRY_MS = 5000;             // how long Booha stays on the screen
   const ANSWER_LOCK_MS = 1500;       // reading answers open after this
@@ -848,6 +854,55 @@ window.BoohaDailyCheck = (function () {
     try { p = a.play(); } catch (e) { failed(e); return; }
     if (p && typeof p.catch === 'function') p.catch(failed);
   }
+  /* Where the voice starts and stops inside a recording, in ms: { from, to }.
+     Recordings carry silence, so a 2.4 s file can hold 0.8 s of voice. The clip
+     is read once in 20 ms steps; voice is 60 ms or more above 5% of its loudest
+     step, which leaves out breath and room noise. Resolves null if the clip
+     can't be read, and the whole recording is used instead. */
+  const voiceSpans = new Map();
+  let voiceContext = null;
+  function voiceSpan(url) {
+    if (voiceSpans.has(url)) return voiceSpans.get(url);
+    const p = Promise.resolve().then(async () => {
+      const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      if (!Offline) return null;
+      const res = await fetch(url);
+      if (!res.ok) return null;
+      const data = await res.arrayBuffer();
+      voiceContext = voiceContext || new Offline(1, 44100, 44100);
+      const buf = await new Promise((resolve, reject) => {     // callback form: older iPads
+        const d = voiceContext.decodeAudioData(data, resolve, reject);
+        if (d && d.then) d.then(resolve, reject);
+      });
+      return findVoice(buf.getChannelData(0), buf.sampleRate);
+    }).catch(() => null).then(span => {
+      if (!span) voiceSpans.delete(url);                       // try again next time
+      return span;
+    });
+    voiceSpans.set(url, p);
+    return p;
+  }
+  function findVoice(samples, rate) {
+    const step = Math.round(rate * 0.02), loud = [];
+    let peak = 0;
+    for (let i = 0; i + step <= samples.length; i += step) {
+      let sum = 0;
+      for (let k = i; k < i + step; k++) sum += samples[k] * samples[k];
+      const v = Math.sqrt(sum / step);
+      loud.push(v);
+      if (v > peak) peak = v;
+    }
+    if (peak < 0.001) return null;
+    let first = -1, last = -1, run = 0;
+    loud.forEach((v, i) => {
+      run = v > peak * 0.05 ? run + 1 : 0;
+      if (run < 3) return;
+      if (first < 0) first = i - 2;
+      last = i + 1;
+    });
+    return first < 0 ? null : { from: first * 20, to: last * 20 };
+  }
+
   /* ▶ cooldown (Dec 2026): mashing ▶ used to restart the clip on every tap.
      Now a clip always plays through: taps do nothing while it is loading or
      playing, and ▶ rests for a moment (dimmed) after it ends. A clip that
@@ -1256,12 +1311,13 @@ window.BoohaDailyCheck = (function () {
           anims = [];
         }
         function fillAll() { stopSweep(); spans.forEach(sp => sp.classList.add('lit')); }
-        function sweep(ms, from) {
+        // ms: how long the voice is. from: where the clip is now. lead: silence before the voice.
+        function sweep(ms, from, lead) {
           stopSweep();
           spans.forEach(sp => sp.classList.remove('lit'));
           anims = spans.map(sp => (sp.animate ? sp.animate(
             [{ backgroundPosition: '100% 0' }, { backgroundPosition: '0% 0' }],
-            { delay: sp._from * ms, duration: Math.max(1, (sp._to - sp._from) * ms), easing: 'linear', fill: 'both' }) : null)).filter(Boolean);
+            { delay: (lead || 0) + sp._from * ms, duration: Math.max(1, (sp._to - sp._from) * ms), easing: 'linear', fill: 'both' }) : null)).filter(Boolean);
           if (from) syncSweep(from);
         }
         // Keep the gold on the voice, even if the clip pauses to load.
@@ -1271,6 +1327,13 @@ window.BoohaDailyCheck = (function () {
 
         const url = audioUrl(content.curr, type, card.mp3, content.monCode);
         let gate = null, audioBtn = null;
+        let voice = null;                  // { from, to } once the clip has been read
+        voiceSpan(url).then(v => {
+          voice = v;
+          if (v && live() && state === 'listen' && startAt && !broken) goldSweep(getAudio());
+        });
+        const after = cards[ci + 1];       // and the next one, so it is ready in time
+        if (after) voiceSpan(audioUrl(content.curr, type, after.mp3, content.monCode));
         const readingMs = Math.max(1200, Math.min(7000, 600 + text.length * 60));
 
         function ready() {
@@ -1341,7 +1404,8 @@ window.BoohaDailyCheck = (function () {
           state = 'say';
           setHead('YOUR TURN', 'こえに だして いってみよう！', 'green');
           en.classList.add('turn');
-          const ms = Math.max(SAY_MIN_MS, Math.min(SAY_MAX_MS, (heardMs || 0) * SAY_STRETCH));
+          const { stretch, min } = SAY_TIME[type] || SAY_TIME.sentences;
+          const ms = Math.max(min, Math.min(SAY_MAX_MS, (heardMs || 0) * stretch));
           sweep(ms);
           sfx('go');
           later(ready, ms);
@@ -1358,15 +1422,20 @@ window.BoohaDailyCheck = (function () {
         }
 
         const clipMs = a => (a && a.duration && isFinite(a.duration) ? a.duration * 1000 : 0);
+        function goldSweep(a) {
+          const now = (a.currentTime || 0) * 1000;
+          if (voice) sweep(voice.to - voice.from, now, voice.from);
+          else sweep(clipMs(a) || readingMs, now);
+        }
         const hook = {
           playing(a) {
             if (!live() || state !== 'listen') return;
             if (startAt) { syncSweep((a.currentTime || 0) * 1000); return; }
             startAt = Date.now();
-            sweep(clipMs(a) || readingMs, (a.currentTime || 0) * 1000);
+            goldSweep(a);
           },
           time(a) { if (live() && state === 'listen' && startAt) syncSweep((a.currentTime || 0) * 1000); },
-          ended(a) { if (live()) yourTurn(clipMs(a) || (startAt ? Date.now() - startAt : readingMs)); },
+          ended(a) { if (live()) yourTurn((voice && voice.to - voice.from) || clipMs(a) || (startAt ? Date.now() - startAt : readingMs)); },
           error() { readInstead(); }
         };
         // Listen again: gold over the finished sentence. Next stays available.
@@ -1375,7 +1444,7 @@ window.BoohaDailyCheck = (function () {
             if (!live()) return;
             gate.playing();
             en.classList.remove('turn');
-            sweep(clipMs(a) || readingMs, (a.currentTime || 0) * 1000);
+            goldSweep(a);
           },
           time(a) { if (live()) syncSweep((a.currentTime || 0) * 1000); },
           ended() { if (live()) { gate.ended(); fillAll(); } },

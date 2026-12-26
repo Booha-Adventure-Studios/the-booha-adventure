@@ -624,7 +624,11 @@ const BoohaSkins = (() => {
           looks: Object.freeze({ karasuki: 'new-year', hub: 'christmas', millersburg: 'winter', intro: 'new-year' }),
           mazeSnow: true,
           lights: 'gold',
-          greeting: Object.freeze({ en: "Happy New Year! Let's do our best!", jp: 'ことしも よろしくね！' }),
+          greeting: Object.freeze({ en: "Happy New Year! Let's do our best!", jp: 'あけまして おめでとう！ ことしも がんばろう！' }),
+          greetings: Object.freeze([
+            Object.freeze({ from: '2027-01-07', en: "It's seven-herb porridge day!", jp: 'きょうは ななくさがゆの日だよ！' }),
+            Object.freeze({ from: '2027-01-08', en: 'Did you eat mochi?', jp: 'おもちは たべた？' }),
+          ]),
         }),
         Object.freeze({
           id: 'deep-winter',
@@ -634,7 +638,12 @@ const BoohaSkins = (() => {
           looks: Object.freeze({ karasuki: 'new-year', hub: 'christmas', millersburg: 'winter', intro: 'winter' }),
           mazeSnow: true,
           mazeFrost: true,
-          greeting: Object.freeze({ en: "Brr! It's cold today!", jp: 'さむいね！ あったかく してね。' }),
+          greeting: Object.freeze({ en: "Brr! It's cold today!", jp: 'ブルブル！ きょうは さむいね！' }),
+          greetings: Object.freeze([
+            Object.freeze({ from: '2027-01-16', en: 'I love my warm kotatsu!', jp: 'あったかい こたつが だいすき！' }),
+            Object.freeze({ from: '2027-01-20', en: 'This is the coldest time of the year!', jp: '１ねんで いちばん さむい ころだよ！' }),
+            Object.freeze({ from: '2027-01-25', en: "Let's eat mikan in the kotatsu!", jp: 'こたつで みかんを たべよう！' }),
+          ]),
         }),
         Object.freeze({
           id: 'setsubun',
@@ -658,13 +667,21 @@ const BoohaSkins = (() => {
           end: '2027-02-28',
           looks: Object.freeze({ karasuki: 'winter', hub: 'winter', millersburg: 'winter', intro: 'winter' }),
           mazeSnow: true,
-          greeting: Object.freeze({ en: 'Spring is on its way!', jp: 'もうすぐ はるだね！' }),
+          greeting: Object.freeze({ en: 'Spring is on its way!', jp: 'はるが ちかづいて いるよ！' }),
+          greetings: Object.freeze([
+            Object.freeze({ from: '2027-02-08', en: 'Do you like snow?', jp: 'ゆきは すき？' }),
+            Object.freeze({ from: '2027-02-14', en: "Happy Valentine's Day!", jp: 'ハッピー バレンタイン！' }),
+            Object.freeze({ from: '2027-02-15', en: "It's still cold. Stay warm!", jp: 'まだ さむいね。あったかく してね！' }),
+            Object.freeze({ from: '2027-02-22', en: 'Meow! Today is Cat Day!', jp: 'ニャー！ きょうは ねこの日！' }),
+            Object.freeze({ from: '2027-02-23', en: 'Today is Mt. Fuji Day!', jp: 'きょうは ふじさんの日！' }),
+            Object.freeze({ from: '2027-02-24', en: 'The plum trees are blooming!', jp: 'うめの はなが さいて いるよ！' }),
+          ]),
         }),
         Object.freeze({
           id: 'hinamatsuri',
           start: '2027-03-01',
           end: '2027-03-06',
-          greeting: Object.freeze({ en: 'Spring is almost here!', jp: 'はるが きたね！' }),
+          greeting: Object.freeze({ en: 'Spring is almost here!', jp: 'もうすぐ はるだね！' }),
           countdown: Object.freeze({
             to: '2027-03-03',
             fromDays: 2,
@@ -805,7 +822,7 @@ const BoohaSkins = (() => {
   }
 
   // Today's line for the seasonal mascot: a countdown near the big day,
-  // otherwise the phase's own greeting.
+  // then the newest dated line in the phase (greetings), then its own greeting.
   function seasonGreeting(seasonId = seasonIdForDate(), dateKey = currentDateKey()) {
     const phase = seasonPhase(seasonId, dateKey);
     if (!phase) return null;
@@ -821,7 +838,9 @@ const BoohaSkins = (() => {
         });
       }
     }
-    return phase.greeting || null;
+    const date = String(dateKey).slice(0, 10);
+    const dated = (phase.greetings || []).filter(line => line.from <= date).pop();
+    return dated || phase.greeting || null;
   }
 
   function seasonalVisitor(seasonId = seasonIdForDate()) {

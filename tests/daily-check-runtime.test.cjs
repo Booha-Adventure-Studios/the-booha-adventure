@@ -266,7 +266,7 @@ function finishCard(root, name = 'card') {
   advance(600);
   FakeAudio.last.emit('ended');
   assert.ok(!nextIn(root), `${name}: no Next while it is their turn`);
-  advance(5000);
+  advance(7000);
   const next = nextIn(root);
   assert.ok(next, `${name} must offer Next; children: ${root.children.map(child => child.className).join(',')}`);
   next.click();
@@ -623,8 +623,8 @@ function finishCard(root, name = 'card') {
   advance(350);
   assert.ok(!numberNow(), 'the count disappears');
   assert.ok(findDescendant(overlay, c => c.classList.contains('dc-en')).classList.contains('turn'), 'the green sweep starts');
-  advance(2300);
-  assert.ok(!nextIn(overlay), 'a two-second clip gives 2.4 seconds to say it');
+  advance(3500);
+  assert.ok(!nextIn(overlay), 'a two-second word gives 3.6 seconds to say it');
   advance(200);
   assert.ok(nextIn(overlay), 'then Next appears');
   nextIn(overlay).click();
@@ -746,9 +746,66 @@ function finishCard(root, name = 'card') {
   }
   assert.strictEqual(daily.todaySummary().st, 'done', 'an angry check that is finished properly counts');
   assert.ok(!sounds.hushed);
+
+  /* ── The sweeps follow the voice, not the silence around it ── */
+  // Every clip: 0.2 s of faint hiss, 1.5 s of voice, 1.3 s of faint hiss.
+  const audioRoot = context.window.BOOHA_MEDIA.audioRoot;
+  const pageFetch = context.fetch, voiceReads = [];
+  context.fetch = url => {
+    if (!url.startsWith(audioRoot)) return pageFetch(url);
+    voiceReads.push(url);
+    return Promise.resolve({ ok: true, async arrayBuffer() { return {}; } });
+  };
+  context.window.OfflineAudioContext = class {
+    decodeAudioData(data, done) {
+      const rate = 1000;
+      const samples = Float32Array.from({ length: 3000 }, (_, i) => (i >= 200 && i < 1700 ? 0.5 : 0.01) * (i % 2 ? 1 : -1));
+      done({ sampleRate: rate, getChannelData: () => samples });
+    }
+  };
+  const sweeps = [];
+  const plainAnimate = FakeElement.prototype.animate;
+  FakeElement.prototype.animate = function (frames, timing) {
+    if (this.classList.contains('dc-w')) sweeps.push(timing);
+    return { currentTime: 0, cancel() {} };
+  };
+  // [first word starts, last word ends] of the newest sweep, in ms
+  const lastSweep = () => {
+    const n = wordsNow().split(' ').length, mine = sweeps.slice(-n);
+    return [Math.round(mine[0].delay), Math.round(mine[n - 1].delay + mine[n - 1].duration)];
+  };
+  const speakCard = (sayMs, name) => {
+    FakeAudio.last.duration = 3;
+    FakeAudio.last.emit('playing');
+    assert.deepStrictEqual(lastSweep(), [200, 1700], `${name}: gold starts and stops with the voice`);
+    FakeAudio.last.emit('ended');
+    advance(1300);
+    assert.deepStrictEqual(lastSweep(), [0, sayMs], `${name}: green takes ${sayMs} ms`);
+    advance(sayMs - 50);
+    assert.ok(!nextIn(overlayNow()), `${name}: GOOD waits for the green sweep`);
+    advance(100);
+    assert.strictEqual(headNow(), 'GOOD!');
+    advance(500);
+    nextIn(overlayNow()).click();
+  };
+  save.meta.checkIn = {};
+  todayKey = '2026-09-29';
+  while (overlayNow()) overlayNow().remove();                    // the finished check above
+  daily.run({ curr: 'pb', recordSkipOnCancel: false });
+  await settle();
+  for (let i = 0; i < 15; i += 1) {
+    if (i % 5 === 0) advance(850);
+    await settle();
+    if (i < 5) speakCard(2700, 'Words');                         // 1.5 s x 1.8
+    else speakCard(2500, i < 10 ? 'Sentences' : 'Questions');    // 1.5 s x 1.4 is under the 2.5 s minimum
+  }
+  assert.strictEqual(voiceReads.length, 15, 'each clip is read once');
+  FakeElement.prototype.animate = plainAnimate;
+  delete context.window.OfflineAudioContext;
+  context.fetch = pageFetch;
   clock = null;
 
-  console.log('Daily Check runtime passed: content loading, day construction, skip/first-attempt/retake records, full 15-card runner, five-question quiz, completion, sync checkpoint, the three-check deal, same-Japanese choices, the listening questions and their fallbacks, the week change at midnight, the speaking turn and its 3-2-1, the play-button cooldown, and the mashing rules hold.');
+  console.log('Daily Check runtime passed: content loading, day construction, skip/first-attempt/retake records, full 15-card runner, five-question quiz, completion, sync checkpoint, the three-check deal, same-Japanese choices, the listening questions and their fallbacks, the week change at midnight, the speaking turn and its 3-2-1, the play-button cooldown, the mashing rules, and sweeps timed to the voice hold.');
 })().catch(error => {
   console.error(error);
   process.exitCode = 1;

@@ -225,14 +225,13 @@
 
   <!-- ── Curriculum picker ── -->
   <div id="picker" class="picker" aria-hidden="true">
-    <div class="pickerPanel" role="dialog" aria-modal="true" aria-label="Choose Curriculum">
+    <div class="pickerPanel" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
       <div class="pickerTop">
-        <div style="width:52px;flex-shrink:0;"></div>
-        <div class="pickerTitle" id="pickerTitle">THIS WEEK（今週）</div>
-        <button id="pickerClose" class="ghostBtn" type="button">戻る</button>
+        <div class="pickerTitle" id="pickerTitle">Your class</div>
+        <button id="pickerClose" class="ghostBtn" type="button">Close<small lang="ja">とじる</small></button>
       </div>
       <div class="pickerSub" id="pickerDates"></div>
-      <div class="pickerSub2" id="pickerSub2">カリキュラムをえらんでね</div>
+      <div class="pickerSub2" id="pickerSub2">クラスを えらんでね</div>
 
       <div class="pickerGrid">
         <button class="pickTile" type="button" data-curr="preboo">
@@ -258,13 +257,12 @@
             <div class="tileIcon"><img src="assets/img/cont-tree.webp" alt="Boo-continuum" loading="lazy" decoding="async" /></div>
             <div>
               <div class="tileName">Boo-continuum</div>
-              <span class="tileJp">ブーコンティニューム</span>
+              <span class="tileJp">ブーコンティニュアム</span>
             </div>
           </div>
         </button>
       </div>
 
-      <div class="pickerNote">※ 利用できる週のみリンクが有効です</div>
     </div>
   </div>
 
@@ -273,27 +271,38 @@
     <div class="homeworkListPanel" role="dialog" aria-modal="true" aria-labelledby="homeworkListTitle" aria-describedby="homeworkListIntro">
       <div class="homeworkListTop">
         <div>
-          <div class="homeworkListKicker">THIS WEEK · HOMEWORK</div>
-          <h2 class="homeworkListTitle" id="homeworkListTitle">Weekly homework</h2>
-          <div class="homeworkListDates" id="homeworkListDates"></div>
+          <div class="homeworkListKicker">Homework <small lang="ja">しゅくだい</small></div>
+          <div class="homeworkListWeek">
+            <h2 class="homeworkListTitle" id="homeworkListTitle">Weekly homework</h2>
+            <div class="homeworkListDates" id="homeworkListDates"></div>
+          </div>
         </div>
-        <button id="homeworkListClose" class="ghostBtn" type="button">戻る</button>
+        <div class="homeworkTrackTabs" role="tablist" aria-label="Choose curriculum for homework" aria-orientation="horizontal">
+          <button id="homeworkTab-pb" class="homeworkTrackTab active" type="button" role="tab" aria-selected="true" aria-controls="homeworkListContent" data-homework-curr="pb">Pre-Boo<span>プレブー</span></button>
+          <button id="homeworkTab-br" class="homeworkTrackTab" type="button" role="tab" aria-selected="false" aria-controls="homeworkListContent" data-homework-curr="br">Boo-riculum<span>ブーリキュラム</span></button>
+          <button id="homeworkTab-bc" class="homeworkTrackTab" type="button" role="tab" aria-selected="false" aria-controls="homeworkListContent" data-homework-curr="bc">Boo-Continuum<span>ブーコンティニュアム</span></button>
+        </div>
+        <button id="homeworkListClose" class="ghostBtn" type="button">Close<small lang="ja">とじる</small></button>
       </div>
-      <p class="homeworkListIntro" id="homeworkListIntro">Choose your curriculum, then copy these words and sentences into your notebook.</p>
-      <section id="homeworkPayoff" class="homeworkPayoff" aria-label="This week's Blitz reward" hidden></section>
-      <div class="homeworkTrackTabs" role="tablist" aria-label="Choose curriculum for homework" aria-orientation="horizontal">
-        <button id="homeworkTab-pb" class="homeworkTrackTab active" type="button" role="tab" aria-selected="true" aria-controls="homeworkListContent" data-homework-curr="pb">PRE-BOO<span>プレブー</span></button>
-        <button id="homeworkTab-br" class="homeworkTrackTab" type="button" role="tab" aria-selected="false" aria-controls="homeworkListContent" data-homework-curr="br">BOO-RICULUM<span>ブーリキュラム</span></button>
-        <button id="homeworkTab-bc" class="homeworkTrackTab" type="button" role="tab" aria-selected="false" aria-controls="homeworkListContent" data-homework-curr="bc">BOO-CONTINUUM<span>ブーコンティニュアム</span></button>
+      <div class="homeworkNote">
+        <p class="homeworkListIntro" id="homeworkListIntro">Copy these into your notebook. <span lang="ja">ノートに かこう。</span></p>
+        <div id="homeworkListStatus" class="homeworkListStatus" role="status" aria-live="polite"></div>
       </div>
-      <div class="homeworkListActions" aria-label="Homework list actions">
-        <button id="homeworkCopyBtn" class="homeworkActionBtn primary" type="button">COPY LIST<span>ノート用にコピー</span></button>
-        <button id="homeworkPrintBtn" class="homeworkActionBtn" type="button">PRINT / WRITE<span>印刷して書こう</span></button>
-        <button id="homeworkHideBtn" class="homeworkActionBtn" type="button" aria-pressed="false">HIDE ENGLISH<span>テスト モード</span></button>
-        <button id="homeworkProjectorBtn" class="homeworkActionBtn" type="button">PROJECTOR<span>先生用</span></button>
+      <div class="homeworkPartTabs" role="group" aria-label="Words, sentences or questions">
+        <button class="homeworkPartTab" type="button" aria-pressed="true" data-homework-part="vocab">Words<small lang="ja">たんご</small></button>
+        <button class="homeworkPartTab" type="button" aria-pressed="false" data-homework-part="sentences">Sentences<small lang="ja">ぶんしょう</small></button>
+        <button class="homeworkPartTab" type="button" aria-pressed="false" data-homework-part="questions">Questions<small lang="ja">しつもん</small></button>
       </div>
-      <div id="homeworkListStatus" class="homeworkListStatus" role="status" aria-live="polite"></div>
       <div id="homeworkListContent" role="tabpanel" aria-labelledby="homeworkTab-pb" tabindex="0"></div>
+      <div class="homeworkFoot">
+        <section id="homeworkPayoff" class="homeworkPayoff" aria-label="This week's Blitz reward" hidden></section>
+        <div class="homeworkListActions" aria-label="Homework list actions">
+          <button id="homeworkCopyBtn" class="homeworkActionBtn primary" type="button">Copy list<span>ノート用にコピー</span></button>
+          <button id="homeworkPrintBtn" class="homeworkActionBtn" type="button">Print / Write<span>印刷して書こう</span></button>
+          <button id="homeworkHideBtn" class="homeworkActionBtn" type="button" aria-pressed="false">Hide English<span>テスト モード</span></button>
+          <button id="homeworkProjectorBtn" class="homeworkActionBtn" type="button">Projector<span>先生用</span></button>
+        </div>
+      </div>
     </div>
     <div id="homeworkProjector" class="homeworkProjector" role="dialog" aria-modal="true" aria-label="Projector mode" hidden>
       <div class="homeworkProjectorTop"><span id="homeworkProjectorLabel"></span><button id="homeworkProjectorClose" class="homeworkProjectorBtn" type="button">CLOSE · Esc</button></div>
@@ -310,49 +319,17 @@
     </div>
   </div>
 
-<style>
-
-  /* ── Juku whisper popup ── */
-  #juku-popup {
-    position: fixed; inset: 0; z-index: 200;
-    display: none;
-    align-items: center; justify-content: center;
-    background: rgba(0,0,0,.65);
-    padding: 24px;
-  }
-  #juku-popup.open { display: flex; }
-  #juku-popup .card {
-    background: #1a1610; color: #e8dfc8;
-    border: 1px solid #4a4030;
-    border-radius: 14px;
-    max-width: 340px; width: 100%;
-    padding: 26px 22px;
-    text-align: center;
-    font: 400 15px/1.9 "DM Sans", "Hiragino Kaku Gothic ProN", sans-serif;
-    box-shadow: 0 12px 40px rgba(0,0,0,.7);
-  }
-  #juku-popup .card .en {
-    font-size: 12.5px; color: #8a8069; margin-top: 12px; line-height: 1.7;
-  }
-  #juku-popup .card button {
-    margin-top: 18px; padding: 10px 30px;
-    background: transparent; color: #b8ac8f;
-    border: 1px solid #4a4030; border-radius: 8px;
-    font: 600 14px "DM Sans", sans-serif; cursor: pointer;
-  }
-</style>
-
-<div id="juku-popup" role="dialog" aria-modal="true">
+<div id="juku-popup" class="jukuPopup" role="dialog" aria-modal="true" aria-label="English Juku">
   <div class="card">
     <p>しーっ……この扉のむこうは英語塾。<br>
-    この扉は、English Jukuの生徒だけが開けられるよ。<br>
+    この扉は、English Jukuの<wbr>生徒だけが開けられるよ。<br>
     なかに何があるか気になる？<br>
-    Bryanに「English Jukuってなに？」って聞いてみて！</p>
+    Bryanに「English Jukuってなに？」って<wbr>聞いてみて！</p>
     <p class="en">Shhh… English Juku is behind this door.<br>
     Only English Juku students can open it.<br>
     Curious about what's inside?<br>
     Ask Bryan, "What's English Juku?"</p>
-    <button id="juku-popup-close" type="button">とじる / Close</button>
+    <button id="juku-popup-close" type="button">Close<small lang="ja">とじる</small></button>
   </div>
 </div>
 <script>
@@ -1014,7 +991,6 @@ const HOMEWORK_SECTIONS = [
 ];
 const HOMEWORK_AUDIO_ROOT = window.BOOHA_MEDIA.audioRoot; // js/core/media-config.js
 const HOMEWORK_AUDIO_FOLDER = { pb: 'pre_boo', br: 'boo_riculum', bc: 'boo_continuum' };
-const HOMEWORK_ICON_SPEAK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
 const HOMEWORK_ICON_TICK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M5 12.5 10 17l9-10"/></svg>';
 const homeworkList        = document.getElementById('homeworkList');
 const homeworkListTitle   = document.getElementById('homeworkListTitle');
@@ -1036,6 +1012,17 @@ const homeworkCache       = new Map();
 let homeworkRenderToken   = 0;
 let homeworkActiveCurr    = window.BoohaCurriculum?.get?.() || 'pb';
 let homeworkReturnFocus   = null;
+let homeworkPart          = 'vocab';   // the part on the page: vocab, sentences or questions
+
+function showHomeworkPart(key) {
+  homeworkPart = key;
+  document.querySelectorAll('[data-homework-part]').forEach(button => {
+    button.setAttribute('aria-pressed', button.dataset.homeworkPart === key ? 'true' : 'false');
+  });
+  homeworkListContent.querySelectorAll('.homeworkListSection').forEach(section => {
+    section.classList.toggle('is-open', section.dataset.part === key);
+  });
+}
 
 function homeworkWeekRange() {
   const week = getCurrentCurriculumWeek();
@@ -1152,7 +1139,7 @@ function makeHomeworkRow(card, ctx = {}) {
       const speak = document.createElement('button');
       speak.type = 'button';
       speak.className = 'homeworkRowBtn homeworkSpeakBtn';
-      speak.innerHTML = HOMEWORK_ICON_SPEAK;
+      speak.innerHTML = '<span class="hear">きく</span><span class="now">きいてね</span>';
       speak.setAttribute('aria-label', `Hear ${card.en || ''}`);
       speak.addEventListener('click', () => playHomeworkAudio(speak, ctx.curr, ctx.week, ctx.section.key, card));
       acts.appendChild(speak);
@@ -1193,56 +1180,53 @@ function makeHomeworkSection(section, cards, ctx = {}) {
   const jp = document.createElement('span');
   jp.textContent = section.jp;
   heading.appendChild(jp);
-  if (section.image) {
-    // Each section carries its Blitz scene, so "words = circus" before
-    // students ever open the game.
-    wrapper.classList.add('has-scene');
-    wrapper.style.setProperty('--hw-scene', section.color);
-    const strip = document.createElement('div');
-    strip.className = 'homeworkSceneStrip';
-    strip.style.backgroundImage = `url("${section.image}")`;
-    strip.style.backgroundPosition = section.focus || 'center';
-    const sceneName = document.createElement('span');
-    sceneName.className = 'homeworkSceneName';
-    sceneName.textContent = section.scene;
-    strip.append(heading, sceneName);
-    wrapper.appendChild(strip);
+  // Each part carries its Blitz scene, so "words = circus" before students
+  // ever open the game.
+  wrapper.dataset.part = section.key;
+  wrapper.style.setProperty('--hw-scene', section.color);
+  const strip = document.createElement('div');
+  strip.className = 'homeworkSceneStrip';
+  strip.style.backgroundImage = `url("${section.image}")`;
+  strip.style.backgroundPosition = section.focus || 'center';
 
-    const bar = document.createElement('div');
-    bar.className = 'homeworkBlitzBar';
-    const status = document.createElement('span');
-    const score = ctx.blitz?.[section.key] || null;
-    status.className = `homeworkBlitzStatus${score ? ' is-done' : ''}`;
-    status.textContent = `${section.blitz} · ${score ? `${(score.ms / 1000).toFixed(1)}s ✓` : 'not cleared'}`;
-    const count = document.createElement('span');
-    count.className = 'homeworkCopiedCount';
-    const countAll = () => cards.filter(card => ctx.copied?.has(`${section.key}:${card.n}`)).length;
-    count.innerHTML = `<b>${countAll()}</b> / ${cards.length} copied · ノートにかいた`;
-    const play = document.createElement('button');
-    play.type = 'button';
-    play.className = 'homeworkPlayBtn';
-    play.innerHTML = score ? 'PLAY AGAIN<span>もう一度</span>' : 'PLAY<span>あそぶ</span>';
-    play.addEventListener('click', () => {
-      playIndexSfx('buttonPress');
-      launchHomeworkBlitz(section.key, ctx.curr);
-    });
-    bar.append(status, count, play);
-    wrapper.appendChild(bar);
-    ctx = {
-      ...ctx,
-      section,
-      onCopiedChange: set => {
-        ctx.copied = set;
-        count.querySelector('b').textContent = String(countAll());
-      },
-    };
-  } else {
-    wrapper.appendChild(heading);
-  }
+  const bar = document.createElement('div');
+  bar.className = 'homeworkBlitzBar';
+  const score = ctx.blitz?.[section.key] || null;
+  const status = document.createElement('span');
+  status.className = `homeworkBlitzStatus${score ? ' is-done' : ''}`;
+  status.textContent = `${section.blitz} · ${score ? `${(score.ms / 1000).toFixed(1)}s ✓` : 'not cleared'}`;
+  const sceneName = document.createElement('span');
+  sceneName.className = 'homeworkSceneName';
+  sceneName.textContent = section.scene;
+  status.prepend(sceneName);
+  const count = document.createElement('span');
+  count.className = 'homeworkCopiedCount';
+  const countAll = () => cards.filter(card => ctx.copied?.has(`${section.key}:${card.n}`)).length;
+  count.innerHTML = `✓ <b>${countAll()}</b> / ${cards.length} copied<span> · ノートに かいた</span>`;
+  const play = document.createElement('button');
+  play.type = 'button';
+  play.className = 'homeworkPlayBtn';
+  play.innerHTML = score ? 'Play again<span>もう一度</span>' : 'Play<span>あそぶ</span>';
+  play.addEventListener('click', () => {
+    playIndexSfx('buttonPress');
+    launchHomeworkBlitz(section.key, ctx.curr);
+  });
+  bar.append(status, count, play);
+  strip.append(heading, bar);
+  wrapper.appendChild(strip);
+  const rowCtx = {
+    ...ctx,
+    section,
+    onCopiedChange: set => {
+      ctx.copied = set;
+      count.querySelector('b').textContent = String(countAll());
+    },
+  };
 
   const rows = document.createElement('div');
   rows.className = 'homeworkListRows';
-  cards.forEach(card => rows.appendChild(makeHomeworkRow(card, ctx)));
+  rows.style.setProperty('--hw-rows', Math.ceil(cards.length / 2) || 1);
+  cards.forEach(card => rows.appendChild(makeHomeworkRow(card, rowCtx)));
   wrapper.appendChild(rows);
   return wrapper;
 }
@@ -1342,7 +1326,8 @@ function openHomeworkProjector() {
     const cards = homeworkWeekCards(data[section.key], week);
     return cards.map(card => ({ section, card, total: cards.length }));
   });
-  homeworkProjectorIndex = 0;
+  // Start at the part that is open on the page.
+  homeworkProjectorIndex = Math.max(0, homeworkProjectorList.findIndex(item => item.section.key === homeworkPart));
   homeworkProjector.hidden = false;
   showHomeworkProjectorItem();
   document.getElementById('homeworkProjectorNext').focus({ preventScroll: true });
@@ -1404,6 +1389,7 @@ async function renderHomeworkTrack(curr) {
         { curr, week, blitz, copied },
       ));
     });
+    showHomeworkPart(homeworkPart);
     // Blitz engines load lazily; once they arrive, repaint so the status
     // and payoff reflect this week's real clears.
     if (!blitzEnginesReady()) {
@@ -1411,7 +1397,7 @@ async function renderHomeworkTrack(curr) {
         if (token === homeworkRenderToken && homeworkList.classList.contains('show')) renderHomeworkTrack(curr);
       }).catch(() => {});
     }
-    setHomeworkStatus(`${track.label} · ${week.monthLabel} Week ${week.weekNumber}`);
+    setHomeworkStatus('');
   } catch (error) {
     if (token !== homeworkRenderToken) return;
     setHomeworkStatus('Homework is not ready yet. Please try again.', true);
@@ -1480,6 +1466,7 @@ function openHomeworkList() {
   homeworkList.setAttribute('aria-hidden', 'false');
   playIndexSfx('panelOpen');
   homeworkListClose.focus({ preventScroll: true });
+  showHomeworkPart('vocab');
   renderHomeworkTrack(window.BoohaCurriculum?.get?.() || 'pb');
 }
 
@@ -1577,6 +1564,12 @@ document.addEventListener('keydown', event => {
 homeworkList.addEventListener('click', event => {
   if (event.target === homeworkList) closeHomeworkList();
 });
+document.querySelectorAll('[data-homework-part]').forEach(button => {
+  button.addEventListener('click', () => {
+    playIndexSfx('buttonPress');
+    showHomeworkPart(button.dataset.homeworkPart);
+  });
+});
 document.querySelectorAll('[data-homework-curr]').forEach(button => {
   button.addEventListener('click', () => {
     playIndexSfx('buttonPress');
@@ -1604,11 +1597,17 @@ function openPicker(tagEn, tagJp, dates, weekId, options = {}) {
   pickerMode = mode;
   currentWeekId = weekId;
   pickerTitle.textContent = mode === 'change'
-    ? 'Change your curriculum'
+    ? 'Your class'
     : `${tagEn}（${tagJp}）`;
   pickerDates.textContent = mode === 'change' ? '' : dates;
   const pickerSub2 = document.getElementById('pickerSub2');
-  if (pickerSub2) pickerSub2.textContent = `${getBoohaFirstName()}, choose your curriculum`;
+  if (pickerSub2) pickerSub2.textContent = `${getBoohaFirstName()}, choose your class. クラスを えらんでね`;
+  const current = { pb: 'preboo', br: 'booriculum', bc: 'boocontinuum' }[window.BoohaCurriculum?.get?.()];
+  document.querySelectorAll('.pickTile').forEach(tile => {
+    tile.classList.toggle('is-current', tile.dataset.curr === current);
+    if (tile.dataset.curr === current) tile.setAttribute('aria-current', 'true');
+    else tile.removeAttribute('aria-current');
+  });
   picker.scrollTop = 0;
   playIndexSfx('panelOpen');
   picker.classList.add('show');

@@ -43,6 +43,17 @@ assert.match(index, /\.homeworkTrackTab \{[\s\S]*?min-height: 44px/, 'curriculum
 assert.match(index, /\.homeworkActionBtn \{[\s\S]*?min-height: 44px/, 'copy and print actions must retain mobile-sized touch targets');
 assert.match(index, /homeworkListStatus.*role="status"|role="status"[^>]*id="homeworkListStatus"/, 'loading and failure status must be announced');
 assert.match(index, /catch \(error\)[\s\S]*?Homework is not ready yet/, 'content failure must be fail-soft for students');
+// The notebook shows one part at a time; paper still gets all three.
+for (const part of ['vocab', 'sentences', 'questions']) {
+  assert.ok(index.includes(`data-homework-part="${part}"`), `the notebook has a ${part} tab`);
+}
+assert.match(index, /@media screen \{ \.homeworkListSection:not\(\.is-open\) \{ display: none; \} \}/, 'closed parts are hidden on the screen only, so they still print');
+assert.match(index, /findIndex\(item => item\.section\.key === homeworkPart\)/, 'the projector starts at the part that is open');
+for (const id of ['homeworkCopyBtn', 'homeworkPrintBtn', 'homeworkHideBtn', 'homeworkProjectorBtn', 'homeworkPayoff']) {
+  assert.strictEqual(index.split(`id="${id}"`).length, 2, `${id} is on the page once`);
+}
+// Class picker: the student's own class is marked.
+assert.match(index, /classList\.toggle\('is-current', tile\.dataset\.curr === current\)/, 'the picker marks the current class');
 assert.match(verify, /tests\/index-homework-list-audit\.cjs/, 'verify.sh must run the homework-list audit');
 
 console.log('Index weekly homework list audit passed: current-week action, curriculum tabs, week slicing, status handling, and caching are wired.');

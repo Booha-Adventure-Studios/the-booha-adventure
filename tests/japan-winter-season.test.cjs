@@ -113,11 +113,17 @@ const greeting = date => {
   return line && line.en;
 };
 assert.strictEqual(greeting('2027-01-03'), "Happy New Year! Let's do our best!");
-assert.strictEqual(greeting('2027-01-20'), "Brr! It's cold today!");
+assert.strictEqual(greeting('2027-01-07'), "It's seven-herb porridge day!");
+assert.strictEqual(greeting('2027-01-11'), "Brr! It's cold today!");
+assert.strictEqual(greeting('2027-01-20'), 'This is the coldest time of the year!');
+assert.strictEqual(greeting('2027-01-30'), "Let's eat mikan in the kotatsu!");
 assert.strictEqual(greeting('2027-01-31'), '3 more days to Setsubun!');
 assert.strictEqual(greeting('2027-02-02'), 'Tomorrow is Setsubun!');
 assert.strictEqual(greeting('2027-02-03'), 'Oni wa soto! Fuku wa uchi!');
 assert.strictEqual(greeting('2027-02-04'), 'Spring is on its way!');
+assert.strictEqual(greeting('2027-02-14'), "Happy Valentine's Day!");
+assert.strictEqual(greeting('2027-02-22'), 'Meow! Today is Cat Day!');
+assert.strictEqual(greeting('2027-02-23'), 'Today is Mt. Fuji Day!');
 assert.strictEqual(greeting('2027-03-01'), '2 more days to Hinamatsuri!');
 assert.strictEqual(greeting('2027-03-03'), 'Happy Hinamatsuri!');
 assert.strictEqual(greeting('2027-03-05'), 'Spring is almost here!');
@@ -126,6 +132,13 @@ for (let t = Date.parse('2027-01-03T00:00:00Z'); t <= Date.parse('2027-03-06T00:
   const line = skins.seasonGreeting('japan-winter-2027', date);
   assert.ok(line && line.en && line.jp, `${date} needs a Marshy greeting in English and Japanese`);
 }
+for (const phase of skins.getSeason('japan-winter-2027').phases) {
+  for (const line of phase.greetings || []) {
+    assert.ok(line.from > phase.start && line.from <= phase.end, `"${line.en}" starts inside ${phase.id}`);
+  }
+}
+// The bubble shows for any season that has a line, not only at Christmas.
+assert.match(read('theme/hub.css'), /^\s*\.seasonGreeting\.show \{/m, 'Marshy has a speech bubble');
 assert.strictEqual(skins.seasonPhase('japan-winter-2027', '2027-02-01').id, 'setsubun');
 
 // Seasonal snowflakes in the Maze, and Marshy visiting Karasuki.
