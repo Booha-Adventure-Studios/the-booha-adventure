@@ -10,6 +10,9 @@
        .arc-title    the big letters (filled in by ArcadeMenu.title)
        .arc-head     title, Japanese line and numbers
        .arc-menu     the column of buttons
+     .arc-staged   a start screen with an .arc-stage in it:
+                   .arc-hero (the joke) beside .arc-play
+     .arc-list     rows of records; the only thing that scrolls
      .arc-btn      a button with English and a small Japanese line
      .arc-help     the How to Play pictures
 
@@ -87,9 +90,9 @@
 .arc-note small { display: block; margin-top: 3px; font-size: max(12px, 0.72em); color: #e5d3ff; }
 
 .arc-head { display: flex; flex-direction: column; align-items: center; gap: clamp(8px, 1.8vh, 16px); }
-.arc-stats { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; gap: clamp(20px, 3.4vw, 40px); }
+.arc-stats { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; gap: clamp(14px, 3.4vw, 40px); }
 .arc-stats li {
-  font-size: clamp(25px, 4.6vh, 40px); line-height: 1; white-space: nowrap;
+  font-size: clamp(22px, min(4.6vh, 7.4vw), 40px); line-height: 1; white-space: nowrap;
   -webkit-text-stroke: 0.2em var(--edge); paint-order: stroke fill;
 }
 .arc-stats span, .arc-stats small { display: block; -webkit-text-stroke-width: 4px; }
@@ -142,6 +145,33 @@
 .arc-side--left { right: calc(50% + 280px); } .arc-side--right { left: calc(50% + 290px); }
 @media (min-width: 1000px) and (min-height: 600px) { .arc-side { display: block; } }
 
+/* ── A start screen's picture and its PLAY button ── */
+.arc-staged::before, .arc-staged::after { content: none; }
+.arc-stage { flex: 1 1 0; min-height: 0; width: min(100%, 1180px); display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; justify-items: center; }
+.arc-hero { align-self: end; display: flex; flex-direction: column; align-items: center; }
+.arc-play { display: flex; flex-direction: column; align-items: center; gap: clamp(10px, 2.4vh, 22px); }
+.arc-play .arc-btn--big { min-width: clamp(210px, 29vw, 340px); font-size: clamp(34px, 7vh, 58px); }
+.arc-staged .arc-title { margin-top: clamp(0px, 5vh, 44px); }
+
+/* ── Rows of records ── */
+.arc-lists { background: rgba(18, 6, 28, 0.92); }
+.arc-lists .arc-title { font-size: clamp(34px, min(10vh, 11vw), 84px); }
+.arc-list {
+  list-style: none; margin: 0; padding: 4px; width: min(100%, 620px); flex: 0 1 auto; min-height: 92px;
+  overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.arc-list li {
+  flex: none; display: flex; align-items: center; gap: 6px 14px; padding: 8px 14px 9px;
+  border: 3px solid var(--edge); border-radius: 15px; background: rgba(66, 34, 88, 0.92);
+  font-size: clamp(14px, 2.2vh, 18px); line-height: 1.1; text-align: left; white-space: nowrap;
+}
+.arc-list.is-ranked li:first-child:not(.is-empty) { background: #a8660f; }
+.arc-list b { font-weight: 400; font-size: 1.35em; color: #ffd94a; }
+.arc-list em { font-style: normal; flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 1.15em; }
+.arc-list small { font-size: 12px; color: #e5d3ff; }
+.arc-list .is-empty { justify-content: center; text-align: center; white-space: normal; }
+
 /* ── How to Play ── six pictures, no scrolling */
 .arc-screen--help { background: rgba(18, 6, 28, 0.94); }
 .arc-screen--help .arc-title { font-size: clamp(30px, min(8.6vh, 9vw), 68px); }
@@ -164,6 +194,10 @@
   .arc-split .arc-title { font-size: clamp(38px, min(19vh, 8.4vw), 78px); }
   .arc-btn { min-height: 46px; border-radius: 17px; box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), inset 0 -5px 0 var(--side), 0 4px 0 var(--edge); font-size: 19px; }
   .arc-btn--big { border-width: 4px; font-size: 31px; }
+  .arc-staged { gap: 4px; }
+  .arc-staged .arc-title { margin-top: 0; padding: 0 124px; font-size: min(17vh, 8vw); }
+  .arc-play .arc-btn--big { font-size: 34px; }
+  .arc-lists { gap: 7px; } .arc-lists .arc-title { font-size: 34px; }
   .arc-corner .arc-btn { font-size: 16px; }
   .arc-btn--icon { width: 50px; height: 50px; }
   .arc-stats li { font-size: 26px; }
@@ -174,8 +208,19 @@
   .arc-screen--help .arc-btn--big { font-size: 22px; }
 }
 @media (orientation: portrait) {
+  .arc-staged .arc-title { margin-top: 70px; font-size: min(19vw, 11vh); }
+  .arc-stage { grid-template-columns: 1fr; grid-template-rows: 1fr auto; row-gap: clamp(12px, 3vh, 34px); padding-bottom: clamp(6px, 3vh, 50px); }
+  .arc-play { flex-flow: row wrap; justify-content: center; gap: 14px 26px; max-width: min(100%, 420px); }
+  .arc-play .arc-btn--big { flex: 0 0 min(66vw, 380px); min-width: 0; font-size: clamp(30px, 4.6vh, 58px); }
+  .arc-list li { flex-wrap: wrap; } .arc-list small { flex-basis: 100%; }
   .arc-help { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 560px; }
   .arc-pic { height: clamp(62px, 14vh, 170px); }
+}
+@media (orientation: portrait) and (max-height: 740px) {
+  .arc-staged { gap: 9px; }
+  .arc-staged .arc-title { margin-top: 60px; font-size: min(17vw, 9.4vh); line-height: 1; }
+  .arc-stage { row-gap: 9px; padding-bottom: 0; }
+  .arc-play { gap: 9px 26px; }
 }
 @media (max-width: 420px) {
   .arc-help li { font-size: 15px; }

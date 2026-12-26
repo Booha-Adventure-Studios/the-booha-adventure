@@ -20,7 +20,7 @@ const LOCAL = {
   // Device preferences: about the iPad, not about a student.
   // booha_profile_curr only picks the curriculum tab the profile opens to.
   devicePreference: ['booha_utsu_jp', 'booha_menu_sfx_muted', 'booha_invaders_muted',
-    'booha_destruction_muted', 'booha_dash_muted', 'booha_profile_curr'],
+    'booha_destruction_muted', 'booha_dash_muted', 'booha_blocks_muted', 'booha_profile_curr'],
   // Device infrastructure.
   deviceInfrastructure: ['booha_device:v1', 'booha_install_shown', 'booha_juku_device:v1'],
   // Shared UX and navigation flags (not progress, not identity).
@@ -98,7 +98,8 @@ for (const [cat, keys] of Object.entries(LOCAL)) keys.forEach((k) => localClass.
 const sessionClass = new Map();
 for (const [cat, keys] of Object.entries(SESSION)) keys.forEach((k) => sessionClass.set(k, cat));
 
-const files = childProcess.execFileSync('git', ['ls-files', '-z'], { cwd: root })
+// New files count before they are committed, too.
+const files = childProcess.execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z'], { cwd: root })
   .toString('utf8').split('\0')
   .filter((f) => /\.(m?js|html)$/.test(f) && !f.startsWith('tests/') && !f.startsWith('tools/'))
   .filter((f) => fs.existsSync(path.join(root, f)));

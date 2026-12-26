@@ -301,6 +301,7 @@ const CURRENT_CACHES = {
   // js/destruction_levels_1.js is gone. No bump.
   // Arcade menus pass 1: the shared look (theme/arcade-menu.css, js/arcade-menu.js) and Booha
   // Dash's new start, Pause, game over and How to Play (booha-dash/dash-menu.js). No bump.
+  // Arcade menus pass 2: Booha Blocks' new screens (js/blocks-menu.js), without Google Fonts.
   // Drifter voices pass 1: utsuroba.html and karasuki.html load the voice files
   // (js/utsuroba-voice.js, js/utsuroba-voice-lines.js) and Talk Time House's tap
   // rules; Karasuki clues follow the quest's reading level (js/karasuki.js).
@@ -739,6 +740,8 @@ const CORE_FILES = [
 // stylesheet, and default sprite.
 const CORE_ASSETS = [
   // Blocks pass 1: the formerly inline game shell is needed for offline starts.
+  `${BASE}/theme/arcade-menu.css`,
+  `${BASE}/js/arcade-menu.js`,
   `${BASE}/theme/blocks.css`,
   `${BASE}/js/blocks-data.js`,
   `${BASE}/js/blocks-rooms.js`,
@@ -751,6 +754,7 @@ const CORE_ASSETS = [
   `${BASE}/js/blocks-events.js`,
   `${BASE}/js/blocks-draw.js`,
   `${BASE}/js/blocks-engine.js`,
+  `${BASE}/js/blocks-menu.js`,
   `${BASE}/js/blocks-main.js`,
   // Blocks pass 2: local arcade fonts.
   `${BASE}/assets/fonts/lilita-one-400.woff2`,

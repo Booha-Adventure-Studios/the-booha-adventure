@@ -1,6 +1,8 @@
 /* ── GESTURE LOCK — touch devices only, never mouse ── */
 (function(){
   if (!('ontouchstart' in window)) return;
+  // Fields, menu buttons and lists look after themselves (touch-action).
+  const free = t => t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || !!t.closest?.('.arc-btn, .arc-list');
   const o = { passive:false, capture:true };
   let lt = 0;
   document.addEventListener('gesturestart',  e => e.preventDefault(), o);
@@ -8,13 +10,13 @@
   document.addEventListener('gestureend',    e => e.preventDefault(), o);
   document.addEventListener('touchstart', e => {
     if (e.touches.length > 1) { e.preventDefault(); return; }
-    if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
+    if (!free(e.target)) {
       const now = Date.now();
       if (now - lt < 280) e.preventDefault();
     }
   }, o);
   document.addEventListener('touchend', e => {
-    if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
+    if (!free(e.target)) {
       const now = Date.now();
       if (now - lt < 280) e.preventDefault();
       lt = now;
@@ -45,60 +47,6 @@ function updateHud(){
   });
 }
 
-function updateMemoryCard(){
-  const entry=memoryEntry();
-  const bestScore=entry?.highScore || 0;
-  const bestLines=entry?.bestLines || 0;
-  const runs=entry?.attempts || 0;
-  const scoreNode=document.getElementById('memoryBestScore');
-  const linesNode=document.getElementById('memoryBestLines');
-  const runsNode=document.getElementById('memoryRuns');
-  if(scoreNode) scoreNode.textContent=bestScore;
-  if(linesNode) linesNode.textContent=bestLines;
-  if(runsNode) runsNode.textContent=runs;
-}
-document.addEventListener('booha:scoreSubmitted',()=>{
-  updateMemoryCard();
-  if(document.getElementById('memoryOverlay')?.style.display==='flex') renderMemoryHall();
-});
-
-/* ── SOUND CONTROLS ── */
-function syncBlockAudioControls(){
-  document.querySelectorAll?.('[data-block-volume]').forEach(input=>{
-    const value=Math.round(blockAudioLevels[input.dataset.blockVolume]*100);
-    if(Number(input.value)!==value)input.value=value;
-  });
-  document.querySelectorAll?.('[data-block-volume-value]').forEach(output=>{
-    output.textContent=Math.round(blockAudioLevels[output.dataset.blockVolumeValue]*100)+'%';
-  });
-}
-function mountBlockAudioControls(){
-  document.querySelectorAll?.('[data-block-audio-panel]').forEach(panel=>{
-    if(panel.querySelector('[data-block-volume]'))return;
-    panel.innerHTML=`
-      <label class="blocks-audio-row">
-        <span>Music <small>音楽</small></span>
-        <input type="range" min="0" max="100" step="5" value="100" data-block-volume="music" aria-label="Music volume / 音楽の音量">
-        <output data-block-volume-value="music">100%</output>
-      </label>
-      <label class="blocks-audio-row">
-        <span>Effects <small>効果音</small></span>
-        <input type="range" min="0" max="100" step="5" value="100" data-block-volume="effects" aria-label="Effects volume / 効果音の音量">
-        <output data-block-volume-value="effects">100%</output>
-      </label>`;
-  });
-  syncBlockAudioControls();
-}
-document.addEventListener('input',e=>{
-  const kind=e.target.dataset?.blockVolume;
-  if(kind!=='music'&&kind!=='effects')return;
-  setBlockAudioLevel(kind,Number(e.target.value)/100);
-  syncBlockAudioControls();
-});
-document.addEventListener('change',e=>{
-  if(e.target.dataset?.blockVolume==='effects')playUiConfirm();
-});
-
 /* ── INPUT ── */
 const keyboardActions={
   ArrowLeft:stepL, ArrowRight:stepR, ArrowUp:stepRot,
@@ -120,7 +68,7 @@ function bindHold(btn,fn,DAS=115,ARR=50){
   let hold=null,rep=null,active=false;
   const stop=()=>{active=false;clearTimeout(hold);clearInterval(rep);hold=rep=null;};
   const go=e=>{e.preventDefault();e.stopPropagation();if(active||!canInput())return;active=true;fn();if(!active)return;hold=setTimeout(()=>{if(active)rep=setInterval(fn,ARR);},DAS);};
-  btn.addEventListener('pointerdown',e=>{try{btn.setPointerCapture(e.pointerId);}catch(_){}go(e);},{passive:false});
+  btn.addEventListener('pointerdown',e=>{if(e.button>0)return;try{btn.setPointerCapture(e.pointerId);}catch(_){}go(e);},{passive:false});
   btn.addEventListener('pointerup',   stop,{passive:true});
   btn.addEventListener('pointercancel',stop,{passive:true});
   btn.addEventListener('pointerleave', stop,{passive:true});
@@ -130,7 +78,7 @@ function bindHold(btn,fn,DAS=115,ARR=50){
 }
 function bindTap(btn,fn){
   if(!btn)return;
-  btn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();fn();},{passive:false});
+  btn.addEventListener('pointerdown',e=>{if(e.button>0)return;e.preventDefault();e.stopPropagation();fn();},{passive:false});
   btn.addEventListener('click',e=>{if(e.detail===0)fn();});
 }
 
@@ -141,249 +89,6 @@ bindHold(document.getElementById('moveDownBtn'), stepD,90,35);
 const hardDropBtn=document.getElementById('hardDropBtn');
 bindTap(hardDropBtn,hardDrop);
 
-/* ── PAUSE ── */
-const pauseBtn=document.getElementById('pauseBtn');
-const pauseOverlay=document.getElementById('pauseOverlay');
-const helpBtn=document.getElementById('helpBtn');
-const helpOverlay=document.getElementById('helpOverlay');
-const helpClose=document.getElementById('helpClose');
-let helpWasPaused=false;
-
-function otherMenuOpen(){
-  return ['helpOverlay','memoryOverlay','leaderboardOverlay','nameOverlay'].some(id=>document.getElementById(id)?.style.display==='flex');
-}
-function exitToAdventure(){
-  pauseRun(); stopDanger();
-  window.location.href='karasuki.html?room=room_02';
-}
-function setPaused(v){
-  if(!v&&otherMenuOpen())return;
-  pauseOverlay.style.display=v?'flex':'none';
-  if(v){pauseRun();shakeMag=0;shakeFrames=0;}
-  else resumeLoop();
-}
-bindTap(pauseBtn,()=>{
-  if(!gameStarted||isGameOver||isEnding||otherMenuOpen())return;
-  playUiClick();setPaused(!isPaused);
-});
-bindTap(document.getElementById('pauseResumeBtn'),()=>{
-  if(pauseOverlay.style.display!=='flex'||otherMenuOpen())return;
-  playUiConfirm();setPaused(false);
-});
-bindTap(document.getElementById('pauseExitBtn'),()=>{
-  if(pauseOverlay.style.display!=='flex'||otherMenuOpen())return;
-  playUiClick();exitToAdventure();
-});
-bindTap(document.getElementById('headerExitBtn'),()=>{
-  if(!gameStarted||otherMenuOpen())return;
-  playUiClick();exitToAdventure();
-});
-
-/* ── HELP ── */
-bindTap(helpBtn,()=>{
-  if(!gameStarted||isGameOver||isEnding||otherMenuOpen())return;
-  playUiClick();helpWasPaused=isPaused;pauseRun();pauseOverlay.style.display='none';helpOverlay.style.display='flex';
-});
-bindTap(helpClose,()=>{
-  if(helpOverlay.style.display!=='flex')return;
-  playUiClick();helpOverlay.style.display='none';setPaused(helpWasPaused);
-});
-
-/* ── LEADERBOARD ── */
-function escapeHTML(value) {
-  return String(value ?? '').replace(/[&<>"']/g, ch => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  })[ch]);
-}
-const LB_KEY='booha_blocks_lb_v2';
-// Retired Nov 2026: a device-wide saved name carried one student's name to the
-// next on shared iPads. Remove the old key without reading its value.
-try{localStorage.removeItem('booha_blocks_name');}catch(_){}
-function getBoard(){try{const b=JSON.parse(localStorage.getItem(LB_KEY)||'[]');return Array.isArray(b)?b:[];}catch(_){return[];}}
-function setBoard(a){try{localStorage.setItem(LB_KEY,JSON.stringify(a));}catch(_){}}
-function saveScore(name){
-  name=String(name||'').trim().slice(0,18)||'ブーハー';
-  const b=getBoard();
-  b.push({name,lines:linesTotal,score,level:currentLevel,time:elapsedMs,at:Date.now()});
-  b.sort((a,b2)=>(b2.score-a.score)||(b2.lines-a.lines)||(b2.at-a.at));
-  setBoard(b.slice(0,20));
-  updateMemoryCard();
-}
-const lbOverlay=document.getElementById('leaderboardOverlay');
-const lbList=document.getElementById('leaderList');
-let lbFromGame=false,lbWasPaused=false;
-function renderBoard(){
-  const b=getBoard();
-  if(!b.length){lbList.innerHTML='<div class="lb-empty">まだスコアはありません<br>No scores yet</div>';return;}
-  lbList.innerHTML=b.map((e,i)=>{
-    const rc=i===0?'r1':i===1?'r2':i===2?'r3':'';
-    const rl=i===0?'g':i===1?'p':i===2?'a':'';
-    const d=new Date(e.at).toLocaleDateString('ja-JP',{timeZone:'Asia/Tokyo',month:'2-digit',day:'2-digit'});
-    return`<div class="lb-row ${rc}"><div class="lb-rank ${rl}">#${i+1}</div><div class="lb-info"><div class="lb-name">${escapeHTML(e.name)}</div><div class="lb-meta"><div class="lb-chip">Score <span>${e.score}</span><small>スコア</small></div><div class="lb-chip">Lv <span>${e.level}</span><small>レベル</small></div><div class="lb-chip">${fmtTime(e.time||0)}<small>時間</small></div><div class="lb-chip">${d}<small>日付</small></div></div></div><div class="lb-lines">${e.lines}<small>LINES<br>ライン</small></div></div>`;
-  }).join('');
-}
-
-/* ── MEMORY HALL ── */
-const memoryOverlay=document.getElementById('memoryOverlay');
-const memoryRecentList=document.getElementById('memoryRecentList');
-let memoryFromGame=false,memoryWasPaused=false;
-function memoryEntry(){
-  try{return window.BoohaAdventure?.scores?.getEntry(SAVE_ID)||null;}catch(_){return null;}
-}
-function memoryDate(ts){
-  if(!ts)return '—';
-  try{return new Date(ts).toLocaleDateString('ja-JP',{timeZone:'Asia/Tokyo',month:'2-digit',day:'2-digit'});}catch(_){return '—';}
-}
-function renderMemoryHall(){
-  const entry=memoryEntry()||{};
-  const bestScore=entry.highScore||0;
-  const bestLines=entry.bestLines||0;
-  const bestCombo=entry.bestCombo||0;
-  const runs=entry.attempts||0;
-  const totalLines=entry.totalLines||0;
-  document.getElementById('hallBestScore').textContent=Number(bestScore).toLocaleString('en-US');
-  document.getElementById('hallBestLines').textContent=bestLines;
-  document.getElementById('hallBestCombo').textContent=bestCombo;
-  document.getElementById('hallRuns').textContent=runs;
-  document.getElementById('hallTotalLines').textContent=totalLines;
-
-  const recent=Array.isArray(entry.recentRuns)?entry.recentRuns:[];
-  if(!recent.length){memoryRecentList.innerHTML='<div class="memory-empty">No memories yet.<br>まだ記録がありません。<br>Play a run and your history will appear here.</div>';return;}
-  memoryRecentList.innerHTML=recent.slice(0,8).map((run,i)=>{
-    const scoreValue=Number(run.score||0).toLocaleString('en-US');
-    const time=run.time!=null?fmtTime(run.time):'—';
-    return `<div class="memory-run"><div class="memory-run-index">#${i+1}</div><div class="memory-run-main"><div class="memory-run-score">${scoreValue} <span style="font-size:.55rem;color:rgba(255,255,255,.35);">SCORE</span></div><div class="memory-run-meta"><span>${run.lines||0} lines<small>ライン</small></span><span>Lv ${run.level||1}<small>レベル</small></span><span>Combo ${run.maxCombo||0}<small>コンボ</small></span><span>${time}<small>時間</small></span></div></div><div class="memory-run-date">${memoryDate(run.playedAt)}</div></div>`;
-  }).join('');
-}
-function openMemoryHall(){
-  memoryFromGame=gameStarted&&!isGameOver&&!isEnding;
-  memoryWasPaused=isPaused;
-  if(memoryFromGame){pauseRun();pauseOverlay.style.display='none';}
-  renderMemoryHall();memoryOverlay.style.display='flex';
-}
-function closeMemoryHall(){
-  memoryOverlay.style.display='none';
-  if(memoryFromGame){setPaused(memoryWasPaused);}
-  else if(isGameOver){showStartOverlay();}
-}
-bindTap(document.getElementById('trophyBtn'),()=>{
-  if(!gameStarted||isGameOver||isEnding||otherMenuOpen())return;
-  playUiClick();openMemoryHall();
-});
-bindTap(document.getElementById('memoryClose'),()=>{if(memoryOverlay.style.display==='flex'){playUiClick();closeMemoryHall();}});
-bindTap(document.getElementById('memoryDone'),()=>{if(memoryOverlay.style.display==='flex'){playUiClick();closeMemoryHall();}});
-bindTap(document.getElementById('memoryLocalBtn'),()=>{
-  if(memoryOverlay.style.display!=='flex')return;
-  playUiClick();memoryOverlay.style.display='none';openLeaderboard(true);
-});
-memoryOverlay?.addEventListener('pointerdown',e=>{if(e.target===memoryOverlay)closeMemoryHall();},{passive:false});
-
-function openLeaderboard(fromMemory=false){
-  lbFromGame=gameStarted&&!isGameOver;
-  lbWasPaused=fromMemory?memoryWasPaused:isPaused;
-  if(lbFromGame)pauseRun();
-  renderBoard();lbOverlay.style.display='flex';
-}
-function closeLeaderboard(){
-  lbOverlay.style.display='none';
-  if(isGameOver){showStartOverlay();return;}
-  if(lbFromGame)setPaused(lbWasPaused);else showStartOverlay();
-}
-bindTap(document.getElementById('lbClose'),()=>{if(lbOverlay.style.display==='flex'){playUiClick();closeLeaderboard();}});
-bindTap(document.getElementById('lbDone'),()=>{if(lbOverlay.style.display==='flex'){playUiClick();closeLeaderboard();}});
-bindTap(document.getElementById('lbClear'),()=>{
-  if(lbOverlay.style.display!=='flex')return;
-  playUiClick();if(confirm('スコアをリセットしますか？')){setBoard([]);renderBoard();}
-});
-lbOverlay?.addEventListener('pointerdown',e=>{if(e.target===lbOverlay)closeLeaderboard();},{passive:false});
-
-/* ── NAME OVERLAY ── */
-const nameOverlay=document.getElementById('nameOverlay');
-const nameInput=document.getElementById('nameInput');
-function openNameOverlay(){
-  document.getElementById('goLines').textContent=linesTotal;
-  document.getElementById('goScore').textContent=score;
-  document.getElementById('goLevel').textContent=currentLevel;
-  document.getElementById('goTime').textContent=fmtTime(elapsedMs);
-  // Names are entered per run; do not carry one student's name to the next.
-  nameInput.value='';
-  nameOverlay.style.display='flex';
-  setTimeout(()=>{try{nameInput.focus();}catch(_){}},80);
-}
-function submitName(){if(nameOverlay.style.display!=='flex')return;saveScore(nameInput.value);nameOverlay.style.display='none';openLeaderboard();}
-bindTap(document.getElementById('nameOkBtn'),()=>{if(nameOverlay.style.display==='flex'){playUiConfirm();submitName();}});
-bindTap(document.getElementById('nameSkipBtn'),()=>{if(nameOverlay.style.display==='flex'){playUiClick();nameOverlay.style.display='none';showStartOverlay();}});
-nameInput?.addEventListener('keydown',e=>{if(e.key==='Enter')submitName();});
-
-/* ── START ── */
-const startOverlay=document.getElementById('startOverlay');
-const startInner=document.getElementById('startInner');
-function showStartOverlay(){
-  resetBlockFlip();
-  pauseBGM();
-  stopBlockSounds();
-  gameStarted=false;
-  updateMemoryCard();
-  startOverlay.style.display='flex';startOverlay.style.pointerEvents='auto';
-  startInner.innerHTML=`
-    <span class="corner corner-tl"></span><span class="corner corner-tr"></span>
-    <span class="corner corner-bl"></span><span class="corner corner-br"></span>
-    <div class="start-blocks">
-      <div class="sblk"></div><div class="sblk"></div><div class="sblk"></div>
-      <div class="sblk"></div><div class="sblk"></div><div class="sblk"></div>
-    </div>
-    <div class="start-title">Booha Blocks</div>
-    <div class="start-sub">BOOHA ADVENTURE</div>
-    <button type="button" class="start-tap menu-label">TAP TO START<small>タップしてスタート</small></button>
-    <div class="start-desc">Move blocks · clear lines · go!<br><span>ブロックを動かしてラインを消そう</span></div>
-    <div class="blocks-audio-panel" data-block-audio-panel></div>
-    <div class="start-memory" id="memoryCard">
-      <div class="memory-heading"><span>YOUR MEMORY</span><small>きろく</small></div>
-      <div class="memory-grid">
-        <div class="memory-stat"><strong class="memory-value" id="memoryBestScore">0</strong><span>BEST SCORE</span><small>最高スコア</small></div>
-        <div class="memory-stat"><strong class="memory-value" id="memoryBestLines">0</strong><span>BEST LINES</span><small>最高ライン</small></div>
-        <div class="memory-stat"><strong class="memory-value" id="memoryRuns">0</strong><span>RUNS</span><small>プレイ回数</small></div>
-      </div>
-    </div>
-    <button id="startExitBtn" class="start-exit" type="button">✕ EXIT GAME<small>ゲームを終了 · カラスキーに戻る</small></button>`;
-  mountBlockAudioControls();
-  updateMemoryCard();
-}
-let starting=false;
-function startFromOverlay(){
-  if(gameStarted||starting)return;
-  starting=true;
-  const audioReady=unlockAudio();
-  let count=3;
-  playBlockSfx('countdown',{count});
-  startInner.innerHTML=`<div class="big-countdown">${count}</div>`;
-  const t=setInterval(()=>{
-    count--;
-    if(count>0){ playBlockSfx('countdown',{count}); startInner.innerHTML=`<div class="big-countdown">${count}</div>`; }
-    else{
-      clearInterval(t);
-      setTimeout(async()=>{
-        startOverlay.style.display='none';startOverlay.style.pointerEvents='none';
-        await audioReady;hardReset();
-        starting=false;
-        gameStarted=true;
-        popEvent('go');
-        resumeLoop();
-        if(document.hidden) setPaused(true);
-      },360);
-    }
-  },660);
-}
-function activateStart(e){
-  if(e.target.closest?.('.start-tap')){
-    e.preventDefault();e.stopPropagation();startFromOverlay();
-  }else if(e.target.closest?.('#startExitBtn')){
-    e.preventDefault();e.stopPropagation();exitToAdventure();
-  }
-}
-startOverlay?.addEventListener('pointerdown',activateStart,{passive:false});
-startOverlay?.addEventListener('click',e=>{if(e.detail===0)activateStart(e);});
-
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&gameStarted&&!isGameOver&&!isEnding&&!isPaused) setPaused(true);
 });
@@ -393,8 +98,18 @@ window.addEventListener('pagehide',()=>{
 });
 window.addEventListener('blur',releaseControls);
 
-mountBlockAudioControls();
+// Escape or P: closes what is open, otherwise pauses and goes on again.
+document.addEventListener('keydown',e=>{
+  if(e.repeat||e.target?.tagName==='INPUT'&&e.key!=='Escape')return;
+  if(e.key!=='Escape'&&e.key!=='p'&&e.key!=='P')return;
+  if(uncover())return;
+  setPaused(!isPaused);
+});
+
+readSound();
 applyTheme(1);
 updateHud();
-updateMemoryCard();
 draw();
+// The start screen shows the player's best, so it waits for their save.
+if(window.BOOHA_READY)showHome();
+else document.addEventListener('booha:ready',showHome,{once:true});

@@ -24,6 +24,6 @@ const snapScreen = snap.slice(snap.indexOf('<div id="screen-records"'), snap.ind
 assert(snapScreen.includes(LABEL), 'Snap records screen shows the local-records label');
 
 const blocks = read('booha_blocks.html');
-assert(blocks.includes('この端末'), 'Blocks keeps its existing local scoreboard labels');
+assert(blocks.includes('この たんまつの スコアボード') && blocks.includes('For the scoreboard on this device'), 'Blocks says its scoreboard stays on this device');
 
 console.log('Local record labels passed: Liar Machine and Snap mark their records as stored on this iPad.');

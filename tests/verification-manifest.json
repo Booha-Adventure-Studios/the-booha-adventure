@@ -51,6 +51,11 @@
       "reason": "Blocks pass 9: Giant Booha and hiccup interruptions, quiet gaps, flip and PANIC priority, untouched play, reduced motion and no unused recordings."
     },
     {
+      "path": "tests/arcade-menus-blocks.test.cjs",
+      "status": "verify",
+      "reason": "Arcade menus pass 2: every Blocks screen and button, one question before a score is lost, sleeping buttons after a run, remembered sound, own records kept apart from the device scoreboard, kana only."
+    },
+    {
       "path": "tests/arcade-menus-dash.test.cjs",
       "status": "verify",
       "reason": "Arcade menus pass 1: the shared look and Dash's screens: every button works, asks before a score is lost, sleeps after a run, sound is remembered, taps beside the buttons do nothing, kana only."

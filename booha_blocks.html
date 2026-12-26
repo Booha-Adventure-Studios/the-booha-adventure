@@ -1,13 +1,11 @@
 
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" translate="no">
 <head>
 <link rel="icon" type="image/png" href="/the-booha-adventure/icons/icon-192.png">
 <meta charset="UTF-8">
 <title>Booha Blocks</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Noto+Sans+JP:wght@500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 
   <!-- ═══ TOKEN GATE ════════════════════════════════════════ -->
   <style>
@@ -74,6 +72,8 @@
   <!-- ═══════════════════════════════════════════════════════ -->
   
   
+<!-- The menus' shared look, then Blocks' own. -->
+<link rel="stylesheet" href="./theme/arcade-menu.css">
 <link rel="stylesheet" href="./theme/blocks.css">
 </head>
 <body>
@@ -85,71 +85,31 @@
 
   <div class="hdr">
     <div class="hdr-top">
-      <div class="hdr-left">
-        <button class="hdr-btn" id="helpBtn" type="button" aria-label="How to play / 遊び方">?</button>
-        <button class="hdr-btn exit" id="headerExitBtn" type="button" aria-label="Exit game / ゲームを終了">↩</button>
-      </div>
       <div class="hdr-title">
-        <span class="title-main">Booha Blocks</span>
         <span class="title-sub" id="roomName">BLOCK FACTORY</span>
         <span id="comboBadge" hidden></span>
         <span id="blockFlipStatus" role="status" aria-live="polite" hidden></span>
       </div>
-      <div class="hdr-right">
-        <button class="hdr-btn" id="trophyBtn" type="button">&#9733;</button>
-        <button class="hdr-btn" id="pauseBtn"  type="button">&#9646;&#9646;</button>
-      </div>
+      <button class="arc-btn arc-btn--icon" id="pauseBtn" type="button" aria-label="Pause / ちょっと きゅうけい"><svg viewBox="0 0 34 34" aria-hidden="true"><path class="bars" d="M8 6h7v22H8zM19 6h7v22h-7z"/></svg></button>
     </div>
     <div class="hdr-stats">
-      <div class="stat-pill"><div class="stat-lbl">LINES<small>ライン</small></div><div class="stat-val accent" id="linesVal">0</div></div>
-      <div class="stat-div"></div>
-      <div class="stat-pill"><div class="stat-lbl">SCORE<small>スコア</small></div><div class="stat-val accent" id="scoreVal">0</div></div>
-      <div class="stat-div"></div>
-      <div class="stat-pill"><div class="stat-lbl">LEVEL<small>レベル</small></div><div class="stat-val accent" id="levelVal">1</div></div>
-      <div class="stat-div"></div>
-      <div class="stat-pill">
-        <div class="stat-lbl">TIME<small>時間</small></div>
-        <div class="stat-val" id="timeVal">0:00</div>
-      </div>
-      <div class="stat-div"></div>
-      <div class="stat-pill next-stat"><div class="stat-lbl">NEXT<small>つぎ</small></div><canvas id="nextPreview" width="48" height="36" aria-label="Next block / 次のブロック"></canvas></div>
+      <div class="stat-pill"><div class="stat-lbl">SCORE<small>スコア</small></div><div class="stat-val is-gold" id="scoreVal">0</div></div>
+      <div class="stat-pill"><div class="stat-lbl">LINES<small>ライン</small></div><div class="stat-val is-blue" id="linesVal">0</div></div>
+      <div class="stat-pill"><div class="stat-lbl">LEVEL<small>レベル</small></div><div class="stat-val is-mint" id="levelVal">1</div></div>
+      <div class="stat-pill"><div class="stat-lbl">TIME<small>じかん</small></div><div class="stat-val" id="timeVal">0:00</div></div>
+      <div class="stat-pill next-stat"><div class="stat-lbl">NEXT<small>つぎ</small></div><canvas id="nextPreview" width="48" height="36" aria-label="Next block / つぎの ブロック"></canvas></div>
       <div id="multiBadge">2x</div>
     </div>
   </div>
 
   <div id="gameWrap">
     <canvas id="game" width="300" height="600"></canvas>
-
-    <div id="pauseOverlay">
-      <div class="pause-title menu-label">PAUSED<small>一時停止</small></div>
-      <button class="pause-btn pause-btn-resume" id="pauseResumeBtn" type="button">&#9654; RESUME<small>再開</small></button>
-      <div class="blocks-audio-panel" data-block-audio-panel></div>
-      <button class="pause-btn pause-btn-exit"   id="pauseExitBtn"   type="button">&#8617; EXIT GAME<small>ゲームを終了</small></button>
-    </div>
-
-    <div id="helpOverlay">
-      <div class="help-card">
-        <button id="helpClose">&#10005;</button>
-        <div class="help-title menu-label">HOW TO PLAY<small>遊び方</small></div>
-        <p>&#8592; &#8594; &nbsp; Move left / right<small>ブロックを左右に動かす</small></p>
-        <p>&#8635; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Rotate<small>回転させる</small></p>
-        <p>&#8595; Tap &nbsp; Drop one square<small>タップで1マス落とす</small></p>
-        <p>&#8595; Hold &nbsp; Drop faster<small>長押しで速く落とす</small></p>
-        <p>SPACE / HARD DROP &nbsp; Hard drop<small>ハードドロップ</small></p>
-        <p>FLIP! — Gravity turns over. DROP follows gravity.<small>ひっくりかえったら、ドロップでうえにおちるよ。</small></p>
-        <br>
-        <p style="color:#ffd166;font-size:.75rem;">&#9733; Special blocks<small>スペシャルブロック</small></p>
-        <p>&#128165; Bomb — clears up to 4 occupied rows<small>ボム — 最大4段を消す</small></p>
-        <p>&#9733;2x — double points for 45 seconds<small>45秒間スコアが2倍</small></p>
-        <p>&#9733;3x — triple points for 45 seconds<small>45秒間スコアが3倍</small></p>
-      </div>
-    </div>
   </div>
 
   <div id="mobileControls">
-    <button class="mob-btn" id="moveLeftBtn" type="button" data-label="&#8592;" aria-label="Move left / 左に移動"></button>
-    <button class="mob-btn" id="rotateBtn" type="button" data-label="&#8635;" aria-label="Rotate / 回転"></button>
-    <button class="mob-btn" id="moveRightBtn" type="button" data-label="&#8594;" aria-label="Move right / 右に移動"></button>
+    <button class="mob-btn" id="moveLeftBtn" type="button" data-label="&#8592;" aria-label="Move left / ひだりへ"></button>
+    <button class="mob-btn" id="rotateBtn" type="button" data-label="&#8635;" aria-label="Rotate / まわす"></button>
+    <button class="mob-btn" id="moveRightBtn" type="button" data-label="&#8594;" aria-label="Move right / みぎへ"></button>
   </div>
   <div id="mobileDownRow">
     <button class="mob-btn" id="moveDownBtn" type="button" data-label="&#8595; DROP" aria-label="Soft drop / ソフトドロップ"></button>
@@ -158,92 +118,124 @@
 
 </div>
 
-<!-- START -->
-<div id="startOverlay">
-  <div id="startInner">
-    <span class="corner corner-tl"></span><span class="corner corner-tr"></span>
-    <span class="corner corner-bl"></span><span class="corner corner-br"></span>
-    <div class="start-blocks">
-      <div class="sblk"></div><div class="sblk"></div><div class="sblk"></div>
-      <div class="sblk"></div><div class="sblk"></div><div class="sblk"></div>
-    </div>
-    <div class="start-title">Booha Blocks</div>
-    <div class="start-sub">BOOHA ADVENTURE</div>
-    <button type="button" class="start-tap menu-label">TAP TO START<small>タップしてスタート</small></button>
-    <div class="start-desc">Move blocks · clear lines · go!<br><span>ブロックを動かしてラインを消そう</span></div>
-    <div class="blocks-audio-panel" data-block-audio-panel></div>
-    <div class="start-memory" id="memoryCard">
-      <div class="memory-heading"><span>YOUR MEMORY</span><small>きろく</small></div>
-      <div class="memory-grid">
-        <div class="memory-stat"><strong class="memory-value" id="memoryBestScore">0</strong><span>BEST SCORE</span><small>最高スコア</small></div>
-        <div class="memory-stat"><strong class="memory-value" id="memoryBestLines">0</strong><span>BEST LINES</span><small>最高ライン</small></div>
-        <div class="memory-stat"><strong class="memory-value" id="memoryRuns">0</strong><span>RUNS</span><small>プレイ回数</small></div>
-      </div>
-    </div>
-    <button id="startExitBtn" class="start-exit" type="button">✕ EXIT GAME<small>ゲームを終了 · カラスキーに戻る</small></button>
+<!-- Screens (js/blocks-menu.js). One at a time; hidden is the closed state. -->
+<section id="homeScreen" class="arc-screen arc-home arc-staged" aria-label="Start screen / スタート" hidden>
+  <div class="arc-corner">
+    <button type="button" id="homeExitBtn" class="arc-btn arc-btn--red">EXIT<small>もどる</small></button>
+    <button type="button" id="homeSoundBtn" class="arc-btn arc-btn--icon" aria-label="Sound / サウンド" aria-pressed="true"><svg viewBox="0 0 34 34" aria-hidden="true"><path class="horn" d="M5 13h6l8-7v22l-8-7H5z"/><path class="waves" d="M24 12c3 3 3 7 0 10M28 8c5 5 5 13 0 18"/><path class="cross" d="M24 13l7 8M31 13l-7 8"/></svg></button>
+    <button type="button" id="homeHelpBtn" class="arc-btn arc-btn--icon" aria-label="How to play / あそびかた">?</button>
   </div>
-</div>
-
-<!-- NAME -->
-<div id="nameOverlay">
-  <div class="name-card">
-    <div class="name-go menu-label">GAME OVER<small>ゲームオーバー</small></div>
-    <div class="name-scores">
-      <div class="name-stat"><div class="name-sv a" id="goLines">0</div><div class="name-sl">LINES</div></div>
-      <div class="name-stat"><div class="name-sv g" id="goScore">0</div><div class="name-sl">SCORE</div></div>
-      <div class="name-stat"><div class="name-sv p" id="goLevel">1</div><div class="name-sl">LEVEL</div></div>
-      <div class="name-stat"><div class="name-sv"   id="goTime">0:00</div><div class="name-sl">TIME</div></div>
+  <h1 id="homeTitle" class="arc-title"></h1>
+  <p class="arc-jp">ブロックを ならべて ラインを けそう</p>
+  <span class="home-falling tiles" data-tiles=".T./TtT" aria-hidden="true"></span>
+  <div class="arc-stage">
+    <div class="arc-hero" aria-hidden="true">
+      <img class="home-booha" src="./assets/img/booha_ghost.webp" alt="">
+      <span class="home-pile tiles" data-tiles=".........l/JIIOO.sSLL/JJjOoSSZzL"></span>
     </div>
-    <div class="name-prompt">LOCAL SCOREBOARD NAME<small>この端末のランキングに名前を保存</small></div>
-    <input id="nameInput" class="name-input" type="text" inputmode="text"
-      autocomplete="off" autocapitalize="off" spellcheck="false"
-      placeholder="（れい）ブーハー" maxlength="18"/>
-    <button id="nameOkBtn"   class="name-ok"   type="button">SAVE SCORE<small>保存してランキングを見る</small></button>
-    <div class="name-hint">&#x203B; Your adventure record is already saved.<br>アドベンチャーの記録は自動保存されています。</div>
-    <button id="nameSkipBtn" class="name-skip"  type="button">SKIP<small>スキップ</small></button>
-  </div>
-</div>
-
-<!-- LEADERBOARD -->
-<div id="leaderboardOverlay">
-  <div class="lb-card">
-    <div class="lb-header">
-      <div class="lb-title">&#9733; SCOREBOARD<small>スコアボード（この端末）</small></div>
-      <button class="lb-close" id="lbClose" type="button">&#10005;</button>
-    </div>
-    <div class="lb-scroll"><div id="leaderList"></div></div>
-    <div class="lb-footer">
-      <button class="lb-btn"    id="lbClear" type="button">RESET<small>リセット</small></button>
-      <button class="lb-btn ok" id="lbDone"  type="button">CLOSE<small>閉じる</small></button>
+    <div class="arc-play">
+    <button type="button" id="startBtn" class="arc-btn arc-btn--big arc-btn--pink">PLAY<small>スタート</small></button>
+      <ul id="homeStats" class="arc-stats"></ul>
+    <button type="button" id="homeRecordsBtn" class="arc-btn ">RECORDS<small>きろく</small></button>
     </div>
   </div>
-</div>
+</section>
 
-<!-- MEMORY HALL -->
-<div id="memoryOverlay">
-  <div class="memory-card">
-    <div class="memory-header">
-      <div class="memory-title">MEMORY HALL<small>きろくのへや · Your Booha Blocks history</small></div>
-      <button class="memory-close" id="memoryClose" type="button">&#10005;</button>
-    </div>
-    <div class="memory-scroll">
-      <div class="hall-grid">
-        <div class="hall-stat"><strong class="hall-value" id="hallBestScore">0</strong><span>BEST</span><small>最高スコア</small></div>
-        <div class="hall-stat"><strong class="hall-value" id="hallBestLines">0</strong><span>LINES</span><small>最高ライン</small></div>
-        <div class="hall-stat"><strong class="hall-value" id="hallBestCombo">0</strong><span>COMBO</span><small>最高コンボ</small></div>
-        <div class="hall-stat"><strong class="hall-value" id="hallRuns">0</strong><span>RUNS</span><small>プレイ回数</small></div>
-        <div class="hall-stat"><strong class="hall-value" id="hallTotalLines">0</strong><span>TOTAL</span><small>累計ライン</small></div>
-      </div>
-      <div class="memory-section-title"><span>RECENT RUNS</span><small>最近のプレイ</small></div>
-      <div id="memoryRecentList"></div>
-    </div>
-    <div class="memory-footer">
-      <button id="memoryLocalBtn" type="button">LOCAL SCORES<small>この端末のランキング</small></button>
-      <button id="memoryDone" type="button">CLOSE<small>閉じる</small></button>
-    </div>
+<div id="countScreen" class="arc-screen" aria-live="assertive" hidden><strong id="countNumber" class="arc-title"></strong></div>
+
+<section id="pauseScreen" class="arc-screen arc-split" role="dialog" aria-modal="true" aria-label="Pause / ちょっと きゅうけい" hidden>
+  <img class="arc-side arc-side--left side-booha" src="./assets/img/booha_ghost.webp" alt="">
+  <span class="arc-side arc-side--right side-piece tiles" data-tiles=".T./TtT" aria-hidden="true"></span>
+  <div class="arc-head">
+    <h2 id="pauseTitle" class="arc-title"></h2>
+    <p class="arc-jp">ちょっと きゅうけい</p>
+    <ul id="pauseStats" class="arc-stats"></ul>
   </div>
-</div>
+  <div class="arc-menu">
+    <button type="button" id="resumeBtn" class="arc-btn arc-btn--big arc-btn--pink">RESUME<small>つづける</small></button>
+    <button type="button" id="restartBtn" class="arc-btn arc-btn--gold">RESTART<small>はじめから</small></button>
+    <button type="button" id="pauseSoundBtn" class="arc-btn is-half" aria-pressed="true">SOUND ON<small>サウンド オン</small></button>
+    <button type="button" id="pauseHelpBtn" class="arc-btn is-half">HOW TO PLAY<small>あそびかた</small></button>
+    <button type="button" id="pauseExitBtn" class="arc-btn arc-btn--red">EXIT<small>カラスキーに もどる</small></button>
+  </div>
+</section>
 
+<section id="overScreen" class="arc-screen arc-split" role="dialog" aria-modal="true" aria-label="Game over / おしまい" hidden>
+  <img class="arc-side arc-side--left side-sad" src="./assets/feed/boo-sad.webp" alt="">
+  <img class="arc-side arc-side--left side-booha" src="./assets/img/booha_ghost.webp" alt="">
+  <span class="arc-side arc-side--right side-piece tiles" data-tiles=".T./TtT" aria-hidden="true"></span>
+  <div class="arc-head">
+    <h2 id="overTitle" class="arc-title"></h2>
+    <p id="overJp" class="arc-jp"></p>
+    <ul id="overStats" class="arc-stats"></ul>
+  </div>
+  <div class="arc-menu">
+    <button type="button" id="againBtn" class="arc-btn arc-btn--big arc-btn--pink">TRY AGAIN<small>もういちど</small></button>
+    <button type="button" id="overNameBtn" class="arc-btn is-half">ADD NAME<small>なまえを のこす</small></button>
+    <button type="button" id="overRecordsBtn" class="arc-btn is-half">RECORDS<small>きろく</small></button>
+    <button type="button" id="overExitBtn" class="arc-btn arc-btn--red">EXIT<small>カラスキーに もどる</small></button>
+  </div>
+</section>
+
+<section id="askScreen" class="arc-screen arc-split" role="dialog" aria-modal="true" aria-label="Are you sure? / いい？" hidden>
+  <div class="arc-head">
+    <h2 id="askTitle" class="arc-title"></h2>
+    <p id="askJp" class="arc-jp"></p>
+    <p id="askNote" class="arc-note"></p>
+  </div>
+  <div class="arc-menu">
+    <button type="button" id="askNoBtn" class="arc-btn arc-btn--big arc-btn--pink">KEEP PLAYING<small>つづける</small></button>
+    <button type="button" id="askYesBtn" class="arc-btn arc-btn--gold">RESTART<small>はじめから</small></button>
+  </div>
+</section>
+
+<section id="nameScreen" class="arc-screen arc-split" role="dialog" aria-modal="true" aria-label="Add your name / なまえを のこす" hidden>
+  <div class="arc-head">
+    <h2 id="nameTitle" class="arc-title"></h2>
+    <p class="arc-note">For the scoreboard on this device<small>この たんまつの スコアボードに のこるよ</small></p>
+    <input id="nameInput" class="name-input" type="text" inputmode="text" aria-label="Name / なまえ"
+      autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ブーハー" maxlength="18">
+  </div>
+  <div class="arc-menu">
+    <button type="button" id="nameOkBtn" class="arc-btn arc-btn--big arc-btn--pink">SAVE<small>ほぞんする</small></button>
+    <button type="button" id="nameBackBtn" class="arc-btn ">BACK<small>もどる</small></button>
+  </div>
+</section>
+
+<section id="recordsScreen" class="arc-screen arc-lists" role="dialog" aria-modal="true" aria-label="Records / きろく" hidden>
+  <h2 id="recordsTitle" class="arc-title"></h2>
+  <ul id="recordsStats" class="arc-stats"></ul>
+  <ol id="recentList" class="arc-list" aria-label="Recent runs / さいきんの プレイ"></ol>
+  <div class="arc-menu">
+    <button type="button" id="boardBtn" class="arc-btn is-half">SCOREBOARD<small>スコアボード</small></button>
+    <button type="button" id="recordsBackBtn" class="arc-btn arc-btn--pink is-half">BACK<small>もどる</small></button>
+  </div>
+</section>
+
+<section id="boardScreen" class="arc-screen arc-lists" role="dialog" aria-modal="true" aria-label="Scoreboard / スコアボード" hidden>
+  <h2 id="boardTitle" class="arc-title"></h2>
+  <p class="arc-jp">この たんまつの スコアボード</p>
+  <ol id="boardList" class="arc-list is-ranked"></ol>
+  <div class="arc-menu">
+    <button type="button" id="boardResetBtn" class="arc-btn arc-btn--red is-half">RESET<small>ぜんぶ けす</small></button>
+    <button type="button" id="boardBackBtn" class="arc-btn arc-btn--pink is-half">BACK<small>もどる</small></button>
+  </div>
+</section>
+
+<section id="helpScreen" class="arc-screen arc-screen--help" role="dialog" aria-modal="true" aria-label="How to play / あそびかた" hidden>
+  <h2 id="helpTitle" class="arc-title"></h2>
+  <ul class="arc-help">
+    <li><span class="arc-pic pic--move"><b>&lsaquo;</b><b>&rsaquo;</b><span class="tiles" data-tiles=".T./TtT"></span></span>Move left and right<small>よこに うごかす</small></li>
+    <li><span class="arc-pic pic--turn"><span class="tiles" data-tiles="..L/LlL"></span></span>Turn it around<small>くるっと まわす</small></li>
+    <li><span class="arc-pic pic--drop"><b>&darr;</b><span class="tiles" data-tiles="oO/OO"></span></span>DROP: tap or hold<small>ドロップ：タップか ながおし</small></li>
+    <li><span class="arc-pic pic--line"><span class="tiles" data-tiles="JJIIZ.Oo/SSLLLTTT"></span></span>Fill a line to clear it<small>よこに そろえると きえる</small></li>
+    <li><span class="arc-pic pic--special"><span class="tiles" data-tiles=".B..3/BBB333"></span></span>Bombs and 3x are lucky<small>ボムと 3x は ラッキー！</small></li>
+    <li><span class="arc-pic pic--flip"><b>&uarr;</b><span class="tiles" data-tiles="sS./.SS"></span></span>FLIP! Blocks fall up<small>フリップ！ うえに おちるよ</small></li>
+  </ul>
+    <button type="button" id="helpCloseBtn" class="arc-btn arc-btn--big arc-btn--pink">OK!<small>わかった！</small></button>
+</section>
+
+<script src="./js/arcade-menu.js"></script>
 <script src="./js/blocks-data.js"></script>
 <script src="./js/blocks-rooms.js"></script>
 <script src="./js/blocks-songs.js"></script>
@@ -255,6 +247,7 @@
 <script src="./js/blocks-events.js"></script>
 <script src="./js/blocks-draw.js"></script>
 <script src="./js/blocks-engine.js"></script>
+<script src="./js/blocks-menu.js"></script>
 <script src="./js/blocks-main.js"></script>
 </body>
 </html>

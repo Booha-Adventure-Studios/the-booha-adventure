@@ -218,7 +218,6 @@ async function runtimeCacheAudit() {
     'booha-dash/index.html', 'booha-dash/play.html',
     'booha-dash/dash-course.js', 'booha-dash/dash-engine.js',
     'booha-dash/dash-draw.js', 'booha-dash/dash-music.js', 'booha-dash/dash-menu.js', 'booha-dash/dash-main.js',
-    'theme/arcade-menu.css', 'js/arcade-menu.js',
     ...fs.readdirSync(path.join(ROOT, 'booha-dash/art')).map(name => 'booha-dash/art/' + name),
     'assets/invaders/booha-invad-1.webp', 'assets/invaders/green-boo.webp',
     'assets/invaders/purple-boo.webp', 'assets/invaders/blue-boo.webp',

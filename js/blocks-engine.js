@@ -400,14 +400,13 @@ function submitBlockRun(){
     lines:linesTotal, level:currentLevel, maxCombo,
     recentRun:{lines:linesTotal, level:currentLevel, maxCombo, time:elapsedMs, completed:linesTotal>0}
   }}));
-  updateMemoryCard();
 }
 function finalizeGameOver(){
   if(isGameOver)return;
   isEnding=false;isGameOver=true;
   clearPops();
   ctx.fillStyle='#000';ctx.fillRect(0,0,CW,CH);
-  shakeMag=0;shakeFrames=0;openNameOverlay();
+  shakeMag=0;shakeFrames=0;showGameOver();
   // Preserve the previous best from before submission for the result jingle.
   try{
     const prevBest=resultPreviousBest;

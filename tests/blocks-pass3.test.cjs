@@ -34,7 +34,7 @@ function boot(reducedMotion=false){
   }
   const document={
     getElementById:node,documentElement:node('root'),body:node('body'),
-    hidden:false,addEventListener:(name,listener)=>{documentEvents[name]=listener;},dispatchEvent:event=>{if(event.type==='booha:gameEnd')submitted.push(event.detail);},
+    hidden:false,addEventListener:(name,listener)=>{const before=documentEvents[name];documentEvents[name]=event=>{before?.(event);listener(event);};},dispatchEvent:event=>{if(event.type==='booha:gameEnd')submitted.push(event.detail);},
     createElement:()=>{const sprite={getContext:()=>ctx};sprites.push(sprite);return sprite;}
   };
   class Audio{
@@ -137,8 +137,7 @@ for(const [name,multiplier] of [['X2',2],['X3',3]]){
 for(const id of ['moveLeftBtn','moveRightBtn','rotateBtn','moveDownBtn','hardDropBtn']){
   assert.match(html,new RegExp('<button[^>]*id="'+id+'"[^>]*aria-label='));
 }
-assert.match(html,/<button[^>]*class="start-tap menu-label"/);
-assert.match(read('js/blocks-main.js'),/<button[^>]*class="start-tap menu-label"/);
+assert.match(html,/<button[^>]*id="startBtn"/);
 run("hardReset();gameStarted=true;piece=mkPiece('T');piece.row=5");
 const col=run('piece.col');
 node('moveLeftBtn').events.click({detail:0});
@@ -158,29 +157,6 @@ assert.equal(prevented,false,'focused button receives native Space activation');
 assert.equal(run('piece.row'),6);
 node('hardDropBtn').events.click({detail:0});
 assert.ok(run('playfield.some(row=>row.some(Boolean))'));
-run('gameStarted=false;starting=false');
-node('startOverlay').events.click({detail:0,target:{closest:()=>true},preventDefault:noop,stopPropagation:noop});
-assert.equal(run('starting'),true,'keyboard click starts the countdown');
-
-// Personal memory must never borrow another player's device scoreboard.
-run(`localStorage.getItem=()=>JSON.stringify([{name:'Other student',score:9000,lines:40,level:5,at:1}]);
-  window.BoohaAdventure={scores:{getEntry:()=>({highScore:0,bestLines:0,attempts:0,recentRuns:[]})}};
-  updateMemoryCard();renderMemoryHall()`);
-for(const id of ['memoryBestScore','memoryBestLines','memoryRuns','hallBestLines','hallRuns','hallTotalLines']){
-  assert.equal(Number(node(id).textContent),0,id);
-}
-assert.equal(node('hallBestScore').textContent,'0');
-assert.match(node('memoryRecentList').innerHTML,/No memories yet/);
-run('window.BoohaAdventure=undefined;updateMemoryCard();renderMemoryHall()');
-assert.equal(node('memoryBestScore').textContent,0);
-assert.match(node('memoryRecentList').innerHTML,/No memories yet/);
-run(`window.BoohaAdventure={scores:{getEntry:()=>({highScore:200,bestLines:2,attempts:1,totalLines:2,recentRuns:[{score:200,lines:2}]})}};
-  updateMemoryCard();renderMemoryHall()`);
-assert.equal(node('memoryBestScore').textContent,200);
-assert.equal(node('hallRuns').textContent,1);
-assert.match(node('memoryRecentList').innerHTML,/200/);
-assert.equal(run('getBoard()[0].score'),9000,'device scoreboard remains available');
-
 // Fever doubles or triples the whole clear, including its combo bonus.
 for(const multiplier of [1,2,3]){
   const {run:scoreRun}=boot();
@@ -197,37 +173,11 @@ for(const multiplier of [1,2,3]){
   assert.equal(submitted.length,1);
   assert.equal(submitted[0].score,1234);
   assert.equal(submitted[0].lines,4);
-  n('headerExitBtn').events.click({detail:0});
-  assert.equal(r('window.location.href'),'karasuki.html?room=room_02');
+  r('showGameOver=()=>{}');       // the screens have their own test: arcade-menus-blocks.test.cjs
   r('finalizeGameOver();finalizeGameOver()');
   assert.equal(submitted.length,1);
   r('hardReset();gameStarted=true;score=200;triggerGameOver()');
   assert.equal(submitted.length,2,'a new run is recorded independently');
-}
-
-// Help keeps gameplay paused even if the header Pause button is activated.
-// Closing Help restores the pause state with which it was opened.
-{
-  const {run:r,node:n}=boot();
-  const click=id=>n(id).events.click({detail:0});
-  click('helpBtn');
-  assert.equal(r('isPaused'),true);
-  click('pauseBtn');
-  assert.equal(r('isPaused'),true);
-  assert.equal(n('helpOverlay').style.display,'flex');
-  click('helpClose');
-  assert.equal(r('isPaused'),false);
-  click('pauseBtn');
-  assert.equal(n('pauseOverlay').style.display,'flex');
-  click('helpBtn');click('helpClose');
-  assert.equal(r('isPaused'),true);
-  assert.equal(n('pauseOverlay').style.display,'flex');
-  click('trophyBtn');click('memoryClose');
-  assert.equal(r('isPaused'),true,'closing Memory Hall restores the pause');
-  click('pauseResumeBtn');
-  assert.equal(r('isPaused'),false);
-  click('pauseBtn');click('pauseExitBtn');
-  assert.equal(r('window.location.href'),'karasuki.html?room=room_02');
 }
 
 // Holding Space drops only one piece, while a fresh keypress drops the next.
@@ -239,16 +189,6 @@ for(const multiplier of [1,2,3]){
   assert.equal(r('playfield.flat().filter(Boolean).length'),4);
   key(false);
   assert.equal(r('playfield.flat().filter(Boolean).length'),8);
-}
-
-// A native keyboard click on the start screen Exit button also works when
-// its bilingual child label is the pointer target.
-{
-  const {run:r,node:n}=boot();
-  r('gameStarted=false');
-  const target={closest:selector=>selector==='#startExitBtn'?{}:null};
-  n('startOverlay').events.click({detail:0,target,preventDefault:noop,stopPropagation:noop});
-  assert.equal(r('window.location.href'),'karasuki.html?room=room_02');
 }
 
 const calm=boot(true).run;

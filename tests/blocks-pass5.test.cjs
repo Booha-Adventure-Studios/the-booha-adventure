@@ -47,6 +47,7 @@ async function main(){
   box.window=box;vm.createContext(box);
   scripts.forEach(file=>vm.runInContext(read(file),box,{filename:file}));
   const run=code=>vm.runInContext(code,box);
+  run('setPaused=on=>on?pauseRun():resumeLoop()');   // no screens here: see arcade-menus-blocks.test.cjs
   const score=JSON.parse(run('JSON.stringify(BLOCK_SONGS)'));
   assert.equal(Object.keys(score).length,8);
   assert.equal(new Set(Object.values(score).map(song=>JSON.stringify(song.melody))).size,8,'each mood has its own melody');
