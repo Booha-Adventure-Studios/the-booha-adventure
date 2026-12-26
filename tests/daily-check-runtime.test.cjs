@@ -247,8 +247,30 @@ context.window.Audio = FakeAudio;
 vm.createContext(context);
 // index.html and profile.html load js/core/media-config.js before daily-check.js.
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'core', 'media-config.js'), 'utf8'), context, { filename: 'js/core/media-config.js' });
+vm.runInContext(fs.readFileSync(path.join(ROOT, 'js/daily-check-guard.js'), 'utf8'), context, { filename: 'js/daily-check-guard.js' });
+// Stand-in for js/daily-check-sound.js: remembers what was played.
+const sounds = { log: [], hushed: false };
+context.window.DailyCheckSound = {
+  wake() {}, quiet(on) { sounds.hushed = !!on; },
+  play(name) { if (!sounds.hushed) sounds.log.push(name); },
+};
 vm.runInContext(source, context, { filename: 'js/daily-check.js' });
 const daily = context.window.BoohaDailyCheck;
+
+// Plays one card the way a student does: hear it, wait for their turn, Next.
+function nextIn(root) { return findDescendant(root, child => child.classList.contains('dc-next')); }
+function finishCard(root, name = 'card') {
+  advance(700);
+  FakeAudio.last.emit('playing');
+  assert.ok(!nextIn(root), `${name}: no Next while the voice plays`);
+  advance(600);
+  FakeAudio.last.emit('ended');
+  assert.ok(!nextIn(root), `${name}: no Next while it is their turn`);
+  advance(5000);
+  const next = nextIn(root);
+  assert.ok(next, `${name} must offer Next; children: ${root.children.map(child => child.className).join(',')}`);
+  next.click();
+}
 
 (async () => {
   const content = await daily.loadContent('pb');
@@ -284,6 +306,7 @@ const daily = context.window.BoohaDailyCheck;
   assert.strictEqual(daily.streak(), 1);
 
   let completionPct = null;
+  clock = { now: 0, timers: [] };
   daily.run({
     curr: 'pb',
     recordSkipOnCancel: false,
@@ -296,18 +319,14 @@ const daily = context.window.BoohaDailyCheck;
   assert.ok(root, 'Daily Check runner must mount its real overlay');
 
   // Five cards in each of the three review sections.
-  for (let i = 0; i < 15; i += 1) {
-    const next = root.children.find(child => child.classList.contains('dc-btn'));
-    assert.ok(next, `review card ${i + 1} must expose a next button; children: ${root.children.map(child => child.className).join(',')}`);
-    if (i === 14) clock = { now: 0, timers: [] };   // the quiz runs on the hand-driven clock
-    next.click();
-  }
+  for (let i = 0; i < 15; i += 1) finishCard(root, `review card ${i + 1}`);
 
   // The five quiz choices advance through the real timer callbacks,
   // regardless of whether the first choice is correct.
   for (let i = 0; i < 5; i += 1) {
     advance(400);
     FakeAudio.last.emit('ended');   // a listening question opens once its clip has played
+    advance(1600);                  // a reading one after a moment to read
     const choice = findDescendant(root, child => child.classList.contains('dc-choice'));
     assert.ok(choice, `quiz question ${i + 1} must expose choices; children: ${root.children.map(child => child.className).join(',')}`);
     choice.click();
@@ -440,10 +459,7 @@ const daily = context.window.BoohaDailyCheck;
     daily.run({ curr: 'pb', recordSkipOnCancel: false, onDone(pct) { result = pct; } });
     await settle();
     for (let i = 0; i < 15; i += 1) {
-      advance(700);
-      FakeAudio.last.emit('ended');
-      advance(5000);
-      overlayNow().children.find(child => child.classList.contains('dc-btn')).click();
+      finishCard(overlayNow());
     }
     return { result: () => result };
   }
@@ -451,6 +467,7 @@ const daily = context.window.BoohaDailyCheck;
   function skipToListening() {
     while (choicesNow().length && !isListening()) {
       const answered = choicesNow()[0];
+      for (let ms = 0; ms < 1550; ms += 50) advance(50);
       answered.click();
       // Small steps, so the listening question is caught before its clip starts.
       for (let ms = 0; ms < 7000 && choicesNow()[0] === answered; ms += 50) advance(50);
@@ -461,6 +478,7 @@ const daily = context.window.BoohaDailyCheck;
     for (let i = 0; i < 5 && choicesNow().length; i += 1) {
       advance(400);
       if (isListening()) FakeAudio.last.emit('ended');
+      advance(1600);
       choicesNow()[0].click();
       advance(6000);
     }
@@ -547,7 +565,7 @@ const daily = context.window.BoohaDailyCheck;
     FakeAudio.refuse = null;
     assert.ok(!isListening(), `${how}: becomes a reading question`);
     assert.strictEqual(choicesNow().length, 4);
-    assert.ok(choicesNow().every(c => !c.classList.contains('locked') && !japanese(c.textContent)), 'reading choices are English and open');
+    assert.ok(choicesNow().every(c => c.classList.contains('locked') && !japanese(c.textContent)), 'reading choices are English, and closed for a moment');
     choicesNow()[0].click();
     assert.ok(!choicesNow().some(c => /right|wrong/.test(c.className)), 'a tap meant for the old choices is ignored');
     advance(500);
@@ -581,15 +599,47 @@ const daily = context.window.BoohaDailyCheck;
   daily.run({ curr: 'pb', recordSkipOnCancel: false });
   await new Promise(resolve => setImmediate(resolve));
   await new Promise(resolve => setImmediate(resolve));
-  const overlay = body.children.find(child => child.className.includes('dc-root'));
+  const overlay = overlayNow();
+  const headNow = () => findDescendant(overlayNow(), child => child.classList.contains('dc-head')).textContent;
+  const numberNow = () => (findDescendant(overlayNow(), child => child.classList.contains('dc-three')) || {}).textContent;
+  const wordsNow = () => { const en = findDescendant(overlayNow(), child => child.classList.contains('dc-en')); return en.children.map(c => c.textContent).filter(Boolean).join(' '); };
+  const tapScreen = (target = overlayNow()) => { for (const f of overlayNow().listeners.pointerdown || []) f({ target }); };
+
+  /* ── Listen, YOUR TURN 3-2-1, then Next. Vocabulary too. ── */
+  advance(700);
+  assert.strictEqual(headNow(), 'LISTEN');
+  FakeAudio.last.duration = 2;
+  FakeAudio.last.emit('playing');
+  advance(2000);
+  FakeAudio.last.emit('ended');
+  assert.strictEqual(headNow(), 'YOUR TURN', 'a word gets its own turn');
+  assert.ok(!numberNow(), 'the words land first');
+  advance(260);
+  assert.strictEqual(numberNow(), '3');
+  advance(350);
+  assert.strictEqual(numberNow(), '2');
+  advance(350);
+  assert.strictEqual(numberNow(), '1');
+  advance(350);
+  assert.ok(!numberNow(), 'the count disappears');
+  assert.ok(findDescendant(overlay, c => c.classList.contains('dc-en')).classList.contains('turn'), 'the green sweep starts');
+  advance(2900);
+  assert.ok(!nextIn(overlay), 'a two-second clip gives three seconds to say it');
+  advance(200);
+  assert.ok(nextIn(overlay), 'then Next appears');
+  nextIn(overlay).click();
+  assert.ok(nextIn(overlay), 'a tap that was already coming down does not press it');
+
+  /* ── ▶ cooldown ── */
+  advance(500);
   const play = findDescendant(overlay, child => child.classList.contains('dc-audio'));
-  assert.ok(play, 'a card must show its play button');
+  assert.ok(play, 'Listen comes back with Next');
   const base = FakeAudio.plays;
   const mash = () => { for (let i = 0; i < 20; i += 1) play.click(); return FakeAudio.plays - base; };
-  assert.strictEqual(mash(), 1, 'mashing before the clip starts plays it once');
+  assert.strictEqual(mash(), 1, 'mashing Listen plays it once');
   FakeAudio.last.emit('playing');
   advance(700);
-  assert.strictEqual(mash(), 1, 'mashing during the clip never restarts it, and the opening autoplay does not double it');
+  assert.strictEqual(mash(), 1, 'mashing during the clip never restarts it');
   FakeAudio.last.emit('ended');
   assert.ok(play.classList.contains('locked'), 'the button dims while it rests');
   advance(1400);
@@ -601,9 +651,99 @@ const daily = context.window.BoohaDailyCheck;
   assert.strictEqual(mash(), 3, 'a failed clip can be tried again at once');
   advance(2600);
   assert.strictEqual(mash(), 4, 'a clip that never starts can be tried again');
+  for (let i = 0; i < 30; i += 1) tapScreen();
+  assert.strictEqual(headNow(), 'GOOD!', 'taps on a ready card are never mashing');
+
+  /* ── Mashing ── */
+  const firstWord = daily.buildDay(await daily.loadContent('pb')).picks.vocab[0].en;
+  nextIn(overlay).click();
+  const second = wordsNow();
+  for (let i = 0; i < 12; i += 1) tapScreen();
+  assert.strictEqual(headNow(), 'LISTEN', 'taps while the clip is still loading do not count');
+  FakeAudio.last.emit('playing');
+  advance(500);
+  tapScreen();
+  assert.strictEqual(headNow(), 'LISTEN', 'one early tap is nothing');
+  tapScreen();
+  assert.strictEqual(headNow(), 'TOO FAST!');
+  advance(1400);
+  assert.strictEqual(headNow(), 'LISTEN', 'the warning goes away');
+  advance(4000);
+  assert.strictEqual(sounds.log.filter(name => name === 'warn').length, 1, 'the warning is heard');
+  sounds.log.length = 0;
+  for (let i = 0; i < 3; i += 1) tapScreen();
+  assert.strictEqual(headNow(), 'TOO FAST!', 'warned again on the same card');
+  assert.ok(!sounds.log.includes('warn'), 'but the warning sound plays only once a card');
+  for (let i = 0; i < 3; i += 1) tapScreen();
+  assert.strictEqual(headNow(), 'BOOHA IS ANGRY!');
+  assert.ok(sounds.log.includes('angry') && sounds.hushed, 'he growls once, then every effect is off');
+  const againNow = () => findDescendant(overlayNow(), child => child.classList.contains('dc-again'));
+  advance(4900);
+  assert.ok(!againNow(), 'a short wait');
+  advance(200);
+  againNow().click();
+  assert.ok(againNow(), 'mashing does not press Try again either');
+  advance(500);
+  againNow().click();
+  assert.strictEqual(wordsNow(), firstWord, 'back to the first of the five');
+  assert.notStrictEqual(second, firstWord);
+  assert.ok(findDescendant(overlayNow(), child => child.classList.contains('dc-quiet')));
+
+  // Closing and opening again does not calm him down; finishing five cards does.
+  findDescendant(overlayNow(), child => child.classList.contains('dc-close')).click();
+  sounds.hushed = false;
+  daily.run({ curr: 'pb', recordSkipOnCancel: false });
+  await settle();
+  assert.ok(sounds.hushed, 'still angry');
+  for (let i = 0; i < 4; i += 1) finishCard(overlayNow());
+  assert.ok(sounds.hushed);
+  finishCard(overlayNow());
+  assert.ok(!sounds.hushed, 'five cards done properly: effects are back');
+
+  // A broken clip: read it instead, and never angry.
+  advance(700);
+  FakeAudio.last.emit('error');
+  assert.strictEqual(headNow(), 'READ');
+  for (let i = 0; i < 20; i += 1) tapScreen();
+  assert.strictEqual(headNow(), 'READ', 'a broken clip is not the student\'s fault');
+  advance(20000);
+  assert.ok(nextIn(overlayNow()), 'and nobody gets stuck');
+  nextIn(overlayNow()).click();
+  // A clip that never starts.
+  advance(6100);
+  assert.strictEqual(headNow(), 'READ');
+  advance(20000);
+  nextIn(overlayNow()).click();
+  for (let i = 0; i < 8; i += 1) finishCard(overlayNow());
+
+  // The quiz: anger keeps the answers already given and returns to the same question.
+  const onDot = () => { const bar = findDescendant(overlayNow(), child => child.classList.contains('dc-bar')); return bar.attributes['aria-label']; };
+  advance(400);
+  if (isListening()) FakeAudio.last.emit('ended');
+  advance(1600);
+  choicesNow()[0].click();
+  for (let ms = 0; ms < 7000 && onDot() === 'Quiz 1 / 5'; ms += 50) advance(50);
+  assert.strictEqual(onDot(), 'Quiz 2 / 5');
+  advance(460);
+  if (isListening()) FakeAudio.last.emit('playing');
+  for (let i = 0; i < 6; i += 1) tapScreen();
+  assert.strictEqual(headNow(), 'BOOHA IS ANGRY!');
+  advance(5600);
+  againNow().click();
+  assert.strictEqual(onDot(), 'Quiz 2 / 5', 'not a second try at question 1');
+  save.meta.checkIn = {};
+  for (let i = 0; i < 4; i += 1) {
+    advance(400);
+    if (isListening()) FakeAudio.last.emit('ended');
+    advance(1600);
+    choicesNow()[0].click();
+    advance(6000);
+  }
+  assert.strictEqual(daily.todaySummary().st, 'done', 'an angry check that is finished properly counts');
+  assert.ok(!sounds.hushed);
   clock = null;
 
-  console.log('Daily Check runtime passed: content loading, day construction, skip/first-attempt/retake records, full 15-card runner, five-question quiz, completion, sync checkpoint, the three-check deal, same-Japanese choices, the listening questions and their fallbacks, the week change at midnight, and the play-button cooldown hold.');
+  console.log('Daily Check runtime passed: content loading, day construction, skip/first-attempt/retake records, full 15-card runner, five-question quiz, completion, sync checkpoint, the three-check deal, same-Japanese choices, the listening questions and their fallbacks, the week change at midnight, the speaking turn and its 3-2-1, the play-button cooldown, and the mashing rules hold.');
 })().catch(error => {
   console.error(error);
   process.exitCode = 1;

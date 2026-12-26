@@ -133,9 +133,9 @@ assert.ok(/#app \{[^}]*var\(--seasonal-background-1, url\('\.\.\/assets\/img\/ba
 assert.ok(/html\[data-season="christmas"\] #startScene \{[^}]*var\(--seasonal-background-1, url\('\.\.\/assets\/img\/background-1\.webp'\)\)/.test(hubCss),
   'the Christmas start scene uses the seasonal hub background');
 const dailyCheck = read('js/daily-check.js');
-assert.strictEqual((dailyCheck.match(/var\(--seasonal-background-1, url\('assets\/img\/background-1\.webp'\)\)/g) || []).length, 3,
+assert.strictEqual((dailyCheck.match(/var\(--seasonal-background-1, url\('\$\{BASE\}assets\/img\/background-1\.webp'\)\)/g) || []).length, 3,
   'all three Daily Check backgrounds use the seasonal hub background');
-assert.ok(!/[^(]url\('assets\/img\/background-1\.webp'\)/.test(dailyCheck.replace(/var\(--seasonal-background-1, url\('assets\/img\/background-1\.webp'\)\)/g, '')),
+assert.ok(!/[^(]url\('(?:\$\{BASE\})?assets\/img\/background-1\.webp'\)/.test(dailyCheck.replace(/var\(--seasonal-background-1, url\('\$\{BASE\}assets\/img\/background-1\.webp'\)\)/g, '')),
   'Daily Check has no plain hub background left');
 const homework = read('homework.html');
 assert.ok(homework.includes("var(--seasonal-hw-background-1, url('assets/img/hw-background-1.webp'))"), 'homework uses the seasonal background');

@@ -1901,6 +1901,7 @@ function launchDailyCheck(opts) {
     // that same curriculum. A fresh day still gets the normal class picker.
     curr: today.done ? (today.curr || BoohaDailyCheck.knownCurr()) : null,
     mode: today.done ? 'retake' : 'check',
+    doneLabel: 'ハブへ',
     onDone: () => { try { jumpToHub(); } catch (e) { showScene(hubScene); } },
     // × or a technical failure: back to the opening, which re-renders.
     onCancel: renderDailyCheckOpening
@@ -2211,6 +2212,8 @@ window.addEventListener('pageshow', ev => {
 <script src="js/core/curriculum.js"></script>
 <script src="js/sync-client.js"></script>
 <script src="js/core/day-record.js"></script>
+<script src="js/daily-check-sound.js"></script>
+<script src="js/daily-check-guard.js"></script>
 <script src="js/daily-check.js"></script>
 <script src="js/core/visit-days.js"></script>
 <script src="js/core/homework-store.js"></script>

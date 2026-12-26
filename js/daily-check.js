@@ -8,9 +8,13 @@
    kept as an event the Adventure Log shows.
 
    Flow (≈3–4 min, all tap, no typing):
-     5 vocab (tap-through, audio) → 5 sentences → 5 questions → 5-item quiz
+     5 vocab → 5 sentences → 5 questions → 5-item quiz
      (2 listening: hear it, pick the Japanese; 2 reading; 1 older word)
-     → stamp + small celebration → fade straight to hub.
+     → today's charm → fade straight to hub.
+   Every card: LISTEN (gold sweeps through the English with the voice)
+     → YOUR TURN, 3-2-1 → green sweeps while the student says it → NEXT.
+   Effects are in js/daily-check-sound.js, the mashing rules in
+   js/daily-check-guard.js. The check still works if either is missing.
 
    Records to  booha_save.meta.checkIn[<todayKey>]  =
        { st:'done'|'skip', pct:<first 0-100|null>, curr, ts:<first ms>,
@@ -46,6 +50,11 @@
    ═══════════════════════════════════════════════════════════════════════ */
 window.BoohaDailyCheck = (function () {
   'use strict';
+
+  // Where the app lives, so the check also works from curriculum/<class>/ pages.
+  const SELF = typeof document !== 'undefined' && document.currentScript ? document.currentScript.src || '' : '';
+  const BASE = /js\/daily-check\.js/.test(SELF) ? SELF.replace(/js\/daily-check\.js.*$/, '') : '';
+  const fromBase = url => (/^(?:[a-z]+:|\/)/i.test(url) ? url : BASE + url);
 
   /* ── Config mirrors deck-core / curriculum-config ────────────────────── */
   const AUDIO_ROOT = window.BOOHA_MEDIA.audioRoot; // js/core/media-config.js
@@ -377,7 +386,7 @@ window.BoohaDailyCheck = (function () {
         (SPACED_REVIEW_MAX_WEEKS - SPACED_REVIEW_MIN_WEEKS + 1)
       );
       const week = weekInfoWeeksAgo(currentWeek, weeksAgo);
-      const url = `content/${curr}/${week.monthSlug}/vocab.json`;
+      const url = `${BASE}content/${curr}/${week.monthSlug}/vocab.json`;
       const res = await fetch(url);
       if (!res.ok) throw new Error(`spaced vocab ${res.status}`);
       const data = await res.json();
@@ -399,7 +408,7 @@ window.BoohaDailyCheck = (function () {
     // from three network round trips to the slowest one, which matters on
     // classroom Wi-Fi and older tablets.
     const entries = await Promise.all(TYPES.map(async type => {
-      const url = `content/${curr}/${wi.monthSlug}/${type}.json`;
+      const url = `${BASE}content/${curr}/${wi.monthSlug}/${type}.json`;
       const res = await fetch(url);
       if (!res.ok) throw new Error(`${type} ${res.status}`);
       const data = await res.json();
@@ -546,123 +555,141 @@ window.BoohaDailyCheck = (function () {
 
   let styleInjected = false;
 
-  /* ── Daily Pop (2026-11-13) ─────────────────────────────────────────────
-     Listening gate + bounce. つぎ unlocks only after the card's audio has
-     played (sentences/questions add a short "Your turn!" beat so students
-     repeat it). Tapping the locked button wobbles it and — at most once per
-     card, with a cooldown — Booha pops up with "Hey! Read and listen!".
-     The nag gives nothing and speeds nothing, so it can't be farmed.
-     If audio fails (offline / blocked) a text-length timer unlocks instead,
-     so nobody is ever stuck. Content, quiz, scoring and records unchanged. */
+  /* ── The card (Dec 2026) ────────────────────────────────────────────────
+     Three steps, and Next is not on the screen until the third:
+       listen  gold sweeps through the English while the recording plays
+       count   "YOUR TURN" pops and counts 3-2-1
+       say     green sweeps through it, half as long again as the recording
+       ready   Listen and Next appear
+     Tapping early shows "TOO FAST!"; keep going and Booha gets angry: effects
+     off, a short wait, and the same five cards again.
+     If a clip fails, gold sweeps at reading speed, so nobody is ever stuck,
+     and early taps on that card are not counted. */
   const GATE_CAP_MS = 12000;         // never wait longer than this for 'ended'
-  const SAY_MIN_MS = 1000, SAY_MAX_MS = 4000;
-  const NAG_COOLDOWN_MS = 2500;
-  const TAP_GRACE_MS = 450;          // laggy double-taps right after a card appears are ignored
+  const NO_SOUND_MS = 6000;          // a clip that hasn't started by now is read instead
+  const POP_MS = 250;                // YOUR TURN lands, then the count starts
+  const COUNT_MS = 350;              // each of 3, 2, 1
+  const SAY_STRETCH = 1.5;           // students get half as long again as the voice
+  const SAY_MIN_MS = 1200, SAY_MAX_MS = 9000;
+  const WARN_MS = 1300;
+  const ANGRY_MS = 5000;             // how long Booha stays on the screen
+  const ANSWER_LOCK_MS = 1500;       // reading answers open after this
+  const TAP_GRACE_MS = 450;          // laggy double-taps right after a change are ignored
   const PLAY_START_MS = 2500;        // a ▶ tap with no sound yet may be tried again after this
   const PLAY_REST_MS = 1500;         // ▶ rests this long after each clip
+  const PLAY_REST_ANGRY_MS = 3000;   // ... and this long while Booha is angry
   const LISTEN_STALL_MS = 8000;      // a listening clip with no progress this long becomes reading
   const SILENT_WAV = 'data:audio/wav;base64,UklGRnQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YVAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
   const POP_CSS = `
-    @keyframes dcCardIn{0%{opacity:0;transform:translateY(26px) scale(.86)}
-      60%{opacity:1;transform:translateY(-6px) scale(1.04)}80%{transform:translateY(2px) scale(.985)}
-      100%{opacity:1;transform:none}}
-    .dc-card{animation:dcCardIn .46s cubic-bezier(.3,1.4,.5,1) both;position:relative;}
-    .dc-dots{display:flex;gap:14px;margin:0 0 18px;}
-    .dc-dots .grp{display:flex;gap:5px;}
-    .dc-dot{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.2);
-      transition:background .25s,box-shadow .25s;}
-    .dc-dot.done{background:var(--pink2,#ff79d7);}
-    .dc-dot.on{background:var(--pink,#ff3bbd);box-shadow:0 0 0 3px rgba(255,255,255,.18),0 0 14px var(--pink,#ff3bbd);
-      animation:dcDotPop .5s cubic-bezier(.3,1.8,.5,1) both;}
-    @keyframes dcDotPop{0%{transform:scale(.4)}60%{transform:scale(1.6)}100%{transform:scale(1.25)}}
-    .dc-en .dc-w{display:inline-block;transition:color .18s,transform .18s,text-shadow .18s;}
-    .dc-en.karaoke{color:rgba(255,255,255,.5);}
-    .dc-en.karaoke .dc-w.lit{color:#fff;transform:translateY(-2px);
-      text-shadow:0 0 12px var(--pink,#ff3bbd);}
-    .dc-en.all-lit{color:#fff;}
-    .dc-audio{position:relative;}
-    .dc-audio.playing{animation:dcSpk .42s ease-in-out infinite alternate;}
-    .dc-audio.playing::after{content:'';position:absolute;inset:-4px;border-radius:50%;
-      border:3px solid var(--pink2,#ff79d7);animation:dcWave .84s ease-out infinite;pointer-events:none;}
-    @keyframes dcSpk{from{transform:scale(1)}to{transform:scale(1.1)}}
-    @keyframes dcWave{from{transform:scale(1);opacity:.9}to{transform:scale(1.9);opacity:0}}
+    @font-face{font-family:BoohaCheckTitle;font-weight:600;font-display:swap;src:url('${BASE}assets/fonts/cinzel-600.woff2') format('woff2');}
+    @font-face{font-family:BoohaCheckTitle;font-weight:900;font-display:swap;src:url('${BASE}assets/fonts/cinzel-900.woff2') format('woff2');}
+    .dc-root{--gold:#ffc45c;--green:#6ff0c0;--cream:#f3e3b8;
+      --title:BoohaCheckTitle,Georgia,'Hiragino Mincho ProN','Yu Mincho',serif;}
+    .dc-bar{position:absolute;left:68px;right:14px;top:calc(14px + var(--safe-top,0px));display:flex;
+      justify-content:space-between;max-width:980px;margin:0 auto;}
+    .dc-bar .grp{display:flex;flex-direction:column;align-items:center;gap:5px;}
+    .dc-bar .nm{font:600 clamp(.68rem,1.5vw,1rem)/1 var(--title);color:var(--cream);}
+    .dc-bar .row{display:flex;gap:clamp(3px,.6vw,7px);}
+    .dc-dot{width:clamp(8px,1.5vw,16px);height:clamp(8px,1.5vw,16px);border-radius:50%;background:rgba(255,255,255,.25);}
+    .dc-dot.done{background:var(--gold);}
+    .dc-dot.on{background:#fff;}
+    .dc-quiet{position:absolute;right:14px;top:calc(62px + var(--safe-top,0px));padding:7px 14px;border-radius:12px;
+      background:#7a1d12;border:2px solid #ff8a6a;font-weight:800;font-size:.86rem;line-height:1.3;}
+    .dc-head{margin:0;font:900 clamp(1.9rem,5.4vmin + .6rem,3.9rem)/1.1 var(--title);color:var(--cream);
+      text-shadow:0 3px 0 #1a120a,0 6px 14px #000;}
+    .dc-head.green{color:var(--green);} .dc-head.red{color:#ff9a7a;}
+    .dc-head.pop{animation:dcPop .42s cubic-bezier(.3,1.9,.5,1) both;}
+    @keyframes dcPop{0%{opacity:0;transform:scale(.35)}60%{opacity:1;transform:scale(1.16)}100%{transform:scale(1)}}
+    .dc-under{height:3.6rem;display:flex;align-items:center;justify-content:center;font-weight:800;
+      font-size:clamp(1rem,2.6vmin + .35rem,1.5rem);color:#f6ecd4;text-shadow:0 2px 6px #000;}
+    .dc-three{font:900 3.3rem/1 var(--title);color:var(--green);animation:dcThree .35s ease-out both;}
+    @keyframes dcThree{0%{opacity:0;transform:scale(1.9)}35%{opacity:1;transform:scale(1)}75%{opacity:1}100%{opacity:.15;transform:scale(.8)}}
+    .dc-card{position:relative;width:min(94vw,1060px);min-height:min(40vh,330px);display:flex;flex-direction:column;
+      align-items:center;justify-content:center;padding:8px 4px;animation:dcCardIn .3s ease-out both;}
+    @keyframes dcCardIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+    .dc-card .dc-en.big{font-weight:800;line-height:1.24;color:#fff;margin:0;text-wrap:balance;
+      filter:drop-shadow(0 3px 8px rgba(0,0,0,.9));}
+    .dc-en.s1{font-size:clamp(2.7rem,min(12vw,17vh),6.6rem);}
+    .dc-en.s2{font-size:clamp(2.1rem,min(8vw,14vh),5.2rem);}
+    .dc-en.s3{font-size:clamp(1.75rem,min(6.4vw,11vh),4.1rem);}
+    .dc-en.s4{font-size:clamp(1.45rem,min(4.6vw,8.4vh),3rem);}
+    /* The sweep: each word is painted half in one colour, half in the other,
+       and the paint slides across it. */
+    .dc-en .dc-w{display:inline-block;padding:0 .04em .06em;
+      --over:var(--gold);--under:#fff;
+      background-image:linear-gradient(90deg,var(--over) 50%,var(--under) 50%);
+      background-size:200% 100%;background-position:100% 0;background-repeat:no-repeat;
+      -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;}
+    .dc-en.turn .dc-w{--over:var(--green);--under:var(--gold);}
+    .dc-en .dc-w.lit{background-position:0 0;}
+    .dc-card .dc-en.big + .dc-jp{font-size:clamp(1rem,2.5vmin + .3rem,1.8rem);font-weight:600;color:#efe5cd;margin:12px 0 0;
+      text-shadow:0 2px 8px #000;}
+    .dc-acts{display:flex;gap:16px;align-items:stretch;justify-content:center;width:min(92vw,680px);height:112px;margin-top:10px;}
+    .dc-acts .dc-btn{margin:0;flex:1;padding:6px 18px;font-size:clamp(1.5rem,3vw,2.2rem);animation:dcPop .34s cubic-bezier(.3,1.6,.5,1) both;}
+    .dc-btn small,.dc-audio small{display:block;margin-top:3px;font:800 1rem/1.2 inherit;font-family:inherit;}
+    .dc-audio.wide{margin:0;width:clamp(116px,26vw,200px);height:auto;border-radius:16px;font:900 1.35rem/1.15 var(--title);
+      animation:dcPop .34s cubic-bezier(.3,1.6,.5,1) both;}
     .dc-audio.nudge{animation:dcNudge 1.2s ease-in-out infinite;}
-    @keyframes dcNudge{0%,100%{transform:scale(1)}50%{transform:scale(1.16)}}
-    .dc-turn{position:absolute;right:14px;top:-18px;transform:rotate(-3deg);white-space:nowrap;
-      padding:7px 16px;border-radius:999px;font-weight:900;font-size:.98rem;color:#1a0b1f;
-      background:linear-gradient(135deg,#ffe36e,#ffb84d);box-shadow:0 6px 18px rgba(255,190,70,.5);
-      animation:dcTurnIn .42s cubic-bezier(.3,1.8,.5,1) both,dcTurnBob 1s ease-in-out .42s infinite;pointer-events:none;}
-    @keyframes dcTurnIn{0%{opacity:0;transform:rotate(-3deg) scale(.3)}100%{opacity:1;transform:rotate(-3deg) scale(1)}}
-    @keyframes dcTurnBob{0%,100%{transform:rotate(-3deg) translateY(0)}50%{transform:rotate(2deg) translateY(-5px)}}
-    .dc-btn.dc-next{position:relative;overflow:hidden;}
-    .dc-btn .dc-lbl{position:relative;z-index:1;}
-    .dc-fill{position:absolute;inset:0;transform-origin:left center;transform:scaleX(0);
-      background:linear-gradient(90deg,rgba(255,255,255,.18),rgba(255,255,255,.38));
-      transition:transform .25s linear;pointer-events:none;}
-    .dc-btn.locked{filter:saturate(.45) brightness(.8);box-shadow:none;}
-    .dc-btn.ready{animation:dcReady .5s cubic-bezier(.3,1.8,.5,1) both,dcReadyBob 1.3s ease-in-out .5s infinite;}
-    .dc-btn.ready .dc-fill{opacity:0;transition:opacity .3s;}
-    @keyframes dcReady{0%{transform:scale(.9)}55%{transform:scale(1.14)}100%{transform:scale(1)}}
-    @keyframes dcReadyBob{0%,100%{transform:scale(1)}50%{transform:scale(1.06) translateY(-2px);
-      box-shadow:0 10px 30px rgba(255,59,189,.7),0 0 0 6px rgba(255,121,215,.2);}}
-    .dc-nag{position:fixed;left:50%;top:9%;z-index:3;display:flex;align-items:center;gap:10px;
-      transform:translateX(-50%);pointer-events:none;
-      animation:dcNagIn .5s cubic-bezier(.3,1.7,.5,1) both;}
-    .dc-nag.out{animation:dcNagOut .3s ease-in both;}
-    .dc-nag img{width:78px;height:78px;object-fit:contain;animation:dcNagHop .5s ease-in-out infinite alternate;}
-    .dc-nag .bub{position:relative;padding:12px 18px;border-radius:18px;background:#fff;color:#2a0d2e;
-      font-weight:900;font-size:1.12rem;line-height:1.3;text-align:left;box-shadow:0 10px 28px rgba(0,0,0,.45);}
-    .dc-nag .bub small{display:block;font-size:.86rem;font-weight:800;color:#b0207f;}
-    .dc-nag .bub::before{content:'';position:absolute;left:-10px;top:50%;margin-top:-9px;
-      border:9px solid transparent;border-right-color:#fff;border-left:0;}
-    @keyframes dcNagIn{0%{opacity:0;transform:translateX(-50%) scale(.2) rotate(-12deg)}
-      70%{opacity:1;transform:translateX(-50%) scale(1.1) rotate(3deg)}100%{opacity:1;transform:translateX(-50%) scale(1)}}
-    @keyframes dcNagOut{to{opacity:0;transform:translateX(-50%) scale(.6) translateY(-20px)}}
-    @keyframes dcNagHop{from{transform:translateY(0) rotate(-6deg)}to{transform:translateY(-8px) rotate(6deg)}}
-    .dc-banner{position:fixed;left:0;right:0;top:40%;z-index:3;text-align:center;pointer-events:none;
-      font-weight:900;font-size:2.4rem;letter-spacing:.04em;color:#fff;
-      text-shadow:0 4px 0 var(--pink,#ff3bbd),0 0 30px var(--pink,#ff3bbd);
-      animation:dcBanner 1s cubic-bezier(.3,1.5,.5,1) both;}
-    .dc-banner small{display:block;font-size:1.05rem;letter-spacing:.2em;text-shadow:0 2px 10px rgba(0,0,0,.6);}
-    @keyframes dcBanner{0%{opacity:0;transform:scale(2.6)}22%{opacity:1;transform:scale(.92)}
-      34%{transform:scale(1.04)}78%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.8) translateY(-30px)}}
+    @keyframes dcNudge{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+    .dc-banner{position:fixed;left:0;right:0;top:38%;z-index:3;text-align:center;pointer-events:none;
+      font:900 clamp(2.6rem,9vw,5.4rem)/1.1 var(--title);color:var(--cream);
+      text-shadow:0 4px 0 #1a120a,0 8px 26px #000;animation:dcBanner 1s cubic-bezier(.3,1.5,.5,1) both;}
+    .dc-banner small{display:block;margin-top:6px;font:800 1.4rem/1.2 inherit;font-family:inherit;}
+    @keyframes dcBanner{0%{opacity:0;transform:scale(1.8)}22%{opacity:1;transform:scale(.96)}
+      34%{transform:scale(1.02)}78%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.9) translateY(-20px)}}
+    .dc-angry{display:flex;flex-direction:column;align-items:center;}
+    html .dc-root.dc-root.angry{background:linear-gradient(rgba(38,4,6,.86),rgba(20,2,4,.95)),#1a0305;}
+    .dc-angry .dc-ghost{width:min(38vmin,250px);height:min(38vmin,250px);animation:dcRage .16s linear 8 both;
+      filter:saturate(.75) drop-shadow(0 0 30px rgba(255,60,30,.75));}
+    @keyframes dcRage{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(-7px,3px) rotate(-3deg)}75%{transform:translate(7px,-3px) rotate(3deg)}}
+    .dc-angry .dc-head{color:#ff8a6a;font-size:clamp(2.3rem,9vmin,5rem);margin-top:10px;}
+    .dc-angry p{margin:10px 0 0;font-weight:800;font-size:clamp(1rem,2.6vmin + .3rem,1.5rem);line-height:1.5;}
+    .dc-wait{position:relative;overflow:hidden;width:min(80vw,380px);height:84px;margin-top:24px;border-radius:16px;
+      border:3px solid #ff8a6a;background:rgba(30,8,8,.88);display:grid;place-items:center;font:900 1.6rem/1.1 var(--title);}
+    .dc-wait i{position:absolute;inset:0;background:#8b2a1c;transform-origin:left;animation:dcWait ${ANGRY_MS}ms linear both;}
+    @keyframes dcWait{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+    .dc-wait b{position:relative;}
+    .dc-wait small{display:block;font:800 1rem/1.3 inherit;font-family:inherit;}
     .dc-choice{transition:transform .1s,background .2s,border-color .2s,opacity .2s;}
-    .dc-choice.locked{opacity:.7;}
+    .dc-choice.locked{opacity:.45;border-color:#6b6555;}
     .dc-cue{font-weight:800;font-size:1.15rem;line-height:1.4;}
     .dc-cue small{display:block;font-size:.86rem;font-weight:700;color:var(--muted,rgba(255,255,255,.75));}
-    .dc-listen .dc-audio{width:84px;height:84px;font-size:2rem;}
-    .dc-listen .dc-en{margin-top:12px;font-size:1.25rem;font-weight:700;color:#fff;}
-    .dc-listen.said{display:flex;align-items:center;justify-content:center;}
-    .dc-listen.said .dc-en{margin-top:0;}
-    .dc-choice.right{animation:dcRight .5s cubic-bezier(.3,1.8,.5,1) both;
-      box-shadow:0 0 0 3px rgba(56,224,138,.35),0 0 22px rgba(56,224,138,.45);}
+    .dc-quiz .dc-card{min-height:min(17vh,130px);}
+    .dc-quiz .dc-jp{font-size:clamp(1.35rem,3.4vmin + .5rem,2.6rem);color:#fff;margin:0;text-shadow:0 3px 10px #000;}
+    .dc-listen .dc-audio{width:84px;height:84px;font-size:2rem;margin-top:8px;}
+    .dc-listen .dc-en{font-size:clamp(1.4rem,3.4vmin + .5rem,2.4rem);font-weight:800;color:#fff;text-shadow:0 3px 10px #000;}
+    .dc-choice.right{animation:dcRight .5s cubic-bezier(.3,1.8,.5,1) both;}
     .dc-choice.wrong{animation:dcShake .4s ease both;}
-    @keyframes dcRight{0%{transform:scale(1)}45%{transform:scale(1.07)}100%{transform:scale(1)}}
+    @keyframes dcRight{0%{transform:scale(1)}45%{transform:scale(1.04)}100%{transform:scale(1)}}
     @keyframes dcShake{0%,100%{transform:none}20%{transform:translateX(-8px)}40%{transform:translateX(7px)}
       60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
-    .dc-plus{position:absolute;z-index:3;pointer-events:none;font-weight:900;font-size:1.5rem;color:#7dffb4;
-      text-shadow:0 2px 0 #0b5a33,0 0 14px rgba(56,224,138,.8);animation:dcPlus .8s ease-out both;}
+    .dc-plus{position:absolute;z-index:3;pointer-events:none;font-weight:900;font-size:1.7rem;color:var(--gold);
+      text-shadow:0 2px 0 #3a2408;animation:dcPlus .8s ease-out both;}
     @keyframes dcPlus{0%{opacity:0;transform:translate(-50%,0) scale(.5)}25%{opacity:1;transform:translate(-50%,-14px) scale(1.25)}
       100%{opacity:0;transform:translate(-50%,-60px) scale(1)}}
+    .dc-charm{height:min(34vh,290px);width:auto;filter:drop-shadow(0 0 30px rgba(255,196,64,.95));}
     .dc-result-score.slam{animation:dcSlam .6s cubic-bezier(.3,1.5,.5,1) both;}
     @keyframes dcSlam{0%{opacity:0;transform:scale(3.2) rotate(-8deg)}55%{opacity:1;transform:scale(.88) rotate(2deg)}
       75%{transform:scale(1.08)}100%{transform:scale(1)}}
-    .dc-perfect{font-weight:900;font-size:1.4rem;color:#ffe36e;letter-spacing:.08em;margin-top:4px;
+    .dc-perfect{font:900 1.5rem/1.2 var(--title);color:var(--gold);margin-top:4px;
       text-shadow:0 0 16px rgba(255,210,80,.8);animation:dcSlam .6s cubic-bezier(.3,1.5,.5,1) .35s both;}
-    .dc-ghost.hop{animation:dcHop .7s cubic-bezier(.3,1.6,.5,1) 2,dcFloat 3.4s ease-in-out 1.4s infinite;}
+    .dc-ghost.hop,.dc-charm.hop{animation:dcHop .7s cubic-bezier(.3,1.6,.5,1) 2;}
     @keyframes dcHop{0%,100%{transform:translateY(0) scale(1)}40%{transform:translateY(-34px) scale(1.08,.94)}
       70%{transform:translateY(0) scale(1.1,.88)}}
     @media (orientation:landscape) and (max-height:600px){
-      .dc-dots{margin-bottom:8px;} .dc-banner{font-size:1.8rem;}
-      .dc-turn{top:-14px;font-size:.86rem;padding:5px 12px;}
-      .dc-nag{top:10%;} .dc-nag img{width:56px;height:56px;}
-      .dc-listen .dc-audio{width:56px;height:56px;font-size:1.5rem;} .dc-listen .dc-en{margin-top:6px;font-size:1.05rem;}
+      .dc-bar .grp{flex-direction:row;} .dc-quiet{top:calc(40px + var(--safe-top,0px));}
+      .dc-under{height:2.1rem;} .dc-three{font-size:2rem;}
+      .dc-head{font-size:1.7rem;margin-top:16px;} .dc-angry .dc-head{font-size:2rem;}
+      .dc-card{min-height:34vh;} .dc-quiz .dc-card{min-height:0;}
+      .dc-acts{height:66px;} .dc-acts .dc-btn{font-size:1.4rem;} .dc-audio.wide{font-size:1.1rem;}
+      .dc-angry .dc-ghost{width:80px;height:80px;} .dc-wait{height:58px;margin-top:10px;font-size:1.2rem;} .dc-angry p{margin-top:3px;}
+      .dc-listen .dc-audio{width:54px;height:54px;font-size:1.4rem;margin-top:0;}
+      .dc-quiz .dc-choices{display:grid;grid-template-columns:1fr 1fr;width:min(94vw,820px);}
+      .dc-charm{height:26vh;}
     }
     @media (prefers-reduced-motion: reduce){
-      .dc-card,.dc-dot.on,.dc-audio.playing,.dc-audio.nudge,.dc-turn,.dc-btn.ready,.dc-nag,.dc-nag img,
-      .dc-banner,.dc-choice.right,.dc-choice.wrong,.dc-plus,.dc-result-score.slam,.dc-perfect,.dc-ghost.hop{animation:none;}
-      .dc-audio.playing::after{display:none;}
-      .dc-nag{transform:translateX(-50%);}
+      .dc-card,.dc-head.pop,.dc-three,.dc-acts .dc-btn,.dc-audio.wide,.dc-audio.nudge,.dc-angry .dc-ghost,
+      .dc-banner,.dc-choice.right,.dc-choice.wrong,.dc-plus,.dc-result-score.slam,.dc-perfect,.dc-ghost.hop,.dc-charm.hop{animation:none;}
       .dc-banner{opacity:0;}
     }`;
 
@@ -671,55 +698,18 @@ window.BoohaDailyCheck = (function () {
     catch (e) { return false; }
   }
 
-  /* Tiny WebAudio sound kit — quiet, short, and never over the voice except
-     the nag boing. Silently does nothing where WebAudio is missing. */
-  let sfxCtx = null;
-  function sfxWake() {
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return null;
-      if (!sfxCtx) sfxCtx = new AC();
-      if (sfxCtx.state === 'suspended' && sfxCtx.resume) sfxCtx.resume().catch(() => {});
-      return sfxCtx;
-    } catch (e) { return null; }
-  }
-  function blip(c, type, f0, f1, at, dur, peak) {
-    const o = c.createOscillator(), g = c.createGain();
-    o.type = type;
-    o.frequency.setValueAtTime(f0, at);
-    if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, at + dur);
-    g.gain.setValueAtTime(0.0001, at);
-    g.gain.exponentialRampToValueAtTime(peak, at + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
-    o.connect(g); g.connect(c.destination);
-    o.start(at); o.stop(at + dur + 0.02);
-  }
-  function sfx(name, level) {
-    const c = sfxWake();
-    if (!c || c.state !== 'running') return;
-    try {
-      const t = c.currentTime + 0.01;
-      const up = Math.pow(2, Math.min(7, level || 0) / 12);
-      if (name === 'tap') blip(c, 'triangle', 620, 820, t, 0.07, 0.10);
-      else if (name === 'unlock') { blip(c, 'triangle', 880, 0, t, 0.09, 0.12); blip(c, 'triangle', 1320, 0, t + 0.07, 0.16, 0.12); }
-      else if (name === 'turn') { blip(c, 'sine', 523, 0, t, 0.08, 0.09); blip(c, 'sine', 784, 0, t + 0.07, 0.12, 0.09); }
-      else if (name === 'boing') { blip(c, 'sine', 180, 520, t, 0.12, 0.14); blip(c, 'sine', 520, 140, t + 0.12, 0.26, 0.12); }
-      else if (name === 'wobble') blip(c, 'square', 160, 120, t, 0.06, 0.04);
-      else if (name === 'section') { [392, 523, 659].forEach((f, i) => blip(c, 'triangle', f, 0, t + i * 0.06, 0.14, 0.10)); }
-      else if (name === 'right') { [660, 880, 1100].forEach((f, i) => blip(c, 'triangle', f * up, 0, t + i * 0.06, 0.16, 0.12)); }
-      else if (name === 'wrong') blip(c, 'square', 220, 150, t, 0.22, 0.05);
-      else if (name === 'slam') { blip(c, 'sine', 150, 50, t, 0.32, 0.28); blip(c, 'triangle', 1200, 600, t, 0.08, 0.06); }
-      else if (name === 'fanfare') { [523, 659, 784, 1047, 1319].forEach((f, i) => blip(c, 'triangle', f, 0, t + 0.25 + i * 0.09, i === 4 ? 0.5 : 0.16, 0.11)); }
-    } catch (e) {}
-  }
+  // Effects live in js/daily-check-sound.js; without it the check is just quiet.
+  const sfxWake = () => { window.DailyCheckSound?.wake(); };
+  const sfx = (name, value) => { window.DailyCheckSound?.play(name, value); };
+
   function injectStyles() {
     if (styleInjected) return;
     styleInjected = true;
     const css = `
     .dc-root{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;
       align-items:center;justify-content:flex-start;padding:calc(18px + var(--safe-top,0px)) 18px
-      calc(18px + var(--safe-bottom,0px));background:var(--bg,#000)
-      var(--seasonal-background-1, url('assets/img/background-1.webp')) center/cover no-repeat;color:var(--text,#fff);
+      calc(18px + var(--safe-bottom,0px));background:linear-gradient(rgba(5,7,16,.70),rgba(5,7,16,.82)),var(--bg,#000)
+      var(--seasonal-background-1, url('${BASE}assets/img/background-1.webp')) center/cover no-repeat;color:var(--text,#fff);
       font-family:inherit;text-align:center;overflow-x:hidden;overflow-y:auto;
       -webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;
       -webkit-tap-highlight-color:transparent;}
@@ -730,34 +720,26 @@ window.BoohaDailyCheck = (function () {
     .dc-ghost{width:132px;height:132px;object-fit:contain;
       filter:drop-shadow(0 8px 24px rgba(255,59,189,.45));animation:dcFloat 3.4s ease-in-out infinite;}
     @keyframes dcFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
-    .dc-title{font-weight:800;font-size:1.5rem;margin:14px 0 4px;letter-spacing:.02em;}
+    .dc-title{font:900 clamp(1.7rem,6vmin,3rem)/1.2 var(--title);color:var(--cream);margin:14px 0 4px;text-shadow:0 3px 0 #1a120a,0 6px 14px #000;}
     .dc-sub{color:var(--muted,rgba(255,255,255,.7));font-size:.95rem;margin-bottom:18px;}
-    .dc-progress{display:flex;gap:6px;margin:0 0 20px;}
-    .dc-pip{width:26px;height:5px;border-radius:3px;background:rgba(255,255,255,.22);transition:background .25s;}
-    .dc-pip.on{background:var(--pink,#ff3bbd);}
-    .dc-pip.done{background:var(--pink2,#ff79d7);}
-    .dc-card{width:min(92vw,520px);background:rgba(20,6,24,.72);border:1px solid rgba(255,121,215,.35);
-      border-radius:20px;padding:24px 22px;backdrop-filter:blur(8px);}
     .dc-jp{font-size:1.7rem;font-weight:700;line-height:1.4;margin-bottom:10px;word-break:keep-all;overflow-wrap:anywhere;line-break:strict;text-wrap:pretty;}
     .dc-en{font-size:1.05rem;color:var(--muted,rgba(255,255,255,.75));line-height:1.4;
       min-height:1.4em;transition:opacity .2s;}
     .dc-en.hidden{opacity:0;}
-    .dc-audio{margin-top:16px;width:60px;height:60px;border-radius:50%;border:none;
-      background:linear-gradient(135deg,var(--pink,#ff3bbd),var(--pink2,#ff79d7));color:#fff;
-      font-size:1.5rem;cursor:pointer;box-shadow:0 6px 18px rgba(255,59,189,.4);
+    .dc-audio{margin-top:16px;width:60px;height:60px;border-radius:50%;
+      border:2px solid #d9b877;background:rgba(10,12,24,.86);color:#fdf0cf;
+      font-size:1.5rem;cursor:pointer;box-shadow:0 8px 18px rgba(0,0,0,.5);
       transition:transform .12s,opacity .2s;}
     .dc-audio:active{transform:scale(.92);}
     .dc-audio.locked{opacity:.45;}
     .dc-btn{margin-top:22px;min-width:180px;padding:15px 26px;border:none;border-radius:16px;
-      font-size:1.05rem;font-weight:800;letter-spacing:.03em;cursor:pointer;color:#fff;
-      background:linear-gradient(135deg,var(--pink,#ff3bbd),var(--pink2,#ff79d7));
-      box-shadow:0 8px 22px rgba(255,59,189,.45);transition:transform .12s;}
+      font:900 1.35rem/1.15 var(--title);cursor:pointer;color:#2a1709;
+      background:linear-gradient(180deg,#ffe6ab,#e3a443);
+      box-shadow:0 10px 24px rgba(0,0,0,.5),0 0 30px rgba(255,190,90,.4);transition:transform .12s;}
     .dc-btn:active{transform:translateY(2px) scale(.98);}
     .dc-btn.dc-start-ready{animation:dcStartGlow 1.8s ease-in-out infinite;}
-    @keyframes dcStartGlow{
-      0%,100%{box-shadow:0 8px 22px rgba(255,59,189,.45),0 0 0 0 rgba(255,121,215,0);}
-      50%{box-shadow:0 8px 26px rgba(255,59,189,.7),0 0 0 7px rgba(255,121,215,.18),0 0 34px rgba(255,59,189,.55);}
-    }
+    @keyframes dcStartGlow{0%,100%{box-shadow:0 10px 24px rgba(0,0,0,.5),0 0 18px rgba(255,190,90,.3)}
+      50%{box-shadow:0 10px 24px rgba(0,0,0,.5),0 0 44px rgba(255,190,90,.8)}}
     .dc-btn.ghost{background:transparent;border:1.5px solid rgba(255,255,255,.4);
       box-shadow:none;color:var(--muted,rgba(255,255,255,.8));font-weight:700;}
     .dc-tiles{display:flex;flex-direction:column;gap:12px;width:min(92vw,420px);margin-top:6px;}
@@ -773,18 +755,16 @@ window.BoohaDailyCheck = (function () {
       font-size:1.05rem;font-weight:900;box-shadow:0 0 12px hsla(var(--h),90%,75%,.8);}
     .dc-tile .tn{font-weight:800;font-size:1.1rem;}
     .dc-tile .tj{font-size:.85rem;color:var(--muted,rgba(255,255,255,.75));}
-    .dc-choices{display:flex;flex-direction:column;gap:11px;width:min(92vw,520px);margin-top:18px;}
-    .dc-choice{padding:15px 18px;border-radius:15px;border:1.5px solid rgba(255,255,255,.25);
-      background:rgba(20,6,24,.72);color:#fff;font-size:1.02rem;line-height:1.35;cursor:pointer;
-      text-align:left;transition:transform .1s,background .2s,border-color .2s;}
+    .dc-choices{display:flex;flex-direction:column;gap:11px;width:min(94vw,880px);margin-top:12px;}
+    .dc-choice{padding:clamp(13px,2.1vh,24px) 20px;border-radius:14px;border:2px solid #d9b877;
+      background:rgba(12,14,26,.88);color:#fff;font-size:clamp(1.05rem,2.2vmin + .45rem,1.8rem);font-weight:700;line-height:1.3;cursor:pointer;
+      text-align:center;transition:transform .1s,background .2s,border-color .2s;}
     .dc-choice:active{transform:scale(.99);}
     .dc-choice.right{border-color:#38e08a;background:linear-gradient(rgba(56,224,138,.28),rgba(56,224,138,.28)),rgba(20,6,24,.72);}
     .dc-choice.wrong{border-color:#ff5a7a;background:linear-gradient(rgba(255,90,122,.28),rgba(255,90,122,.28)),rgba(20,6,24,.72);}
     .dc-choice.dim{opacity:.4;}
-    .dc-count{position:absolute;top:calc(14px + var(--safe-top,0px));right:18px;
-      color:var(--muted,rgba(255,255,255,.6));font-size:.85rem;font-weight:700;}
-    .dc-close{position:absolute;top:calc(10px + var(--safe-top,0px));left:14px;width:40px;height:40px;
-      border:none;border-radius:50%;background:rgba(0,0,0,.35);color:#fff;font-size:1.2rem;cursor:pointer;}
+    .dc-close{position:absolute;top:calc(10px + var(--safe-top,0px));left:14px;width:46px;height:46px;z-index:2;
+      border:2px solid #d9b877;border-radius:12px;background:rgba(12,14,26,.86);color:#f4ead2;font-size:1.5rem;font-weight:700;line-height:1;cursor:pointer;}
     .dc-result-score{font-size:3.2rem;font-weight:900;line-height:1;margin:6px 0;}
     .dc-streak{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:8px 16px;
       border-radius:999px;background:rgba(255,121,215,.16);border:1px solid rgba(255,121,215,.4);
@@ -795,42 +775,18 @@ window.BoohaDailyCheck = (function () {
       --pink:var(--season-orange,#e8731f);--pink2:#ffb45a;
       background:
         radial-gradient(ellipse at 50% 30%,rgba(10,14,34,.55) 0%,rgba(4,6,16,.84) 62%,rgba(2,2,8,.95) 100%),
-        var(--bg,#000) var(--seasonal-background-1, url('assets/img/background-1.webp')) center/cover no-repeat;}
-    html[data-season="halloween"] .dc-card{background:rgba(14,10,26,.78);border-color:rgba(255,170,75,.32);}
+        var(--bg,#000) var(--seasonal-background-1, url('${BASE}assets/img/background-1.webp')) center/cover no-repeat;}
     html[data-season="halloween"] .dc-ghost{filter:drop-shadow(0 8px 24px rgba(255,138,42,.4));}
     html[data-season="halloween"] .dc-streak{background:rgba(74,31,69,.5);border-color:rgba(255,170,75,.4);color:#ffc46d;}
     html[data-season="halloween"] .dc-btn.ghost{border-color:rgba(202,185,207,.55);}
-    html[data-season="halloween"] .dc-btn:not(.ghost),
-    html[data-season="halloween"] .dc-audio{box-shadow:0 8px 22px rgba(232,115,31,.42);}
     html[data-season="christmas"] .dc-root{
       --pink:var(--season-red,#c7354b);--pink2:var(--season-gold,#f2c95c);
       background:
-        radial-gradient(circle at 18px 26px,rgba(255,250,240,.8) 0 1.5px,transparent 2.8px),
-        radial-gradient(circle at 92px 116px,rgba(255,250,240,.62) 0 2px,transparent 3.5px),
-        radial-gradient(ellipse at 50% 30%,rgba(14,45,36,.48) 0%,rgba(5,18,22,.82) 62%,rgba(3,8,8,.95) 100%),
-        var(--bg,#000) var(--seasonal-background-1, url('assets/img/background-1.webp')) center/cover no-repeat;}
-    html[data-season="christmas"] .dc-card{background:rgba(7,28,22,.78);border-color:rgba(38,116,72,.55);}
+        linear-gradient(rgba(5,7,16,.70),rgba(5,7,16,.82)),
+        var(--bg,#000) var(--seasonal-background-1, url('${BASE}assets/img/background-1.webp')) center/cover no-repeat;}
     html[data-season="christmas"] .dc-ghost{filter:drop-shadow(0 8px 24px rgba(242,201,92,.34));}
     html[data-season="christmas"] .dc-streak{background:rgba(38,116,72,.38);border-color:rgba(242,201,92,.5);color:#fffaf0;}
     html[data-season="christmas"] .dc-btn.ghost{border-color:rgba(255,250,240,.58);}
-    html[data-season="christmas"] .dc-btn:not(.ghost),
-    html[data-season="christmas"] .dc-audio{box-shadow:0 8px 22px rgba(199,53,75,.42);}
-    @media (prefers-reduced-motion: no-preference){
-      html[data-season="halloween"] .dc-btn.dc-start-ready{animation-name:dcStartGlowHalloween;}
-      html[data-season="christmas"] .dc-btn.dc-start-ready{animation-name:dcStartGlowChristmas;}
-    }
-    @media (prefers-reduced-motion: reduce){
-      html[data-season="halloween"] .dc-btn.dc-start-ready{box-shadow:0 8px 26px rgba(232,115,31,.68),0 0 0 4px rgba(255,180,90,.18),0 0 28px rgba(232,115,31,.45);}
-      html[data-season="christmas"] .dc-btn.dc-start-ready{box-shadow:0 8px 26px rgba(201,75,85,.62),0 0 0 4px rgba(244,208,111,.16),0 0 28px rgba(85,212,134,.36);}
-    }
-    @keyframes dcStartGlowHalloween{
-      0%,100%{box-shadow:0 8px 22px rgba(232,115,31,.42),0 0 0 0 rgba(255,180,90,0);}
-      50%{box-shadow:0 8px 26px rgba(232,115,31,.68),0 0 0 7px rgba(255,180,90,.18),0 0 34px rgba(232,115,31,.5);}
-    }
-    @keyframes dcStartGlowChristmas{
-      0%,100%{box-shadow:0 8px 22px rgba(201,75,85,.38),0 0 0 0 rgba(244,208,111,0);}
-      50%{box-shadow:0 8px 26px rgba(201,75,85,.62),0 0 0 7px rgba(244,208,111,.16),0 0 34px rgba(85,212,134,.42);}
-    }
     @media (orientation:landscape) and (max-height:600px){
       html[data-season="halloween"] .dc-ghost{filter:none;}
     }
@@ -841,7 +797,6 @@ window.BoohaDailyCheck = (function () {
       .dc-ghost{width:70px;height:70px;animation:none;filter:none;}
       .dc-title{font-size:1.2rem;margin:5px 0 2px;}
       .dc-sub{font-size:.84rem;margin-bottom:8px;}
-      .dc-progress{margin-bottom:9px;}
       .dc-card{padding:14px 18px;}
       .dc-jp{font-size:1.3rem;margin-bottom:6px;}
       .dc-audio{margin-top:9px;width:48px;height:48px;}
@@ -853,7 +808,7 @@ window.BoohaDailyCheck = (function () {
     }
     @media (prefers-reduced-motion: reduce){
       .dc-ghost{animation:none;} .dc-burst{display:none;}
-      .dc-btn.dc-start-ready{animation:none;box-shadow:0 8px 26px rgba(255,59,189,.7),0 0 0 4px rgba(255,121,215,.18),0 0 28px rgba(255,59,189,.45);}
+      .dc-btn.dc-start-ready{animation:none;box-shadow:0 10px 24px rgba(0,0,0,.5),0 0 40px rgba(255,190,90,.7);}
     }`;
     const el = document.createElement('style');
     el.id = 'dc-styles';
@@ -904,7 +859,7 @@ window.BoohaDailyCheck = (function () {
      playing, and ▶ rests for a moment (dimmed) after it ends. A clip that
      fails makes no sound, so ▶ is ready again at once. wait(fn, ms) is the
      card's own timer; onState hears 'idle' | 'starting' | 'playing' | 'rest'. */
-  function createPlayGate(wait, onState) {
+  function createPlayGate(wait, onState, restMs) {
     let state = 'idle', token = 0;
     function to(next, ms, after) {
       state = next;
@@ -913,7 +868,7 @@ window.BoohaDailyCheck = (function () {
       if (ms) wait(() => { if (t === token) after(); }, ms);
     }
     const idle = () => to('idle');
-    const rest = () => to('rest', PLAY_REST_MS, idle);
+    const rest = () => to('rest', restMs || PLAY_REST_MS, idle);
     return {
       begin() {
         if (state !== 'idle') return false;
@@ -975,7 +930,7 @@ window.BoohaDailyCheck = (function () {
     // recordSkipOnCancel:false and leave no record.
     const recordCloseOnCancel = opts.recordSkipOnCancel !== false && mode !== 'retake';
     const doneLabel = opts.doneLabel ||
-      (mode === 'retake' ? 'ログにもどる' : 'ぼうけんへ');
+      (mode === 'retake' ? 'ログにもどる' : 'ハブへ');
     injectStyles();
 
     const root = document.createElement('div');
@@ -993,28 +948,123 @@ window.BoohaDailyCheck = (function () {
       { detail: { open: true } }));
 
     let closed = false;
-    let lastNagAt = 0;
+    // Mashing. isEarly is set by each screen: "would a tap right now be too soon?"
+    const guard = window.DailyCheckGuard || null;
+    const watch = guard ? guard.create() : null;
+    const angerDay = todayKey();
+    let quiet = !!(guard && guard.isAngry(angerDay));
+    let isEarly = null, onAngry = null;
+    window.DailyCheckSound?.quiet(quiet);
+    root.addEventListener('pointerdown', ev => {
+      if (!watch || !isEarly || !isEarly()) return;
+      const t = ev.target;
+      if (t && t.closest && t.closest('.dc-close')) return;
+      const verdict = watch.early();
+      if (verdict === 'warn') tooFast();
+      else if (verdict === 'angry' && onAngry) onAngry();
+    }, { capture: true, passive: true });
+
     primeAudio();
     // Timers die with the overlay; callbacks never run after teardown.
     function later(fn, ms) {
       return setTimeout(() => { if (!closed) fn(); }, ms);
     }
-    function nag(sayIt) {
-      const old = root.querySelector ? root.querySelector('.dc-nag') : null;
-      if (old) old.remove();
-      const n = document.createElement('div'); n.className = 'dc-nag';
-      n.setAttribute('role', 'status');
-      const img = ghost(); img.className = '';
-      n.appendChild(img);
-      const bub = document.createElement('div'); bub.className = 'bub';
-      bub.textContent = sayIt ? 'Say it out loud!' : 'Hey! Read and listen!';
-      const sm = document.createElement('small');
-      sm.textContent = sayIt ? 'こえに だして いってみよう！' : 'よんで、きいてね！';
-      bub.appendChild(sm);
-      n.appendChild(bub);
-      root.appendChild(n);
-      sfx('boing');
-      later(() => { n.classList.add('out'); later(() => n.remove(), 320); }, 1700);
+
+    /* The words at the top of a screen: big English, Japanese under it. */
+    let headEl = null, underEl = null, headNow = null, headToken = 0, warnedOn = null;
+    function addHead(en, jp, look) {
+      headEl = document.createElement('h2'); headEl.className = 'dc-head';
+      underEl = document.createElement('div'); underEl.className = 'dc-under';
+      root.appendChild(headEl); root.appendChild(underEl);
+      setHead(en, jp, look);
+    }
+    function paintHead(en, jp, look) {
+      headEl.textContent = en;
+      headEl.className = 'dc-head' + (look ? ' ' + look : '');
+      if (jp != null) underEl.textContent = jp;
+    }
+    function setHead(en, jp, look) { headToken++; headNow = [en, jp, look]; paintHead(en, jp, look); }
+    function tooFast() {
+      if (!headEl) return;
+      const t = ++headToken;
+      paintHead('TOO FAST!', 'はやすぎるよ！ まってね。', 'red');
+      if (warnedOn !== headEl) { warnedOn = headEl; sfx('warn'); }      // heard once a card: more taps earn no noise
+      later(() => { if (t === headToken) paintHead(headNow[0], headNow[1], headNow[2]); }, WARN_MS);
+    }
+
+    // Four groups of five along the top: the three card groups, then the quiz.
+    function addProgress(group, index) {
+      const bar = document.createElement('div'); bar.className = 'dc-bar';
+      bar.setAttribute('role', 'img');
+      const names = ['Words', 'Sentences', 'Questions', 'Quiz'];
+      bar.setAttribute('aria-label', `${names[group]} ${index + 1} / 5`);
+      names.forEach((name, g) => {
+        const grp = document.createElement('div'); grp.className = 'grp';
+        const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = name;
+        const row = document.createElement('div'); row.className = 'row';
+        for (let i = 0; i < 5; i++) {
+          const d = document.createElement('div');
+          d.className = 'dc-dot' + (g < group || (g === group && i < index) ? ' done' : g === group && i === index ? ' on' : '');
+          row.appendChild(d);
+        }
+        grp.appendChild(nm); grp.appendChild(row); bar.appendChild(grp);
+      });
+      root.appendChild(bar);
+      if (quiet) {
+        const q = document.createElement('div'); q.className = 'dc-quiet';
+        q.textContent = 'ブーハーが おこってるよ。おとは なし。';
+        root.appendChild(q);
+      }
+    }
+
+    function calmDown() {
+      if (!quiet) return;
+      quiet = false;
+      guard.calm();
+      window.DailyCheckSound?.quiet(false);
+    }
+    // Effects off, a short wait, then `again` puts the student back.
+    function getAngry(en, jp, again) {
+      audioHook = null;
+      try { getAudio().pause(); } catch (e) {}
+      sfx('angry');
+      quiet = true;
+      guard.anger(angerDay);
+      window.DailyCheckSound?.quiet(true);
+      isEarly = null; onAngry = null; headEl = null;
+      watch.forget();
+      clear();
+      root.classList.add('angry');
+      addClose(bailToCancel);
+      const box = document.createElement('div'); box.className = 'dc-angry';
+      box.setAttribute('role', 'alert');
+      box.appendChild(ghost());
+      const h = document.createElement('h2'); h.className = 'dc-head'; h.textContent = 'BOOHA IS ANGRY!';
+      box.appendChild(h);
+      ['ブーハーが おこってるよ！ おとは なし。', en, jp].forEach(line => {
+        const p = document.createElement('p'); p.textContent = line; box.appendChild(p);
+      });
+      const wait = document.createElement('div'); wait.className = 'dc-wait';
+      const label = document.createElement('b'); label.textContent = 'Wait...';
+      const sm = document.createElement('small'); sm.textContent = 'まってね';
+      label.appendChild(sm);
+      wait.appendChild(document.createElement('i')); wait.appendChild(label);
+      box.appendChild(wait);
+      root.appendChild(box);
+      later(() => {
+        wait.remove();
+        const shownAt = Date.now();
+        const b = document.createElement('button');
+        b.className = 'dc-btn dc-again'; b.type = 'button';
+        b.textContent = 'Try again';
+        const jpAgain = document.createElement('small'); jpAgain.textContent = 'もういちど';
+        b.appendChild(jpAgain);
+        b.addEventListener('click', () => {
+          if (Date.now() - shownAt < TAP_GRACE_MS) return;       // still mashing
+          again();
+        });
+        box.appendChild(b);
+      }, ANGRY_MS);
     }
     function teardown() {
       if (closed) return; closed = true;
@@ -1032,7 +1082,11 @@ window.BoohaDailyCheck = (function () {
       teardown(); onCancel();
     }
 
-    function clear() { root.textContent = ''; }
+    function clear() {
+      root.textContent = '';
+      root.classList.remove('angry', 'dc-quiz');
+      headToken++; headEl = null;            // a TOO FAST! timer belongs to the old screen
+    }
     function addClose(handler) {
       const b = document.createElement('button');
       b.className = 'dc-close'; b.type = 'button';
@@ -1045,9 +1099,9 @@ window.BoohaDailyCheck = (function () {
       const id = window.BoohaSkins?.menuCharacterId?.();
       const skin = id ? window.BoohaSkins.get(id) : null;
       g.className = 'dc-ghost';
-      g.src = skin?.assets?.maze
+      g.src = fromBase(skin?.assets?.maze
         || (skin?.kind === 'mascot' ? window.BoohaSkins?.mascotAsset?.('static') : null)
-        || 'assets/img/booha_ghost.webp';
+        || 'assets/img/booha_ghost.webp');
       g.alt = skin?.name || 'Booha';
       return g;
     }
@@ -1058,9 +1112,9 @@ window.BoohaDailyCheck = (function () {
       addClose(bailToCancel);
       root.appendChild(ghost());
       const t = document.createElement('div'); t.className = 'dc-title';
-      t.textContent = 'デイリーチェック'; root.appendChild(t);
+      t.textContent = 'Daily Check'; root.appendChild(t);
       const s = document.createElement('div'); s.className = 'dc-sub';
-      s.textContent = 'どのクラス？ / Which class?'; root.appendChild(s);
+      s.textContent = 'デイリーチェック · どのクラス？'; root.appendChild(s);
 
       const wrap = document.createElement('div'); wrap.className = 'dc-tiles';
       let selected = knownCurr();
@@ -1144,8 +1198,8 @@ window.BoohaDailyCheck = (function () {
       function sectionBanner(type) {
         if (reducedMotion()) return;
         const b = document.createElement('div'); b.className = 'dc-banner';
-        b.textContent = SECTION_LABEL[type].jp + '!';
-        const sm = document.createElement('small'); sm.textContent = SECTION_LABEL[type].en.toUpperCase();
+        b.textContent = SECTION_LABEL[type].en;
+        const sm = document.createElement('small'); sm.textContent = SECTION_LABEL[type].jp;
         b.appendChild(sm);
         root.appendChild(b);
         later(() => b.remove(), 1050);
@@ -1154,6 +1208,7 @@ window.BoohaDailyCheck = (function () {
 
       function showCard() {
         clear();
+        addProgress(si, ci);
         addClose(bailToCancel);
         const tok = ++cardToken;
         const live = () => tok === cardToken && !closed;
@@ -1161,177 +1216,188 @@ window.BoohaDailyCheck = (function () {
         const cards = day.picks[type];
         const card = cards[ci];
         const shownAt = Date.now();
-        const sayPhase = type !== 'vocab';
-        let state = 'listen';              // listen → (say) → ready
-        let nagShown = false, lastWobble = 0;
+        const last = (si === order.length - 1) && (ci === cards.length - 1);
+        let state = 'listen';              // listen → count → say → ready
+        let startAt = 0, broken = false;
 
-        const count = document.createElement('div'); count.className = 'dc-count';
-        count.textContent = `${SECTION_LABEL[type].jp} ${ci + 1}/${cards.length}`;
-        root.appendChild(count);
-
-        // progress: 15 dots in three groups of five
-        const prog = document.createElement('div'); prog.className = 'dc-dots';
-        order.forEach((t, k) => {
-          const grp = document.createElement('div'); grp.className = 'grp';
-          day.picks[t].forEach((_, j) => {
-            const d = document.createElement('div');
-            d.className = 'dc-dot' + (k < si || (k === si && j < ci) ? ' done' : (k === si && j === ci) ? ' on' : '');
-            grp.appendChild(d);
-          });
-          prog.appendChild(grp);
-        });
-        root.appendChild(prog);
+        addHead('LISTEN', 'きいてね');
+        // Early = the clip is really playing, or it is their turn. A clip that is
+        // still loading, or broken, is not the student's fault.
+        isEarly = () => live() && state !== 'ready' && !broken && startAt > 0
+          && Date.now() - shownAt > TAP_GRACE_MS;
+        onAngry = () => {
+          cardToken++;
+          stopSweep();
+          getAngry('Do these 5 again. Slowly.', 'この 5まいを もういちど。ゆっくりね。', () => { ci = 0; showCard(); });
+        };
 
         const box = document.createElement('div'); box.className = 'dc-card';
+        const en = document.createElement('div');
+        const text = String(card.en || '');
+        en.className = 'dc-en big s' + (text.length <= 12 ? 1 : text.length <= 24 ? 2 : text.length <= 48 ? 3 : 4);
+        // One span a word. The sweep reaches each one in proportion to its letters.
+        const words = text.split(/\s+/).filter(Boolean);
+        const total = words.reduce((n, w) => n + w.length, 0) || 1;
+        let at = 0;
+        const spans = words.map((w, i) => {
+          const sp = document.createElement('span'); sp.className = 'dc-w';
+          sp.textContent = w;
+          sp._from = at / total;
+          at += w.length;
+          sp._to = at / total;
+          en.appendChild(sp);
+          if (i < words.length - 1) en.appendChild(document.createTextNode ? document.createTextNode(' ') : document.createElement('i'));
+          return sp;
+        });
+        if (!spans.length) en.textContent = text;
+        box.appendChild(en);
         const jp = document.createElement('div'); jp.className = 'dc-jp';
         jp.textContent = (content.curr === 'pb' ? card.hira : card.jp) || card.jp || card.en;
         box.appendChild(jp);
-        const en = document.createElement('div'); en.className = 'dc-en karaoke';
-        // Word spans for the karaoke light-up; each weighted by its length.
-        const words = String(card.en || '').split(/\s+/).filter(Boolean);
-        const totalChars = words.reduce((n, w) => n + w.length + 1, 0) || 1;
-        const spans = [];
-        let acc = 0;
-        words.forEach((w, i) => {
-          const sp = document.createElement('span'); sp.className = 'dc-w';
-          sp.textContent = w;
-          sp._at = acc / totalChars;
-          acc += w.length + 1;
-          spans.push(sp);
-          en.appendChild(sp);
-          if (i < words.length - 1) en.appendChild(document.createTextNode ? document.createTextNode(' ') : (() => { const t = document.createElement('span'); t.textContent = ' '; return t; })());
-        });
-        if (!spans.length) en.textContent = card.en || '';
-        box.appendChild(en);
-        function lightTo(frac) {
-          spans.forEach(sp => { if (sp._at <= frac + 0.02) sp.classList.add('lit'); });
-        }
-        function lightAll() { spans.forEach(sp => sp.classList.add('lit')); en.classList.add('all-lit'); }
-
-        const audioBtn = document.createElement('button');
-        audioBtn.className = 'dc-audio'; audioBtn.type = 'button';
-        audioBtn.setAttribute('aria-label', 'きく'); audioBtn.textContent = '▶';
-        const url = audioUrl(content.curr, type, card.mp3, content.monCode);
-        box.appendChild(audioBtn);
         root.appendChild(box);
+        // Always there, so nothing moves when the buttons arrive.
+        const acts = document.createElement('div'); acts.className = 'dc-acts';
+        root.appendChild(acts);
 
-        const next = document.createElement('button');
-        next.className = 'dc-btn dc-next locked'; next.type = 'button';
-        const last = (si === order.length - 1) && (ci === cards.length - 1);
-        next.textContent = '';
-        const lbl = document.createElement('span'); lbl.className = 'dc-lbl';
-        lbl.textContent = last ? 'クイズへ' : 'つぎ';
-        next.setAttribute('aria-label', last ? 'クイズへ / To the quiz' : 'つぎ / Next');
-        const fill = document.createElement('span'); fill.className = 'dc-fill';
-        next.appendChild(fill); next.appendChild(lbl);
-        next.setAttribute('aria-disabled', 'true');
-        function fillTo(frac, ms) {
-          fill.style.transitionDuration = (ms || 250) + 'ms';
-          fill.style.transform = `scaleX(${Math.max(0, Math.min(1, frac))})`;
+        /* The sweep */
+        let anims = [];
+        function stopSweep() {
+          anims.forEach(a => { try { a.cancel(); } catch (e) {} });
+          anims = [];
+        }
+        function fillAll() { stopSweep(); spans.forEach(sp => sp.classList.add('lit')); }
+        function sweep(ms, from) {
+          stopSweep();
+          spans.forEach(sp => sp.classList.remove('lit'));
+          anims = spans.map(sp => (sp.animate ? sp.animate(
+            [{ backgroundPosition: '100% 0' }, { backgroundPosition: '0% 0' }],
+            { delay: sp._from * ms, duration: Math.max(1, (sp._to - sp._from) * ms), easing: 'linear', fill: 'both' }) : null)).filter(Boolean);
+          if (from) syncSweep(from);
+        }
+        // Keep the gold on the voice, even if the clip pauses to load.
+        function syncSweep(ms) {
+          anims.forEach(a => { try { if (Math.abs((a.currentTime || 0) - ms) > 120) a.currentTime = ms; } catch (e) {} });
         }
 
-        let turnEl = null;
-        function unlock() {
-          if (!live() || state === 'ready') return;
+        const url = audioUrl(content.curr, type, card.mp3, content.monCode);
+        let gate = null, audioBtn = null;
+        const readingMs = Math.max(1200, Math.min(7000, 600 + text.length * 60));
+
+        function ready() {
+          if (!live() || state !== 'say') return;
           state = 'ready';
-          if (turnEl) { turnEl.remove(); turnEl = null; }
-          lightAll();
-          fillTo(1, 120);
-          next.classList.remove('locked');
-          next.classList.add('ready');
-          next.setAttribute('aria-disabled', 'false');
-          sfx('unlock');
+          fillAll();
+          setHead('GOOD!', 'つぎへ すすもう！', 'green');
+          sfx('ready');
+          const readyAt = Date.now();
+          audioBtn = document.createElement('button');
+          audioBtn.className = 'dc-audio wide'; audioBtn.type = 'button';
+          audioBtn.setAttribute('aria-label', 'もういちど きく / Listen again');
+          audioBtn.textContent = 'Listen';
+          const again = document.createElement('small'); again.textContent = 'もういちど';
+          audioBtn.appendChild(again);
+          gate = createPlayGate(later, st => {
+            audioBtn.classList.toggle('locked', st !== 'idle');
+            audioBtn.setAttribute('aria-disabled', st === 'idle' ? 'false' : 'true');
+          }, quiet ? PLAY_REST_ANGRY_MS : PLAY_REST_MS);
+          audioBtn.addEventListener('click', () => {
+            sfxWake();
+            if (Date.now() - readyAt < TAP_GRACE_MS || !gate.begin()) return;   // mashing: let the clip play
+            playUrl(url, replay);
+          });
+          const next = document.createElement('button');
+          next.className = 'dc-btn dc-next'; next.type = 'button';
+          next.setAttribute('aria-label', last ? 'クイズへ / To the quiz' : 'つぎ / Next');
+          next.textContent = last ? 'Quiz' : 'Next';
+          const small = document.createElement('small'); small.textContent = last ? 'クイズへ' : 'つぎ';
+          next.appendChild(small);
+          next.addEventListener('click', () => {
+            if (state !== 'ready' || Date.now() - readyAt < TAP_GRACE_MS) return;
+            state = 'left';
+            sfx('tap');
+            watch?.forget();
+            audioHook = null;
+            try { getAudio().pause(); } catch (e) {}
+            stopSweep();
+            ci++;
+            if (ci >= cards.length) { si++; ci = 0; calmDown(); }
+            if (si >= order.length) startQuiz(content, day);
+            else showCard();
+          });
+          acts.appendChild(audioBtn);
+          acts.appendChild(next);
         }
-        function audioDone(heardMs) {
+
+        // The voice is done: YOUR TURN, 3, 2, 1, and the green sweep.
+        function yourTurn(heardMs) {
           if (!live() || state !== 'listen') return;
-          audioBtn.classList.remove('playing');
-          lightAll();
-          if (!sayPhase) { unlock(); return; }
-          state = 'say';
-          turnEl = document.createElement('div'); turnEl.className = 'dc-turn';
-          turnEl.textContent = '🗣 Your turn! いってみよう！';
-          box.appendChild(turnEl);
+          state = 'count';
+          if (!broken) startAt = startAt || shownAt || 1;
+          fillAll();
+          setHead('YOUR TURN', '', 'green pop');
           sfx('turn');
-          const ms = Math.max(SAY_MIN_MS, Math.min(SAY_MAX_MS, heardMs || 0));
-          fillTo(1, ms);
-          later(() => { if (live()) unlock(); }, ms);
-        }
-        // No usable audio: light the words over a reading-time estimate instead.
-        function fallback() {
-          if (!live() || state !== 'listen' || hook.fellBack) return;
-          hook.fellBack = true;
-          audioBtn.classList.remove('playing');
-          audioBtn.classList.add('nudge');
-          const ms = Math.max(1000, Math.min(3500, 600 + String(card.en || '').length * 35));
-          fillTo(sayPhase ? 0.6 : 0.95, ms);
-          spans.forEach(sp => later(() => { if (live()) sp.classList.add('lit'); }, sp._at * ms));
-          later(() => audioDone(Math.round(ms / 2)), ms);    // shorter "say it" beat with no voice to copy
-        }
-        let startAt = 0;
-        const gate = createPlayGate(later, s => {
-          audioBtn.classList.toggle('locked', s === 'rest');
-          audioBtn.setAttribute('aria-disabled', s === 'idle' ? 'false' : 'true');
-        });
-        const hook = {
-          playing() { if (!live()) return; gate.playing(); startAt = startAt || Date.now(); audioBtn.classList.remove('nudge'); audioBtn.classList.add('playing'); },
-          time(a) {
+          const count = n => {
             if (!live()) return;
-            const d = a.duration;
-            if (!d || !isFinite(d)) return;
-            const f = a.currentTime / d;
-            lightTo(f);
-            if (state === 'listen') fillTo(f * (sayPhase ? 0.6 : 0.95));
-          },
-          ended(a) {
-            if (!live()) return;
-            gate.ended();
-            audioBtn.classList.remove('playing');
-            const d = a && a.duration && isFinite(a.duration) ? a.duration * 1000 : 0;
-            audioDone(d || (startAt ? Date.now() - startAt : 1500));
-          },
-          error() { if (live()) gate.failed(); fallback(); }
-        };
-
-        audioBtn.addEventListener('click', () => {
-          sfxWake();
-          if (!gate.begin()) return;                             // mashing: let the clip play
-          if (state === 'listen') hook.fellBack = false;
-          playUrl(url, hook);
-        });
-
-        next.addEventListener('click', () => {
-          if (state !== 'ready') {
-            if (Date.now() - shownAt < TAP_GRACE_MS) return;     // laggy double tap
-            const now = Date.now();
-            if (now - lastWobble > 300) {
-              lastWobble = now;
-              sfx('wobble');
-              if (!reducedMotion() && next.animate) next.animate([
-                { transform: 'translateX(0) rotate(0)' }, { transform: 'translateX(-9px) rotate(-3deg)' },
-                { transform: 'translateX(8px) rotate(3deg)' }, { transform: 'translateX(-4px) rotate(-1deg)' },
-                { transform: 'translateX(0) rotate(0)' }], { duration: 320, easing: 'ease-out' });
-            }
-            if (!nagShown && now - lastNagAt > NAG_COOLDOWN_MS) {
-              nagShown = true; lastNagAt = now;
-              nag(state === 'say');
-            }
-            return;
-          }
-          sfx('tap');
+            if (n === 0) { say(heardMs); return; }
+            underEl.textContent = '';
+            const num = document.createElement('span'); num.className = 'dc-three'; num.textContent = String(n);
+            underEl.appendChild(num);
+            sfx('count', n);
+            later(() => count(n - 1), COUNT_MS);
+          };
+          later(() => count(3), POP_MS);
+        }
+        function say(heardMs) {
+          state = 'say';
+          setHead('YOUR TURN', 'こえに だして いってみよう！', 'green');
+          en.classList.add('turn');
+          const ms = Math.max(SAY_MIN_MS, Math.min(SAY_MAX_MS, (heardMs || 0) * SAY_STRETCH));
+          sweep(ms);
+          sfx('go');
+          later(ready, ms);
+        }
+        // No usable clip: gold goes through it at reading speed instead.
+        function readInstead() {
+          if (!live() || state !== 'listen' || broken) return;
+          broken = true;
           audioHook = null;
           try { getAudio().pause(); } catch (e) {}
-          ci++;
-          if (ci >= cards.length) { si++; ci = 0; }
-          if (si >= order.length) startQuiz(content, day);
-          else showCard();
-        });
-        root.appendChild(next);
+          setHead('READ', 'よんでみよう！');
+          sweep(readingMs);
+          later(() => yourTurn(readingMs), readingMs);
+        }
+
+        const clipMs = a => (a && a.duration && isFinite(a.duration) ? a.duration * 1000 : 0);
+        const hook = {
+          playing(a) {
+            if (!live() || state !== 'listen') return;
+            if (startAt) { syncSweep((a.currentTime || 0) * 1000); return; }
+            startAt = Date.now();
+            sweep(clipMs(a) || readingMs, (a.currentTime || 0) * 1000);
+          },
+          time(a) { if (live() && state === 'listen' && startAt) syncSweep((a.currentTime || 0) * 1000); },
+          ended(a) { if (live()) yourTurn(clipMs(a) || (startAt ? Date.now() - startAt : readingMs)); },
+          error() { readInstead(); }
+        };
+        // Listen again: gold over the finished sentence. Next stays available.
+        const replay = {
+          playing(a) {
+            if (!live()) return;
+            gate.playing();
+            en.classList.remove('turn');
+            sweep(clipMs(a) || readingMs, (a.currentTime || 0) * 1000);
+          },
+          time(a) { if (live()) syncSweep((a.currentTime || 0) * 1000); },
+          ended() { if (live()) { gate.ended(); fillAll(); } },
+          error() { if (live()) { gate.failed(); fillAll(); } }
+        };
 
         // Section start: banner first, then the voice.
         const begin = () => {
           if (!live()) return;
-          if (gate.begin()) playUrl(url, hook);                  // ▶ may already have been tapped
-          later(() => audioDone(GATE_CAP_MS), GATE_CAP_MS);      // never stuck
+          playUrl(url, hook);
+          later(() => { if (!startAt) readInstead(); }, NO_SOUND_MS);
+          later(() => yourTurn(readingMs), GATE_CAP_MS);         // never stuck
         };
         if (ci === 0) { sectionBanner(type); later(begin, reducedMotion() ? 0 : 650); }
         else begin();
@@ -1365,21 +1431,21 @@ window.BoohaDailyCheck = (function () {
           const sm = document.createElement('small'); sm.textContent = en;
           cue.appendChild(sm);
         };
-        cueText('きいて、えらんでね！', 'Listen and choose.');
-        ui.box.appendChild(cue);
+        ui.box.appendChild(cue);           // empty unless ▶ needs a tap
         const btn = document.createElement('button');
         btn.className = 'dc-audio'; btn.type = 'button';
         btn.setAttribute('aria-label', 'きく / Play'); btn.textContent = '▶';
         ui.box.appendChild(btn);
 
-        let heard = false, stallToken = 0;
+        let heard = false, talking = false, stallToken = 0;
         const gate = createPlayGate(later, s => {
           btn.classList.toggle('locked', s === 'rest');
           btn.setAttribute('aria-disabled', s === 'idle' ? 'false' : 'true');
-        });
+        }, quiet ? PLAY_REST_ANGRY_MS : PLAY_REST_MS);
         const stopStall = () => { stallToken++; };
         function waitForTap() {
           stopStall();
+          talking = false;
           gate.failed();
           btn.classList.remove('playing');
           btn.classList.add('nudge');
@@ -1398,6 +1464,8 @@ window.BoohaDailyCheck = (function () {
           playing() {
             if (!ui.live()) return;
             gate.playing();
+            talking = true;
+            cue.textContent = '';
             btn.classList.remove('nudge'); btn.classList.add('playing');
           },
           time(a) {
@@ -1409,16 +1477,18 @@ window.BoohaDailyCheck = (function () {
             if (!ui.live()) return;
             gate.ended();
             btn.classList.remove('playing');
+            talking = false;
             if (heard) return;
             heard = true;
             stopStall();
-            sfx('unlock');
+            sfx('open');
             ui.onHeard();
           },
           blocked() { if (ui.live()) waitForTap(); },
           error() {
             if (!ui.live()) return;
             btn.classList.remove('playing');
+            talking = false;
             if (heard) gate.failed();                            // only a replay: the choices are open
             else { stopStall(); ui.onFail(); }
           }
@@ -1432,6 +1502,7 @@ window.BoohaDailyCheck = (function () {
         btn.addEventListener('click', () => { sfxWake(); play(); });
         return {
           play,
+          talking: () => talking,
           // Answered: ▶ goes, and the English that was spoken appears.
           reveal() {
             stopStall();
@@ -1448,15 +1519,16 @@ window.BoohaDailyCheck = (function () {
 
       function showQ(afterFail) {
         clear();
+        root.classList.add('dc-quiz');
+        addProgress(3, qi);
         addClose(bailToCancel);
         const q = day.quiz[qi];
         const listen = q.mode === 'listen';
         const shownAt = Date.now();
-        let open = !listen, panel = null;
-
-        const count = document.createElement('div'); count.className = 'dc-count';
-        count.textContent = `クイズ ${qi + 1}/${day.quiz.length}`;
-        root.appendChild(count);
+        // Closed at first: until the clip has played, or long enough to read.
+        let open = false, panel = null;
+        if (listen) addHead('LISTEN', 'きいて、えらんでね！');
+        else addHead('CHOOSE', 'えいごを えらんでね！');
 
         const box = document.createElement('div'); box.className = 'dc-card';
         if (!listen) {
@@ -1469,6 +1541,21 @@ window.BoohaDailyCheck = (function () {
         const list = document.createElement('div'); list.className = 'dc-choices';
         let answered = false;
         const tok = ++qToken;
+        const openChoices = () => {
+          if (tok !== qToken || closed || open) return;
+          open = true;
+          Array.from(list.children).forEach(cb => {
+            cb.classList.remove('locked');
+            cb.setAttribute('aria-disabled', 'false');
+          });
+        };
+        isEarly = () => tok === qToken && !answered && !open
+          && Date.now() - shownAt > TAP_GRACE_MS && (!listen || (!!panel && panel.talking()));
+        // Answers already given stay: getting angry is never a second try.
+        onAngry = () => {
+          qToken++;
+          getAngry('Look first. Then choose.', 'よく みてから えらんでね。', () => showQ());
+        };
         q.choices.forEach(choice => {
           const b = document.createElement('button');
           b.className = 'dc-choice' + (open ? '' : ' locked'); b.type = 'button';
@@ -1477,14 +1564,11 @@ window.BoohaDailyCheck = (function () {
           if (!open) b.setAttribute('aria-disabled', 'true');
           b.addEventListener('click', (ev) => {
             if (answered) return;
-            if (!open) {                              // not heard yet
-              const now = Date.now();
-              if (now - shownAt > TAP_GRACE_MS && now - lastNagAt > NAG_COOLDOWN_MS) { lastNagAt = now; nag(false); }
-              return;
-            }
+            if (!open) return;                        // not heard, or not read yet
             // The choices just changed under the finger: ignore a tap meant for the old ones.
             if (afterFail && Date.now() - shownAt < TAP_GRACE_MS) return;
             answered = true;
+            watch?.forget();
             if (panel) panel.reveal();
             const isRight = choice.n === q.answerN;
             if (isRight) {
@@ -1539,13 +1623,7 @@ window.BoohaDailyCheck = (function () {
           const live = () => tok === qToken && !closed && !answered;
           panel = listenPanel(q, {
             box, live,
-            onHeard() {
-              open = true;
-              Array.from(list.children).forEach(cb => {
-                cb.classList.remove('locked');
-                cb.setAttribute('aria-disabled', 'false');
-              });
-            },
+            onHeard: openChoices,
             onFail() {
               if (!live()) return;
               audioHook = null;
@@ -1555,12 +1633,14 @@ window.BoohaDailyCheck = (function () {
             }
           });
           later(() => { if (live()) panel.play(); }, 350);
-        }
+        } else later(openChoices, ANSWER_LOCK_MS);
       }
 
       function finish() {
         const pct = Math.round((correct / day.quiz.length) * 100);
         let saving = false;
+        isEarly = null; onAngry = null;
+        calmDown();
 
         let saveFailureLogged = false;
         function renderSaveFailure() {
@@ -1591,19 +1671,28 @@ window.BoohaDailyCheck = (function () {
         function renderSuccess() {
           const st = streak();
           clear();
-          const g = ghost(); root.appendChild(g);
+          // Today's charm, where the page has the charm art (the Hub does).
+          const art = mode === 'check' && window.BoohaOrnamentBanner?.artForDay?.(saveDay(content));
+          let g;
+          if (art) {
+            g = document.createElement('img');
+            g.className = 'dc-charm'; g.src = fromBase(art.src); g.alt = "Today's charm";
+          } else g = ghost();
+          root.appendChild(g);
           const t = document.createElement('div'); t.className = 'dc-title';
-          t.textContent = 'よくできました！'; root.appendChild(t);
+          t.textContent = art ? 'Today’s charm!' : 'Good job!'; root.appendChild(t);
+          const got = document.createElement('div'); got.className = 'dc-under';
+          got.textContent = art ? 'きょうの チャームを ゲット！' : 'よくできました！'; root.appendChild(got);
           const en = document.createElement('div'); en.className = 'dc-sub dc-result-en';
           en.textContent = 'Well done! Daily Check complete.'; root.appendChild(en);
           const sc = document.createElement('div'); sc.className = 'dc-result-score slam';
           sc.textContent = `${correct}/${day.quiz.length}`; root.appendChild(sc);
           if (correct === day.quiz.length) {
             const pf = document.createElement('div'); pf.className = 'dc-perfect';
-            pf.textContent = '✨ PERFECT! ✨'; root.appendChild(pf);
+            pf.textContent = 'Perfect!'; root.appendChild(pf);
           }
           g.classList.add('hop');
-          sfx('slam'); sfx('fanfare');
+          sfx('finish');
           const sub = document.createElement('div'); sub.className = 'dc-sub';
           const currTile = CURR_TILES.find(c => c.id === content.curr);
           sub.textContent = `${pct}%  ·  ${currTile ? currTile.name : String(content.curr).toUpperCase()}`; root.appendChild(sub);
