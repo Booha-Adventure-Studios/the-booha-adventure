@@ -107,25 +107,6 @@
     #backBtn:active{ transform:scale(.96); opacity:1; }
     @media (min-width:900px) and (pointer:fine){ #backBtn{ padding:7px 14px; font-size:12px; opacity:0.85; } }
     #app.inTransition #backBtn{ display:none !important; }
-    #cpScrim{ position:fixed; inset:0; z-index:55; background:rgba(0,0,0,.48); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); display:none; }
-    #cpScrim.show{ display:block; }
-    #cpPopup{ position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:60; min-width:260px; max-width:360px; width:min(92vw,360px); background:linear-gradient(150deg,rgba(8,3,26,.98) 0%,rgba(3,8,34,.98) 100%); border-radius:24px; padding:22px 24px 20px; backdrop-filter:blur(28px); -webkit-backdrop-filter:blur(28px); text-align:center; border:1px solid rgba(255,255,255,.12); box-shadow:0 0 0 1px rgba(255,255,255,.05),0 32px 90px rgba(0,0,0,.85),0 0 80px rgba(160,60,255,.14), inset 0 1px 0 rgba(255,255,255,.10); display:none; pointer-events:auto; }
-    #cpPopup.show{ display:block; animation:popIn 300ms cubic-bezier(.34,1.46,.64,1) both; }
-    @keyframes popIn{ from{ opacity:0; transform:translate(-50%,-50%) scale(.80); } to{ opacity:1; transform:translate(-50%,-50%) scale(1); } }
-    #cpPopupBar{ height:3px; border-radius:999px; margin:0 auto 16px; width:55%; opacity:.92; }
-    .cp-week-label{ font-family:'Bowlby One',sans-serif; font-size:clamp(9px,1.5vw,11px); letter-spacing:2px; text-transform:uppercase; color:rgba(255,255,255,.38); margin:0 0 3px; }
-    #cpPopupTitle{ font-family:'Bowlby One',sans-serif; font-size:clamp(18px,3vw,26px); letter-spacing:.5px; margin:0 0 4px; color:#fff; line-height:1.2; }
-    #cpPopupDate{ font-size:clamp(11px,1.8vw,14px); font-weight:700; color:rgba(255,255,255,.55); margin:0 0 4px; letter-spacing:.3px; }
-    #cpWeekBadge{ display:inline-block; font-size:clamp(10px,1.6vw,12px); font-weight:900; letter-spacing:1.2px; text-transform:uppercase; border-radius:999px; padding:3px 11px; margin-bottom:16px; opacity:0; transition:opacity .25s ease; }
-    #cpWeekBadge.visible{ opacity:1; }
-    .cp-icons{ display:flex; justify-content:center; gap:clamp(10px,3vw,18px); margin-bottom:18px; }
-    .cp-icon-btn{ display:flex; flex-direction:column; align-items:center; gap:7px; background:none; border:none; cursor:pointer; padding:0; -webkit-tap-highlight-color:transparent; transition:transform 120ms ease; }
-    .cp-icon-btn:active{ transform:scale(.90); }
-    .cp-icon-img{ width:clamp(52px,12vw,70px); height:clamp(52px,12vw,70px); object-fit:contain; border-radius:16px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.14); padding:7px; box-shadow:0 4px 20px rgba(0,0,0,.55),0 0 28px rgba(180,100,255,.10); transition:box-shadow 140ms ease,border-color 140ms ease,transform 140ms ease; }
-    .cp-icon-btn:hover .cp-icon-img{ border-color:rgba(255,255,255,.30); box-shadow:0 6px 28px rgba(0,0,0,.65),0 0 36px rgba(180,100,255,.28); transform:translateY(-2px); }
-    .cp-icon-label{ font-size:clamp(8px,1.4vw,10px); font-weight:900; letter-spacing:.7px; text-transform:uppercase; color:rgba(255,255,255,.48); line-height:1.25; text-align:center; max-width:76px; }
-    #cpCloseBtn{ appearance:none; border:0; border-radius:999px; padding:9px 26px; font-size:13px; font-weight:900; cursor:pointer; color:#000; background:linear-gradient(180deg,var(--pink2),var(--pink)); box-shadow:0 4px 18px rgba(255,59,189,.42),0 0 28px rgba(255,59,189,.18); transition:transform 100ms; }
-    #cpCloseBtn:active{ transform:scale(.95); }
     #fade{ position:fixed; inset:0; background:#000; opacity:0; pointer-events:none; transition:opacity 520ms ease; z-index:200; }
     #fade.on{ opacity:1; }
 
@@ -396,16 +377,6 @@
       #startGhost{ width:clamp(118px,29vmin,220px); height:clamp(118px,29vmin,220px); }
       .arrivalInstructionEn{ font-size:clamp(12px,2.8vw,17px); }
       .arrivalInstructionJp{ font-size:clamp(10px,2.4vw,14px); }
-
-      #cpPopup{
-        max-width:min(88vw,320px);
-        padding:16px 16px 14px;
-        border-radius:20px;
-      }
-      .cp-icons{ gap:8px; }
-      .cp-icon-img{ width:44px; height:44px; padding:5px; border-radius:12px; }
-      .cp-icon-label{ font-size:8px; max-width:56px; }
-      #cpCloseBtn{ padding:8px 22px; font-size:12px; }
 
       #krPrompt{
         border-radius:22px;

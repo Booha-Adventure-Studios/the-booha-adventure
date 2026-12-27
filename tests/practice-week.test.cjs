@@ -96,7 +96,7 @@ function mazeWeeks(today) {
   vm.runInContext(read('js/calendar.js'), box);
   return vm.runInContext(`${maze.slice(maze.indexOf('const { getCurrentCurriculumWeek'), maze.indexOf('function getBoohaFirstName'))}
     ${cut('const CURRENT_WEEK_DATA', '// Normal travel')}
-    [...new Set(OPEN_WEEKS)].map(w => { const cp = { w }; ${cut('const diff =', 'cpWeekLabel.textContent')} return [w, diff, cpWeekData.weekStart]; })`, box);
+    [...new Set(OPEN_WEEKS)].map(w => { const cp = { w }; ${cut('const diff =', 'BoohaMazeWeekCard.show(')} return [w, diff, cpWeekData.weekStart]; })`, box);
 }
 assert.deepStrictEqual(plain(mazeWeeks('2026-12-28')), [[47, -1, '2026-12-20'], [48, 0, '2026-12-27'], [1, 1, '2027-01-03']]);
 assert.deepStrictEqual(plain(mazeWeeks('2027-01-05')), [[48, -1, '2026-12-27'], [1, 0, '2027-01-03'], [2, 1, '2027-01-10']]);

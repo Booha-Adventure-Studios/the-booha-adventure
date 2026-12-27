@@ -1,0 +1,55 @@
+/* theme/maze-week-card.css: the Maze's week card (js/maze-week-card.js).
+   Same lettering and gold as the Hub. This week is gold; practice weeks are blue. */
+@font-face{ font-family:'BoohaMazeTitle'; font-weight:900; font-display:swap; src:url('../assets/fonts/cinzel-900.woff2') format('woff2'); }
+#cpScrim{ position:fixed; inset:0; z-index:55; background:rgba(3,5,10,.55); display:none; }
+#cpScrim.show{ display:block; }
+#cpPopup{
+  --line:#d9b877; --title:#ffe3a1; --glow:rgba(255,196,92,.17); --cream:#fdf0cf;
+  position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:60; display:none;
+  width:min(92vw,420px); max-height:calc(100% - 20px); overflow-y:auto; overscroll-behavior:contain;
+  padding:20px 22px 18px; border:1px solid var(--line); border-radius:24px; text-align:center; color:var(--cream);
+  background:radial-gradient(ellipse at 50% 0,var(--glow),transparent 60%),rgba(9,12,24,.96); box-shadow:0 24px 70px #000;
+  font:16px/1.4 "Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+}
+#cpPopup.is-practice{ --line:#a9d3ee; --title:#d8effd; --glow:rgba(120,190,240,.2); }
+#cpPopup.show{ display:block; animation:mwcIn 280ms cubic-bezier(.3,1.4,.5,1) both; }
+@keyframes mwcIn{ from{ opacity:0; transform:translate(-50%,-50%) scale(.9); } to{ opacity:1; transform:translate(-50%,-50%) scale(1); } }
+#cpPopup button{ appearance:none; font:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+#cpPopup button:focus-visible{ outline:3px solid #fff; outline-offset:2px; }
+#cpPopup p{ margin:0; }
+.mwc-close{ position:absolute; right:6px; top:6px; width:44px; height:44px; border:0; border-radius:22px; background:none; font-size:20px !important; }
+.mwc-title{ margin:0; font:900 clamp(24px,5.4vmin,34px)/1.1 'BoohaMazeTitle',Georgia,serif; letter-spacing:.04em; color:var(--title); }
+.mwc-jp{ font-weight:700; }
+.mwc-dates-jp{ font-size:13px; opacity:.8; }
+.mwc-class{ width:min(290px,100%); margin:12px auto; }
+.mwc-class-now,.mwc-class-row{ display:flex; align-items:center; gap:10px; width:100%; text-align:left; }
+.mwc-class-now{ min-height:60px; padding:5px 14px 5px 8px; border:1px solid rgba(253,240,207,.45); border-radius:16px; background:rgba(255,255,255,.07); }
+.mwc-class img{ width:46px; height:46px; object-fit:contain; pointer-events:none; }
+.mwc-class-name{ font-weight:700; line-height:1.2; }
+.mwc-class-name small{ display:block; font-size:12px; font-weight:400; opacity:.85; }
+.mwc-change{ margin-left:auto; font-size:13px; white-space:nowrap; }
+.mwc-menu{ margin-top:6px; padding:5px; border:1px solid rgba(253,240,207,.35); border-radius:16px; background:#141a2c; }
+.mwc-class-row{ min-height:52px; padding:3px 8px; border:0; border-radius:11px; background:none; }
+.mwc-class-row[aria-current]{ background:rgba(255,220,140,.16); }
+.mwc-pips{ display:flex; justify-content:center; gap:7px; margin:2px 0 5px; }
+.mwc-pips i{ width:20px; height:20px; border-radius:50%; background:#1b2031; box-shadow:inset 0 0 0 1px rgba(253,240,207,.35); }
+.mwc-pips i.on{ background:radial-gradient(circle,#fffbe0 10%,#ffc04d 45%,#c86a10); box-shadow:0 0 12px #ffae34; }
+.is-practice .mwc-pips i.on{ background:radial-gradient(circle,#fff 10%,#9bd2f7 45%,#3f82b5); box-shadow:0 0 12px #7fc3f1; }
+.mwc-small{ font-size:14px; opacity:.9; }
+#cpPopup .mwc-play{ min-height:58px; margin-top:12px; padding:6px 42px; border:0; border-radius:30px; color:#2b1703; background:linear-gradient(180deg,#ffe6ab,#e3a443); box-shadow:0 6px 22px rgba(0,0,0,.6),0 0 30px rgba(255,190,80,.35); line-height:1.1; }
+#cpPopup.is-practice .mwc-play{ color:#0b2033; background:linear-gradient(180deg,#d8effd,#79b4dc); box-shadow:0 6px 22px rgba(0,0,0,.6),0 0 30px rgba(120,190,240,.35); }
+.mwc-play b{ display:block; font:900 22px/1.15 'BoohaMazeTitle',Georgia,serif; letter-spacing:.04em; }
+.mwc-play small{ font-size:13px; font-weight:700; }
+.mwc-play:active{ transform:scale(.97); }
+/* The small Daily Check reminder waits while the card is open. */
+#app:has(#cpPopup.show) ~ #dcReminderChip{ display:none; }
+
+/* Phones sideways: two columns, everything in sight. */
+@media (max-height:480px) and (orientation:landscape){
+  #cpPopup{ width:min(94vw,580px); padding:14px 20px 12px; }
+  #cpPopup.show{ display:grid; grid-template-columns:1fr 1fr; column-gap:22px; align-items:center; }
+  .mwc-head{ grid-area:1/1; } .mwc-games{ grid-area:2/1; } .mwc-class{ grid-area:1/2; margin:34px auto 4px; } #cpPopup .mwc-play{ grid-area:2/2; justify-self:center; margin-top:4px; }
+  .mwc-pips{ gap:5px; margin-top:8px; } .mwc-pips i{ width:16px; height:16px; }
+  .mwc-class-now{ min-height:52px; } .mwc-class img{ width:38px; height:38px; } .mwc-class-row{ min-height:46px; }
+}
+@media (prefers-reduced-motion:reduce){ #cpPopup.show{ animation:none; } }

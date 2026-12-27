@@ -34,6 +34,7 @@
   <!-- ═══════════════════════════════════════════════════════ -->
   
   <link rel="stylesheet" href="theme/maze.css">
+  <link rel="stylesheet" href="theme/maze-week-card.css">
 </head>
 <body>
 <div id="app">
@@ -109,28 +110,8 @@
     <button id="backBtn" type="button" aria-label="もどる">もどる</button>
   </section>
   <div id="cpScrim"></div>
-  <div id="cpPopup" role="dialog" aria-modal="true" aria-labelledby="cpPopupTitle">
-    <div id="cpPopupBar"></div>
-    <p class="cp-week-label" id="cpWeekLabel">今週のブーハー</p>
-    <h2 id="cpPopupTitle">GAMES</h2>
-    <p id="cpPopupDate"></p>
-    <div id="cpWeekBadge"></div>
-    <div class="cp-icons">
-      <button class="cp-icon-btn" id="iconPreBoo" type="button" aria-label="プレブー">
-        <img class="cp-icon-img" src="assets/img/pre-boo.webp" alt="プレブー" />
-        <span class="cp-icon-label">プレブー</span>
-      </button>
-      <button class="cp-icon-btn" id="iconBooTree" type="button" aria-label="ブーカリキュラム">
-        <img class="cp-icon-img" src="assets/img/boo-tree.webp" alt="ブーカリキュラム" />
-        <span class="cp-icon-label">ブーカリ<br>キュラム</span>
-      </button>
-      <button class="cp-icon-btn" id="iconContTree" type="button" aria-label="ブーコンティニュアム">
-        <img class="cp-icon-img" src="assets/img/cont-tree.webp" alt="ブーコンティニュアム" />
-        <span class="cp-icon-label">ブーコン<br>ティニュアム</span>
-      </button>
-    </div>
-    <button id="cpCloseBtn" type="button">とじる ✕</button>
-  </div>
+  <!-- The week card: js/maze-week-card.js fills it in. -->
+  <div id="cpPopup" role="dialog" aria-modal="true" aria-labelledby="cpPopupTitle"></div>
   <div id="seasonalUnlockScrim" aria-hidden="true"></div>
   <section id="seasonalUnlockPopup" role="dialog" aria-modal="true" aria-labelledby="seasonalUnlockTitle" aria-describedby="seasonalUnlockCopy">
     <div class="seasonalUnlock-bar" aria-hidden="true"></div>
@@ -201,6 +182,8 @@
 <script src="./js/calendar.js"></script>
 <script src="./js/core/adventure-core.js"></script>
 <script src="./js/core/save-file.js"></script>
+<script src="./js/core/curriculum.js"></script>
+<script src="./js/core/practice-week.js"></script>
 <script src="./js/core/collectibles-data.js"></script>
 <script src="./js/core/collectible-system.js"></script>
 <script src="./js/core/intro-videos.js"></script>
@@ -224,6 +207,7 @@
 <script src="./js/millersburg-questions.js"></script>
 <script src="./js/core/maze-world-entrances.js"></script>
 <script src="./js/core/maze-arrival.js"></script>
+<script src="./js/maze-week-card.js"></script>
 <!-- Talk Time House: the show when every room is lit, then its mailbox. -->
 <script src="./js/core/talk-time-store.js"></script>
 <script src="./js/talk-house-rooms.js"></script>
@@ -366,14 +350,7 @@ const app=document.getElementById('app'),rotateOverlay=document.getElementById('
   fade=document.getElementById('fade'),bgMusic=document.getElementById('bgMusic'),
   mazeImg=document.getElementById('mazeImg'),canvas=document.getElementById('mazeCanvas'),
   travelLock=document.getElementById('travelLock'),
-  backBtn=document.getElementById('backBtn'),cpScrim=document.getElementById('cpScrim'),
-  cpPopup=document.getElementById('cpPopup'),cpPopupDate=document.getElementById('cpPopupDate'),
-  cpTitle=document.getElementById('cpPopupTitle'),cpPopupBar=document.getElementById('cpPopupBar'),
-  cpCloseBtn=document.getElementById('cpCloseBtn'),cpWeekBadge=document.getElementById('cpWeekBadge'),
-  cpWeekLabel=document.getElementById('cpWeekLabel'),
-  iconPreBoo=document.getElementById('iconPreBoo'),iconBooTree=document.getElementById('iconBooTree'),
-  iconContTree=document.getElementById('iconContTree'),
-  krPromptScrim=document.getElementById('krPromptScrim'),
+  backBtn=document.getElementById('backBtn'),  krPromptScrim=document.getElementById('krPromptScrim'),
   krPrompt=document.getElementById('krPrompt'),
   krTreeLogo=document.getElementById('krTreeLogo'),
   krNoBtn=document.getElementById('krNoBtn'),
@@ -815,7 +792,7 @@ function restoreMazeFromCheckpoint(){
   introPhase='done';ghostVisible=true;
   ghostIX=spawnIX;ghostIY=spawnIY;ghostSrcIX=spawnIX;ghostSrcIY=spawnIY;ghostDstIX=spawnIX;ghostDstIY=spawnIY;ghostT=1;pendingPopupCP=null;pendingKarasuki=false;pendingEntrance=null;
   overlay1.classList.add('hidden','gone');overlay2.classList.remove('show');overlay2.classList.add('hidden','gone');
-  cpPopup.classList.remove('show');cpScrim.classList.remove('show');
+  closePopup();
   krPrompt.classList.remove('show','visible');krPromptScrim.classList.remove('show','active');
   
   app.classList.remove('inTransition');
@@ -1170,7 +1147,7 @@ const pulseG = .5 + .5 * Math.sin(sec * 2.1 + colorKey * .8);
 
 // Returns true if any modal/popup is currently visible
 function popupOpen(){
-  return cpPopup.classList.contains('show')
+  return BoohaMazeWeekCard.isOpen()
     || krPrompt.classList.contains('show')
     || !!(mazeEntrances&&mazeEntrances.isMessageOpen());
 }
@@ -1585,27 +1562,26 @@ function showPopupAtCP(cp){
   // in January, so compare with the calendar's own neighbours, never by size.
   const diff = cp.w === CURRENT_WEEK ? 0 : cp.w === _nextW ? 1 : -1;
   const cpWeekData = diff === 0 ? CURRENT_WEEK_DATA : diff > 0 ? _nextData : _lastData;
-  cpWeekLabel.textContent=diff===0?'今週のブーハー':diff<0?'先週のブーハー':'来週のブーハー';
-  const col1=monthPrimary(cp.w),col2=monthSecondary(cp.w);
-  cpPopupBar.style.background=`linear-gradient(90deg,${col1},${col2})`;cpPopupBar.style.boxShadow=`0 0 14px ${col1}88,0 0 28px ${col2}55`;
-  cpTitle.textContent='GAMES';
-  // Use the calendar-resolved dates — correct even during repeat weeks
-  const start=new Date(cpWeekData.weekStart+'T12:00:00Z');
-  const end=new Date(cpWeekData.weekEnd+'T12:00:00Z');
-  const en=start.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' – '+end.toLocaleDateString('en-US',{month:'short',day:'numeric'});
-  const jp=start.toLocaleDateString('ja-JP',{month:'numeric',day:'numeric'})+'–'+end.toLocaleDateString('ja-JP',{month:'numeric',day:'numeric'});
-  cpPopupDate.innerHTML=`${en}<br><span style="font-size:0.88em;opacity:0.7">${jp}</span>`;
-  cpWeekBadge.classList.remove('visible');cpWeekBadge.style.background='';cpWeekBadge.style.color='';cpWeekBadge.textContent='';
-  if(diff===0){cpWeekBadge.textContent='★ THIS WEEK / 今週 ★';cpWeekBadge.style.background=`linear-gradient(90deg,${col1},${col2})`;cpWeekBadge.style.color='#000';cpWeekBadge.classList.add('visible');}
-  else if(diff<0){cpWeekBadge.textContent='← LAST WEEK / 先週';cpWeekBadge.style.background='rgba(255,255,255,0.12)';cpWeekBadge.style.color='rgba(255,255,255,0.75)';cpWeekBadge.classList.add('visible');}
-  else{cpWeekBadge.textContent='NEXT WEEK / 来週 →';cpWeekBadge.style.background='rgba(255,255,255,0.12)';cpWeekBadge.style.color='rgba(255,255,255,0.75)';cpWeekBadge.classList.add('visible');}  
-
-  
-  cpScrim.classList.add('show');cpPopup.classList.remove('show');void cpPopup.offsetWidth;cpPopup.classList.add('show');
+  BoohaMazeWeekCard.show({
+    kind:diff===0?'this':diff<0?'last':'next',
+    start:cpWeekData.weekStart,end:cpWeekData.weekEnd,
+    slug:curr=>getWeekSlug(curr,cp.w),
+    onPlay:curr=>leaveForGames(curr,cp.w),
+  });
 }
 
-function closePopup(){cpPopup.classList.remove('show');cpScrim.classList.remove('show');}
-cpCloseBtn.addEventListener('click',closePopup);cpScrim.addEventListener('click',closePopup);
+// The games page for one class and week; coming back lands on this week's light.
+function leaveForGames(curr,w){
+  if(ghostLocked)return;
+  setTravelLock(true);fadeOut();
+  sessionStorage.setItem('booha_return_to_checkpoint','1');
+  sessionStorage.setItem('booha_return_week',String(w));
+  sessionStorage.setItem('booha_return_ghost',String(activeGhostIdx));
+  const weekSlug=getWeekSlug(curr,w);
+  setTimeout(()=>{window.location.href=`curriculum/${curr}/games-index.html?week=${encodeURIComponent(weekSlug)}`;},FADE_MS);
+}
+
+function closePopup(){BoohaMazeWeekCard.hide();}
 
 // ── Karasuki prompt ──────────────────────────────────────────────────────────
 function openKarasukiPrompt(){
@@ -1660,32 +1636,6 @@ function loadPopupImage(image){
   image.dataset.loaded='1';
   image.src=src;
 }
-
-// ────────────────────────────────────────────────────────────────────────────
-iconPreBoo.addEventListener('click',()=>{
-  if(ghostLocked)return;closePopup();fadeOut();
-  sessionStorage.setItem('booha_return_to_checkpoint','1');
-  sessionStorage.setItem('booha_return_week',String(activeWeek));
-  sessionStorage.setItem('booha_return_ghost',String(activeGhostIdx));
-  const weekSlug=getWeekSlug('pb',activeWeek);
-  setTimeout(()=>{window.location.href=`curriculum/pb/games-index.html?week=${encodeURIComponent(weekSlug)}`;},FADE_MS);
-});
-iconBooTree.addEventListener('click',()=>{
-  if(ghostLocked)return;closePopup();fadeOut();
-  sessionStorage.setItem('booha_return_to_checkpoint','1');
-  sessionStorage.setItem('booha_return_week',String(activeWeek));
-  sessionStorage.setItem('booha_return_ghost',String(activeGhostIdx));
-  const weekSlug=getWeekSlug('br',activeWeek);
-  setTimeout(()=>{window.location.href=`curriculum/br/games-index.html?week=${encodeURIComponent(weekSlug)}`;},FADE_MS);
-});
-iconContTree.addEventListener('click',()=>{
-  if(ghostLocked)return;closePopup();fadeOut();
-  sessionStorage.setItem('booha_return_to_checkpoint','1');
-  sessionStorage.setItem('booha_return_week',String(activeWeek));
-  sessionStorage.setItem('booha_return_ghost',String(activeGhostIdx));
-  const weekSlug=getWeekSlug('bc',activeWeek);
-  setTimeout(()=>{window.location.href=`curriculum/bc/games-index.html?week=${encodeURIComponent(weekSlug)}`;},FADE_MS);
-});
 
 window.addEventListener('resize',resizeCanvas,{passive:true});
 window.addEventListener('orientationchange',()=>setTimeout(resizeCanvas,200),{passive:true});

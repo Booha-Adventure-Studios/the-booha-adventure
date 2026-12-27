@@ -2112,6 +2112,13 @@ else
   bad "practice week test failed"
 fi
 
+echo "[player] Maze week card"
+if run_node tests/maze-week-card.test.cjs; then
+  ok "The Hub's class with one PLAY button; changing it saves it; practice weeks counted apart"
+else
+  bad "Maze week card test failed"
+fi
+
 echo "[player] Daily Check reminders"
 if run_node tests/daily-check-reminder.test.cjs; then
   ok "Daily Check reminded on hub, maze and games boards until done; opens in place; never a gate"
