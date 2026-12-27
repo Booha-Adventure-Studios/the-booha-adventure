@@ -44,8 +44,8 @@ function make(name, layout) {
   return w;
 }
 const names = Object.keys(Moves.PEOPLE);
-const style = name => Moves.PEOPLE[name].style, inRooms = TEXT.defs.filter(d => d.roomId <= 'room_07').map(d => d.name);
-assert.deepStrictEqual(names.slice().sort(), [...inRooms, 'Robert', 'Mouhitome', 'Shoganai'].sort(), 'everyone in rooms 01 to 07, and the three from the first six');
+const style = name => Moves.PEOPLE[name].style;
+assert.deepStrictEqual(names.slice().sort(), [...TEXT.defs].map(d => d.name).sort(), 'all 36 have a way of moving');
 
 function run(w, seconds, booha, each, speaking) {
   const env = { booha, speaking: speaking || null };
@@ -75,10 +75,11 @@ for (const name of names) for (const layout of [0, 1]) {
     const a = pts[i], b = pts[(i + 1) % pts.length];
     m.x = a[0] + (b[0] - a[0]) * k / 10; m.y = a[1] + (b[1] - a[1]) * k / 10; m.wait = 9; m.walking = false;
     if (Moves.PATHS.includes(style(name)) && i === pts.length - 1) continue;   // he goes back the way he came
+    if (['vanish', 'flicker', 'shadow'].includes(style(name)) && k % 10) continue;                 // never seen on the way
     const keep = [m.x, m.y]; Moves.tick(w, (run.now += 1), 0, { booha: { x: 100, y: 1000 }, speaking: null }); [m.x, m.y] = keep;
     const body = bodyBox(w);
     assert.ok(body.left > 90 && body.right < 1446 && body.bottom < 860 && body.top > 140, `${label}: on every screen at ${keep} (${JSON.stringify(body)})`);
-    for (const s of signs) { const d = gap(body, s) - s.r; if (d < worst.d && i + k > 0) worst = { d, at: keep.map(Math.round), what: s.what }; }
+    for (const s of signs) { const d = gap(body, s) - s.r; if (d < worst.d && Math.hypot(keep[0] - pts[0][0], keep[1] - pts[0][1]) > 12) worst = { d, at: keep.map(Math.round), what: s.what }; }
   }
   if (process.env.SHOW) console.log(label, worst);
   assert.ok(worst.d > 0, `${label}: covers the ${worst.what} at ${worst.at}`);
@@ -86,7 +87,7 @@ for (const name of names) for (const layout of [0, 1]) {
 
 // ── They do move, each in his own way ────────────────────────────────────
 for (const name of names) for (const layout of [0, 1]) {
-  if (['unseen', 'follow', 'creep', 'dance'].includes(style(name)) || Moves.STAYS.includes(style(name))) continue;
+  if (['unseen', 'follow', 'creep', 'dance', 'shy', 'fly', 'shadow'].includes(style(name)) || Moves.STAYS.includes(style(name))) continue;
   const w = make(name, layout); let far = 0, high = 0, low = 1e9;
   run(w, 60, { x: 200, y: 950 }, () => { far = Math.max(far, Math.hypot(w.rx - w.x, w.ry - w.y)); high = Math.max(high, w.move.lift); low = Math.min(low, w.move.lift); });
   assert.ok(far > 40, `${name}: walks somewhere (${far})`);
@@ -154,6 +155,39 @@ for (const layout of [0, 1]) for (const id of new Set(names.map(n => TEXT.defs.f
   assert.ok(most <= 2, `${id}: ${most} walking at once`);
 }
 
+// ── Rooms 08 to 15 ───────────────────────────────────────────────────────
+const apart = (w, b) => Math.hypot(w.move.x - b.x, w.move.y - b.y);
+for (const layout of [0, 1]) {
+  const shy = make('Jeffrey', layout); run(shy, 4, { x: 200, y: 950 }); assert.ok(!Moves.roaming(shy));
+  const near = { x: shy.move.x - 60, y: shy.move.y + 40 }; run(shy, 6, near); assert.ok(apart(shy, near) > 170, `Jeffrey goes (${apart(shy, near)})`);
+
+  const bird = make('Woozlebock', layout), booha = { x: 760, y: 640 }; let high = 0; run(bird, 1, { x: 700, y: 640 });
+  run(bird, 8, booha, i => { booha.x += i % 2 ? 1 : -1; }); assert.ok(!Moves.roaming(bird), 'Woozlebock waits while Booha is busy');
+  run(bird, 9, booha, () => { high = Math.max(high, bird.move.lift); }); assert.ok(high > 40 && bird.move.lift === 0 && apart(bird, booha) < 170 && apart(bird, booha) > 80, `then flies over and lands (${high}, ${apart(bird, booha)})`);
+
+  const dark = make('Mikachan', layout); run(dark, 9, { x: 200, y: 950 }); assert.ok(!Moves.roaming(dark) && dark.move.alpha === 1, 'Mikachan stays while Booha is far');
+  const at = { x: dark.x - 60, y: dark.move.y + 40 }; let gone = 1; run(dark, 1.9, at, () => { gone = Math.min(gone, dark.move.alpha); }); run(dark, 3, at);
+  assert.ok(gone <= 0 && Moves.roaming(dark) && dark.move.alpha > 0.9, 'goes dark, and comes back somewhere else');
+  let longest = 0, hid = 0; run(dark, 60, at, () => { if (Moves.roaming(dark)) assert.ok(Math.abs(dark.move.x - at.x) > 79 || at.y > dark.move.y || at.y < dark.move.y - dark.size * 2.6, 'Mikachan never lands on Booha'); hid = dark.move.alpha < 0.2 ? hid + 1 / 30 : 0; longest = Math.max(longest, hid); }); assert.ok(longest < 2.2, `never away for long (${longest})`);
+
+  const many = make('Nulvane', layout); let most = 0, end = 0; run(many, 40, { x: 200, y: 950 }, () => { most = Math.max(most, many.move.ghosts.length); if (!many.move.ghosts.length) end++; });
+  assert.ok(most === 2 && end > 500, 'three Nulvane for a moment, then one');
+  const rule = make('Yūkan', layout); run(rule, 2, { x: 1300, y: 950 }); assert.strictEqual(rule.move.ghosts.length, 0);
+  run(rule, 5, { x: rule.x + 100, y: rule.y + 80 }); assert.ok(rule.move.ghosts.length === 4 && rule.move.ghosts[0].alpha > 0.3 && rule.move.flip === 1, 'others behind Yukan, and nobody turns round');
+
+  const friend = make('Chillicothe', layout), october = make('October Moriyama', layout); let closest = 1e9, home = 0, out = false;
+  run(friend, 60, { x: 200, y: 950 }, () => { closest = Math.min(closest, Math.abs(friend.move.x - october.x)); if (friend.move.s > 60) out = true; if (out && friend.move.s === 0) home++; });
+  assert.ok(closest > 40 && closest < 110 && home > 0, `Chillicothe stops short of October and goes home (${closest}, ${home})`);
+
+  const jubei = make('Jubei Tsukigase', layout); let still = 0, worst = 0, x = 0; run(jubei, 5, { x: 200, y: 950 }); run(jubei, 30, { x: jubei.x, y: jubei.y + 60 }, () => { still = jubei.move.x === x ? still + 1 / 30 : 0; x = jubei.move.x; worst = Math.max(worst, still); }); assert.ok(worst < 1, 'Jubei does not rest');
+
+  const hole = make('Whistler', layout); let last = null; run(hole, 50, { x: 200, y: 950 }, () => { if (last && last !== hole.move.x) assert.ok(hole.move.sink > 0.95, 'Whistler changes place under the ground'); last = hole.move.x; });
+}
+for (const [name, dir] of [['Mimasayuki', 1], ['Ena Yamakage', 1], ['Johnny', -1]]) for (const side of [-1, 1]) {
+  const w = make(name, 0); run(w, 4, { x: w.x + side * 120, y: w.y + 60 });
+  assert.strictEqual(w.move.flip * Moves.PEOPLE[name].face[0], side * dir, `${name}: ${dir > 0 ? 'faces Booha' : 'turns away'}`);
+}
+
 // ── When he stands still ─────────────────────────────────────────────────
 for (const name of names) {
   run.now += 5000;
@@ -191,6 +225,6 @@ assert.ok(!/hauntAngle \|\| 0\) \+ 0\.0063/.test(world), 'floating is timed by t
 const page = read('karasuki.html');
 assert.ok(page.includes('js/karasuki-wanderer-moves.js') && page.indexOf('js/karasuki-wanderer-moves.js') < page.indexOf('js/karasuki.js'));
 
-assert.ok(/bell: \{/.test(read('js/karasuki-music.js')), 'the bell exists');
+assert.ok(/bell: \{/.test(read('js/karasuki-music.js')) && /whistle: \{/.test(read('js/karasuki-music.js')), 'the bell and the whistle exist');
 
 console.log('Karasuki walking Wanderers passed.');

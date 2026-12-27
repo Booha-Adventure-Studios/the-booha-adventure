@@ -147,6 +147,7 @@
     hello: { ms: 600, rest: 60, make: ring([75, 79, 82, 87], 0.09, 0.09) },          // the first time this week
     page: { ms: 160, rest: 40, tail: 0.7, make: (k, t) => { k.noise(k.effects, t, 0.2, 0.08, 2600, { to: 900, attack: 0.05 }); k.box(k.effects, t + 0.06, 72, 0.05); } },
     bell: { ms: 520, rest: 1300, tail: 0.6, make: (k, t) => { [[640, 0.045, 0.5], [952, 0.022, 0.3], [1540, 0.009, 0.16]].forEach(([f, level, long]) => { k.tone(k.effects, t, f, long, level); k.tone(k.effects, t + 0.19, f * 0.985, long * 0.8, level * 0.6); }); } },      // Jinguru Kan is walking
+    whistle: { ms: 620, rest: 2500, tail: 0.9, make: (k, t) => { k.tone(k.effects, t, 1480, 0.26, 0.028, { from: 1180, slide: 0.2, attack: 0.04 }); k.tone(k.effects, t + 0.3, 1180, 0.34, 0.024, { from: 1660, slide: 0.28, attack: 0.03 }); } },      // Whistler is somewhere else
     leave: { ms: 350, rest: 0, tail: 0.5, make: (k, t) => { k.tone(k.effects, t, 150, 0.35, 0.10, { from: 330, slide: 0.3, type: 'triangle' }); k.noise(k.effects, t, 0.3, 0.06, 1300, { to: 250 }); } },
   };
 

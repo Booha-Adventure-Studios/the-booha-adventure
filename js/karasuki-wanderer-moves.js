@@ -72,9 +72,46 @@
       usual: [[745, 482], [790, 562], [900, 602], [980, 562]], other: [[850, 602], [760, 622], [700, 562], [762, 482]] },
     'Snakuma':       { style: 'follow', speed: 17, rest: [0, 0],    face: [1, 1],   foot: [0.887, 0.887], half: 0.5, gap: 150, hop: 0, beat: 2.4, idle: '',
       usual: [[474, 618], [560, 634], [600, 640]], other: [[560, 725], [478, 722]] },
+    // Room 08
+    'Jeffrey':       { style: 'shy',    speed: 74, rest: [0, 0],    face: [1, -1],  foot: [0.945, 0.945], half: 0.56,
+      usual: [[1080, 525], [1060, 640], [960, 700]], other: [[905, 600], [1000, 690], [1062, 565]] },
+    'Johnny':        { style: 'bored',  speed: 0,  rest: [0, 0],    face: [-1, -1], foot: [0.825, 0.824], half: 0.64, usual: [], other: [] },
+    // Room 09
+    'Nulvane':       { style: 'flicker', speed: 0, rest: [4.5, 8],  face: [1, 1],   foot: [0.923, 0.926], half: 0.42,
+      usual: [[965, 562], [715, 582]], other: [[815, 622], [1050, 612]] },
+    'Yūkan':         { style: 'rule',   speed: 0,  rest: [7, 11],   face: [1, 1],   foot: [0.956, 0.957], half: 0.36, usual: [], other: [] },
+    // Room 10
+    'Ni':            { style: 'follow', speed: 66, rest: [0, 0],    face: [1, -1],  foot: [0.914, 0.910], half: 0.70, gap: 135, hop: 13, beat: 6.4, idle: 'show',
+      usual: [[1120, 560], [1000, 612], [930, 692]], other: [[960, 722], [880, 645]] },
+    'Woozlebock':    { style: 'fly',    speed: 120, rest: [2, 3],   face: [-1, 1],  foot: [0.855, 0.855], half: 0.56,
+      usual: [[900, 562], [860, 662], [700, 622], [612, 566]], other: [[900, 542], [860, 682], [700, 642], [722, 562]] },
+    'Mimasayuki':    { style: 'watch',  speed: 0,  rest: [0, 0],    face: [-1, -1], foot: [0.950, 0.945], half: 0.46, usual: [], other: [] },
+    // Room 11
+    'Columbus':      { style: 'run',    speed: 215, rest: [2.2, 4.5], face: [-1, -1], foot: [0.865, 0.867], half: 0.66, stop: 'columbus-map-alt.webp',
+      usual: [[1045, 545], [900, 652], [640, 642], [705, 512]], other: [[780, 562], [905, 505], [865, 682], [602, 652]] },
+    'Whistler':      { style: 'vanish', speed: 0,  rest: [5, 9],    face: [1, 1],   foot: [0.918, 0.922], half: 0.42, sink: true,
+      usual: [[1020, 522], [962, 712], [1076, 622]], other: [[930, 590], [1056, 512], [700, 702]] },
+    // Room 12
+    'October Moriyama': { style: 'still', speed: 0, rest: [0, 0],   face: [1, 1],   foot: [0.923, 0.926], half: 0.40, usual: [], other: [] },
+    'Poopika':       { style: 'scurry', speed: 165, rest: [2.6, 4.2], face: [1, -1], foot: [0.844, 0.844], half: 0.56,
+      usual: [[466, 705], [612, 702], [702, 622], [566, 682], [460, 692]], other: [[962, 602], [780, 642], [702, 602]] },
+    'Chillicothe':   { style: 'friend', speed: 27, rest: [5, 8],    face: [1, 1],   foot: [0.984, 0.988], half: 0.44,
+      usual: [[580, 440], [614, 414]], other: [[690, 562], [738, 540]] },
+    // Room 13
+    'Takachika Green': { style: 'nervous', speed: 0, rest: [0, 0],  face: [1, 1],   foot: [0.953, 0.957], half: 0.44, usual: [], other: [] },
+    'Pugoo':         { style: 'sleep',  speed: 0,  rest: [0, 0],    face: [1, 1],   foot: [0.814, 0.816], half: 0.76, usual: [], other: [] },
+    // Room 14
+    'Ena Yamakage':  { style: 'laugh',  speed: 0,  rest: [0, 0],    face: [1, 1],   foot: [0.956, 0.957], half: 0.42, usual: [], other: [] },
+    // Room 15
+    'Jubei Tsukigase': { style: 'work', speed: 30, rest: [0, 0],    face: [1, 1],   foot: [0.968, 0.969], half: 0.42,
+      usual: [[962, 602]], other: [[652, 612]] },
+    'Mikachan':      { style: 'shadow', speed: 0,  rest: [5, 8],    face: [1, 1],   foot: [0.996, 0.996], half: 0.50,
+      usual: [[1080, 562], [985, 692], [645, 562]], other: [[1060, 545], [885, 702], [765, 562]] },
   });
-  const PATHS = Object.freeze(['unseen', 'follow', 'creep', 'again', 'dash']);
-  const STAYS = Object.freeze(['bow', 'listen']);
+  const PATHS = Object.freeze(['unseen', 'follow', 'creep', 'again', 'dash', 'shy', 'friend', 'work']);
+  const STAYS = Object.freeze(['bow', 'listen', 'bored', 'rule', 'watch', 'still', 'nervous', 'sleep', 'laugh']);
+  // Where the others stand behind Yukan, from his feet.
+  const BEHIND = [[-64, -20], [64, -20], [-120, -40], [120, -40]];
 
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const between = pair => pair[0] + Math.random() * (pair[1] - pair[0]);
@@ -108,9 +145,9 @@
     const homeY = w.y + h / 2 - (1 - who.foot[layout]) * h * poseScale(w);
     return {
       points: [[w.x, homeY]].concat(layout ? who.other : who.usual), homeY, i: 0,
-      x: w.x, y: homeY, vx: 0, vy: 0, wait: 1.2 + Math.random() * 2, walking: false,
+      x: w.x, y: homeY, vx: 0, vy: 0, wait: who.style === 'rule' ? between(who.rest) : 1.2 + Math.random() * 2, walking: false,
       go: 0, t: Math.random() * 9, flip: 1, tilt: 0, lean: 0, tall: 1, wide: 1, lift: 0, rear: 0,
-      hopAt: 0, puffs: [], shape: layout, alpha: 1, s: 0, goal: 0, look: 0, out: false, fun: 0,
+      hopAt: 0, puffs: [], shape: layout, alpha: 1, s: 0, goal: 0, look: 0, out: false, fun: 0, sink: 0, still: 0, quiet: 0, ghosts: [],
     };
   }
 
@@ -272,6 +309,9 @@
       m.tilt = beat * (who.hop ? 0.04 : 0.022) * m.go;
       const close = (1 - m.go) * (near < who.gap + 60 ? 1 : 0);
       if (who.idle === 'lean') m.lean += (-0.16 * Math.sign(booha.x - m.x) * m.flip * close - m.lean) * Math.min(1, dt * 5);
+      if (who.idle === 'show' && m.go < 0.2 && close) {      // Ni turns, so his spots are seen from both sides
+        const side = Math.floor(m.t / 1.1) % 2 ? 1 : -1; m.lift += Math.max(0, 1 - (m.t % 1.1) / 0.3) * 9 * Math.sin(Math.min(1, (m.t % 1.1) / 0.3) * Math.PI); m.flip = side;
+      }
       if (who.idle === 'chatter') { m.tall += Math.max(0, Math.sin(m.t * 13)) * Math.max(0, Math.sin(m.t * 1.7)) * 0.05 * (1 - m.go); m.tilt += Math.sin(m.t * 3.1) * 0.035 * (1 - m.go); }
     },
     // Sumiyo comes only while Booha looks away, and stops beside him.
@@ -315,12 +355,15 @@
       if (m.walking && (!was || now - (m.rang || 0) > 2600)) { m.rang = now; if (window.KarasukiMusic) window.KarasukiMusic.sound('bell'); }
     },
     // Jacki is never seen moving. He is gone for a moment, then he isn't there.
+    // Whistler sinks into the ground instead, and whistles where he comes up.
     vanish(w, m, who, dt, booha, near) {
+      if (who.sink) m.sink = clamp(m.sink + (m.out ? dt / 0.55 : -dt / 0.35), 0, 1);
       if (m.out) {
         m.alpha -= dt / 0.5;
         if (m.alpha > -0.8) return;
         const at = m.i; do { m.i = Math.floor(Math.random() * m.points.length); } while (m.i === at && m.points.length > 1);
         [m.x, m.y] = m.points[m.i]; m.out = false; m.alpha = 0; face(w, m, who, booha.x - m.x);
+        if (who.sink && window.KarasukiMusic) window.KarasukiMusic.sound('whistle');
         return;
       }
       m.alpha = Math.min(1, m.alpha + dt / 0.7);
@@ -375,13 +418,156 @@
       if (near < 420) face(w, m, who, booha.x - m.x);
       else if (m.wait <= 0) { m.flip = -m.flip; m.wait = 1.2 + Math.random() * 3.5; }
     },
+    // Jeffrey waddles off when Booha comes close, then looks back.
+    shy(w, m, who, dt, booha, near, now) {
+      if (!m.walking) {
+        face(w, m, who, booha.x - m.x); m.go += (0 - m.go) * Math.min(1, dt * 6);
+        m.wait -= dt;
+        if (near < 150 && m.wait <= 0 && mayGo(w, now)) {
+          let best = m.s, far = near + 60;
+          for (let s = 0, end = road(m)[m.points.length - 1]; s <= end; s += 20) { const p = onRoad(m, s), d = Math.hypot(p[0] - booha.x, p[1] - booha.y); if (d > far) { far = d; best = s; } }
+          if (best !== m.s) { m.goal = best; m.walking = true; } else m.wait = 1;
+        }
+      } else {
+        m.go += (1 - m.go) * Math.min(1, dt * 5);
+        if (along(w, m, who, who.speed * m.go * dt)) { m.walking = false; m.wait = 2.5; }
+      }
+      m.t += dt * m.go; const beat = Math.sin(m.t * 6.5);
+      m.lift = Math.abs(beat) * 6 * m.go; m.tilt = beat * 0.075 * m.go;
+    },
+    // Johnny slumps, and turns his back on anyone who comes.
+    bored(w, m, who, dt, booha, near) {
+      m.t += dt; m.rear += ((near < 240 ? 1 : 0) - m.rear) * Math.min(1, dt * 1.6);
+      if (near < 240) face(w, m, who, m.x - booha.x);
+      m.tall = 1 - 0.07 * m.rear + Math.sin(m.t * 1.1) * 0.010; m.wide = 1 + 0.035 * m.rear;
+    },
+    // Nulvane flickers. For a moment there are three, and then one again,
+    // which may not be the one that was there before.
+    flicker(w, m, who, dt) {
+      m.t += dt; m.wait -= dt;
+      if (m.wait > 0) { m.alpha = Math.sin(m.t * 31) * Math.sin(m.t * 7.3) > 0.86 ? 0.45 : 1; m.ghosts = []; return; }
+      if (m.wait < -1.5) { m.i = Math.floor(Math.random() * m.points.length); [m.x, m.y] = m.points[m.i]; m.wait = between(who.rest); m.ghosts = []; m.alpha = 1; return; }
+      const strong = Math.sin(clamp(-m.wait / 1.5, 0, 1) * Math.PI), jump = n => (Math.sin(m.t * 38 + n * 2.1) > -0.2 ? 1 : 0.3);
+      m.alpha = 1 - 0.45 * strong * jump(0);
+      m.ghosts = m.points.filter(p => Math.hypot(p[0] - m.x, p[1] - m.y) > 5).map((p, n) => ({ x: p[0], y: p[1], alpha: 0.6 * strong * jump(n + 1) }));
+    },
+    // Yukan never turns round. Sometimes there are more of them behind.
+    rule(w, m, who, dt, booha, near) {
+      m.t += dt; m.wait -= dt;
+      const many = near < 230 || m.wait < 0; if (m.wait < -4) m.wait = between(who.rest);
+      m.rear += ((many ? 1 : 0) - m.rear) * Math.min(1, dt * 0.9);
+      m.tall = 1 - Math.pow(Math.max(0, Math.sin(m.t * 0.9)), 6) * 0.06;      // the same small bow, for no reason
+      m.ghosts = m.rear < 0.02 ? [] : BEHIND.map((p, n) => ({ x: m.x + p[0], y: m.y + p[1], alpha: (n < 2 ? 0.46 : 0.26) * m.rear }));
+    },
+    // Woozlebock flies over and lands beside Booha when he has gone quiet.
+    fly(w, m, who, dt, booha, near, now) {
+      m.quiet = booha.moved ? 0 : m.quiet + dt;
+      if (m.walking) {
+        const to = m.points[m.i], done = Math.hypot(m.x - m.from[0], m.y - m.from[1]), left = Math.hypot(to[0] - m.x, to[1] - m.y), k = done / (done + left || 1);
+        m.t += dt;
+        m.lift = Math.sin(k * Math.PI) * Math.min(80, (done + left) * 0.35) + Math.abs(Math.sin(m.t * 15)) * 5; m.wide = 1 + Math.sin(m.t * 30) * 0.045; m.tilt = Math.sin(m.t * 5) * 0.05;
+        if (walk(m, who.speed * (0.5 + Math.sin(k * Math.PI)), dt)) { m.walking = false; m.wait = between(who.rest); m.lift = 0; m.wide = 1; m.tilt = 0; }
+        return;
+      }
+      m.wait -= dt; m.t += dt; m.tall = 1 + Math.sin(m.t * 1.8) * 0.010;
+      if (near < 320) face(w, m, who, booha.x - m.x);
+      if (m.wait > 0 || m.quiet < 2.5) return;
+      let best = m.i, low = Math.max(near, 90) - 40;
+      m.points.forEach((p, n) => { const d = Math.hypot(p[0] - booha.x, p[1] - booha.y); if (d > 85 && d < low) { low = d; best = n; } });
+      if (best === m.i || !mayGo(w, now)) return;
+      m.i = best; m.from = [m.x, m.y]; m.walking = true; face(w, m, who, m.points[best][0] - m.x);
+    },
+    // Mimasayuki's closed eyes are always towards Booha.
+    watch(w, m, who, dt, booha) {
+      m.t += dt; if (Math.abs(booha.x - m.x) > 14) face(w, m, who, booha.x - m.x);
+      const to = clamp((booha.x - m.x) / 900, -0.05, 0.05); m.tilt += (to - m.tilt) * Math.min(1, dt * 3); m.tall = 1 + Math.sin(m.t * 1.4) * 0.008;
+    },
+    // Columbus runs for joy, and as often as not the wrong way.
+    run(w, m, who, dt, booha, near, now) {
+      m.t += dt;
+      if (m.walking) {
+        const beat = Math.abs(Math.sin(m.t * 10));
+        m.lift = beat * 13; m.tilt = Math.sin(m.t * 20) * 0.06; m.shape = 1;
+        if (walk(m, who.speed * (0.55 + beat * 0.6), dt)) {
+          if (Math.random() < 0.5) { m.i = (m.i + m.way + m.points.length) % m.points.length; face(w, m, who, m.points[m.i][0] - m.x); }
+          else { m.walking = false; m.wait = between(who.rest); m.lift = 0; m.tilt = 0; }
+        }
+        return;
+      }
+      m.shape = 0; m.wait -= dt * (booha.moved ? 2.5 : 1);
+      m.tilt = Math.sin(m.t * 16) * 0.018; m.tall = 1 + Math.abs(Math.sin(m.t * 8)) * 0.02;       // he can hardly sit still
+      if (near < 260) face(w, m, who, booha.x - m.x);
+      if (m.wait > 0) return;
+      if (!mayGo(w, now)) { m.wait = 0.8; return; }
+      m.way = Math.random() < 0.5 ? 1 : -1; m.i = (m.i + m.way + m.points.length) % m.points.length; m.walking = true; m.shape = 1; face(w, m, who, m.points[m.i][0] - m.x);
+    },
+    // October only watches.
+    still(w, m, who, dt, booha, near) { m.t += dt; if (near < 500) face(w, m, who, booha.x - m.x); m.tall = 1 + Math.sin(m.t * 1.3) * 0.006; },
+    // Poopika scurries, stops, and shows everyone how cute that was.
+    scurry(w, m, who, dt, booha, near, now) {
+      stroll(w, m, who, dt, booha, near, who.speed, now);
+      m.t += dt;
+      m.lift = Math.abs(Math.sin(m.t * 15)) * 4 * m.go;
+      const since = !m.walking && m.rested ? m.rested - m.wait : 9, show = since < 1.5 ? Math.sin(since / 1.5 * Math.PI) : 0;
+      m.tilt = Math.sin(m.t * 15) * 0.05 * m.go + Math.sin(since * 13) * 0.10 * show; m.tall = 1 + 0.10 * show; m.wide = 1 + 0.05 * show;
+    },
+    // Chillicothe walks towards October, stops short, and walks back.
+    friend(w, m, who, dt, booha, near, now) {
+      m.go += ((m.walking ? 1 : 0) - m.go) * Math.min(1, dt * 3);
+      if (m.walking) { if (along(w, m, who, who.speed * m.go * dt)) { m.walking = false; m.wait = m.goal > 0 ? 4.5 : between(who.rest); } }
+      else {
+        m.wait -= dt; if (m.s > 1) m.flip = who.face[m.shape]; else if (near < 260) face(w, m, who, booha.x - m.x);
+        if (m.wait <= 0) { if (mayGo(w, now)) { m.goal = m.s > 1 ? 0 : road(m)[m.points.length - 1]; m.walking = true; } else m.wait = 1; }
+      }
+      m.t += dt; const beat = Math.sin(m.t * 3.6);
+      m.lift = Math.abs(beat) * 4 * m.go; m.tilt = beat * 0.035 * m.go;
+      const low = !m.walking && m.s > 1 && m.wait < 2 ? 0.045 : 0; m.tall += (1 - low - m.tall) * Math.min(1, dt * 2);
+    },
+    // Takachika keeps looking behind him.
+    nervous(w, m, who, dt) {
+      m.t += dt; m.wait -= dt;
+      if (m.wait <= 0) { m.flip = -m.flip; m.jolt = 1; m.wait = m.quick ? 1.6 + Math.random() * 3 : 0.45; m.quick = !m.quick; }
+      m.jolt = Math.max(0, (m.jolt || 0) - dt * 4); m.tall = 1 - m.jolt * 0.035 + Math.sin(m.t * 3.4) * 0.006;
+    },
+    // Pugoo breathes. The room is quieter for it.
+    sleep(w, m, who, dt) { m.t += dt; const breath = Math.sin(m.t * 1.05); m.tall = 1 + breath * 0.022; m.wide = 1 + breath * 0.008; },
+    // Ena turns to follow Booha, and shakes with laughter when he is close.
+    laugh(w, m, who, dt, booha, near) {
+      m.t += dt; if (Math.abs(booha.x - m.x) > 14) face(w, m, who, booha.x - m.x);
+      m.rear += ((near < 230 ? 1 : 0) - m.rear) * Math.min(1, dt * 4);
+      const burst = Math.max(0, Math.sin(m.t * 1.7) + 0.55) * m.rear, shake = Math.sin(m.t * 27);
+      m.tilt = shake * 0.016 * burst - m.flip * 0.05 * m.rear * Math.max(0, Math.sin(m.t * 1.7)); m.tall = 1 + Math.abs(shake) * 0.022 * burst + Math.sin(m.t * 1.3) * 0.006;
+    },
+    // Jubei works the same short line and does not rest.
+    work(w, m, who, dt) {
+      const end = road(m)[m.points.length - 1]; m.t += dt;
+      const dig = Math.pow(Math.max(0, Math.sin(m.t * 2.4)), 3);
+      m.walking = true;
+      if (along(w, m, who, who.speed * (1 - dig) * dt)) m.goal = m.s > 1 ? 0 : end;
+      m.tilt = m.flip * who.face[m.shape] * dig * 0.17; m.tall = 1 - dig * 0.05; m.lift = Math.abs(Math.sin(m.t * 4.8)) * 2 * (1 - dig);
+    },
+    // Mikachan slips into the dark when Booha comes, and returns closer.
+    shadow(w, m, who, dt, booha, near) {
+      m.t += dt; m.tilt = Math.sin(m.t * 0.9) * 0.03;
+      if (m.out) {
+        m.alpha -= dt / 0.6; if (m.alpha > -1.3) return;
+        let best = -1, low = Infinity;
+        m.points.forEach((p, n) => { const d = Math.hypot(p[0] - booha.x, p[1] - booha.y); if (n !== m.i && d > 120 && d < low && !(Math.abs(p[0] - booha.x) < 80 && booha.y < p[1] && booha.y > p[1] - w.size * 2.6)) { low = d; best = n; } });
+        if (best >= 0) { m.i = best; [m.x, m.y] = m.points[best]; }
+        m.out = false; m.alpha = 0; m.wait = between(who.rest); face(w, m, who, booha.x - m.x);
+        return;
+      }
+      m.alpha = Math.min(1, m.alpha + dt / 1.4); m.wait -= dt;
+      if (near < 300 && Math.abs(booha.x - m.x) > 14) face(w, m, who, booha.x - m.x);
+      if (m.wait <= 0 && near < 230) m.out = true;
+    },
   };
 
   // Ease every sway back to standing, for a Wanderer who has been spoken to.
   function settle(m, dt) {
     const k = Math.min(1, dt * 6);
     m.go -= m.go * k; m.lift -= m.lift * k; m.tilt -= m.tilt * k; m.lean -= m.lean * k; m.vx -= m.vx * k; m.vy -= m.vy * k;
-    m.tall += (1 - m.tall) * k; m.wide += (1 - m.wide) * k;
+    m.tall += (1 - m.tall) * k; m.wide += (1 - m.wide) * k; m.rear -= m.rear * k;
   }
 
   // The picture he shows now: Robert changes between walking and his watch.
@@ -418,7 +604,7 @@
     const moved = Math.hypot(booha.x - (seenAt.lx || 0), booha.y - (seenAt.ly || 0));
     if (moved > 0.6) { seenAt.lx = booha.x; seenAt.ly = booha.y; if (moved < 200) seenAt.at = now; }
     const step = Math.min(0.05, Math.max(0, dt)), near = Math.hypot(booha.x - m.x, booha.y - m.y);
-    if (env.speaking === w.name) { m.wait = Math.max(m.wait, TALK_REST); m.walking = false; m.out = false; m.alpha = 1; m.still = now + TALK_REST * 1000; }
+    if (env.speaking === w.name) { m.wait = Math.max(m.wait, TALK_REST); m.walking = false; m.out = false; m.alpha = 1; m.sink = 0; m.ghosts = []; if (who.stop) m.shape = mapPose(w); m.still = now + TALK_REST * 1000; }
     if (now < (m.still || 0)) { settle(m, step); if (env.speaking === w.name) face(w, m, who, booha.x - m.x); }
     else STYLES[who.style](w, m, who, step, { x: booha.x, y: booha.y, fx: seenAt.fx, fy: seenAt.fy, moved: now - (seenAt.at || -1e9) < 120 }, near, now);
     m.puffs = m.puffs.filter(p => now - p.t < 2200);
@@ -469,12 +655,22 @@
     }
     ctx.globalAlpha = clamp(alpha, 0, 1); ctx.drawImage(soft[rgb], x - rx, y - ry, rx * 2, ry * 2);
   }
+  // The others: Nulvane's possible selves, those behind Yukan. For show only.
+  function drawGhosts(ctx, w, m) {
+    const img = m.ghosts.length ? drawKit().intendedImage(w) : null; if (!ready(img)) return;
+    const who = PEOPLE[w.name], h = drawnHeight(img, w.size) * poseScale(w);
+    m.ghosts.slice().sort((a, b) => a.y - b.y).forEach(g => {
+      const high = h * sizeAt(g.y, m.homeY), wide = high * img.naturalWidth / img.naturalHeight;
+      ctx.globalAlpha = clamp(g.alpha, 0, 1); ctx.drawImage(img, g.x - wide / 2, g.y - high * who.foot[m.shape], wide, high);
+    });
+  }
   // On the ground, before he is drawn: his shadow, and Shoganai's smoke.
   function drawUnder(ctx, w, now) {
     const m = w.move; if (!m) return;
     const size = w.size * (w.moveK || 1) * PEOPLE[w.name].half * 1.5, up = clamp(m.lift / 60, 0, 0.6);
     ctx.save();
-    smudge(ctx, '0,0,0', m.x, m.y, size * (1 - up * 0.5), size * 0.24 * (1 - up * 0.5), 0.72 * (1 - up) * clamp(m.alpha, 0, 1));
+    drawGhosts(ctx, w, m);
+    smudge(ctx, '0,0,0', m.x, m.y, size * (1 - up * 0.5), size * 0.24 * (1 - up * 0.5), 0.72 * (1 - up) * clamp(m.alpha, 0, 1) * (1 - m.sink));
     for (const p of m.puffs) {
       const k = clamp((now - p.t) / 2200, 0, 1), r = p.r * (1 + k * 1.6);
       smudge(ctx, '150,155,158', p.x + Math.sin(now / 1000 + p.r) * 6, p.y - k * 46, r, r, 0.24 * (1 - k));
@@ -485,6 +681,10 @@
   function pose(ctx, w, now) {
     const m = w.move; if (!m) return 1;
     const x = m.x, y = m.y - m.lift;
+    if (m.sink > 0) {      // into the ground: only what is above it shows
+      const h = w.size * 2 * (w.moveK || 1);
+      ctx.beginPath(); ctx.rect(x - h, y - h * 1.4, h * 2, h * 1.4 + 2); ctx.clip(); ctx.translate(0, h * m.sink);
+    }
     ctx.translate(x, y); ctx.rotate(m.tilt); ctx.transform(m.flip * m.wide, 0, m.lean, m.tall, 0, 0); ctx.translate(-x, -y);
     return clamp(m.alpha, 0, 1) * (m.hopAt ? clamp((now - m.hopAt) / 150, 0.2, 1) : 1);
   }
