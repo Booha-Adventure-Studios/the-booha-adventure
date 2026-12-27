@@ -401,6 +401,11 @@
       "reason": "Current Karasuki collection and visit-state contract."
     },
     {
+      "path": "tests/karasuki-turn.test.cjs",
+      "status": "verify",
+      "reason": "Karasuki turn-your-device screen: every upright window shape, waking after the turn, turning back halfway, and the oddity clue waiting."
+    },
+    {
       "path": "tests/karasuki-wanderer-text.test.cjs",
       "status": "verify",
       "reason": "Wanderer stories, spots and furigana live in js/karasuki-wanderer-text.js: load order, saved index order, ids and complete bilingual text."

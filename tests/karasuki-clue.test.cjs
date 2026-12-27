@@ -32,7 +32,7 @@ assert.match(clue, /look: 'memory'/);
 assert.match(clue, /const taken = current; close\(\); d\.onTake\(taken\);/, 'the popup is closed before the reward appears');
 assert.match(clue, /Voice\.endQuest\(d\.weekly\(data\), drifterId\);[\s\S]*const saved = d\.writeSave\(data\);/);
 assert.match(scene, /\.is-memory\.can-replay \.us-title\{opacity:1;\}/, 'the sentence is alone until it has been said');
-assert.match(world, /#rotate-overlay\{[^}]*z-index:10005;/, 'the turn-your-device screen covers the clue');
+assert.match(fs.readFileSync(path.join(__dirname, '..', 'js', 'karasuki-turn.js'), 'utf8'), /#rotate-overlay\{[^}]*z-index:10005;/, 'the turn-your-device screen covers the clue');
 
 /* Two boxes: the clue and a false memory. */
 const { falseClue, falseVoice } = loadClassicScript(path.join(__dirname, '..', 'js', 'karasuki-clue.js'));

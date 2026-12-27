@@ -332,6 +332,8 @@ const CURRENT_CACHES = {
   // Maze: recover authorized music when returning from a board or world.
   // Wanderer text: karasuki.html adds js/karasuki-wanderer-text.js (stories, spots, furigana
   // moved out of js/karasuki.js); network-first like the page, so they arrive together. No bump.
+  // Karasuki turn-your-device screen: karasuki.html adds js/karasuki-turn.js; network-first
+  // like the page, so they arrive together. No bump.
   pages:  'booha-pages-2026-657',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.

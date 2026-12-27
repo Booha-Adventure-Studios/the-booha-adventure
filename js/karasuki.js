@@ -594,6 +594,8 @@ const HAPPY_HOUSE_PORTAL = {
 
   function maybeShowOddityPopup(tries = 0) {
     if (oddityPopShown || !oddityFinds.some(find => !find.collected)) return;
+    // Held upright, the clue waits for as long as it takes to turn the device.
+    if (turn && turn.isOpen()) { window.setTimeout(() => maybeShowOddityPopup(tries), 800); return; }
     if (anyDialogOpen()) {
       if (tries < 20) window.setTimeout(() => maybeShowOddityPopup(tries + 1), 1500);
       return;
@@ -3434,6 +3436,8 @@ const HAPPY_HOUSE_PORTAL = {
     } catch (_) {}
   }
 
+  // The turn-your-device screen (js/karasuki-turn.js), once init() has started it.
+  let turn = null;
   let app, stage, canvas, ctx, roomLayer, coordToggle, coordReadout, pinLog;
   let portalOverlay = null;
 
@@ -3451,15 +3455,6 @@ const HAPPY_HOUSE_PORTAL = {
       .karasuki-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center center;display:block;pointer-events:none;user-select:none;}
       #kara-canvas{position:absolute;inset:0;z-index:10;pointer-events:none;}
       #kara-fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:20;}
-      #rotate-overlay{display:none;position:fixed;inset:0;z-index:10005;background:#000;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:32px;}
-      @media screen and (orientation:portrait) and (max-width:1023px){#rotate-overlay{display:flex !important;}}
-      .rotate-phone{display:inline-flex;align-items:center;justify-content:center;color:#fff;animation:rotatehint 2.4s ease-in-out infinite;transform-origin:center;}
-      @keyframes rotatehint{0%,100%{transform:rotate(0deg);}40%,60%{transform:rotate(-90deg);}}
-      .rotate-bar{width:120px;height:3px;border-radius:999px;background:linear-gradient(90deg,#ff3bbd,#ff79d7,#ff3bbd);background-size:200%;animation:barshimmer 2s linear infinite;box-shadow:0 0 14px rgba(255,59,189,.5);}
-      @keyframes barshimmer{0%{background-position:0%}100%{background-position:200%}}
-      .rotate-title-en{font-family:system-ui,-apple-system,sans-serif;font-size:clamp(13px,3.6vw,17px);font-weight:800;letter-spacing:.06em;color:rgba(255,255,255,.72);margin:0;}
-      .rotate-title{font-family:system-ui,-apple-system,sans-serif;font-size:clamp(18px,5vw,28px);font-weight:900;letter-spacing:1px;color:#fff;margin:0;text-shadow:0 0 28px rgba(255,140,255,.7);}
-      .rotate-sub{font-size:14px;color:rgba(255,255,255,.55);margin:0;line-height:1.7;}
       #coord-toggle{position:fixed;bottom:18px;right:18px;z-index:200;display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.80);color:#ff8ae2;font:700 11px/1 monospace;padding:7px 13px;border-radius:20px;cursor:pointer;border:1px solid rgba(255,138,226,.40);user-select:none;letter-spacing:.06em;}
       .toggle-pill{width:30px;height:16px;border-radius:8px;background:rgba(255,138,226,.18);position:relative;transition:background .2s;}
       .toggle-pill::after{content:"";position:absolute;top:3px;left:3px;width:10px;height:10px;border-radius:50%;background:#ff8ae2;transition:transform .2s;}
@@ -3736,9 +3731,6 @@ const HAPPY_HOUSE_PORTAL = {
     document.body.appendChild(portalOverlay);
     injectBonusPopOverlay(); injectWandererPopOverlay(); injectUtsuobaPopOverlay(); injectMuenbaPopOverlay(); injectOrbPanel(); injectObserverPop(); injectHappyHousePop();
     
-    const rotateOverlay = document.createElement("div"); rotateOverlay.id = "rotate-overlay";
-    rotateOverlay.innerHTML = `<span class="rotate-phone" aria-hidden="true"><svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.4"></rect><line x1="11" y1="18.4" x2="13" y2="18.4"></line></svg></span><div class="rotate-bar"></div><p class="rotate-title-en">Turn your device sideways!</p><p class="rotate-title">横にして遊ぼう！</p><p class="rotate-sub">カラスキーは<strong style="color:#ff79d7">横画面</strong>で遊べるよ。<br>スマホを横にしてね。</p>`;
-    document.body.appendChild(rotateOverlay);
     ctx = canvas.getContext("2d");
 
     // Teal/gold "personal" identity — was a copy-pasted purple that made
@@ -4304,7 +4296,7 @@ const HAPPY_HOUSE_PORTAL = {
   }
 
   function staticFrameOverlayOpen() {
-    return state.mazeExiting || state.muenbaExiting || isPortalOpen()
+    return (turn && turn.isAsleep()) || state.mazeExiting || state.muenbaExiting || isPortalOpen()
       || isBonusPopOpen() || isWandererPopOpen() || isUtsuobaPopOpen()
       || isMuenbaPopupOpen() || isObserverPopOpen() || isBarbaPopOpen() || isNuppiPopOpen()
       || isOrbPanelOpen() || isHappyHousePopOpen() || isGrimmerglenPopupOpen()
@@ -5370,7 +5362,9 @@ function drawObserver(now) {
     injectStyles(); buildApp(); injectTrailHud(); injectEchoesTracker(); KarasukiAtmos.init(stage);
     restoreProfileRoom();
     fitStage(); resizeCanvas();
-    initOrbs(); refreshOddityFinds(); window.setTimeout(maybeShowOddityPopup, 1200); updateTrailHud(); renderInitialRoom(); initWanderers(); initNuppi(); initBarba(); bindInput();
+    initOrbs(); refreshOddityFinds(); window.setTimeout(maybeShowOddityPopup, 1200); updateTrailHud(); renderInitialRoom();
+    if (window.KarasukiTurn) turn = window.KarasukiTurn.start({ picture: () => roomBackgroundSrc(state.roomId, getRoom()) });
+    initWanderers(); initNuppi(); initBarba(); bindInput();
     worldPerf.enableOverlay(() => {
       const cache = wandererImageCache.stats();
       return {
