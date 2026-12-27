@@ -18,7 +18,7 @@ const ROOT = path.resolve(__dirname, '..');
 const WIDE = [1180, 820], TALL = [820, 1180];
 
 const PROBE = `
-window.__K = { state, stage, canvas, ctx, transitionTo, openWandererPop, openDoor, anyModalOpen, MEET, DOORS,
+window.__K = { state, stage, canvas, ctx, transitionTo, openWandererPop, openDoor, anyModalOpen, MEET, DOORS, NPP,
   get wanderers() { return activeWanderers; }, get tier() { return perfTier; } };
 `;
 
@@ -57,8 +57,8 @@ window.ink = (x, y, half) => {
   return n / (d.length / 4);
 };
 window.booha = () => ink(__K.state.x, __K.state.y, 16) > 0.4;
-// Whoever hides (Jacki, Whistler, Mikachan) or flickers is left out while he does.
-window.missing = () => __K.wanderers.filter(w => w.revealDone && !(w.move && (w.move.alpha < 0.9 || w.move.sink > 0.05))
+// Whoever hides (Jacki, Whistler, Mikachan), flickers, or has just stepped (Mouhitome) is left out while he does.
+window.missing = () => __K.wanderers.filter(w => w.revealDone && !(w.move && (w.move.alpha < 0.9 || w.move.sink > 0.05 || __now() - (w.move.hopAt || -999) < 250))
   && ink(w.rx, w.ry, w.size * 0.5) < 0.2).map(w => w.name);
 window.forest = () => {
   const c = document.getElementById('kara-atmos'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
@@ -187,6 +187,43 @@ async function main() {
     }
     for (const fps of [30, 15]) assert.ok(Math.abs(speeds[fps] / speeds[60] - 1) < 0.08, `as fast at ${fps} fps as at 60 (${speeds[fps]} and ${speeds[60]} px a second)`);
 
+    // ── A Wanderer takes the taps on him, and the ground beside him is for walking ─
+    const taps = await ask(`const K = __K, s = K.state, out = { on: 0, reached: 0, beside: 0, taken: 0 };
+      const quiet = async () => { K.MEET.hush(); if (K.MEET.isOpen()) { await __run(100, 20); K.MEET.close(); await __run(60, 20); } };
+      const tapped = (x, y) => { s.clickTarget = null; s.moving = false; s.tapCooldownUntil = 0; s.lastTapPos = null; tap(x, y);
+        const walks = !!s.clickTarget; s.clickTarget = null;
+        return walks ? 'ground' : K.wanderers.some(w => w.away || w.name === K.MEET.speaking()) ? 'him' : 'other'; };   // other: Nuppi, the season's visitor, a door
+      for (const room of ['room_01', 'room_07', 'room_10']) {
+        await goTo(room, 20);
+        for (const w of K.wanderers.slice()) {
+          for (let i = 0; i < 30; i++) {          // where they stand differs, so the number of samples does too
+            const x = w.rx + (Math.sin(i * 7.1) * 0.95) * w.size, y = w.ry + (Math.sin(i * 3.7) * 0.95) * w.size;
+            if (Math.hypot(x - s.x, y - s.y) < 70) continue;                       // Booha's own light
+            if (w.move && y > w.move.y - 12) continue;                             // his shadow on the ground
+            if (K.NPP[room].some(n => Math.hypot(n.x - x, n.y - y) < 45)) continue;  // an arrow goes first
+            const solid = ink(x, y, 2) > 0.95, bare = ink(x, y, 12) === 0;
+            if (!solid && !bare) continue;
+            const got = tapped(x, y), him = got === 'him';
+            if (got === 'other') { await quiet(); if (K.DOORS.isOpen()) { await __run(40, 20); K.DOORS.close(); await __run(60, 20); } continue; }
+            if (solid) { out.on++; if (him) out.reached++; } else { out.beside++; if (him) out.taken++; }
+            if (him) { await quiet(); await __run(20, 20); }
+          }
+        }
+      }
+      return out;`);
+    assert.ok(taps.on >= 15 && taps.on - taps.reached <= 1, `taps on a Wanderer reach him (${taps.reached} of ${taps.on})`);
+    assert.ok(taps.beside >= 25 && taps.taken <= 1, `taps beside him are for walking (he took ${taps.taken} of ${taps.beside})`);
+
+    // An impatient student: the second tap walks. A calm one, or his bubble, opens the story.
+    const again = await ask(`const K = __K, s = K.state; await goTo('room_07', 20);
+      const him = () => K.wanderers.find(w => w.name === 'Amekuro'), hit = () => tap(him().rx, him().ry), out = {};
+      const rest = async () => { await __run(100, 20); if (K.MEET.isOpen()) { K.MEET.close(); await __run(60, 20); } K.MEET.hush(); await __run(60, 20); s.clickTarget = null; s.moving = false; s.tapCooldownUntil = 0; s.lastTapPos = null; };
+      s.x = 480; s.y = 700; s.transitionReadyAt = Infinity; hit(); await rest();
+      hit(); out.speaks = K.MEET.speaking(); await __run(15, 20); hit(); out.quick = { walks: !!s.clickTarget, story: K.MEET.isOpen() }; await rest();
+      hit(); await __run(60, 20); s.clickTarget = null; hit(); out.calm = K.MEET.isOpen(); await rest();
+      hit(); await __run(5, 20); document.getElementById('kara-say').click(); out.bubble = K.MEET.isOpen(); await rest(); return out;`);
+    assert.deepStrictEqual(again, { speaks: 'Amekuro', quick: { walks: true, story: false }, calm: true, bubble: true }, 'one tap, a quick second one, a calm one, and his bubble');
+
     // ── A slow device: low while walking, and back, with nothing missing ───
     assert.strictEqual(await ask('return __K.tier'), 'high', 'a good device has stayed high until here');
     const walk = (ms, until) => ask(`const gaps = []; const look = () => { if (!__K.state.transitioning && !(booha() && forest())) gaps.push(__K.tier); };
@@ -200,7 +237,7 @@ async function main() {
     whole(low.seen, 'low');
 
     // ── On low: a popup, a turned device, a tab that was left ──────────────
-    const popups = { story: ["const w = __K.wanderers[0]; __K.openWandererPop(w); if (!__K.MEET.isOpen()) __K.openWandererPop(w);", '__K.MEET.close();'],
+    const popups = { story: ["const w = __K.wanderers[0]; __K.openWandererPop(w); if (!__K.MEET.isOpen()) { await __run(60, 16.7); __K.openWandererPop(w); }", '__K.MEET.close();'],
       door: ["__K.openDoor('booha_blocks', false, () => {}, () => {});", '__K.DOORS.close();'] };
     for (const [name, [show, close]] of Object.entries(popups)) {
       await ask(`${show} await __run(130, 16.7);`);
@@ -226,7 +263,7 @@ async function main() {
     whole(high.seen, 'high again');
 
     assert.deepStrictEqual(errors, [], 'no errors on the page');
-    console.log(`Karasuki plays: 36 Wanderers in 15 rooms, walks ${speeds[60]}/${speeds[30]}/${speeds[15]} px a second at 60/30/15 fps, low and back without a gap, popups, turning and leaving the tab.`);
+    console.log(`Karasuki plays: 36 Wanderers in 15 rooms, taps on them and beside them, walks ${speeds[60]}/${speeds[30]}/${speeds[15]} px a second at 60/30/15 fps, low and back without a gap, popups, turning and leaving the tab.`);
   } finally {
     if (socket) socket.close();
     await Promise.all([stop(chrome), stop(server)]);

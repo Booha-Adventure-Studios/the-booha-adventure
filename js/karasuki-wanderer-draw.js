@@ -167,6 +167,42 @@
     updateGlitter(w, now);
   }
 
+  /* ── taps ── */
+  // Which parts of a picture are him, read once for each picture, 48 rows high.
+  const ROWS = 48;
+  const shapes = new WeakMap();
+  function shapeOf(img) {
+    let shape = shapes.get(img);
+    if (shape !== undefined) return shape;
+    shape = null;
+    try {
+      const c = document.createElement('canvas'); c.height = ROWS; c.width = Math.max(1, Math.round(ROWS * img.naturalWidth / img.naturalHeight));
+      const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, c.width, c.height);
+      const d = g.getImageData(0, 0, c.width, c.height).data, on = new Uint8Array(c.width * ROWS);
+      for (let i = 0; i < on.length; i++) on[i] = d[i * 4 + 3] > 90 ? 1 : 0;
+      shape = { on, wide: c.width };
+    } catch (_) { /* it can't be read: js/karasuki.js uses his box instead */ }
+    shapes.set(img, shape);
+    return shape;
+  }
+  // Is this tap on him, or almost (finger: how near, on the map)? Laid out as drawBody draws
+  // him, without the small sway. Null when his picture can't say.
+  function touches(w, x, y, sz, finger) {
+    const img = intendedImage(w), shape = canPaint && ready(img) ? shapeOf(img) : null;
+    if (!shape) return null;
+    const rat = img.naturalWidth / img.naturalHeight, m = w.move;
+    const dw = rat >= 1 ? sz * 2 : sz * 2 * rat, dh = rat >= 1 ? sz * 2 / rat : sz * 2;
+    const grow = (w.images && img === w.images[2] && poses() ? poses().poseScale(w) : 1) * (w.moveK || 1), sw = dw * grow, sh = dh * grow;
+    if (m) { const top = m.y - m.lift; x = m.x + (x - m.x) / ((m.flip || 1) * (m.wide || 1)); y = top + (y - top) / (m.tall || 1); }
+    const px = shape.wide / sw, py = ROWS / sh, col = (x - w.rx + sw / 2) * px, row = (y - (w.ry + dh / 2 - sh)) * py, rx = finger * px, ry = finger * py;
+    for (let r = Math.max(0, Math.floor(row - ry)); r <= Math.min(ROWS - 1, row + ry); r++) {
+      for (let c = Math.max(0, Math.floor(col - rx)); c <= Math.min(shape.wide - 1, col + rx); c++) {
+        if (shape.on[r * shape.wide + c] && ((c + 0.5 - col) / rx) ** 2 + ((r + 0.5 - row) / ry) ** 2 <= 1) return true;
+      }
+    }
+    return false;
+  }
+
   // Halo and sprite. The halo is faint until the reveal, then swells.
   function drawBody(ctx, w, now, sz) {
     noteReady(w, now);
@@ -214,7 +250,7 @@
   }
 
   window.KarasukiWandererDraw = Object.freeze({
-    intendedImage, progress, beginEntry, beginReveal, carry, tick, drawBody, drawGlitter, dot, drawGlow, quality,
+    intendedImage, progress, beginEntry, beginReveal, carry, tick, drawBody, drawGlitter, dot, drawGlow, quality, touches,
     REVEAL_MS, REVEAL_STAGGER_MS,
   });
 })();

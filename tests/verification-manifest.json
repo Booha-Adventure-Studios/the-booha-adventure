@@ -848,7 +848,7 @@
     {
       "path": "tests/karasuki-plays.test.cjs",
       "status": "verify",
-      "reason": "Plays the real Karasuki page in headless Chrome on a clock the test moves by hand, and looks at the painted pixels: Booha, every Wanderer and the forest are there; a tap makes him walk and stop at that spot, equally fast at 60, 30 and 15 frames a second; a slow device goes low while walking and comes back, with nothing missing on any frame; and all is there after a popup, a turned device and a tab that was left."
+      "reason": "Plays the real Karasuki page in headless Chrome on a clock the test moves by hand, and looks at the painted pixels: Booha, every Wanderer and the forest are there; a tap makes him walk and stop at that spot, equally fast at 60, 30 and 15 frames a second; a tap on a Wanderer reaches him, one beside him walks, and a quick second tap never opens his story; a slow device goes low while walking and comes back, with nothing missing on any frame; and all is there after a popup, a turned device and a tab that was left."
     }
   ]
 }

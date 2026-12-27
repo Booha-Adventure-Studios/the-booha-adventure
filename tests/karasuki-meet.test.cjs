@@ -43,14 +43,19 @@ function visitOf(popupKind, extra = {}) {
     wandererComment: () => ({ en: 'Hi.', jp: 'やあ' }), UtsuFurigana: { sentence: t => t }, state: {}, activeWanderers: [], window: { __devAllWanderers: !!extra.dev },
   };
   vm.createContext(c);
-  vm.runInContext(cut('  function openWandererPop(w) {', '  function openWandererStory('), c);
-  c.openWandererPop(Object.assign({ name: 'Robert' }, extra.w));
+  c.performance = { now: () => now };
+  let now = 5000;
+  vm.runInContext(cut('  const STORY_WAIT_MS =', '  function openWandererStory('), c);
+  const him = Object.assign({ name: 'Robert' }, extra.w);
+  (extra.taps || [0]).forEach(later => { now += later; if (c.openWandererPop(him) === false) log.push('walk'); else if (log[log.length - 1].startsWith('speak')) talking = 'Robert'; });
   return log;
 }
 assert.deepStrictEqual(visitOf('discovery'), ['visit', 'meeting']);
 assert.deepStrictEqual(visitOf('return'), ['visit', 'speak hello: Hi.']);
 assert.deepStrictEqual(visitOf('story'), ['visit', 'speak: Hi.']);
 assert.deepStrictEqual(visitOf('story', { talking: 'Robert' }), ['hush', 'story'], 'a second tap: his story, and not one more visit');
+assert.deepStrictEqual(visitOf('story', { taps: [0, 300, 300, 500] }), ['visit', 'speak: Hi.', 'walk', 'walk', 'walk'], 'tapping again at once is for the ground: no story by accident');
+assert.deepStrictEqual(visitOf('story', { taps: [0, 300, 900] }), ['visit', 'speak: Hi.', 'walk', 'hush', 'story'], 'a calm second tap opens it');
 assert.deepStrictEqual(visitOf('story', { w: { cardMode: 'teaser', cardHost: {} } }), ['visit', 'story'], 'what a card host has to say is not hidden behind a tap');
 const devMet = new Set();
 assert.deepStrictEqual(visitOf(null, { dev: true, devMet }), ['visit', 'meeting']);

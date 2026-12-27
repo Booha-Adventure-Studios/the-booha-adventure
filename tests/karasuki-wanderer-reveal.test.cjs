@@ -225,7 +225,8 @@ assert(fnBody('updateWanderers').includes('WDRAW.tick(w, now, w.size || WANDERER
   const click = vm.runInNewContext(`(${clickSource})`, {
     window: sandbox.window, WDRAW: D, MOVES: null, performance: { now: () => now },
     wandererPopCooldownUntil: 0, activeWanderers: [w], cardHostHit: () => null,
-    wandererPoseScale: () => 1, openWandererPop: () => { opened++; }, WANDERER_SIZE: 22,
+    wandererPoseScale: () => 1, openWandererPop: () => { opened++; return true; }, WANDERER_SIZE: 22,
+    WORLD_W: 1536, stage: { getBoundingClientRect: () => ({ width: 1536 }) },
   });
   D.beginEntry([w]); D.beginReveal([w], now);
   assert.strictEqual(click(w.rx, w.ry), false);

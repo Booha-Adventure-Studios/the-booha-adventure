@@ -1858,19 +1858,29 @@ const HAPPY_HOUSE_PORTAL = {
   }
 
   // First ever: the meeting. After that he talks where he stands, and a second tap opens his story.
+  // Tapping again at once is not that second tap: the student wanted to walk there, so false
+  // lets the tap through to the ground. His bubble opens the story right away.
+  const STORY_WAIT_MS = 800;
+  let lastWandererTap = -Infinity;
   function openWandererPop(w) {
-    if (!w.name || !MEET) return;
-    if (MEET.speaking() === w.name) { MEET.hush(); openWandererStory(w, false); return; }
+    if (!w.name || !MEET) return true;
+    const now = performance.now(), hasty = now - lastWandererTap < STORY_WAIT_MS;
+    lastWandererTap = now;
+    if (MEET.speaking() === w.name) {
+      if (hasty) return false;
+      MEET.hush(); openWandererStory(w, false); return true;
+    }
     let visit = recordWandererVisit(w);
     if (!visit && window.__devAllWanderers) { visit = { popupKind: devMet.has(w.name) ? 'story' : 'discovery' }; devMet.add(w.name); }
     const comment = wandererComment(w), teaser = w.cardMode === 'teaser' && w.cardHost;
-    if ((visit && visit.popupKind === 'discovery') || teaser || !comment) { openWandererStory(w, !!visit && visit.popupKind === 'discovery'); return; }
+    if ((visit && visit.popupKind === 'discovery') || teaser || !comment) { openWandererStory(w, !!visit && visit.popupKind === 'discovery'); return true; }
     state.clickTarget = null;
     MEET.speak({
       who: w.name, hello: !!visit && visit.popupKind === 'return', en: comment.en, jpHTML: UtsuFurigana.sentence(comment.jp, comment.furigana || {}),
       where: () => (activeWanderers.includes(w) && !anyModalOpen() ? wandererOnScreen(w) : null),
       onStory: () => openWandererStory(w, false),
     });
+    return true;
   }
 
   function openWandererStory(w, fresh) {
@@ -1902,12 +1912,14 @@ const HAPPY_HOUSE_PORTAL = {
   function isWandererPopOpen() { return !!(MEET && MEET.isOpen()); }
 
   // `walking` is the second look, after every door, game and arrow: only then
-  // may a Wanderer away from his own spot take the tap.
+  // may a Wanderer away from his own spot take the tap. It has to be on him, or
+  // a few pixels from him: the ground beside him is for walking.
   function clickCheckWanderers(worldX, worldY, walking) {
     if (performance.now() < wandererPopCooldownUntil) return false;
     if (walking && (NPP[state.roomId] || []).some(n => Math.hypot(worldX - n.x, worldY - n.y) <= NPP_RADIUS)) return false;
     const cardTarget = cardHostHit(worldX, worldY);
     if (cardTarget) { openCardEncounter(cardTarget); return true; }
+    const finger = 4 * WORLD_W / (stage.getBoundingClientRect().width || WORLD_W);     // 4 screen pixels, on the map
     const front = MOVES ? MOVES.inOrder(activeWanderers).slice().reverse() : activeWanderers;
     for (const w of front) {
       if (!w.name || !w.frames) continue;
@@ -1920,7 +1932,9 @@ const HAPPY_HOUSE_PORTAL = {
       const k = wandererPoseScale(w);
       const half = sz * 0.85 * k;
       const cy = w.ry - (k - 1) * sz * 0.85;
-      if (Math.abs(worldX - w.rx) <= ((MOVES && MOVES.tapHalf(w, k)) || half) && Math.abs(worldY - cy) <= half) { openWandererPop(w); return true; }
+      const on = WDRAW && WDRAW.touches ? WDRAW.touches(w, worldX, worldY, sz, finger) : null;
+      const boxed = () => Math.abs(worldX - w.rx) <= ((MOVES && MOVES.tapHalf(w, k)) || half) && Math.abs(worldY - cy) <= half;
+      if (on === null ? boxed() : on) return openWandererPop(w);
     }
     return false;
   }
