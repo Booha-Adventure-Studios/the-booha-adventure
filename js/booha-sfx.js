@@ -172,13 +172,14 @@
     if (!c || !buf) { setTimeout(done, 0); return 0; }
     if (!running()) { tryResume(); arm(); }
 
-    while (voices.length >= MAX_VOICES) {
+    while (voices.length >= (filesOnly ? MAX_FILES : MAX_VOICES)) {
       var old = voices.shift();
       try { old.stop(0); } catch (_) {}
     }
 
     var rate = Number(opts.rate) > 0 ? Number(opts.rate) : 1;
     var vol = opts.volume == null ? 1 : Math.max(0, Math.min(1, Number(opts.volume) || 0));
+    if (filesOnly) return playAsFile(name, buf, vol, rate, opts.fx, done);
     var src = c.createBufferSource();
     var g = c.createGain();
     src.buffer = buf;
@@ -213,6 +214,51 @@
     return dur;
   }
 
+  /* The same, for Safari on a Mac ("Sound as files" below). An effect is
+     rendered into the file first; without one the file starts in the tap. */
+  var MAX_FILES = 5;                       // leaves players for the music
+  var fileUrls = new Map();                // name -> address
+  function playAsFile(name, buf, vol, rate, makeFx, done) {
+    var dur = buf.duration / rate, file = null, own = '', over = false, timer = 0;
+    var voice = { _name: name, stop: finish };
+    function finish() {
+      if (over) return;
+      over = true;
+      clearTimeout(timer);
+      if (file) file.stop();
+      if (own) URL.revokeObjectURL(own);
+      var i = voices.indexOf(voice);
+      if (i >= 0) voices.splice(i, 1);
+      done();
+    }
+    function go(url) {
+      if (!over) file = playFile(url, { volume: vol, rate: rate, onEnd: finish, onFail: finish });
+    }
+    function plain() {
+      if (!fileUrls.has(name)) fileUrls.set(name, toFile(buf));
+      go(fileUrls.get(name));
+    }
+    voices.push(voice);
+    // Never leave an answer chain waiting for a file that does not end.
+    timer = setTimeout(finish, Math.round(dur * 1000) + 2500);
+    if (typeof makeFx !== 'function') { plain(); return dur; }
+    withFx(buf, makeFx).then(function (url) {
+      if (over) { URL.revokeObjectURL(url); return; }
+      own = url; go(url);
+    }, plain);
+    return dur;
+  }
+  function withFx(buf, makeFx) {
+    return new Promise(function (resolve) {
+      var Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      var o = new Offline(buf.numberOfChannels, Math.ceil((buf.duration + 0.4) * buf.sampleRate), buf.sampleRate);
+      var src = o.createBufferSource(), fx = makeFx(o);
+      src.buffer = buf; src.connect(fx.input); fx.output.connect(o.destination); src.start(0);
+      var job = o.startRendering();
+      resolve(job && job.then ? job : new Promise(function (r) { o.oncomplete = function (e) { r(e.renderedBuffer); }; }));
+    }).then(toFile);
+  }
+
   /* Stop every voice of one sound now (Audio Pass 5: the speed games'
      level-4 fire sting is cut when the streak breaks). */
   function stop(name) {
@@ -223,7 +269,10 @@
 
   /* Drop one decoded sound. Long voice lines would otherwise pile up in
      memory; load() fetches it again (from the browser cache) if needed. */
-  function unload(name) { buffers.delete(name); }
+  function unload(name) {
+    buffers.delete(name);
+    if (fileUrls.has(name)) { URL.revokeObjectURL(fileUrls.get(name)); fileUrls.delete(name); }
+  }
 
   /* Audio Pass 4: music volume that works on iPad. iOS ignores writes to
      <audio>.volume (it always reads back 1), so every quieter music level
@@ -301,8 +350,8 @@
 
   /* Sound as files. On some Macs, desktop Safari's Web Audio runs but is not
      heard, and no script can tell. Audio files are always heard there, so the
-     Maze and the intros turn their sounds into files on desktop Safari and
-     play those. ?sound=files or ?sound=live chooses by hand, for testing. */
+     Maze, Karasuki, the intros and play() above turn their sounds into files on
+     desktop Safari and play those. ?sound=files or ?sound=live chooses by hand, for testing. */
   var filesOnly = (function () {
     try {
       var asked = /[?&]sound=(files|live)/.exec(location.search);
@@ -344,7 +393,8 @@
       } catch (_) { p.ok = false; }
     });
   }
-  /* opts: { volume, loop, at (seconds in), onStart, onFail }. Returns { el, stop }. */
+  /* opts: { volume, rate, loop, at (seconds in), onStart, onEnd (it played to its
+     end), onFail }. Returns { el, stop }. */
   function playFile(url, opts) {
     opts = opts || {};
     var p = players.find(function (x) { return x.proved && x.ok && !x.busy; }) ||
@@ -361,9 +411,12 @@
       try { el.pause(); el.removeAttribute('src'); el.load(); } catch (_) {}
       p.busy = false;
     };
-    el.onended = end;
+    el.onended = function () { if (over) return; end(); if (opts.onEnd) opts.onEnd(); };
     el.loop = !!opts.loop;
     el.src = url;
+    // Faster is higher, like a record. The player is shared, so always set it.
+    el.preservesPitch = el.webkitPreservesPitch = !opts.rate || opts.rate === 1;
+    el.defaultPlaybackRate = el.playbackRate = opts.rate || 1;
     el.volume = opts.volume == null ? 1 : opts.volume;
     if (opts.at) el.addEventListener('loadedmetadata', seek, { once: true });
     var again = true, playbackAttempt = 0, started = false;
@@ -406,7 +459,8 @@
     play: play,
     has: function (name) { return buffers.has(name); },
     duration: function (name) { var b = buffers.get(name); return b ? b.duration : 0; },
-    isRunning: running,
+    // Can a sound be heard now? For files: a tap has allowed a player.
+    isRunning: function () { return running() || (filesOnly && players.some(function (p) { return p.proved; })); },
     context: function () { return ensure(); },
     setVolume: setVolume,
     stop: stop,

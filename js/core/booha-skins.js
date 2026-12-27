@@ -146,6 +146,7 @@ const BoohaSkins = (() => {
     // Same knitted Grubb as the start screen (static.webp), exported smaller
     // for Karasuki under a new name so iPads drop the old cached sprite.
     asset: 'assets/skins/grubb_booha/karasuki-knit.webp',
+    boohaSize: true,          // on the map he is as tall as the player's Booha
     color: CHRISTMAS_GLOW.gold,
     popupLabel: 'GRUBB SAYS',
     popupLabelJp: 'グラブからのひとこと',

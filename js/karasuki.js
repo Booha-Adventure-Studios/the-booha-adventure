@@ -3556,9 +3556,11 @@ const HAPPY_HOUSE_PORTAL = {
     if (document.getElementById('dev-panel')) return;
     const panel = document.createElement('div');
     panel.id = 'dev-panel';
-    panel.style.cssText = `position:fixed;bottom:18px;right:18px;z-index:9999;pointer-events:auto;background:rgba(0,0,0,.88);border:1px solid rgba(255,200,0,.4);border-radius:10px;padding:10px 14px;font:700 11px/1.8 monospace;color:#ffd700;letter-spacing:.06em;min-width:160px;box-shadow:0 0 20px rgba(255,200,0,.2);`;
+    panel.style.cssText = `position:fixed;bottom:18px;right:18px;z-index:9999;pointer-events:auto;background:rgba(0,0,0,.88);border:1px solid rgba(255,200,0,.4);border-radius:10px;padding:10px 14px;font:700 11px/1.8 monospace;color:#ffd700;letter-spacing:.06em;min-width:160px;max-height:calc(100vh - 56px);overflow:auto;box-shadow:0 0 20px rgba(255,200,0,.2);`;
     panel.innerHTML = `
       <div style="font-size:9px;color:rgba(255,200,0,.5);letter-spacing:.14em;margin-bottom:6px;">DEV MODE</div>
+      <button id="dev-forest" type="button" style="margin-bottom:4px;font:700 11px monospace;color:#1b1400;background:#ffd700;border:0;border-radius:4px;padding:5px 8px;cursor:pointer;width:100%;">Try 0-9 games / any room</button>
+      <button id="dev-sounds" type="button" style="margin-bottom:4px;font:700 11px monospace;color:#ffd700;background:transparent;border:1px solid rgba(255,200,0,.4);border-radius:4px;padding:3px 8px;cursor:pointer;width:100%;">Test sounds</button>
       <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-bottom:4px;"><input type="checkbox" id="dev-all-wanderers"> All wanderers</label>
       <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-bottom:4px;"><input type="checkbox" id="dev-all-games"> All games unlocked</label>
       <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-bottom:4px;"><input type="checkbox" id="dev-utsuroba"> Utsuroba unlocked</label>
@@ -3582,6 +3584,20 @@ const HAPPY_HOUSE_PORTAL = {
     const keepWorlds = window.__devWorldsSwitch === true;
     window.__devAllGames = false; window.__devAllWanderers = false; window.__devUtsuroba = keepWorlds; window.__devMuenba = keepWorlds; window.__devGrimmerglen = keepWorlds; window.__devAllOrbs = false;
     ['dev-utsuroba', 'dev-muenba', 'dev-grimmerglen'].forEach(id => { const box = document.getElementById(id); if (box) box.checked = keepWorlds; });
+    // The bar of js/karasuki-steps.js: any number of games, any room. Never saved.
+    document.getElementById('dev-forest').addEventListener('click', () => {
+      const p = new URLSearchParams(window.location.search); p.set('from', 'maze'); p.set('preview', 'steps'); p.set('room', state.roomId); window.location.search = p.toString();
+    });
+    // Popup, then the ding, then the forest: three sounds, a second apart.
+    document.getElementById('dev-sounds').addEventListener('click', function() {
+      const S = window.BoohaSFX, how = S.filesOnly() ? 'files' : 'live';
+      this.textContent = `${how}: 1 popup, 2 ding, 3 forest`;
+      window.UtsuSfx.popupOpen();
+      S.load('dev-ding', 'assets/audio/ding.mp3').then(ok => setTimeout(() => { if (!ok || !S.play('dev-ding', { volume: 0.6 })) this.textContent = 'the ding did not load'; }, 1000));
+      setTimeout(() => window.KarasukiMusic.sound('woke'), 2200);
+    });
+    // A switch above also wakes or locks the doors on the map.
+    panel.addEventListener('change', () => readDoors());
     document.getElementById('dev-all-games').addEventListener('change',     function() { window.__devAllGames = this.checked; });
     document.getElementById('dev-all-wanderers').addEventListener('change', function() { window.__devAllWanderers = this.checked; refreshWanderersForRoom(); });
     document.getElementById('dev-utsuroba').addEventListener('change',      function() { window.__devUtsuroba = this.checked; });
@@ -5186,6 +5202,28 @@ const NUPPI_LINES = [
     barba.y = Math.max(200, Math.min(WORLD_H - 200, barba.y));
   }
 
+  // How much of a picture's height is the character (the rest is empty margin).
+  const tallness = new Map();
+  function tallnessOf(img) {
+    if (tallness.has(img.src)) return tallness.get(img.src);
+    let part = 1;
+    try {
+      const c = document.createElement('canvas'); c.width = c.height = 96;
+      const q = c.getContext('2d'); q.drawImage(img, 0, 0, 96, 96);
+      const px = q.getImageData(0, 0, 96, 96).data, rows = [];
+      for (let y = 0; y < 96; y++) for (let x = 0; x < 96; x++) if (px[(y * 96 + x) * 4 + 3] > 40) { rows.push(y); break; }
+      if (rows.length) part = (rows[rows.length - 1] - rows[0] + 1) / 96;
+    } catch (_) {}
+    tallness.set(img.src, part);
+    return part;
+  }
+  // 1, or for a visitor marked boohaSize whatever makes him as tall as this week's Booha.
+  function visitorScale(config) {
+    if (!config?.boohaSize || !barbaImg.complete || !barbaImg.naturalWidth || !ghostImg.complete || !ghostImg.naturalWidth) return config?.boohaSize ? GHOST_R / BARBA_SIZE : 1;
+    const height = BARBA_SIZE * 2 * barbaImg.naturalHeight / barbaImg.naturalWidth;
+    return GHOST_R * 2 * tallnessOf(ghostImg) / (height * tallnessOf(barbaImg));
+  }
+
   function drawBarba(now) {
     if (!barbaIsActive() || barba.roomId !== state.roomId) return;
     const config = seasonalKarasukiConfig();
@@ -5195,18 +5233,19 @@ const NUPPI_LINES = [
     const bx = barba.x;
     const by = barba.y + bob;
     const color = config?.color || '#b44dff';
+    const scale = visitorScale(config), glowR = BARBA_GLOW_R * 1.45 * scale;
     ctx.save();
-    const halo = ctx.createRadialGradient(bx, by, 0, bx, by, BARBA_GLOW_R * 1.45);
+    const halo = ctx.createRadialGradient(bx, by, 0, bx, by, glowR);
     halo.addColorStop(0, 'rgba(196,102,255,0.52)');
     halo.addColorStop(0.42, 'rgba(180,77,255,0.22)');
     halo.addColorStop(0.82, 'rgba(255,105,180,0.07)');
     halo.addColorStop(1, 'transparent');
     ctx.globalAlpha = 0.7 + pulse * 0.2;
     ctx.fillStyle = halo;
-    ctx.beginPath(); ctx.arc(bx, by, BARBA_GLOW_R * 1.45, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(bx, by, glowR, 0, Math.PI * 2); ctx.fill();
     if (barbaImg.complete && barbaImg.naturalWidth > 0) {
       const ratio = barbaImg.naturalWidth / (barbaImg.naturalHeight || 1);
-      const dw = BARBA_SIZE * 2;
+      const dw = BARBA_SIZE * 2 * scale;
       const dh = dw / ratio;
       ctx.globalAlpha = 0.96;
       ctx.shadowBlur = 14 + pulse * 8;
@@ -5216,7 +5255,7 @@ const NUPPI_LINES = [
     } else {
       ctx.globalAlpha = 0.86;
       ctx.fillStyle = color;
-      ctx.beginPath(); ctx.arc(bx, by, BARBA_SIZE * 0.7, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(bx, by, BARBA_SIZE * 0.7 * scale, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
   }
@@ -5225,7 +5264,7 @@ const NUPPI_LINES = [
     if (performance.now() < barbaPopCooldownUntil) return false;
     if (!barbaIsActive() || barba.roomId !== state.roomId) return false;
     const bob = Math.sin(barba.wobbleT * BARBA_WOBBLE_FREQ) * BARBA_WOBBLE_AMP;
-    if (Math.hypot(worldX - barba.x, worldY - (barba.y + bob)) <= BARBA_HIT_R) {
+    if (Math.hypot(worldX - barba.x, worldY - (barba.y + bob)) <= Math.max(44, BARBA_HIT_R * visitorScale(seasonalKarasukiConfig()))) {
       openBarbaPop();
       return true;
     }

@@ -26,7 +26,9 @@
   'use strict';
 
   var ctx = null;
+  var offline = null, stopAt = 0;      // while a sound is made into a file (end of this file)
   function ensureCtx() {
+    if (offline) return offline;
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     // Audio Pass 1: share js/booha-sfx.js's context when the page loads it.
@@ -90,6 +92,7 @@
       gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
       osc.connect(gain); gain.connect(c.destination);
       osc.start(start); osc.stop(start + dur + 0.02);
+      stopAt = Math.max(stopAt, start + dur + 0.02);
     } catch (_) {}
   }
 
@@ -140,6 +143,7 @@
       gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
       node.connect(gain); gain.connect(cardBus(c));
       osc.start(start); osc.stop(start + dur + 0.03);
+      stopAt = Math.max(stopAt, start + dur + 0.03);
     } catch (_) {}
   }
 
@@ -172,6 +176,7 @@
       gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
       src.connect(filter); filter.connect(gain); gain.connect(cardBus(c));
       src.start(start); src.stop(start + dur + 0.03);
+      stopAt = Math.max(stopAt, start + dur + 0.03);
     } catch (_) {}
   }
 
@@ -576,6 +581,48 @@
       tone(900 + (step || 0) * 60, { type: 'sine', gain: 0.018, dur: 0.035 });
     },
   };
+
+  /* Safari on a Mac may run this sound and still not be heard, so there each
+     cue is rendered once into a file and that is played (js/booha-sfx.js). The
+     Muenba screams keep their own path. */
+  var shared = window.BoohaSFX;
+  if (shared && shared.filesOnly && shared.filesOnly()) {
+    var RATE = 32000, LONGEST = 3, made = new Map(), ready = new Map(), line = Promise.resolve();
+    var fileFor = function (key, cue, args) {
+      if (!made.has(key)) {
+        var job = line.then(function () {
+          var Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+          var o = new Offline(1, LONGEST * RATE, RATE);
+          offline = o; stopAt = 0;
+          try { cue.apply(SFX, args); } finally { offline = null; }
+          var length = Math.min(LONGEST * RATE, Math.ceil((stopAt + 0.15) * RATE));
+          return o.startRendering().then(function (buffer) {
+            // A little silence first: the start of a very short file can be swallowed.
+            var lead = Math.round(0.06 * RATE), whole = new Float32Array(lead + length);
+            whole.set(buffer.getChannelData(0).subarray(0, length), lead);
+            return shared.toFile({ numberOfChannels: 1, length: whole.length, sampleRate: RATE, getChannelData: function () { return whole; } });
+          });
+        });
+        line = job.catch(function () {});
+        made.set(key, job);
+        job.then(function (url) { ready.set(key, url); }, function () { made.delete(key); });
+      }
+      return made.get(key);
+    };
+    Object.keys(SFX).filter(function (name) { return !/Scream/.test(name); }).forEach(function (name) {
+      var cue = SFX[name];
+      SFX[name] = function () {
+        var args = Array.prototype.slice.call(arguments), key = name + JSON.stringify(args), asked = Date.now();
+        if (ready.has(key)) { shared.playFile(ready.get(key)); return; }
+        fileFor(key, cue, args).then(function (url) { if (Date.now() - asked < 400) shared.playFile(url); }, function () {});
+      };
+      SFX[name].prepare = function () { fileFor(name + '[]', cue, []).catch(function () {}); };
+    });
+    // Made ahead, so the first popup is answered at once.
+    setTimeout(function () {
+      ['popupOpen', 'popupClose', 'buttonPress', 'lockedRattle', 'panelOpen', 'panelClose', 'correct', 'wrong', 'keyTap'].forEach(function (name) { SFX[name].prepare(); });
+    }, 800);
+  }
 
   window.UtsuSfx = SFX;
 })();

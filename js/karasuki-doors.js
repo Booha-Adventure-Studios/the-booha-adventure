@@ -33,7 +33,11 @@
     grimmerglen: { room: 'room_14', kind: 'world', light: [797, 176, 40, 60], spill: [797, 262, 60, 60], colors: [[255, 150, 195], [255, 215, 130]],
       art: 'assets/img/grimmerglen/marietta/marietta_01_popup.webp', name: 'Grimmerglen', jp: 'グリマーグレン',
       text: ['A dreamy path has opened. Do you want to go in?', '夢のような道が開いた。入りますか？'] },
-    happy: { room: 'room_01', kind: 'house', light: [558, 264, 15, 30], spill: [580, 312, 64, 26], colors: [[255, 160, 80], [255, 90, 60]],
+    // Always open: the lamplit hall shows through the doorway and falls down the
+    // steps, and he leans out to look. doorway: its corners. steps: pools of light.
+    happy: { room: 'room_01', kind: 'house', light: [558, 264, 15, 30], spill: [580, 312, 64, 26],
+      doorway: [[549, 245], [571, 242], [573, 308], [551, 314]], steps: [[572, 322, 44, 15, 0.62], [604, 348, 58, 19, 0.5], [640, 378, 72, 23, 0.4], [690, 416, 92, 28, 0.28]],
+      windows: [[516, 262, 13, 19], [595, 252, 9, 20]], host: [563, 282, 66], colors: [[255, 160, 80], [255, 90, 60]],
       art: 'assets/happy_house/mister_happy-2.webp', name: 'Mister Happy’s House', jp: 'ミスター・ハッピーの家',
       text: ['He has been waiting for you. Do you want to go in?', 'ずっと待っていたよ。入りますか？'] },
     profile: { room: 'room_08', kind: 'house', light: [357, 340, 46, 44], spill: [400, 398, 70, 20], colors: [[190, 215, 255], [255, 230, 150]],
@@ -167,8 +171,64 @@
     }
     ctx.restore();
   }
+  /* An open door: a lit hall behind the doorway, light down the steps, and
+     whoever lives there, a dark shape against the light, leaning out to look. */
+  let hall = null;
+  function bakeHall(d) {
+    const xs = d.doorway.map(p => p[0]), ys = d.doorway.map(p => p[1]), x = Math.min(...xs) - 4, y = Math.min(...ys) - 4;
+    const w = Math.max(...xs) - x + 4, h = Math.max(...ys) - y + 4, k = 4;
+    const c = root.document.createElement('canvas'); c.width = w * k; c.height = h * k;
+    const q = c.getContext('2d'), g = q.createRadialGradient(w * k * 0.62, h * k * 0.42, 2, w * k * 0.62, h * k * 0.5, h * k * 0.62), mx = xs.reduce((a, b) => a + b) / 4, my = ys.reduce((a, b) => a + b) / 4;
+    // A lamp somewhere inside: bright in the middle, brown in the corners.
+    g.addColorStop(0, '#fff0bd'); g.addColorStop(0.22, '#ffc766'); g.addColorStop(0.55, '#d97a26'); g.addColorStop(1, '#4a210c');
+    q.fillStyle = g; q.globalAlpha = 0.24;
+    // Drawn many times, each a little smaller, so its edge is soft.
+    for (let i = 0; i < 12; i++) {
+      const s = 1.07 - i * 0.022;
+      q.beginPath(); d.doorway.forEach(([px, py]) => q.lineTo((mx + (px - mx) * s - x) * k, (my + (py - my) * s - y) * k)); q.closePath(); q.fill();
+    }
+    return { c, x, y, w, h };
+  }
+  // Him at about the size he is drawn, so the light softens his edges.
+  let host = null;
+  function hostShape(id) {
+    const p = picture(id), full = host || shapeOf(p); if (host || !full) return host;
+    const h = 52, w = Math.ceil(h * full.width / full.height);
+    host = root.document.createElement('canvas'); host.width = w + 4; host.height = h + 4;
+    const q = host.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(full, 2, 2, w, h);
+    q.globalCompositeOperation = 'source-atop'; const g = q.createLinearGradient(0, 0, w, 0);
+    g.addColorStop(0, 'rgba(12,6,3,.9)'); g.addColorStop(0.7, 'rgba(24,10,4,.6)'); g.addColorStop(1, 'rgba(150,70,20,.55)'); q.fillStyle = g; q.fillRect(0, 0, w + 4, h + 4);
+    return host;
+  }
+  function drawOpenDoor(ctx, id, now, env) {
+    const d = DOORS[id], sec = now / 1000, near = clamp(1 - (Math.hypot(env.booha.x - d.light[0], env.booha.y - d.light[1]) - 90) / 200, 0, 1);
+    const fire = env.calm ? 1 : 0.93 + 0.05 * Math.sin(sec * 7.3) + 0.04 * Math.sin(sec * 11.9 + 1), k = fire * (1 + near * 0.15), warm = d.colors[0], [lx, ly] = d.light;
+    if (!hall) hall = bakeHall(d);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    light(ctx, lx, ly, warm, 78, 84, 0.34 * k);
+    (d.windows || []).forEach(([x, y, rx, ry]) => light(ctx, x, y, [255, 180, 90], rx, ry, 0.5 * k));
+    (d.steps || []).forEach(([x, y, rx, ry, a]) => light(ctx, x, y, [255, 170, 84], rx, ry, a * k));
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = Math.min(1, 0.94 * k); ctx.drawImage(hall.c, hall.x, hall.y, hall.w, hall.h);
+    const who = hostShape(id);
+    if (who) {
+      // Behind the door frame most of the time; every so often he leans out. Near him, he stays.
+      const turn = (sec % 11) / 11, peek = env.calm || near > 0.35 ? 1 : turn < 0.12 ? turn / 0.12 : turn < 0.5 ? 1 : turn < 0.62 ? 1 - (turn - 0.5) / 0.12 : 0;
+      const ease = peek * peek * (3 - 2 * peek), [x, y, h] = d.host, w = h * who.width / who.height;
+      ctx.save();
+      ctx.beginPath(); d.doorway.forEach(([px, py]) => ctx.lineTo(px, py)); ctx.closePath(); ctx.clip();
+      ctx.translate(x + 26 * (1 - ease), y + h / 2); ctx.rotate(-0.10 * ease + (env.calm ? 0 : Math.sin(sec * 1.7) * 0.03));
+      ctx.globalAlpha = 0.93; ctx.drawImage(who, -w / 2, -h, w, h);
+      ctx.restore();
+    }
+    ctx.globalCompositeOperation = 'lighter';
+    light(ctx, lx, ly + 6, [255, 206, 130], 26, 40, 0.22 * k);
+    ctx.restore();
+  }
+
   function draw(ctx, roomId, now, env) {
-    for (const id in DOORS) if (DOORS[id].room === roomId) drawDoor(ctx, id, now, env);
+    for (const id in DOORS) if (DOORS[id].room === roomId) (DOORS[id].doorway ? drawOpenDoor : drawDoor)(ctx, id, now, env);
   }
 
   /* ── the popup ── */

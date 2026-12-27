@@ -35,6 +35,13 @@ for (const [id, d] of Object.entries(DOORS)) {
   for (const file of [d.art, d.map]) if (file && file !== 'blocks') assert.ok(fs.existsSync(path.join(root, file)), `${id}: ${file} is missing`);
 }
 
+// Mister Happy's House is always open, and it has to look open.
+assert.ok(DOORS.happy.doorway.length === 4 && DOORS.happy.steps.length > 2 && DOORS.happy.host, 'a lit doorway, light down the steps, and him');
+// Grubb is as tall as the player's Booha; the dev panel's switches wake the doors.
+assert.match(read('js/core/booha-skins.js'), /karasuki-knit\.webp',\s*boohaSize: true/);
+assert.match(world, /const dw = BARBA_SIZE \* 2 \* scale;/);
+assert.match(world, /panel\.addEventListener\('change', \(\) => readDoors\(\)\);/);
+
 // ── What a door says ─────────────────────────────────────────────────────
 for (const [id, d] of Object.entries(DOORS)) {
   const open = words(id, true);
