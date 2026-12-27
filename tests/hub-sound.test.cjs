@@ -56,6 +56,12 @@ for (const [what, from] of [['the week buttons', 'function navigateToCurriculum(
   const at = index.indexOf(from);
   assert.ok(at > 0 && index.slice(at, at + 1400).includes("playIndexSfx('hubPrimary')"), `${what} sound before leaving`);
 }
+{
+  const wait = Number(/const LEAVE_MS = (\d+);/.exec(index)[1]), ends = Number(/const ENTER  = \{ ms: (\d+)/.exec(src)[1]);
+  assert.ok(wait >= ends + 150, 'the next page waits for the whole sound');
+  assert.strictEqual((index.match(/\}, LEAVE_MS\);/g) || []).length, 3, 'the Maze, the weeks and the links');
+  assert.ok(!/const (?:TAP|OPEN|CLOSE|CHOOSE|ENTER|START) .*gust/.test(src), 'buttons are bells only');
+}
 assert.match(index, /hubMazeNavigationStarted = hubCurriculumNavigationStarted = false;/, 'a kept page works again after Back');
 
 // One at a time, across different buttons.

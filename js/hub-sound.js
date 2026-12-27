@@ -24,12 +24,14 @@
   const run = (v, notes, step, level, len) => notes.forEach((f, i) => v.bell(f, i * step, level, len));
   // ms = how long each one sounds. always = never dropped for the sound
   // before it: leaving the Hub or starting the check happens once.
+  // Buttons are bells only; the wind is kept for a charm. ENTER must be over
+  // before the next page loads (LEAVE_MS in index.html).
   const TAP    = { ms: 220, make: v => v.bell(660, 0, 0.11, 0.22) };
-  const OPEN   = { ms: 420, make: v => { v.gust(500, 1500, 0, 0.06, 0.3); run(v, [523, 698], 0.07, 0.1, 0.35); } };
+  const OPEN   = { ms: 420, make: v => run(v, [523, 698], 0.07, 0.1, 0.35) };
   const CLOSE  = { ms: 390, make: v => run(v, [698, 523], 0.07, 0.09, 0.32) };
   const CHOOSE = { ms: 460, make: v => run(v, [784, 1047], 0.08, 0.12, 0.38) };
-  const ENTER  = { ms: 710, always: true, make: v => { v.gust(400, 1900, 0, 0.1, 0.6); run(v, [392, 523, 659], 0.08, 0.13, 0.55); } };
-  const START  = { ms: 760, always: true, make: v => { v.gust(700, 2400, 0, 0.09, 0.4); run(v, [523, 659, 784, 1047], 0.07, 0.13, 0.55); } };
+  const ENTER  = { ms: 460, always: true, make: v => run(v, [392, 523, 659], 0.07, 0.14, 0.32) };
+  const START  = { ms: 760, always: true, make: v => run(v, [523, 659, 784, 1047], 0.07, 0.13, 0.55) };
   const SOUNDS = {
     buttonPress: TAP,
     panelOpen: OPEN, popupOpen: OPEN,

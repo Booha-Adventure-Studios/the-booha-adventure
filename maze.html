@@ -1597,7 +1597,7 @@ function leaveForGames(curr,w){
   sessionStorage.setItem('booha_return_week',String(w));
   sessionStorage.setItem('booha_return_ghost',String(activeGhostIdx));
   const weekSlug=getWeekSlug(curr,w);
-  setTimeout(()=>{window.location.href=`curriculum/${curr}/games-index.html?week=${encodeURIComponent(weekSlug)}`;},FADE_MS);
+  setTimeout(()=>{window.location.href=`curriculum/${curr}/games-index.html?week=${encodeURIComponent(weekSlug)}`;},FADE_MS+100);
 }
 
 function closePopup(){BoohaMazeWeekCard.hide();}
@@ -1685,7 +1685,7 @@ buildSparkles(confirmSp,24);buildSparkles(startSp,28,false);
 // Go back: to the hub, scrolled to Blitz when Blitz is what is missing.
 returnBtn.addEventListener('click',()=>{
   if(!readBlitzCompletionState().completedCurriculum)sessionStorage.setItem('booha_scroll_to_blitz','1');
-  fadeOut();setTimeout(()=>goToHub(),FADE_MS);
+  fadeOut();setTimeout(()=>goToHub(),FADE_MS+100);
 });
 // Do the Daily Check now: it opens right here; the card updates when it is recorded.
 document.getElementById('dcNowBtn')?.addEventListener('click',()=>{window.BoohaDailyCheckReminder?.open();});
@@ -1818,7 +1818,8 @@ function endOpening(){
   app.classList.remove('mazeOpening','mazeTitleOn','inTransition');
   app.classList.add('mazeOpen');
   if(openingKind==='full'){
-    if(window.BoohaIntroVideos)BoohaIntroVideos.markSeen('maze');
+    // Refused by the browser: it plays again next time, like every other intro.
+    if(window.BoohaIntroVideos&&!MUSIC.cue.wasRefused())BoohaIntroVideos.markSeen('maze');
     MUSIC.cue.stop();
     startMazeMusic();
   }
@@ -1834,7 +1835,7 @@ mazeStartBtn.addEventListener('click',launchMaze);
 backBtn.addEventListener('click',()=>{
   if(mazeCovered||ghostLocked)return;
   setTravelLock(true);MUSIC.sound('leave');MUSIC.stop();
-  fadeOut();setTimeout(()=>goToHub(),FADE_MS);
+  fadeOut();setTimeout(()=>goToHub(),FADE_MS+100);
 });
 
 function fadeOut(){

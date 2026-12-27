@@ -299,5 +299,16 @@ function page(fileMode = false, session = new Map()) {
   shared.playFile('blob:blocked', { onFail: () => failures++ });
   await Promise.resolve();
   assert.equal(failures, 1);
+  // The opening's piece: refused by the browser, it is not counted as seen.
+  for (const [files, denied, asleep, refused] of [[true, false, false, false], [true, true, false, true], [false, false, false, false], [false, false, true, true]]) {
+    const o = page(files);
+    o.media.denied = denied;
+    if (asleep) { o.ac.state = 'suspended'; o.ac.resume = () => new Promise(() => {}); }
+    o.w.BoohaIntroStings = { render: async () => ({}) };
+    o.M.cue.play();
+    for (let i = 0; i < 8; i++) await Promise.resolve();
+    assert.strictEqual(o.M.cue.wasRefused(), refused, `files ${files}, denied ${denied}, asleep ${asleep}`);
+    o.M.cue.stop();
+  }
   console.log('maze-music: ok');
 })().catch(error => { console.error(error); process.exitCode = 1; });

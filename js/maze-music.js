@@ -165,7 +165,7 @@
     // Buttons.
     close: { ms: 420, make: s => run(s, [71, 66], 0.07, 0.34, 0.1, WARM) },
     choose: { ms: 480, make: s => run(s, [66, 71], 0.06, 0.4, 0.15, WARM) },
-    leave: { ms: 800, always: true, make: s => { s.hiss(0, 0.7, 0.1, 400, 1, { to: 1900, swell: true }); run(s, [59, 63, 66, 71], 0.07, 0.6, 0.12, WARM); } },
+    leave: { ms: 460, always: true, make: s => run(s, [59, 66, 71], 0.07, 0.32, 0.14, WARM) },      // over before the next page loads
     // The opening's wind.
     sweep: { ms: 3000, make: s => { s.hiss(0, 2.9, 0.09, 240, 0.9, { to: 900, swell: true, pan: -0.3 }); s.hiss(0.5, 2.4, 0.06, 900, 1.2, { to: 320, swell: true, pan: 0.3 }); } },
     // The light reaches the next game (n: 1 to 8), and the whole maze.
@@ -523,7 +523,7 @@
   /* ── The opening's piece ──────────────────────────────────
      Made ahead by prepare(). play() belongs in the tap. A piece that is ready
      late joins at the right place, so it still ends where the music begins. */
-  let piece = null, cueTurn = 0, cueSound = null;
+  let piece = null, cueTurn = 0, cueSound = null, cueRefused = false, cueAsleep = false;
   const cue = Object.freeze({
     prepare() {
       if (!piece && root.BoohaIntroStings) {
@@ -534,15 +534,16 @@
     },
     play() {
       cue.stop();
+      cueRefused = cueAsleep = false;
       const turn = ++cueTurn, from = root.performance.now();
       const live = () => turn === cueTurn && !document.hidden;
       const late = () => { const s = (root.performance.now() - from) / 1000; return s > 0.12 ? s : 0; };
       cue.prepare().then(async made => {
         if (!made || !live() || late() > 4) return;
-        if (FILES) { cueSound = root.BoohaSFX.playFile(made.url, { at: late(), volume: LOUD }); return; }
+        if (FILES) { cueSound = root.BoohaSFX.playFile(made.url, { at: late(), volume: LOUD, onFail: () => { if (live()) cueRefused = true; } }); return; }
         const ac = wake();
         if (!ac) return;
-        if (ac.state !== 'running') { await ac.resume(); if (!live() || late() > 4) return; }
+        if (ac.state !== 'running') { cueAsleep = true; await ac.resume(); cueAsleep = false; if (!live() || late() > 4) return; }
         const src = ac.createBufferSource(), out = ac.createGain();
         src.buffer = made.buffer; src.connect(out); out.connect(ac.destination);
         src.start(0, late());
@@ -550,8 +551,10 @@
           out.gain.setTargetAtTime(0.0001, ac.currentTime, 0.06);
           try { src.stop(ac.currentTime + 0.4); } catch (_) {}
         } };
-      }).catch(() => {});
+      }).catch(() => { if (live()) cueRefused = true; });
     },
+    // The browser would not play it, so the opening isn't counted as seen.
+    wasRefused: () => cueRefused || cueAsleep,
     stop() { cueTurn++; if (cueSound) cueSound.stop(); cueSound = null; },
   });
 

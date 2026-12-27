@@ -101,7 +101,7 @@ assert.match(launch, /window\.BoohaSFX\?\.unlock\(\);[\s\S]*MUSIC\.cue\.play\(\)
 assert.match(launch, /\} else \{MUSIC\.sound\('sweep'\);startMazeMusic\(\);\}/, 'short: the music starts inside the tap');
 assert.match(maze, /function startMazeMusic\(returning=false\)\{MUSIC\.play\(\(\)=>LIGHT\.games\(\),returning===true\);\}/, 'the band grows with the light on the path');
 const ended = between('function endOpening(){', '\n}\n');
-assert.match(ended, /if\(openingKind==='full'\)\{\s*if\(window\.BoohaIntroVideos\)BoohaIntroVideos\.markSeen\('maze'\);/, 'seen once it lands or is skipped');
+assert.match(ended, /if\(openingKind==='full'\)\{\s*[^\n]*\n\s*if\(window\.BoohaIntroVideos&&!MUSIC\.cue\.wasRefused\(\)\)BoohaIntroVideos\.markSeen\('maze'\);/, 'seen once it lands or is skipped, unless its music was refused');
 assert.strictEqual((maze.match(/markSeen\('maze'\)/g) || []).length, 1, 'marked in one place only');
 assert.match(ended, /startMazeMusic\(\);/, 'a skipped opening still gets its music');
 const guidePath = between('function enterMazeWithGuide(){', '\n}\n');

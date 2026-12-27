@@ -55,6 +55,7 @@ function harness({ ready = true, id = 'thumpkin', unlocked = true, seen = false 
   const face = { hidden: true, src: '', getAttribute(k) { return k === 'src' ? this.src : null; } };
   const nav = { href: null, fades: 0, timers: [], session: {} };
   const ctx = {
+    LEAVE_MS: 640,
     console,
     document: {
       getElementById: x => (x === 'mazeBtn' ? btn : x === 'mazeCtaFriend' ? face : null),

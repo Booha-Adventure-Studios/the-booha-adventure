@@ -348,7 +348,7 @@ function leaveHubByLink(e) {
   var href = e.currentTarget.href;
   playIndexSfx('hubPrimary');
   fadeToBlack(true);
-  setTimeout(function () { window.location.href = href; }, 520);
+  setTimeout(function () { window.location.href = href; }, LEAVE_MS);
 }
 document.getElementById('alog-icon-btn').addEventListener('click', leaveHubByLink);
 (function () {
@@ -538,6 +538,7 @@ function updateHubCurriculumButton() {
 console.log('CURRENT CURRICULUM WEEK:', getCurrentCurriculumWeek());
 
 let hubCurriculumNavigationStarted = false;
+const LEAVE_MS = 640;   // the fade, and the whole of the button's sound (ENTER in js/hub-sound.js)
 
 function navigateToCurriculum(weekId, curr) {
   let fullWeek = '';
@@ -565,7 +566,7 @@ function navigateToCurriculum(weekId, curr) {
   // Tell index.html to jump straight to hub when we return
   sessionStorage.setItem('booha_return_to_hub', '1');
   fadeToBlack(true);
-  setTimeout(() => { window.location.href = url; }, 520);
+  setTimeout(() => { window.location.href = url; }, LEAVE_MS);
 }
 
 /* ════════════════════════════════════════════════════════════
@@ -1704,7 +1705,7 @@ function goToMaze() {
   playIndexSfx('hubPrimary');
   sessionStorage.setItem('booha_return_to_hub', '1');
   fadeToBlack(true);
-  setTimeout(() => { window.location.href = 'maze.html'; }, 520);
+  setTimeout(() => { window.location.href = 'maze.html'; }, LEAVE_MS);
 }
 mazeBtn.addEventListener('click', goToMaze);
 /* One-time "new friend" cue: after this week's Booha is unlocked (by
