@@ -82,7 +82,7 @@
       <p class="wk-more">${more ? `${more[0]}<br><span lang="ja">${furi(more[1])}</span>` : ''}</p>`;
     void el.offsetWidth;
     el.className = 'is-on';
-    if (root.UtsuSfx && typeof root.UtsuSfx.popupOpen === 'function') root.UtsuSfx.popupOpen();
+    if (root.KarasukiMusic) root.KarasukiMusic.sound('woke');
     root.clearTimeout(timer); timer = root.setTimeout(hide, more ? 7500 : 5200);
   }
 

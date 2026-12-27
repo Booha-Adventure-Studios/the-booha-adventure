@@ -64,8 +64,7 @@ assert.match(reading, /aria-live="polite"/, 'Reading feedback must be announced 
 assert.match(reading, /prefers-reduced-motion/, 'Reading UI must respect reduced-motion preferences');
 assert.match(utsuroba, /new Audio\('\.\/assets\/audio\/utsuroba-music\.mp3'\)/, 'Utsuroba must restore its world music asset');
 assert.match(utsuroba, /music\.loop\s*=\s*true/, 'Utsuroba music must loop');
-assert.match(karasuki, /new Audio\('assets\/audio\/karasuki-music\.mp3'\)/, 'Karasuki must restore its world music asset');
-assert.match(karasuki, /music\.loop\s*=\s*true/, 'Karasuki music must loop');
+assert.match(karasuki, /MUSIC\.play\(/, 'Karasuki must start its world music (js/karasuki-music.js)');
 assert.match(reading, /adaptiveMode/, 'Reading engine must support adaptive review modes');
 assert.match(reading, /usedEvidence/, 'Reading engine must track evidence support use');
 assert.match(reading, /renderPostcard/, 'Reading engine must render optional memory postcards');

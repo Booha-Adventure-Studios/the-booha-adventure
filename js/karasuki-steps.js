@@ -50,20 +50,8 @@
     return out;
   }
 
-  /* ── quiet sounds, with a rest between them ── */
-  const rested = {};
-  function noise(name, rest, len, level, from, to, type) {
-    const sfx = root.BoohaSFX, ac = sfx && typeof sfx.context === 'function' ? sfx.context() : null;
-    if (!ac || ac.state !== 'running' || ac.currentTime < (rested[name] || 0)) return;
-    rested[name] = ac.currentTime + rest;
-    const t = ac.currentTime + 0.01, src = ac.createBufferSource(), filter = ac.createBiquadFilter(), gain = ac.createGain();
-    const buffer = ac.createBuffer(1, Math.ceil(ac.sampleRate * len), ac.sampleRate), d = buffer.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    src.buffer = buffer; filter.type = type;
-    filter.frequency.setValueAtTime(from, t); filter.frequency.exponentialRampToValueAtTime(to, t + len);
-    gain.gain.setValueAtTime(0.0001, t); gain.gain.linearRampToValueAtTime(level, t + 0.006); gain.gain.exponentialRampToValueAtTime(0.0001, t + len);
-    src.connect(filter); filter.connect(gain); gain.connect(ac.destination); src.start(t); src.stop(t + len);
-  }
+  // Quiet sounds, with a rest between them (js/karasuki-music.js).
+  const sound = name => { if (root.KarasukiMusic) root.KarasukiMusic.sound(name); };
 
   /* ── moths: furry, spotted wings that fold ── */
   let wing = null;
@@ -106,7 +94,7 @@
     const { light, dt, booha } = env;
     room.lights.forEach((l, i) => {
       const near = games >= 4 && Math.hypot(booha.x - l.x, booha.y - l.y) < l.near;
-      if (near && !l.was) noise('light', 1.2, 0.5, 0.05, 1500, 240, 'bandpass');
+      if (near && !l.was) sound('light');
       l.was = near;
       l.out += ((near ? 1 : 0) - l.out) * Math.min(1, dt * (near ? 7 : 1.8));
       if (l.out > 0.01) { light(l.x, l.y, BLACK, l.r, l.ry || l.r, l.out * l.dark); light(l.x, l.y, BLACK, l.r * 0.6, (l.ry || l.r) * 0.6, l.out * l.dark * 0.8); }
@@ -125,7 +113,7 @@
       r.walked = 0; r.side = -r.side;
       const a = Math.atan2(q.y - l.y, q.x - l.x);
       r.prints.push({ x: q.x - Math.sin(a) * 8 * r.side, y: q.y + 26 + Math.cos(a) * 5 * r.side, a, side: r.side, t: now });
-      noise('step', 0.16, 0.08, 0.035, 420, 160, 'lowpass');
+      sound('step');
     }
     r.prints = r.prints.filter(p => now - p.t < 7);
     for (const p of r.prints) {
@@ -218,6 +206,7 @@
     preview, has, count, vitality, events, enter, draw, bar, NAMES,
     forced: () => forced,
     hold(n) { held = n; },
+    games: () => games,               // how much of the forest is awake; the music's band follows it
     // fn says where Booha is; changed runs when the preview bar changes the number.
     follow(fn, changed) { where = fn; told = changed || null; },
     setGames(real) { games = count(real); },

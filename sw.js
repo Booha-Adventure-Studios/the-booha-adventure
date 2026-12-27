@@ -338,6 +338,8 @@ const CURRENT_CACHES = {
   // js/karasuki-woke.js; network-first like the page, so they arrive together. No bump.
   // Karasuki doors: karasuki.html adds js/karasuki-doors.js; network-first
   // like the page, so they arrive together. No bump.
+  // Karasuki music: karasuki.html adds js/booha-band.js (the player) and js/karasuki-music.js
+  // (the waltz, in place of karasuki-music.mp3); network-first like the page. No bump.
   pages:  'booha-pages-2026-657',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.

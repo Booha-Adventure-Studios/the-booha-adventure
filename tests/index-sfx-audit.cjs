@@ -134,7 +134,6 @@ for (const g of ['vocab-speed.js', 'sentence-speed.js']) {
     'js/muenba.js': ['setTrackVolume(music, MUENBA_MUSIC_VOLUME)', 'setTrackVolume(music, MUENBA_SCREAM_DUCK_VOLUME)', 'setTrackVolume(dangerRhythmMusic', 'setTrackVolume(muenbaDance'],
     'js/grimmerglen.js': ['setTrackVolume(grimmerglenMusic', 'setTrackVolume(grimmerglenDance', 'setTrackVolume(boohaChangeAudio, 0)'],
     'js/utsuroba.js': ['setTrackVolume(music, 0.65)', 'setTrackVolume(booDance'],
-    'js/karasuki.js': ['setTrackVolume(music, 0.65)'],
     'happy_house.html': ['setTrackVolume(bgm, 0.65)'],
   };
   for (const [file, calls] of Object.entries(tracks)) {

@@ -73,7 +73,7 @@ for (const [from, back] of [[mazeUrl, true], [base + '/index.html', false]]) {
 const karaReturn = section(karasuki, '  function exitToMaze() {', '\n  /* ═');
 for (const [from, back] of [[mazeUrl, true], [base + '/muenba.html', false]]) {
   const ns = navigation(from, base + '/karasuki.html?from=maze');
-  Object.assign(ns.context, { state: {}, music: { pause() {} }, MAZE_EXIT: { mazeUrl: 'maze.html', treeIX: 500, treeIY: 310 }, FADE_MS: 600 });
+  Object.assign(ns.context, { state: {}, MUSIC: { park() {} }, MAZE_EXIT: { mazeUrl: 'maze.html', treeIX: 500, treeIY: 310 }, FADE_MS: 600 });
   ns.context.document.getElementById = () => ({ style: {} });
   vm.runInContext(karaReturn + '\nexitToMaze()', ns.context);
   assert.equal(ns.back(), back ? 1 : 0);

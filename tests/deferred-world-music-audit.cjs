@@ -9,12 +9,6 @@ const path = require('path');
 const root = path.join(__dirname, '..');
 const cases = [
   {
-    file: 'js/karasuki.js',
-    track: 'assets/audio/karasuki-music.mp3',
-    factory: 'ensureKarasukiMusic',
-    play: 'playKarasukiMusic',
-  },
-  {
     file: 'js/utsuroba.js',
     track: './assets/audio/utsuroba-music.mp3',
     factory: 'ensureUtsurobaMusic',
@@ -49,4 +43,4 @@ assert(utsuroba.includes("new Audio('./assets/audio/boo-dance.mp3')"), 'Utsuroba
 assert(utsuroba.includes('function ensureUtsurobaDanceAudio()'), 'Utsuroba celebration audio must also be lazy');
 assert(utsuroba.includes('ensureUtsurobaDanceAudio()'), 'Utsuroba must create the celebration track only when celebration starts');
 
-console.log('Pass 4 audit passed: Karasuki, Utsuroba, Millersburg and Happy House world music are deferred until playback.');
+console.log('Pass 4 audit passed: Utsuroba, Millersburg and Happy House world music are deferred until playback.');

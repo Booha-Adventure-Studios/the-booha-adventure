@@ -21,7 +21,7 @@ assert.ok(order.every((at, i) => at > (i ? order[i - 1] : 0)), 'karasuki.html lo
 
 const wiring = world.slice(world.indexOf('function injectOrbPanel()'), world.indexOf('function doCollect(orb)'));
 assert.match(wiring, /onTake: doCollect,/, 'taking the clue moves the trail on');
-assert.match(wiring, /if \(low\) musicHush\.hush\(\); else musicHush\.lift\(\);/, 'the music steps aside for the voice');
+assert.match(wiring, /duck\(low\) \{ voiceOn = low; \}/, 'the music steps aside for the voice');
 assert.match(wiring, /onQuestEnded\(\) \{[\s\S]*refreshMemoryTrail\(\);/,
   'a quest ended by mashing takes its box and trail off the map');
 assert.match(world, /if \(pageHidden\) \{\s*if \(clue\) clue\.hidden\(\);/, 'no voice from a hidden page');

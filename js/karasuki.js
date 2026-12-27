@@ -1343,13 +1343,6 @@ const HAPPY_HOUSE_PORTAL = {
       ? window.UtsuFurigana.sentence(value, readings || {}) : value;
   }
 
-  const musicHush = window.UtsurobaVoice.createHush({
-    full: 0.65,
-    volume: v => { if (music) setTrackVolume(music, v); },
-    pause: () => { try { music?.pause(); } catch (_) {} },
-    play: () => { if (state.musicStarted) playKarasukiMusic(); },
-  });
-
   function injectOrbPanel() {
     if (clue) return;
     clue = window.KarasukiClue.createClue({
@@ -1357,7 +1350,7 @@ const HAPPY_HOUSE_PORTAL = {
       writeSave: data => BoohaAdventure.save.save(data),
       weekly: weeklyUtsurobaState,
       isCurrent: (orb, data) => isCurrentClue(orb, data, false),
-      duck(low) { if (low) musicHush.hush(); else musicHush.lift(); },
+      duck(low) { voiceOn = low; },
       onTake: doCollect,
       onFalse(orb) {
         const saved = saveDrifterQuest(orb, quest => ({ falseTaken: (Number(quest.falseTaken) || 0) + 1 }));
@@ -2645,7 +2638,7 @@ const HAPPY_HOUSE_PORTAL = {
     happyHousePopOverlay.style.background = 'rgba(0,0,0,0)';
     happyHousePopOverlay.style.display    = 'none';
     state.clickTarget = null; state.moving = false;
-    try { music.pause(); music.currentTime = 0; } catch (_) {}
+    MUSIC.park();
     const fadeEl = document.getElementById('kara-fade');
     fadeEl.style.transition = `opacity ${FADE_MS}ms ease-in`;
     fadeEl.style.opacity    = '1';
@@ -2838,7 +2831,7 @@ const HAPPY_HOUSE_PORTAL = {
     _unlockIntro();
     utsurubaPopOverlay.style.background = 'rgba(0,0,0,0)'; utsurubaPopOverlay.style.display = 'none';
     state.clickTarget = null; state.moving = false;
-    try { music.pause(); music.currentTime = 0; } catch (_) {}
+    MUSIC.park();
     const fadeEl = document.getElementById('kara-fade');
     fadeEl.style.transition = `opacity ${FADE_MS}ms ease-in`; fadeEl.style.opacity = '1';
     setTimeout(() => {
@@ -2964,7 +2957,7 @@ const HAPPY_HOUSE_PORTAL = {
     state.clickTarget = null;
     state.moving = false;
     try { sessionStorage.setItem('muenba_return_room', 'room_13'); } catch (_) {}
-    try { music.pause(); music.currentTime = 0; } catch (_) {}
+    MUSIC.park();
     const fadeEl = document.getElementById('kara-fade');
     fadeEl.style.transition = `opacity ${FADE_MS}ms ease-in`;
     fadeEl.style.opacity = '1';
@@ -3208,7 +3201,7 @@ const HAPPY_HOUSE_PORTAL = {
     state.clickTarget = null;
     state.moving = false;
     _unlockIntro();
-    try { music.pause(); music.currentTime = 0; } catch (_) {}
+    MUSIC.park();
     const fadeEl = document.getElementById('kara-fade');
     fadeEl.style.transition = `opacity ${FADE_MS}ms ease-in`;
     fadeEl.style.opacity = '1';
@@ -3223,13 +3216,13 @@ const HAPPY_HOUSE_PORTAL = {
   // Back after a portal or Maze exit can restore this page from the
   // back-forward cache with the fade still black and the exit flags set:
   // clear them so Karasuki is usable and every portal opens again. The music
-  // was paused on exit, so the next tap starts it again.
+  // carries on from where it was.
   window.addEventListener('pageshow', e => {
     if (!e.persisted) return;
     const fadeEl = document.getElementById('kara-fade');
     if (fadeEl) { fadeEl.style.transition = 'none'; fadeEl.style.opacity = '0'; }
     state.mazeExiting = false; state.muenbaExiting = false; state.grimmerglenExiting = false;
-    state.musicStarted = false;
+    startMusic();
     refreshMemoryTrailOnReturn();
   });
 
@@ -3344,7 +3337,7 @@ const HAPPY_HOUSE_PORTAL = {
     spawnId: "default", x: 742, y: 717, spawnX: 742, spawnY: 717,
     arrivalDir: null, transitioning: false, transitionReadyAt: 0,
     clickTarget: null, moving: false, distMovedSinceSpawn: 0,
-    mazeExiting: false, muenbaExiting: false, coordMode: false, musicStarted: false,
+    mazeExiting: false, muenbaExiting: false, coordMode: false,
     
     lastTrailT: 0, spawnLockUntil: 0, tapCooldownUntil: 0, lastTapPos: null,
   };
@@ -3413,25 +3406,13 @@ const HAPPY_HOUSE_PORTAL = {
   const memoryBoxImg = new Image(); memoryBoxImg.src = 'assets/img/memory_box.webp';
   const observerImg = new Image();
   observerImg.src = 'assets/img/karasuki/observer-1.webp';
-  let music = null;
-
-  // Pass 4: defer the long-form world track until the player first enters
-  // an interaction that is allowed to start music.
-  // Audio Pass 4: music volume that also works on iPad (js/booha-sfx.js).
-  function setTrackVolume(audio, volume) {
-    if (window.BoohaSFX && typeof window.BoohaSFX.setVolume === 'function') window.BoohaSFX.setVolume(audio, volume);
-    else audio.volume = volume;
-  }
-  function ensureKarasukiMusic() {
-    if (!music) {
-      music = new Audio('assets/audio/karasuki-music.mp3');
-      music.loop = true;
-      setTrackVolume(music, 0.65);
-    }
-    return music;
-  }
-  function playKarasukiMusic() {
-    return ensureKarasukiMusic().play().catch(() => {});
+  // The waltz and the forest's sounds (js/karasuki-music.js): made in code and
+  // played the way the Maze plays its music, so Safari on a Mac is heard too.
+  const MUSIC = window.KarasukiMusic || { play() {}, park() {}, follow() {} };
+  let voiceOn = false;                       // a memory clue is being read aloud
+  function startMusic(returning) {
+    MUSIC.follow(() => (voiceOn ? 0 : staticFrameOverlayOpen() ? 0.5 : 1));
+    MUSIC.play(() => (window.KarasukiSteps ? window.KarasukiSteps.games() : getGamesThisWeek()), returning === true);
   }
 
   /* Small SFX (Pass 1) — a light chime on evidence pickup. Same
@@ -3789,7 +3770,7 @@ const HAPPY_HOUSE_PORTAL = {
   function exitToMaze() {
     if (state.mazeExiting) return;
     state.mazeExiting = true; state.clickTarget = null;
-    try { music.pause(); music.currentTime = 0; } catch (_) {}
+    MUSIC.park();
     try {
       sessionStorage.setItem('booha_return_to_checkpoint', '1');
       const storedWeek  = sessionStorage.getItem('booha_active_week');
@@ -4438,14 +4419,8 @@ function tick(now) {
 }
 
   /* ═══════════════════════════════════════════
-     MUSIC + INPUT
+     INPUT
   ═══════════════════════════════════════════ */
-  function startMusic() {
-    if (state.musicStarted) return;
-    state.musicStarted = true;
-    ensureKarasukiMusic().play().catch(() => { state.musicStarted = false; });
-  }
-
   function getGamesThisWeek() {
   try {
     const data = (window.BoohaAdventure && BoohaAdventure.save)
@@ -5364,7 +5339,6 @@ function drawObserver(now) {
   function isNearPortal(p) { return state.roomId==="room_08"&&Math.hypot(p.x-PORTAL.x,p.y-PORTAL.y)<=PORTAL.r; }
 
   function handleInput(clientX, clientY) {
-    startMusic();
     if (anyModalOpen()) return;
     if (isEntryDriftActive()) return;
     const now = performance.now();
@@ -5414,8 +5388,6 @@ function drawObserver(now) {
     stage.addEventListener("touchend",(e)=>{ if(!e.changedTouches.length)return; lastTouchEnd=performance.now(); const t0=e.changedTouches[0]; handleInput(t0.clientX,t0.clientY); e.preventDefault(); },{passive:false});
   
     document.addEventListener("keydown",(e)=>{ if(e.key==="Escape")closePortal(); });
-    document.addEventListener("click",startMusic,{once:true});
-    document.addEventListener("touchend",startMusic,{once:true,passive:true});
   }
 
   /* ═══════════════════════════════════════════
@@ -5432,7 +5404,7 @@ function drawObserver(now) {
     if (window.KarasukiWoke) window.KarasukiWoke.start({ busy: () => staticFrameOverlayOpen() || anyModalOpen() || anyDialogOpen(), arcadeAwake: () => BONUS_TREES.some(tree => doorsAwake[tree.id]) });
     initOrbs(); refreshOddityFinds(); window.setTimeout(maybeShowOddityPopup, 1200); updateTrailHud(); renderInitialRoom();
     if (window.KarasukiTurn) turn = window.KarasukiTurn.start({ picture: () => roomBackgroundSrc(state.roomId, getRoom()) });
-    initWanderers(); initNuppi(); initBarba(); bindInput();
+    initWanderers(); initNuppi(); initBarba(); bindInput(); startMusic(true);
     worldPerf.enableOverlay(() => {
       const cache = wandererImageCache.stats();
       return {
