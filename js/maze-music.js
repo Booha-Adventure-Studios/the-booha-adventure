@@ -174,7 +174,7 @@
 
   /* ── Playing ──────────────────────────────────────────── */
   let kit = null, wanted = false, games = () => 0;
-  let n = 0, nextAt = null, loud = 0, checkOpen = false;
+  let n = 0, nextAt = null, loud = 0, checkOpen = false, parked = false, pageAway = false, liveWaitAt = null;
   const freeAt = {};
 
   function wake() {
@@ -234,8 +234,10 @@
   // Inside a tap, the only moment Safari is sure to let sound start.
   function onTap() {
     tapped = true;
-    if (FILES) { blocked = false; if (wanted) tick(); return; }
+    if (FILES) { if (wanted) { setBlocked(false); tick(); } return; }
     if (!wanted) return;
+    setBlocked(false);
+    liveWaitAt = null;
     if (freshOnTap) { startFresh(); return; }
     const ac = wake();
     if (ac && ac.state !== 'running') wakeUp(ac);
@@ -260,6 +262,14 @@
   const readySounds = new Map();
   const lines = { music: Promise.resolve(), sound: Promise.resolve() };      // each made one at a time
   let band = null, going = [], blocked = false, asked = -1, askedAt = 0, starting = false, startingSize = null;
+  let pendingBand = null, startEpoch = 0, resuming = false, resumeEpoch = 0;
+  function setBlocked(value) {
+    if (blocked === value) return;
+    blocked = value;
+    if (root.CustomEvent && document.dispatchEvent) {
+      document.dispatchEvent(new root.CustomEvent('booha:mazeMusicBlocked', { detail: { blocked } }));
+    }
+  }
   function render(seconds, fill) {
     const Offline = root.OfflineAudioContext || root.webkitOfflineAudioContext;
     const ac = new Offline(2, Math.ceil(seconds * RATE), RATE);
@@ -310,45 +320,119 @@
       ready.delete(`music ${size}`);
     });
   }
-  function finishStart() { starting = false; startingSize = null; }
+  function finishStart() { starting = false; startingSize = null; pendingBand = null; }
+  function cancelStart() {
+    if (!starting) return;
+    startEpoch++;
+    pendingBand?.sound?.stop();
+    finishStart();
+  }
+  const canPlay = () => wanted && !parked && !pageAway && !document.hidden && !!level();
   function start(size, at) {
+    const epoch = ++startEpoch;
     starting = true; startingSize = size;
     const begin = url => {
-      if (!wanted || document.hidden || blocked || !level()) { finishStart(); return; }
+      if (epoch !== startEpoch) return;
+      if (!canPlay() || blocked) { finishStart(); return; }
       const mine = { size, volume: 0, sound: null };
+      pendingBand = mine;
       // The band that is playing stays until the new one is really heard.
       mine.sound = root.BoohaSFX.playFile(url, { volume: 0, loop: true, at: band ? band.sound.el.currentTime : at,
         onStart: () => {
+          if (epoch !== startEpoch) { mine.sound?.stop(); return; }
+          if (!canPlay()) { mine.sound?.stop(); finishStart(); return; }
           finishStart();
-          if (!wanted || document.hidden || !level()) { mine.sound.stop(); return; }
           if (band) { going.push(band); try { mine.sound.el.currentTime = band.sound.el.currentTime; } catch (_) {} }
           band = mine;
+          setBlocked(false);
         },
         onFail: e => {
-          finishStart();
+          if (epoch === startEpoch && pendingBand === mine) finishStart();
+          else if (band !== mine && !going.includes(mine)) return;
           if (band === mine) band = null;
           going = going.filter(p => p !== mine);
-          blocked = !!e && e.name === 'NotAllowedError';
-        } });     // the next tap allows it
+          if (canPlay()) setBlocked(true);
+        } });
     };
     if (done.has(size)) begin(done.get(size));
-    else musicFile(size).then(begin, finishStart);
+    else musicFile(size).then(begin, () => { if (epoch === startEpoch) finishStart(); });
   }
   let place = 0;                           // where the tune was when it was last put away
+  const RETURN_POSITION_KEY = 'booha_maze_music_position';
+  function rememberPosition() {
+    try {
+      const at = FILES ? (band ? band.sound.el.currentTime : place) : n * HALF;
+      if (Number.isFinite(at)) root.sessionStorage.setItem(RETURN_POSITION_KEY, String(at));
+    } catch (_) {}
+  }
+  function restorePosition() {
+    try {
+      const saved = root.sessionStorage.getItem(RETURN_POSITION_KEY);
+      root.sessionStorage.removeItem(RETURN_POSITION_KEY);
+      if (saved === null || band) return;
+      const at = Number(saved);
+      if (!Number.isFinite(at) || at < 0) return;
+      place = at % (STEPS * HALF);
+      if (!FILES) n = Math.floor(place / HALF) % STEPS;
+    } catch (_) {}
+  }
+  function pauseFiles() {
+    cancelStart();
+    if (resuming) { resumeEpoch++; resuming = false; }
+    if (band) {
+      band.volume = 0;
+      band.sound.el.volume = 0;
+      if (!band.sound.el.paused) band.sound.pause();
+    }
+    going.forEach(p => p.sound.stop());
+    going = [];
+    pruneMusicFiles();
+  }
   function putAway() {
+    cancelStart();
+    if (resuming) { resumeEpoch++; resuming = false; }
     if (band) { place = band.sound.el.currentTime || 0; band.sound.stop(); band = null; }
     going.forEach(p => p.sound.stop());
     going = [];
     pruneMusicFiles();
   }
+  function resumeBand() {
+    const mine = band, epoch = ++resumeEpoch;
+    resuming = true;
+    const success = () => {
+      if (epoch !== resumeEpoch) { if (band === mine && !canPlay()) mine.sound.pause(); return; }
+      resuming = false;
+      if (band !== mine) return;
+      if (!canPlay()) { mine.sound.pause(); return; }
+      setBlocked(false);
+    };
+    const failure = error => {
+      if (epoch !== resumeEpoch) return;
+      resuming = false;
+      if (band !== mine || !canPlay()) return;
+      if (error?.name === 'NotAllowedError') setBlocked(true);
+      else { mine.sound.stop(); band = null; }
+    };
+    try { Promise.resolve(mine.sound.resume()).then(success, failure); }
+    catch (error) { failure(error); }
+  }
   function tickFiles() {
-    const want = wanted && !document.hidden ? level() : 0;
+    if (parked || pageAway || document.hidden) {
+      loud = 0;
+      pauseFiles();
+      return;
+    }
+    const want = wanted ? level() : 0;
     loud = want;
     const move = (p, to) => { p.volume += Math.max(-0.12, Math.min(0.08, to - p.volume)); p.sound.el.volume = Math.max(0, Math.min(1, p.volume)) * LOUD; };
     going = going.filter(p => { move(p, 0); if (p.volume > 0.001) return true; p.sound.stop(); return false; });
-    if (band) { move(band, want); if (!want && band.volume <= 0.001) putAway(); }
-    if (document.hidden) { putAway(); return; }
-    if (!want || blocked || starting) { pruneMusicFiles(); return; }
+    if (band) {
+      if (want && band.sound.el.paused) {
+        if (!blocked && !resuming) resumeBand();
+      } else move(band, want);
+      if (!want && band.volume <= 0.001) putAway();
+    }
+    if (!want || blocked || starting || resuming) { pruneMusicFiles(); return; }
     const size = Math.max(0, Math.min(9, games() || 0)), t = root.performance.now();
     if (size !== asked) { asked = size; askedAt = t; }
     pruneMusicFiles();
@@ -361,10 +445,20 @@
 
   function tick() {
     if (FILES) { tickFiles(); return; }
-    if (!wanted || document.hidden) { fade(0, 0.3); nextAt = null; calm(); return; }
+    if (!wanted || parked || pageAway || document.hidden) { fade(0, 0.3); nextAt = null; liveWaitAt = null; calm(); return; }
     if (wake()) check(kit.ac);
     const ac = wake();
-    if (!ac || ac.state !== 'running') { nextAt = null; return; }      // the first tap wakes it
+    if (!ac || ac.state !== 'running') {
+      nextAt = null;
+      if (level()) {
+        const now = root.performance.now();
+        if (liveWaitAt === null) liveWaitAt = now;
+        else if (now - liveWaitAt >= 500) setBlocked(true);
+      }
+      return;      // a fresh document may need another tap
+    }
+    liveWaitAt = null;
+    setBlocked(false);
     const want = level();
     fade(want, want < loud ? 0.25 : 0.9);
     if (!want) { nextAt = null; return; }
@@ -380,12 +474,22 @@
     }
   }
 
-  function play(count) {
+  function play(count, returning = false) {
+    if (returning) restorePosition();
     if (typeof count === 'function') games = count;
-    wanted = true;
+    wanted = true; parked = false; pageAway = false;
+    setBlocked(false);
     tick();
   }
-  function stop() { wanted = false; tick(); }
+  function stop() { wanted = false; parked = false; setBlocked(false); tick(); }
+
+  // Preserve the authorized media element and its position for history returns.
+  function park() {
+    rememberPosition();
+    wanted = false; parked = true;
+    setBlocked(false);
+    tick();
+  }
 
   // The two instruments as a sound uses them: times from its own start, notes by number.
   const hands = (k, t) => ({
@@ -420,8 +524,12 @@
     ['pointerdown', 'touchend', 'click', 'keydown'].forEach(name => document.addEventListener(name, onTap, { capture: true, passive: true }));
     document.addEventListener('visibilitychange', tick);
     root.addEventListener('pagehide', () => {
-      if (FILES) putAway();
-      if (kit) fade(0, 0.05); nextAt = null; });
+      if (wanted || parked) rememberPosition();
+      pageAway = true;
+      if (FILES) pauseFiles();
+      if (kit) fade(0, 0.05); nextAt = null;
+    });
+    root.addEventListener('pageshow', () => { pageAway = false; tick(); });
     document.addEventListener('booha:dailyCheckVisibility', e => { checkOpen = !!(e.detail && e.detail.open); tick(); });
   }
 
@@ -433,8 +541,8 @@
   }
 
   root.BoohaMazeMusic = Object.freeze({
-    play, stop, sound, names: Object.keys(SOUNDS), SOUNDS, STEPS, HALF, TUNE, BARS, build, step,
-    state: () => ({ wanted, n, loud, playing: FILES ? !!band : nextAt !== null, how: FILES ? 'files' : 'live', fresh,
+    play, stop, park, sound, names: Object.keys(SOUNDS), SOUNDS, STEPS, HALF, TUNE, BARS, build, step,
+    state: () => ({ wanted, n, loud, playing: FILES ? !!band && !band.sound.el.paused : nextAt !== null, how: FILES ? 'files' : 'live', fresh,
       cachedBands: done.size, file: band ? { size: band.size, at: band.sound.el.currentTime, volume: band.sound.el.volume, paused: band.sound.el.paused } : null, blocked,
       context: kit ? kit.ac.state : 'none', clock: kit ? kit.ac.currentTime : 0, rate: kit ? kit.ac.sampleRate : 0, peak: heart.peak }),
   });

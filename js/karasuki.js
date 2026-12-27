@@ -5258,7 +5258,17 @@ const HAPPY_HOUSE_PORTAL = {
     } catch (_) {}
     const fadeEl = document.getElementById("kara-fade");
     fadeEl.style.transition = `opacity ${FADE_MS}ms ease-in`; fadeEl.style.opacity = "1";
-    setTimeout(() => { window.location.href = MAZE_EXIT.mazeUrl; }, FADE_MS + 60);
+    setTimeout(() => {
+      // Keep the Maze's existing page and its authorized music player if possible.
+      try {
+        const previous = new URL(document.referrer);
+        const maze = new URL(MAZE_EXIT.mazeUrl, window.location.href);
+        if (previous.origin === maze.origin && previous.pathname === maze.pathname && history.length > 1) {
+          history.back(); return;
+        }
+      } catch (_) {}
+      window.location.href = MAZE_EXIT.mazeUrl;
+    }, FADE_MS + 60);
   }
 
   /* ═══════════════════════════════════════════

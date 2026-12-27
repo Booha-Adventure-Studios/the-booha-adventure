@@ -145,7 +145,7 @@ const SAVE_ID = `${CFG.curriculum}-extra:week_boss`;
 const PB = CFG.curriculum === 'pb';
 const BOSS_IMG = CFG.sfxBase.replace(/\/assets\/audio\/$/, '') + '/assets/img/booha_ghost.webp';
 const jpOf = card => (PB ? (card.hira || card.jp) : card.jp) || '';
-const backToMenu = () => window.location.assign(CFG.navTarget + '?week=' + encodeURIComponent(CFG.weekParam));
+const backToMenu = () => CFG.returnToMenu ? CFG.returnToMenu() : window.location.assign(CFG.navTarget + '?week=' + encodeURIComponent(CFG.weekParam));
 
 const STYLE = `
 .wb-wrap{max-width:660px;margin:0 auto;padding:.4rem 1rem 5rem;display:flex;flex-direction:column;gap:.8rem;box-sizing:border-box}

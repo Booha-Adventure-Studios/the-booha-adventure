@@ -424,10 +424,20 @@
     if (locked) return;
     locked = true;
     cue('back');
+    sessionStorage.setItem('booha_return_to_checkpoint', '1');
     sessionStorage.setItem('booha_reopen_popup', '1');
     sessionStorage.setItem('booha_return_week', week);
     if (swipe) swipe.classList.add('go');
-    setTimeout(function () { window.location.href = BASE + '/maze.html?week=' + encodeURIComponent(week); }, reducedMotion ? 60 : 320);
+    setTimeout(function () {
+      // Return to the actual Maze history entry where its audio was unlocked.
+      try {
+        var previous = new URL(document.referrer);
+        if (previous.origin === window.location.origin && previous.pathname === BASE + '/maze.html' && history.length > 1) {
+          history.back(); return;
+        }
+      } catch (_) {}
+      window.location.href = BASE + '/maze.html?week=' + encodeURIComponent(week);
+    }, reducedMotion ? 60 : 320);
   });
   if (extraToggle) extraToggle.addEventListener('click', function () {
     extrasOpened = true;

@@ -8,9 +8,9 @@ const vm = require('vm');
 const ROOT = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
 
-function page(fileMode = false) {
+function page(fileMode = false, session = new Map()) {
   const made = [];
-  const booked = [], heard = {}, timers = [];
+  const booked = [], heard = {}, windows = {}, timers = [], blockedEvents = [];
   const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {}, setTargetAtTime(v) { this.value = v; }, cancelScheduledValues() {} });
   const node = () => ({ gain: param(), frequency: param(), Q: param(), pan: param(), threshold: param(), ratio: param(), knee: param(), attack: param(), release: param(),
     connect() {}, disconnect() {}, start(t) { booked.push(t); }, stop() {} });
@@ -25,9 +25,12 @@ function page(fileMode = false) {
   const ac = context();
   const clock = { now: 1e6 }, on = { show: false, letter: false };
   let shared = ac;
-  const w = { BoohaSFX: { context: () => shared, renew() { if (made.length >= 3) return false; shared = w.AudioContext(); return true; } }, setInterval: f => timers.push(f), addEventListener() {}, Date: { now: () => clock.now }, performance: { now: () => clock.now }, AudioContext() { const c = context(); made.push(c); return c; },
-    document: { hidden: false, addEventListener: (t, f) => { heard[t] = f; }, querySelector: q => (q === '.th-show' ? on.show : on.letter) || null } };
-  const active = new Set(), revoked = [];
+  const w = { BoohaSFX: { context: () => shared, renew() { if (made.length >= 3) return false; shared = w.AudioContext(); return true; } }, setInterval: f => timers.push(f), addEventListener: (t, f) => { windows[t] = f; }, Date: { now: () => clock.now }, performance: { now: () => clock.now }, AudioContext() { const c = context(); made.push(c); return c; },
+    sessionStorage: { getItem: key => session.get(key) ?? null, setItem: (key, value) => session.set(key, String(value)), removeItem: key => session.delete(key) },
+    CustomEvent: class { constructor(type, opts) { this.type = type; this.detail = opts.detail; } },
+    document: { hidden: false, addEventListener: (t, f) => { heard[t] = f; }, dispatchEvent: event => { if (event.type === 'booha:mazeMusicBlocked') blockedEvents.push(event.detail.blocked); }, querySelector: q => (q === '.th-show' ? on.show : on.letter) || null } };
+  const active = new Set(), revoked = [], players = [];
+  const media = { denied: false, resumes: 0 };
   let rendered = 0;
   if (fileMode) {
     w.OfflineAudioContext = function () {
@@ -41,15 +44,30 @@ function page(fileMode = false) {
       toFile: () => `blob:${++rendered}`,
       playFile(url, opts) {
         active.add(url);
-        const el = { currentTime: 0, volume: opts.volume, paused: false };
-        Promise.resolve().then(() => opts.onStart?.());
-        return { el, stop() { active.delete(url); el.paused = true; } };
+        const el = { currentTime: opts.at || 0, volume: opts.volume, paused: false };
+        const denied = () => Object.assign(new Error('blocked'), { name: 'NotAllowedError' });
+        const handle = {
+          el,
+          stop() { active.delete(url); el.paused = true; },
+          pause() { el.paused = true; },
+          resume() {
+            media.resumes++;
+            if (media.denied) return Promise.reject(denied());
+            el.paused = false; return Promise.resolve();
+          },
+        };
+        if (opts.loop) players.push(handle);
+        Promise.resolve().then(() => {
+          if (media.denied) { handle.stop(); opts.onFail?.(denied()); }
+          else opts.onStart?.();
+        });
+        return handle;
       },
     });
   }
   w.window = w; vm.createContext(w); vm.runInContext(read('js/maze-music.js'), w);
   const wait = ms => { for (let i = 0; i < ms; i += 60) { clock.now += 60; [ac, ...made].forEach(c => { if (!c.frozen) c.currentTime += 0.06; }); timers.forEach(f => f()); } };
-  return { context, made, M: w.BoohaMazeMusic, w, ac, booked, heard, on, clock, wait, active, revoked };
+  return { context, made, M: w.BoohaMazeMusic, w, ac, booked, heard, on, clock, wait, active, revoked, players, media, windows, blockedEvents };
 }
 
 // Every sound plays to its end and rests; tapping on and on never locks it.
@@ -177,6 +195,61 @@ function page(fileMode = false) {
   p.M.stop();
   await settle();
   assert.strictEqual(p.active.size, 0, 'all music players stopped');
+
+  // A history return keeps the same authorized audio element and playhead.
+  const session = new Map();
+  const returning = page(true, session);
+  const flush = () => new Promise(resolve => setImmediate(resolve));
+  async function advance(page, ticks = 20) {
+    for (let i = 0; i < ticks; i++) { page.wait(300); await flush(); }
+  }
+  returning.M.play(() => 0);
+  await advance(returning);
+  const savedPlayer = returning.players[0];
+  savedPlayer.el.currentTime = 17;
+  returning.M.park(); // week board or Karasuki
+  assert.equal(returning.M.state().playing, false);
+  assert.equal(returning.active.size, 1, 'parking retains the media source');
+  returning.w.document.hidden = true;
+  returning.windows.pagehide();
+  returning.wait(1000);
+  returning.w.document.hidden = false;
+  returning.windows.pageshow({ persisted: true });
+  returning.M.play(() => 0, true);
+  await advance(returning);
+  assert.equal(returning.players.length, 1, 'the same media element resumes');
+  assert.equal(returning.media.resumes, 1);
+  assert.equal(returning.M.state().file.at, 17);
+  assert.equal(returning.M.state().playing, true);
+
+  // A cached page can still lose its playback grant. A tap retries its player.
+  returning.M.park();
+  returning.media.denied = true;
+  returning.M.play(() => 0);
+  await advance(returning);
+  assert.equal(returning.M.state().blocked, true);
+  assert.equal(returning.blockedEvents.at(-1), true);
+  returning.media.denied = false;
+  returning.heard.click();
+  await advance(returning);
+  assert.equal(returning.players.length, 1);
+  assert.equal(returning.M.state().playing, true);
+  assert.equal(returning.blockedEvents.at(-1), false);
+
+  // An evicted Maze can be freshly loaded with autoplay denied. Retrying on a
+  // real gesture starts a new band rather than remaining blocked forever.
+  returning.M.park();
+  const freshReturn = page(true, session);
+  freshReturn.media.denied = true;
+  freshReturn.M.play(() => 0, true);
+  await advance(freshReturn);
+  assert.equal(freshReturn.M.state().blocked, true);
+  freshReturn.media.denied = false;
+  freshReturn.heard.click();
+  await advance(freshReturn);
+  assert.equal(freshReturn.M.state().playing, true);
+  assert.equal(freshReturn.M.state().file.at, 17, 'a reloaded page restores the saved playhead');
+  assert.equal(freshReturn.blockedEvents.at(-1), false);
 
   // The actual shared engine closes a replaced context.
   const w = { navigator: { userAgent: '', maxTouchPoints: 0 }, location: { search: '' }, document: { addEventListener() {}, removeEventListener() {} },

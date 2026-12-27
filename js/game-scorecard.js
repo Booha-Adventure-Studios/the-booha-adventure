@@ -686,7 +686,8 @@
     menu.addEventListener('click', function () {
       stopSound();
       if (!press(opts.backId) && cfg.navTarget) {
-        window.location.assign(cfg.navTarget + '?week=' + encodeURIComponent(cfg.weekParam || ''));
+        if (cfg.returnToMenu) cfg.returnToMenu();
+        else window.location.assign(cfg.navTarget + '?week=' + encodeURIComponent(cfg.weekParam || ''));
       }
     });
     actions.appendChild(again);

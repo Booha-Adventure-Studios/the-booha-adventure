@@ -75,7 +75,8 @@ document.getElementById('gameClose').addEventListener('click', function(e) {
   const cfg = window.GAME_CONFIG;
   if (cfg) {
     sessionStorage.setItem(cfg.navKey, '1');
-    window.location.assign(cfg.navTarget + '?week=' + encodeURIComponent(cfg.weekParam));
+    if (cfg.returnToMenu) cfg.returnToMenu();
+    else window.location.assign(cfg.navTarget + '?week=' + encodeURIComponent(cfg.weekParam));
   } else {
     history.back();
   }

@@ -1196,7 +1196,8 @@ function showResults() {
   }, { once: true });
 
   if (backBtn) backBtn.addEventListener('click', () => {
-    window.location.assign(CFG.navTarget + '?week=' + encodeURIComponent(CFG.weekParam));
+    if (CFG.returnToMenu) CFG.returnToMenu();
+    else window.location.assign(CFG.navTarget + '?week=' + encodeURIComponent(CFG.weekParam));
   }, { once: true });
 
   if (score === 15) {

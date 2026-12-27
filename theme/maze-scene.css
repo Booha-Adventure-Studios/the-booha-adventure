@@ -37,3 +37,7 @@
 @media (max-height:480px) and (orientation:landscape){
   body #dcReminderChip{ left:calc(12px + env(safe-area-inset-left,0px)); top:auto; bottom:calc(12px + env(safe-area-inset-bottom,0px)); transform:none; max-width:34vw; white-space:normal; font-size:12px; border-radius:16px; }
 }
+
+/* Safari may require a fresh tap when the previous Maze document was evicted. */
+#mazeMusicResume{ position:absolute; right:calc(100px + var(--safe-right)); bottom:calc(8px + var(--safe-bottom)); z-index:20; min-height:44px; padding:0 12px; border:1px solid #d9b877; border-radius:22px; color:#fdf0cf; background:rgba(8,11,22,.92); font:700 13px/1.25 system-ui,sans-serif; cursor:pointer; }
+#mazeMusicResume[hidden],.mazeReturning #mazeMusicResume,.inTransition #mazeMusicResume{ display:none; }

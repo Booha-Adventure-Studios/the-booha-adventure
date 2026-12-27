@@ -1044,7 +1044,8 @@ $('pk-replay').addEventListener('click', () => {
 });
 $('pk-back').addEventListener('click', () => {
   stopVoice(); Bed.stop();
-  window.location.assign(CFG.navTarget + '?week=' + encodeURIComponent(CFG.weekParam));
+  if (CFG.returnToMenu) CFG.returnToMenu();
+  else window.location.assign(CFG.navTarget + '?week=' + encodeURIComponent(CFG.weekParam));
 });
 window.addEventListener('pagehide', () => { Bed.stop(); html.classList.remove('pk-world', 'pk-lurch', 'pk-snap'); });
 

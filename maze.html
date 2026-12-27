@@ -120,6 +120,7 @@
       <div id="mazeTitle" aria-hidden="true"><small>Let’s go to the</small><b>MAZE!</b></div>
       <div id="travelLock"></div>
     </div>
+    <button id="mazeMusicResume" type="button" aria-label="音楽を再開 / Resume music" hidden>♪ おんがくを さいかい / Resume music</button>
     <button id="backBtn" type="button" aria-label="もどる">もどる</button>
   </section>
   <div id="cpScrim"></div>
@@ -361,7 +362,10 @@ const app=document.getElementById('app'),rotateOverlay=document.getElementById('
 // Made in code (js/maze-music.js). One more player joins as the light on the
 // path reaches each game. Until the first tap the music simply waits.
 const MUSIC=window.BoohaMazeMusic;
-function startMazeMusic(){MUSIC.play(()=>LIGHT.games());}
+function startMazeMusic(returning=false){MUSIC.play(()=>LIGHT.games(),returning===true);}
+const musicResumeBtn=document.getElementById('mazeMusicResume');
+document.addEventListener('booha:mazeMusicBlocked',e=>{musicResumeBtn.hidden=!e.detail.blocked;});
+musicResumeBtn.addEventListener('click',startMazeMusic);
 
 /* Maze arrival (js/core/maze-arrival.js). Doing the work earns the short,
    quiet path; it is never a gate:
@@ -773,6 +777,7 @@ function standAt(ix,iy){
 }
 
 function restoreMazeFromCheckpoint(){
+  document.documentElement.classList.add('maze-return');
   const returnWeek=weekNumberFrom(sessionStorage.getItem('booha_return_week'));
   const returnGhost=parseInt(sessionStorage.getItem('booha_return_ghost')||'',10);
   const returnIX=parseInt(sessionStorage.getItem('booha_return_ix')||'',10);
@@ -801,7 +806,7 @@ function restoreMazeFromCheckpoint(){
   LIGHT.start(lastLitGames());litHeard=LIGHT.games();
   requestMazeVisuals();
   resizeCanvas();buildWanderers();startLoop();
-  startMazeMusic();
+  startMazeMusic(true);
   whenMazeReady().then(()=>{
     // First without the class's own black, then the usual fade.
     fade.classList.add('on');document.documentElement.classList.remove('maze-return');
@@ -1496,7 +1501,7 @@ function leaveForEntrance(ent){
   // of the week; unlock() runs inside the ENTER tap so iPads allow the sound.
   const intro=window.BoohaIntroPlayer&&window.BoohaIntroConfig?.WORLDS[ent.id]&&introDue(ent.id)?window.BoohaIntroPlayer:null;
   if(intro)intro.unlock();else MUSIC.sound('leave');
-  MUSIC.stop();
+  MUSIC.park();
   sessionStorage.setItem('booha_return_to_checkpoint','1');
   sessionStorage.setItem('booha_return_week',String(activeWeek));
   sessionStorage.setItem('booha_return_ghost',String(activeGhostIdx));
@@ -1586,7 +1591,7 @@ function showPopupAtCP(cp){
 // The games page for one class and week; coming back lands on this week's light.
 function leaveForGames(curr,w){
   if(ghostLocked)return;
-  MUSIC.sound('leave');MUSIC.stop();
+  MUSIC.sound('leave');MUSIC.park();
   setTravelLock(true);fadeOut();
   sessionStorage.setItem('booha_return_to_checkpoint','1');
   sessionStorage.setItem('booha_return_week',String(w));
@@ -1620,7 +1625,7 @@ function closeKarasukiPrompt(){
 
 function playKarasukiVideoAndGo(){
   closeKarasukiPrompt();
-  MUSIC.stop();
+  MUSIC.park();
   const playIntro=introDue('karasuki');
   const introPlayer=playIntro?window.BoohaIntroPlayer:null;
   if(!introPlayer)MUSIC.sound('leave');
@@ -1885,8 +1890,12 @@ window.addEventListener('pageshow',(e)=>{
   if(!e.persisted)return;
   setTravelLock(false);   // a world entrance (Millersburg) left the Maze locked for travel
   if(rafHandle){cancelAnimationFrame(rafHandle);rafHandle=null;}
+  if(sessionStorage.getItem('booha_return_to_checkpoint')==='1'){
+    if(mazeEntrances)mazeEntrances.closeMessage();
+    restoreMazeFromCheckpoint();return;
+  }
   if(mazeStarted){buildWanderers();startLoop();}
-  if(mazeLaunched)startMazeMusic();
+  if(mazeLaunched)startMazeMusic(true);
   if(sessionStorage.getItem('booha_reopen_popup')==='1'){
     sessionStorage.removeItem('booha_reopen_popup');
     const cp=CHECKPOINTS.find(c=>c.w===activeWeek);

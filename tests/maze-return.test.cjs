@@ -30,4 +30,55 @@ assert.match(wait, /performance\.now\(\)>until/, 'never stays black for good');
 assert.match(cut('function restoreMazeFromCheckpoint(){', '\n}\n'), /whenMazeReady\(\)\.then\(\(\)=>\{[\s\S]*fade\.classList\.remove\('on'\);[\s\S]*setTimeout\(\(\)=>\{mazeCovered=false;[\s\S]*if\(reopenPopup\)/, 'the week card opens after the fade');
 assert.match(maze, /mazeLabels\.addEventListener\('click',[\s\S]*?\|\|mazeCovered\|\|ghostLocked/, 'labels remain locked during the return fade');
 assert.match(maze, /backBtn\.addEventListener\('click',\(\)=>\{\s*if\(mazeCovered\|\|ghostLocked\)return;/, 'Back remains locked during the return fade');
+
+// Every direct return should traverse history instead of opening a new page.
+const menu = read('js/menu-core.js'), gameCore = read('js/game-core.js');
+const section = (src, start, end) => {
+  const from = src.indexOf(start);
+  assert.ok(from >= 0);
+  const to = src.indexOf(end, from);
+  assert.ok(to > from);
+  return src.slice(from, to);
+};
+const base = 'https://example.test/the-booha-adventure';
+const week = 'pb_dec_w4';
+const board = base + '/curriculum/pb/games-index.html?week=' + week;
+const mazeUrl = base + '/maze.html';
+function navigation(referrer, href) {
+  let back = 0, assigned = null;
+  const location = { origin: new URL(href).origin, href, assign(url) { assigned = url; } };
+  const context = {
+    URL, window: { location }, document: { referrer }, history: { length: 3, back() { back++; } },
+    sessionStorage: { setItem() {}, getItem() { return null; } }, setTimeout: fn => fn(),
+  };
+  vm.createContext(context);
+  return { context, back: () => back, assigned: () => assigned, location };
+}
+const gameReturn = section(gameCore, 'function returnToMenu() {', '/* ═');
+for (const [from, back] of [[board, true], [board.replace(week, 'pb_dec_w3'), false], ['https://other.test/', false]]) {
+  const ns = navigation(from, base + '/game.html?week=' + week);
+  Object.assign(ns.context, { reg: { navTarget: '/the-booha-adventure/curriculum/pb/games-index.html' }, weekParam: week });
+  vm.runInContext(gameReturn + '\nreturnToMenu()', ns.context);
+  assert.equal(ns.back(), back ? 1 : 0);
+  assert.equal(ns.assigned(), back ? null : board);
+}
+const menuReturn = section(menu, "  back.addEventListener('click', function () {", '  if (extraToggle)');
+for (const [from, back] of [[mazeUrl, true], [base + '/index.html', false]]) {
+  const ns = navigation(from, board);
+  Object.assign(ns.context, { BASE: '/the-booha-adventure', week, locked: false, cue() {}, swipe: null, reducedMotion: true, back: { addEventListener(_, fn) { fn(); } } });
+  vm.runInContext(menuReturn, ns.context);
+  assert.equal(ns.back(), back ? 1 : 0);
+  assert.equal(ns.location.href, back ? board : '/the-booha-adventure/maze.html?week=' + week);
+}
+const karaReturn = section(karasuki, '  function exitToMaze() {', '\n  /* ═');
+for (const [from, back] of [[mazeUrl, true], [base + '/muenba.html', false]]) {
+  const ns = navigation(from, base + '/karasuki.html?from=maze');
+  Object.assign(ns.context, { state: {}, music: { pause() {} }, MAZE_EXIT: { mazeUrl: 'maze.html', treeIX: 500, treeIY: 310 }, FADE_MS: 600 });
+  ns.context.document.getElementById = () => ({ style: {} });
+  vm.runInContext(karaReturn + '\nexitToMaze()', ns.context);
+  assert.equal(ns.back(), back ? 1 : 0);
+  assert.equal(ns.location.href, back ? base + '/karasuki.html?from=maze' : 'maze.html');
+}
+assert.match(maze, /if\(sessionStorage\.getItem\('booha_return_to_checkpoint'\)==='1'\)\{[\s\S]*?restoreMazeFromCheckpoint\(\);return;/, 'cached returns restore and clear the saved checkpoint');
+assert.match(maze, /musicResumeBtn\.addEventListener\('click',startMazeMusic\)/, 'a fresh blocked page offers a retry');
 console.log('maze-return: ok');

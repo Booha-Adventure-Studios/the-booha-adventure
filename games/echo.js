@@ -634,7 +634,8 @@ $('ec-replay').addEventListener('click', () => {
 $('ec-back').addEventListener('click', () => {
   voiceGate.stop();
   hideKeys();
-  window.location.assign(CFG.navTarget + '?week=' + encodeURIComponent(CFG.weekParam));
+  if (CFG.returnToMenu) CFG.returnToMenu();
+  else window.location.assign(CFG.navTarget + '?week=' + encodeURIComponent(CFG.weekParam));
 });
 
 showCard();

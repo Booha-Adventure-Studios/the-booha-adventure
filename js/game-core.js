@@ -154,6 +154,20 @@ for (const type of (GAME_ALSO_JSON[gameName] || [])) {
 const audioBase = `${AUDIO_ROOT}/${monthShort}/${reg.audioFolder}/${jsonType}/`;
 const sfxBase   = `${BASE}/assets/audio/`;
 
+// Reuse the board's history entry (and the Maze behind it) after a game.
+function returnToMenu() {
+  const target = new URL(reg.navTarget, window.location.href);
+  target.searchParams.set('week', weekParam);
+  try {
+    const previous = new URL(document.referrer);
+    if (previous.origin === target.origin && previous.pathname === target.pathname &&
+        previous.searchParams.get('week') === weekParam && history.length > 1) {
+      history.back(); return;
+    }
+  } catch (_) {}
+  window.location.assign(target.href);
+}
+
 /* ══════════════════════════════════════════════════════════════
    GAME_CONFIG  — everything a game engine needs
    ══════════════════════════════════════════════════════════════ */
@@ -174,6 +188,7 @@ window.GAME_CONFIG = {
   sfxBase,                 // /assets/audio/ for ding/fart/results
   navTarget:  reg.navTarget,
   navKey:     reg.navKey,
+  returnToMenu,
   theme:      reg.theme,
   errorLabel: reg.errorLabel,
 };

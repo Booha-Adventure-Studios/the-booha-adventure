@@ -513,7 +513,8 @@ document.getElementById('stw-replay').addEventListener('click', () => {
   order = U.shuffle(order); showCard();
 });
 document.getElementById('stw-back').addEventListener('click', () => {
-  window.location.assign(CFG.navTarget + '?week=' + encodeURIComponent(CFG.weekParam));
+  if (CFG.returnToMenu) CFG.returnToMenu();
+  else window.location.assign(CFG.navTarget + '?week=' + encodeURIComponent(CFG.weekParam));
 });
 
 U.unlockAudio();

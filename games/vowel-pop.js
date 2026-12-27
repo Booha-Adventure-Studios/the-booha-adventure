@@ -1016,7 +1016,8 @@ $('vp-replay').addEventListener('click', () => {
 });
 $('vp-back').addEventListener('click', () => {
   voiceGate.stop();
-  window.location.assign(CFG.navTarget + '?week=' + encodeURIComponent(CFG.weekParam));
+  if (CFG.returnToMenu) CFG.returnToMenu();
+  else window.location.assign(CFG.navTarget + '?week=' + encodeURIComponent(CFG.weekParam));
 });
 
 if (!TOTAL) {

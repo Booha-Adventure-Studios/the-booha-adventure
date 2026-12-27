@@ -553,7 +553,8 @@ document.getElementById('aq-replay').addEventListener('click', () => {
    
 });
 document.getElementById('aq-back').addEventListener('click', () => {
-  window.location.assign(CFG.navTarget + '?week=' + encodeURIComponent(CFG.weekParam));
+  if (CFG.returnToMenu) CFG.returnToMenu();
+  else window.location.assign(CFG.navTarget + '?week=' + encodeURIComponent(CFG.weekParam));
 });
 
 U.unlockAudio();

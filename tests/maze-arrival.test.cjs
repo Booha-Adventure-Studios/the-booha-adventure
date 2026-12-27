@@ -99,7 +99,7 @@ const launch = between('function launchMaze(){', '\n}\n');
 assert.match(launch, /openingKind=openingDue\(\)&&!MAZE_REDUCED_MOTION\?'full':'short';/);
 assert.match(launch, /window\.BoohaSFX\?\.unlock\(\);[\s\S]*try\{openingCue=new Audio\(OPENING_CUE\);openingCue\.play\(\)/, 'full: the sound is unlocked and the cue plays inside the tap');
 assert.match(launch, /\} else \{MUSIC\.sound\('sweep'\);startMazeMusic\(\);\}/, 'short: the music starts inside the tap');
-assert.match(maze, /function startMazeMusic\(\)\{MUSIC\.play\(\(\)=>LIGHT\.games\(\)\);\}/, 'the band grows with the light on the path');
+assert.match(maze, /function startMazeMusic\(returning=false\)\{MUSIC\.play\(\(\)=>LIGHT\.games\(\),returning===true\);\}/, 'the band grows with the light on the path');
 const ended = between('function endOpening(){', '\n}\n');
 assert.match(ended, /if\(openingKind==='full'\)\{\s*if\(window\.BoohaIntroVideos\)BoohaIntroVideos\.markSeen\('maze'\);/, 'seen once it lands or is skipped');
 assert.strictEqual((maze.match(/markSeen\('maze'\)/g) || []).length, 1, 'marked in one place only');

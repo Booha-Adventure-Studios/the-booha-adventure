@@ -1527,7 +1527,8 @@ document.getElementById('ssp-replay').addEventListener('click', () => {
 document.getElementById('ssp-back').addEventListener('click', () => {
   clearResultEffects();
   stopLvl4();
-  window.location.assign(CFG.navTarget + '?week=' + encodeURIComponent(CFG.weekParam));
+  if (CFG.returnToMenu) CFG.returnToMenu();
+  else window.location.assign(CFG.navTarget + '?week=' + encodeURIComponent(CFG.weekParam));
 });
 
 bindSingleActivation(document.getElementById('ssp-start-btn'), doStart);

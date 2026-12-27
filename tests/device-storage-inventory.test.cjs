@@ -40,7 +40,7 @@ const LOCAL = {
 const SESSION = {
   // Per-tab navigation and return state.
   navigation: ['booha_active_ghost', 'booha_active_week', 'booha_bonus_return_room',
-    'booha_deck_open', 'booha_juku_slot', 'booha_maze_lit', 'booha_reopen_popup', 'booha_return_ghost',
+    'booha_deck_open', 'booha_juku_slot', 'booha_maze_lit', 'booha_maze_music_position', 'booha_reopen_popup', 'booha_return_ghost',
     'booha_return_ix', 'booha_return_iy', 'booha_return_to_checkpoint', 'booha_return_to_hub',
     'booha_return_week', 'booha_scroll_to_blitz', 'grimmerglen_return_room',
     'happy_house_return_room', 'karasuki_return_room', 'karasuki_return_wrong_orb',
