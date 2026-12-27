@@ -403,12 +403,12 @@
     {
       "path": "tests/karasuki-doors.test.cjs",
       "status": "verify",
-      "reason": "Karasuki doors, preview only: ten doors where the old orbs were, honest locked words, and the unlock rules untouched."
+      "reason": "Karasuki doors: ten doors where the old orbs were, honest locked words with each game's stars, and the unlock rules untouched."
     },
     {
       "path": "tests/karasuki-steps.test.cjs",
       "status": "verify",
-      "reason": "Karasuki nine steps, preview only: students keep the old effects, and each game this week wakes one more thing in the three rooms that have steps."
+      "reason": "Karasuki nine steps: each game this week wakes one more thing in all fifteen rooms, and the bar that tries a number needs the preview link."
     },
     {
       "path": "tests/karasuki-turn.test.cjs",
@@ -419,6 +419,11 @@
       "path": "tests/karasuki-wanderer-text.test.cjs",
       "status": "verify",
       "reason": "Wanderer stories, spots and furigana live in js/karasuki-wanderer-text.js: load order, saved index order, ids and complete bilingual text."
+    },
+    {
+      "path": "tests/karasuki-woke.test.cjs",
+      "status": "verify",
+      "reason": "Karasuki something-woke-up moment: waits for popups, tells each new game count once a week, and never writes in the preview."
     },
     {
       "path": "tests/karasuki-wanderer-pose-scale.test.cjs",

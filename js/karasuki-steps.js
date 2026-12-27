@@ -8,11 +8,10 @@
  *   4 the light goes out near Booha  9 the whole forest, blinking together
  *   5 footprints behind Booha
  *
- * PREVIEW ONLY for now: karasuki.html?from=maze&preview=steps
- * Without that link nothing here runs and the old effects stay. Rooms take part
- * when they have `steps` in js/karasuki-atmos-data.js; others keep the old
- * effects even in the preview. The preview has a bar to try any number of
- * games; it never touches the save.
+ * The rooms' spots are `steps` in js/karasuki-atmos-data.js.
+ *
+ * To try any number of games without playing: karasuki.html?from=maze&preview=steps
+ * shows a bar. It never touches the save.
  *
  * js/karasuki-atmosphere.js calls enter() and draw(); js/karasuki.js calls
  * follow() once with a function that says where Booha is.
@@ -31,21 +30,22 @@
   const preview = params.get('preview') === 'steps';
   const calm = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const rooms = (root.KARASUKI_ATMOS && root.KARASUKI_ATMOS.rooms) || {};
-  const has = id => preview && !!(rooms[id] && rooms[id].steps);
+  const has = id => !!(rooms[id] && rooms[id].steps);
 
   // The preview's number of games (&games=0-9 or the bar), or null for the real week.
   let forced = preview && /^\d$/.test(params.get('games') || '') ? Number(params.get('games')) : null;
+  let held = null;         // js/karasuki-woke.js: what woke since last time waits for its moment
   let games = 0, now = 0, room = null, crowd = null;
   let where = () => ({ x: 768, y: 560, moving: false }), told = null;
 
-  const count = real => clamp(forced === null ? real : forced, 0, 9);
+  const count = real => clamp(forced !== null ? forced : held !== null ? Math.min(held, real) : real, 0, 9);
   // How full the air is (js/karasuki-atmosphere.js works in 0 to 1).
   const vitality = n => (n ? 0.5 + 0.5 * n / 9 : 0);
   // The only passing events left: the room's own secret, and the hush.
   function events(data) {
     const out = {};
-    // (darkShape is a flat blob; the people have taken its place.)
-    if (games >= 2 && data.signature && data.signature.type !== 'darkShape') out.signature = 3.5;
+    // (darkShape and orbit are flat shapes; the people and the moths have taken their place.)
+    if (games >= 2 && data.signature && !['darkShape', 'orbit'].includes(data.signature.type)) out.signature = 3.5;
     if (games >= 7 && data.events && data.events.hush) out.hush = 1.2;
     return out;
   }
@@ -186,21 +186,23 @@
     const style = 'min-width:34px;height:34px;border:0;border-radius:17px;padding:0 9px;font:inherit;cursor:pointer;';
     const label = doc.createElement('div'); label.style.cssText = 'width:100%;text-align:center;';
     const show = id => {
-      if (!has(id) && forced !== null) games = forced;
       el.querySelectorAll('[data-n]').forEach(b => { const on = Number(b.dataset.n) <= games && Number(b.dataset.n) > 0; b.style.background = on ? '#ffbf66' : '#26302a'; b.style.color = on ? '#2a1603' : '#cfd6cf'; });
-      label.textContent = has(id) ? `${games}: ${NAMES[games]}${forced === null ? ' (your real week)' : ''}` : `${games} games. This room has the new door, not the nine steps yet`;
+      label.textContent = `${games}: ${NAMES[games]}${forced === null ? ' (your real week)' : ''}`;
     };
     el.appendChild(label);
     for (let i = 0; i <= 9; i++) {
       const b = doc.createElement('button'); b.type = 'button'; b.dataset.n = i; b.textContent = i; b.style.cssText = style;
-      b.addEventListener('click', () => { forced = i; change(); if (told) told(); }); el.appendChild(b);
+      b.addEventListener('click', () => {
+        const before = games; forced = i; change(); if (told) told();
+        if (i > before && root.KarasukiWoke) root.KarasukiWoke.show(before, i);
+      }); el.appendChild(b);
     }
     const doors = root.KarasukiDoors ? root.KarasukiDoors.DOORS : {};
     const go = doc.createElement('select');
     go.style.cssText = `${style}background:#3a463d;color:#f1ead9;max-width:210px;`;
     go.innerHTML = '<option value="">Go to a room</option>' + Object.keys(rooms).map(id => {
       const door = Object.keys(doors).filter(d => doors[d].room === id).map(d => doors[d].name).join(', ');
-      return `<option value="${id}">${door || rooms[id].name}${has(id) ? ' (nine steps)' : ''}</option>`;
+      return `<option value="${id}">${door || rooms[id].name}</option>`;
     }).join('');
     go.addEventListener('change', () => {
       if (!go.value) return;
@@ -215,6 +217,7 @@
   root.KarasukiSteps = Object.freeze({
     preview, has, count, vitality, events, enter, draw, bar, NAMES,
     forced: () => forced,
+    hold(n) { held = n; },
     // fn says where Booha is; changed runs when the preview bar changes the number.
     follow(fn, changed) { where = fn; told = changed || null; },
     setGames(real) { games = count(real); },

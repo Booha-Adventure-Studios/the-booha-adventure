@@ -38,9 +38,9 @@ window.KarasukiAtmos = (() => {
   const IS_PHONE = ('ontouchstart' in window || navigator.maxTouchPoints > 0) && window.innerWidth < 768;
   const REDUCED  = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // The nine steps (js/karasuki-steps.js): only with its preview link, and only
-  // in rooms that have them. Everywhere else this file works as before.
-  const STEPS = window.KarasukiSteps && window.KarasukiSteps.preview ? window.KarasukiSteps : null;
+  // The nine steps (js/karasuki-steps.js). If that file did not load, the old
+  // effects below run instead.
+  const STEPS = window.KarasukiSteps || null;
   const stepsOn = () => !!(STEPS && room && STEPS.has(roomId));
   let stepsBar = null;
 
@@ -673,7 +673,7 @@ window.KarasukiAtmos = (() => {
     active = null; sched.timer = 6; hushStage = 0; S.hush = 0; shower = [];
     const games = computeVitality();
     if (stepsOn()) STEPS.enter(roomId, games);
-    if (STEPS) {
+    if (STEPS && STEPS.preview) {
       if (!stepsBar) stepsBar = STEPS.bar(roomId, () => { computeVitality(); reseed(); stepsBar(roomId); });
       if (stepsOn()) computeVitality();
       stepsBar(roomId);

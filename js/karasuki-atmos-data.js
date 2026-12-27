@@ -76,7 +76,7 @@ window.KARASUKI_ATMOS = {
      events      : weights for the rare-event scheduler.
                    'observer' is auto-suppressed in whichever
                    room the real Observer occupies this week.
-     steps       : the nine steps in this room, preview only for now
+     steps       : the nine steps in this room
                    (js/karasuki-steps.js, js/karasuki-watchers.js).
                    ground [horizon, scale]: how tall a person is at y.
                    Phones crop above y 157: keep heads below it.
@@ -93,6 +93,18 @@ window.KARASUKI_ATMOS = {
       flyZones: [[60, 290, 220, 150], [950, 240, 540, 220]],
       flyPalette: ['teal', 'amber'],
       events: { crow: 2, critter: 2, moth: 2, observer: 2.5, hush: 2 },
+      steps: {
+        ground: [130, 0.7],
+        lights: [
+          { x: 258, y: 254, r: 74, near: 250, dark: 0.96, color: [255, 170, 80] },
+          { x: 620, y: 232, r: 58, near: 230, dark: 0.96, color: [255, 170, 80] },
+          { x: 398, y: 262, r: 60, near: 230, dark: 0.9 }],
+        watchers: [[1322, 318, 1, 3], [850, 262, -1, 6], [1258, 262, -1, 6], [1455, 332, -1, 6],
+          [738, 272, -1, 9], [1185, 248, 1, 9], [178, 300, -1, 9]],
+        // Step 8: the upstairs window.
+        someone: { need: 8, lights: [[554, 172, 4.5], [400, 262, 4]] },
+        tall: { from: [1075, 212], to: [1062, 296], size: [60, 180] },
+      },
       signature: {
         type: 'glowPulse',
         label: 'a window dims, then remembers itself',
@@ -109,6 +121,24 @@ window.KARASUKI_ATMOS = {
       flyZones: [[60, 210, 420, 200], [900, 190, 600, 210]],
       flyPalette: ['blue', 'teal', 'amber'],
       events: { moth: 3, butterfly: 2, critter: 2, crow: 1.5, observer: 1.5 },
+      steps: {
+        ground: [130, 0.7],
+        lights: [
+          { x: 1056, y: 203, r: 40, near: 190, dark: 0.95, color: [255, 205, 110], flutter: 60 },
+          { x: 1186, y: 218, r: 40, near: 190, dark: 0.95, color: [255, 205, 110], flutter: 60 },
+          { x: 1120, y: 266, r: 40, near: 190, dark: 0.95, color: [255, 205, 110], flutter: 60 },
+          { x: 1022, y: 240, r: 40, near: 190, dark: 0.95, color: [255, 205, 110], flutter: 60 },
+          { x: 1178, y: 292, r: 40, near: 190, dark: 0.95, color: [255, 205, 110], flutter: 60 },
+          { x: 1060, y: 310, r: 40, near: 190, dark: 0.95, color: [255, 205, 110], flutter: 60 },
+          { x: 1133, y: 322, r: 40, near: 190, dark: 0.95, color: [255, 205, 110], flutter: 60 },
+          { x: 994, y: 293, r: 40, near: 190, dark: 0.95, color: [255, 205, 110], flutter: 60 },
+          { x: 1218, y: 262, r: 40, near: 190, dark: 0.95, color: [255, 205, 110], flutter: 60 }],
+        watchers: [[375, 262, -1, 3], [165, 318, -1, 6], [1395, 318, 1, 6], [540, 240, -1, 6],
+          [275, 258, 1, 9], [660, 240, 1, 9], [1490, 345, -1, 9]],
+        // Step 8: somebody inside, leaning into the big window.
+        someone: { need: 8, people: [[1127, 356, 100, [1110, 254, 20, 24]], [1180, 312, 105, [1178, 207, 16, 23]], [1064, 294, 98, [1048, 193, 18, 20]]] },
+        tall: { from: [745, 192], to: [742, 288], size: [60, 180] },
+      },
       signature: {
         type: 'glowPulse',
         label: 'a dark window lights — someone came home',
@@ -125,6 +155,18 @@ window.KARASUKI_ATMOS = {
       flyZones: [[30, 270, 320, 280], [1180, 240, 330, 320]],
       flyPalette: ['teal', 'amber'],
       events: { moth: 2, butterfly: 2, critter: 2, crow: 2, observer: 3, hush: 2.5 },
+      steps: {
+        ground: [130, 0.7],
+        lights: [
+          { x: 278, y: 418, r: 70, near: 240, dark: 0.95, color: [255, 180, 90] },
+          { x: 285, y: 297, r: 62, near: 230, dark: 0.95, color: [130, 235, 225] },
+          { x: 1266, y: 485, r: 70, near: 240, dark: 0.95, color: [255, 180, 90] }],
+        watchers: [[678, 284, -1, 3], [1108, 296, -1, 6], [425, 312, -1, 6], [878, 248, 1, 6],
+          [320, 305, 1, 9], [998, 285, 1, 9], [1270, 300, 1, 9]],
+        // Step 8: someone standing in the only light, not moving.
+        someone: { need: 8, x: 785, feet: 268, h: 100 },
+        tall: { from: [480, 215], to: [462, 300], size: [60, 180] },
+      },
       signature: {
         type: 'wisp',
         label: 'a wisp drifts down the left fork and is gone',
@@ -141,6 +183,18 @@ window.KARASUKI_ATMOS = {
       flyZones: [[40, 250, 260, 200], [900, 200, 600, 240]],
       flyPalette: ['amber', 'teal'],
       events: { critter: 4, moth: 2, crow: 2, observer: 1.5, hush: 1.5 },
+      steps: {
+        ground: [130, 0.7],
+        lights: [
+          { x: 291, y: 245, r: 80, near: 240, dark: 0.95, color: [255, 180, 90] },
+          { x: 202, y: 316, r: 60, near: 220, dark: 0.95, color: [130, 235, 225] },
+          { x: 862, y: 262, r: 50, near: 220, dark: 0.95, color: [130, 235, 225] }],
+        watchers: [[885, 292, 1, 3], [375, 262, -1, 6], [985, 258, -1, 6], [205, 330, -1, 6],
+          [745, 245, 1, 9], [310, 252, 1, 9], [1455, 330, -1, 9]],
+        // Step 8: the pumpkins are looking at you.
+        someone: { need: 8, lights: [[1181, 354, 11], [1158, 244, 8], [1239, 254, 8], [1117, 282, 8], [1204, 283, 8], [1066, 299, 8], [1110, 366, 9]] },
+        tall: { from: [545, 188], to: [562, 280], size: [60, 180] },
+      },
       signature: {
         type: 'darkShape',
         label: 'something small vanishes into the pumpkins',
@@ -156,6 +210,19 @@ window.KARASUKI_ATMOS = {
       flyZones: [[20, 280, 240, 180], [900, 240, 600, 220]],
       flyPalette: ['teal', 'amber'],
       events: { moth: 4, butterfly: 2, critter: 2, crow: 1, observer: 1 },
+      steps: {
+        ground: [130, 0.7],
+        lights: [
+          { x: 1037, y: 203, r: 56, near: 240, dark: 0.95, color: [255, 180, 90] },
+          { x: 1150, y: 203, r: 56, near: 240, dark: 0.95, color: [255, 180, 90] },
+          { x: 973, y: 223, r: 74, ry: 52, near: 240, dark: 0.93 },
+          { x: 1244, y: 223, r: 74, ry: 52, near: 240, dark: 0.93 }],
+        watchers: [[735, 292, 1, 3], [612, 262, 1, 6], [150, 320, -1, 6], [1482, 332, -1, 6],
+          [320, 250, -1, 9], [690, 262, -1, 9], [838, 288, -1, 9]],
+        // Step 8: somebody is home, at the window.
+        someone: { need: 8, people: [[1264, 316, 112, [1201, 197, 86, 50]], [958, 316, 112, [934, 197, 80, 50]]] },
+        tall: { from: [430, 196], to: [442, 288], size: [60, 180] },
+      },
       signature: {
         type: 'orbit',
         label: 'a moth circles the porch lantern, then leaves',
@@ -195,6 +262,18 @@ window.KARASUKI_ATMOS = {
       flyZones: [[20, 260, 220, 220], [900, 190, 600, 250]],
       flyPalette: ['pink', 'amber', 'teal'],
       events: { butterfly: 5, moth: 3, critter: 2, observer: 1, crow: 1 },
+      steps: {
+        ground: [130, 0.7],
+        lights: [
+          { x: 243, y: 298, r: 80, near: 240, dark: 0.95, color: [255, 180, 90] },
+          { x: 289, y: 230, r: 55, near: 220, dark: 0.95, color: [130, 235, 225] },
+          { x: 1395, y: 352, r: 66, near: 230, dark: 0.95, color: [130, 235, 225] }],
+        watchers: [[885, 282, 1, 3], [222, 322, -1, 6], [720, 254, 1, 6], [372, 252, -1, 6],
+          [822, 250, -1, 9], [1368, 322, -1, 9], [100, 325, 1, 9]],
+        // Step 8: small ones, low down in the flowers.
+        someone: { need: 8, lights: [[1062, 328, 6], [1150, 304, 6], [1212, 322, 5], [1108, 292, 5]] },
+        tall: { from: [560, 186], to: [566, 282], size: [60, 180] },
+      },
       signature: {
         type: 'sparkle',
         label: 'a petal comes loose and dissolves into sugar',
@@ -234,6 +313,18 @@ window.KARASUKI_ATMOS = {
       flyZones: [[20, 230, 240, 260], [1300, 300, 220, 200]],
       flyPalette: ['teal', 'amber'],
       events: { critter: 4, crow: 2, moth: 2, hush: 2, observer: 2 },
+      steps: {
+        ground: [130, 0.7],
+        lights: [
+          { x: 209, y: 326, r: 82, near: 240, dark: 0.95, color: [255, 180, 90] },
+          { x: 312, y: 227, r: 66, near: 230, dark: 0.95, color: [255, 180, 90] },
+          { x: 76, y: 396, r: 96, near: 250, dark: 0.95, color: [130, 235, 225] }],
+        watchers: [[655, 288, 1, 3], [175, 300, -1, 6], [1192, 300, -1, 6], [258, 262, 1, 6],
+          [570, 248, 1, 9], [1465, 302, 1, 9], [380, 250, -1, 9]],
+        // Step 8: one skeleton opens its eyes.
+        someone: { need: 8, lights: [[911.5, 216, 4], [1019.5, 217.5, 5], [1123.5, 261, 3.6]] },
+        tall: { from: [452, 190], to: [464, 288], size: [60, 180] },
+      },
       signature: {
         type: 'glowPulse',
         label: 'the light on them pulses, like a beat',
@@ -250,6 +341,24 @@ window.KARASUKI_ATMOS = {
       flyZones: [[20, 200, 600, 240], [1280, 220, 240, 220]],
       flyPalette: ['blue', 'pink', 'amber'],
       events: { butterfly: 4, moth: 3, critter: 2, observer: 1.5, crow: 1 },
+      steps: {
+        ground: [130, 0.7],
+        lights: [
+          { x: 450, y: 152, r: 48, near: 200, dark: 0.95, color: [150, 200, 255], flutter: 60 },
+          { x: 173, y: 213, r: 48, near: 200, dark: 0.95, color: [150, 200, 255], flutter: 60 },
+          { x: 229, y: 268, r: 48, near: 200, dark: 0.95, color: [150, 200, 255], flutter: 60 },
+          { x: 371, y: 260, r: 48, near: 200, dark: 0.95, color: [150, 200, 255], flutter: 60 },
+          { x: 535, y: 270, r: 48, near: 200, dark: 0.95, color: [150, 200, 255], flutter: 60 },
+          { x: 577, y: 220, r: 48, near: 200, dark: 0.95, color: [150, 200, 255], flutter: 60 },
+          { x: 624, y: 237, r: 48, near: 200, dark: 0.95, color: [150, 200, 255], flutter: 60 },
+          { x: 677, y: 290, r: 48, near: 200, dark: 0.95, color: [150, 200, 255], flutter: 60 },
+          { x: 730, y: 207, r: 48, near: 200, dark: 0.95, color: [150, 200, 255], flutter: 60 }],
+        watchers: [[1186, 276, 1, 3], [1390, 324, 1, 6], [1482, 340, -1, 6], [1050, 252, -1, 6],
+          [960, 250, 1, 9], [1276, 278, -1, 9], [900, 262, 1, 9]],
+        // Step 8: the tree itself.
+        someone: { need: 8, lights: [[418, 222, 11], [1436, 210, 8]] },
+        tall: { from: [850, 200], to: [848, 304], size: [60, 180] },
+      },
       signature: {
         type: 'sway',
         label: 'every hanging light sways at once',
@@ -265,6 +374,23 @@ window.KARASUKI_ATMOS = {
       flyZones: [[20, 250, 220, 220], [880, 190, 620, 250]],
       flyPalette: ['amber'],
       events: { crow: 2.5, observer: 3, critter: 2, moth: 1.5, hush: 2 },
+      steps: {
+        ground: [130, 0.7],
+        lights: [
+          { x: 343, y: 188, r: 40, near: 210, dark: 0.95, color: [255, 130, 60], flutter: 60 },
+          { x: 358, y: 240, r: 40, near: 210, dark: 0.95, color: [255, 130, 60], flutter: 60 },
+          { x: 219, y: 237, r: 40, near: 210, dark: 0.95, color: [255, 130, 60], flutter: 60 },
+          { x: 403, y: 166, r: 40, near: 210, dark: 0.95, color: [255, 130, 60], flutter: 60 },
+          { x: 540, y: 187, r: 40, near: 210, dark: 0.95, color: [255, 130, 60], flutter: 60 },
+          { x: 573, y: 166, r: 40, near: 210, dark: 0.95, color: [255, 130, 60], flutter: 60 },
+          { x: 537, y: 304, r: 40, near: 210, dark: 0.95, color: [255, 130, 60], flutter: 60 },
+          { x: 460, y: 200, r: 40, near: 210, dark: 0.95, color: [255, 130, 60], flutter: 60 }],
+        watchers: [[1186, 280, 1, 3], [1480, 336, -1, 6], [1030, 252, -1, 6], [1382, 322, 1, 6],
+          [900, 250, 1, 9], [1264, 274, -1, 9], [148, 330, -1, 9]],
+        // Step 8: someone standing against the fire.
+        someone: { need: 8, x: 436, feet: 392, h: 172 },
+        tall: { from: [800, 205], to: [798, 304], size: [60, 180] },
+      },
       signature: {
         type: 'emberRise',
         label: 'an ember works loose and climbs',
@@ -280,6 +406,22 @@ window.KARASUKI_ATMOS = {
       flyZones: [[20, 220, 440, 260], [830, 190, 700, 280]],
       flyPalette: ['blue', 'pink', 'amber', 'teal'],
       events: { butterfly: 4, moth: 3, critter: 2, observer: 1.5, crow: 1 },
+      steps: {
+        ground: [130, 0.7],
+        lights: [
+          { x: 900, y: 255, r: 52, near: 200, dark: 0.93, color: [255, 215, 90], flutter: 60 },
+          { x: 1276, y: 240, r: 52, near: 200, dark: 0.93, color: [255, 215, 90], flutter: 60 },
+          { x: 961, y: 248, r: 42, near: 200, dark: 0.93, color: [110, 200, 255], flutter: 60 },
+          { x: 881, y: 305, r: 44, near: 200, dark: 0.93, color: [110, 200, 255], flutter: 60 },
+          { x: 1272, y: 393, r: 58, near: 200, dark: 0.93, color: [255, 110, 100], flutter: 60 },
+          { x: 1240, y: 432, r: 46, near: 200, dark: 0.93, color: [110, 220, 255], flutter: 60 },
+          { x: 1346, y: 268, r: 44, near: 200, dark: 0.93, color: [110, 200, 255], flutter: 60 }],
+        watchers: [[362, 268, -1, 3], [165, 334, -1, 6], [272, 262, 1, 6], [522, 246, -1, 6],
+          [655, 246, 1, 9], [1412, 332, 1, 9], [450, 240, 1, 9]],
+        // Step 8: something in the hollow under the roots.
+        someone: { need: 8, lights: [[1146, 374, 6], [1172, 388, 4]] },
+        tall: { from: [750, 200], to: [746, 302], size: [60, 180] },
+      },
       signature: {
         type: 'glowPulse',
         label: 'a hollow lights — something inside woke up',
@@ -296,6 +438,18 @@ window.KARASUKI_ATMOS = {
       flyZones: [[20, 220, 240, 240], [950, 190, 560, 240]],
       flyPalette: ['teal', 'amber'],
       events: { moth: 4, crow: 2, observer: 2.5, critter: 2, hush: 2 },
+      steps: {
+        ground: [130, 0.7],
+        lights: [
+          { x: 1118, y: 316, r: 104, near: 230, dark: 0.96, color: [255, 200, 70] },
+          { x: 286, y: 237, r: 60, near: 230, dark: 0.95, color: [255, 180, 90] },
+          { x: 63, y: 336, r: 74, near: 230, dark: 0.95, color: [130, 235, 225] }],
+        watchers: [[705, 272, 1, 3], [222, 312, -1, 6], [362, 254, -1, 6], [860, 262, 1, 6],
+          [1345, 314, 1, 6], [600, 250, 1, 9], [932, 272, -1, 9], [120, 322, 1, 9], [1432, 302, -1, 9]],
+        // Step 8: someone waiting beside the lantern.
+        someone: { need: 8, x: 1062, feet: 372, h: 160 },
+        tall: { from: [470, 182], to: [496, 280], size: [60, 180] },
+      },
       signature: {
         type: 'orbit',
         label: 'a moth finds the hollow and goes in',
@@ -336,6 +490,18 @@ window.KARASUKI_ATMOS = {
       flyZones: [[20, 280, 240, 240], [950, 220, 560, 260]],
       flyPalette: ['teal', 'amber'],
       events: { hush: 4, observer: 3, crow: 2.5, moth: 2, critter: 1.5 },
+      steps: {
+        ground: [130, 0.7],
+        lights: [
+          { x: 262, y: 197, r: 66, near: 240, dark: 0.96, color: [255, 200, 110] },
+          { x: 308, y: 258, r: 72, near: 240, dark: 0.96, color: [255, 200, 110] },
+          { x: 485, y: 217, r: 72, near: 240, dark: 0.96, color: [255, 200, 110] }],
+        watchers: [[1140, 284, 1, 3], [674, 292, -1, 6], [566, 294, 1, 6], [1242, 284, -1, 6],
+          [850, 250, 1, 9], [1386, 342, 1, 9], [90, 322, 1, 9], [1492, 346, -1, 9]],
+        // Step 8: someone waiting by the last stone lantern.
+        someone: { need: 8, x: 530, feet: 338, h: 142 },
+        tall: { from: [1000, 190], to: [986, 288], size: [60, 180] },
+      },
       signature: {
         type: 'glowPulse',
         label: 'the lantern flames gutter together, then steady',

@@ -9,12 +9,13 @@
  *
  * The popup has no box. The dark closes in around the door, the thing comes
  * forward and the name lands letter by letter. Locked, it stays a shape, and
- * nine small lights show how far the week has come.
+ * nine small lights show how far the week has come. For an arcade game the nine
+ * are named, each with its two stars, so players see which ones to play again.
  *
- * PREVIEW ONLY for now, with js/karasuki-steps.js: ?from=maze&preview=steps
  * js/karasuki.js keeps the rules, the hit areas and what Yes does; it calls
  *   draw(ctx, roomId, now, env)   env: { booha, unlocked(id), calm }
- *   open(id, options)             options: { unlocked, onYes, onClose, at: [x, y] on screen }
+ *   open(id, options)             options: { unlocked, onYes, onClose, at: [x, y] on screen,
+ *                                games: 0-9, list: [{ name, stars }] }
  */
 (function (root) {
   'use strict';
@@ -205,13 +206,20 @@
     .dr-lights i.on{background:radial-gradient(circle,#fff6d8,#ffbf66 48%,#a85c14);box-shadow:0 0 12px rgba(255,174,68,.75);}
     .dr-lights p{margin:0;width:100%;}
     .dr-lights span{margin-left:1.2em;color:#c8c4b4;}
+    .dr-list{display:grid;grid-template-columns:repeat(3,max-content);gap:3px 20px;margin:12px 0 0;padding:0;list-style:none;font-size:clamp(14px,2.4vh,17px);line-height:1.5;}
+    .dr-list[hidden]{display:none;}
+    .dr-list li{white-space:nowrap;color:#c8c4b4;}
+    .dr-list li.done{color:#fff3d6;}
+    .dr-list b{margin-right:6px;font-weight:400;letter-spacing:1px;color:#555c56;}
+    .dr-list b i{font-style:normal;color:#ffbf66;text-shadow:0 0 9px rgba(255,174,68,.8);}
     .dr-go{display:flex;align-items:center;gap:14px;margin:18px 0 0;}
     .dr-go button{min-height:48px;border:0;cursor:pointer;font-family:inherit;font-weight:700;font-size:17px;line-height:1.2;}
     .dr-go small{display:block;font-size:12px;font-weight:400;margin-top:2px;}
     .dr-yes{padding:6px 30px;border-radius:26px;background:#f1ead9;color:#1c1712;box-shadow:0 0 24px -4px var(--c);}
     .dr-no{padding:6px 12px;background:none;color:#f1ead9;}
     .dr-go button:focus-visible{outline:2px solid #ffbf66;outline-offset:3px;}
-    @media (max-height:430px){.dr-en{margin-top:8px;}.dr-lights{margin-top:6px;}.dr-go{margin-top:10px;}.dr-go button{min-height:44px;}.dr-lineJp{line-height:1.8;margin-top:2px;}}
+    @media (max-width:760px){.dr-list{column-gap:12px;font-size:13px;}}
+    @media (max-height:430px){.dr-list{margin-top:6px;line-height:1.35;}.dr-en{margin-top:8px;}.dr-lights{margin-top:6px;}.dr-go{margin-top:10px;}.dr-go button{min-height:44px;}.dr-lineJp{line-height:1.8;margin-top:2px;}}
     @media (prefers-reduced-motion:reduce){#door-pop *,#door-pop.is-open *{animation:none!important;transition:none!important;}}`;
 
   let el = null, current = null, readyAt = 0;
@@ -226,7 +234,7 @@
     ['role:dialog', 'aria-modal:true', 'aria-labelledby:door-name'].forEach(p => el.setAttribute(...p.split(':')));
     el.innerHTML = `<div class="dr-dark"></div><div class="dr-row"><div class="dr-art"></div><div class="dr-text">
       <h2 class="dr-name" id="door-name"></h2><p class="dr-jp" lang="ja"></p><p class="dr-en"></p><p class="dr-lineJp" lang="ja"></p>
-      <div class="dr-lights"></div><div class="dr-go"><button type="button" class="dr-yes"></button><button type="button" class="dr-no"></button></div></div></div>`;
+      <ul class="dr-list"></ul><div class="dr-lights"></div><div class="dr-go"><button type="button" class="dr-yes"></button><button type="button" class="dr-no"></button></div></div></div>`;
     doc.body.appendChild(el);
     $('.dr-dark').addEventListener('click', close);
     $('.dr-no').addEventListener('click', close);
@@ -273,8 +281,12 @@
     $('.dr-jp').innerHTML = furi(w.jp);
     $('.dr-en').textContent = w.text[0];
     $('.dr-lineJp').innerHTML = furi(w.text[1]);
+    const list = !unlocked && options.list && options.list.length === 9 ? options.list : null, stars = $('.dr-list');
+    stars.hidden = !list;
+    stars.innerHTML = (list || []).map(g => `<li class="${g.stars >= 2 ? 'done' : ''}" aria-label="${g.name}: ${Math.min(2, g.stars)} of 2 stars"><b><i>${'★'.repeat(Math.min(2, g.stars))}</i>${'★'.repeat(Math.max(0, 2 - g.stars))}</b>${g.name}</li>`).join('');
     const row = $('.dr-lights'); row.hidden = unlocked;
-    row.innerHTML = unlocked ? '' : Array.from({ length: 9 }, (_, n) => `<i class="${n < games ? 'on' : ''}"></i>`).join('') + `<p>${games} of 9 ${w.count[0]}<span lang="ja">${games} / 9 ${furi(w.count[1])}</span></p>`;
+    row.innerHTML = unlocked ? '' : (list ? '' : Array.from({ length: 9 }, (_, n) => `<i class="${n < games ? 'on' : ''}"></i>`).join(''))
+      + `<p>${games} of 9 ${w.count[0]}<span lang="ja">${games} / 9 ${furi(w.count[1])}</span></p>`;
     $('.dr-yes').innerHTML = unlocked ? 'Yes<small lang="ja">はい</small>' : 'OK<small lang="ja">わかった</small>';
     $('.dr-no').innerHTML = 'No<small lang="ja">いいえ</small>';
     $('.dr-no').hidden = !unlocked;

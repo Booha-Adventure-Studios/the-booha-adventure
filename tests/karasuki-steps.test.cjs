@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 'use strict';
 
-// The nine steps (js/karasuki-steps.js, js/karasuki-watchers.js), preview only.
-// Without the preview link nothing of them may run; with it, each game this
-// week wakes one more thing in the rooms that have steps.
+// The nine steps (js/karasuki-steps.js, js/karasuki-watchers.js): each game this
+// week wakes one more thing, in all fifteen rooms. The preview link only adds a
+// bar that tries a number of games.
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
@@ -27,25 +27,31 @@ function load(search) {
   return window;
 }
 
-// ── Only with the link ───────────────────────────────────────────────────
-const plain = load('?from=maze');
-assert.strictEqual(plain.KarasukiSteps.preview, false);
-assert.strictEqual(plain.KarasukiSteps.has('room_08'), false, 'students keep the old effects');
+// ── Live for students; the bar and the tried number only with the link ───
+const plain = load('?from=maze&games=9').KarasukiSteps;
+assert.strictEqual(plain.preview, false);
+assert.strictEqual(plain.has('room_08'), true);
+assert.strictEqual(plain.forced(), null, 'a number in the address does nothing without the link');
+assert.strictEqual(plain.count(2), 2);
+plain.hold(1);
+assert.strictEqual(plain.count(4), 1, 'what woke since last time waits for its moment');
+plain.hold(null);
+assert.strictEqual(plain.count(4), 4);
 const engine = read('js/karasuki-atmosphere.js');
-assert.match(engine, /const STEPS = window\.KarasukiSteps && window\.KarasukiSteps\.preview \? window\.KarasukiSteps : null;/);
-assert.match(engine, /if \(STEPS\) \{\s*if \(!stepsBar\)/, 'the bar exists only in the preview');
+assert.match(engine, /const STEPS = window\.KarasukiSteps \|\| null;/);
+assert.match(engine, /if \(STEPS && STEPS\.preview\) \{\s*if \(!stepsBar\)/, 'the bar exists only in the preview');
 
 const w = load('?from=maze&preview=steps');
 const S = w.KarasukiSteps, rooms = w.KARASUKI_ATMOS.rooms;
 const withSteps = Object.keys(rooms).filter(S.has);
-assert.deepStrictEqual(withSteps, ['room_06', 'room_08', 'room_14'], 'other rooms keep the old effects');
+assert.strictEqual(withSteps.length, 15, 'every room has its nine steps');
 assert.strictEqual(S.NAMES.length, 10, 'asleep, then nine steps');
 
 // ── This week's games only, and never more than nine ─────────────────────
 assert.strictEqual(S.count(12), 9);
 assert.strictEqual(S.vitality(0), 0);
 assert.ok(S.vitality(1) > w.KARASUKI_ATMOS.thresholds.flies && S.vitality(9) === 1, 'fireflies from the first game');
-assert.doesNotMatch(read('js/karasuki-steps.js'), /allTimeStars|BoohaAdventure|localStorage/, 'the preview never touches the save');
+assert.doesNotMatch(read('js/karasuki-steps.js'), /allTimeStars|BoohaAdventure|localStorage/, 'the steps never touch the save');
 
 // ── What is drawn ────────────────────────────────────────────────────────
 function run(id, games, booha) {
@@ -90,6 +96,7 @@ for (const id of withSteps) {
 }
 S.setGames(8);
 assert.strictEqual(S.events(rooms.room_08).signature, undefined, 'the flat dark blob is gone');
+assert.strictEqual(S.events(rooms.room_05).signature, undefined, 'and so is the flat moth');
 assert.ok(S.events(rooms.room_06).signature && !S.events(rooms.room_06).crow, 'room secrets stay, the crow does not');
 
 const page = read('karasuki.html');
@@ -97,4 +104,4 @@ const at = f => page.indexOf(`<script src="js/${f}"></script>`);
 assert.ok(at('karasuki-atmos-data.js') < at('karasuki-steps.js') && at('karasuki-watchers.js') < at('karasuki-steps.js')
   && at('karasuki-steps.js') < at('karasuki-atmosphere.js'), 'script order');
 
-console.log('Karasuki steps passed: preview only, three rooms, placement, and what wakes at each step.');
+console.log('Karasuki steps passed: live, fifteen rooms, placement, and what wakes at each step.');

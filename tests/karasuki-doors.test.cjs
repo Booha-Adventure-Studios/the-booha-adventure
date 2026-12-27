@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 
-// Karasuki's doors (js/karasuki-doors.js), preview only: light in the picture
+// Karasuki's doors (js/karasuki-doors.js): light in the picture
 // instead of orbs, and one popup for worlds, arcade games, Mister Happy's
 // House and the profile. The rules stay in js/karasuki.js and unlock-system.
 const assert = require('assert');
@@ -46,9 +46,15 @@ for (const [id, d] of Object.entries(DOORS)) {
 }
 assert.match(read('js/core/unlock-system.js'), /games\.every\(g => \(wStars\[g\.saveId\] \|\| 0\) >= 2\)/, 'the arcade rule changed: update the words in js/karasuki-doors.js');
 
-// ── Preview only, and the rules stay where they were ─────────────────────
-assert.match(world, /const DOORS = window\.KarasukiSteps && window\.KarasukiSteps\.preview && window\.KarasukiDoors \? window\.KarasukiDoors : null;/);
-assert.match(world, /function openDoor\(id, unlocked, onYes, onClose\) \{\s*if \(!DOORS\) return false;/, 'without the link the old popups open');
+// The popup names the nine games with their stars, and the old popup (used only
+// if the doors file fails to load) says the same rule.
+assert.match(world, /list\.filter\(g => g\.stars >= 2\)\.length/);
+assert.doesNotMatch(world, /You need to play more games in the maze/);
+assert.strictEqual((world.match(/descLocked:'It is still asleep\. Get 2 stars in all nine games this week/g) || []).length, 5);
+
+// ── The rules stay where they were ───────────────────────────────────────
+assert.match(world, /const DOORS = window\.KarasukiDoors \|\| null;/);
+assert.match(world, /function openDoor\(id, unlocked, onYes, onClose\) \{\s*if \(!DOORS\) return false;/, 'without the doors file the old popups open');
 for (const [id, rule, yes] of [['utsuroba', '_utsurobaCurriculumUnlocked()', 'startUtsuobaTransition'], ['muenba', 'muenbaUnlocked()', 'enterMuenba'],
   ['grimmerglen', 'grimmerglenUnlocked()', 'enterGrimmerglen'], ['happy', 'true', '_startHappyHouseTransition']]) {
   assert.ok(world.includes(`openDoor('${id}', ${rule}, ${yes},`), `${id}: same rule, same way in`);
@@ -60,4 +66,4 @@ const page = read('karasuki.html');
 const at = f => page.indexOf(`<script src="js/${f}"></script>`);
 assert.ok(at('karasuki-doors.js') > 0 && at('karasuki-doors.js') < at('karasuki.js'), 'script order');
 
-console.log('Karasuki doors passed: ten doors in place, honest words, preview only, rules untouched.');
+console.log('Karasuki doors passed: ten doors in place, honest words, rules untouched.');

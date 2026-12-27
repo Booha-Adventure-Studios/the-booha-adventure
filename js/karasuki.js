@@ -2282,11 +2282,11 @@ const HAPPY_HOUSE_PORTAL = {
      BONUS TREES
   ═══════════════════════════════════════════ */
   const BONUS_TREES = [
-    { id:'booha_invaders',      roomId:'room_07', x:1019, y:381, r:44, url:'booha_invaders.html', label:'INVADERS', color:'#44ff88', theme:'invaders', nameEN:'Booha Invaders',  nameJP:'ブーハー・インベーダーズ', nameKanji:'侵略者', descUnlocked:'You\'ve unlocked this game! Do you want to play?', descUnlockedJP:'このゲームがつかえます！あそびますか？', descUnlockedKanji:'このゲームが使えます。遊びますか？', descLocked:'This game is locked. You need to play more games in the maze.', descLockedJP:'このゲームはまだロックされています。めいろでもっとゲームをしてください。', descLockedKanji:'このゲームはまだロックされています。迷路でもっとゲームをして下さい。' },
-    { id:'booha_blocks',       roomId:'room_02', x:1084, y:365,  r:44, url:'booha_blocks.html',       label:'BLOCKS',      color:'#44aaff', theme:'blocks',      nameEN:'Booha Blocks',       nameJP:'ブーハー・ブロック',       nameKanji:'積木',   descUnlocked:'You\'ve unlocked this game! Do you want to play?', descUnlockedJP:'このゲームがつかえます！あそびますか？', descUnlockedKanji:'このゲームが使えます。遊びますか？', descLocked:'This game is locked. You need to play more games in the maze.', descLockedJP:'このゲームはまだロックされています。めいろでもっとゲームをしてください。', descLockedKanji:'このゲームはまだロックされています。迷路でもっとゲームをして下さい。' },
-    { id:'feed_booha',         roomId:'room_10', x:346,  y:389,  r:44, url:'feed_booha.html',         label:'FEED',        color:'#ff88cc', theme:'feed',        nameEN:'Feed Booha',         nameJP:'ブーハーにキャンディをあげよう', nameKanji:'給食', descUnlocked:'You\'ve unlocked this game! Do you want to play?', descUnlockedJP:'このゲームがつかえます！あそびますか？', descUnlockedKanji:'このゲームが使えます。遊びますか？', descLocked:'This game is locked. You need to play more games in the maze.', descLockedJP:'このゲームはまだロックされています。めいろでもっとゲームをしてください。', descLockedKanji:'このゲームはまだロックされています。迷路でもっとゲームをして下さい。' },
-    { id:'booha_destruction',  roomId:'room_12', x:986,  y:361,  r:44, url:'booha_destruction.html',  label:'DESTROY',     color:'#ff6644', theme:'destruction', nameEN:'Booha Destruction',  nameJP:'ブーハー・デストラクション',   nameKanji:'破壊', descUnlocked:'You\'ve unlocked this game! Do you want to play?', descUnlockedJP:'このゲームがつかえます！あそびますか？', descUnlockedKanji:'このゲームが使えます。遊びますか？', descLocked:'This game is locked. You need to play more games in the maze.', descLockedJP:'このゲームはまだロックされています。めいろでもっとゲームをしてください。', descLockedKanji:'このゲームはまだロックされています。迷路でもっとゲームをして下さい。' },
-    { id:'booha_dash',         roomId:'room_11', x:506,  y:416,  r:44, url:'booha-dash/play.html?from=karasuki', label:'DASH', color:'#ffd27a', theme:'dash', nameEN:'Booha Dash', nameJP:'ブーハー・ダッシュ', nameKanji:'疾走', descUnlocked:'You\'ve unlocked this game! Do you want to play?', descUnlockedJP:'このゲームがつかえます！あそびますか？', descUnlockedKanji:'このゲームが使えます。遊びますか？', descLocked:'This game is locked. You need to play more games in the maze.', descLockedJP:'このゲームはまだロックされています。めいろでもっとゲームをしてください。', descLockedKanji:'このゲームはまだロックされています。迷路でもっとゲームをして下さい。' },
+    { id:'booha_invaders',      roomId:'room_07', x:1019, y:381, r:44, url:'booha_invaders.html', label:'INVADERS', color:'#44ff88', theme:'invaders', nameEN:'Booha Invaders',  nameJP:'ブーハー・インベーダーズ', nameKanji:'侵略者', descUnlocked:'You\'ve unlocked this game! Do you want to play?', descUnlockedJP:'このゲームがつかえます！あそびますか？', descUnlockedKanji:'このゲームが使えます。遊びますか？', descLocked:'It is still asleep. Get 2 stars in all nine games this week to wake it.', descLockedJP:'まだ ねむっているよ。こんしゅうの9つのゲームで、ぜんぶほしを2つとると、目をさますよ。', descLockedKanji:'まだ ねむっているよ。今週の9つのゲームで、ぜんぶ星を2つ取ると、目をさますよ。' },
+    { id:'booha_blocks',       roomId:'room_02', x:1084, y:365,  r:44, url:'booha_blocks.html',       label:'BLOCKS',      color:'#44aaff', theme:'blocks',      nameEN:'Booha Blocks',       nameJP:'ブーハー・ブロック',       nameKanji:'積木',   descUnlocked:'You\'ve unlocked this game! Do you want to play?', descUnlockedJP:'このゲームがつかえます！あそびますか？', descUnlockedKanji:'このゲームが使えます。遊びますか？', descLocked:'It is still asleep. Get 2 stars in all nine games this week to wake it.', descLockedJP:'まだ ねむっているよ。こんしゅうの9つのゲームで、ぜんぶほしを2つとると、目をさますよ。', descLockedKanji:'まだ ねむっているよ。今週の9つのゲームで、ぜんぶ星を2つ取ると、目をさますよ。' },
+    { id:'feed_booha',         roomId:'room_10', x:346,  y:389,  r:44, url:'feed_booha.html',         label:'FEED',        color:'#ff88cc', theme:'feed',        nameEN:'Feed Booha',         nameJP:'ブーハーにキャンディをあげよう', nameKanji:'給食', descUnlocked:'You\'ve unlocked this game! Do you want to play?', descUnlockedJP:'このゲームがつかえます！あそびますか？', descUnlockedKanji:'このゲームが使えます。遊びますか？', descLocked:'It is still asleep. Get 2 stars in all nine games this week to wake it.', descLockedJP:'まだ ねむっているよ。こんしゅうの9つのゲームで、ぜんぶほしを2つとると、目をさますよ。', descLockedKanji:'まだ ねむっているよ。今週の9つのゲームで、ぜんぶ星を2つ取ると、目をさますよ。' },
+    { id:'booha_destruction',  roomId:'room_12', x:986,  y:361,  r:44, url:'booha_destruction.html',  label:'DESTROY',     color:'#ff6644', theme:'destruction', nameEN:'Booha Destruction',  nameJP:'ブーハー・デストラクション',   nameKanji:'破壊', descUnlocked:'You\'ve unlocked this game! Do you want to play?', descUnlockedJP:'このゲームがつかえます！あそびますか？', descUnlockedKanji:'このゲームが使えます。遊びますか？', descLocked:'It is still asleep. Get 2 stars in all nine games this week to wake it.', descLockedJP:'まだ ねむっているよ。こんしゅうの9つのゲームで、ぜんぶほしを2つとると、目をさますよ。', descLockedKanji:'まだ ねむっているよ。今週の9つのゲームで、ぜんぶ星を2つ取ると、目をさますよ。' },
+    { id:'booha_dash',         roomId:'room_11', x:506,  y:416,  r:44, url:'booha-dash/play.html?from=karasuki', label:'DASH', color:'#ffd27a', theme:'dash', nameEN:'Booha Dash', nameJP:'ブーハー・ダッシュ', nameKanji:'疾走', descUnlocked:'You\'ve unlocked this game! Do you want to play?', descUnlockedJP:'このゲームがつかえます！あそびますか？', descUnlockedKanji:'このゲームが使えます。遊びますか？', descLocked:'It is still asleep. Get 2 stars in all nine games this week to wake it.', descLockedJP:'まだ ねむっているよ。こんしゅうの9つのゲームで、ぜんぶほしを2つとると、目をさますよ。', descLockedKanji:'まだ ねむっているよ。今週の9つのゲームで、ぜんぶ星を2つ取ると、目をさますよ。' },
    ];
 
   let bonusPopOverlay     = null;
@@ -4221,16 +4221,19 @@ const HAPPY_HOUSE_PORTAL = {
   }
 
   /* ═══════════════════════════════════════════
-     DOORS (js/karasuki-doors.js), preview only
+     DOORS (js/karasuki-doors.js)
      The rules and what Yes does stay in this file.
   ═══════════════════════════════════════════ */
-  const DOORS = window.KarasukiSteps && window.KarasukiSteps.preview && window.KarasukiDoors ? window.KarasukiDoors : null;
+  // If that file did not load, the old orbs and popups below still work.
+  const DOORS = window.KarasukiDoors || null;
+  // The number of games being tried with ?preview=steps, or null for the real week.
+  const triedGames = () => (window.KarasukiSteps ? window.KarasukiSteps.forced() : null);
   let portalCooldownUntil = 0;
   // Read once per room and per popup, not on every frame: each check loads the save.
   const doorsAwake = {};
   function readDoors() {
     if (!DOORS) return;
-    const forced = window.KarasukiSteps.forced();
+    const forced = triedGames();
     const real = { utsuroba: _utsurobaCurriculumUnlocked(), muenba: muenbaUnlocked(), grimmerglen: grimmerglenUnlocked() };
     BONUS_TREES.forEach(tree => { real[tree.id] = _bonusUnlocked(tree.id); });
     Object.keys(real).forEach(id => { doorsAwake[id] = forced === null ? real[id] : forced >= 9; });
@@ -4239,16 +4242,19 @@ const HAPPY_HOUSE_PORTAL = {
     booha: state, unlocked: id => !!doorsAwake[id],
     calm: !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches),
   };
-  // This week's best class: games cleared (worlds) or games with 2 stars (arcade).
-  function doorGames(id) {
-    const forced = window.KarasukiSteps.forced(); if (forced !== null) return forced;
+  // This week's best class: games cleared (worlds) or games with 2 stars
+  // (arcade: checkWeeklyBonusGames in unlock-system.js), and for the arcade each game's stars.
+  function doorProgress(id) {
+    const forced = triedGames();
     try {
-      const A = window.BoohaAdventure, isGame = DOORS.DOORS[id].kind === 'game';
+      const A = window.BoohaAdventure;
+      if (DOORS.DOORS[id].kind !== 'game') return { games: forced !== null ? forced : Math.max(...['pb', 'br', 'bc'].map(c => A.scores.weeklyCompletedFor(c))) };
       const stars = (A.save.load().weekly || {}).gameStars || {};
-      return Math.max(...['pb', 'br', 'bc'].map(c => (isGame
-        ? A.registry.getForCurriculum(c).filter(g => (stars[g.saveId] || 0) >= 2).length
-        : A.scores.weeklyCompletedFor(c))));
-    } catch (_) { return 0; }
+      return ['pb', 'br', 'bc'].map(c => {
+        const list = A.registry.getForCurriculum(c).map((g, i) => ({ name: g.name, stars: forced !== null ? (i < forced ? 2 : i === forced ? 1 : 0) : stars[g.saveId] || 0 }));
+        return { list, games: list.filter(g => g.stars >= 2).length, all: list.reduce((n, g) => n + g.stars, 0) };
+      }).reduce((best, c) => (c.games > best.games || (c.games === best.games && c.all > best.all) ? c : best));
+    } catch (_) { return { games: forced || 0 }; }
   }
   function openDoor(id, unlocked, onYes, onClose) {
     if (!DOORS) return false;
@@ -4256,7 +4262,7 @@ const HAPPY_HOUSE_PORTAL = {
     state.clickTarget = null; state.moving = false;
     const [x, y] = DOORS.DOORS[id].light, r = stage.getBoundingClientRect();
     return DOORS.open(id, {
-      unlocked: id in doorsAwake ? doorsAwake[id] : unlocked, games: doorGames(id), onYes, onClose,
+      ...doorProgress(id), unlocked: id in doorsAwake ? doorsAwake[id] : unlocked, onYes, onClose,
       at: [r.left + x / WORLD_W * r.width, r.top + y / WORLD_H * r.height],
     });
   }
@@ -5423,6 +5429,7 @@ function drawObserver(now) {
     readDoors();
     restoreProfileRoom();
     fitStage(); resizeCanvas();
+    if (window.KarasukiWoke) window.KarasukiWoke.start({ busy: () => staticFrameOverlayOpen() || anyModalOpen() || anyDialogOpen(), arcadeAwake: () => BONUS_TREES.some(tree => doorsAwake[tree.id]) });
     initOrbs(); refreshOddityFinds(); window.setTimeout(maybeShowOddityPopup, 1200); updateTrailHud(); renderInitialRoom();
     if (window.KarasukiTurn) turn = window.KarasukiTurn.start({ picture: () => roomBackgroundSrc(state.roomId, getRoom()) });
     initWanderers(); initNuppi(); initBarba(); bindInput();
