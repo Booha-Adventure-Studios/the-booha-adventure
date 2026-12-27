@@ -32,71 +32,27 @@ function extractFunction(text, name) {
   throw new Error(`could not close ${name}`);
 }
 
-let now = 1000;
-const metrics = { injectCalls: 0, openCalls: 0 };
-const element = () => ({ style: {} });
-
+let now = 1000, unlocked = true, opened = [], entered = 0;
 const runtime = new Function('deps', `
-  const {
-    document, performance, window,
-    metrics,
-    state,
-    wpopThemeBox, wpopSetIconImage, wpopSetText, wpopSetLock,
-    wpopSetActions, openWpopOverlay, closeWpopOverlay,
-  } = deps;
-  const GRIMMERGLEN_THEME = { accent3: '#8a4bbf', btnBorder: '#e0559e' };
+  const { performance, state, openDoor, grimmerglenUnlocked, enterGrimmerglen } = deps;
   const GRIMMERGLEN_PORTAL = { roomId: 'room_14', x: 799, y: 199, r: 44 };
   const POPUP_COOLDOWN_MS = 900;
-  const grimmerglenUnlocked = () => true;
-  const openDoor = () => false;   // no preview link: the popup below opens
-  const enterGrimmerglen = () => {};
-  let grimmerglenPopOverlay = null;
   let grimmerglenCooldownUntil = 0;
-  function injectGrimmerglenPopOverlay() {
-    metrics.injectCalls += 1;
-    grimmerglenPopOverlay = { style: { display: 'none', background: '' } };
-  }
-  ${extractFunction(source, 'isGrimmerglenPopupOpen')}
   ${extractFunction(source, 'openGrimmerglenPopup')}
-  ${extractFunction(source, 'closeGrimmerglenPopup')}
   ${extractFunction(source, 'clickCheckGrimmerglenPortal')}
-  return {
-    open: openGrimmerglenPopup,
-    close: closeGrimmerglenPopup,
-    click: clickCheckGrimmerglenPortal,
-    isOpen: isGrimmerglenPopupOpen,
-  };
+  return { click: clickCheckGrimmerglenPortal };
 `)({
-  document: { getElementById: element },
-  performance: { now: () => now },
-  window: { UtsuSfx: null },
-  metrics,
-  state: { roomId: 'room_14' },
-  wpopThemeBox() {},
-  wpopSetIconImage() {},
-  wpopSetText() {},
-  wpopSetLock() {},
-  wpopSetActions() {},
-  openWpopOverlay(overlay) {
-    metrics.openCalls += 1;
-    overlay.style.display = 'flex';
-  },
-  closeWpopOverlay(overlay) {
-    overlay.style.display = 'none';
-  },
+  performance: { now: () => now }, state: { roomId: 'room_14' }, grimmerglenUnlocked: () => unlocked, enterGrimmerglen: () => { entered += 1; },
+  openDoor: (id, isOpen, onYes, onClose) => opened.push({ id, isOpen, onYes, onClose }),
 });
-
-for (let i = 0; i < 10; i += 1) runtime.open();
-assert.strictEqual(metrics.injectCalls, 1, 'Karasuki should create one Grimmerglen popup overlay');
-assert.strictEqual(metrics.openCalls, 1, 'repeated direct opens should display the popup once');
-assert.strictEqual(runtime.isOpen(), true, 'the popup should remain open after repeated opens');
-
-runtime.click(799, 199);
-assert.strictEqual(metrics.openCalls, 1, 'portal clicks must not reopen an already-open popup');
-
-runtime.close();
-now = 2000;
-assert.strictEqual(runtime.click(799, 199), true, 'a portal click after cooldown should be handled');
-assert.strictEqual(metrics.openCalls, 2, 'the portal should open again after the popup closes and cooldown expires');
+assert.strictEqual(runtime.click(100, 100), false, 'a tap beside the door is not for the door');
+assert.strictEqual(runtime.click(799, 199), true, 'a tap on it is');
+assert.ok(opened.length === 1 && opened[0].id === 'grimmerglen' && opened[0].isOpen === true, 'the door opens with the weekly rule');
+opened[0].onClose();
+assert.strictEqual(runtime.click(799, 199), false, 'just closed: the same tap does not open it again');
+now = 2000; unlocked = false;
+assert.strictEqual(runtime.click(799, 199), true, 'after a moment it does');
+assert.strictEqual(opened[1].isOpen, false, 'and the rule is read again');
+opened[0].onYes(); assert.strictEqual(entered, 1, 'Yes goes in');
 
 console.log('Karasuki Grimmerglen portal runtime test passed.');

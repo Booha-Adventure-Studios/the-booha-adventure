@@ -22,8 +22,9 @@ assert(sfx.includes('window.AudioContext || window.webkitAudioContext'), 'popup 
 });
 assert(!sfx.includes('new Audio('), 'popup palette must not introduce audio-file playback');
 
+const doors = read('js', 'karasuki-doors.js');
 ['popupOpen', 'popupClose', 'buttonPress', 'skeletonClose', 'observerOpen', 'nuppiOpen', 'lockedRattle'].forEach(name => {
-  assert(karasuki.includes(`UtsuSfx.${name}`), `Karasuki must wire ${name} to a popup or click event`);
+  assert(karasuki.includes(`UtsuSfx.${name}`) || doors.includes(`'${name}'`), `Karasuki must wire ${name} to a popup or click event`);
 });
 
 assert(muenbaPage.indexOf('<script src="js/utsu-sfx.js"></script>') < muenbaPage.indexOf('<script src="js/muenba.js"></script>'), 'Muenba must load shared SFX before its world script');

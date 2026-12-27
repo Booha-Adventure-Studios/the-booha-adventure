@@ -53,18 +53,17 @@ for (const [id, d] of Object.entries(DOORS)) {
 }
 assert.match(read('js/core/unlock-system.js'), /games\.every\(g => \(wStars\[g\.saveId\] \|\| 0\) >= 2\)/, 'the arcade rule changed: update the words in js/karasuki-doors.js');
 
-// The popup names the nine games with their stars, and the old popup (used only
-// if the doors file fails to load) says the same rule.
+// The popup names the nine games with their stars.
 assert.match(world, /list\.filter\(g => g\.stars >= 2\)\.length/);
 assert.doesNotMatch(world, /You need to play more games in the maze/);
-assert.strictEqual((world.match(/descLocked:'It is still asleep\. Get 2 stars in all nine games this week/g) || []).length, 5);
+assert.ok(!/wpop|drawPortalOrb|drawMuenbaOrb|BONUS_THEMES/.test(world), 'the old orbs and boxes are gone');
 
 // Trying nine games shows open doors but never lets anyone through a locked one.
 assert.match(world, /if \(triedGames\(\) !== null && !unlocked\) onYes = onClose;/);
 
 // ── The rules stay where they were ───────────────────────────────────────
 assert.match(world, /const DOORS = window\.KarasukiDoors \|\| null;/);
-assert.match(world, /function openDoor\(id, unlocked, onYes, onClose\) \{\s*if \(!DOORS\) return false;/, 'without the doors file the old popups open');
+assert.match(world, /function openDoor\(id, unlocked, onYes, onClose\) \{\s*if \(!DOORS\) \{ if \(unlocked\) onYes\(\); return; \}/, 'without the doors file an open door still lets him in, and a locked one does not');
 for (const [id, rule, yes] of [['utsuroba', '_utsurobaCurriculumUnlocked()', 'startUtsuobaTransition'], ['muenba', 'muenbaUnlocked()', 'enterMuenba'],
   ['grimmerglen', 'grimmerglenUnlocked()', 'enterGrimmerglen'], ['happy', 'true', '_startHappyHouseTransition']]) {
   assert.ok(world.includes(`openDoor('${id}', ${rule}, ${yes},`), `${id}: same rule, same way in`);

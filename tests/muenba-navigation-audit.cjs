@@ -20,11 +20,10 @@ assert(source.includes("if (state.roomId === MUENBA_NUPPI.roomId && !state.navig
 assert(source.includes("if (state.roomId === MUENBA_NUPPI.roomId && !state.navigationUnlocked) return;"), 'Muenba room 01 arrows must stay hidden until the hunt is accepted');
 assert(source.includes("const MUENBA_NUPPI = { roomId: 'room_01', x: 940, y: 215"), 'Nuppi must stay clear of the room 01 up arrow');
 assert(dataSource.includes("up:    { x: 767, y: 284 }"), 'room 01 up-arrow coordinates must remain stable');
-assert(karasukiSource.includes('const masterAlpha = unlocked ? 1 : moveReveal * 0.38;'), 'unlocked Utsuroba must not be dimmed by movement reveal');
-assert(karasukiSource.includes('const unlocked = muenbaUnlocked();'), 'Karasuki must evaluate the Muenba unlocked state before drawing');
-assert(karasukiSource.includes('const masterAlpha = unlocked ? 1 : moveReveal;'), 'unlocked Muenba must not be dimmed by movement reveal');
-assert(karasukiSource.includes("ctx.strokeStyle = unlocked ? '#75f2b5' : '#9b7da9';"), 'unlocked Muenba must use a vivid spectral rim');
-assert(karasukiSource.includes('ctx.setLineDash([4, 7]);'), 'unlocked Muenba must have a lightweight broken spirit ring');
+const karasukiDoors = fs.readFileSync(path.join(__dirname, '..', 'js', 'karasuki-doors.js'), 'utf8');
+assert(karasukiDoors.includes("const awake = d.kind === 'house' || env.unlocked(id);"), 'an open world door must look open');
+assert(!/moveReveal|distMovedSinceSpawn/.test(karasukiDoors), 'and must never wait for Booha to move');
+assert(karasukiSource.includes("openDoor('muenba', muenbaUnlocked(), enterMuenba,"), 'Karasuki must ask the Muenba gate');
 
 function readPortal(name) {
   const block = karasukiSource.match(new RegExp(`const ${name} = \\{([\\s\\S]*?)\\n  \\};`));
@@ -52,7 +51,10 @@ for (const [name, portal] of [['Utsuroba', utsurobaPortal], ['Muenba', muenbaPor
 
 assert(karasukiSource.includes('Math.hypot(worldX - UTSUROBA_PORTAL.x, worldY - UTSUROBA_PORTAL.y) <= UTSUROBA_PORTAL.r'), 'Utsuroba click hit area must use its visible orb radius');
 assert(karasukiSource.includes('Math.hypot(worldX - MUENBA_PORTAL.x, worldY - MUENBA_PORTAL.y) <= MUENBA_PORTAL.r'), 'Muenba click hit area must use its visible orb radius');
-assert(karasukiSource.includes('ctx.restore();\n  }\n\n  function enterMuenba'), 'Muenba orb drawing must restore canvas state');
+for (const name of ['drawDoor', 'drawOpenDoor']) {
+  const body = karasukiDoors.slice(karasukiDoors.indexOf(`function ${name}(`)), end = body.indexOf('\n  }\n');
+  assert(body.slice(0, end).trimEnd().endsWith('ctx.restore();'), `${name} must restore canvas state`);
+}
 
 function shouldDrift(spawnId, arrivalDir) {
   return spawnId === 'fromKarasuki' || !!arrivalDir;

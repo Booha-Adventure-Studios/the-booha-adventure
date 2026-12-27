@@ -58,4 +58,19 @@ for (let window = 0; window < 4; window += 1) {
 }
 assert.strictEqual(intentionalLow.getTier(), 'low', 'devices intentionally starting low never promote');
 
+// Two canvases on one page: each has its own turn. (With one shared time the
+// atmosphere took every turn and Booha was never drawn on a slow device.)
+const two = performance.create({ lowPowerHint: true });
+const drawn = { air: 0, world: 0 };
+for (let i = 0; i < 120; i += 1) {
+  const at = 1000 + i * (1000 / 60);
+  if (two.shouldRender(at, 'air', 50)) drawn.air += 1;
+  if (two.shouldRender(at)) drawn.world += 1;
+}
+assert.ok(drawn.world >= 58 && drawn.world <= 61, `the world draws 30 times a second (${drawn.world} in 2 s)`);
+assert.ok(drawn.air >= 38 && drawn.air <= 41, `the atmosphere 20 times (${drawn.air} in 2 s)`);
+const karasuki = fs.readFileSync(path.join(__dirname, '..', 'js/karasuki.js'), 'utf8');
+assert.match(karasuki, /worldPerf\.shouldRender\(now, 'air', 50\)/, 'Karasuki gives its atmosphere its own clock');
+assert.match(karasuki, /worldPerf\.shouldRender\(now\)\) drawFrame\(now\)/);
+
 console.log('Shared performance tests passed: rolling telemetry, excluded celebration windows, two-window downgrade, four-window recovery, pause exclusion, and deliberate 30fps render cadence.');

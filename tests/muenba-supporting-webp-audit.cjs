@@ -69,7 +69,7 @@ for (const [name, [width, height]] of Object.entries(expectedDimensions)) {
 
 assert(muenba.includes('assets/img/muenba/hiding.webp'), 'Muenba must reference the WebP hiding pose');
 assert(muenba.includes('assets/img/muenba/muenba_logo.webp'), 'Muenba must reference the WebP logo');
-assert(karasuki.includes('assets/img/muenba/muenba_logo.webp'), 'Karasuki must reference the shared WebP Muenba logo');
+assert(fs.readFileSync(path.join(__dirname, '..', 'js', 'karasuki-doors.js'), 'utf8').includes('assets/img/muenba/muenba_logo.webp'), 'Karasuki must reference the shared WebP Muenba logo');
 assert.strictEqual(
   fs.readdirSync(assetDir).filter((name) => /^(hiding|muenba_logo)\.png$/i.test(name)).length,
   0,

@@ -70,7 +70,7 @@ assert.strictEqual(poseScale(null), 1, 'a missing Wanderer stays at 1');
 // 4. Drawing grows from the feet: the bottom edge stays where it was.
 const drawSource = fs.readFileSync(path.join(root, 'js', 'karasuki-wanderer-draw.js'), 'utf8');
 assert(drawSource.includes('const k = w.images && img === w.images[2] && poses() ? poses().poseScale(w) : 1;'), 'only the map pose image is scaled when drawn');
-assert(drawSource.includes('ctx.drawImage(img, w.rx - sw / 2, w.ry + dh / 2 - sh + rise, sw, sh);'), 'the scaled pose must keep its feet on the original bottom edge (plus the reveal rise, 0 once revealed)');
+assert(drawSource.includes('const x = w.rx - sw / 2, y = w.ry + dh / 2 - sh + rise;') && drawSource.includes('ctx.drawImage(img, x, y, sw, sh);'), 'the scaled pose must keep its feet on the original bottom edge (plus the reveal rise, 0 once revealed)');
 for (const k of [1, 1.06, 1.3]) {
   const dh = 40;
   const top = 500 + dh / 2 - dh * k;

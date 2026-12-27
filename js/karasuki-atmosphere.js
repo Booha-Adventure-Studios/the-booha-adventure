@@ -31,11 +31,11 @@ window.KarasukiAtmos = (() => {
   const WORLD_W = 1536;
   const WORLD_H = 1024;
 
-  /* Backing-store scale for the atmosphere canvas.
-     1.0 = 1536x1024. Everything here is soft gradients, so if an
-     older machine still struggles, drop this to 0.75 or 0.5 —
-     fill cost falls with the square and you will not see it. */
-  const ATMOS_SCALE = 1.0;
+  /* How finely the atmosphere is painted. 1 = 1536x1024. Nearly everything
+     here is soft light, so a slow device paints 0.6 of that each way, about a
+     third of the work, and half as many motes and flies. All nine steps stay. */
+  const slow = () => !!(renderPolicy && renderPolicy.isLow && renderPolicy.isLow());
+  const fineness = () => (slow() ? 0.6 : 1);
 
   const IS_PHONE = ('ontouchstart' in window || navigator.maxTouchPoints > 0) && window.innerWidth < 768;
   const REDUCED  = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -124,7 +124,7 @@ window.KarasukiAtmos = (() => {
   function preset() { return CFG.presets[PRESET_SWAP[room.preset] || room.preset] || CFG.presets.dust; }
   function targetCount() {
     const base = IS_PHONE ? 10 + S.vit * 74 : 14 + S.vit * 108;
-    return Math.floor(base * preset().dens);
+    return Math.floor(base * preset().dens * (slow() ? 0.5 : 1));
   }
   function depthAt(y) { return 0.45 + (y / WORLD_H) * 0.95; }
   function newPart(fromEdge) {
@@ -211,7 +211,9 @@ window.KarasukiAtmos = (() => {
   function drawFlies(dt) {
     if (S.vit < CFG.thresholds.flies) return;
     const ramp = Math.min(1, (S.vit - CFG.thresholds.flies) / 0.25);
-    for (const f of flies) {
+    const few = slow();
+    for (let i = 0; i < flies.length; i += few ? 2 : 1) {
+      const f = flies[i];
       f.drift += dt * 0.4; f.blink += dt * (0.6 + f.sp);
       f.x += Math.cos(f.drift) * 7 * dt + (S.wind + S.gust) * 10 * dt;
       f.y += Math.sin(f.drift * 0.7) * 5 * dt;
@@ -405,7 +407,8 @@ window.KarasukiAtmos = (() => {
       rafId = requestAnimationFrame(frame);
       return;
     }
-    const dt = Math.min(0.05, (now - (last || now)) / 1000);
+    if (fineness() !== painted) sizeCanvas();
+    const dt = Math.min(0.06, (now - (last || now)) / 1000);
     last = now;
 
     S.windTarget += (0.22 + Math.sin(now * 0.0002) * 0.12 - S.windTarget) * 0.02;
@@ -437,12 +440,14 @@ window.KarasukiAtmos = (() => {
   }
 
   /* ═══════════════ public ═══════════════ */
+  let painted = 1;
   function sizeCanvas() {
     canvas.style.width  = WORLD_W + 'px';
     canvas.style.height = WORLD_H + 'px';
-    canvas.width  = Math.round(WORLD_W * ATMOS_SCALE);
-    canvas.height = Math.round(WORLD_H * ATMOS_SCALE);
-    ctx.setTransform(ATMOS_SCALE, 0, 0, ATMOS_SCALE, 0, 0);
+    const k = painted = fineness();
+    canvas.width  = Math.round(WORLD_W * k);
+    canvas.height = Math.round(WORLD_H * k);
+    ctx.setTransform(k, 0, 0, k, 0, 0);
   }
 
   function init(stageEl) {

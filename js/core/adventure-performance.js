@@ -29,7 +29,10 @@
     let windowFps = 0;
     let averageFps = 0;
     let worstFrame = 0;
-    let lastRenderedAt = 0;
+    // When each canvas last drew. A page with two canvases gives each its own
+    // name: with one shared time, the first to ask took every turn and the
+    // other never drew at all.
+    const lastDrawn = new Map();
     let overlay = null;
     let overlayTimer = 0;
 
@@ -43,7 +46,7 @@
       recentFrameIntervals = [];
       recentFps = 0;
       windowFps = 0;
-      lastRenderedAt = 0;
+      lastDrawn.clear();
     }
 
     function pause() {
@@ -109,11 +112,12 @@
       return tierEligible ? poor : false;
     }
 
-    function shouldRender(now) {
+    function shouldRender(now, canvasName = 'world', intervalMs = LOW_RENDER_INTERVAL_MS) {
       if (tier !== 'low') return true;
       const timestamp = Number(now) || 0;
-      if (!lastRenderedAt || timestamp - lastRenderedAt >= LOW_RENDER_INTERVAL_MS - 0.5) {
-        lastRenderedAt = timestamp;
+      const last = lastDrawn.get(canvasName);
+      if (!last || timestamp - last >= intervalMs - 0.5) {
+        lastDrawn.set(canvasName, timestamp);
         return true;
       }
       return false;

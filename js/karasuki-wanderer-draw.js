@@ -25,6 +25,46 @@
   const REVEAL_STAGGER_MS = 90;
   const REVEAL_BURST     = 4;
 
+  /* Soft light, painted once and then only copied. The canvas can blur by
+     itself (shadowBlur), but it blurs again on every frame, which is the
+     dearest thing a slow iPad can be asked to do. */
+  const canPaint = typeof document !== 'undefined' && !!document.createElement;
+  const dots = new Map();                 // one soft round light for each colour
+  function dot(color) {
+    if (!canPaint) return null;
+    let c = dots.get(color);
+    if (!c) {
+      c = document.createElement('canvas'); c.width = c.height = 64;
+      const g = c.getContext('2d'), f = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      f.addColorStop(0, color); f.addColorStop(1, 'transparent');
+      g.fillStyle = f; g.fillRect(0, 0, 64, 64); dots.set(color, c);
+    }
+    return c;
+  }
+  const GLOW = 24, GLOW_SCALE = 0.6;      // room around the picture, and how small it is painted
+  const glows = new WeakMap();            // picture -> the light around it; goes when the picture goes
+  function glowOf(img, color, w, h) {
+    if (!canPaint || !img) return null;
+    let c = glows.get(img);
+    if (c) return c;
+    c = document.createElement('canvas');
+    c.width = Math.ceil((w + GLOW * 2) * GLOW_SCALE); c.height = Math.ceil((h + GLOW * 2) * GLOW_SCALE);
+    const g = c.getContext('2d');
+    // The picture lands outside, so only its shadow is painted.
+    g.shadowColor = color; g.shadowBlur = 11 * GLOW_SCALE; g.shadowOffsetX = c.width * 2;
+    g.drawImage(img, GLOW * GLOW_SCALE - c.width * 2, GLOW * GLOW_SCALE, w * GLOW_SCALE, h * GLOW_SCALE);
+    glows.set(img, c);
+    return c;
+  }
+  function drawGlow(ctx, img, color, x, y, w, h, base) {
+    const glow = glowOf(img, color, base ? base.w : w, base ? base.h : h); if (!glow) return;
+    const mx = GLOW * w / (base ? base.w : w), my = GLOW * h / (base ? base.h : h);
+    ctx.drawImage(glow, x - mx, y - my, w + mx * 2, h + my * 2);
+  }
+  // A slow device: no glitter.
+  let low = false;
+  function quality(isLow) { low = !!isLow; }
+
   const poses = () => window.KarasukiWandererPoses;
   const ready = img => !!(img && img.complete && img.naturalWidth > 0);
 
@@ -122,7 +162,7 @@
         for (let i = 0; i < REVEAL_BURST; i++) addGlitter(w, now, sz, 0.7);
         w.burstDone = true;
       }
-      spawnGlitter(w, now, sz);
+      if (!low) spawnGlitter(w, now, sz);
     }
     updateGlitter(w, now);
   }
@@ -137,10 +177,9 @@
     const pulse = 0.5 + 0.5 * Math.sin(now / 1000 * 1.6 + (w.wobblePhase || 0));
     const glowR = sz * 2.4 * (0.75 + 0.25 * e) * (1 + 0.18 * Math.sin(Math.PI * p));
     ctx.save();
-    const halo = ctx.createRadialGradient(w.rx, w.ry, 0, w.rx, w.ry, glowR);
-    halo.addColorStop(0, w.color + '38'); halo.addColorStop(0.5, w.color + '14'); halo.addColorStop(1, 'transparent');
-    ctx.globalAlpha = (0.30 + pulse * 0.18) * (0.35 + 0.65 * e); ctx.fillStyle = halo;
-    ctx.beginPath(); ctx.arc(w.rx, w.ry, glowR, 0, Math.PI * 2); ctx.fill();
+    const halo = dot(w.color);
+    ctx.globalAlpha = (0.30 + pulse * 0.18) * (0.35 + 0.65 * e) * 0.2;
+    if (halo) ctx.drawImage(halo, w.rx - glowR, w.ry - glowR, glowR * 2, glowR * 2);
     if (img && p > 0) {
       const rat = img.naturalWidth / (img.naturalHeight || 1);
       const dw = rat >= 1 ? sz * 2 : sz * 2 * rat;
@@ -151,8 +190,9 @@
       const sw = dw * grow, sh = dh * grow, rise = (1 - e) * sz * 0.35;
       let alpha = 0.96 * e;
       if (moves) { moves.drawUnder(ctx, w, now); alpha *= moves.pose(ctx, w, now); }
-      ctx.globalAlpha = alpha; ctx.shadowBlur = (14 + pulse * 8) * e; ctx.shadowColor = w.color;
-      ctx.drawImage(img, w.rx - sw / 2, w.ry + dh / 2 - sh + rise, sw, sh); ctx.shadowBlur = 0;
+      const x = w.rx - sw / 2, y = w.ry + dh / 2 - sh + rise;
+      ctx.globalAlpha = alpha * (0.72 + pulse * 0.28); drawGlow(ctx, img, w.color, x, y, sw, sh, { w: dw, h: dh });
+      ctx.globalAlpha = alpha; ctx.drawImage(img, x, y, sw, sh);
     }
     ctx.restore();
   }
@@ -164,17 +204,17 @@
       const age     = (now - p.born) / GLITTER_LIFE_MS;
       const alpha   = Math.min(1, age * 6) * (1 - Math.pow(age, 1.8));
       const twinkle = 0.55 + 0.45 * Math.abs(Math.sin(sec * 9 + p.phase));
-      ctx.save();
+      const soft = dot(p.color), r = p.size + 4;
       ctx.globalAlpha = alpha * twinkle * 0.88;
-      ctx.shadowBlur = 4 + p.size * 2; ctx.shadowColor = p.color;
+      if (soft) ctx.drawImage(soft, p.x - r, p.y - r, r * 2, r * 2);
       ctx.fillStyle = p.color;
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
-      ctx.shadowBlur = 0; ctx.restore();
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size * 0.8, 0, Math.PI * 2); ctx.fill();
     });
+    ctx.globalAlpha = 1;
   }
 
   window.KarasukiWandererDraw = Object.freeze({
-    intendedImage, progress, beginEntry, beginReveal, carry, tick, drawBody, drawGlitter,
+    intendedImage, progress, beginEntry, beginReveal, carry, tick, drawBody, drawGlitter, dot, drawGlow, quality,
     REVEAL_MS, REVEAL_STAGGER_MS,
   });
 })();

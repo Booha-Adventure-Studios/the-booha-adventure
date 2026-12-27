@@ -18,22 +18,12 @@ function section(startMarker, endMarker) {
 
 const modalGuard = section('function anyModalOpen()', 'function updatePerfTier');
 assert.match(modalGuard, /state\.grimmerglenExiting/, 'anyModalOpen must block while Grimmerglen is exiting');
-assert.match(modalGuard, /isGrimmerglenPopupOpen\(\)/, 'anyModalOpen must block world logic while the Grimmerglen popup is open');
+assert.match(modalGuard, /DOORS && DOORS\.isOpen\(\)/, 'anyModalOpen must block world logic while the Grimmerglen popup is open');
 
 const frameGuard = section('function staticFrameOverlayOpen()', 'function scheduleKarasukiFrame');
-assert.match(frameGuard, /isGrimmerglenPopupOpen\(\)/, 'staticFrameOverlayOpen must freeze on the Grimmerglen popup');
+assert.match(frameGuard, /DOORS && DOORS\.isOpen\(\)/, 'staticFrameOverlayOpen must freeze on the Grimmerglen popup');
 assert.match(frameGuard, /state\.grimmerglenExiting/, 'staticFrameOverlayOpen must freeze while Grimmerglen is exiting');
 
-const grimmerglenActions = section("wpopSetActions('grimmerglen-pop'", '    } else {');
-assert.match(
-  grimmerglenActions,
-  /onClick: \(\) => \{ enterGrimmerglen\(\); \}/,
-  'Grimmerglen Yes must use the single world-exit transition'
-);
-assert.doesNotMatch(
-  grimmerglenActions,
-  /closeGrimmerglenPopup\(\); enterGrimmerglen\(\)/,
-  'Grimmerglen Yes must not stack popup-close and world-exit fades'
-);
+assert.match(source, /openDoor\('grimmerglen', grimmerglenUnlocked\(\), enterGrimmerglen,/, 'Grimmerglen Yes must use the single world-exit transition');
 
 console.log('Karasuki Grimmerglen transition audit passed: popup/exiting guards freeze the world and Yes uses one exit transition.');

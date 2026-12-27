@@ -47,6 +47,8 @@ const SESSION = {
     'muenba_return_room', 'utsuroba_return_room', 'uhibon-lang',
     // World -> profile -> world round trip (js/core/world-return.js).
     'booha_world_profile_return'],
+  // This tab found Karasuki slow, so it starts light next time (no student data).
+  device: ['booha_karasuki_slow'],
   // An unscoped ending marker has no identifiable student owner.
   retired: ['booha_talk_house_gone_pending'],
   // Sync session restore record, bound to a fingerprint of the current token.

@@ -261,7 +261,7 @@
       m.x += m.vx * dt; m.y += m.vy * dt; m.t += dt;
       if (Math.abs(m.vx) > 7) face(w, m, who, m.vx * 9);
       m.lean = -m.vx * 0.004; m.tall = 1 + Math.sin(m.t * 1.3) * 0.012;
-      if (m.puffs.length < 14 && Math.random() < dt * 7) {
+      if (m.puffs.length < (low ? 5 : 14) && Math.random() < dt * 7) {
         m.puffs.push({ x: m.x + (Math.random() - 0.5) * w.size * 0.6, y: m.y - Math.random() * w.size * 0.9, r: 9 + Math.random() * 11, t: now });
       }
     },
@@ -457,7 +457,7 @@
       const many = near < 230 || m.wait < 0; if (m.wait < -4) m.wait = between(who.rest);
       m.rear += ((many ? 1 : 0) - m.rear) * Math.min(1, dt * 0.9);
       m.tall = 1 - Math.pow(Math.max(0, Math.sin(m.t * 0.9)), 6) * 0.06;      // the same small bow, for no reason
-      m.ghosts = m.rear < 0.02 ? [] : BEHIND.map((p, n) => ({ x: m.x + p[0], y: m.y + p[1], alpha: (n < 2 ? 0.46 : 0.26) * m.rear }));
+      m.ghosts = m.rear < 0.02 ? [] : BEHIND.slice(0, low ? 2 : 4).map((p, n) => ({ x: m.x + p[0], y: m.y + p[1], alpha: (n < 2 ? 0.46 : 0.26) * m.rear }));
     },
     // Woozlebock flies over and lands beside Booha when he has gone quiet.
     fly(w, m, who, dt, booha, near, now) {
@@ -643,6 +643,10 @@
     return list.slice().sort((a, b) => feet(a) - feet(b));
   }
 
+  // A slow device: less smoke, and two behind Yukan, not four.
+  let low = false;
+  function quality(isLow) { low = !!isLow; }
+
   /* ── drawing ── */
   let soft = null;
   function smudge(ctx, rgb, x, y, rx, ry, alpha) {
@@ -689,5 +693,5 @@
     return clamp(m.alpha, 0, 1) * (m.hopAt ? clamp((now - m.hopAt) / 150, 0.2, 1) : 1);
   }
 
-  window.KarasukiWandererMoves = Object.freeze({ PEOPLE, PATHS, STAYS, tick, carry, roaming, tapHalf, inOrder, drawUnder, pose, sizeAt, homeFeet });
+  window.KarasukiWandererMoves = Object.freeze({ PEOPLE, PATHS, STAYS, tick, carry, roaming, tapHalf, inOrder, drawUnder, pose, quality, sizeAt, homeFeet });
 })();

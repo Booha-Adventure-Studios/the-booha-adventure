@@ -672,8 +672,8 @@
     },
     {
       "path": "tests/karasuki-arrival.test.cjs",
-      "status": "superseded",
-      "reason": "Historical arrival-hook assertion no longer matches the current Karasuki arrival implementation."
+      "status": "verify",
+      "reason": "Arriving in Karasuki: the first meeting, hello again in a new week, what woke up, and coming back to the door he left by."
     },
     {
       "path": "tests/serve-preview.cjs",

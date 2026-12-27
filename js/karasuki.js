@@ -29,7 +29,10 @@
   const LOW_POWER_HINT  = Boolean(
     (typeof navigator !== 'undefined' && navigator.connection && navigator.connection.saveData)
     || (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    || wasSlow()
   );
+  // Finding out takes 24 slow seconds, so a slow device is remembered until the tab closes.
+  function wasSlow() { try { return sessionStorage.getItem('booha_karasuki_slow') === '1'; } catch (_) { return false; } }
   let   perfTier        = LOW_POWER_HINT ? 'low' : 'high';
   let   shadowsEnabled  = perfTier !== 'low';
   const worldPerf = window.BoohaPerformance.create({
@@ -38,7 +41,8 @@
     onTierChange: tier => {
       perfTier = tier;
       shadowsEnabled = tier !== 'low';
-      resizeCanvas();
+      try { if (tier === 'low') sessionStorage.setItem('booha_karasuki_slow', '1'); else sessionStorage.removeItem('booha_karasuki_slow'); } catch (_) {}
+      drawingQuality(); resizeCanvas();
     },
   });
 
@@ -93,7 +97,6 @@ const HAPPY_HOUSE_PORTAL = {
  
   let happyHouseCooldownUntil = 0;
 
-  
   const UTSUROBA_PORTAL = {
     roomId  : "room_15",
     x       : 381,
@@ -137,9 +140,7 @@ const HAPPY_HOUSE_PORTAL = {
   let   wandererPopCooldownUntil    = 0;
   let   utsurobaCooldownUntil       = 0;
   let   muenbaCooldownUntil         = 0;
-  let   muenbaPopOverlay             = null;
   let   grimmerglenCooldownUntil    = 0;
-  let   grimmerglenPopOverlay       = null;
   let   observerPopCooldownUntil    = 0;
 
   /* ═══════════════════════════════════════════
@@ -147,9 +148,6 @@ const HAPPY_HOUSE_PORTAL = {
   ═══════════════════════════════════════════ */
 
   const MONTH_COLORS = window.BoohaSkins.MONTH_COLORS;
-
-  function monthPrimary(w)   { return window.BoohaSkins.monthColorsForWeek(w)[0]; }
-  function monthSecondary(w) { return window.BoohaSkins.monthColorsForWeek(w)[1]; }
 
   function roomColorPair(roomId) {
     const n = parseInt((roomId || "room_01").replace(/\D/g,""), 10) || 1;
@@ -169,9 +167,6 @@ const HAPPY_HOUSE_PORTAL = {
     }
     return 1;
   }
-  const boohaWeek = academicWeek();
-  const primary   = monthPrimary(boohaWeek);
-  const secondary = monthSecondary(boohaWeek);
 
   const NPP_RADIUS = 40;
 
@@ -1013,13 +1008,13 @@ const HAPPY_HOUSE_PORTAL = {
 
       if (memoryBoxImg.complete && memoryBoxImg.naturalWidth > 0) {
         ctx.globalAlpha = 0.96;
-        ctx.shadowBlur = 17 + pulse2 * 9;
+        ctx.shadowBlur = shadowsEnabled ? 17 + pulse2 * 9 : 0;
         ctx.shadowColor = colors.shadow;
         ctx.drawImage(memoryBoxImg, left, top, boxW, boxH);
       } else {
         // Keep the pickup visible for the brief image-load race on first entry.
         ctx.globalAlpha = 0.9;
-        ctx.shadowBlur = 14;
+        ctx.shadowBlur = shadowsEnabled ? 14 : 0;
         ctx.fillStyle = colors.coreMid;
         roundedRectPath(left, top, boxW, boxH, 6);
         ctx.fill();
@@ -1068,7 +1063,7 @@ const HAPPY_HOUSE_PORTAL = {
         ctx.save();
         ctx.globalAlpha = alpha;
         ctx.fillStyle = `rgba(${colors.glowRGBA},1)`;
-        ctx.shadowBlur = 7; ctx.shadowColor = colors.shadow;
+        ctx.shadowBlur = shadowsEnabled ? 7 : 0; ctx.shadowColor = colors.shadow;
         const size = 3 + t * 1.8;
         ctx.translate(px, py);
         ctx.rotate(Math.PI / 4);
@@ -1423,8 +1418,6 @@ const HAPPY_HOUSE_PORTAL = {
   // Relative, like every other asset: local testing loads local art and the
   // service worker caches it under the app's own origin.
   const WANDERER_IMG_BASE = 'assets/img/wanderers/';
-  const DRIFT_SPEED      = 0.28;
-  const DRIFT_STOP_DIST  = 90;
 
   // Wanderer halo, sprite, glitter and reveal: js/karasuki-wanderer-draw.js.
   // If it failed to load, drawWandererPlain shows the intended poses instead.
@@ -1953,237 +1946,30 @@ const HAPPY_HOUSE_PORTAL = {
     ctx.drawImage(img, w.rx - dw * k / 2, w.ry + dh / 2 - dh * k, dw * k, dh * k);
   }
 
-
   /* ═══════════════════════════════════════════
      WORLD POPUP — shared shell for every destination
      confirm dialog (locked games, Happy House, Utsuroba,
      profile). One responsive, bilingual template themed
      per call, instead of four hand-copied implementations.
   ═══════════════════════════════════════════ */
-  const WPOP_LOCK_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>';
-
-  function wpopMarkup(p) {
-    return `
-      <div id="${p}-box" class="wpop-box" role="dialog" aria-modal="true" aria-labelledby="${p}-title-en">
-        <div class="wpop-shimmer"></div>
-        <div class="wpop-corner wpop-corner--tl"></div>
-        <div class="wpop-corner wpop-corner--tr"></div>
-        <div class="wpop-corner wpop-corner--bl"></div>
-        <div class="wpop-corner wpop-corner--br"></div>
-        <button id="${p}-close" class="wpop-close" type="button" aria-label="Close / 閉じる">&#10005;</button>
-        <div id="${p}-icon-wrap" class="wpop-icon-wrap">
-          <img id="${p}-icon-img" alt="" style="display:none;" />
-          <div id="${p}-icon-orb" class="wpop-icon-orb" style="display:none;"></div>
-          <div id="${p}-lock-badge" class="wpop-lock-badge" style="display:none;" aria-hidden="true">${WPOP_LOCK_SVG}</div>
-        </div>
-        <p id="${p}-eyebrow-en" class="wpop-eyebrow-en"></p>
-        <p id="${p}-eyebrow-jp" class="wpop-eyebrow-jp"></p>
-        <h2 id="${p}-title-en" class="wpop-title-en"></h2>
-        <p id="${p}-title-jp" class="wpop-title-jp"></p>
-        <p id="${p}-body-en" class="wpop-body-en"></p>
-        <p id="${p}-body-jp" class="wpop-body-jp"></p>
-        <div id="${p}-actions" class="wpop-actions"></div>
-      </div>`;
-  }
-
-  function wpopSetText(el, text) {
-    if (!el) return;
-    if (text) { el.textContent = text; el.style.display = ''; }
-    else      { el.textContent = '';   el.style.display = 'none'; }
-  }
-
-  function wpopSetIconImage(prefix, src, alt, variant) {
-    const img = document.getElementById(prefix + '-icon-img');
-    const orb = document.getElementById(prefix + '-icon-orb');
-    const wrap = document.getElementById(prefix + '-icon-wrap');
-    if (wrap) {
-      wrap.classList.add('image-mode');
-      wrap.classList.remove('orb-mode', 'image-feed', 'image-blocks', 'image-invaders',
-        'image-destruction', 'image-happy', 'image-utsuroba', 'image-profile', 'image-grimmerglen');
-      if (variant) wrap.classList.add(variant);
-    }
-    if (orb) orb.style.display = 'none';
-    if (img) { img.src = src; img.alt = alt || ''; img.style.display = ''; }
-  }
-
-  function wpopSetIconOrb(prefix, background, glow) {
-    const img = document.getElementById(prefix + '-icon-img');
-    const orb = document.getElementById(prefix + '-icon-orb');
-    const wrap = document.getElementById(prefix + '-icon-wrap');
-    if (wrap) { wrap.classList.add('orb-mode'); wrap.classList.remove('image-mode'); }
-    if (img) img.style.display = 'none';
-    if (orb) {
-      orb.style.display    = '';
-      orb.style.background = background;
-      orb.style.boxShadow  = glow || '';
-    }
-  }
-
-  function wpopSetLock(prefix, show) {
-    const badge = document.getElementById(prefix + '-lock-badge');
-    if (badge) badge.style.display = show ? 'flex' : 'none';
-  }
-
-  function wpopButton(en, jp, onClick) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'wpop-btn';
-    b.innerHTML = `<span>${en}</span><span class="wbtn-jp">${jp}</span>`;
-    b.addEventListener('click', event => {
-      if (window.UtsuSfx && typeof window.UtsuSfx.buttonPress === 'function') window.UtsuSfx.buttonPress();
-      if (typeof onClick === 'function') onClick(event);
-    });
-    return b;
-  }
-
-  function wpopSetActions(prefix, buttons) {
-    const el = document.getElementById(prefix + '-actions');
-    if (!el) return;
-    el.innerHTML = '';
-    buttons.forEach(cfg => {
-      const b = wpopButton(cfg.en, cfg.jp, cfg.onClick);
-      if (cfg.border)     b.style.border     = cfg.border;
-      if (cfg.color)      b.style.color      = cfg.color;
-      if (cfg.background) b.style.background = cfg.background;
-      if (cfg.boxShadow)  b.style.boxShadow  = cfg.boxShadow;
-      el.appendChild(b);
-    });
-  }
-
-  // Applies an accent-color theme to a popup box: border, glow,
-  // the shimmer bar / corner CSS vars, and the title color.
-  function wpopThemeBox(prefix, theme) {
-    const box = document.getElementById(prefix + '-box');
-    if (!box) return;
-    box.style.background = theme.bg;
-    box.style.border     = `1px solid ${theme.border}`;
-    box.style.boxShadow  = theme.shadow ||
-      `0 0 0 1px ${theme.accent1}44,0 0 40px ${theme.glow1},0 0 90px ${theme.glow2},inset 0 0 50px rgba(0,0,0,.5)`;
-    box.style.setProperty('--wc1', theme.accent1);
-    box.style.setProperty('--wc2', theme.accent2 || theme.accent1);
-    const titleEn = document.getElementById(prefix + '-title-en');
-    if (titleEn) { titleEn.style.color = theme.accent1; titleEn.style.textShadow = `0 0 16px ${theme.accent1}99`; }
-    const eyebrowEn = document.getElementById(prefix + '-eyebrow-en');
-    if (eyebrowEn) eyebrowEn.style.color = theme.accent1;
-  }
-
-  function openWpopOverlay(overlay, bg) {
-    overlay.style.display    = 'flex';
-    overlay.style.background = bg || 'rgba(0,0,0,0.86)';
-    state.clickTarget = null;
-    if (window.UtsuSfx && typeof window.UtsuSfx.popupOpen === 'function') window.UtsuSfx.popupOpen();
-  }
-
-  function closeWpopOverlay(overlay, delay) {
-    overlay.style.background = 'rgba(0,0,0,0)';
-    if (window.UtsuSfx && typeof window.UtsuSfx.popupClose === 'function') window.UtsuSfx.popupClose();
-    setTimeout(() => { overlay.style.display = 'none'; }, delay || 300);
-  }
 
   /* ═══════════════════════════════════════════
      BONUS TREES
   ═══════════════════════════════════════════ */
   const BONUS_TREES = [
-    { id:'booha_invaders',      roomId:'room_07', x:1019, y:381, r:44, url:'booha_invaders.html', label:'INVADERS', color:'#44ff88', theme:'invaders', nameEN:'Booha Invaders',  nameJP:'ブーハー・インベーダーズ', nameKanji:'侵略者', descUnlocked:'You\'ve unlocked this game! Do you want to play?', descUnlockedJP:'このゲームがつかえます！あそびますか？', descUnlockedKanji:'このゲームが使えます。遊びますか？', descLocked:'It is still asleep. Get 2 stars in all nine games this week to wake it.', descLockedJP:'まだ ねむっているよ。こんしゅうの9つのゲームで、ぜんぶほしを2つとると、目をさますよ。', descLockedKanji:'まだ ねむっているよ。今週の9つのゲームで、ぜんぶ星を2つ取ると、目をさますよ。' },
-    { id:'booha_blocks',       roomId:'room_02', x:1084, y:365,  r:44, url:'booha_blocks.html',       label:'BLOCKS',      color:'#44aaff', theme:'blocks',      nameEN:'Booha Blocks',       nameJP:'ブーハー・ブロック',       nameKanji:'積木',   descUnlocked:'You\'ve unlocked this game! Do you want to play?', descUnlockedJP:'このゲームがつかえます！あそびますか？', descUnlockedKanji:'このゲームが使えます。遊びますか？', descLocked:'It is still asleep. Get 2 stars in all nine games this week to wake it.', descLockedJP:'まだ ねむっているよ。こんしゅうの9つのゲームで、ぜんぶほしを2つとると、目をさますよ。', descLockedKanji:'まだ ねむっているよ。今週の9つのゲームで、ぜんぶ星を2つ取ると、目をさますよ。' },
-    { id:'feed_booha',         roomId:'room_10', x:346,  y:389,  r:44, url:'feed_booha.html',         label:'FEED',        color:'#ff88cc', theme:'feed',        nameEN:'Feed Booha',         nameJP:'ブーハーにキャンディをあげよう', nameKanji:'給食', descUnlocked:'You\'ve unlocked this game! Do you want to play?', descUnlockedJP:'このゲームがつかえます！あそびますか？', descUnlockedKanji:'このゲームが使えます。遊びますか？', descLocked:'It is still asleep. Get 2 stars in all nine games this week to wake it.', descLockedJP:'まだ ねむっているよ。こんしゅうの9つのゲームで、ぜんぶほしを2つとると、目をさますよ。', descLockedKanji:'まだ ねむっているよ。今週の9つのゲームで、ぜんぶ星を2つ取ると、目をさますよ。' },
-    { id:'booha_destruction',  roomId:'room_12', x:986,  y:361,  r:44, url:'booha_destruction.html',  label:'DESTROY',     color:'#ff6644', theme:'destruction', nameEN:'Booha Destruction',  nameJP:'ブーハー・デストラクション',   nameKanji:'破壊', descUnlocked:'You\'ve unlocked this game! Do you want to play?', descUnlockedJP:'このゲームがつかえます！あそびますか？', descUnlockedKanji:'このゲームが使えます。遊びますか？', descLocked:'It is still asleep. Get 2 stars in all nine games this week to wake it.', descLockedJP:'まだ ねむっているよ。こんしゅうの9つのゲームで、ぜんぶほしを2つとると、目をさますよ。', descLockedKanji:'まだ ねむっているよ。今週の9つのゲームで、ぜんぶ星を2つ取ると、目をさますよ。' },
-    { id:'booha_dash',         roomId:'room_11', x:506,  y:416,  r:44, url:'booha-dash/play.html?from=karasuki', label:'DASH', color:'#ffd27a', theme:'dash', nameEN:'Booha Dash', nameJP:'ブーハー・ダッシュ', nameKanji:'疾走', descUnlocked:'You\'ve unlocked this game! Do you want to play?', descUnlockedJP:'このゲームがつかえます！あそびますか？', descUnlockedKanji:'このゲームが使えます。遊びますか？', descLocked:'It is still asleep. Get 2 stars in all nine games this week to wake it.', descLockedJP:'まだ ねむっているよ。こんしゅうの9つのゲームで、ぜんぶほしを2つとると、目をさますよ。', descLockedKanji:'まだ ねむっているよ。今週の9つのゲームで、ぜんぶ星を2つ取ると、目をさますよ。' },
+    { id:'booha_invaders', roomId:'room_07', x:1019, y:381, r:44, url:'booha_invaders.html' },
+    { id:'booha_blocks', roomId:'room_02', x:1084, y:365, r:44, url:'booha_blocks.html' },
+    { id:'feed_booha', roomId:'room_10', x:346, y:389, r:44, url:'feed_booha.html' },
+    { id:'booha_destruction', roomId:'room_12', x:986, y:361, r:44, url:'booha_destruction.html' },
+    { id:'booha_dash', roomId:'room_11', x:506, y:416, r:44, url:'booha-dash/play.html?from=karasuki' },
    ];
 
-  let bonusPopOverlay     = null;
-  let bonusPopCurrentTree = null;
-
-  const BONUS_THEMES = {
-    invaders: { bg:'#060e0a', border:'#1a3d20', accent1:'#44ff88', accent2:'#ff9922', accent3:'#22ffcc', glow1:'rgba(68,255,136,.55)', glow2:'rgba(255,153,34,.35)', btnBorder:'rgba(68,255,136,.85)', btnColor:'#ccffdd', orbColors:['#44ff88','#22bb55','#ff9922'] },
-    blocks:   { bg:'#060812', border:'#1a1a40', accent1:'#44aaff', accent2:'#aa44ff', accent3:'#88ddff', glow1:'rgba(68,170,255,.60)', glow2:'rgba(170,68,255,.40)', btnBorder:'rgba(68,170,255,.85)', btnColor:'#cce8ff', orbColors:['#44aaff','#aa44ff','#88ddff'] },
-   mystery:     { bg:'#080810', border:'#3a1055', accent1:'#cc88ff', accent2:'#ffcc44', accent3:'#ffaacc', glow1:'rgba(160,40,220,.55)', glow2:'rgba(255,200,68,.3)',  btnBorder:'rgba(160,70,210,.9)',  btnColor:'#e8d8ff', orbColors:['#cc88ff','#aa44cc','#ffcc44'] },
-    feed:        { bg:'#0e0610', border:'#3d1a30', accent1:'#ff88cc', accent2:'#ffaaee', accent3:'#ffccee', glow1:'rgba(255,136,204,.55)', glow2:'rgba(255,170,238,.35)', btnBorder:'rgba(255,136,204,.85)', btnColor:'#ffddee', orbColors:['#ff88cc','#ee44aa','#ffaaee'] },
-    destruction: { bg:'#0e0800', border:'#3d1a00', accent1:'#ff6644', accent2:'#ffaa22', accent3:'#ffcc88', glow1:'rgba(255,102,68,.55)',  glow2:'rgba(255,170,34,.35)',  btnBorder:'rgba(255,102,68,.85)',  btnColor:'#ffddcc', orbColors:['#ff6644','#cc3311','#ffaa22'] },
-    dash: { bg:'#100d24', border:'#604425', accent1:'#ffd27a', accent2:'#aa7cf2', accent3:'#ffe5b8', glow1:'rgba(255,210,122,.55)', glow2:'rgba(170,124,242,.35)', btnBorder:'rgba(255,210,122,.85)', btnColor:'#fff0cc', orbColors:['#ffd27a','#9f71df','#ff9d5c'] },
-  };
-
-  const BONUS_POP_IMAGES = {
-    booha_destruction: { src: 'assets/destruction/optimized/booha_helmet_256.webp', alt: 'Booha helmet' },
-    booha_dash:        { src: 'booha-dash/art/lantern.webp',                   alt: 'Booha Dash lantern' },
-    feed_booha:        { src: 'assets/feed/boo-eat.webp',                      alt: 'Booha eating' },
-    booha_invaders:    { src: 'assets/invaders/bug-1.webp',                     alt: 'Booha invader' },
-    booha_blocks:      { src: 'assets/blocks/red_block.webp',                   alt: 'Red block' },
-  };
-
-  function injectBonusPopOverlay() {
-    if (bonusPopOverlay) return;
-    bonusPopOverlay = document.createElement('div');
-    bonusPopOverlay.id = 'bonus-pop-overlay';
-    bonusPopOverlay.className = 'wpop-overlay';
-    bonusPopOverlay.innerHTML = wpopMarkup('bonus-pop');
-    document.body.appendChild(bonusPopOverlay);
-    document.getElementById('bonus-pop-close').addEventListener('click', closeBonusPop);
-    bonusPopOverlay.addEventListener('click', e => { if (e.target === bonusPopOverlay) closeBonusPop(); });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && isBonusPopOpen()) closeBonusPop(); });
-  }
-
   function openBonusPop(tree) {
-    if (openDoor(tree.id, _bonusUnlocked(tree.id), () => {
+    openDoor(tree.id, _bonusUnlocked(tree.id), () => {
       try { sessionStorage.setItem('booha_bonus_return_room', tree.roomId); } catch (_) {}
       window.location.href = tree.url;
-    }, () => { bonusPopCooldownUntil = performance.now() + POPUP_COOLDOWN_MS; })) return;
-    bonusPopCurrentTree = tree;
-    const unlocked = _bonusUnlocked(tree.id);
-    if (!unlocked && window.UtsuSfx && typeof window.UtsuSfx.lockedRattle === 'function') window.UtsuSfx.lockedRattle();
-    const t = BONUS_THEMES[tree.theme] || BONUS_THEMES.mystery;
-    wpopThemeBox('bonus-pop', t);
-
-    const bonusImage = BONUS_POP_IMAGES[tree.id];
-    if (bonusImage) {
-      wpopSetIconImage('bonus-pop', bonusImage.src, bonusImage.alt, `image-${tree.theme}`);
-    } else {
-      wpopSetIconOrb('bonus-pop',
-        `radial-gradient(circle at 35% 32%,#ffffff,${t.orbColors[0]},${t.orbColors[1]})`,
-        `0 0 14px ${t.orbColors[0]}cc,0 0 32px ${t.orbColors[0]}88,0 0 60px ${t.orbColors[1]}55`);
-    }
-    wpopSetLock('bonus-pop', !unlocked);
-
-    wpopSetText(document.getElementById('bonus-pop-eyebrow-en'), unlocked ? 'GAME UNLOCKED' : 'GAME LOCKED');
-    const eyebrowJp = document.getElementById('bonus-pop-eyebrow-jp');
-    wpopSetText(eyebrowJp, unlocked ? 'ゲーム解放ずみ' : 'ゲームはロック中');
-    eyebrowJp.style.color = t.accent3;
-
-    wpopSetText(document.getElementById('bonus-pop-title-en'), tree.nameEN);
-    const jpEl = document.getElementById('bonus-pop-title-jp');
-    wpopSetText(jpEl, tree.nameJP);
-    jpEl.style.color = t.accent3;
-
-    const bodyEn = document.getElementById('bonus-pop-body-en');
-    const bodyJp = document.getElementById('bonus-pop-body-jp');
-    bodyEn.style.color = '#ffffff'; bodyJp.style.color = '#ffffff';
-    if (unlocked) { wpopSetText(bodyEn, tree.descUnlocked); wpopSetText(bodyJp, tree.descUnlockedJP); }
-    else          { wpopSetText(bodyEn, tree.descLocked);   wpopSetText(bodyJp, tree.descLockedJP);   }
-
-    if (unlocked) {
-      wpopSetActions('bonus-pop', [
-        { en: 'Yes', jp: 'はい', border: `1.5px solid ${t.btnBorder}`, color: t.btnColor, background: `${t.accent1}1e`,
-          onClick: () => { try { sessionStorage.setItem('booha_bonus_return_room', tree.roomId); } catch(_) {} window.location.href = tree.url; } },
-        { en: 'No', jp: 'いいえ', border: `1.5px solid ${t.accent1}44`, color: `${t.accent3}99`,
-          onClick: closeBonusPop }
-      ]);
-    } else {
-      wpopSetActions('bonus-pop', [
-        { en: 'OK', jp: 'わかった', border: `1.5px solid ${t.btnBorder}`, color: t.btnColor, background: `${t.accent1}1e`,
-          onClick: closeBonusPop }
-      ]);
-    }
-
-    openWpopOverlay(bonusPopOverlay, 'rgba(0,0,0,0.85)');
+    }, () => { bonusPopCooldownUntil = performance.now() + POPUP_COOLDOWN_MS; });
   }
-
-  function closeBonusPop() {
-    closeWpopOverlay(bonusPopOverlay, 300);
-    bonusPopCurrentTree   = null;
-    bonusPopCooldownUntil = performance.now() + POPUP_COOLDOWN_MS;
-  }
-
-  function isBonusPopOpen() { return bonusPopOverlay && bonusPopOverlay.style.display === 'flex'; }
 
   function _bonusUnlocked(bonusId) {
     if (window.__devAllGames) return true;
@@ -2193,15 +1979,6 @@ const HAPPY_HOUSE_PORTAL = {
 
   function handleBonusTreeInteraction(tree) { openBonusPop(tree); }
 
-  function checkBonusTrees() {
-    if (performance.now() < bonusPopCooldownUntil) return;
-    const trees = BONUS_TREES.filter(t => t.roomId === state.roomId);
-    if (!trees.length || state.distMovedSinceSpawn < ARROW_MOVE_THRESHOLD) return;
-    for (const tree of trees) {
-      if (Math.hypot(state.x - tree.x, state.y - tree.y) <= tree.r) { handleBonusTreeInteraction(tree); state.clickTarget = null; return; }
-    }
-  }
-
   function clickBonusTree(worldX, worldY) {
     if (performance.now() < bonusPopCooldownUntil) return false;
     const trees = BONUS_TREES.filter(t => t.roomId === state.roomId);
@@ -2209,243 +1986,16 @@ const HAPPY_HOUSE_PORTAL = {
     return false;
   }
 
-  function drawBonusTrees(now) {
-    const trees = BONUS_TREES.filter(t => t.roomId === state.roomId);
-    if (!trees.length) return;
-    const sec = now / 1000;
-    const moveReveal = Math.min(1, state.distMovedSinceSpawn / ARROW_MOVE_THRESHOLD);
-    trees.forEach(tree => {
-      const unlocked = _bonusUnlocked(tree.id);
-      const t        = BONUS_THEMES[tree.theme] || BONUS_THEMES.mystery;
-      const pulse    = 0.5 + 0.5 * Math.sin(sec * 2.1);
-      const pulse2   = 0.5 + 0.5 * Math.sin(sec * 1.4 + 1.1);
-      const bounce   = Math.sin(sec * 1.8) * 6;
-      ctx.save();
-      if (unlocked) {
-        const cloud = ctx.createRadialGradient(tree.x, tree.y + bounce, 0, tree.x, tree.y + bounce, 88);
-        cloud.addColorStop(0, t.accent1+'55'); cloud.addColorStop(0.4, t.accent1+'22'); cloud.addColorStop(0.7, t.accent2+'11'); cloud.addColorStop(1, 'transparent');
-        ctx.globalAlpha = moveReveal * (0.55 + pulse * 0.3); ctx.fillStyle = cloud;
-        ctx.beginPath(); ctx.arc(tree.x, tree.y + bounce, 88, 0, Math.PI * 2); ctx.fill();
-        const mid = ctx.createRadialGradient(tree.x, tree.y + bounce, 14, tree.x, tree.y + bounce, 52);
-        mid.addColorStop(0, 'transparent'); mid.addColorStop(0.4, t.accent2+'33'); mid.addColorStop(0.7, t.accent2+'55'); mid.addColorStop(1, 'transparent');
-        ctx.globalAlpha = moveReveal * (0.4 + pulse2 * 0.3); ctx.fillStyle = mid;
-        ctx.beginPath(); ctx.arc(tree.x, tree.y + bounce, 52, 0, Math.PI * 2); ctx.fill();
-        for (let i = 0; i < 6; i++) {
-          const ring = i < 3 ? 28 : 42; const speed = i < 3 ? 0.9 : -0.6;
-          const angle = sec * speed + (i / 3) * Math.PI * 2;
-          const sx = tree.x + Math.cos(angle) * ring; const sy = tree.y + bounce + Math.sin(angle) * ring;
-          const twinkle = 0.4 + 0.6 * Math.abs(Math.sin(sec * 5.5 + i * 1.3));
-          const sCol    = i % 2 === 0 ? t.accent1 : t.accent2;
-          ctx.globalAlpha = moveReveal * twinkle * (0.7 + pulse * 0.25);
-          ctx.fillStyle = sCol; ctx.shadowBlur = 8; ctx.shadowColor = sCol;
-          ctx.beginPath(); ctx.arc(sx, sy, 1.8 + pulse * 0.8, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
-        }
-        const coreR = 10 + pulse * 5;
-        const core  = ctx.createRadialGradient(tree.x - 2, tree.y + bounce - 2, 0, tree.x, tree.y + bounce, coreR * 1.8);
-        core.addColorStop(0, '#ffffff'); core.addColorStop(0.25, t.accent1); core.addColorStop(0.6, t.accent2+'aa'); core.addColorStop(1, 'transparent');
-        ctx.globalAlpha = moveReveal * (0.92 + pulse * 0.07); ctx.shadowBlur = 24 + pulse * 18; ctx.shadowColor = t.accent1;
-        ctx.fillStyle = core; ctx.beginPath(); ctx.arc(tree.x, tree.y + bounce, coreR * 1.8, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
-        
-      } else {
-  const t      = BONUS_THEMES[tree.theme] || BONUS_THEMES.mystery;
-  const pulse  = 0.5 + 0.5 * Math.sin(sec * 1.4);
-  const bounce = Math.sin(sec * 1.4) * 4;
-  const lockGlow = ctx.createRadialGradient(tree.x, tree.y + bounce, 0, tree.x, tree.y + bounce, 55);
-  lockGlow.addColorStop(0, t.accent1 + '28');
-  lockGlow.addColorStop(0.5, t.accent1 + '0e');
-  lockGlow.addColorStop(1, 'transparent');
-  ctx.globalAlpha = moveReveal * (0.5 + pulse * 0.2); ctx.fillStyle = lockGlow;
-  ctx.beginPath(); ctx.arc(tree.x, tree.y + bounce, 55, 0, Math.PI * 2); ctx.fill();
-  const coreR = 6 + pulse * 2;
-  const core  = ctx.createRadialGradient(tree.x, tree.y + bounce, 0, tree.x, tree.y + bounce, coreR);
-  core.addColorStop(0, '#ffffff');
-  core.addColorStop(0.4, t.accent1 + '88');
-  core.addColorStop(1, 'transparent');
-  ctx.globalAlpha = moveReveal * (0.28 + pulse * 0.12);
-  ctx.shadowBlur = 10 + pulse * 6; ctx.shadowColor = t.accent1;
-  ctx.fillStyle = core; ctx.beginPath(); ctx.arc(tree.x, tree.y + bounce, coreR, 0, Math.PI * 2); ctx.fill();
-  ctx.shadowBlur = 0;
-  ctx.globalAlpha = moveReveal * (0.18 + pulse * 0.08);
-  ctx.strokeStyle = t.accent1 + '55'; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.arc(tree.x, tree.y + bounce, 18, 0, Math.PI * 2); ctx.stroke();
-}
-      
-      ctx.restore();
-    });
-  }
-
  /* ═══════════════════════════════════════════
      HAPPY HOUSE PORTAL
   ═══════════════════════════════════════════ */
- 
-  // Warm amber/coral funhouse palette — was an exact copy of the profile
-  // portal's colors, so the two were visually indistinguishable on the map.
-  const HAPPY_HOUSE_PORTAL_COLORS = ['#ff9a3c','#ffcf5c','#ff5e7e','#ff7b54','#ffb347','#ff477e'];
- 
-  function drawHappyHouseOrb(now) {
-    if (state.roomId !== HAPPY_HOUSE_PORTAL.roomId) return;
-    const sec    = now / 1000;
-    const cx     = HAPPY_HOUSE_PORTAL.x;
-    const cy     = HAPPY_HOUSE_PORTAL.y;
-    const moveReveal = Math.min(1, state.distMovedSinceSpawn / ARROW_MOVE_THRESHOLD);
- 
-    const cycleT = (sec * 0.28) % HAPPY_HOUSE_PORTAL_COLORS.length;
-    const idx0   = Math.floor(cycleT) % HAPPY_HOUSE_PORTAL_COLORS.length;
-    const idx1   = (idx0 + 1) % HAPPY_HOUSE_PORTAL_COLORS.length;
-    const t      = cycleT - Math.floor(cycleT);
-    const col    = lerpHex(HAPPY_HOUSE_PORTAL_COLORS[idx0], HAPPY_HOUSE_PORTAL_COLORS[idx1], t);
-    const col2   = lerpHex(
-      HAPPY_HOUSE_PORTAL_COLORS[(idx1 + 1) % HAPPY_HOUSE_PORTAL_COLORS.length],
-      HAPPY_HOUSE_PORTAL_COLORS[(idx1 + 2) % HAPPY_HOUSE_PORTAL_COLORS.length], t
-    );
- 
-    const pulse  = 0.5 + 0.5 * Math.sin(sec * 2.6);
-    const pulse2 = 0.5 + 0.5 * Math.sin(sec * 1.8 + 1.2);
-    const bob    = Math.sin(sec * 1.4) * 5;
- 
-    ctx.save();
- 
-    // Outer ambient glow
-    const ambient = ctx.createRadialGradient(cx, cy + bob, 0, cx, cy + bob, 72);
-    ambient.addColorStop(0,   col + '00');
-    ambient.addColorStop(0.3, col + '28');
-    ambient.addColorStop(0.6, col + '44');
-    ambient.addColorStop(1,   'transparent');
-    ctx.globalAlpha = moveReveal * (0.55 + pulse * 0.35);
-    ctx.fillStyle   = ambient;
-    ctx.beginPath(); ctx.arc(cx, cy + bob, 72, 0, Math.PI * 2); ctx.fill();
- 
-    // Secondary colour cloud
-    const cloud2 = ctx.createRadialGradient(cx, cy + bob, 0, cx, cy + bob, 52);
-    cloud2.addColorStop(0,    col2 + '00');
-    cloud2.addColorStop(0.25, col2 + '22');
-    cloud2.addColorStop(0.55, col2 + '38');
-    cloud2.addColorStop(1,    'transparent');
-    ctx.globalAlpha = moveReveal * (0.4 + pulse2 * 0.3);
-    ctx.fillStyle   = cloud2;
-    ctx.beginPath(); ctx.arc(cx, cy + bob, 52, 0, Math.PI * 2); ctx.fill();
- 
-    // Energy ring
-    const innerR = 10 + pulse * 6;
-    const energy = ctx.createRadialGradient(cx, cy + bob, 0, cx, cy + bob, innerR * 2.8);
-    energy.addColorStop(0,    'transparent');
-    energy.addColorStop(0.25, col + '55');
-    energy.addColorStop(0.55, col + 'cc');
-    energy.addColorStop(0.75, col + '66');
-    energy.addColorStop(1,    'transparent');
-    ctx.globalAlpha = moveReveal * (0.85 + pulse * 0.13);
-    ctx.shadowBlur  = 18 + pulse * 16; ctx.shadowColor = col;
-    ctx.fillStyle   = energy;
-    ctx.beginPath(); ctx.arc(cx, cy + bob, innerR * 2.8, 0, Math.PI * 2); ctx.fill();
-    ctx.shadowBlur  = 0;
- 
-    // Orbiting confetti — alternating dots and tiny tumbling squares,
-    // a festive funhouse touch distinct from the profile portal's
-    // plain energy-dot ring (the two used to share this exact loop).
-    const dotCount = 8;
-    for (let d = 0; d < dotCount; d++) {
-      const ringR  = 18 + pulse * 4 + (d % 2) * 8;
-      const speed  = d % 2 === 0 ? 0.7 : -0.5;
-      const angle  = (sec * speed) + (d / dotCount) * Math.PI * 2;
-      const dx     = cx + Math.cos(angle) * ringR;
-      const dy     = cy + bob + Math.sin(angle) * ringR;
-      const sparkA = 0.3 + 0.7 * Math.abs(Math.sin(sec * 2.5 + d * 0.8));
-      const sparkR = 1.4 + pulse * 1.1;
-      ctx.globalAlpha = moveReveal * sparkA;
-      const sparkCol = d % 2 === 0 ? col : col2;
-      ctx.fillStyle  = sparkCol; ctx.shadowBlur = 8; ctx.shadowColor = sparkCol;
-      if (d % 3 === 0) {
-        ctx.save(); ctx.translate(dx, dy); ctx.rotate(sec * 3 + d);
-        ctx.fillRect(-sparkR, -sparkR, sparkR * 2, sparkR * 2);
-        ctx.restore();
-      } else {
-        ctx.beginPath(); ctx.arc(dx, dy, sparkR, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.shadowBlur = 0;
-    }
-
-    // Sweep arcs
-    for (let w = 0; w < 3; w++) {
-      const wAngle = (sec * 0.4) + (w / 3) * Math.PI * 2;
-      const wR     = 14 + pulse2 * 5;
-      ctx.globalAlpha = moveReveal * (0.18 + pulse * 0.14);
-      ctx.strokeStyle = w % 2 === 0 ? col : col2;
-      ctx.lineWidth   = 1.5; ctx.shadowBlur = 10; ctx.shadowColor = col;
-      ctx.beginPath(); ctx.arc(cx, cy + bob, wR, wAngle, wAngle + Math.PI * 0.7); ctx.stroke();
-      ctx.shadowBlur  = 0;
-    }
- 
-    ctx.restore();
-  }
- 
-  /* ── Happy House popup DOM ── */
-  let happyHousePopOverlay = null;
- 
-  function injectHappyHousePop() {
-    if (happyHousePopOverlay) return;
-    happyHousePopOverlay = document.createElement('div');
-    happyHousePopOverlay.id = 'happy-house-pop-overlay';
-    happyHousePopOverlay.className = 'wpop-overlay';
-    happyHousePopOverlay.innerHTML = wpopMarkup('happy-house-pop');
-    document.body.appendChild(happyHousePopOverlay);
-    document.getElementById('happy-house-pop-close').addEventListener('click', closeHappyHousePop);
-    happyHousePopOverlay.addEventListener('click', e => { if (e.target === happyHousePopOverlay) closeHappyHousePop(); });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && isHappyHousePopOpen()) closeHappyHousePop(); });
-  }
-
-  // Warm amber/coral funhouse identity — matches the map orb above,
-  // and no longer borrows Utsuroba's purple.
-  const HAPPY_HOUSE_THEME = {
-    bg: 'linear-gradient(160deg,#1a0e05 0%,#2a1206 55%,#160a02 100%)',
-    border: 'rgba(255,154,60,.55)',
-    accent1: '#ff9a3c', accent2: '#ff5e7e', accent3: '#ffcf5c',
-    glow1: 'rgba(255,154,60,.6)', glow2: 'rgba(255,94,126,.4)',
-    btnBorder: 'rgba(255,154,60,.9)', btnColor: '#ffe6c2',
-  };
 
   function openHappyHousePop() {
-    if (openDoor('happy', true, _startHappyHouseTransition, () => { happyHouseCooldownUntil = performance.now() + POPUP_COOLDOWN_MS; })) return;
-    wpopThemeBox('happy-house-pop', HAPPY_HOUSE_THEME);
-    wpopSetIconImage('happy-house-pop', 'assets/happy_house/mister_happy-2.webp', 'Mister Happy', 'image-happy');
-    wpopSetLock('happy-house-pop', false);
-
-    wpopSetText(document.getElementById('happy-house-pop-eyebrow-en'), 'AN INVITATION');
-    const eyebrowJp = document.getElementById('happy-house-pop-eyebrow-jp');
-    wpopSetText(eyebrowJp, 'しょうたい');
-    eyebrowJp.style.color = HAPPY_HOUSE_THEME.accent3;
-
-    wpopSetText(document.getElementById('happy-house-pop-title-en'), '');
-    wpopSetText(document.getElementById('happy-house-pop-title-jp'), '');
-
-    const bodyEn = document.getElementById('happy-house-pop-body-en');
-    const bodyJp = document.getElementById('happy-house-pop-body-jp');
-    bodyEn.style.color = '#fff0dd'; bodyJp.style.color = '#e8cbb0';
-    wpopSetText(bodyEn, "Do you want to go into Mister Happy's house?");
-    wpopSetText(bodyJp, 'ミスター・ハッピーの家に入りますか？');
-
-    wpopSetActions('happy-house-pop', [
-      { en: 'Yes', jp: 'はい', border: `1.5px solid ${HAPPY_HOUSE_THEME.btnBorder}`, color: HAPPY_HOUSE_THEME.btnColor, background: `${HAPPY_HOUSE_THEME.accent1}22`,
-        onClick: _startHappyHouseTransition },
-      { en: 'No', jp: 'いいえ', border: `1.5px solid ${HAPPY_HOUSE_THEME.accent1}44`, color: `${HAPPY_HOUSE_THEME.accent3}99`,
-        onClick: closeHappyHousePop }
-    ]);
-
-    openWpopOverlay(happyHousePopOverlay, 'rgba(0,0,0,0.88)');
+    openDoor('happy', true, _startHappyHouseTransition, () => { happyHouseCooldownUntil = performance.now() + POPUP_COOLDOWN_MS; });
   }
 
-  function closeHappyHousePop() {
-    happyHouseCooldownUntil = performance.now() + POPUP_COOLDOWN_MS;
-    closeWpopOverlay(happyHousePopOverlay, 300);
-  }
-
-  function isHappyHousePopOpen() {
-    return happyHousePopOverlay && happyHousePopOverlay.style.display === 'flex';
-  }
- 
   function _startHappyHouseTransition() {
     _unlockIntro();
-    happyHousePopOverlay.style.background = 'rgba(0,0,0,0)';
-    happyHousePopOverlay.style.display    = 'none';
     state.clickTarget = null; state.moving = false;
     MUSIC.park();
     const fadeEl = document.getElementById('kara-fade');
@@ -2501,144 +2051,16 @@ const HAPPY_HOUSE_PORTAL = {
     return false;
   }
 
-  
   /* ═══════════════════════════════════════════
      UTSUROBA PORTAL
   ═══════════════════════════════════════════ */
-  function drawUtsurobPortalMarker(now) {
-    if (state.roomId !== UTSUROBA_PORTAL.roomId) return;
-    const sec        = now / 1000;
-    const moveReveal = Math.max(0.18, Math.min(1, state.distMovedSinceSpawn / ARROW_MOVE_THRESHOLD));
-    const cx       = UTSUROBA_PORTAL.x, cy = UTSUROBA_PORTAL.y;
-    const unlocked = _utsurobaCurriculumUnlocked();
-    // An unlocked entrance must remain readable before Booha moves. Movement
-    // can still reveal the locked state gradually, but it should never dim an
-    // available world gate.
-    const masterAlpha = unlocked ? 1 : moveReveal * 0.38;
-    const pulse  = 0.5 + 0.5 * Math.sin(sec * 1.1);
-    const pulse2 = 0.5 + 0.5 * Math.sin(sec * 1.7 + 0.8);
-    const bob    = Math.sin(sec * 1.3) * 4;
-    ctx.save();
-    const hazeR = 72 + pulse * 10;
-    const haze  = ctx.createRadialGradient(cx, cy + bob, 0, cx, cy + bob, hazeR);
-    haze.addColorStop(0, 'rgba(255,248,220,0.22)'); haze.addColorStop(0.45, 'rgba(255,220,100,0.12)'); haze.addColorStop(1, 'transparent');
-    ctx.globalAlpha = masterAlpha * (0.6 + pulse * 0.3); ctx.fillStyle = haze;
-    ctx.beginPath(); ctx.arc(cx, cy + bob, hazeR, 0, Math.PI * 2); ctx.fill();
-    if (unlocked) {
-      const rings = [{ r: 32, speed: 0.55, dotR: 2.2, count: 5 }, { r: 46, speed: -0.38, dotR: 1.6, count: 7 }];
-      rings.forEach(ring => {
-        for (let i = 0; i < ring.count; i++) {
-          const angle   = sec * ring.speed + (i / ring.count) * Math.PI * 2;
-          const dx      = cx + Math.cos(angle) * ring.r;
-          const dy      = cy + bob + Math.sin(angle) * ring.r * 0.55;
-          const twinkle = 0.4 + 0.6 * Math.abs(Math.sin(sec * 4.5 + i * 1.4));
-          ctx.globalAlpha = masterAlpha * twinkle * 0.85;
-          ctx.fillStyle   = i % 2 === 0 ? '#ffd966' : '#fff8d0';
-          ctx.shadowBlur  = 6; ctx.shadowColor = '#ffd966';
-          ctx.beginPath(); ctx.arc(dx, dy, ring.dotR, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
-        }
-      });
-    }
-    const midR = 18 + pulse2 * 6;
-    const midG = ctx.createRadialGradient(cx, cy + bob, midR * 0.2, cx, cy + bob, midR);
-    midG.addColorStop(0, 'rgba(255,240,160,0.55)'); midG.addColorStop(0.6, 'rgba(255,200,60,0.28)'); midG.addColorStop(1, 'transparent');
-    ctx.globalAlpha = masterAlpha * (0.7 + pulse * 0.25); ctx.fillStyle = midG;
-    ctx.beginPath(); ctx.arc(cx, cy + bob, midR, 0, Math.PI * 2); ctx.fill();
-    const coreR = 9 + pulse * 3.5;
-    const core  = ctx.createRadialGradient(cx - coreR * 0.3, cy + bob - coreR * 0.3, 0, cx, cy + bob, coreR);
-    core.addColorStop(0, '#ffffff'); core.addColorStop(0.3, '#fffde8'); core.addColorStop(0.65, '#ffd966'); core.addColorStop(1, '#c8860a');
-    ctx.globalAlpha = masterAlpha * (0.95 + pulse * 0.05); ctx.shadowBlur = 22 + pulse * 18; ctx.shadowColor = '#ffeea0';
-    ctx.fillStyle = core; ctx.beginPath(); ctx.arc(cx, cy + bob, coreR, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
-    ctx.globalAlpha = masterAlpha * (0.6 + pulse2 * 0.25); ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.arc(cx - coreR * 0.3, cy + bob - coreR * 0.3, coreR * 0.3, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-  }
-
-  let utsurubaPopOverlay = null;
-
-  function injectUtsuobaPopOverlay() {
-    if (utsurubaPopOverlay) return;
-    utsurubaPopOverlay = document.createElement('div');
-    utsurubaPopOverlay.id = 'utsuroba-pop-overlay';
-    utsurubaPopOverlay.className = 'wpop-overlay';
-    utsurubaPopOverlay.innerHTML = wpopMarkup('utsuroba-pop');
-    document.body.appendChild(utsurubaPopOverlay);
-    document.getElementById('utsuroba-pop-close').addEventListener('click', closeUtsurobaPopClose);
-    utsurubaPopOverlay.addEventListener('click', e => { if (e.target === utsurubaPopOverlay) closeUtsurobaPopClose(); });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && isUtsuobaPopOpen()) closeUtsurobaPopClose(); });
-  }
-
-  // Utsuroba keeps its established deep-violet "sealed world" identity.
-  const UTSUROBA_THEME = {
-    bg: 'linear-gradient(160deg,#06000f 0%,#0c0018 60%,#04000a 100%)',
-    border: 'rgba(120,0,200,.45)',
-    accent1: '#b866ff', accent2: '#66c8ff', accent3: '#d8b8f8',
-    glow1: 'rgba(60,0,110,.85)', glow2: 'rgba(30,0,70,.6)',
-    btnBorder: 'rgba(160,60,255,.85)', btnColor: '#e0c0ff',
-    shadow: '0 0 0 1px rgba(100,0,160,.4),0 0 50px rgba(60,0,110,.85),0 0 110px rgba(30,0,70,.6),0 0 200px rgba(15,0,40,.4),inset 0 0 80px rgba(0,0,0,.6)',
-  };
-
-  const UTSUROBA_LOCKED_COPY = {
-    en: 'Something waits behind this light.\nComplete nine lessons in one path\nthis week before it will open to you.',
-    jp: 'この光の奥に、何かが待っている。\n今週、ひとつの道で九つの学びを終えよ。\nそれまで、ここは開かない。',
-  };
-  const UTSUROBA_UNLOCKED_COPY = {
-    en: 'A new world has opened.\nDo you want to enter Utsuroba?',
-    jp: '新しい世界が開いた。\nうつろばに入りますか？',
-  };
 
   function openUtsuobaPopup() {
-    if (openDoor('utsuroba', _utsurobaCurriculumUnlocked(), startUtsuobaTransition, () => { utsurobaCooldownUntil = performance.now() + POPUP_COOLDOWN_MS; })) return;
-    const unlocked = _utsurobaCurriculumUnlocked();
-    if (!unlocked && window.UtsuSfx && typeof window.UtsuSfx.lockedRattle === 'function') window.UtsuSfx.lockedRattle();
-    wpopThemeBox('utsuroba-pop', UTSUROBA_THEME);
-    wpopSetIconImage('utsuroba-pop', 'assets/img/utsuroba_icon.webp', 'Utsuroba', 'image-utsuroba');
-    wpopSetLock('utsuroba-pop', false);
-    wpopSetText(document.getElementById('utsuroba-pop-title-en'), '');
-    wpopSetText(document.getElementById('utsuroba-pop-title-jp'), '');
-
-    const eyebrowEn = document.getElementById('utsuroba-pop-eyebrow-en');
-    const eyebrowJp = document.getElementById('utsuroba-pop-eyebrow-jp');
-    const bodyEn    = document.getElementById('utsuroba-pop-body-en');
-    const bodyJp    = document.getElementById('utsuroba-pop-body-jp');
-
-    if (unlocked) {
-      wpopSetText(eyebrowEn, 'A NEW WORLD');
-      wpopSetText(eyebrowJp, '新しい世界'); eyebrowJp.style.color = UTSUROBA_THEME.accent3;
-      bodyEn.style.color = '#d8b8f8'; bodyEn.style.textShadow = '0 0 24px rgba(180,80,255,.45)';
-      bodyJp.style.color = '#c0a0e8';
-      wpopSetText(bodyEn, UTSUROBA_UNLOCKED_COPY.en);
-      wpopSetText(bodyJp, UTSUROBA_UNLOCKED_COPY.jp);
-      wpopSetActions('utsuroba-pop', [
-        { en: 'Yes', jp: 'はい', border: `1px solid ${UTSUROBA_THEME.btnBorder}`, color: UTSUROBA_THEME.btnColor,
-          background: 'rgba(60,0,100,.35)', boxShadow: '0 0 18px rgba(140,40,220,.3)', onClick: startUtsuobaTransition },
-        { en: 'No', jp: 'いいえ', border: '1px solid rgba(60,20,80,.65)', color: '#c0a0e0', onClick: closeUtsurobaPopClose }
-      ]);
-    } else {
-      wpopSetText(eyebrowEn, 'SEALED');
-      wpopSetText(eyebrowJp, '封印'); eyebrowJp.style.color = 'rgba(180,130,230,.85)';
-      bodyEn.style.color = '#c8b8d8'; bodyEn.style.textShadow = 'none';
-      bodyJp.style.color = '#a890c0';
-      wpopSetText(bodyEn, UTSUROBA_LOCKED_COPY.en);
-      wpopSetText(bodyJp, UTSUROBA_LOCKED_COPY.jp);
-      wpopSetActions('utsuroba-pop', [
-        { en: 'Close', jp: '閉じる', border: '1px solid rgba(80,0,120,.5)', color: '#c0a0e0', onClick: closeUtsurobaPopClose }
-      ]);
-    }
-
-    openWpopOverlay(utsurubaPopOverlay, 'rgba(0,0,0,0.88)');
+    openDoor('utsuroba', _utsurobaCurriculumUnlocked(), startUtsuobaTransition, () => { utsurobaCooldownUntil = performance.now() + POPUP_COOLDOWN_MS; });
   }
-
-  function closeUtsurobaPopClose() {
-    utsurobaCooldownUntil = performance.now() + POPUP_COOLDOWN_MS;
-    closeWpopOverlay(utsurubaPopOverlay, 400);
-  }
-
-  function isUtsuobaPopOpen() { return utsurubaPopOverlay && utsurubaPopOverlay.style.display === 'flex'; }
 
   function startUtsuobaTransition() {
     _unlockIntro();
-    utsurubaPopOverlay.style.background = 'rgba(0,0,0,0)'; utsurubaPopOverlay.style.display = 'none';
     state.clickTarget = null; state.moving = false;
     MUSIC.park();
     const fadeEl = document.getElementById('kara-fade');
@@ -2677,87 +2099,6 @@ const HAPPY_HOUSE_PORTAL = {
   /* ═══════════════════════════════════════════
      MUENBA PORTAL
   ═══════════════════════════════════════════ */
-  function drawMuenbaOrb(now) {
-    if (state.roomId !== MUENBA_PORTAL.roomId) return;
-    const sec = now / 1000;
-    const moveReveal = Math.max(0.18, Math.min(1, state.distMovedSinceSpawn / ARROW_MOVE_THRESHOLD));
-    const unlocked = muenbaUnlocked();
-    // Keep the locked orb quiet, but make the available entrance readable as
-    // soon as the room is visible, even before Booha takes a movement step.
-    const masterAlpha = unlocked ? 1 : moveReveal;
-    const pulse = 0.5 + 0.5 * Math.sin(sec * 1.65);
-    const pulse2 = 0.5 + 0.5 * Math.sin(sec * 2.7 + 1.2);
-    const bob = Math.sin(sec * 1.25) * 3;
-    const cx = MUENBA_PORTAL.x;
-    const cy = MUENBA_PORTAL.y + bob;
-
-    ctx.save();
-    ctx.globalAlpha = masterAlpha;
-
-    // Locked Muenba stays quiet. Once available, it becomes a vivid spectral
-    // presence with a sickly mint edge and a violet shadow beneath it.
-    const haze = ctx.createRadialGradient(cx, cy, 2, cx, cy, 78 + pulse * 9);
-    haze.addColorStop(0, unlocked ? 'rgba(78,255,166,0.30)' : 'rgba(0,0,0,0.46)');
-    haze.addColorStop(0.38, unlocked ? 'rgba(112,46,154,0.22)' : 'rgba(12,5,20,0.24)');
-    haze.addColorStop(0.72, unlocked ? 'rgba(18,75,54,0.14)' : 'rgba(48,19,58,0.10)');
-    haze.addColorStop(1, 'transparent');
-    ctx.globalAlpha = masterAlpha * (0.72 + pulse * 0.16);
-    ctx.fillStyle = haze;
-    ctx.beginPath(); ctx.arc(cx, cy, 78 + pulse * 9, 0, Math.PI * 2); ctx.fill();
-
-    ctx.globalAlpha = masterAlpha * (unlocked ? 0.58 + pulse2 * 0.20 : 0.34 + pulse2 * 0.18);
-    ctx.strokeStyle = unlocked ? '#75f2b5' : '#9b7da9';
-    ctx.lineWidth = unlocked ? 1.8 : 1.4;
-    ctx.shadowBlur = unlocked ? 12 : 0;
-    ctx.shadowColor = unlocked ? '#54d995' : 'transparent';
-    ctx.beginPath(); ctx.arc(cx, cy, 30 + pulse2 * 5, 0, Math.PI * 2); ctx.stroke();
-    ctx.shadowBlur = 0;
-
-    const coreR = 16 + pulse * 3;
-    const core = ctx.createRadialGradient(cx - 5, cy - 6, 1, cx, cy, coreR);
-    core.addColorStop(0, unlocked ? '#f1fff5' : '#30243a');
-    core.addColorStop(0.25, unlocked ? '#9df7bd' : '#0d0912');
-    core.addColorStop(0.62, unlocked ? '#2c9d66' : '#020205');
-    core.addColorStop(0.82, unlocked ? '#092216' : '#020205');
-    core.addColorStop(1, unlocked ? '#010806' : '#000000');
-    ctx.globalAlpha = masterAlpha * (0.92 + pulse * 0.06);
-    ctx.fillStyle = core;
-    ctx.shadowBlur = 18 + pulse * 12;
-    ctx.shadowColor = unlocked ? 'rgba(49,239,145,0.92)' : 'rgba(76,36,92,0.72)';
-    ctx.beginPath(); ctx.arc(cx, cy, coreR, 0, Math.PI * 2); ctx.fill();
-    ctx.shadowBlur = 0;
-
-    ctx.globalAlpha = masterAlpha * (0.24 + pulse2 * 0.18);
-    ctx.fillStyle = unlocked ? '#d8ffe8' : '#cbb2d5';
-    ctx.beginPath(); ctx.arc(cx - coreR * 0.32, cy - coreR * 0.34, 2.2, 0, Math.PI * 2); ctx.fill();
-
-    if (unlocked) {
-      // Broken spirit marks and six tiny wisps give the orb a haunted shape
-      // without adding images, particles, or per-frame allocations.
-      ctx.globalAlpha = masterAlpha * (0.34 + pulse * 0.20);
-      ctx.strokeStyle = '#c4ffe0';
-      ctx.lineWidth = 1.5;
-      ctx.setLineDash([4, 7]);
-      ctx.beginPath(); ctx.arc(cx, cy, 41 + pulse * 3, sec * 0.35, sec * 0.35 + Math.PI * 1.45); ctx.stroke();
-      ctx.beginPath(); ctx.arc(cx, cy, 47 + pulse2 * 3, -sec * 0.28 + 1.8, -sec * 0.28 + 1.8 + Math.PI * 1.05); ctx.stroke();
-      ctx.setLineDash([]);
-
-      for (let i = 0; i < 6; i++) {
-        const angle = sec * (i % 2 ? -0.42 : 0.30) + i * Math.PI / 3;
-        const radius = 38 + Math.sin(sec * 2 + i) * 4;
-        const wx = cx + Math.cos(angle) * radius;
-        const wy = cy + Math.sin(angle) * radius * 0.64 - 3;
-        const mote = 1.4 + 0.8 * Math.abs(Math.sin(sec * 3.4 + i));
-        ctx.globalAlpha = masterAlpha * (0.42 + 0.38 * Math.abs(Math.sin(sec * 3 + i)));
-        ctx.fillStyle = i % 2 ? '#b6ffd2' : '#bd72e8';
-        ctx.shadowBlur = 8;
-        ctx.shadowColor = i % 2 ? '#54d995' : '#8f43bd';
-        ctx.beginPath(); ctx.arc(wx, wy, mote, 0, Math.PI * 2); ctx.fill();
-        ctx.shadowBlur = 0;
-      }
-    }
-    ctx.restore();
-  }
 
   function enterMuenba() {
     if (state.muenbaExiting) return;
@@ -2795,79 +2136,8 @@ const HAPPY_HOUSE_PORTAL = {
       : false;
   }
 
-  const MUENBA_THEME = {
-    bg: 'linear-gradient(160deg,#020605 0%,#071512 58%,#010202 100%)',
-    border: 'rgba(111,166,145,.46)',
-    accent1: '#9ccbb6', accent2: '#536f66', accent3: '#c9ddd3',
-    glow1: 'rgba(35,88,69,.72)', glow2: 'rgba(8,26,20,.86)',
-    btnBorder: 'rgba(156,203,182,.82)', btnColor: '#e0f4e9',
-    shadow: '0 0 0 1px rgba(111,166,145,.22),0 0 55px rgba(8,38,27,.92),0 0 130px rgba(0,0,0,.88),inset 0 0 80px rgba(0,0,0,.72)',
-  };
-
-  function injectMuenbaPopOverlay() {
-    if (muenbaPopOverlay) return;
-    muenbaPopOverlay = document.createElement('div');
-    muenbaPopOverlay.id = 'muenba-pop-overlay';
-    muenbaPopOverlay.className = 'wpop-overlay';
-    muenbaPopOverlay.innerHTML = wpopMarkup('muenba-pop');
-    document.body.appendChild(muenbaPopOverlay);
-    document.getElementById('muenba-pop-close').addEventListener('click', closeMuenbaPopup);
-    muenbaPopOverlay.addEventListener('click', event => {
-      if (event.target === muenbaPopOverlay) closeMuenbaPopup();
-    });
-    document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && isMuenbaPopupOpen()) closeMuenbaPopup();
-    });
-  }
-
   function openMuenbaPopup() {
-    if (openDoor('muenba', muenbaUnlocked(), enterMuenba, () => { muenbaCooldownUntil = performance.now() + POPUP_COOLDOWN_MS; })) return;
-    if (!muenbaPopOverlay) injectMuenbaPopOverlay();
-    const unlocked = muenbaUnlocked();
-    if (!unlocked && window.UtsuSfx && typeof window.UtsuSfx.lockedRattle === 'function') window.UtsuSfx.lockedRattle();
-    wpopThemeBox('muenba-pop', MUENBA_THEME);
-    wpopSetIconImage('muenba-pop', 'assets/img/muenba/muenba_logo.webp', 'Muenba', 'image-muenba');
-    wpopSetText(document.getElementById('muenba-pop-title-en'), '');
-    wpopSetText(document.getElementById('muenba-pop-title-jp'), '');
-
-    const eyebrowEn = document.getElementById('muenba-pop-eyebrow-en');
-    const eyebrowJp = document.getElementById('muenba-pop-eyebrow-jp');
-    const bodyEn = document.getElementById('muenba-pop-body-en');
-    const bodyJp = document.getElementById('muenba-pop-body-jp');
-    eyebrowJp.style.color = MUENBA_THEME.accent3;
-    bodyEn.style.color = '#dceee3';
-    bodyJp.style.color = '#aec8bb';
-
-    if (unlocked) {
-      wpopSetLock('muenba-pop', false);
-      wpopSetText(eyebrowEn, 'A NEW WORLD');
-      wpopSetText(eyebrowJp, '新しい世界');
-      wpopSetText(bodyEn, 'A dark path has opened.\nDo you want to enter Muenba?');
-      wpopSetText(bodyJp, '暗い道が開いた。\nムエンバに入りますか？');
-      wpopSetActions('muenba-pop', [
-        { en: 'Yes', jp: 'はい', border: `1px solid ${MUENBA_THEME.btnBorder}`, color: MUENBA_THEME.btnColor, background: 'rgba(52,104,78,.28)', boxShadow: '0 0 18px rgba(93,162,124,.25)', onClick: () => { closeMuenbaPopup(); enterMuenba(); } },
-        { en: 'No', jp: 'いいえ', border: '1px solid rgba(90,130,112,.55)', color: '#aec8bb', onClick: closeMuenbaPopup }
-      ]);
-    } else {
-      wpopSetLock('muenba-pop', true);
-      wpopSetText(eyebrowEn, 'THIS WORLD IS LOCKED');
-      wpopSetText(eyebrowJp, 'この世界は封印されています');
-      wpopSetText(bodyEn, 'Something waits beyond this path.\nComplete nine lessons in one path this week before it will open to you.');
-      wpopSetText(bodyJp, 'この道の先で、何かが待っている。\n今週、ひとつの道で九つの学びを終えよ。それまで、ここは開かない。');
-      wpopSetActions('muenba-pop', [
-        { en: 'Close', jp: '閉じる', border: '1px solid rgba(80,120,98,.55)', color: '#b6cfc2', onClick: closeMuenbaPopup }
-      ]);
-    }
-    openWpopOverlay(muenbaPopOverlay, 'rgba(0,0,0,0.90)');
-  }
-
-  function closeMuenbaPopup() {
-    muenbaCooldownUntil = performance.now() + POPUP_COOLDOWN_MS;
-    closeWpopOverlay(muenbaPopOverlay, 400);
-  }
-
-  function isMuenbaPopupOpen() {
-    return muenbaPopOverlay && muenbaPopOverlay.style.display === 'flex';
+    openDoor('muenba', muenbaUnlocked(), enterMuenba, () => { muenbaCooldownUntil = performance.now() + POPUP_COOLDOWN_MS; });
   }
 
   function checkMuenbaPortal() {
@@ -2892,14 +2162,6 @@ const HAPPY_HOUSE_PORTAL = {
   /* ═══════════════════════════════════════════
      GRIMMERGLEN PORTAL
   ═══════════════════════════════════════════ */
-  // Release pass: the portal itself (a visibly dulled arrow while locked, a
-  // glowing/sparkling pastel arrow once open) and the Karasuki-side gate
-  // popup. Marietta's
-  // own welcome popup inside Grimmerglen, her dialogue, and the typing
-  // engine are later passes -- this popup only decides whether the door
-  // opens, the same scope Utsuroba/Muenba's own portal popups have here.
-  const GRIMMERGLEN_ARROW_COLORS = ['#ff9fc2', '#ffe066', '#8fd0ff', '#b8a4ff', '#8fe6c4'];
-  const GRIMMERGLEN_LOCKED_ARROW = '#98929f';
 
   function grimmerglenUnlocked() {
     // Same temporary-scaffold shape Muenba used before it shipped for
@@ -2911,97 +2173,6 @@ const HAPPY_HOUSE_PORTAL = {
       typeof BoohaUnlockSystem.isGrimmerglenUnlocked === 'function'
       ? BoohaUnlockSystem.isGrimmerglenUnlocked()
       : false;
-  }
-
-  function drawGrimmerglenPortal(now) {
-    if (state.roomId !== GRIMMERGLEN_PORTAL.roomId) return;
-    const sec = now / 1000;
-    const moveReveal = Math.max(0.18, Math.min(1, state.distMovedSinceSpawn / ARROW_MOVE_THRESHOLD));
-    const unlocked = grimmerglenUnlocked();
-    const cx = GRIMMERGLEN_PORTAL.x;
-    const cy = GRIMMERGLEN_PORTAL.y;
-
-    if (!unlocked) {
-      // Keep a recognizable but unmistakably dulled arrow in place so the
-      // player can discover the entrance and open its locked-world popup.
-      const pulse = 0.5 + 0.5 * Math.sin(sec * 1.1);
-      ctx.save();
-      const haze = ctx.createRadialGradient(cx, cy, 2, cx, cy, 58);
-      haze.addColorStop(0, 'rgba(190,178,196,.55)');
-      haze.addColorStop(1, 'transparent');
-      ctx.globalAlpha = moveReveal * (0.18 + pulse * 0.07);
-      ctx.fillStyle = haze;
-      ctx.beginPath(); ctx.arc(cx, cy, 58, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-
-      ctx.save(); ctx.translate(cx, cy); ctx.rotate(-Math.PI / 2);
-      [{ ox: -11, a: 0.48 }, { ox: 4, a: 0.74 }].forEach(({ ox, a }) => {
-        ctx.globalAlpha = moveReveal * a * (0.5 + pulse * 0.16);
-        ctx.strokeStyle = GRIMMERGLEN_LOCKED_ARROW;
-        ctx.lineWidth = 3.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-        ctx.beginPath(); ctx.moveTo(ox - 7, -10); ctx.lineTo(ox + 7, 0); ctx.lineTo(ox - 7, 10); ctx.stroke();
-      });
-      ctx.globalAlpha = moveReveal * (0.32 + pulse * 0.1);
-      ctx.fillStyle = '#d0c8d3';
-      ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-      return;
-    }
-
-    // Unlocked: the same two-stroke chevron + halo + bright core dot
-    // drawExitArrows() uses for Karasuki's own room-exit arrows, just
-    // glowing through a cycling bright pastel palette rather than one
-    // room's fixed accent pair, since this points out of Karasuki rather
-    // than toward one of its own rooms.
-    const cycleT = (sec * 0.35) % GRIMMERGLEN_ARROW_COLORS.length;
-    const idx0 = Math.floor(cycleT) % GRIMMERGLEN_ARROW_COLORS.length;
-    const idx1 = (idx0 + 1) % GRIMMERGLEN_ARROW_COLORS.length;
-    const t = cycleT - Math.floor(cycleT);
-    const arrowCol1 = lerpHex(GRIMMERGLEN_ARROW_COLORS[idx0], GRIMMERGLEN_ARROW_COLORS[idx1], t);
-    const arrowCol2 = lerpHex(GRIMMERGLEN_ARROW_COLORS[idx1], GRIMMERGLEN_ARROW_COLORS[(idx1 + 1) % GRIMMERGLEN_ARROW_COLORS.length], t);
-    const pulse = 0.5 + 0.5 * Math.sin(sec * 2.2);
-    const bounce = Math.sin(sec * 3.4) * 9;
-    const angle = -Math.PI / 2;
-    const ax = cx + Math.cos(angle) * bounce;
-    const ay = cy + Math.sin(angle) * bounce;
-
-    ctx.save(); ctx.translate(ax, ay); ctx.rotate(angle);
-    const haloR = 56;
-    const ga = ctx.createRadialGradient(0, 0, 0, 0, 0, haloR);
-    ga.addColorStop(0, arrowCol1); ga.addColorStop(1, 'transparent');
-    ctx.globalAlpha = 0.26 + pulse * 0.16; ctx.fillStyle = ga;
-    ctx.beginPath(); ctx.arc(0, 0, haloR, 0, Math.PI * 2); ctx.fill();
-    [{ ox: -11, a: 0.65 }, { ox: 4, a: 1.0 }].forEach(({ ox, a }) => {
-      ctx.globalAlpha = a * (0.5 + pulse * 0.4);
-      ctx.strokeStyle = arrowCol1; ctx.lineWidth = 3.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      ctx.shadowBlur = shadowsEnabled ? 20 : 0; ctx.shadowColor = arrowCol2;
-      ctx.beginPath(); ctx.moveTo(ox - 7, -10); ctx.lineTo(ox + 7, 0); ctx.lineTo(ox - 7, 10); ctx.stroke();
-      ctx.shadowBlur = 0;
-    });
-    ctx.globalAlpha = 0.7 + pulse * 0.3; ctx.fillStyle = '#fff';
-    ctx.shadowBlur = shadowsEnabled ? 22 : 0; ctx.shadowColor = arrowCol1;
-    ctx.beginPath(); ctx.arc(0, 0, 6.5, 0, Math.PI * 2); ctx.fill();
-    // Tiny rotating glints make the open doorway feel alive without making
-    // the arrow itself larger or harder to read.
-    [
-      { x: -34, y: -24, phase: .1, size: 3.2 },
-      { x: 30, y: -27, phase: 1.5, size: 2.6 },
-      { x: -39, y: 20, phase: 2.7, size: 2.3 },
-      { x: 36, y: 18, phase: 4.1, size: 3.0 },
-      { x: 4, y: -42, phase: 5.2, size: 2.1 }
-    ].forEach(glint => {
-      const shimmer = 0.28 + 0.72 * (0.5 + 0.5 * Math.sin(sec * 2.8 + glint.phase));
-      ctx.globalAlpha = shimmer * (0.42 + pulse * 0.38);
-      ctx.fillStyle = glint.phase % 2 > 1 ? arrowCol2 : '#fff';
-      ctx.shadowBlur = shadowsEnabled ? 13 : 0; ctx.shadowColor = arrowCol1;
-      ctx.beginPath();
-      ctx.moveTo(glint.x, glint.y - glint.size);
-      ctx.lineTo(glint.x + glint.size * .42, glint.y);
-      ctx.lineTo(glint.x, glint.y + glint.size);
-      ctx.lineTo(glint.x - glint.size * .42, glint.y);
-      ctx.closePath(); ctx.fill();
-    });
-    ctx.shadowBlur = 0; ctx.restore();
   }
 
   function enterGrimmerglen() {
@@ -3035,82 +2206,8 @@ const HAPPY_HOUSE_PORTAL = {
     refreshMemoryTrailOnReturn();
   });
 
-  const GRIMMERGLEN_THEME = {
-    bg: 'linear-gradient(160deg,#fff2f8 0%,#ffe4ef 55%,#fff9fb 100%)',
-    border: 'rgba(255,150,190,.6)',
-    accent1: '#e0559e', accent2: '#f2b705', accent3: '#8a4bbf',
-    glow1: 'rgba(255,150,190,.55)', glow2: 'rgba(255,224,102,.45)',
-    btnBorder: 'rgba(224,85,158,.7)', btnColor: '#7a1f4b',
-    shadow: '0 0 0 1px rgba(255,150,190,.4),0 0 40px rgba(255,150,190,.4),0 0 90px rgba(255,224,102,.3),inset 0 0 40px rgba(255,255,255,.6)',
-  };
-
-  function injectGrimmerglenPopOverlay() {
-    if (grimmerglenPopOverlay) return;
-    grimmerglenPopOverlay = document.createElement('div');
-    grimmerglenPopOverlay.id = 'grimmerglen-pop-overlay';
-    grimmerglenPopOverlay.className = 'wpop-overlay';
-    grimmerglenPopOverlay.innerHTML = wpopMarkup('grimmerglen-pop');
-    document.body.appendChild(grimmerglenPopOverlay);
-    document.getElementById('grimmerglen-pop-close').addEventListener('click', closeGrimmerglenPopup);
-    grimmerglenPopOverlay.addEventListener('click', event => {
-      if (event.target === grimmerglenPopOverlay) closeGrimmerglenPopup();
-    });
-    document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && isGrimmerglenPopupOpen()) closeGrimmerglenPopup();
-    });
-  }
-
   function openGrimmerglenPopup() {
-    if (isGrimmerglenPopupOpen()) return;
-    if (openDoor('grimmerglen', grimmerglenUnlocked(), enterGrimmerglen, () => { grimmerglenCooldownUntil = performance.now() + POPUP_COOLDOWN_MS; })) return;
-    if (!grimmerglenPopOverlay) injectGrimmerglenPopOverlay();
-    const unlocked = grimmerglenUnlocked();
-    if (!unlocked && window.UtsuSfx && typeof window.UtsuSfx.lockedRattle === 'function') window.UtsuSfx.lockedRattle();
-    wpopThemeBox('grimmerglen-pop', GRIMMERGLEN_THEME);
-    // The sprite in this popup is Marietta, not a logo -- same as how the
-    // wanderer popups show a portrait rather than an icon.
-    wpopSetIconImage('grimmerglen-pop', 'assets/img/grimmerglen/marietta/marietta_01_popup.webp', 'Marietta', 'image-grimmerglen');
-    wpopSetText(document.getElementById('grimmerglen-pop-title-en'), '');
-    wpopSetText(document.getElementById('grimmerglen-pop-title-jp'), '');
-
-    const eyebrowEn = document.getElementById('grimmerglen-pop-eyebrow-en');
-    const eyebrowJp = document.getElementById('grimmerglen-pop-eyebrow-jp');
-    const bodyEn = document.getElementById('grimmerglen-pop-body-en');
-    const bodyJp = document.getElementById('grimmerglen-pop-body-jp');
-    eyebrowJp.style.color = GRIMMERGLEN_THEME.accent3;
-    bodyEn.style.color = '#7a1f4b';
-    bodyJp.style.color = '#a9548a';
-
-    if (unlocked) {
-      wpopSetLock('grimmerglen-pop', false);
-      wpopSetText(eyebrowEn, 'A NEW WORLD');
-      wpopSetText(eyebrowJp, '新しい世界');
-      wpopSetText(bodyEn, 'A dreamy path has opened.\nDo you want to enter Grimmerglen?');
-      wpopSetText(bodyJp, '夢のような道が開いた。\nグリマーグレンに入りますか？');
-      wpopSetActions('grimmerglen-pop', [
-        { en: 'Yes', jp: 'はい', border: `1px solid ${GRIMMERGLEN_THEME.btnBorder}`, color: '#fff', background: 'linear-gradient(135deg,#ff8fc0,#ffd166)', boxShadow: '0 0 18px rgba(255,150,190,.5)', onClick: () => { enterGrimmerglen(); } },
-        { en: 'No', jp: 'いいえ', border: '1px solid rgba(224,85,158,.4)', color: '#a9548a', onClick: closeGrimmerglenPopup }
-      ]);
-    } else {
-      wpopSetLock('grimmerglen-pop', true);
-      wpopSetText(eyebrowEn, 'THIS WORLD IS LOCKED');
-      wpopSetText(eyebrowJp, 'この世界は封印されています');
-      wpopSetText(bodyEn, 'Something dreamy waits beyond this path.\nComplete nine lessons in one path this week before it will open to you.');
-      wpopSetText(bodyJp, 'この道の先で、夢のような何かが待っている。\n今週、ひとつの道で九つの学びを終えよ。それまで、ここは開かない。');
-      wpopSetActions('grimmerglen-pop', [
-        { en: 'Close', jp: '閉じる', border: '1px solid rgba(224,85,158,.35)', color: '#a9548a', onClick: closeGrimmerglenPopup }
-      ]);
-    }
-    openWpopOverlay(grimmerglenPopOverlay, 'rgba(48,12,34,.72)');
-  }
-
-  function closeGrimmerglenPopup() {
-    grimmerglenCooldownUntil = performance.now() + POPUP_COOLDOWN_MS;
-    closeWpopOverlay(grimmerglenPopOverlay, 400);
-  }
-
-  function isGrimmerglenPopupOpen() {
-    return grimmerglenPopOverlay && grimmerglenPopOverlay.style.display === 'flex';
+    openDoor('grimmerglen', grimmerglenUnlocked(), enterGrimmerglen, () => { grimmerglenCooldownUntil = performance.now() + POPUP_COOLDOWN_MS; });
   }
 
   function checkGrimmerglenPortal() {
@@ -3204,8 +2301,6 @@ const HAPPY_HOUSE_PORTAL = {
       
     } catch (_) {}
   })();
-  
-  
 
   let pins = [], trail = [], ripples = [];
   const ghostImg = new Image(); ghostImg.src = "assets/img/booha_ghost.webp";
@@ -3238,7 +2333,6 @@ const HAPPY_HOUSE_PORTAL = {
   // The turn-your-device screen (js/karasuki-turn.js), once init() has started it.
   let turn = null;
   let app, stage, canvas, ctx, roomLayer, coordToggle, coordReadout, pinLog;
-  let portalOverlay = null;
 
   /* ═══════════════════════════════════════════
      STYLES
@@ -3281,60 +2375,6 @@ const HAPPY_HOUSE_PORTAL = {
       #oddity-clue .oddity-clue-en,#oddity-clue .oddity-clue-jp{display:block;}
       #oddity-clue .oddity-clue-jp{margin-top:2px;color:rgba(255,244,194,.68);font-size:.9em;font-weight:400;}
       @media(max-width:700px){#oddity-clue{left:9px;top:72px;max-width:calc(100vw - 18px);}}
-      /* ── Shared "world popup" component ───────────────
-         One shell used by every destination confirm dialog
-         (locked games, Happy House, Utsuroba, profile). Themed
-         per-open via inline styles + the --wc1/--wc2 CSS vars. */
-      .wpop-overlay{display:none;position:fixed;inset:0;z-index:9300;align-items:center;justify-content:center;background:rgba(0,0,0,0);transition:background .32s ease;padding:16px;box-sizing:border-box;}
-      .wpop-box{position:relative;width:100%;max-width:min(440px,94vw);max-height:88vh;overflow-y:auto;overflow-x:hidden;border-radius:14px;padding:clamp(30px,5.5vw,46px) clamp(22px,6vw,44px) clamp(22px,4vw,34px);text-align:center;font-family:'Georgia',serif;animation:wpopAppear .32s cubic-bezier(.22,.8,.36,1) both;box-sizing:border-box;}
-      @keyframes wpopAppear{from{opacity:0;transform:scale(.92) translateY(10px);}to{opacity:1;transform:scale(1) translateY(0);}}
-      @keyframes portalAppear{from{opacity:0;transform:scale(0.92) translateY(8px);}to{opacity:1;transform:scale(1) translateY(0);}} /* kept for #wanderer-pop-box, outside this pass's scope */
-      .wpop-shimmer{position:absolute;top:0;left:0;height:2px;width:100%;background:linear-gradient(90deg,transparent,var(--wc1,#fff),var(--wc2,#fff),var(--wc1,#fff),transparent);background-size:200% 100%;animation:wpopShimmer 2.6s ease-in-out infinite;opacity:.85;}
-      @keyframes wpopShimmer{0%{background-position:0% 0;}100%{background-position:200% 0;}}
-      .wpop-corner{position:absolute;width:16px;height:16px;border-style:solid;border-width:0;border-color:var(--wc1,rgba(255,255,255,.4));opacity:.75;pointer-events:none;}
-      .wpop-corner--tl{top:12px;left:12px;border-width:1.5px 0 0 1.5px;}
-      .wpop-corner--tr{top:12px;right:12px;border-width:1.5px 1.5px 0 0;}
-      .wpop-corner--bl{bottom:12px;left:12px;border-width:0 0 1.5px 1.5px;}
-      .wpop-corner--br{bottom:12px;right:12px;border-width:0 1.5px 1.5px 0;}
-      .wpop-close{position:absolute;top:2px;right:2px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:transparent;border:none;cursor:pointer;font-size:1.05rem;line-height:1;padding:0;opacity:.5;transition:opacity .18s;z-index:3;color:inherit;}
-      .wpop-close:hover,.wpop-close:focus-visible{opacity:1;}
-      .wpop-icon-wrap{width:clamp(60px,15vw,80px);height:clamp(60px,15vw,80px);margin:0 auto 14px;position:relative;border-radius:50%;display:flex;align-items:center;justify-content:center;animation:wpopIconPulse 2.8s ease-in-out infinite;}
-      .wpop-icon-wrap.image-mode{width:clamp(86px,18vw,116px);height:clamp(88px,19vw,122px);border-radius:0;background:transparent;filter:none;overflow:visible;}
-      .wpop-icon-wrap.image-mode::before{content:"";position:absolute;inset:-18%;z-index:0;border-radius:50%;background:radial-gradient(ellipse,var(--wc1,#fff) 0%,var(--wc2,#fff) 38%,transparent 72%);opacity:.16;filter:blur(15px);pointer-events:none;animation:wpopGlowPulse 2.8s ease-in-out infinite;}
-      @keyframes wpopIconPulse{0%,100%{transform:scale(1);}50%{transform:scale(1.025);}}
-      @keyframes wpopGlowPulse{0%,100%{opacity:.11;transform:scale(.92);}50%{opacity:.27;transform:scale(1.08);}}
-      .wpop-icon-wrap.image-mode img{width:100%;height:100%;object-fit:contain;border-radius:0;background:transparent;border:0;box-shadow:none;padding:0;position:relative;z-index:1;filter:drop-shadow(0 0 6px var(--wc1,#fff)) drop-shadow(0 0 18px var(--wc2,#fff));}
-      .wpop-icon-wrap.image-mode.image-feed{width:clamp(148px,30vw,188px);height:clamp(98px,20vw,124px);margin-bottom:10px;}
-      .wpop-icon-wrap.image-mode.image-feed img{transform:scale(1.06);}
-      .wpop-icon-wrap.image-mode.image-blocks{width:clamp(78px,16vw,94px);height:clamp(78px,16vw,94px);}
-      .wpop-icon-wrap.image-mode.image-blocks img{transform:scale(.86);mix-blend-mode:screen;}
-      .wpop-icon-wrap.image-mode.image-invaders{width:clamp(92px,19vw,122px);height:clamp(92px,19vw,122px);}
-      .wpop-icon-wrap.image-mode.image-destruction{width:clamp(96px,20vw,126px);height:clamp(96px,20vw,126px);}
-      .wpop-icon-wrap.image-mode.image-happy{width:clamp(104px,22vw,136px);height:clamp(120px,25vw,154px);}
-      .wpop-icon-wrap.image-mode.image-utsuroba{width:clamp(96px,20vw,126px);height:clamp(96px,20vw,126px);}
-      .wpop-icon-wrap.image-mode.image-profile{width:clamp(96px,20vw,126px);height:clamp(96px,20vw,126px);}
-      .wpop-icon-wrap.image-mode.image-grimmerglen{width:clamp(96px,20vw,126px);height:clamp(96px,20vw,126px);}
-      .wpop-icon-wrap img{width:100%;height:100%;object-fit:contain;border-radius:10px;position:relative;z-index:1;}
-      .wpop-icon-wrap.orb-mode img{border-radius:50%;}
-      .wpop-icon-wrap .wpop-icon-orb{width:100%;height:100%;border-radius:50%;position:relative;z-index:1;}
-      .wpop-lock-badge{position:absolute;bottom:-2px;right:-2px;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;z-index:2;background:#170f22;border:1.5px solid rgba(255,255,255,.3);color:#fff;}
-      .wpop-eyebrow-en{font-size:clamp(.6rem,1.7vw,.68rem);letter-spacing:.22em;text-transform:uppercase;margin:0 0 2px;opacity:.75;font-family:'Nunito',system-ui,sans-serif;font-weight:800;}
-      .wpop-eyebrow-jp{font-size:clamp(.62rem,1.9vw,.7rem);letter-spacing:.1em;margin:0 0 14px;opacity:.55;}
-      .wpop-title-en{font-size:clamp(1.02rem,3.6vw,1.3rem);margin:0 0 3px;letter-spacing:.05em;line-height:1.35;}
-      .wpop-title-jp{font-size:clamp(.74rem,2.6vw,.86rem);margin:0 0 16px;letter-spacing:.05em;opacity:.72;line-height:1.5;}
-      .wpop-body-en{font-size:clamp(.84rem,2.8vw,.98rem);line-height:1.65;margin:0 0 6px;white-space:pre-line;}
-      .wpop-body-jp{font-size:clamp(.74rem,2.3vw,.85rem);line-height:1.6;margin:0 0 22px;opacity:.78;white-space:pre-line;}
-      .wpop-actions{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:4px;}
-      .wpop-btn{min-height:44px;min-width:104px;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:transparent;font-family:'Georgia',serif;font-size:clamp(.8rem,2.6vw,.92rem);letter-spacing:.1em;cursor:pointer;padding:8px 22px;border-radius:7px;transition:all .2s;border:1.5px solid transparent;}
-      .wpop-btn .wbtn-jp{font-size:.76em;letter-spacing:.06em;opacity:.85;}
-      #wanderer-pop-box::-webkit-scrollbar{width:4px;}
-      #wanderer-pop-box::-webkit-scrollbar-track{background:transparent;}
-      #wanderer-pop-box::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:4px;}
-      .wpop-box::-webkit-scrollbar{width:4px;}
-      .wpop-box::-webkit-scrollbar-track{background:transparent;}
-      .wpop-box::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:4px;}
-      /* Keep the reading card vertically scrollable on touch screens while
-         still preventing horizontal gesture leakage into the world. */
     `;
     document.head.appendChild(s);
   }
@@ -3505,15 +2545,12 @@ const HAPPY_HOUSE_PORTAL = {
     const fade = document.createElement("div"); fade.id = "kara-fade";
     stage.appendChild(roomLayer); stage.appendChild(canvas); stage.appendChild(fade);
     app.appendChild(stage);
-    
-    
+
     coordReadout = document.createElement("div"); coordReadout.id = "coord-readout";
     coordReadout.innerHTML = `<span id="coord-xy">—</span><span class="hint">click to pin · hover to read</span>`;
     pinLog = document.createElement("div"); pinLog.id = "pin-log";
     pinLog.innerHTML = `<div class="log-header"><span>PINS — ${state.roomId}</span><span class="clear-btn" id="clear-pins">CLEAR</span></div><div id="pin-rows"></div>`;
     const toast = document.createElement("div"); toast.id = "copy-toast"; toast.textContent = "copied!";
-    portalOverlay = document.createElement("div"); portalOverlay.id = "portal-overlay"; portalOverlay.className = "wpop-overlay";
-    portalOverlay.innerHTML = wpopMarkup('portal');
     document.body.innerHTML = "";
     document.body.appendChild(app);
     
@@ -3524,54 +2561,18 @@ const HAPPY_HOUSE_PORTAL = {
     oddityClueEl.id = 'oddity-clue';
     oddityClueEl.hidden = true;
     document.body.appendChild(oddityClueEl);
-    document.body.appendChild(portalOverlay);
-    injectBonusPopOverlay(); injectUtsuobaPopOverlay(); injectMuenbaPopOverlay(); injectOrbPanel(); injectHappyHousePop();
+    injectOrbPanel();
     
     ctx = canvas.getContext("2d");
-
-    // Teal/gold "personal" identity — was a copy-pasted purple that made
-    // this indistinguishable from the Utsuroba popup.
-    const PROFILE_THEME = {
-      bg: 'linear-gradient(160deg,#031a18 0%,#052a24 55%,#02120f 100%)',
-      border: 'rgba(45,212,191,.5)',
-      accent1: '#2dd4bf', accent2: '#ffd66b', accent3: '#8be8d8',
-      glow1: 'rgba(45,212,191,.6)', glow2: 'rgba(255,214,107,.35)',
-      btnBorder: 'rgba(45,212,191,.9)', btnColor: '#d6fff6',
-    };
-    wpopThemeBox('portal', PROFILE_THEME);
-    wpopSetIconImage('portal', 'assets/img/boo-moon.webp', 'Your profile', 'image-profile');
-    wpopSetLock('portal', false);
-    wpopSetText(document.getElementById('portal-title-en'), '');
-    wpopSetText(document.getElementById('portal-title-jp'), '');
-    wpopSetText(document.getElementById('portal-eyebrow-en'), 'YOUR PROFILE');
-    const portalEyebrowJp = document.getElementById('portal-eyebrow-jp');
-    wpopSetText(portalEyebrowJp, 'プロフィール');
-    portalEyebrowJp.style.color = PROFILE_THEME.accent3;
-    const portalBodyEn = document.getElementById('portal-body-en');
-    const portalBodyJp = document.getElementById('portal-body-jp');
-    portalBodyEn.style.color = '#e6fff9'; portalBodyEn.style.textShadow = '0 0 20px rgba(45,212,191,.4)';
-    portalBodyJp.style.color = '#b8ece2';
-    wpopSetText(portalBodyEn, 'Do you want to go to your profile page?');
-    wpopSetText(portalBodyJp, 'プロフィールページに行きますか？');
-    wpopSetActions('portal', [
-      { en: 'Yes', jp: 'はい', border: `1.5px solid ${PROFILE_THEME.btnBorder}`, color: PROFILE_THEME.btnColor, background: `${PROFILE_THEME.accent1}22`,
-        onClick: () => { try { sessionStorage.setItem('karasuki_return_room', 'room_08'); } catch (_) {} window.location.href = PORTAL.href; } },
-      { en: 'No', jp: 'いいえ', border: `1.5px solid ${PROFILE_THEME.accent1}44`, color: `${PROFILE_THEME.accent3}99`,
-        onClick: closePortal }
-    ]);
-    portalOverlay.addEventListener("click", (e) => { if (e.target === portalOverlay) closePortal(); });
   }
 
   function openPortal() {
     if (performance.now() < portalCooldownUntil) return;
-    if (openDoor('profile', true, () => {
+    openDoor('profile', true, () => {
       try { sessionStorage.setItem('karasuki_return_room', 'room_08'); } catch (_) {}
       window.location.href = PORTAL.href;
-    }, () => { portalCooldownUntil = performance.now() + POPUP_COOLDOWN_MS; })) return;
-    openWpopOverlay(portalOverlay, 'rgba(0,0,0,0.86)');
+    }, () => { portalCooldownUntil = performance.now() + POPUP_COOLDOWN_MS; });
   }
-  function closePortal()  { closeWpopOverlay(portalOverlay, 300); }
-  function isPortalOpen() { return portalOverlay && portalOverlay.style.display === 'flex'; }
 
   function exitToMaze() {
     if (state.mazeExiting) return;
@@ -3604,12 +2605,21 @@ const HAPPY_HOUSE_PORTAL = {
   /* ═══════════════════════════════════════════
      CANVAS / FIT
   ═══════════════════════════════════════════ */
+  let canvasFineness = 1;
+  function drawingQuality() {
+    const low = perfTier === 'low';
+    if (WDRAW && WDRAW.quality) WDRAW.quality(low);
+    if (MOVES) MOVES.quality(low);
+  }
  function resizeCanvas() {
   // Android phones can report very high DPR values.
   // A huge internal canvas + gradients/shadows = laggy Booha.
   const rawDpr = window.devicePixelRatio || 1;
   const dprCap = perfTier === 'low' ? 1 : (IS_PHONE ? 1.5 : 2);
-  const dpr = Math.min(rawDpr, dprCap);
+  // The stage is scaled to fit the screen, so more dots than the screen has
+  // are painted for nothing: on an iPad, a third fewer look exactly the same.
+  const stageScale = Math.max(window.innerWidth / WORLD_W, window.innerHeight / WORLD_H);
+  const dpr = canvasFineness = Math.min(rawDpr, dprCap, Math.max(1, rawDpr * stageScale));
 
   canvas.style.width = WORLD_W + "px";
   canvas.style.height = WORLD_H + "px";
@@ -3883,70 +2893,12 @@ const HAPPY_HOUSE_PORTAL = {
       const ga = ctx.createRadialGradient(0,0,0,0,0,haloR); ga.addColorStop(0,arrowCol1); ga.addColorStop(1,"transparent");
       ctx.globalAlpha = fadeAlpha*((isQuestDir?0.20:0.10)+pulse*(isQuestDir?0.14:0.08)); ctx.fillStyle = ga; ctx.beginPath(); ctx.arc(0,0,haloR,0,Math.PI*2); ctx.fill();
       [{ox:-11,a:0.65},{ox:4,a:1.0}].forEach(({ox,a}) => {
-        ctx.globalAlpha = fadeAlpha*a*(0.38+pulse*0.32); ctx.strokeStyle = arrowCol1; ctx.lineWidth = isQuestDir?3.4:2.5; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.shadowBlur = isQuestDir?18:12; ctx.shadowColor = arrowCol2;
+        ctx.globalAlpha = fadeAlpha*a*(0.38+pulse*0.32); ctx.strokeStyle = arrowCol1; ctx.lineWidth = isQuestDir?3.4:2.5; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.shadowBlur = shadowsEnabled ? (isQuestDir?18:12) : 0; ctx.shadowColor = arrowCol2;
         ctx.beginPath(); ctx.moveTo(ox-7,-10); ctx.lineTo(ox+7,0); ctx.lineTo(ox-7,10); ctx.stroke(); ctx.shadowBlur = 0;
       });
-      ctx.globalAlpha = fadeAlpha*(0.60+pulse*0.38); ctx.fillStyle = "#fff"; ctx.shadowBlur = isQuestDir?20:14; ctx.shadowColor = arrowCol1;
+      ctx.globalAlpha = fadeAlpha*(0.60+pulse*0.38); ctx.fillStyle = "#fff"; ctx.shadowBlur = shadowsEnabled ? (isQuestDir?20:14) : 0; ctx.shadowColor = arrowCol1;
       ctx.beginPath(); ctx.arc(0,0,isQuestDir?6.5:5,0,Math.PI*2); ctx.fill(); ctx.shadowBlur = 0; ctx.restore();
     });
-  }
-
-  /* ═══════════════════════════════════════════
-     DRAW PORTAL ORB
-  ═══════════════════════════════════════════ */
-  // Teal/gold "waypoint" palette — this used to be an exact copy of
-  // Happy House's color array, making the two indistinguishable on the map.
-  const PORTAL_COLORS = ['#2dd4bf','#5eead4','#ffd66b','#38bdf8','#7dd8c6','#ffe08a'];
-
-  function drawPortalOrb(now) {
-    if (state.roomId !== "room_08") return;
-    const sec = now/1000;
-    const cycleT = (sec*0.28)%PORTAL_COLORS.length;
-    const idx0 = Math.floor(cycleT)%PORTAL_COLORS.length; const idx1 = (idx0+1)%PORTAL_COLORS.length;
-    const t = cycleT-Math.floor(cycleT);
-    const col = lerpHex(PORTAL_COLORS[idx0],PORTAL_COLORS[idx1],t);
-    const col2 = lerpHex(PORTAL_COLORS[(idx1+1)%PORTAL_COLORS.length],PORTAL_COLORS[(idx1+2)%PORTAL_COLORS.length],t);
-    const pulse = 0.5+0.5*Math.sin(sec*2.6); const pulse2 = 0.5+0.5*Math.sin(sec*1.8+1.2);
-    ctx.save();
-    const ambient = ctx.createRadialGradient(PORTAL.x,PORTAL.y,0,PORTAL.x,PORTAL.y,72);
-    ambient.addColorStop(0,col+"00"); ambient.addColorStop(0.3,col+"28"); ambient.addColorStop(0.6,col+"44"); ambient.addColorStop(1,"transparent");
-    ctx.globalAlpha = 0.55+pulse*0.35; ctx.fillStyle = ambient; ctx.beginPath(); ctx.arc(PORTAL.x,PORTAL.y,72,0,Math.PI*2); ctx.fill();
-    const cloud2 = ctx.createRadialGradient(PORTAL.x,PORTAL.y,0,PORTAL.x,PORTAL.y,52);
-    cloud2.addColorStop(0,col2+"00"); cloud2.addColorStop(0.25,col2+"22"); cloud2.addColorStop(0.55,col2+"38"); cloud2.addColorStop(1,"transparent");
-    ctx.globalAlpha = 0.4+pulse2*0.3; ctx.fillStyle = cloud2; ctx.beginPath(); ctx.arc(PORTAL.x,PORTAL.y,52,0,Math.PI*2); ctx.fill();
-    const innerR = 10+pulse*6;
-    const energy = ctx.createRadialGradient(PORTAL.x,PORTAL.y,0,PORTAL.x,PORTAL.y,innerR*2.8);
-    energy.addColorStop(0,"transparent"); energy.addColorStop(0.25,col+"55"); energy.addColorStop(0.55,col+"cc"); energy.addColorStop(0.75,col+"66"); energy.addColorStop(1,"transparent");
-    ctx.globalAlpha = 0.85+pulse*0.13; ctx.shadowBlur = 18+pulse*16; ctx.shadowColor = col; ctx.fillStyle = energy; ctx.beginPath(); ctx.arc(PORTAL.x,PORTAL.y,innerR*2.8,0,Math.PI*2); ctx.fill(); ctx.shadowBlur = 0;
-    const dotCount = 8;
-    for (let d = 0; d < dotCount; d++) {
-      const ringR = 18+pulse*4+(d%2)*8; const speed = d%2===0?0.7:-0.5;
-      const angle = (sec*speed)+(d/dotCount)*Math.PI*2;
-      const dx = PORTAL.x+Math.cos(angle)*ringR; const dy = PORTAL.y+Math.sin(angle)*ringR;
-      const sparkA = 0.3+0.7*Math.abs(Math.sin(sec*2.5+d*0.8)); const sparkR = 1.2+pulse*1.0;
-      ctx.globalAlpha = sparkA; const sparkCol = d%2===0?col:col2;
-      ctx.fillStyle = sparkCol; ctx.shadowBlur = 8; ctx.shadowColor = sparkCol;
-      ctx.beginPath(); ctx.arc(dx,dy,sparkR,0,Math.PI*2); ctx.fill(); ctx.shadowBlur = 0;
-    }
-    for (let w = 0; w < 3; w++) {
-      const wAngle = (sec*0.4)+(w/3)*Math.PI*2; const wR = 14+pulse2*5;
-      ctx.globalAlpha = 0.18+pulse*0.14; ctx.strokeStyle = w%2===0?col:col2; ctx.lineWidth = 1.5; ctx.shadowBlur = 10; ctx.shadowColor = col;
-      ctx.beginPath(); ctx.arc(PORTAL.x,PORTAL.y,wR,wAngle,wAngle+Math.PI*0.7); ctx.stroke(); ctx.shadowBlur = 0;
-    }
-    // Waypoint ring — small compass-like tick marks, giving the profile
-    // portal its own "personal marker" silhouette instead of just being
-    // Happy House's swirl in a different color.
-    const tickCount = 12;
-    for (let i = 0; i < tickCount; i++) {
-      const tickAngle = (i / tickCount) * Math.PI * 2 + sec * 0.15;
-      const tickR1 = 34, tickR2 = i % 3 === 0 ? 41 : 38;
-      const x1 = PORTAL.x + Math.cos(tickAngle) * tickR1, y1 = PORTAL.y + Math.sin(tickAngle) * tickR1;
-      const x2 = PORTAL.x + Math.cos(tickAngle) * tickR2, y2 = PORTAL.y + Math.sin(tickAngle) * tickR2;
-      ctx.globalAlpha = 0.35 + pulse2 * 0.25;
-      ctx.strokeStyle = i % 3 === 0 ? col2 : col; ctx.lineWidth = i % 3 === 0 ? 1.8 : 1.1;
-      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-    }
-    ctx.restore();
   }
 
   /* ═══════════════════════════════════════════
@@ -3964,7 +2916,7 @@ const HAPPY_HOUSE_PORTAL = {
     ctx.globalAlpha = moveReveal*(0.18+pulse*0.14); ctx.fillStyle = ambient; ctx.beginPath(); ctx.arc(ax,ay,56,0,Math.PI*2); ctx.fill();
     ctx.save(); ctx.translate(ax,ay); ctx.rotate(Math.PI/2);
     [{ox:-12,a:0.55},{ox:5,a:1.0}].forEach(({ox,a}) => {
-      ctx.globalAlpha = moveReveal*a*(0.42+pulse*0.38); ctx.strokeStyle = col1; ctx.lineWidth = 3.0; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.shadowBlur = 16; ctx.shadowColor = col2;
+      ctx.globalAlpha = moveReveal*a*(0.42+pulse*0.38); ctx.strokeStyle = col1; ctx.lineWidth = 3.0; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.shadowBlur = shadowsEnabled ? 16 : 0; ctx.shadowColor = col2;
       ctx.beginPath(); ctx.moveTo(ox-9,-12); ctx.lineTo(ox+9,0); ctx.lineTo(ox-9,12); ctx.stroke(); ctx.shadowBlur = 0;
     });
     ctx.restore();
@@ -3975,17 +2927,6 @@ const HAPPY_HOUSE_PORTAL = {
     ctx.globalAlpha = moveReveal*(0.55+pulse*0.25); ctx.font = "bold 13px monospace"; ctx.fillStyle = col3; ctx.textAlign = "center"; ctx.shadowBlur = 10; ctx.shadowColor = col1;
     ctx.fillText("MAZE",ax,ay-28); ctx.shadowBlur = 0; ctx.textAlign = "left"; ctx.restore();
   }
-
-  function lerpHex(a, b, t) {
-    const ah = parseInt(a.replace('#',''),16), bh = parseInt(b.replace('#',''),16);
-    const ar=(ah>>16)&0xff, ag=(ah>>8)&0xff, ab=ah&0xff;
-    const br=(bh>>16)&0xff, bg=(bh>>8)&0xff, bb=bh&0xff;
-    const rr=Math.round(ar+(br-ar)*t), rg=Math.round(ag+(bg-ag)*t), rb=Math.round(ab+(bb-ab)*t);
-    
-    return '#'+[rr,rg,rb].map(v=>v.toString(16).padStart(2,'0')).join('');
-  }
-
- 
 
   /* ═══════════════════════════════════════════
      DRAW PINS
@@ -4011,7 +2952,7 @@ const HAPPY_HOUSE_PORTAL = {
      DOORS (js/karasuki-doors.js)
      The rules and what Yes does stay in this file.
   ═══════════════════════════════════════════ */
-  // If that file did not load, the old orbs and popups below still work.
+  // If that file did not load, a door that is open simply lets him in.
   const DOORS = window.KarasukiDoors || null;
   // The number of games being tried with ?preview=steps, or null for the real week.
   const triedGames = () => (window.KarasukiSteps ? window.KarasukiSteps.forced() : null);
@@ -4044,13 +2985,13 @@ const HAPPY_HOUSE_PORTAL = {
     } catch (_) { return { games: forced || 0 }; }
   }
   function openDoor(id, unlocked, onYes, onClose) {
-    if (!DOORS) return false;
+    if (!DOORS) { if (unlocked) onYes(); return; }
     readDoors();
     // Trying nine games shows the open door, but only a door that is really open lets him in.
     if (triedGames() !== null && !unlocked) onYes = onClose;
     state.clickTarget = null; state.moving = false;
     const [x, y] = DOORS.DOORS[id].light, r = stage.getBoundingClientRect();
-    return DOORS.open(id, {
+    DOORS.open(id, {
       ...doorProgress(id), unlocked: id in doorsAwake ? doorsAwake[id] : unlocked, onYes, onClose,
       at: [r.left + x / WORLD_W * r.width, r.top + y / WORLD_H * r.height],
     });
@@ -4061,8 +3002,7 @@ const HAPPY_HOUSE_PORTAL = {
   ═══════════════════════════════════════════ */
   function drawFrame(now) {
     ctx.clearRect(0,0,WORLD_W,WORLD_H);
-  
-    
+
     const sec = now/1000; const [col1,col2] = roomColorPair(state.roomId);
     for (let i=ripples.length-1;i>=0;i--) {
       const rp=ripples[i]; rp.life-=0.038; if(rp.life<=0){ripples.splice(i,1);continue;}
@@ -4072,16 +3012,15 @@ const HAPPY_HOUSE_PORTAL = {
     for (let i=trail.length-1;i>=0;i--) {
       const p=trail[i];
       if (shadowsEnabled) {
-        const gr=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.size*2.4);
-        gr.addColorStop(0,p.color); gr.addColorStop(1,"transparent");
-        ctx.globalAlpha=p.life*0.48; ctx.fillStyle=gr; ctx.beginPath(); ctx.arc(p.x,p.y,p.size*2.4,0,Math.PI*2); ctx.fill();
+        const soft=WDRAW&&WDRAW.dot(p.color), r=p.size*2.4;
+        if(soft){ctx.globalAlpha=p.life*0.48; ctx.drawImage(soft,p.x-r,p.y-r,r*2,r*2);}
       }
       ctx.globalAlpha=p.life*0.90; ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(p.x,p.y,p.size*0.3,0,Math.PI*2); ctx.fill();
       ctx.globalAlpha=1; p.life-=0.022; p.x+=p.vx; p.y+=p.vy;
     }
     trail=trail.filter(p=>p.life>0);
-    if (DOORS) { DOORS.draw(ctx, state.roomId, now, doorEnv); drawExitArrows(now); drawMazeExitArrow(now); }
-    else { drawPortalOrb(now); drawMuenbaOrb(now); drawGrimmerglenPortal(now); drawExitArrows(now); drawMazeExitArrow(now); drawHappyHouseOrb(now); drawBonusTrees(now); drawUtsurobPortalMarker(now); }
+    if (DOORS) DOORS.draw(ctx, state.roomId, now, doorEnv);
+    drawExitArrows(now); drawMazeExitArrow(now);
     drawWanderers(now); drawObserver(now); drawOrbs(now); drawOddities(now); drawBarba(now); drawNuppi(now); drawCardHosts(now);
     
     const bobFreq=(Math.PI*2)/(HOVER_PERIOD/1000); const bobPhase=sec*bobFreq;
@@ -4129,14 +3068,8 @@ const HAPPY_HOUSE_PORTAL = {
       state.mazeExiting          ||
       state.muenbaExiting        ||
       state.grimmerglenExiting   ||
-      isPortalOpen()             ||
-      isBonusPopOpen()           ||
       isWandererPopOpen()        ||
-      isUtsuobaPopOpen()         ||
-      isMuenbaPopupOpen()        ||
       isOrbPanelOpen()           ||
-      isHappyHousePopOpen()      ||
-      isGrimmerglenPopupOpen()   ||
       isCardEncounterOpen()      ||
       isCardChallengeOpen()
     );
@@ -4148,10 +3081,9 @@ const HAPPY_HOUSE_PORTAL = {
   }
 
   function staticFrameOverlayOpen() {
-    return (turn && turn.isAsleep()) || (DOORS && DOORS.isOpen()) || state.mazeExiting || state.muenbaExiting || isPortalOpen()
-      || isBonusPopOpen() || isWandererPopOpen() || isUtsuobaPopOpen()
-      || isMuenbaPopupOpen()
-      || isOrbPanelOpen() || isHappyHousePopOpen() || isGrimmerglenPopupOpen()
+    return (turn && turn.isAsleep()) || (DOORS && DOORS.isOpen()) || state.mazeExiting || state.muenbaExiting
+      || isWandererPopOpen()
+      || isOrbPanelOpen()
       || isCardEncounterOpen() || isCardChallengeOpen() || state.grimmerglenExiting;
   }
 
@@ -4254,7 +3186,6 @@ function getObserverRoomId() {
   return rooms[(running * 7) % rooms.length];   // stride 7 is coprime with 15 → full cycle
 }
 
-  
 function openObserverPop() {
   if (!VISITORS) return;
   const games = getGamesThisWeek(), lines = window.KARASUKI_DATA.OBSERVER_LINES, line = lines[Math.min(games, lines.length - 1)];
@@ -4611,8 +3542,6 @@ const NUPPI_LINES = [
     nuppi.y  = Math.max(200, Math.min(WORLD_H - 200, nuppi.y));
   }
 
-
-  
  function drawNuppi(now) {
     if (nuppi.roomId !== state.roomId || upClose === 'nuppi') return;
     const sec   = now / 1000;
@@ -4666,7 +3595,6 @@ const NUPPI_LINES = [
     ctx.restore();
  }
 
- 
   function clickCheckNuppi(worldX, worldY) {
     if (performance.now() < nuppiPopCooldownUntil) return false;
     if (nuppi.roomId !== state.roomId) return false;
@@ -4877,11 +3805,10 @@ const NUPPI_LINES = [
       const ratio = barbaImg.naturalWidth / (barbaImg.naturalHeight || 1);
       const dw = BARBA_SIZE * 2 * scale;
       const dh = dw / ratio;
+      ctx.globalAlpha = 0.7 + pulse * 0.26;
+      if (WDRAW) WDRAW.drawGlow(ctx, barbaImg, color, bx - dw / 2, by - dh / 2, dw, dh);
       ctx.globalAlpha = 0.96;
-      ctx.shadowBlur = 14 + pulse * 8;
-      ctx.shadowColor = color;
       ctx.drawImage(barbaImg, bx - dw / 2, by - dh / 2, dw, dh);
-      ctx.shadowBlur = 0;
     } else {
       ctx.globalAlpha = 0.86;
       ctx.fillStyle = color;
@@ -4995,7 +3922,6 @@ function drawObserver(now) {
  
       // AFTER all the early returns, BEFORE the movement logic:
 
-    
     ripples.push({x:p.x, y:p.y, life:1});   // always show tap feedback
     
    // Block all movement taps until ghost has fully arrived
@@ -5020,7 +3946,6 @@ function drawObserver(now) {
     stage.addEventListener("click",(e)=>{ if(performance.now() - lastTouchEnd < 500) return; handleInput(e.clientX,e.clientY); });
     stage.addEventListener("touchend",(e)=>{ if(!e.changedTouches.length)return; lastTouchEnd=performance.now(); const t0=e.changedTouches[0]; handleInput(t0.clientX,t0.clientY); e.preventDefault(); },{passive:false});
   
-    document.addEventListener("keydown",(e)=>{ if(e.key==="Escape")closePortal(); });
   }
 
   /* ═══════════════════════════════════════════
@@ -5033,7 +3958,7 @@ function drawObserver(now) {
     if (window.KarasukiSteps) window.KarasukiSteps.follow(() => state, readDoors);
     readDoors();
     restoreProfileRoom();
-    fitStage(); resizeCanvas();
+    fitStage(); drawingQuality(); resizeCanvas();
     if (window.KarasukiWoke) window.KarasukiWoke.start({ busy: () => staticFrameOverlayOpen() || anyModalOpen() || anyDialogOpen(), arcadeAwake: () => BONUS_TREES.some(tree => doorsAwake[tree.id]) });
     initOrbs(); refreshOddityFinds(); window.setTimeout(maybeShowOddityPopup, 1200); updateTrailHud(); renderInitialRoom();
     if (window.KarasukiTurn) turn = window.KarasukiTurn.start({ picture: () => roomBackgroundSrc(state.roomId, getRoom()) });
@@ -5041,7 +3966,7 @@ function drawObserver(now) {
     worldPerf.enableOverlay(() => {
       const cache = wandererImageCache.stats();
       return {
-        dpr: Math.min(window.devicePixelRatio || 1, perfTier === 'low' ? 1 : (IS_PHONE ? 1.5 : 2)),
+        dpr: Math.round(canvasFineness * 100) / 100,
         loadedRoomImageCount: imageCache.size,
         loadedCharacterImageCount: cache.loaded,
         decodedImageMemoryBytes: cache.usageBytes,
@@ -5057,7 +3982,8 @@ function drawObserver(now) {
     });
     KarasukiAtmos.setRenderPolicy({
       isBlocked: () => pageHidden || staticFrameOverlayOpen(),
-      shouldRender: now => worldPerf.shouldRender(now),
+      isLow: () => perfTier === 'low',
+      shouldRender: now => worldPerf.shouldRender(now, 'air', 50),       // its own clock, and 20 times a second when slow
     });
     document.addEventListener('booha:weeklyReset', () => {
       refreshWanderersForRoom();
@@ -5090,8 +4016,6 @@ function drawObserver(now) {
   // already hidden by token-checking until then.
   if (window.BOOHA_READY) init();
   else document.addEventListener('booha:ready', init, { once: true });
-
-
 
   Object.defineProperty(window, 'b_3910', {
     value: () => {
