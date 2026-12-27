@@ -12,9 +12,9 @@
     },
     "js/karasuki.js": {
       "kind": "split-later",
-      "ceiling": 6932,
-      "listedAt": 6832,
-      "reason": "Karasuki world in one block; memory clues moved to js/karasuki-clue.js; split section by section (oddities and the dev panel first) when Karasuki work comes up."
+      "ceiling": 5539,
+      "listedAt": 5439,
+      "reason": "Karasuki world in one block; memory clues moved to js/karasuki-clue.js, Wanderer stories and furigana to js/karasuki-wanderer-text.js; split section by section (oddities and the dev panel first) when Karasuki work comes up."
     },
     "js/blitz-engine.js": {
       "kind": "split-later",

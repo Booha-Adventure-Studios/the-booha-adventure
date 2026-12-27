@@ -401,6 +401,11 @@
       "reason": "Current Karasuki collection and visit-state contract."
     },
     {
+      "path": "tests/karasuki-wanderer-text.test.cjs",
+      "status": "verify",
+      "reason": "Wanderer stories, spots and furigana live in js/karasuki-wanderer-text.js: load order, saved index order, ids and complete bilingual text."
+    },
+    {
       "path": "tests/karasuki-wanderer-pose-scale.test.cjs",
       "status": "verify",
       "reason": "Current Karasuki map pose size contract: approved size factors, applied only to the loaded map pose, growing from the feet with a matching tap area."

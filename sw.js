@@ -330,6 +330,8 @@ const CURRENT_CACHES = {
   // Maze music and sounds: js/maze-music.js joins the page cache.
   // Safari audio file fallback for Hub and Daily Check, and Maze return fixes.
   // Maze: recover authorized music when returning from a board or world.
+  // Wanderer text: karasuki.html adds js/karasuki-wanderer-text.js (stories, spots, furigana
+  // moved out of js/karasuki.js); network-first like the page, so they arrive together. No bump.
   pages:  'booha-pages-2026-657',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.

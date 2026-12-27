@@ -4,7 +4,7 @@
  * This file stays separate from the canvas engine so profile pages can load
  * the collection labels without booting Karasuki. The short comments are
  * shown only after a wanderer has been found. Furigana remains an authored
- * term map, using the same convention as WANDERER_FURIGANA in karasuki.js.
+ * term map, using the same convention as WANDERER_FURIGANA in js/karasuki-wanderer-text.js.
  */
 window.KARASUKI_WANDERER_DATA = {
   "Ichi": {

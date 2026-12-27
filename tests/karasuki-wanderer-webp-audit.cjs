@@ -11,6 +11,7 @@ const path = require('path');
 const root = path.join(__dirname, '..');
 const wandererDir = path.join(root, 'assets', 'img', 'wanderers');
 const karasuki = fs.readFileSync(path.join(root, 'js', 'karasuki.js'), 'utf8');
+const wandererText = fs.readFileSync(path.join(root, 'js', 'karasuki-wanderer-text.js'), 'utf8');
 const skins = fs.readFileSync(path.join(root, 'js', 'core', 'booha-skins.js'), 'utf8');
 const muenba = fs.readFileSync(path.join(root, 'js', 'muenba.js'), 'utf8');
 const collection = fs.readFileSync(path.join(root, 'js', 'ui', 'adventure-collection.js'), 'utf8');
@@ -23,7 +24,7 @@ while ((match = seasonalAssetPattern.exec(skins))) seasonalAssets.add(match[1]);
 seasonalAssets.forEach(asset => expected.add(asset));
 const framePattern = /frames:\['([^']+)',\s*'([^']+)'\]/g;
 let definitionCount = 0;
-while ((match = framePattern.exec(karasuki))) {
+while ((match = framePattern.exec(wandererText))) {
   definitionCount += 1;
   expected.add(match[1].replace(/\.png$/i, '.webp'));
   expected.add(match[2].replace(/\.png$/i, '.webp'));

@@ -48,7 +48,7 @@ for (const file of fs.readdirSync(path.join(ROOT, 'assets/img/cards'))) {
     `${file} should be registered`);
 }
 assert.ok(fs.existsSync(path.join(ROOT, ctx.KARASUKI_CARD_BACK)), 'card back exists');
-const karasukiSrc = read('js/karasuki.js');
+const karasukiSrc = read('js/karasuki-wanderer-text.js');
 for (const card of cards) {
   const m = karasukiSrc.match(new RegExp(`name:'${card.name}',\\s*nameJP:'([^']+)'`));
   assert.ok(m, `${card.name} should be in Karasuki's Wanderer list`);

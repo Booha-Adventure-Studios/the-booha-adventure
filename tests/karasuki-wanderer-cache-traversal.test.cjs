@@ -9,9 +9,10 @@ const path = require('path');
 
 const root = path.join(__dirname, '..');
 const source = fs.readFileSync(path.join(root, 'js', 'karasuki.js'), 'utf8');
-const defsBlock = source.slice(
-  source.indexOf('const WANDERER_DEFS = ['),
-  source.indexOf('const WANDERER_DEFS_WEBP'),
+const textSource = fs.readFileSync(path.join(root, 'js', 'karasuki-wanderer-text.js'), 'utf8');
+const defsBlock = textSource.slice(
+  textSource.indexOf('const WANDERER_DEFS = ['),
+  textSource.indexOf('const WANDERER_FURIGANA'),
 );
 const defs = [...defsBlock.matchAll(/\{\s*index:(\d+),\s*roomId:'([^']+)'[\s\S]*?frames:\[([^\]]+)\]/g)]
   .map(match => ({
