@@ -1,4 +1,10 @@
-/* Shared runtime performance monitor for the four explorable worlds. */
+/* Shared runtime performance monitor for the explorable worlds and the Maze.
+   It only decides how much is drawn ('high' or 'low'); it never touches sound.
+
+   Playing time is judged 12 seconds at a time. Two slow stretches in a row mean
+   low, four good ones mean high again. Room changes, celebrations and popups
+   are left out of the time, but they do not wipe it: a student who keeps
+   walking is measured like one who stands still. */
 (function (root, factory) {
   if (typeof module !== 'undefined' && module.exports) module.exports = factory();
   else root.BoohaPerformance = factory();
@@ -6,6 +12,7 @@
   'use strict';
 
   const WINDOW_MS = 12000;
+  const LONG_FRAMES = 4;   // this many long frames in 12 s is a slow device; one or two is a hiccup
   const LOW_RENDER_INTERVAL_MS = 1000 / 30;
 
   function create(options = {}) {
@@ -13,8 +20,8 @@
     const promotionAllowed = options.allowPromotion !== false && !lowPowerHint;
     const poorAverageFps = Number(options.poorAverageFps) || 40;
     const poorLongFrameMs = Number(options.poorLongFrameMs) || 100;
-    let tier = lowPowerHint ? 'low' : 'high';
-    const initialTier = tier;
+    // startLow: slow a moment ago. It starts light, but unlike lowPowerHint may recover.
+    let tier = lowPowerHint || options.startLow === true ? 'low' : 'high';
     let paused = true;
     let windowStart = 0;
     let lastSample = 0;
@@ -23,7 +30,8 @@
     let poorWindows = 0;
     let healthyWindows = 0;
     let windowEligible = true;
-    let dynamicallyDowngraded = false;
+    let playMs = 0, playFrames = 0, longFrames = 0;     // the stretch being judged
+    let dynamicallyDowngraded = tier === 'low' && !lowPowerHint;
     let recentFrameIntervals = [];
     let recentFps = 0;
     let windowFps = 0;
@@ -50,7 +58,7 @@
     }
 
     function pause() {
-      reset();
+      reset();   // the stretch being judged is kept: a popup is a gap, not a fresh start
     }
 
     function sample(now, sampleOptions = {}) {
@@ -75,41 +83,41 @@
       if (recentFrameIntervals.length > 30) recentFrameIntervals.shift();
       const recentElapsed = recentFrameIntervals.reduce((sum, interval) => sum + interval, 0);
       recentFps = recentFrameIntervals.length ? recentFrameIntervals.length / recentElapsed * 1000 : 0;
-      if (windowElapsed < WINDOW_MS) return false;
+      const poor = sampleOptions.countForTier === false ? false : judge(elapsed);
+      if (windowElapsed < WINDOW_MS) return poor;
 
       windowFps = frameCount / windowElapsed * 1000;
       averageFps = windowFps;
-      const poor = averageFps < poorAverageFps || windowWorstFrame >= poorLongFrameMs;
-      const tierEligible = windowEligible;
-      if (tierEligible) {
-        if (poor) {
-          poorWindows += 1;
-          healthyWindows = 0;
-        } else {
-          poorWindows = 0;
-          healthyWindows += 1;
-        }
-        if (tier === 'high' && poorWindows >= 2) {
-          tier = 'low';
-          dynamicallyDowngraded = initialTier === 'high';
-          if (typeof options.onTierChange === 'function') options.onTierChange(tier, metrics());
-        } else if (tier === 'low' && dynamicallyDowngraded && promotionAllowed && healthyWindows >= 4) {
-          tier = 'high';
-          healthyWindows = 0;
-          poorWindows = 0;
-          if (typeof options.onTierChange === 'function') options.onTierChange(tier, metrics());
-        }
-      } else {
-        // A transition or celebration can still be visible in telemetry, but
-        // its frame window must not advance either tier hysteresis counter.
-        poorWindows = 0;
-        healthyWindows = 0;
-      }
       windowStart = timestamp;
       frameCount = 0;
       windowWorstFrame = 0;
       windowEligible = true;
-      return tierEligible ? poor : false;
+      return poor;
+    }
+
+    // One playing frame. True when it ends a stretch that was too slow.
+    function judge(elapsed) {
+      playMs += elapsed;
+      playFrames += 1;
+      if (elapsed >= poorLongFrameMs) longFrames += 1;
+      if (playMs < WINDOW_MS) return false;
+      const poor = playFrames / playMs * 1000 < poorAverageFps || longFrames >= LONG_FRAMES;
+      playMs = 0; playFrames = 0; longFrames = 0;
+      if (poor) { poorWindows += 1; healthyWindows = 0; }
+      else { poorWindows = 0; healthyWindows += 1; }
+      const mayRecover = dynamicallyDowngraded && promotionAllowed
+        && (typeof options.mayRecover !== 'function' || options.mayRecover());
+      if (tier === 'high' && poorWindows >= 2) change('low');
+      else if (tier === 'low' && mayRecover && healthyWindows >= 4) change('high');
+      return poor;
+    }
+
+    function change(next) {
+      tier = next;
+      poorWindows = 0;
+      healthyWindows = 0;
+      if (next === 'low') dynamicallyDowngraded = true;
+      if (typeof options.onTierChange === 'function') options.onTierChange(tier, metrics());
     }
 
     function shouldRender(now, canvasName = 'world', intervalMs = LOW_RENDER_INTERVAL_MS) {

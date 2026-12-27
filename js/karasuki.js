@@ -29,19 +29,26 @@
   const LOW_POWER_HINT  = Boolean(
     (typeof navigator !== 'undefined' && navigator.connection && navigator.connection.saveData)
     || (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-    || wasSlow()
   );
-  // Finding out takes 24 slow seconds, so a slow device is remembered until the tab closes.
-  function wasSlow() { try { return sessionStorage.getItem('booha_karasuki_slow') === '1'; } catch (_) { return false; } }
-  let   perfTier        = LOW_POWER_HINT ? 'low' : 'high';
+  // Finding out takes 24 slow seconds, so a slow device is remembered until the tab
+  // closes: '1' slow, '2' it got better once, '3' slow again after that. A '3' stays
+  // low, so the picture does not keep changing between sharp and soft.
+  const SLOW_KEY = 'booha_karasuki_slow';
+  function slowMark(next) {
+    try { if (next) sessionStorage.setItem(SLOW_KEY, next); return sessionStorage.getItem(SLOW_KEY) || ''; } catch (_) { return ''; }
+  }
+  const WAS_SLOW = slowMark() === '1' || slowMark() === '3';
+  let   perfTier        = LOW_POWER_HINT || WAS_SLOW ? 'low' : 'high';
   let   shadowsEnabled  = perfTier !== 'low';
   const worldPerf = window.BoohaPerformance.create({
     name: 'Karasuki',
     lowPowerHint: LOW_POWER_HINT,
+    startLow: WAS_SLOW,
+    mayRecover: () => slowMark() !== '3',
     onTierChange: tier => {
       perfTier = tier;
       shadowsEnabled = tier !== 'low';
-      try { if (tier === 'low') sessionStorage.setItem('booha_karasuki_slow', '1'); else sessionStorage.removeItem('booha_karasuki_slow'); } catch (_) {}
+      slowMark(tier === 'high' ? '2' : slowMark() === '2' ? '3' : '1');
       drawingQuality(); resizeCanvas();
     },
   });
