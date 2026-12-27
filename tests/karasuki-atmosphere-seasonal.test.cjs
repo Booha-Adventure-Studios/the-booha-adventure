@@ -1,10 +1,9 @@
 #!/usr/bin/env node
 'use strict';
 
-// Karasuki atmosphere under seasonal room art. While a seasonal look is
-// active, falling leaves (room 4) and petals (room 10) become snow and
-// butterflies stay away; with no look, nothing changes. Vitality stages are
-// untouched. The look comes from the same switcher as the room art.
+// Karasuki's air: which room has what (js/karasuki-atmos-data.js), leaves and
+// petals turning to snow under seasonal room art, and how the falling pieces
+// behave (js/karasuki-air.js). The look comes from the same switcher as the art.
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
@@ -12,80 +11,76 @@ const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
+const plain = value => JSON.parse(JSON.stringify(value));
 
 // ── Data ─────────────────────────────────────────────────────────────────
-const dataContext = { window: {} };
-vm.createContext(dataContext);
-vm.runInContext(read('js/karasuki-atmos-data.js'), dataContext);
-const CFG = dataContext.window.KARASUKI_ATMOS;
+const box = { window: {} };
+vm.createContext(box);
+vm.runInContext(read('js/karasuki-atmos-data.js'), box);
+const CFG = box.window.KARASUKI_ATMOS;
+assert.deepStrictEqual(Object.fromEntries(Object.entries(CFG.presets).filter(([, p]) => p.falls).map(([k, p]) => [k, p.falls])),
+  { petal: 'petal', candy: 'candy', autumn: 'leaf', snowfall: 'snow' });
+assert.deepStrictEqual(plain(CFG.seasonal), { presetSwap: { autumn: 'snowfall', petal: 'snowfall' } });
+assert.strictEqual(CFG.rooms.room_04.preset, 'autumn');
+assert.strictEqual(CFG.rooms.room_10.preset, 'petal');
+Object.entries(CFG.rooms).forEach(([id, room]) => {
+  assert.ok(CFG.presets[room.preset], `${id}: its air exists`);
+  assert.ok(Object.keys(room.events || {}).every(k => k === 'hush'), `${id}: no crow, critter or butterfly`);
+});
 
-const snow = CFG.presets.snowfall;
-assert.ok(snow, 'a snowfall preset exists');
-assert.strictEqual(snow.glow, false, 'snow is unlit flakes, not glowing motes');
-assert.strictEqual(snow.rise, false, 'snow falls');
-assert.ok(snow.cols.every(([r, g, b]) => r >= 200 && g >= 200 && b >= 200), 'snow is white');
-assert.deepStrictEqual(JSON.parse(JSON.stringify(CFG.seasonal.presetSwap)), { autumn: 'snowfall', petal: 'snowfall' });
-assert.deepStrictEqual(JSON.parse(JSON.stringify(CFG.seasonal.noEvents)), ['butterfly']);
-assert.strictEqual(CFG.rooms.room_04.preset, 'autumn', 'room 4 keeps its own autumn preset in the data');
-assert.strictEqual(CFG.rooms.room_10.preset, 'petal', 'room 10 keeps its own petal preset in the data');
-const thresholds = JSON.parse(JSON.stringify(CFG.thresholds));
-assert.deepStrictEqual(thresholds, { motes: 0.20, flies: 0.35, life: 0.55, secret: 0.75, deep: 0.90 },
-  'vitality stages are unchanged');
-
-// ── Engine: run the real preset() and allowed() under each look ──────────
+// ── The engine picks the air for the look ────────────────────────────────
 const engine = read('js/karasuki-atmosphere.js');
-const seasonalStart = engine.indexOf('  const SEASONAL = (() => {');
-const presetEnd = engine.indexOf('\n', engine.indexOf('  function preset() {')) + 1;
-const allowedStart = engine.indexOf('  function allowed() {');
-const allowedEnd = engine.indexOf('\n  function pick()', allowedStart);
-assert.ok(seasonalStart > 0 && presetEnd > seasonalStart && allowedStart > 0 && allowedEnd > allowedStart,
-  'engine blocks must be found');
-assert.strictEqual((engine.match(/BoohaSeasonalBackgrounds\.activeLook\(\)/g) || []).length, 1,
-  'the atmosphere asks for the look once');
-
-function engineWith(look, roomId, vit = 1) {
-  const context = {
-    CFG,
-    S: { vit },
-    window: look === undefined ? {} : { BoohaSeasonalBackgrounds: { activeLook: () => look } },
-    room: CFG.rooms[roomId],
-    roomId,
-    observerRoom: null,
-  };
-  vm.createContext(context);
-  vm.runInContext(
-    `${engine.slice(seasonalStart, presetEnd)}\n${engine.slice(allowedStart, allowedEnd)}\n` +
-    'this.preset = preset; this.allowed = allowed;',
-    context
-  );
-  return context;
+const from = engine.indexOf('  const SEASONAL = (() => {'), to = engine.indexOf('\n', engine.indexOf('  function preset() {')) + 1;
+assert.ok(from > 0 && to > from);
+assert.strictEqual((engine.match(/BoohaSeasonalBackgrounds\.activeLook\(\)/g) || []).length, 1, 'the look is asked for once');
+function airOf(look, id) {
+  const c = { CFG, room: CFG.rooms[id], window: look === undefined ? {} : { BoohaSeasonalBackgrounds: { activeLook: () => look } } };
+  vm.createContext(c); vm.runInContext(engine.slice(from, to) + '\nthis.preset = preset;', c);
+  return Object.keys(CFG.presets).find(key => CFG.presets[key] === c.preset());
 }
-const presetName = ctx => Object.keys(CFG.presets).find(key => CFG.presets[key] === ctx.preset());
-
 for (const look of ['christmas', 'new-year', 'winter']) {
-  assert.strictEqual(presetName(engineWith(look, 'room_04')), 'snowfall', `${look}: room 4 snows`);
-  assert.strictEqual(presetName(engineWith(look, 'room_10')), 'snowfall', `${look}: room 10 snows`);
-  assert.strictEqual(presetName(engineWith(look, 'room_07')), 'candy', `${look}: room 7 keeps its candy`);
-  assert.strictEqual(presetName(engineWith(look, 'room_14')), 'bluespore', `${look}: other rooms keep their particles`);
-  for (const id of ['room_02', 'room_07', 'room_10', 'room_12']) {
-    const events = engineWith(look, id).allowed();
-    assert.ok(!('butterfly' in events), `${look}: no butterflies in ${id}`);
-    assert.ok('moth' in events, `${look}: moths stay in ${id}`);
-  }
+  assert.strictEqual(airOf(look, 'room_04'), 'snowfall'); assert.strictEqual(airOf(look, 'room_10'), 'snowfall');
+  assert.strictEqual(airOf(look, 'room_07'), 'candy'); assert.strictEqual(airOf(look, 'room_14'), 'bluespore');
 }
-for (const look of [null, undefined]) {
-  const label = look === null ? 'no look' : 'no switcher';
-  assert.strictEqual(presetName(engineWith(look, 'room_04')), 'autumn', `${label}: room 4 keeps autumn leaves`);
-  assert.strictEqual(presetName(engineWith(look, 'room_10')), 'petal', `${label}: room 10 keeps petals`);
-  assert.ok('butterfly' in engineWith(look, 'room_07').allowed(), `${label}: butterflies return`);
+for (const look of [null, undefined]) { assert.strictEqual(airOf(look, 'room_04'), 'autumn'); assert.strictEqual(airOf(look, 'room_10'), 'petal'); }
+// The old drawn effects are gone, and only this week's games count.
+assert.doesNotMatch(engine, /Crow|Critter|Flyer|Glint|allTimeStars|bloomMoment/);
+
+// ── What falls ───────────────────────────────────────────────────────────
+const quiet = new Proxy({}, { get: (t, k) => (/Gradient$/.test(k) ? () => ({ addColorStop() {} }) : k in t ? t[k] : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
+const airBox = { window: { document: { createElement: () => ({ getContext: () => quiet }) } }, Math };
+vm.createContext(airBox);
+vm.runInContext(read('js/karasuki-air.js'), airBox);
+const Air = airBox.window.KarasukiAir;
+const run = (air, seconds, env) => { for (let t = 0; t < seconds; t += 0.05) air.update(0.05, env); };
+for (const kind of Object.keys(Air.KINDS)) {
+  const air = Air.make(kind, [[200, 120, 60]]);
+  air.count(60);
+  assert.strictEqual(air.pieces.length, 60);
+  const near = air.pieces.filter(p => p.floor > 850), far = air.pieces.filter(p => p.floor < 550);
+  const mean = list => list.reduce((n, p) => n + p.size, 0) / list.length;
+  if (near.length && far.length) assert.ok(mean(near) > mean(far) * 1.6, `${kind}: nearer is bigger`);
+  let landed = 0;
+  for (let i = 0; i < 90; i++) { run(air, 1, { wind: 0.3, hush: 0, lights: [] }); landed = Math.max(landed, air.pieces.filter(p => p.down).length); air.pieces.forEach(p => assert.ok(p.y <= p.floor + 0.01 && Number.isFinite(p.x), `${kind}: nothing sinks into the ground`)); }
+  assert.ok(landed > 0, `${kind}: it lands`);
+  air.draw(quiet, 1);
+  air.count(10); assert.strictEqual(air.pieces.length, 10);
 }
-assert.deepStrictEqual(Object.keys(engineWith('snow', 'room_07', 0.5).allowed()), [],
-  'below the life stage there are still no rare events');
+{
+  const air = Air.make('leaf', [[200, 120, 60]]); air.count(1);
+  const leaf = air.pieces[0];
+  const rest = () => Object.assign(leaf, { x: 700, floor: 700, y: 700, down: 1, lies: 99, up: 0 });
+  rest(); air.update(0.05, { booha: { x: 705, y: 676, moving: false }, lights: [] }); assert.ok(leaf.down, 'Booha standing there moves nothing');
+  air.update(0.05, { booha: { x: 705, y: 676, moving: true }, lights: [] }); assert.strictEqual(leaf.down, 0, 'Booha brushing by stirs it');
+  run(air, 0.3, { lights: [] }); assert.ok(leaf.y < 700 && leaf.x < 700, 'up, and away from him');
+  rest(); run(air, 2, { lights: [{ x: 700, y: 690, r: 60, out: 0 }] }); assert.ok(leaf.lit > 0.5, 'lantern light on it');
+  run(air, 2, { lights: [{ x: 700, y: 690, r: 60, out: 1 }] }); assert.ok(leaf.lit < 0.1, 'dark when the lantern goes out');
+}
 
 // ── Load order ───────────────────────────────────────────────────────────
 const html = read('karasuki.html');
 const at = src => html.indexOf(`<script src="${src}"></script>`);
-assert.ok(at('js/core/seasonal-backgrounds.js') > 0 && at('js/core/seasonal-backgrounds.js') < at('js/karasuki-atmosphere.js'),
-  'the switcher loads before the atmosphere engine');
+assert.ok(at('js/core/seasonal-backgrounds.js') > 0 && at('js/core/seasonal-backgrounds.js') < at('js/karasuki-atmosphere.js'));
+assert.ok(at('js/karasuki-air.js') > 0 && at('js/karasuki-air.js') < at('js/karasuki-atmosphere.js'));
 
-console.log('Karasuki seasonal atmosphere passed: leaves and petals snow under every look, no butterflies, moths and vitality unchanged, defaults restored with no look.');
+console.log('Karasuki air passed: leaves, petals, candy and snow fall, land and stir; seasonal looks bring snow; the old effects are gone.');

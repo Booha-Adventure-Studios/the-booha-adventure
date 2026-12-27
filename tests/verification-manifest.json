@@ -773,7 +773,7 @@
     {
       "path": "tests/karasuki-atmosphere-seasonal.test.cjs",
       "status": "verify",
-      "reason": "Karasuki atmosphere under seasonal room art: room 4 leaves and room 10 petals become snow and butterflies stay away while a look is active; defaults return with no look; vitality stages unchanged."
+      "reason": "Karasuki's air: leaves, petals, candy and snow are sized by where they land, rest and stir; seasonal looks bring snow; the old drawn effects are gone."
     },
     {
       "path": "tests/seasonal-page-backgrounds.test.cjs",

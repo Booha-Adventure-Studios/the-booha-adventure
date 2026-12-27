@@ -44,8 +44,7 @@
   // The only passing events left: the room's own secret, and the hush.
   function events(data) {
     const out = {};
-    // (darkShape and orbit are flat shapes; the people and the moths have taken their place.)
-    if (games >= 2 && data.signature && !['darkShape', 'orbit'].includes(data.signature.type)) out.signature = 3.5;
+    if (games >= 2 && data.signature) out.signature = 3.5;
     if (games >= 7 && data.events && data.events.hush) out.hush = 1.2;
     return out;
   }
@@ -206,6 +205,8 @@
     preview, has, count, vitality, events, enter, draw, bar, NAMES,
     forced: () => forced,
     hold(n) { held = n; },
+    booha: () => where(),
+    lights: () => (room ? room.lights : []),
     games: () => games,               // how much of the forest is awake; the music's band follows it
     // fn says where Booha is; changed runs when the preview bar changes the number.
     follow(fn, changed) { where = fn; told = changed || null; },

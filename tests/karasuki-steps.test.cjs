@@ -95,8 +95,8 @@ for (const id of withSteps) {
   assert.ok(run(id, 4, close).black > 0, `${id}: the light goes out near Booha`);
 }
 S.setGames(8);
-assert.strictEqual(S.events(rooms.room_08).signature, undefined, 'the flat dark blob is gone');
-assert.strictEqual(S.events(rooms.room_05).signature, undefined, 'and so is the flat moth');
+assert.strictEqual(S.events(rooms.room_08).signature, undefined, 'no flat dark blob');
+assert.strictEqual(S.events(rooms.room_05).signature, undefined, 'no flat moth');
 assert.ok(S.events(rooms.room_06).signature && !S.events(rooms.room_06).crow, 'room secrets stay, the crow does not');
 
 const page = read('karasuki.html');

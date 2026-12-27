@@ -1,8 +1,10 @@
 
 /* ═══════════════════════════════════════════════════════════
    KARASUKI — ATMOSPHERE ENGINE  (rev 2)
+   The air: fog, motes, fireflies, each room's own secret, and the hush. What
+   falls (leaves, petals, snow) is js/karasuki-air.js; what each cleared game
+   wakes is js/karasuki-steps.js. All of it is drawn on one canvas behind Booha.
    Data: js/karasuki-atmos-data.js  (window.KARASUKI_ATMOS)
-   Load order: karasuki-atmos-data.js → karasuki-atmosphere.js → karasuki.js
 
    rev 2 fixes a sprite-cache bug in rev 1: the cache key included
    the draw size, which varies continuously per particle per frame,
@@ -13,7 +15,7 @@
 
    Public API:
      KarasukiAtmos.init(stageEl)
-     KarasukiAtmos.setRoom(roomId, observerRoomId)
+     KarasukiAtmos.setRoom(roomId)
      KarasukiAtmos.refreshVitality()
    Dev:
      b_4120()   toggle the performance readout
@@ -38,25 +40,20 @@ window.KarasukiAtmos = (() => {
   const IS_PHONE = ('ontouchstart' in window || navigator.maxTouchPoints > 0) && window.innerWidth < 768;
   const REDUCED  = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // The nine steps (js/karasuki-steps.js). If that file did not load, the old
-  // effects below run instead.
   const STEPS = window.KarasukiSteps || null;
   const stepsOn = () => !!(STEPS && room && STEPS.has(roomId));
   let stepsBar = null;
 
   let canvas = null, ctx = null, rafId = 0, running = false, renderPolicy = null;
-  let roomId = null, room = null, observerRoom = null;
+  let roomId = null, room = null, air = null;
 
   const S = {
-    vit: 0, baseline: 0, weekly: 0,
+    vit: 0,                  // how awake the forest is, 0 to 1: this week's cleared games
     wind: 0.24, windTarget: 0.24, gust: 0, hush: 0,
-    camX: 0, camY: 0, flash: 0, tier: -1
+    camX: 0, camY: 0
   };
 
   /* ═══════════════ vitality ═══════════════ */
-  // Routed through BoohaSaveFile. Reading the bare key meant vitality was
-  // computed from the orphaned pre-epoch blob — the world's atmosphere
-  // reflected whoever last used the device, and never updated again.
   function readSave() {
     try {
       return (window.BoohaAdventure && BoohaAdventure.save)
@@ -66,31 +63,11 @@ window.KarasukiAtmos = (() => {
   }
    
   function computeVitality() {
-    const d = readSave();
-    const stars = (d && d.meta && typeof d.meta.allTimeStars === 'number') ? d.meta.allTimeStars : 0;
-    const cg    = d && d.weekly && d.weekly.completedGames;
+    const d = readSave(), cg = d && d.weekly && d.weekly.completedGames;
     const games = (cg && typeof cg === 'object') ? Object.keys(cg).filter(k => !/^[a-z]+-extra:/.test(k)).length : 0;
-    if (stepsOn()) {
-      STEPS.setGames(games);
-      S.weekly = S.vit = STEPS.vitality(STEPS.count(games)); S.baseline = 0; S.tier = -1;
-      return games;
-    }
-    S.baseline = 0.45 * Math.min(1, stars / 27);
-    S.weekly   = 0.55 * Math.min(1, games / 9);
-    const next = Math.max(0, Math.min(1, S.baseline + S.weekly));
-    const tier = tierOf(next);
-    if (S.tier >= 0 && tier > S.tier) bloomMoment();
-    S.tier = tier;
-    S.vit  = next;
-  }
-  function tierOf(v) {
-    const T = CFG.thresholds;
-    if (v >= T.deep)   return 5;
-    if (v >= T.secret) return 4;
-    if (v >= T.life)   return 3;
-    if (v >= T.flies)  return 2;
-    if (v >= T.motes)  return 1;
-    return 0;
+    if (STEPS) STEPS.setGames(games);
+    S.vit = STEPS ? STEPS.vitality(STEPS.count(games)) : Math.min(1, games / 9);
+    return games;
   }
 
   /* ═══════════════ sprite cache ═══════════════
@@ -144,7 +121,6 @@ window.KarasukiAtmos = (() => {
     catch (_) { return false; }
   })();
   const PRESET_SWAP = (SEASONAL && CFG.seasonal && CFG.seasonal.presetSwap) || {};
-  const NO_EVENTS = new Set((SEASONAL && CFG.seasonal && CFG.seasonal.noEvents) || []);
   function preset() { return CFG.presets[PRESET_SWAP[room.preset] || room.preset] || CFG.presets.dust; }
   function targetCount() {
     const base = IS_PHONE ? 10 + S.vit * 74 : 14 + S.vit * 108;
@@ -159,16 +135,24 @@ window.KarasukiAtmos = (() => {
       r: p.size[0] + Math.random() * (p.size[1] - p.size[0]),
       col: p.cols[(Math.random() * p.cols.length) | 0],
       vy: (p.rise ? -1 : 1) * (p.fall * 0.5 + Math.random() * p.fall * 0.5),
-      phase: Math.random() * 6.283, rot: Math.random() * 6.283,
-      spin: (Math.random() * 2 - 1) * 2,
+      phase: Math.random() * 6.283,
       a: 0, aMax: 0.30 + Math.random() * 0.55,
       mem: false, mt: 0
     };
   }
-  function reseed() { parts = []; const n = targetCount(); for (let i = 0; i < n; i++) parts.push(newPart(false)); }
+  // Glowing motes are drawn here; anything that falls has its own file.
+  function reseed() {
+    const p = preset();
+    parts = []; air = p.falls && window.KarasukiAir ? window.KarasukiAir.make(p.falls, p.cols) : null;
+    if (p.falls) return;
+    const n = targetCount(); for (let i = 0; i < n; i++) parts.push(newPart(false)); }
 
   function updateParts(dt) {
     const p = preset(), want = targetCount();
+    if (p.falls) {
+      if (air) { air.count(Math.round(want * (IS_PHONE ? 0.8 : 1))); air.update(dt, { wind: S.wind + S.gust, hush: S.hush, booha: STEPS && STEPS.booha(), lights: STEPS && STEPS.lights() }); }
+      return;
+    }
     if (parts.length < want) for (let i = parts.length; i < want; i++) parts.push(newPart(true));
     if (parts.length > want) parts.length = want;
     const windNow = (S.wind + S.gust) * 40, damp = 1 - S.hush * 0.7;
@@ -188,7 +172,6 @@ window.KarasukiAtmos = (() => {
       q.phase += dt * 1.2 * damp;
       q.y += q.vy * dep * dt * damp;
       q.x += (Math.sin(q.phase) * p.sway * 0.02 + windNow * 0.02) * damp * 60 * dt * dep;
-      q.rot += q.spin * dt;
       if (q.a < q.aMax) q.a = Math.min(q.aMax, q.a + dt * 0.8);
       if (p.rise) { if (q.y < -24) Object.assign(q, newPart(true)); }
       else        { if (q.y > WORLD_H + 24) Object.assign(q, newPart(true)); }
@@ -197,19 +180,14 @@ window.KarasukiAtmos = (() => {
     }
   }
   function drawParts() {
-    const p = preset(), bright = 0.34 + S.vit * 0.66;
+    const bright = 0.34 + S.vit * 0.66;
+    if (air) { air.draw(ctx, 0.75 + S.vit * 0.25); return; }
     for (const q of parts) {
-      const dep = depthAt(q.y), a = q.a * bright * (1 - S.hush * 0.5);
+      const a = q.a * bright * (1 - S.hush * 0.5);
       if (a <= 0.01) continue;
-      const r = q.r * dep;
-      if (q.mem) { blit(q.x, q.y, [236, 240, 225], r * 4.6, a * 1.15); continue; }
-      if (p.glow) blit(q.x, q.y, q.col, r * 3.4, a);
-      else {
-        ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.rot);
-        ctx.fillStyle = `rgba(${q.col[0]},${q.col[1]},${q.col[2]},${a})`;
-        ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.55, 0, 0, 6.283); ctx.fill();
-        ctx.restore();
-      }
+      const r = q.r * depthAt(q.y), col = q.mem ? [236, 240, 225] : q.col;
+      blit(q.x, q.y, col, r * 3, a * 0.32);      // a small spark in a faint haze
+      blit(q.x, q.y, col, r * 1.15, a);
     }
   }
 
@@ -237,8 +215,7 @@ window.KarasukiAtmos = (() => {
       f.drift += dt * 0.4; f.blink += dt * (0.6 + f.sp);
       f.x += Math.cos(f.drift) * 7 * dt + (S.wind + S.gust) * 10 * dt;
       f.y += Math.sin(f.drift * 0.7) * 5 * dt;
-      let pulse = Math.sin(f.blink) * 0.5 + 0.5;
-      if (S.flash > 0) pulse = Math.max(pulse, S.flash);
+      const pulse = Math.sin(f.blink) * 0.5 + 0.5;
       blit(f.x, f.y, f.col, (2 + pulse * 2.4) * 4, pulse * pulse * 0.95 * ramp);
     }
   }
@@ -289,45 +266,12 @@ window.KarasukiAtmos = (() => {
     ctx.fillRect(0, 0, WORLD_W, WORLD_H);
   }
 
-  /* ═══════════════ bloom moment ═══════════════ */
-  let shower = [];
-  function bloomMoment() {
-    S.flash = 1;
-    shower = Array.from({ length: 30 }, () => ({
-      x: Math.random() * WORLD_W, y: -Math.random() * WORLD_H * 0.4,
-      v: 90 + Math.random() * 170, r: 1.4 + Math.random() * 2.4, a: 0.7 + Math.random() * 0.3
-    }));
-  }
-  function updateShower(dt) {
-    S.flash = Math.max(0, S.flash - dt * 0.55);
-    for (const s of shower) { s.y += s.v * dt; s.a -= dt * 0.30; }
-    shower = shower.filter(s => s.a > 0.02 && s.y < WORLD_H + 24);
-  }
-  function drawShower() { for (const s of shower) blit(s.x, s.y, [255, 238, 206], s.r * 5.5, s.a * 0.8); }
-
   /* ═══════════════ rare events ═══════════════ */
   let active = null;
   const sched = { timer: 6 };
 
-  function allowed() {
-    const T = CFG.thresholds, out = {};
-    if (S.vit < T.life) return out;
-    const ev = room.events || {};
-    for (const k in ev) {
-      if (NO_EVENTS.has(k)) continue;
-      if (k === 'observer') {
-        if (S.vit < T.deep) continue;
-        if (roomId === observerRoom) continue;
-        out[k] = ev[k]; continue;
-      }
-      if ((k === 'hush' || k === 'crow') && S.vit < T.deep) continue;
-      out[k] = ev[k];
-    }
-    if (S.vit >= T.secret && room.signature) out.signature = 3.5;
-    return out;
-  }
   function pick() {
-    const a = stepsOn() ? STEPS.events(room) : allowed(), keys = Object.keys(a);
+    const a = stepsOn() ? STEPS.events(room) : {}, keys = Object.keys(a);
     if (!keys.length) return null;
     let t = 0; for (const k of keys) t += a[k];
     let r = Math.random() * t;
@@ -335,121 +279,14 @@ window.KarasukiAtmos = (() => {
     return keys[0];
   }
   function fire(name) {
-    if (name === 'gust') { S.gust = 1.15; S.windTarget = Math.min(0.95, S.wind + 0.55); return; }
     if (name === 'hush') { hushStage = 1; hushT = 0; return; }
-    if (active) return;
-    if (name === 'signature') { active = makeSignature(room.signature); return; }
-    active = name === 'moth'      ? new Flyer(true)
-           : name === 'butterfly' ? new Flyer(false)
-           : name === 'critter'   ? new Critter()
-           : name === 'crow'      ? new Crow()
-           : name === 'observer'  ? new Glint()
-           : null;
+    if (!active && name === 'signature') active = makeSignature(room.signature);
   }
   function updateSched(dt) {
     if (active) return;
     sched.timer -= dt;
     if (sched.timer <= 0) { const p = pick(); if (p) fire(p); sched.timer = 9 + Math.random() * 13; }
   }
-
-  function Flyer(isMoth) {
-    this.moth = isMoth;
-    this.dir  = Math.random() < 0.5 ? 1 : -1;
-    this.x    = this.dir > 0 ? -40 : WORLD_W + 40;
-    this.y    = 260 + Math.random() * 300;
-    this.t = 0; this.life = 0; this.dur = (isMoth ? 9 : 11) + Math.random() * 4;
-    this.flap = 0; this.sp = (WORLD_W + 80) / this.dur;
-    this.col = isMoth ? [232, 226, 206] : (Math.random() < 0.5 ? [244, 182, 206] : [236, 214, 150]);
-  }
-  Flyer.prototype.update = function (dt) {
-    this.life += dt; this.t += dt;
-    this.x += this.dir * this.sp * dt;
-    this.y += Math.sin(this.t * (this.moth ? 3.2 : 1.6)) * (this.moth ? 34 : 26) * dt;
-    if (this.moth) this.y += Math.sin(this.t * 7.3) * 11 * dt;
-    this.flap += dt * (this.moth ? 19 : 14);
-    if (this.life > this.dur) active = null;
-  };
-  Flyer.prototype.draw = function () {
-    const fi = Math.min(1, this.life / 1.2), fo = Math.min(1, (this.dur - this.life) / 1.2);
-    const a = Math.max(0, Math.min(fi, fo)) * 0.9;
-    const w = (this.moth ? 7 : 8) + Math.abs(Math.sin(this.flap)) * (this.moth ? 6 : 9);
-    if (this.moth) blit(this.x, this.y, [240, 236, 214], 20, a * 0.30);
-    ctx.save(); ctx.translate(this.x, this.y);
-    ctx.fillStyle = `rgba(${this.col[0]},${this.col[1]},${this.col[2]},${a})`;
-    ctx.beginPath(); ctx.ellipse(-4, 0, w, this.moth ? 7 : 9, 0.4, 0, 6.283); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(4, 0, w, this.moth ? 7 : 9, -0.4, 0, 6.283); ctx.fill();
-    ctx.fillStyle = `rgba(18,18,22,${a})`; ctx.fillRect(-1.5, -7, 3, 14);
-    ctx.restore();
-  };
-
-  function Critter() {
-    this.dir = Math.random() < 0.5 ? 1 : -1;
-    this.y   = 620 + Math.random() * 130;
-    this.x   = this.dir > 0 ? -30 : WORLD_W + 30;
-    this.sp  = (WORLD_W + 60) / 0.62;
-    this.hop = 0;
-  }
-  Critter.prototype.update = function (dt) {
-    this.hop += dt * 22; this.x += this.dir * this.sp * dt;
-    if ((this.dir > 0 && this.x > WORLD_W + 30) || (this.dir < 0 && this.x < -30)) active = null;
-  };
-  Critter.prototype.draw = function () {
-    const bob = Math.abs(Math.sin(this.hop)) * 6;
-    ctx.save(); ctx.translate(this.x, this.y - bob);
-    ctx.fillStyle = 'rgba(2,4,5,.94)';
-    ctx.beginPath(); ctx.ellipse(0, 0, 12, 6, 0, 0, 6.283); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(this.dir * 11, -4, 4.5, 4, 0, 0, 6.283); ctx.fill();
-    ctx.fillRect(-this.dir * 12, -1.5, 9, 3);
-    ctx.restore();
-  };
-
-  function Crow() {
-    this.x = WORLD_W * (0.24 + Math.random() * 0.5);
-    this.y = 300 + Math.random() * 200;
-    this.life = 0; this.turn = 0; this.hopY = 0; this.a = 0;
-  }
-  Crow.prototype.update = function (dt) {
-    this.life += dt;
-    this.a = this.life < 1 ? this.life : (this.life > 6 ? Math.max(0, 7 - this.life) : 1);
-    if (this.life > 1.8 && this.life < 2.6) this.turn = Math.min(1, this.turn + dt * 3);
-    if (this.life > 3.4 && this.life < 3.7) this.hopY = -7; else this.hopY += (0 - this.hopY) * Math.min(1, dt * 8);
-    if (this.life > 7) active = null;
-  };
-  Crow.prototype.draw = function () {
-    ctx.save(); ctx.translate(this.x, this.y + this.hopY); ctx.globalAlpha = this.a;
-    ctx.fillStyle = '#04060a';
-    ctx.beginPath(); ctx.ellipse(0, 0, 15, 9, 0, 0, 6.283); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(-25, 5); ctx.lineTo(-9, 7); ctx.closePath(); ctx.fill();
-    const hx = 11 + this.turn * 4;
-    ctx.beginPath(); ctx.arc(hx, -8, 5.5, 0, 6.283); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(hx + 5, -8); ctx.lineTo(hx + 14 + this.turn * 4, -6); ctx.lineTo(hx + 5, -4.5); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = `rgba(232,170,90,${this.a * 0.85})`;
-    ctx.beginPath(); ctx.arc(hx + 2, -9, 1.1, 0, 6.283); ctx.fill();
-    ctx.globalAlpha = 1; ctx.restore();
-  };
-
-  function Glint() {
-    const left = Math.random() < 0.5;
-    this.x = left ? 90 + Math.random() * 240 : WORLD_W - 330 + Math.random() * 240;
-    this.y = 220 + Math.random() * 240;
-    this.gap = 11 + Math.random() * 5;
-    this.life = 0; this.dur = 3.4; this.a = 0;
-  }
-  Glint.prototype.update = function (dt) {
-    this.life += dt;
-    const t = this.life;
-    this.a = t < 0.9 ? t / 0.9 : (t > this.dur - 1.0 ? Math.max(0, (this.dur - t) / 1.0) : 1);
-    if (t > 1.9 && t < 2.06) this.a *= 0.06;
-    if (this.life > this.dur) active = null;
-  };
-  Glint.prototype.draw = function () {
-    const a = this.a * 0.92;
-    blit(this.x - this.gap, this.y, [255, 178, 84], 13, a * 0.75);
-    blit(this.x + this.gap, this.y, [255, 178, 84], 13, a * 0.75);
-    ctx.fillStyle = `rgba(255,208,140,${a})`;
-    ctx.beginPath(); ctx.ellipse(this.x - this.gap, this.y, 2.8, 2.0, 0, 0, 6.283); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(this.x + this.gap, this.y, 2.8, 2.0, 0, 0, 6.283); ctx.fill();
-  };
 
   /* ═══════════════ silence beat ═══════════════ */
   let hushStage = 0, hushT = 0;
@@ -466,9 +303,7 @@ window.KarasukiAtmos = (() => {
     switch (s.type) {
       case 'glowPulse': return new SigGlow(s);
       case 'wisp':      return new SigWisp(s);
-      case 'darkShape': return new SigShape(s);
       case 'sparkle':   return new SigSparkle(s);
-      case 'orbit':     return new SigOrbit(s);
       case 'emberRise': return new SigEmber(s);
       case 'sway':      return new SigSway(s);
       default:          return null;
@@ -493,16 +328,6 @@ window.KarasukiAtmos = (() => {
     blit(x, y, [255, 255, 255], 9, a * 0.55);
   };
 
-  function SigShape(s) { this.s = s; this.life = 0; this.dur = 1.6; }
-  SigShape.prototype.update = function (dt) { this.life += dt; if (this.life > this.dur) active = null; };
-  SigShape.prototype.draw = function () {
-    const t = Math.min(1, this.life / this.dur);
-    const x = this.s.from[0] + (this.s.to[0] - this.s.from[0]) * t;
-    const y = this.s.from[1] + (this.s.to[1] - this.s.from[1]) * t;
-    ctx.fillStyle = `rgba(0,0,0,${Math.sin(t * Math.PI) * 0.9})`;
-    ctx.beginPath(); ctx.ellipse(x, y, this.s.size, this.s.size * 1.45, 0, 0, 6.283); ctx.fill();
-  };
-
   function SigSparkle(s) {
     this.s = s; this.life = 0; this.dur = 3.0;
     this.bits = Array.from({ length: 16 }, () => ({
@@ -518,21 +343,6 @@ window.KarasukiAtmos = (() => {
            this.s.at[1] + Math.sin(b.a) * d * 0.7 + this.life * 13,
            this.s.color, b.r * 5, Math.max(0, 1 - t) * 0.75);
     }
-  };
-
-  function SigOrbit(s) { this.s = s; this.life = 0; this.dur = 6.5; this.flap = 0; }
-  SigOrbit.prototype.update = function (dt) { this.life += dt; this.flap += dt * 18; if (this.life > this.dur) active = null; };
-  SigOrbit.prototype.draw = function () {
-    const t = this.life / this.dur, ang = this.life * 2.2, rr = this.s.r * (1 - t * 0.55);
-    const x = this.s.at[0] + Math.cos(ang) * rr, y = this.s.at[1] + Math.sin(ang) * rr * 0.6;
-    const a = (t < 0.15 ? t / 0.15 : (t > 0.8 ? Math.max(0, (1 - t) / 0.2) : 1)) * 0.95;
-    blit(x, y, [240, 232, 206], 16, a * 0.35);
-    const w = 6 + Math.abs(Math.sin(this.flap)) * 6;
-    ctx.save(); ctx.translate(x, y);
-    ctx.fillStyle = `rgba(${this.s.color[0]},${this.s.color[1]},${this.s.color[2]},${a})`;
-    ctx.beginPath(); ctx.ellipse(-2, 0, w, 6, 0.4, 0, 6.283); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(2, 0, w, 6, -0.4, 0, 6.283); ctx.fill();
-    ctx.restore();
   };
 
   function SigEmber(s) { this.s = s; this.life = 0; this.dur = 5.0; this.wob = Math.random() * 6.283; }
@@ -576,13 +386,10 @@ window.KarasukiAtmos = (() => {
     if (fAcc >= 0.5) { fps = fCount / fAcc; fAcc = 0; fCount = 0; }
     statsEl.textContent =
       `${fps.toFixed(0)} fps   ${roomId || '—'}\n` +
-      `vitality ${(S.vit * 100).toFixed(0)}%  (base ${(S.baseline * 100).toFixed(0)} + week ${(S.weekly * 100).toFixed(0)})\n` +
-      `motes ${parts.length}   flies ${flies.length}   sprites ${sprites.size}\n` +
+      `vitality ${(S.vit * 100).toFixed(0)}%  \n` +
+      `motes ${air ? air.pieces.length + ' ' + air.kind : parts.length}   flies ${flies.length}   sprites ${sprites.size}\n` +
        
-      `event ${active ? 'running'
-        : S.vit < CFG.thresholds.life ? 'asleep (needs ' + (CFG.thresholds.life * 100).toFixed(0) + '%)'
-        : 'in ' + Math.max(0, sched.timer).toFixed(0) + 's'}`;
-     
+      `event ${active ? 'running' : 'in ' + Math.max(0, sched.timer).toFixed(0) + 's'}`;
     statsEl.style.whiteSpace = 'pre';
   }
 
@@ -607,7 +414,6 @@ window.KarasukiAtmos = (() => {
 
     updateHush(dt);
     updateParts(dt);
-    updateShower(dt);
     updateSched(dt);
     if (active && active.update) active.update(dt);
 
@@ -623,7 +429,6 @@ window.KarasukiAtmos = (() => {
     drawParts();
     drawFlies(dt);
     if (active && active.draw) active.draw();
-    drawShower();
     drawHush();
     ctx.restore();
 
@@ -660,17 +465,16 @@ window.KarasukiAtmos = (() => {
     });
   }
 
-  function setRoom(id, observerRoomId) {
+  function setRoom(id) {
     if (!canvas) return;
     const r = CFG.rooms[id];
-    observerRoom = observerRoomId || null;
     if (!r) {
       running = false; cancelAnimationFrame(rafId);
       if (ctx) ctx.clearRect(0, 0, WORLD_W, WORLD_H);
       roomId = id; room = null; return;
     }
     roomId = id; room = r;
-    active = null; sched.timer = 6; hushStage = 0; S.hush = 0; shower = [];
+    active = null; sched.timer = 6; hushStage = 0; S.hush = 0;
     const games = computeVitality();
     if (stepsOn()) STEPS.enter(roomId, games);
     if (STEPS && STEPS.preview) {

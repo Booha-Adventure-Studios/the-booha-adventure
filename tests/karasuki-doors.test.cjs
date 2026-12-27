@@ -37,8 +37,8 @@ for (const [id, d] of Object.entries(DOORS)) {
 
 // Mister Happy's House is always open, and it has to look open.
 assert.ok(DOORS.happy.doorway.length === 4 && DOORS.happy.steps.length > 2 && DOORS.happy.host, 'a lit doorway, light down the steps, and him');
-// Grubb is as tall as the player's Booha; the dev panel's switches wake the doors.
-assert.match(read('js/core/booha-skins.js'), /karasuki-knit\.webp',\s*boohaSize: true/);
+// Grubb is sized from the player's Booha; the dev panel's switches wake the doors.
+assert.match(read('js/core/booha-skins.js'), /karasuki-knit\.webp',\s*boohaSize: 1\.\d/);
 assert.match(world, /const dw = BARBA_SIZE \* 2 \* scale;/);
 assert.match(world, /panel\.addEventListener\('change', \(\) => readDoors\(\)\);/);
 
@@ -58,6 +58,9 @@ assert.match(read('js/core/unlock-system.js'), /games\.every\(g => \(wStars\[g\.
 assert.match(world, /list\.filter\(g => g\.stars >= 2\)\.length/);
 assert.doesNotMatch(world, /You need to play more games in the maze/);
 assert.strictEqual((world.match(/descLocked:'It is still asleep\. Get 2 stars in all nine games this week/g) || []).length, 5);
+
+// Trying nine games shows open doors but never lets anyone through a locked one.
+assert.match(world, /if \(triedGames\(\) !== null && !unlocked\) onYes = onClose;/);
 
 // ── The rules stay where they were ───────────────────────────────────────
 assert.match(world, /const DOORS = window\.KarasukiDoors \|\| null;/);

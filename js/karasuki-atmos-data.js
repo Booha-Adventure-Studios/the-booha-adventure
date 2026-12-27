@@ -32,30 +32,29 @@ window.KARASUKI_ATMOS = {
      size  : [min,max] radius in world px
      fall  : base speed (px/sec at mid depth)
      sway  : lateral wander
-     glow  : true = soft sprite, false = solid flake
+     falls : leaf, petal, candy or snow: drawn by js/karasuki-air.js,
+             which sizes them; the others are glowing motes
      rise  : true = drifts upward
      dens  : density multiplier vs the global count       */
   presets: {
-    dust      : { cols:[[214,224,224]],                                   size:[1.2,3.0], fall:6,  sway:18, glow:true,  rise:true,  dens:1.00 },
-    sparse    : { cols:[[206,218,220]],                                   size:[1.0,2.6], fall:5,  sway:16, glow:true,  rise:true,  dens:0.55 },
-    ember     : { cols:[[236,192,124],[255,214,150]],                     size:[1.3,3.2], fall:7,  sway:16, glow:true,  rise:true,  dens:1.00 },
-    spark     : { cols:[[255,140,60],[255,190,90]],                       size:[1.2,3.0], fall:11, sway:13, glow:true,  rise:true,  dens:1.15 },
-    bluespore : { cols:[[120,190,255],[160,215,255]],                     size:[1.3,3.0], fall:5,  sway:22, glow:true,  rise:true,  dens:1.00 },
-    colormote : { cols:[[255,150,190],[140,200,255],[255,214,130],[180,255,200]], size:[1.4,3.2], fall:6, sway:20, glow:true, rise:true, dens:1.10 },
-    petal     : { cols:[[244,186,208],[255,214,224]],                     size:[4,8],     fall:26, sway:38, glow:false, rise:false, dens:0.90 },
-    candy     : { cols:[[255,150,180],[150,205,255],[255,220,130],[190,160,255]], size:[4,8],   fall:24, sway:40, glow:false, rise:false, dens:0.95 },
-    autumn    : { cols:[[212,132,60],[186,96,44],[224,168,86]],           size:[4,9],     fall:34, sway:44, glow:false, rise:false, dens:0.95 },
-    snowfall  : { cols:[[238,243,248],[214,226,238]],                     size:[1.6,3.6], fall:18, sway:30, glow:false, rise:false, dens:0.85 }
+    dust      : { cols:[[214,224,224]],                                   size:[1.2,3.0], fall:6,  sway:18, rise:true,  dens:1.00 },
+    sparse    : { cols:[[206,218,220]],                                   size:[1.0,2.6], fall:5,  sway:16, rise:true,  dens:0.55 },
+    ember     : { cols:[[236,192,124],[255,214,150]],                     size:[1.3,3.2], fall:7,  sway:16, rise:true,  dens:1.00 },
+    spark     : { cols:[[255,140,60],[255,190,90]],                       size:[1.2,3.0], fall:11, sway:13, rise:true,  dens:1.15 },
+    bluespore : { cols:[[120,190,255],[160,215,255]],                     size:[1.3,3.0], fall:5,  sway:22, rise:true,  dens:1.00 },
+    colormote : { cols:[[255,150,190],[140,200,255],[255,214,130],[180,255,200]], size:[1.4,3.2], fall:6, sway:20, rise:true, dens:1.10 },
+    petal     : { cols:[[244,186,208],[255,214,224]], falls:'petal', dens:0.6 },
+    candy     : { cols:[[255,150,180],[150,205,255],[255,220,130],[190,160,255]], falls:'candy', dens:0.5 },
+    autumn    : { cols:[[212,132,60],[186,96,44],[224,168,86]], falls:'leaf', dens:0.44 },
+    snowfall  : { cols:[[238,243,248]], falls:'snow', dens:1.5 }
   },
 
   /* ── Seasonal rooms ───────────────────────────────────────
      While a seasonal room look is active (snowy art, see
      js/core/seasonal-backgrounds.js), falling leaves and petals
-     become snow and butterflies stay away. Vitality stages and
-     everything else are unchanged.                          */
+     become snow. Everything else is unchanged.              */
   seasonal: {
-    presetSwap: { autumn: 'snowfall', petal: 'snowfall' },
-    noEvents: ['butterfly']
+    presetSwap: { autumn: 'snowfall', petal: 'snowfall' }
   },
 
   /* ── Firefly palettes ──────────────────────────────────── */
@@ -92,7 +91,7 @@ window.KARASUKI_ATMOS = {
       pathLight: [740, 500],
       flyZones: [[60, 290, 220, 150], [950, 240, 540, 220]],
       flyPalette: ['teal', 'amber'],
-      events: { crow: 2, critter: 2, moth: 2, observer: 2.5, hush: 2 },
+      events: { hush: 2 },
       steps: {
         ground: [130, 0.7],
         lights: [
@@ -120,7 +119,6 @@ window.KARASUKI_ATMOS = {
       pathLight: [745, 470],
       flyZones: [[60, 210, 420, 200], [900, 190, 600, 210]],
       flyPalette: ['blue', 'teal', 'amber'],
-      events: { moth: 3, butterfly: 2, critter: 2, crow: 1.5, observer: 1.5 },
       steps: {
         ground: [130, 0.7],
         lights: [
@@ -154,7 +152,7 @@ window.KARASUKI_ATMOS = {
       pathLight: [768, 220],
       flyZones: [[30, 270, 320, 280], [1180, 240, 330, 320]],
       flyPalette: ['teal', 'amber'],
-      events: { moth: 2, butterfly: 2, critter: 2, crow: 2, observer: 3, hush: 2.5 },
+      events: { hush: 2.5 },
       steps: {
         ground: [130, 0.7],
         lights: [
@@ -182,7 +180,7 @@ window.KARASUKI_ATMOS = {
       pathLight: [768, 470],
       flyZones: [[40, 250, 260, 200], [900, 200, 600, 240]],
       flyPalette: ['amber', 'teal'],
-      events: { critter: 4, moth: 2, crow: 2, observer: 1.5, hush: 1.5 },
+      events: { hush: 1.5 },
       steps: {
         ground: [130, 0.7],
         lights: [
@@ -195,11 +193,6 @@ window.KARASUKI_ATMOS = {
         someone: { need: 8, lights: [[1181, 354, 11], [1158, 244, 8], [1239, 254, 8], [1117, 282, 8], [1204, 283, 8], [1066, 299, 8], [1110, 366, 9]] },
         tall: { from: [545, 188], to: [562, 280], size: [60, 180] },
       },
-      signature: {
-        type: 'darkShape',
-        label: 'something small vanishes into the pumpkins',
-        from: [960, 430], to: [1180, 330], size: 11
-      }
     },
 
     room_05: {
@@ -209,7 +202,6 @@ window.KARASUKI_ATMOS = {
       pathLight: [768, 530],
       flyZones: [[20, 280, 240, 180], [900, 240, 600, 220]],
       flyPalette: ['teal', 'amber'],
-      events: { moth: 4, butterfly: 2, critter: 2, crow: 1, observer: 1 },
       steps: {
         ground: [130, 0.7],
         lights: [
@@ -223,11 +215,6 @@ window.KARASUKI_ATMOS = {
         someone: { need: 8, people: [[1264, 316, 112, [1201, 197, 86, 50]], [958, 316, 112, [934, 197, 80, 50]]] },
         tall: { from: [430, 196], to: [442, 288], size: [60, 180] },
       },
-      signature: {
-        type: 'orbit',
-        label: 'a moth circles the porch lantern, then leaves',
-        at: [1053, 205], r: 26, color: [236, 224, 190]
-      }
     },
 
     room_06: {
@@ -237,7 +224,7 @@ window.KARASUKI_ATMOS = {
       pathLight: [768, 430],
       flyZones: [[20, 300, 180, 180], [1200, 240, 320, 240]],
       flyPalette: ['teal'],
-      events: { crow: 3, observer: 4, hush: 4, critter: 1.5, moth: 1 },
+      events: { hush: 4 },
       steps: {
         ground: [110, 0.68],
         // the pool of light on the three figures
@@ -261,7 +248,6 @@ window.KARASUKI_ATMOS = {
       pathLight: [768, 380],
       flyZones: [[20, 260, 220, 220], [900, 190, 600, 250]],
       flyPalette: ['pink', 'amber', 'teal'],
-      events: { butterfly: 5, moth: 3, critter: 2, observer: 1, crow: 1 },
       steps: {
         ground: [130, 0.7],
         lights: [
@@ -288,7 +274,7 @@ window.KARASUKI_ATMOS = {
       pathLight: [880, 420],
       flyZones: [[20, 290, 200, 200], [950, 190, 560, 260]],
       flyPalette: ['teal', 'amber'],
-      events: { observer: 4, crow: 2, hush: 3, critter: 2, moth: 1.5 },
+      events: { hush: 3 },
       steps: {
         ground: [130, 0.7],
         lights: [{ x: 257, y: 278, r: 105, near: 285, dark: 0.97, color: [255, 170, 70] },
@@ -298,11 +284,6 @@ window.KARASUKI_ATMOS = {
         someone: { need: 8, x: 350, feet: 388, h: 128 },   // in the tunnel
         tall: { from: [992, 172], to: [972, 262], size: [64, 185] },
       },
-      signature: {
-        type: 'darkShape',
-        label: 'something crosses the opening, inside',
-        from: [300, 290], to: [440, 290], size: 26
-      }
     },
 
     room_09: {
@@ -312,7 +293,7 @@ window.KARASUKI_ATMOS = {
       pathLight: [860, 330],
       flyZones: [[20, 230, 240, 260], [1300, 300, 220, 200]],
       flyPalette: ['teal', 'amber'],
-      events: { critter: 4, crow: 2, moth: 2, hush: 2, observer: 2 },
+      events: { hush: 2 },
       steps: {
         ground: [130, 0.7],
         lights: [
@@ -340,7 +321,6 @@ window.KARASUKI_ATMOS = {
       pathLight: [768, 560],
       flyZones: [[20, 200, 600, 240], [1280, 220, 240, 220]],
       flyPalette: ['blue', 'pink', 'amber'],
-      events: { butterfly: 4, moth: 3, critter: 2, observer: 1.5, crow: 1 },
       steps: {
         ground: [130, 0.7],
         lights: [
@@ -373,7 +353,7 @@ window.KARASUKI_ATMOS = {
       pathLight: [768, 530],
       flyZones: [[20, 250, 220, 220], [880, 190, 620, 250]],
       flyPalette: ['amber'],
-      events: { crow: 2.5, observer: 3, critter: 2, moth: 1.5, hush: 2 },
+      events: { hush: 2 },
       steps: {
         ground: [130, 0.7],
         lights: [
@@ -405,7 +385,6 @@ window.KARASUKI_ATMOS = {
       pathLight: [768, 470],
       flyZones: [[20, 220, 440, 260], [830, 190, 700, 280]],
       flyPalette: ['blue', 'pink', 'amber', 'teal'],
-      events: { butterfly: 4, moth: 3, critter: 2, observer: 1.5, crow: 1 },
       steps: {
         ground: [130, 0.7],
         lights: [
@@ -437,7 +416,7 @@ window.KARASUKI_ATMOS = {
       pathLight: [660, 460],
       flyZones: [[20, 220, 240, 240], [950, 190, 560, 240]],
       flyPalette: ['teal', 'amber'],
-      events: { moth: 4, crow: 2, observer: 2.5, critter: 2, hush: 2 },
+      events: { hush: 2 },
       steps: {
         ground: [130, 0.7],
         lights: [
@@ -450,11 +429,6 @@ window.KARASUKI_ATMOS = {
         someone: { need: 8, x: 1062, feet: 372, h: 160 },
         tall: { from: [470, 182], to: [496, 280], size: [60, 180] },
       },
-      signature: {
-        type: 'orbit',
-        label: 'a moth finds the hollow and goes in',
-        at: [1130, 305], r: 30, color: [240, 222, 186]
-      }
     },
 
     room_14: {
@@ -464,7 +438,7 @@ window.KARASUKI_ATMOS = {
       pathLight: [768, 430],
       flyZones: [[20, 210, 620, 260], [1260, 190, 260, 240]],
       flyPalette: ['blue'],
-      events: { observer: 4, hush: 3, crow: 2, moth: 2, critter: 1.5 },
+      events: { hush: 3 },
       steps: {
         ground: [105, 0.68],
         // the tree itself
@@ -489,7 +463,7 @@ window.KARASUKI_ATMOS = {
       pathLight: [790, 470],
       flyZones: [[20, 280, 240, 240], [950, 220, 560, 260]],
       flyPalette: ['teal', 'amber'],
-      events: { hush: 4, observer: 3, crow: 2.5, moth: 2, critter: 1.5 },
+      events: { hush: 4 },
       steps: {
         ground: [130, 0.7],
         lights: [

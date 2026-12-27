@@ -1982,7 +1982,7 @@ const HAPPY_HOUSE_PORTAL = {
     refreshWanderersForRoom(true);
     onRoomChangedNuppi();
     onRoomChangedBarba();
-    KarasukiAtmos.setRoom(state.roomId, getObserverRoomId());
+    KarasukiAtmos.setRoom(state.roomId);
     renderOddityClue();
     readDoors();
   }
@@ -3974,7 +3974,7 @@ const HAPPY_HOUSE_PORTAL = {
    state.distMovedSinceSpawn = 0; state.clickTarget = null; state.moving = false;
     state.spawnLockUntil = now + 500;
     saveCurrentRoom();
-    KarasukiAtmos.setRoom(state.roomId, getObserverRoomId());
+    KarasukiAtmos.setRoom(state.roomId);
 
     startEntryDrift();
   }
@@ -4256,6 +4256,8 @@ const HAPPY_HOUSE_PORTAL = {
   function openDoor(id, unlocked, onYes, onClose) {
     if (!DOORS) return false;
     readDoors();
+    // Trying nine games shows the open door, but only a door that is really open lets him in.
+    if (triedGames() !== null && !unlocked) onYes = onClose;
     state.clickTarget = null; state.moving = false;
     const [x, y] = DOORS.DOORS[id].light, r = stage.getBoundingClientRect();
     return DOORS.open(id, {
@@ -4331,6 +4333,7 @@ const HAPPY_HOUSE_PORTAL = {
   ═══════════════════════════════════════════ */
    function anyModalOpen() {
     return (
+      (turn && turn.isOpen())    ||      // until the dark has lifted off the turned forest
       (DOORS && DOORS.isOpen())  ||
       state.transitioning        ||
       state.mazeExiting          ||
@@ -5217,11 +5220,11 @@ const NUPPI_LINES = [
     tallness.set(img.src, part);
     return part;
   }
-  // 1, or for a visitor marked boohaSize whatever makes him as tall as this week's Booha.
+  // 1, or for a visitor with a boohaSize: that many times as tall as the player's Booha.
   function visitorScale(config) {
-    if (!config?.boohaSize || !barbaImg.complete || !barbaImg.naturalWidth || !ghostImg.complete || !ghostImg.naturalWidth) return config?.boohaSize ? GHOST_R / BARBA_SIZE : 1;
+    if (!config?.boohaSize || !barbaImg.complete || !barbaImg.naturalWidth || !ghostImg.complete || !ghostImg.naturalWidth) return config?.boohaSize ? config.boohaSize * GHOST_R / BARBA_SIZE : 1;
     const height = BARBA_SIZE * 2 * barbaImg.naturalHeight / barbaImg.naturalWidth;
-    return GHOST_R * 2 * tallnessOf(ghostImg) / (height * tallnessOf(barbaImg));
+    return config.boohaSize * GHOST_R * 2 * tallnessOf(ghostImg) / (height * tallnessOf(barbaImg));
   }
 
   function drawBarba(now) {
