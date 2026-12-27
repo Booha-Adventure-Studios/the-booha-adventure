@@ -339,13 +339,25 @@
   </div>
 </div>
 <script>
+// The Hub's links leave like its buttons: a sound and a short fade first.
+function leaveHubByLink(e) {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;   // a new tab: the browser's own way
+  e.preventDefault();
+  if (hubCurriculumNavigationStarted) return;
+  hubCurriculumNavigationStarted = true;
+  var href = e.currentTarget.href;
+  playIndexSfx('hubPrimary');
+  fadeToBlack(true);
+  setTimeout(function () { window.location.href = href; }, 520);
+}
+document.getElementById('alog-icon-btn').addEventListener('click', leaveHubByLink);
 (function () {
   var btn   = document.getElementById('juku-icon-btn');
   var pop   = document.getElementById('juku-popup');
   var close = document.getElementById('juku-popup-close');
 
   btn.addEventListener('click', function (e) {
-    if (localStorage.getItem('booha_is_juku') === '1') return; // navigate normally
+    if (localStorage.getItem('booha_is_juku') === '1') { leaveHubByLink(e); return; }
     e.preventDefault();
     playIndexSfx('popupOpen');
     pop.classList.add('open');
@@ -548,6 +560,7 @@ function navigateToCurriculum(weekId, curr) {
   }
   if (hubCurriculumNavigationStarted) return;
   hubCurriculumNavigationStarted = true;
+  playIndexSfx('hubPrimary');
 
   // Tell index.html to jump straight to hub when we return
   sessionStorage.setItem('booha_return_to_hub', '1');
@@ -2155,6 +2168,8 @@ function jumpToHub() {
   fade.classList.remove('on');
   fadingOut = false;
   started   = false;
+  // Back from another page with this one kept: its buttons work again.
+  hubMazeNavigationStarted = hubCurriculumNavigationStarted = false;
   try { renderHub(); hubRendered = true; } catch(e2) {}
   renderOrnamentBanner();
   renderHubDcReminder();

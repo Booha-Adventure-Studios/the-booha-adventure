@@ -1781,11 +1781,10 @@ document.addEventListener('booha:checkIn',refreshArrival);
 let o2shown=false;
 
 /* The opening (js/maze-camera.js). First visit of the week: the full one, 9.5 s,
-   with the Maze's title and its spoken cue. After that: 3 s. A tap skips it.
+   with the Maze's title and its own piece of music. After that: 3 s. A tap skips it.
    Bryan, 2026-12-27; it replaced the Maze intro and the glowing-orb flight. */
-const OPENING_CUE='assets/intro/audio/maze.m4a';
 const OPENING_SKIP_AFTER_MS=900;
-let mazeLaunched=false,openingCue=null,openingKind='short',openingFrom=0;
+let mazeLaunched=false,openingKind='short',openingFrom=0;
 const openingTimers=[];
 function openingDue(){return !window.BoohaIntroVideos||BoohaIntroVideos.shouldPlay('maze');}
 function launchMaze(){
@@ -1802,7 +1801,7 @@ function launchMaze(){
   app.classList.add('inTransition');
   if(openingKind==='full'){
     app.classList.add('mazeTitleOn');
-    try{openingCue=new Audio(OPENING_CUE);openingCue.play().catch(()=>{});}catch(e){openingCue=null;}
+    MUSIC.cue.play();
     openingTimers.push(setTimeout(()=>app.classList.remove('mazeTitleOn'),4300),setTimeout(startMazeMusic,5600));
   } else {MUSIC.sound('sweep');startMazeMusic();}
   if(MAZE_REDUCED_MOTION)CAMERA.land();
@@ -1820,8 +1819,7 @@ function endOpening(){
   app.classList.add('mazeOpen');
   if(openingKind==='full'){
     if(window.BoohaIntroVideos)BoohaIntroVideos.markSeen('maze');
-    if(openingCue&&!openingCue.ended)try{openingCue.pause();}catch(e){}
-    openingCue=null;
+    MUSIC.cue.stop();
     startMazeMusic();
   }
   ghostVisible=true;
@@ -1883,7 +1881,7 @@ document.addEventListener('booha:weeklyReset', () => {
 });
 
 if(sessionStorage.getItem('booha_return_to_checkpoint')==='1')restoreMazeFromCheckpoint();
-else resizeCanvas();
+else{resizeCanvas();if(!MAZE_REDUCED_MOTION)MUSIC.cue.prepare();}
 
 // bfcache pageshow
 window.addEventListener('pageshow',(e)=>{

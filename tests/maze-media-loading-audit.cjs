@@ -25,8 +25,8 @@ assert(!/<source\b/i.test(maze), 'Maze media must not include eager source child
   const fly = maze.slice(start, maze.indexOf('\n}\n', start));
   assert(start > 0 && /launchMaze\(\);/.test(fly), 'the Maze opening starts from its user action');
   const launch = maze.slice(maze.indexOf('function launchMaze(){'), maze.indexOf('\n}\n', maze.indexOf('function launchMaze(){')));
-  assert.strictEqual((maze.match(/new Audio\(/g) || []).length, 1, 'one spoken cue');
-  assert(/new Audio\(OPENING_CUE\)/.test(launch), 'the opening cue is only requested when the opening plays');
+  assert(!/new Audio\(|\.m4a|\.mp3/.test(maze), 'the opening is made in code too');
+  assert(/MUSIC\.cue\.play\(\);/.test(launch), 'the opening piece starts from the tap');
   const tap = maze.slice(maze.indexOf("continueBtn.addEventListener('click'"), maze.indexOf('\n});', maze.indexOf("continueBtn.addEventListener('click'")));
   assert(/startFlyover\(\);/.test(tap), 'the arrival tap starts the flyover');
   assert.strictEqual((maze.match(/startFlyover\(\);/g) || []).length, 1, 'only the arrival tap starts the flyover');

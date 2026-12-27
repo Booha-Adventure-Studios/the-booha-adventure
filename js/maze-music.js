@@ -11,6 +11,7 @@
      BoohaMazeMusic.play(() => games)   start, or carry on
      BoohaMazeMusic.stop()              leaving the Maze
      BoohaMazeMusic.sound('open')       see SOUNDS
+     BoohaMazeMusic.cue.play() .stop()  the opening's piece (js/core/intro-stings.js)
    Uses the shared audio context (js/booha-sfx.js), which the first tap wakes.
    A stuck or dead one is noticed by check() and replaced for the whole page.
    On desktop Safari, where that sound can run and still not be heard, the same
@@ -519,8 +520,44 @@
     return true;
   }
 
+  /* ── The opening's piece ──────────────────────────────────
+     Made ahead by prepare(). play() belongs in the tap. A piece that is ready
+     late joins at the right place, so it still ends where the music begins. */
+  let piece = null, cueTurn = 0, cueSound = null;
+  const cue = Object.freeze({
+    prepare() {
+      if (!piece && root.BoohaIntroStings) {
+        piece = root.BoohaIntroStings.render('maze').then(buffer => ({ buffer, url: FILES ? root.BoohaSFX.toFile(buffer) : null }));
+        piece.catch(e => { piece = null; console.warn('[maze-music] No opening piece:', e && e.message); });
+      }
+      return piece || Promise.resolve(null);
+    },
+    play() {
+      cue.stop();
+      const turn = ++cueTurn, from = root.performance.now();
+      const live = () => turn === cueTurn && !document.hidden;
+      const late = () => { const s = (root.performance.now() - from) / 1000; return s > 0.12 ? s : 0; };
+      cue.prepare().then(async made => {
+        if (!made || !live() || late() > 4) return;
+        if (FILES) { cueSound = root.BoohaSFX.playFile(made.url, { at: late(), volume: LOUD }); return; }
+        const ac = wake();
+        if (!ac) return;
+        if (ac.state !== 'running') { await ac.resume(); if (!live() || late() > 4) return; }
+        const src = ac.createBufferSource(), out = ac.createGain();
+        src.buffer = made.buffer; src.connect(out); out.connect(ac.destination);
+        src.start(0, late());
+        cueSound = { stop() {
+          out.gain.setTargetAtTime(0.0001, ac.currentTime, 0.06);
+          try { src.stop(ac.currentTime + 0.4); } catch (_) {}
+        } };
+      }).catch(() => {});
+    },
+    stop() { cueTurn++; if (cueSound) cueSound.stop(); cueSound = null; },
+  });
+
   if (root.document && root.setInterval) {
     root.setInterval(tick, TICK_MS);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) cue.stop(); });
     ['pointerdown', 'touchend', 'click', 'keydown'].forEach(name => document.addEventListener(name, onTap, { capture: true, passive: true }));
     document.addEventListener('visibilitychange', tick);
     root.addEventListener('pagehide', () => {
@@ -541,7 +578,7 @@
   }
 
   root.BoohaMazeMusic = Object.freeze({
-    play, stop, park, sound, names: Object.keys(SOUNDS), SOUNDS, STEPS, HALF, TUNE, BARS, build, step,
+    play, stop, park, sound, cue, names: Object.keys(SOUNDS), SOUNDS, STEPS, HALF, TUNE, BARS, build, step,
     state: () => ({ wanted, n, loud, playing: FILES ? !!band && !band.sound.el.paused : nextAt !== null, how: FILES ? 'files' : 'live', fresh,
       cachedBands: done.size, file: band ? { size: band.size, at: band.sound.el.currentTime, volume: band.sound.el.volume, paused: band.sound.el.paused } : null, blocked,
       context: kit ? kit.ac.state : 'none', clock: kit ? kit.ac.currentTime : 0, rate: kit ? kit.ac.sampleRate : 0, peak: heart.peak }),

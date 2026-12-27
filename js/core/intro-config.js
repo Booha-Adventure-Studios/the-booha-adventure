@@ -76,15 +76,17 @@
   });
 
   // Ids match js/core/intro-videos.js (the weekly once-per-week rule).
-  // Timings for the first six were measured from the original intro videos.
+  // Timings for the first six were measured from the original intro videos. The
+  // Maze has its own live opening now (js/maze-camera.js); its entry keeps the
+  // sound's name.
   //   effect  the world's own layer outside snow seasons: fireflies, mist,
   //           embers (rise from the camera's start point), sparks, orbs,
   //           leaves, sparkles, dust. Indoor shots always use dust, never snow.
   const WORLDS = Object.freeze({
     hub: { kicker: 'Welcome to the', lines: ['BOOHA', 'ADVENTURE'], size: [0.12, 0.072],
-      audio: 'hub.m4a', duration: 5.94, titleIn: 0.8, titleOut: 4.8, effect: 'fireflies', shots: [{ picture: 'hub' }] },
+      sting: 'hub', duration: 5.94, titleIn: 0.8, titleOut: 4.8, effect: 'fireflies', shots: [{ picture: 'hub' }] },
     maze: { kicker: "Let's go to the", lines: ['MAZE!'], size: [0.13],
-      audio: 'maze.m4a', duration: 5.94, titleIn: 0.9, titleOut: 4.8, effect: 'mist', shots: [{ picture: 'maze' }] },
+      sting: 'maze', duration: 5.94, titleIn: 0.9, titleOut: 4.8, effect: 'mist', shots: [{ picture: 'maze' }] },
     karasuki: { lines: ['KARASUKI'], size: [0.1],
       audio: 'karasuki.m4a', duration: 5.58, titleIn: 1.0, titleOut: null, effect: 'embers', shots: [{ picture: 'karasuki' }] },
     happyHouse: { lines: ["MISTER HAPPY'S", 'HOUSE'], size: [0.062, 0.1],

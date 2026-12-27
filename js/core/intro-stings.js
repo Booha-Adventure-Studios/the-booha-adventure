@@ -1,6 +1,6 @@
 /*
- * Intro sounds for worlds that have no recorded cue yet (Millersburg,
- * Grimmerglen, Akiya, Talk Time House). Each is built with WebAudio and rendered once, offline,
+ * Intro sounds made in code: the Hub, the Maze's opening (js/maze-music.js
+ * plays it), Millersburg, Grimmerglen, Akiya, Talk Time House. Each is built with WebAudio and rendered once, offline,
  * into an AudioBuffer, so the intro player plays it exactly like a recorded
  * cue. To replace one with a recording, give the world an `audio` file in
  * js/core/intro-config.js instead of its `sting`.
@@ -14,6 +14,8 @@
   const SR = 44100;
   const LENGTH = 6.2;
   const LENGTHS = Object.freeze({ invadersOutro: 31.5 });
+  // As loud as what is heard around them: the game before the outro, the Maze's music.
+  const GAIN = Object.freeze({ invadersOutro: 1.7, hub: 2.1, maze: 1.7 });
 
   function ir(c, sec, dec) {
     const n = Math.round(c.sampleRate * sec), b = c.createBuffer(2, n, c.sampleRate);
@@ -63,7 +65,54 @@
     n.connect(f); f.connect(g); g.connect(dest); n.start(t);
   }
 
+  const note = m => 440 * Math.pow(2, (m - 69) / 12);
+
   const STINGS = {
+    // The Hub: a music box in the forest at night. E minor, and one strange
+    // chord in the middle that makes you look twice.
+    hub(c, out) {
+      const box = (t, m, p) => {
+        const f = note(m);
+        tone(c, out, { t, f, a: 0.003, p, d: 1.25 });
+        tone(c, out, { t, f: f * 2.002, a: 0.002, p: p * 0.2, d: 0.6 });
+        tone(c, out, { t, f: f * 5.4, a: 0.001, p: p * 0.07, d: 0.09 });     // the comb's little click
+      };
+      const step = 0.176, from = 0.56;
+      const line = [76, 83, 88, 79, 83, 78,  76, 79, 83, 91, 88, 83,  75, 79, 87, 83, 79, 75,  72, 79, 84, 88, 83, 79,  78, 83, 88];
+      line.forEach((m, i) => box(from + i * step + (i % 3 === 1 ? 0.008 : 0), m, 0.105 * (i < 3 ? 0.7 + i * 0.1 : i > 20 ? Math.max(0.35, 1 - (i - 20) * 0.1) : i % 6 ? 0.88 : 1.12)));
+      // Something low hums under each half: Em, then the strange one, then home.
+      [[0.7, [52, 59]], [2.67, [51, 59]], [3.75, [48, 55]], [4.75, [52, 59]]].forEach(([t, notes], i) =>
+        notes.forEach(m => tone(c, out, { t, f: note(m), type: 'triangle', lp: 420, a: 0.45, p: 0.036, d: i === 3 ? 0.75 : 1.5 })));
+      band(c, out, 0, 5.8, 420, 760, 0.8, 0.035);
+      // A bell as the title opens.
+      [1, 2.76, 5.4].forEach((k, i) => tone(c, out, { t: 0.82, f: note(64) * k, p: [0.06, 0.022, 0.008][i], d: [2.6, 1.3, 0.6][i] }));
+      tone(c, out, { t: from + 27 * step + 0.12, f: note(95), a: 0.004, p: 0.028, d: 0.5 });
+    },
+    // The Maze: sneaking feet and plucked strings at the Maze music's own
+    // speed and key, ending on the chord that leads into it.
+    maze(c, out) {
+      const half = 60 / 117 / 2, at = i => 0.05 + i * half + (i % 2 ? 0.05 : 0);
+      const pluck = (i, m, p = 0.3, d = 0.62) => {
+        tone(c, out, { t: at(i), f: note(m), type: 'triangle', lp: note(m) * 6, lp2: note(m) * 1.1, lpt: d * 0.8, a: 0.004, p, d });
+        band(c, out, at(i), 0.03, 1500, 1500, 1, p * 0.2);
+      };
+      const foot = (i, m, p = 0.3) => {
+        tone(c, out, { t: at(i), f: note(m), type: 'triangle', lp: 900, lp2: 130, lpt: 0.5, p, d: 0.72 });
+        tone(c, out, { t: at(i), f: note(m + 12), type: 'triangle', lp: 1500, lp2: 200, lpt: 0.45, p: p * 0.55, d: 0.6 });
+      };
+      const snap = i => band(c, out, at(i), 0.08, 2300, 1900, 2.2, 0.16);
+      [[0, 35], [4, 42], [8, 31], [12, 30], [15, 34], [16, 30], [19, 37]].forEach(([i, m]) => foot(i, m));
+      [[2, 66], [3, 67], [4, 66], [6, 62], [7, 61], [9, 59], [10, 62], [11, 65], [12, 66], [14, 70], [15, 69], [16, 66], [17, 64], [18, 61], [19, 58]]
+        .forEach(([i, m]) => pluck(i, m));
+      [2, 6, 10, 14, 18].forEach(snap);
+      // The title: a thump, and strings that hold their breath.
+      tone(c, out, { t: at(4), f: 110, f2: 42, glide: 0.25, p: 0.2, d: 0.5 });
+      [[at(4), [59, 62, 66], 1.9], [at(12), [58, 61, 64], 1.7]].forEach(([t, notes, d]) =>
+        notes.forEach(m => tone(c, out, { t, f: note(m), type: 'sawtooth', lp: 820, a: 0.4, p: 0.034, d })));
+      // Three drops of a music box, up in the hedge.
+      [[7.5, 86], [13, 85], [20, 82]].forEach(([i, m]) => tone(c, out, { t: at(i), f: note(m), p: 0.035, d: 0.8 }));
+      band(c, out, 0, 5.6, 300, 520, 0.8, 0.04);
+    },
     // Ohio autumn town: wind, a plucked minor line, two crows, a bell on the title.
     millersburg(c, out) {
       band(c, out, 0, 6.1, 350, 600, 0.8, 0.2);
@@ -178,7 +227,7 @@
     const rv = c.createConvolver(); rv.buffer = ir(c, name === 'akiya' ? 2.2 : 3.2, name === 'grimmerglen' ? 2 : 3);
     const wet = c.createGain(); wet.gain.value = name === 'grimmerglen' ? 0.5 : 0.32;
     rv.connect(wet); wet.connect(comp);
-    const bus = c.createGain(); bus.gain.value = name === 'invadersOutro' ? 1.7 : 1;   // as loud as the game before it
+    const bus = c.createGain(); bus.gain.value = GAIN[name] || 1;
     bus.connect(dry); bus.connect(rv);
     build(c, bus);
     const done = c.startRendering();

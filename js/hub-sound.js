@@ -46,11 +46,12 @@
     return !!(kit && kit.voices && kit.voices(make, key));
   }
 
-  let freeAt = 0, lastTap = 0, taps = [], silent = false;
+  let asked = 0, freeAt = 0, lastTap = 0, taps = [], silent = false;
 
   function play(name) {
     const s = SOUNDS[name];
     if (!s) return false;
+    asked += 1;
     const now = Date.now();
     if (silent && now - lastTap >= RULES.calmMs) { silent = false; taps = []; }
     lastTap = now;
@@ -62,6 +63,21 @@
     freeAt = now + s.ms + RULES.gapMs;
     return sound(s.make, `hub:${name}`);
   }
+
+  /* No button on the Hub is silent. A button that asked for a sound itself (or
+     started the homework voice) is left alone; any other gets one here. */
+  const PLACES = '#hubScene, #picker, #homeworkList, #homeworkProjector, #juku-popup, #dcSkipConfirm, #blitz-rec-panel';
+  const CLOSERS = '#homeworkProjectorClose, #blitz-rec-close';
+  if (document.addEventListener) document.addEventListener('click', event => {
+    const target = event.target, button = target && target.closest && target.closest('button, a[href], [role="button"]');
+    const outside = target && target.id === 'blitz-rec-panel';      // a tap beside the Records closes them
+    if (!outside && (!button || button.disabled || !button.closest(PLACES))) return;
+    const before = asked;
+    setTimeout(() => {
+      if (asked !== before) return;
+      play(outside || button.matches(CLOSERS) ? 'panelClose' : button.matches('.blitz-rec-play') ? 'hubSelect' : 'buttonPress');
+    }, 0);
+  }, true);
 
   function earned(name) { return EARNED[name] ? sound(EARNED[name], `earned:${name}`) : false; }
 
@@ -91,6 +107,7 @@
   // onState('starting' | 'playing' | 'rest' | 'idle'). false = ignored: a clip
   // is still playing or resting.
   function say(url, onState) {
+    asked += 1;
     if (clip !== 'idle') return false;
     const a = element();
     onClip = onState || null;

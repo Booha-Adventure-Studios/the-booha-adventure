@@ -37,6 +37,27 @@ const used = new Set([...index.matchAll(/playIndexSfx\('(\w+)'\)/g)].map(m => m[
 assert.ok(used.size >= 8);
 used.forEach(name => assert.ok(S.names.includes(name), `hub sound "${name}" exists`));
 
+// No silent button: one that asks for no sound gets one, one that asked gets no second.
+{
+  const list = [];
+  const d = { on: null, addEventListener(t, f) { if (t === 'click') this.on = f; }, createElement: sb.document.createElement };
+  let clock = 1e6; const later = [];
+  const w = { window: { DailyCheckSound: { voices(_, key) { list.push(key); return true; } } }, document: d, Date: { now: () => clock }, setTimeout: f => later.push(f) };
+  vm.runInNewContext(src, w);
+  const button = (id, o = {}) => ({ id, disabled: !!o.disabled, matches: q => q.split(', ').includes('#' + id), closest(q) { return q.startsWith('button') ? this : o.away ? null : {}; } });
+  const tap = (b, own) => { clock += 5000; list.length = 0; d.on({ target: b }); if (own) w.window.BoohaHubSound.play(own); later.splice(0).forEach(f => f()); return list.join(); };
+  assert.strictEqual(tap(button('homeworkProjectorNext')), 'hub:buttonPress');
+  assert.strictEqual(tap(button('homeworkProjectorClose')), 'hub:panelClose');
+  assert.strictEqual(tap(button('mazeBtn'), 'hubPrimary'), 'hub:hubPrimary');
+  assert.strictEqual(tap(button('blitz-pause', { away: true })), '', 'games and the Daily Check keep their own sounds');
+  assert.strictEqual(tap(button('hubRecordsBtn', { disabled: true })), '');
+}
+for (const [what, from] of [['the week buttons', 'function navigateToCurriculum('], ['the links', 'function leaveHubByLink(']]) {
+  const at = index.indexOf(from);
+  assert.ok(at > 0 && index.slice(at, at + 1400).includes("playIndexSfx('hubPrimary')"), `${what} sound before leaving`);
+}
+assert.match(index, /hubMazeNavigationStarted = hubCurriculumNavigationStarted = false;/, 'a kept page works again after Back');
+
 // One at a time, across different buttons.
 assert.strictEqual(count(() => { S.play('panelOpen'); S.play('panelClose'); S.play('buttonPress'); }), 1, 'switching buttons does not get around the limit');
 advance(1000);

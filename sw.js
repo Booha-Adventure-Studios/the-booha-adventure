@@ -330,7 +330,7 @@ const CURRENT_CACHES = {
   // Maze music and sounds: js/maze-music.js joins the page cache.
   // Safari audio file fallback for Hub and Daily Check, and Maze return fixes.
   // Maze: recover authorized music when returning from a board or world.
-  pages:  'booha-pages-2026-656',
+  pages:  'booha-pages-2026-657',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first

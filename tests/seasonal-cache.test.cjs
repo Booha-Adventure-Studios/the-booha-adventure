@@ -152,24 +152,24 @@ function loadWorker() {
     await iw.get(`${BASE}/assets/intro/christmas/millersburg.webp`);
     await iw.get(`${BASE}/assets/intro/new-year/akiya.webp`);
     await iw.get(`${BASE}/assets/intro/default/hub.webp`);
-    await iw.get(`${BASE}/assets/intro/audio/maze.m4a`);
+    await iw.get(`${BASE}/assets/intro/audio/karasuki.m4a`);
     const store = iw.caches.store;
     const inCache = (name, end) => [...(store.get(name) || new Map()).keys()].some(url => url.endsWith(end));
     const introAssets = vm.runInContext('ASSET_CACHE', iw.context);
     assert.ok(inCache('booha-seasonal-christmas-v1', '/assets/intro/christmas/millersburg.webp'), 'a Christmas intro picture joins the Christmas cache');
     assert.ok(inCache('booha-seasonal-new-year-v1', '/assets/intro/new-year/akiya.webp'));
     assert.ok(inCache(introAssets, '/assets/intro/default/hub.webp'), 'default intro pictures stay in the asset cache');
-    assert.ok(inCache(introAssets, '/assets/intro/audio/maze.m4a'), 'intro audio cues stay in the asset cache');
+    assert.ok(inCache(introAssets, '/assets/intro/audio/karasuki.m4a'), 'intro audio cues stay in the asset cache');
     await iw.message({ type: 'SEASONAL_KEEP', looks: ['winter'] });
     assert.ok(!store.has('booha-seasonal-christmas-v1'), 'the Christmas intro pictures go with their season');
-    assert.ok(inCache(introAssets, '/assets/intro/default/hub.webp') && inCache(introAssets, '/assets/intro/audio/maze.m4a'),
+    assert.ok(inCache(introAssets, '/assets/intro/default/hub.webp') && inCache(introAssets, '/assets/intro/audio/karasuki.m4a'),
       'trimming seasons never touches default pictures or audio');
     const ac = await iw.caches.api.open(introAssets);
     await ac.put(`${ORIGIN}${BASE}/assets/intro/winter/hub.webp`, { ok: true });
     await iw.activate();
     assert.ok(!inCache(introAssets, '/assets/intro/winter/hub.webp'), 'seasonal intro pictures leave the asset cache');
     assert.ok(inCache('booha-seasonal-winter-v1', '/assets/intro/winter/hub.webp'), '...into their season\'s cache');
-    assert.ok(inCache(introAssets, '/assets/intro/default/hub.webp') && inCache(introAssets, '/assets/intro/audio/maze.m4a'));
+    assert.ok(inCache(introAssets, '/assets/intro/default/hub.webp') && inCache(introAssets, '/assets/intro/audio/karasuki.m4a'));
   }
 
   // The update moves what a device already had: the same picture is still

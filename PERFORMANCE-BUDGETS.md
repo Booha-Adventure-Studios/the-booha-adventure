@@ -65,7 +65,7 @@ Why:
 Audio is different: thousands of clips, recorded per year, never drawn on a
 canvas.
 
-One exception: the six intro cues in `assets/intro/audio/` stay in this
+One exception: the four intro cues in `assets/intro/audio/` stay in this
 repository. They are part of the intros (as their audio was when the intros
 were videos), they must play offline from the first visit of the week, and
 they total about half a megabyte.

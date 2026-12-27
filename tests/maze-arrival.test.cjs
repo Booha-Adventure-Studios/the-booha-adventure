@@ -97,7 +97,7 @@ assert.doesNotMatch(fly, /await|setTimeout/, 'it starts inside the tap (no delay
 assert.match(maze, /function openingDue\(\)\{return !window\.BoohaIntroVideos\|\|BoohaIntroVideos\.shouldPlay\('maze'\);\}/, 'the weekly rule decides');
 const launch = between('function launchMaze(){', '\n}\n');
 assert.match(launch, /openingKind=openingDue\(\)&&!MAZE_REDUCED_MOTION\?'full':'short';/);
-assert.match(launch, /window\.BoohaSFX\?\.unlock\(\);[\s\S]*try\{openingCue=new Audio\(OPENING_CUE\);openingCue\.play\(\)/, 'full: the sound is unlocked and the cue plays inside the tap');
+assert.match(launch, /window\.BoohaSFX\?\.unlock\(\);[\s\S]*MUSIC\.cue\.play\(\);/, 'full: the sound is unlocked and the opening piece starts inside the tap');
 assert.match(launch, /\} else \{MUSIC\.sound\('sweep'\);startMazeMusic\(\);\}/, 'short: the music starts inside the tap');
 assert.match(maze, /function startMazeMusic\(returning=false\)\{MUSIC\.play\(\(\)=>LIGHT\.games\(\),returning===true\);\}/, 'the band grows with the light on the path');
 const ended = between('function endOpening(){', '\n}\n');
