@@ -59,7 +59,7 @@
   // How many of the nine are cleared (this week) or practiced (other weeks).
   function count(curr) {
     try {
-      if (week.kind === 'this') return Math.min(NINE, window.BoohaAdventure.scores.weeklyCompletedFor(curr) || 0);
+      if (week.kind === 'this') return window.BoohaWeekRules.cleared(curr);
       const done = window.BoohaPracticeWeek.results(week.slug(curr));
       return Math.min(NINE, Object.keys(done).filter(id => id.startsWith(`${curr}:`)).length);
     } catch (_) { return 0; }

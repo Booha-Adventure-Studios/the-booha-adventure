@@ -2,7 +2,7 @@
 /**
  * unlock-system.js
  * The Booha Adventure — Unlock System
- * v2: adds weekly bonus game unlock checker (≥70 in all 9 games of any curriculum).
+ * The weekly rules for the worlds and the arcade are in js/core/week-rules.js.
  * Permanent achievements are unchanged and never reset.
  */
 
@@ -234,35 +234,22 @@ const BoohaUnlockSystem = (() => {
 
   // ── Weekly Output-world gate ────────────────────────────────────────────
   /**
-   * Returns true when the student has completed all nine games for at least
-   * one curriculum during the current week.
+   * True when the student has at least one star in each of the nine games of
+   * one class this week. The rule itself is in js/core/week-rules.js.
    *
-   * This is intentionally separate from the permanent achievement unlocks
-   * above. The Output-world doors are a weekly readiness gate, not a lifetime
-   * achievement, so they must read weeklyCompletedFor() rather than
-   * scores.isCompleted().
+   * This is separate from the permanent achievements above: the world doors
+   * are a weekly gate and close again with the Sunday reset.
    */
   function isWeeklyWorldGateOpen() {
     if (window.__devAllGames || window.__devUtsuroba || window.__devMuenba) return true;
-
-    try {
-      const scores = window.BoohaAdventure && window.BoohaAdventure.scores;
-      if (!scores || typeof scores.weeklyCompletedFor !== 'function') return false;
-
-      return ['bc', 'br', 'pb'].some(curriculum =>
-        scores.weeklyCompletedFor(curriculum) >= 9
-      );
-    } catch (_) {
-      return false;
-    }
+    try { return !!window.BoohaWeekRules && window.BoohaWeekRules.worldsOpen(); }
+    catch (_) { return false; }
   }
 
   // ── Muenba weekly world gate ────────────────────────────────────────────
   /**
-   * Muenba is now a live output world. It shares Utsuroba's weekly rule:
-   * complete all nine maze games in one curriculum during the current week.
-   * The shared gate reads the week-scoped score bucket, so the next weekly
-   * reset closes Muenba again without touching permanent achievements.
+   * Muenba shares Utsuroba's weekly rule, so the weekly reset closes it again
+   * without touching permanent achievements.
    */
   function isMuenbaUnlocked() {
     if (window.__devMuenba) return true;
@@ -306,45 +293,11 @@ const BoohaUnlockSystem = (() => {
     return newUnlocks;
   }
 
-  // ── Weekly bonus game unlock ──────────────────────────────────────────────
-const BONUS_GAMES = [
-  'booha_invaders',
-  'booha_blocks',
-  'feed_booha',
-  'booha_destruction',
-  'booha_dash',
-  'akiya',
-];
+  // ── Weekly arcade unlock (rule: js/core/week-rules.js) ───────────────────
+  const BONUS_GAMES = window.BoohaWeekRules ? window.BoohaWeekRules.ARCADE_GAMES : [];
 
   function checkWeeklyBonusGames() {
-    const registry  = BoohaAdventure.registry;
-    const scores    = BoohaAdventure.scores;
-    if (!registry || !scores) return;
-
-    const data   = BoohaAdventure.save.load();
-    const weekly = data.weekly || {};
-    const wStars = weekly.gameStars || {};
-    const bonus  = weekly.unlockedBonusGames || {};
-
-    // A new cabinet may be added after a student qualified this week.
-    if (BONUS_GAMES.every(id => bonus[id])) return;
-
-    // Honor an existing arcade unlock, or qualify through the nine Maze games.
-    const qualified = bonus[BONUS_GAMES[0]] || registry.CURRICULUMS.some(curriculum => {
-      const games = registry.getForCurriculum(curriculum);
-      return games.every(g => (wStars[g.saveId] || 0) >= 2);
-    });
-
-    if (!qualified) return;
-
-    // Unlock all bonus games — use patchDeep to avoid clobbering other weekly data
-    BONUS_GAMES.forEach(id => { bonus[id] = true; });
-    BoohaAdventure.save.patchDeep('weekly', 'unlockedBonusGames', bonus);
-
-    document.dispatchEvent(new CustomEvent('booha:bonusGamesUnlocked', {
-      detail: { games: BONUS_GAMES }
-    }));
-    console.log('[BoohaUnlockSystem] Bonus games unlocked for this week!');
+    if (window.BoohaWeekRules) window.BoohaWeekRules.openArcade();
   }
 
   function isBonusGameUnlocked(bonusId) {

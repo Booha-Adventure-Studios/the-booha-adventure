@@ -42,7 +42,7 @@ for (const games of [0, 4, 9, 11]) {
   check(v, 'Observers');
   assert.strictEqual((v.more.match(/class="on"/g) || []).length, Math.min(9, games));
   assert.strictEqual((v.more.match(/<i /g) || []).length, 9);
-  assert.ok(v.more.includes(games > 9 ? '11 games played' : `${games} of 9 games played`));
+  assert.ok(v.more.includes(games > 9 ? '11 games played' : `${games} of 9 games with a star`));
 }
 
 // ── Nuppi's gift: what she says, and one button that stays open ──────────

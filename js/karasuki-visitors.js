@@ -29,7 +29,7 @@
       name: 'The Observers', alt: 'The Observers: four tall black figures with pale faces', jpHTML: '<ruby>観察者<rt>かんさつしゃ</rt></ruby>たち', color: '#a3e635', from,
       art: ['assets/img/karasuki/observer-1.webp', 'assets/img/karasuki/observer-2.webp'], tall: 0.8,
       pages: line(en, jpHTML),
-      more: `<div class="mt-lights" role="img" aria-label="${Math.min(n, 9)} of 9">${lights}</div>${n > 9 ? both(`${n} games played this week`, `<ruby>今週<rt>こんしゅう</rt></ruby> ${n}この ゲームを あそんだ`) : both(`${n} of 9 games played this week`, `<ruby>今週<rt>こんしゅう</rt></ruby> 9つのゲームの うち ${n}つ あそんだ`)}`,
+      more: `<div class="mt-lights" role="img" aria-label="${Math.min(n, 9)} of 9">${lights}</div>${n > 9 ? both(`${n} games played this week`, `<ruby>今週<rt>こんしゅう</rt></ruby> ${n}この ゲームを あそんだ`) : both(`${n} of 9 games with a star this week`, `<ruby>今週<rt>こんしゅう</rt></ruby> 9つのゲームの うち ${n}つで <ruby>星<rt>ほし</rt></ruby>を とった`)}`,
       actions: [BYE],
     };
   }

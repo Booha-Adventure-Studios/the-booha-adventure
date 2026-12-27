@@ -167,6 +167,15 @@
       : false;
   }
 
+  // How far this week has come toward the arcade, which opens the Akiya too.
+  function akiyaNeeds() {
+    const a = window.BoohaWeekRules ? BoohaWeekRules.arcade() : { games: 0, blitz: 0, daily: false };
+    return {
+      en: `So far: 2 stars ${a.games} / 9, Blitz ${a.blitz} / 3, Daily Check ${a.daily ? 'done' : 'not yet'}.`,
+      jp: `★★ ${a.games} / 9・Blitz ${a.blitz} / 3・デイリーチェック ${a.daily ? 'できた' : 'まだ'}`,
+    };
+  }
+
   function showLockedWorld() {
     const style = document.createElement('style');
     style.textContent = `
@@ -183,7 +192,7 @@
       .world-lock-actions a:hover,.world-lock-actions a:focus-visible{border-color:#d8a8ff;background:rgba(216,168,255,.18);outline:none;}
     `;
     document.head.appendChild(style);
-    document.body.innerHTML = '<main class="world-lock" aria-labelledby="world-lock-title"><div class="world-lock-mark" aria-hidden="true">✦</div><h1 id="world-lock-title">Utsuroba</h1><p class="world-lock-jp">うつろば</p><p>This room opens after the 9 games for this week.<small>今週の9つのゲームを終えると、この部屋がひらきます。</small></p><div class="world-lock-actions"><a href="profile.html">Output profile</a><a href="maze.html">Back to Maze</a></div></main>';
+    document.body.innerHTML = '<main class="world-lock" aria-labelledby="world-lock-title"><div class="world-lock-mark" aria-hidden="true">✦</div><h1 id="world-lock-title">Utsuroba</h1><p class="world-lock-jp">うつろば</p><p>Get a star in each of the 9 games this week to open this room.<small>今週の9つのゲームで、それぞれ星を1つ取ると、この部屋がひらきます。</small></p><div class="world-lock-actions"><a href="profile.html">Output profile</a><a href="maze.html">Back to Maze</a></div></main>';
   }
 
   function saveCurrentRoom() {
@@ -1623,10 +1632,10 @@
     const copyJp = akiyaPopOverlay.querySelector('#akiya-pop-copy-jp');
     copyEn.textContent = open
       ? 'Akiya is open. Enter if you are ready.'
-      : 'Akiya is closed. Earn at least 2 stars on each of the 9 Maze games this week to open it.';
+      : `Akiya is closed. It opens with the arcade: 2 stars on each of the 9 Maze games, all 3 Blitz, and today’s Daily Check. ${akiyaNeeds().en}`;
     copyJp.innerHTML = open
       ? 'あきやが あいている。じゅんびが できたら はいる。'
-      : '<ruby>今週<rt>こんしゅう</rt></ruby>、<ruby>迷路<rt>めいろ</rt></ruby>の9つのゲームで、それぞれ<ruby>星<rt>ほし</rt></ruby>を2つ<ruby>以上<rt>いじょう</rt></ruby><ruby>集<rt>あつ</rt></ruby>めると、あきやが<ruby>開<rt>ひら</rt></ruby>きます。';
+      : '<ruby>今週<rt>こんしゅう</rt></ruby>、<ruby>迷路<rt>めいろ</rt></ruby>の9つのゲームで、それぞれ<ruby>星<rt>ほし</rt></ruby>を2つ<ruby>以上<rt>いじょう</rt></ruby><ruby>集<rt>あつ</rt></ruby>めて、Blitzを3つと、<ruby>今日<rt>きょう</rt></ruby>のデイリーチェックを<ruby>終<rt>お</rt></ruby>えると、あきやが<ruby>開<rt>ひら</rt></ruby>きます。' + `<br>${akiyaNeeds().jp}`;
     const actions = akiyaPopOverlay.querySelector('.akiya-pop-actions');
     actions.innerHTML = open
       ? '<button type="button" data-akiya-enter><span>ENTER</span><span>はいる</span></button><button type="button" data-akiya-stay><span>STAY HERE</span><span>ここに いる</span></button>'

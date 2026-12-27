@@ -47,5 +47,5 @@ for (const [w, h] of [[1080, 810], [1180, 820], [1366, 1024], [844, 390], [667, 
   assert.match(read('maze.html'), /function mazeIsCalm\(\)\{ return mazePerfTier==='low'\|\|MAZE_REDUCED_MOTION; \}/);
 }
 // The light reads the cleared games of the student's class, never practice.
-assert.match(read('maze.html'), /litGames=Math\.min\(9,window\.BoohaAdventure\.scores\.weeklyCompletedFor\(curr\)\|\|0\);/);
+assert.match(read('maze.html'), /litGames=window\.BoohaWeekRules\.cleared\(curr\);/);
 console.log('maze-scene: ok');

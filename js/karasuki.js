@@ -2525,7 +2525,7 @@ const HAPPY_HOUSE_PORTAL = {
       .world-lock-actions a:hover,.world-lock-actions a:focus-visible{border-color:#d8a8ff;background:rgba(216,168,255,.18);outline:none;}
     `;
     document.head.appendChild(style);
-    document.body.innerHTML = `<main class="world-lock" aria-labelledby="world-lock-title"><div class="world-lock-mark" aria-hidden="true">✦</div><h1 id="world-lock-title">${worldName}</h1><p class="world-lock-jp">${worldNameJP}</p><p>This room opens after the 9 games for this week.<small>今週の9つのゲームを終えると、この部屋がひらきます。</small></p><div class="world-lock-actions"><a href="profile.html">Output profile</a><a href="maze.html">Back to Maze</a></div></main>`;
+    document.body.innerHTML = `<main class="world-lock" aria-labelledby="world-lock-title"><div class="world-lock-mark" aria-hidden="true">✦</div><h1 id="world-lock-title">${worldName}</h1><p class="world-lock-jp">${worldNameJP}</p><p>Get a star in each of the 9 games this week to open this room.<small>今週の9つのゲームで、それぞれ星を1つ取ると、この部屋がひらきます。</small></p><div class="world-lock-actions"><a href="profile.html">Output profile</a><a href="maze.html">Back to Maze</a></div></main>`;
   }
 
   function guardWorldEntry() {
@@ -2970,17 +2970,18 @@ const HAPPY_HOUSE_PORTAL = {
     booha: state, unlocked: id => !!doorsAwake[id],
     calm: !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches),
   };
-  // This week's best class: games cleared (worlds) or games with 2 stars
-  // (arcade: checkWeeklyBonusGames in unlock-system.js), and for the arcade each game's stars.
+  // This week's best class: games with a star (worlds) or with 2 (arcade), and for the
+  // arcade each game's stars, the Blitz and the Daily Check. Rules: js/core/week-rules.js.
   function doorProgress(id) {
     const forced = triedGames();
     try {
       const A = window.BoohaAdventure;
-      if (DOORS.DOORS[id].kind !== 'game') return { games: forced !== null ? forced : Math.max(...['pb', 'br', 'bc'].map(c => A.scores.weeklyCompletedFor(c))) };
+      if (DOORS.DOORS[id].kind !== 'game') return { games: forced !== null ? forced : window.BoohaWeekRules.bestCleared() };
+      const { blitz, daily } = forced !== null ? { blitz: 0, daily: false } : window.BoohaWeekRules.arcade();
       const stars = (A.save.load().weekly || {}).gameStars || {};
       return ['pb', 'br', 'bc'].map(c => {
         const list = A.registry.getForCurriculum(c).map((g, i) => ({ name: g.name, stars: forced !== null ? (i < forced ? 2 : i === forced ? 1 : 0) : stars[g.saveId] || 0 }));
-        return { list, games: list.filter(g => g.stars >= 2).length, all: list.reduce((n, g) => n + g.stars, 0) };
+        return { list, blitz, daily, games: list.filter(g => g.stars >= 2).length, all: list.reduce((n, g) => n + g.stars, 0) };
       }).reduce((best, c) => (c.games > best.games || (c.games === best.games && c.all > best.all) ? c : best));
     } catch (_) { return { games: forced || 0 }; }
   }
@@ -3159,13 +3160,13 @@ function tick(now) {
   /* ═══════════════════════════════════════════
      INPUT
   ═══════════════════════════════════════════ */
+  // The Observers count as the forest does: games with a star, in the best class.
+  // Only when all nine are lit do they notice anything more (extra games, another class).
   function getGamesThisWeek() {
   try {
-    const data = (window.BoohaAdventure && BoohaAdventure.save)
-      ? BoohaAdventure.save.load()
-      : null;
-    const cg = data?.weekly?.completedGames;
-    return cg && typeof cg === 'object' ? Object.keys(cg).length : 0;
+    const nine = window.BoohaWeekRules.bestCleared();
+    const all = Object.keys(BoohaAdventure.save.load().weekly?.completedGames || {}).length;
+    return nine < 9 ? nine : Math.max(nine, all);
   } catch (_) { return 0; }
 }
 

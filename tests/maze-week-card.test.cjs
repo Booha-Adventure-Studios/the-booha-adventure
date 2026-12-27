@@ -27,7 +27,7 @@ function page({ curr, cleared = {}, practiced = {} }) {
     document: { getElementById: id => (id === 'cpPopup' ? card : scrim), createElement: t => new Node(t), body: new Node('body'), activeElement: null,
       addEventListener: (t, f) => { heard[t] = f; } },
     BoohaCurriculum: { get: () => state.curr, set: c => { state.curr = c; return true; } },
-    BoohaAdventure: { scores: { weeklyCompletedFor: c => cleared[c] || 0 } },
+    BoohaWeekRules: { cleared: c => cleared[c] || 0 },
     BoohaPracticeWeek: { results: slug => practiced[slug] || {} }, Date,
   };
   w.window = w; vm.createContext(w); vm.runInContext(read('js/maze-week-card.js'), w);
@@ -73,5 +73,5 @@ function page({ curr, cleared = {}, practiced = {} }) {
   assert.match(p.card.find('mwc-class-now')[0].textContent, /Boo-continuum/);
 }
 const maze = read('maze.html');
-for (const file of ['js/core/curriculum.js', 'js/core/practice-week.js', 'js/maze-week-card.js', 'theme/maze-week-card.css']) assert.ok(maze.includes(file), `maze.html loads ${file}`);
+for (const file of ['js/core/week-rules.js', 'js/core/curriculum.js', 'js/core/practice-week.js', 'js/maze-week-card.js', 'theme/maze-week-card.css']) assert.ok(maze.includes(file), `maze.html loads ${file}`);
 console.log('maze-week-card: ok');

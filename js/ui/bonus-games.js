@@ -36,25 +36,7 @@
     }
   }
 
-  /** Best curriculum's count of maze games at two stars or more this week. */
-  function twoStarProgress(R) {
-    try {
-      const data = window.BoohaAdventure?.save?.load?.() || {};
-      const stars = data.weekly?.gameStars || {};
-      let best = 0;
-      let total = 9;
-      (R.CURRICULUMS || ['pb', 'br', 'bc']).forEach(curr => {
-        const games = R.getForCurriculum(curr) || [];
-        total = games.length || total;
-        best = Math.max(best, games.filter(g => (stars[g.saveId] || 0) >= 2).length);
-      });
-      return { best, total };
-    } catch (_) {
-      return { best: 0, total: 9 };
-    }
-  }
-
-  function renderGate(open, R) {
+  function renderGate(open) {
     const status = document.getElementById('arcade-status');
     if (status) {
       status.textContent = open ? 'OPEN!' : 'LOCKED';
@@ -66,11 +48,12 @@
     if (progress) {
       progress.hidden = open;
       if (!open) {
-        const p = twoStarProgress(R);
+        // Three parts (js/core/week-rules.js): the bar is all of them together.
+        const a = window.BoohaWeekRules ? BoohaWeekRules.arcade() : { games: 0, blitz: 0, daily: false };
         const fill = progress.querySelector('.arcade-progress-fill');
         const text = progress.querySelector('.arcade-progress-text');
-        if (fill) fill.style.width = `${Math.round(p.best / p.total * 100)}%`;
-        if (text) text.textContent = `★★ ${p.best} / ${p.total} · あと ${Math.max(0, p.total - p.best)}つ`;
+        if (fill) fill.style.width = `${Math.round((a.games + a.blitz + (a.daily ? 1 : 0)) / 13 * 100)}%`;
+        if (text) text.textContent = `★★ ${a.games} / 9 · Blitz ${a.blitz} / 3 · デイリーチェック ${a.daily ? '✓' : 'まだ'}`;
       }
     }
   }
@@ -108,7 +91,7 @@
         </span>`;
       host.appendChild(cab);
     });
-    renderGate(anyOpen, R);
+    renderGate(anyOpen);
     return true;
   }
 

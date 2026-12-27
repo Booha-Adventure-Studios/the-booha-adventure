@@ -373,18 +373,23 @@
     }
     tally.appendChild(el('div', 'bm-tally-rule'));
     var bonus = el('div', 'bm-tally-bonus');
-    var unlocked = false;
-    try { var w = BA.save.load().weekly || {}; unlocked = !!(w.unlockedBonusGames && w.unlockedBonusGames.booha_invaders); } catch (_) {}
+    // The arcade needs three things (js/core/week-rules.js). The stars shown are this class's.
+    var arcade = { open: false, blitz: 0, daily: false };
+    try { arcade = window.BoohaWeekRules.arcade(); } catch (_) {}
+    var unlocked = arcade.open;
     var row = el('div', 'bm-row'); row.appendChild(el('span', null, 'Arcade'));
     row.appendChild(el('b', null, unlocked ? 'Open ✓' : atTwo + ' / 9 at ★★'));
     var bar = el('div', 'bm-bar'); var fill = el('i'); bar.appendChild(fill);
     bonus.appendChild(row); bonus.appendChild(bar);
+    if (!unlocked) bonus.appendChild(el('div', 'bm-needs', 'Blitz ' + arcade.blitz + ' / 3 · Daily Check ' + (arcade.daily ? '✓' : 'まだ')));
     if (crowns) bonus.appendChild(el('div', 'bm-crowns', '♛ ' + crowns + (crowns === 1 ? ' crown' : ' crowns')));
     tally.appendChild(bonus);
     requestAnimationFrame(function () { requestAnimationFrame(function () { fill.style.setProperty('--p', unlocked ? 1 : atTwo / 9); }); });
     bubble.textContent = total === 27 ? 'Perfect week! 27 stars! / パーフェクト！'
       : unlocked ? 'The arcade is open! / アーケード オープン！'
-      : (9 - atTwo) + ' more at ★★ for the arcade! / あと ' + (9 - atTwo) + ' つ！';
+      : atTwo < 9 ? (9 - atTwo) + ' more at ★★ for the arcade! / あと ' + (9 - atTwo) + ' つ！'
+      : arcade.blitz < 3 ? 'All ★★! Now ' + (3 - arcade.blitz) + ' more Blitz for the arcade! / Blitz あと ' + (3 - arcade.blitz) + ' つ！'
+      : 'All ★★! Do today’s Daily Check for the arcade! / あとは デイリーチェック！';
   }
   paint();
   document.addEventListener('booha:ready', paint);

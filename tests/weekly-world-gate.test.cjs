@@ -11,6 +11,7 @@ const unlockSource = fs.readFileSync(
   path.join(ROOT, 'js/core/unlock-system.js'),
   'utf8'
 );
+const rulesSource = fs.readFileSync(path.join(ROOT, 'js/core/week-rules.js'), 'utf8');
 const karasukiSource = fs.readFileSync(
   path.join(ROOT, 'js/karasuki.js'),
   'utf8'
@@ -27,11 +28,9 @@ const utsurobaSource = fs.readFileSync(
 function gateSystemFor(counts, devFlags = {}) {
   let unlockSystem = null;
   const BoohaAdventure = {
-    scores: {
-      weeklyCompletedFor(curriculum) {
-        return counts[curriculum] || 0;
-      },
-    },
+    // One star each; the rule itself is tested in week-rules.test.cjs.
+    save: { load: () => ({ weekly: { gameStars: Object.fromEntries(Object.entries(counts).flatMap(([curr, n]) =>
+      Array.from({ length: n }, (_, i) => [`${curr}:game${i}`, 1]))) } }) },
     registerSystem(name, api) {
       if (name === 'unlockSystem') unlockSystem = api;
     },
@@ -46,6 +45,7 @@ function gateSystemFor(counts, devFlags = {}) {
   };
   context.window.BoohaAdventure = BoohaAdventure;
   vm.createContext(context);
+  vm.runInContext(rulesSource, context, { filename: 'js/core/week-rules.js' });
   vm.runInContext(unlockSource, context, { filename: 'js/core/unlock-system.js' });
 
   assert.ok(unlockSystem, 'unlock system should register itself');
@@ -152,8 +152,8 @@ assert.match(utsurobaSource, /function injectAkiyaPopup\(\)/,
   'Utsuroba must provide a dedicated Akiya popup');
 assert.match(utsurobaSource, /This is a horror puzzle game!/,
   'the Akiya popup must warn students that the game is horror');
-assert.match(utsurobaSource, /Earn at least 2 stars on each of the 9 Maze games this week/,
-  'the closed popup must explain the two-star weekly unlock');
+assert.match(utsurobaSource, /2 stars on each of the 9 Maze games, all 3 Blitz, and today’s Daily Check/,
+  'the closed popup must explain the whole arcade rule');
 assert.doesNotMatch(utsurobaSource, /CASE FILE 02 \/ OPEN|じけんファイル 02 \/ あいている/,
   'the Akiya popup must omit the unnecessary open case-file eyebrow');
 assert.match(utsurobaSource, /data-akiya-enter/,

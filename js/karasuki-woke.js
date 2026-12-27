@@ -27,10 +27,10 @@
     ['The whole forest is awake.', '森の ぜんぶが、目をさました。']];
   const ARCADE = {
     awake: ['The arcade games are awake too.', 'アーケードゲームも、目をさましたよ。'],
-    asleep: ['Get 2 stars in all nine games to wake the arcade.', '9つのゲームで、ぜんぶ星を2つ取ると、アーケードも 目をさますよ。'],
+    asleep: ['For the arcade: 2 stars in all nine games, all 3 Blitz, and today’s Daily Check.', 'アーケードは、9つのゲームで星2つ、Blitzを3つ、今日のデイリーチェックで 目をさますよ。'],
   };
   const READ = { '出てきた': 'でてきた', '光': 'ひかり', '集まって': 'あつまって', '木': 'き', '立って': 'たって', '近づく': 'ちかづく', '明かり': 'あかり', '消える': 'きえる',
-    '歩いて': 'あるいて', '見て': 'みて', '人': 'ひと', '中': 'なか', '背': 'せ', '高い': 'たかい', '何か': 'なにか', '変': 'へん', '森': 'もり', '目': 'め', '星': 'ほし', '取る': 'とる' };
+    '歩いて': 'あるいて', '見て': 'みて', '人': 'ひと', '中': 'なか', '背': 'せ', '高い': 'たかい', '何か': 'なにか', '今日': 'きょう', '変': 'へん', '森': 'もり', '目': 'め', '星': 'ほし', '取る': 'とる' };
   const CSS = `
     @font-face{font-family:'Karasuki Title';font-weight:900;font-display:swap;src:url('assets/fonts/cinzel-900.woff2') format('woff2');}
     #kara-woke{position:fixed;inset:0;z-index:8200;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .7s,visibility 0s .7s;display:grid;align-content:end;justify-items:center;padding:0 max(20px,env(safe-area-inset-right)) max(6vh,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));text-align:center;color:#f1ead9;font-family:'Century Gothic',Futura,'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif;text-shadow:0 0 12px #000,0 0 4px #000;background:linear-gradient(to top,rgba(2,3,4,.92),rgba(2,3,4,.8) 32%,rgba(2,3,4,0) 66%);}
@@ -60,8 +60,8 @@
   let el = null, timer = 0, arcadeAwake = () => false;
   const furi = text => (root.UtsuFurigana && root.UtsuFurigana.sentence ? root.UtsuFurigana.sentence(text, READ) : text);
 
-  // This week's cleared games, counted as the forest counts them (no extra games).
-  const cleared = save => Math.min(9, Object.keys((save.weekly && save.weekly.completedGames) || {}).filter(id => !/^[a-z]+-extra:/.test(id)).length);
+  // This week's cleared games, counted as the forest counts them (js/core/week-rules.js).
+  const cleared = save => root.BoohaWeekRules.bestCleared(save);
   const shown = save => Number(save.weekly && save.weekly.karasukiWoke && save.weekly.karasukiWoke.games) || 0;
 
   function hide() { root.clearTimeout(timer); if (el) el.className = ''; }

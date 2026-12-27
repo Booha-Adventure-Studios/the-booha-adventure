@@ -25,15 +25,18 @@ function load(weekly, forced = null) {
     setInterval: fn => jobs.push({ fn, every: true }), clearInterval: id => { if (id) jobs[id - 1].dead = true; },
     setTimeout: fn => jobs.push({ fn }), clearTimeout: id => { if (id) jobs[id - 1].dead = true; },
   };
-  vm.runInNewContext(read('js/karasuki-woke.js'), { window });
+  const page = { window };
+  vm.createContext(page);
+  vm.runInContext(read('js/core/week-rules.js'), page);
+  vm.runInContext(read('js/karasuki-woke.js'), page);
   const tick = () => jobs.slice().forEach(j => { if (j.dead) return; if (!j.every) j.dead = true; j.fn(); });
   return { window, held, saves, tick, el: () => el, refreshed: () => refreshed };
 }
-const games = (n, extra = {}) => Object.assign(Object.fromEntries(Array.from({ length: n }, (_, i) => [`br:g${i}`, true])), extra);
+const games = (n, extra = {}) => Object.assign(Object.fromEntries(Array.from({ length: n }, (_, i) => [`br:g${i}`, 1])), extra);
 
 // ── Three games cleared, nothing told yet ────────────────────────────────
 let busy = true;
-const weekly = { completedGames: games(3, { 'br-extra:booha_bites': true }) };
+const weekly = { gameStars: games(3, { 'br-extra:booha_bites': 3, 'br:nostar': 0, 'pb:other': 2 }) };
 const a = load(weekly);
 a.window.KarasukiWoke.start({ busy: () => busy });
 assert.deepStrictEqual(a.held, [0], 'the forest stays as Booha left it');
@@ -41,7 +44,7 @@ for (let i = 0; i < 10; i++) a.tick();
 assert.strictEqual(a.el(), null, 'it waits behind the turn screen and popups');
 busy = false;
 for (let i = 0; i < 4; i++) a.tick();
-assert.match(a.el().innerHTML, /aria-label="3 things woke up"/, 'extra games do not count');
+assert.match(a.el().innerHTML, /aria-label="3 things woke up"/, 'extra games, games with no star and other classes do not count');
 assert.match(a.el().innerHTML, /Someone is standing beside a tree\./);
 assert.strictEqual(a.saves.length, 1);
 assert.strictEqual(a.saves[0][1], 'karasukiWoke');
@@ -54,18 +57,18 @@ assert.strictEqual(a.refreshed(), 1);
 const b = load(weekly);
 b.window.KarasukiWoke.start({ busy: () => false });
 assert.deepStrictEqual(b.held, []);
-weekly.completedGames = games(4);
+weekly.gameStars = games(4);
 const c = load(weekly);
 c.window.KarasukiWoke.start({ busy: () => false });
 for (let i = 0; i < 4; i++) c.tick();
 assert.match(c.el().innerHTML, /aria-label="Something woke up"/);
-const d = load({ completedGames: games(9) }, 5);
+const d = load({ gameStars: games(9) }, 5);
 d.window.KarasukiWoke.start({ busy: () => false });
 assert.ok(!d.held.length && !d.saves.length, 'the preview never touches the save');
 
 // ── Nine games: the arcade rule is said here too ─────────────────────────
-for (const [awake, words] of [[true, /The arcade games are awake too/], [false, /Get 2 stars in all nine games to wake the arcade/]]) {
-  const e = load({ completedGames: games(9) });
+for (const [awake, words] of [[true, /The arcade games are awake too/], [false, /2 stars in all nine games, all 3 Blitz, and today’s Daily Check/]]) {
+  const e = load({ gameStars: games(9) });
   e.window.KarasukiWoke.start({ busy: () => false, arcadeAwake: () => awake });
   for (let i = 0; i < 4; i++) e.tick();
   assert.match(e.el().innerHTML, words);

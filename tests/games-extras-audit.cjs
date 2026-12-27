@@ -64,7 +64,7 @@ const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8');
   context.BoohaSync = context.window.BoohaSync;
   context.CALENDAR = context.window.CALENDAR;   // day-record reads the bare global
   vm.createContext(context);
-  for (const f of ['js/core/adventure-core.js', 'js/core/save-file.js', 'js/core/game-registry.js', 'js/core/score-system.js', 'js/core/unlock-system.js', 'js/core/day-record.js']) {
+  for (const f of ['js/core/adventure-core.js', 'js/core/save-file.js', 'js/core/week-rules.js', 'js/core/game-registry.js', 'js/core/score-system.js', 'js/core/unlock-system.js', 'js/core/day-record.js']) {
     vm.runInContext(read(f), context, { filename: f });
   }
   const BA = context.window.BoohaAdventure;
@@ -121,7 +121,8 @@ const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8');
   fire({ saveId: 'pb:ask_question', score: 100, completed: true });
   assert.strictEqual(s.weeklyCompletedFor('pb'), 9, 'the ninth core game completes the nine');
   assert.strictEqual(BA.unlocks.isWeeklyWorldGateOpen(), true, 'the nine core games open the world gate as before');
-  assert((stored.weekly.unlockedBonusGames || {}).booha_invaders, 'the nine core games at ★★ unlock the bonus games as before');
+  assert.strictEqual(context.window.BoohaWeekRules.arcade().games, 9, 'all nine count toward the arcade');
+  assert(!(stored.weekly.unlockedBonusGames || {}).booha_invaders, 'the arcade also waits for the Blitz and the Daily Check');
 }
 
 // ── 3. Wiring ─────────────────────────────────────────────────────────────

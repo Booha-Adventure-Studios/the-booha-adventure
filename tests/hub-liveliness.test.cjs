@@ -38,8 +38,9 @@ function run({ ready = true, completed = {}, curr = 'pb', today = '2026-11-05', 
   ctx.BOOHA_READY = ready;
   ctx.BoohaCurriculum = { get: () => curr };
   ctx.BoohaSkins = { seasonPhase: () => phase };
-  ctx.BoohaAdventure = { save: { load: () => ({ weekly: { completedGames: completed } }) } };
+  ctx.BoohaAdventure = { save: { load: () => ({ weekly: { gameStars: completed } }) } };
   vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js/core/week-rules.js'), 'utf8'), ctx);
   vm.runInContext(src, ctx, { filename: 'index-liveliness.js' });
   return { ctx, ds, listeners };
 }
@@ -64,14 +65,19 @@ function run({ ready = true, completed = {}, curr = 'pb', today = '2026-11-05', 
 }
 
 // ── Distinct games for the student's class ───────────────────────────────
-const games = n => Object.fromEntries(Array.from({ length: n }, (_, i) => [`pb:game_${i}`, true]));
+const games = n => Object.fromEntries(Array.from({ length: n }, (_, i) => [`pb:game_${i}`, 1]));
 {
   const h = run({ completed: games(4) });
   h.ctx.updateHubLiveliness();
   assert.strictEqual(h.ds.hubTier, 'glowing');
 }
 {
-  const h = run({ completed: Object.assign(games(2), { 'br:a': true, 'br:b': true, 'br:c': true, 'br:d': true }) });
+  const h = run({ completed: Object.assign(games(2), { 'pb:zero': 0, 'pb:zero2': 0 }) });
+  h.ctx.updateHubLiveliness();
+  assert.strictEqual(h.ds.hubTier, 'quiet', 'a finished game with no star lights nothing');
+}
+{
+  const h = run({ completed: Object.assign(games(2), { 'br:a': 1, 'br:b': 1, 'br:c': 1, 'br:d': 1 }) });
   h.ctx.updateHubLiveliness();
   assert.strictEqual(h.ds.hubTier, 'quiet', 'another class\'s games do not count');
 }

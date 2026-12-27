@@ -49,9 +49,12 @@ for (const [id, d] of Object.entries(DOORS)) {
   if (d.kind === 'house') continue;
   const shut = words(id, false);
   if (d.kind === 'world') assert.ok(shut.name === 'Not Yet' && !shut.text.join().includes(d.name), `${id}: a locked world keeps its name to itself`);
-  else assert.match(shut.text[0], /2 stars in all nine/, `${id}: the arcade rule is said truly`);
+  else assert.match(shut.text[0], /Finish all three/, `${id}: three things, listed under it`);
+  if (d.kind === 'world') assert.match(shut.text[0], /a star in all nine/, `${id}: the world rule is said truly`);
 }
-assert.match(read('js/core/unlock-system.js'), /games\.every\(g => \(wStars\[g\.saveId\] \|\| 0\) >= 2\)/, 'the arcade rule changed: update the words in js/karasuki-doors.js');
+assert.match(read('js/karasuki-doors.js'), /one\(games >= 9,[\s\S]*one\(blitz >= 3,[\s\S]*one\(!!daily,/, 'the popup lists the stars, the Blitz and the Daily Check');
+const rules = read('js/core/week-rules.js');
+assert.ok(/WORLD_STARS = 1;/.test(rules) && /ARCADE_STARS = 2;/.test(rules) && /games >= NINE && blitz >= BLITZ\.length && daily/.test(rules), 'a rule changed: update the words in js/karasuki-doors.js');
 
 // The popup names the nine games with their stars.
 assert.match(world, /list\.filter\(g => g\.stars >= 2\)\.length/);

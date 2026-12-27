@@ -3,10 +3,10 @@
 
 // Millersburg Pass 1 (Dec 2026): the courthouse on the maze at (793,292),
 // between the Week 19 and Week 22 checkpoints. It opens only when this month
-// has a question bank, today's Daily Check is done (a "Skip today" does not
-// count) and nine maze games are done this week in one curriculum. Runs the
-// real daily-check, score-system, unlock-system and question code against a
-// fake save, plus the entrance module and its door popup on a tiny fake DOM.
+// has a question bank and each of the nine maze games has a star this week in
+// one class, like the other worlds (js/core/week-rules.js). The Daily Check is
+// not needed (since 2026-12-27). Runs the real rules, unlock-system and
+// question code against a fake save, plus the entrance module and its door popup on a tiny fake DOM.
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
@@ -17,18 +17,18 @@ const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 
 const TODAY = '2026-12-04';
 
-function weeklyCompleted(counts) {
-  const completedGames = {};
+function weeklyStars(counts, stars) {
+  const gameStars = {};
   Object.entries(counts).forEach(([curr, n]) => {
-    for (let i = 1; i <= n; i++) completedGames[`${curr}:game${i}`] = true;
+    for (let i = 1; i <= n; i++) gameStars[`${curr}:game${i}`] = stars;
   });
-  return completedGames;
+  return gameStars;
 }
 
 // held: true runs the file with MILLERSBURG_RELEASED = false (the testing
 // hold); otherwise with it true (released). The switch is set explicitly
 // either way, so these tests do not depend on what the file ships with.
-function world({ checkIn, events, counts, devSession, monthSlug, held }) {
+function world({ checkIn, events, counts, stars = 1, devSession, monthSlug, held }) {
   const store = new Map(devSession ? [['booha_dev_worlds', '1']] : []);
   const sessionStorage = {
     getItem: (k) => (store.has(k) ? store.get(k) : null),
@@ -37,7 +37,7 @@ function world({ checkIn, events, counts, devSession, monthSlug, held }) {
   };
   const save = {
     meta: { checkIn: checkIn || {}, events: events || {} },
-    weekly: { completedGames: weeklyCompleted(counts || {}) },
+    weekly: { gameStars: weeklyStars(counts || {}, stars) },
     scores: {},
     unlocks: {},
   };
@@ -69,7 +69,7 @@ function world({ checkIn, events, counts, devSession, monthSlug, held }) {
     CustomEvent: function CustomEvent() {},
   };
   vm.createContext(ctx);
-  for (const file of ['js/daily-check.js', 'js/core/score-system.js', 'js/core/unlock-system.js', 'js/millersburg-questions.js', 'js/core/maze-world-entrances.js']) {
+  for (const file of ['js/daily-check.js', 'js/core/week-rules.js', 'js/core/score-system.js', 'js/core/unlock-system.js', 'js/millersburg-questions.js', 'js/core/maze-world-entrances.js']) {
     let src = read(file);
     if (file === 'js/core/maze-world-entrances.js') {
       const SWITCH = /const MILLERSBURG_RELEASED = (true|false);/;
@@ -123,24 +123,20 @@ const done = { [TODAY]: { st: 'done', pct: 100, curr: 'pb' } };
   assert(fs.existsSync(path.join(root, 'millersburg.html')), 'millersburg.html exists');
 }
 
-// 2. Gate: both parts are needed, and a skipped Daily Check does not count.
+// 2. Gate: a star in all nine games of one class, with or without the Daily Check.
 const cases = [
-  { name: 'nothing done', checkIn: {}, counts: { pb: 3 }, open: false, daily: false, weekly: false },
-  { name: 'Daily Check only', checkIn: done, counts: { pb: 8 }, open: false, daily: true, weekly: false },
-  { name: 'nine games only', checkIn: {}, counts: { pb: 9 }, open: false, daily: false, weekly: true },
-  { name: 'both done', checkIn: done, counts: { pb: 9 }, open: true, daily: true, weekly: true },
-  { name: 'nine in another curriculum', checkIn: done, counts: { pb: 4, br: 9 }, open: true, daily: true, weekly: true },
-  { name: 'nine spread across curricula', checkIn: done, counts: { pb: 5, br: 4 }, open: false, daily: true, weekly: false },
-  { name: 'Skip today (event)', checkIn: {}, events: { [TODAY]: [{ day: TODAY, type: 'student_skip', ts: 1 }] }, counts: { pb: 9 }, open: false, daily: false, weekly: true },
-  { name: 'Skip today (legacy record)', checkIn: { [TODAY]: { st: 'skip' } }, counts: { pb: 9 }, open: false, daily: false, weekly: true },
-  { name: 'done yesterday only', checkIn: { '2026-12-03': { st: 'done', pct: 90 } }, counts: { pb: 9 }, open: false, daily: false, weekly: true },
+  { name: 'nothing done', counts: { pb: 3 }, open: false },
+  { name: 'eight games and the Daily Check', checkIn: done, counts: { pb: 8 }, open: false },
+  { name: 'nine games, no Daily Check', checkIn: {}, counts: { pb: 9 }, open: true },
+  { name: 'nine in another class', counts: { pb: 4, br: 9 }, open: true },
+  { name: 'nine spread across classes', checkIn: done, counts: { pb: 5, br: 4 }, open: false },
+  { name: 'nine finished without a star', checkIn: done, counts: { pb: 9 }, stars: 0, open: false },
 ];
 for (const c of cases) {
   const { entrances, millersburg } = world(c);
   const state = entrances.gateState(millersburg, true);
   assert.strictEqual(state.open, c.open, `${c.name}: open is ${c.open}`);
-  assert.strictEqual(state.dailyDone, c.daily, `${c.name}: Daily Check part`);
-  assert.strictEqual(state.weeklyDone, c.weekly, `${c.name}: nine-games part`);
+  assert.strictEqual(state.weeklyDone, c.open, `${c.name}: nine-games part`);
 }
 
 // 2b. A month with no question bank keeps it closed, even with everything done.
@@ -224,11 +220,9 @@ for (const c of cases) {
   assert.strictEqual(door.querySelector('.mz-door-en').textContent, 'The door is locked.');
   assert.strictEqual(door.querySelector('.mz-door-house').src, millersburg.dormantSrc);
   const rows = door.querySelector('.mz-door-steps').children;
-  assert.strictEqual(rows.length, 2, 'two steps listed');
-  assert.strictEqual(rows[0].className, 'is-done');
-  assert.strictEqual(rows[0].querySelector('.mz-door-stamp').textContent, '済');
-  assert.strictEqual(rows[1].querySelector('.mz-door-stamp').textContent, '6 / 9');
-  assert.strictEqual(rows[1].all((n) => n.tagName === 'i' && n.className === 'on').length, 6, 'six of nine pips lit');
+  assert.strictEqual(rows.length, 1, 'one step listed');
+  assert.strictEqual(rows[0].querySelector('.mz-door-stamp').textContent, '6 / 9');
+  assert.strictEqual(rows[0].all((n) => n.tagName === 'i' && n.className === 'on').length, 6, 'six of nine pips lit');
   assert.strictEqual(door.querySelector('.mz-door-secondary').hidden, true, 'locked: one button');
   door.querySelector('.mz-door-primary').click();
   assert.strictEqual(entrances.isMessageOpen(), false, 'OK closes it');
@@ -279,4 +273,4 @@ assert(!entranceSrc.includes('\u2014'), 'no em dashes in entrance copy');
 assert(!/\p{Extended_Pictographic}/u.test(entranceSrc), 'no emoji in entrance copy');
 assert.match(read('theme/maze.css'), /@media \(prefers-reduced-motion: reduce\)\{\s*\.mz-door \*/, 'door animations stop for reduced motion');
 
-console.log('Millersburg entrance test passed: courthouse spot, gate (month bank + Daily Check + nine games, skips excluded), hit target, door popup, deferred art, maze wiring.');
+console.log('Millersburg entrance test passed: courthouse spot, gate (month bank + a star in all nine games, no Daily Check), hit target, door popup, deferred art, maze wiring.');

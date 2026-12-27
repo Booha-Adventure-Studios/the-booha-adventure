@@ -839,6 +839,11 @@
       "path": "tests/wanderer-one-per-game.test.cjs",
       "status": "verify",
       "reason": "One Wanderer per game per week, run through the real save and score code: five plays give one at 0, 10, 40 and 100%, a better score after 0% gives no second one, a different game gives somebody new, and a new week starts again."
+    },
+    {
+      "path": "tests/week-rules.test.cjs",
+      "status": "verify",
+      "reason": "What opens this week (js/core/week-rules.js), run through the real save, score and unlock code: 1 star in all nine opens every world and 0 star games never do; the arcade needs 2 stars, 3 Blitz and that day's Daily Check, in any order, on the Hub too; it stays open until Sunday; and every page that asks loads the rules."
     }
   ]
 }

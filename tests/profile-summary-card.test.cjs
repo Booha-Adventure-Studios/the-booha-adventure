@@ -48,11 +48,11 @@ function state({ stars = Array(9).fill(null), blitz = 0, skin = { name: 'Batty B
   assert.strictEqual(fresh.kind, 'choice', 'fresh week: Maze or Blitz, any order');
   assert.strictEqual(fresh.jp, 'どちらからでも OK！');
   assert.deepStrictEqual(fresh.options.map(o => [o.kind, o.jp, o.sub]), [
-    ['games', 'Vocabulary Tap を あそぼう', 'あと 9つ ★★ で アーケード'],
+    ['games', 'Vocabulary Tap を あそぼう', 'アーケードまで ★★ あと 9つ'],
     ['blitz', 'Blitz を あそぼう', 'あと 3つ で Batty Booha'],
   ]);
   const mid = summaryFor(state({ stars: [2, 3, null, 1, null, null, null, null, null], blitz: 1 }), 'done').next;
-  assert.deepStrictEqual(mid.options.map(o => o.sub), ['あと 7つ ★★ で アーケード', 'あと 2つ で Batty Booha']);
+  assert.deepStrictEqual(mid.options.map(o => o.sub), ['アーケードまで ★★ あと 7つ', 'あと 2つ で Batty Booha']);
   assert.strictEqual(mid.options[0].jp, 'Vocab Speed を あそぼう', 'next unplayed game');
   const allPlayed = summaryFor(state({ stars: [2, 2, 2, 1, 2, 2, 2, 2, 2] }), 'done').next;
   assert.strictEqual(allPlayed.options[0].jp, 'Sentence Tap を あそぼう', 'all played: the first one below ★★');

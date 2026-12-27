@@ -63,8 +63,8 @@ window.KarasukiAtmos = (() => {
   }
    
   function computeVitality() {
-    const d = readSave(), cg = d && d.weekly && d.weekly.completedGames;
-    const games = (cg && typeof cg === 'object') ? Object.keys(cg).filter(k => !/^[a-z]+-extra:/.test(k)).length : 0;
+    const d = readSave(), rules = window.BoohaWeekRules;
+    const games = d && rules ? rules.bestCleared(d) : 0;      // one light for each game with a star
     if (STEPS) STEPS.setGames(games);
     S.vit = STEPS ? STEPS.vitality(STEPS.count(games)) : Math.min(1, games / 9);
     return games;

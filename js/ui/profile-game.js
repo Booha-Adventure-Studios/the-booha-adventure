@@ -184,12 +184,10 @@ const BoohaProfileGame = (() => {
       if (week.stars[i] != null && at > lastAt) { lastAt = at; lastIndex = i; }
     });
 
-    let arcadeOpen = week.twoStarCount === games.length;
-    try {
-      if (window.BoohaUnlockSystem && BoohaUnlockSystem.BONUS_GAMES) {
-        arcadeOpen = arcadeOpen || BoohaUnlockSystem.isBonusGameUnlocked(BoohaUnlockSystem.BONUS_GAMES[0]);
-      }
-    } catch (_) {}
+    // Stars, Blitz and today's Daily Check together (js/core/week-rules.js).
+    let arcadeOpen = false;
+    let arcadeNeeds = { games: 0, blitz: 0, daily: false };
+    try { arcadeNeeds = window.BoohaWeekRules.arcade(data); arcadeOpen = arcadeNeeds.open; } catch (_) {}
 
     const adv = isObject(weekLog[keys.week] && weekLog[keys.week].adv) ? weekLog[keys.week].adv : {};
     const pcts = games.map(g => adv[g.saveId]).filter(v => v != null && Number.isFinite(Number(v))).map(Number);
@@ -215,7 +213,7 @@ const BoohaProfileGame = (() => {
     return {
       data, meta, keys, curr, games, week, life, weekTotal: weekTotalWithMedals, dailyThisWeek, medalStarsWeek,
       level: L.levelFor(life.total), levelBefore: L.levelFor(life.total - levelWeekTotal - medalStarsWeek),
-      lastIndex, arcadeOpen, weekPct, weeklySkin, daysPlayed, rainbow, readyEver,
+      lastIndex, arcadeOpen, arcadeNeeds, weekPct, weeklySkin, daysPlayed, rainbow, readyEver,
       readySeen: typeof meta.readySeen === 'string' ? meta.readySeen : '',
       readyRecord: readyRecordFor(weekLog, curr, ids),
       sealedSeen: typeof meta.sealedSeen === 'string' ? meta.sealedSeen : '',
@@ -257,10 +255,14 @@ const BoohaProfileGame = (() => {
     if (!s.week.played) return 'きょうも いっしょに ぼうけん しよう！';
     // Two independent tracks: Blitz is never presented as "after the maze".
     const blitzLeft = 3 - s.week.blitzCount;
+    if (!s.arcadeOpen && left <= 0) {
+      return blitzLeft > 0 ? `★★ ぜんぶ OK！ Blitz あと ${blitzLeft}つ で アーケード に ちかづくよ！`
+        : 'あとは きょうの デイリーチェック で アーケード だよ！';
+    }
     if (!s.arcadeOpen) {
       return s.weeklySkin && !s.weeklySkin.unlocked && blitzLeft > 0
-        ? `あと ${left}つ ★★ で アーケード！ Blitz あと ${blitzLeft}つ で スキン！`
-        : `あと ${left}つ ★★ で アーケード だよ！`;
+        ? `アーケードまで ★★ あと ${left}つ！ Blitz あと ${blitzLeft}つ で スキンも！`
+        : `アーケードまで ★★ あと ${left}つ だよ！`;
     }
     if (s.week.blitzCount < 3) {
       return s.weeklySkin
@@ -324,7 +326,7 @@ const BoohaProfileGame = (() => {
       let i = w.stars.findIndex(v => v == null);
       if (i < 0) i = w.stars.findIndex(v => v < 2);
       const g = s.games[i] || s.games[0];
-      mazeOpt = { kind: 'games', jp: `${g.name} を あそぼう`, en: `Play ${g.name}`, sub: `あと ${arcadeLeft}つ ★★ で アーケード`,
+      mazeOpt = { kind: 'games', jp: `${g.name} を あそぼう`, en: `Play ${g.name}`, sub: `アーケードまで ★★ あと ${arcadeLeft}つ`,
         label: `${g.name}へ · Go to ${g.name}` };
     }
     const blitzOpt = blitzLeft > 0
@@ -616,7 +618,7 @@ const BoohaProfileGame = (() => {
         <img src="${profileArt(`treasure-chest-${s.arcadeOpen ? 'open' : 'closed'}.webp`)}" alt="Arcade chest${s.arcadeOpen ? ' (open)' : ' (locked)'}" width="120" height="80">
         <span class="pg-gate-title">${s.arcadeOpen ? 'アーケード オープン！' : 'アーケード たからばこ'}</span>
         ${prism ? '<span class="pg-gate-prism">にじの みち · PRISM TRAIL</span>'
-                : `<span class="pg-gate-sub">${s.arcadeOpen ? 'ARCADE GAMES UNLOCKED' : 'ぜんぶ ★★ で ひらく'}</span>`}
+                : `<span class="pg-gate-sub">${s.arcadeOpen ? 'ARCADE GAMES UNLOCKED' : '★★ ぜんぶ · Blitz 3つ · チェック'}</span>`}
       </div>`);
     ['vocab', 'sentence', 'question'].forEach((t, i) => {
       const done = w.blitzDone[t];

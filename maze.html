@@ -195,6 +195,7 @@
 <script src="./js/calendar.js"></script>
 <script src="./js/core/adventure-core.js"></script>
 <script src="./js/core/save-file.js"></script>
+<script src="./js/core/week-rules.js"></script>
 <script src="./js/core/curriculum.js"></script>
 <script src="./js/core/practice-week.js"></script>
 <script src="./js/core/collectibles-data.js"></script>
@@ -208,7 +209,7 @@
 <script src="./js/ui/seasonal-page-backgrounds.js" data-backgrounds="background-1 maze-path"></script>
 <script src="./js/core/seasonal-visuals.js"></script>
 <script src="./js/sync-client.js"></script>
-<!-- Weekly world gate for the Millersburg courthouse (nine games this week). -->
+<!-- Weekly world gate for the Millersburg courthouse (a star in each of the nine games). -->
 <script src="./js/core/score-system.js"></script>
 <script src="./js/core/unlock-system.js"></script>
 <!-- Daily Check reminder: shown until today's check is done; opens the check here. -->
@@ -725,7 +726,7 @@ function readCounts(now){
   if(now-countsAt<1000)return;
   countsAt=now;
   const curr=window.BoohaCurriculum?.get?.()||'pb';
-  try{litGames=Math.min(9,window.BoohaAdventure.scores.weeklyCompletedFor(curr)||0);}catch(_){litGames=0;}
+  try{litGames=window.BoohaWeekRules.cleared(curr);}catch(_){litGames=0;}
   CHECKPOINTS.forEach(cp=>{
     if(cp.kind==='this')return;
     try{practiced[cp.kind]=Object.keys(window.BoohaPracticeWeek.results(getWeekSlug(curr,cp.w))).filter(id=>id.startsWith(`${curr}:`)).length;}catch(_){practiced[cp.kind]=0;}

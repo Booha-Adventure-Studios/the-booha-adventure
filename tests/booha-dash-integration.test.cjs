@@ -37,7 +37,7 @@ function coreFixture(existingUnlock = false) {
   const sync = { checkpoints: 0, checkpoint(blob) { assert.equal(blob, 'adventure'); this.checkpoints++; } };
   const ctx = { window: { CALENDAR: calendar, BoohaSync: sync }, document, localStorage, CALENDAR: calendar, BoohaSync: sync, Event, CustomEvent: Event, console: { log() {}, warn() {}, error: console.error }, Date, setTimeout, clearTimeout };
   vm.createContext(ctx);
-  for (const file of ['adventure-core', 'save-file', 'game-registry', 'score-system', 'unlock-system']) {
+  for (const file of ['adventure-core', 'save-file', 'week-rules', 'game-registry', 'score-system', 'unlock-system']) {
     vm.runInContext(read('js/core/' + file + '.js'), ctx, { filename: file + '.js' });
   }
   const BA = ctx.window.BoohaAdventure;
@@ -64,7 +64,7 @@ function profileCard() {
     addEventListener() {}, getElementById() { return null; },
     createElement(tag) { return { tag, style: { setProperty() {} }, setAttribute(name, value) { this[name] = value; } }; }
   };
-  const ctx = { window: { BoohaAdventure: BA }, BoohaAdventure: BA, document };
+  const ctx = { window: { BoohaAdventure: BA }, BoohaAdventure: BA, document };   // no week-rules here: the shelf must still draw
   vm.createContext(ctx);
   vm.runInContext(read('js/ui/bonus-games.js'), ctx);
   ctx.window.BoohaBonusGames.render(host);
@@ -74,6 +74,10 @@ assert.equal(profileCard().tag, 'div');
 for (const game of registry.getForCurriculum('pb').slice(0, 8)) BA.scores.submit(game.saveId, 75, { completed: true });
 assert.ok(!BA.unlocks.isBonusGameUnlocked('booha_dash'));
 BA.scores.submit(registry.getForCurriculum('pb')[8].saveId, 75, { completed: true });
+assert.ok(!BA.unlocks.isBonusGameUnlocked('booha_dash'), 'the stars alone are not enough');
+BA.save.patch('meta', { checkIn: { '2026-12-25': { st: 'done', pct: 80 } }, blitz: { weeklyKey: '2026-12-20|december-w3',
+  weekly: { vocab: { pb: 1 }, sentences: { pb: 1 }, questions: { pb: 1 } } } });
+BA.unlocks.checkAll();
 assert.ok(BA.unlocks.isBonusGameUnlocked('booha_dash'));
 assert.equal(profileCard().href, dash.file);
 

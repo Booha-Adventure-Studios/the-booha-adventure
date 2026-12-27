@@ -10,12 +10,13 @@
  * The popup has no box. The dark closes in around the door, the thing comes
  * forward and the name lands letter by letter. Locked, it stays a shape, and
  * nine small lights show how far the week has come. For an arcade game the nine
- * are named, each with its two stars, so players see which ones to play again.
+ * are named, each with its two stars, so players see which ones to play again,
+ * and a line under them says how the Blitz and today's Daily Check stand.
  *
  * js/karasuki.js keeps the rules, the hit areas and what Yes does; it calls
  *   draw(ctx, roomId, now, env)   env: { booha, unlocked(id), calm }
  *   open(id, options)             options: { unlocked, onYes, onClose, at: [x, y] on screen,
- *                                games: 0-9, list: [{ name, stars }] }
+ *                                games: 0-9, list: [{ name, stars }], blitz: 0-3, daily }
  */
 (function (root) {
   'use strict';
@@ -56,11 +57,11 @@
   };
   const GAME_TEXT = ['It is awake. Do you want to play?', '目をさましたよ。あそびますか？'];
   const LOCKED = {
-    game: { text: ['It is still asleep. Get 2 stars in all nine games this week to wake it.', 'まだ ねむっているよ。今週の9つのゲームで、ぜんぶ星を2つ取ると、目をさますよ。'], count: ['games with 2 stars', 'ゲーム（星2つ）'] },
-    world: { name: 'Not Yet', jp: 'まだ ひらかない', text: ['Something waits in there. Clear all nine games this week and it will open.', 'この奥で、何かが待っている。今週の9つのゲームをクリアすると開くよ。'], count: ['games cleared', 'ゲーム クリア'] },
+    game: { text: ['It is still asleep. Finish all three to wake it.', 'まだ ねむっているよ。3つ ぜんぶ できたら、目をさますよ。'], count: ['games with 2 stars', 'ゲーム（星2つ）'] },
+    world: { name: 'Not Yet', jp: 'まだ ひらかない', text: ['Something waits in there. Get a star in all nine games this week and it will open.', 'この奥で、何かが待っている。今週の9つのゲームで、ぜんぶ星を1つ取ると開くよ。'], count: ['games with a star', 'ゲーム（星1つ）'] },
   };
   const READ = { '新しい': 'あたらしい', '世界': 'せかい', '開いた': 'ひらいた', '開く': 'ひらく', '入り': 'はいり', '暗い': 'くらい', '道': 'みち', '夢': 'ゆめ',
-    '家': 'いえ', '待って': 'まって', '見つけた': 'みつけた', '見に行き': 'みにいき', '目': 'め', '今週': 'こんしゅう', '星': 'ほし', '取る': 'とる', '奥': 'おく', '何か': 'なにか' };
+    '家': 'いえ', '待って': 'まって', '見つけた': 'みつけた', '見に行き': 'みにいき', '目': 'め', '今週': 'こんしゅう', '今日': 'きょう', '星': 'ほし', '取る': 'とる', '奥': 'おく', '何か': 'なにか' };
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -266,6 +267,8 @@
     .dr-lights i.on{background:radial-gradient(circle,#fff6d8,#ffbf66 48%,#a85c14);box-shadow:0 0 12px rgba(255,174,68,.75);}
     .dr-lights p{margin:0;width:100%;}
     .dr-lights span{margin-left:1.2em;color:#c8c4b4;}
+    .dr-lights .dr-need{color:#c8c4b4;}
+    .dr-lights .dr-need.done{color:#ffcf83;}
     .dr-list{display:grid;grid-template-columns:repeat(3,max-content);gap:3px 20px;margin:12px 0 0;padding:0;list-style:none;font-size:clamp(14px,2.4vh,17px);line-height:1.5;}
     .dr-list[hidden]{display:none;}
     .dr-list li{white-space:nowrap;color:#c8c4b4;}
@@ -278,8 +281,8 @@
     .dr-yes{padding:6px 30px;border-radius:26px;background:#f1ead9;color:#1c1712;box-shadow:0 0 24px -4px var(--c);}
     .dr-no{padding:6px 12px;background:none;color:#f1ead9;}
     .dr-go button:focus-visible{outline:2px solid #ffbf66;outline-offset:3px;}
-    @media (max-width:760px){.dr-list{column-gap:12px;font-size:13px;}}
-    @media (max-height:430px){.dr-list{margin-top:6px;line-height:1.35;}.dr-en{margin-top:8px;}.dr-lights{margin-top:6px;}.dr-go{margin-top:10px;}.dr-go button{min-height:44px;}.dr-lineJp{line-height:1.8;margin-top:2px;}}
+    @media (max-width:760px){.dr-row{grid-template-columns:minmax(0,34fr) minmax(0,66fr);}.dr-list{column-gap:12px;font-size:13px;}}
+    @media (max-height:430px){.dr-list{margin-top:6px;line-height:1.35;}.dr-lights .dr-need{font-size:13px;line-height:1.3;}.dr-en{margin-top:8px;}.dr-lights{margin-top:6px;}.dr-go{margin-top:10px;}.dr-go button{min-height:44px;}.dr-lineJp{line-height:1.8;margin-top:2px;}}
     @media (prefers-reduced-motion:reduce){#door-pop *,#door-pop.is-open *{animation:none!important;transition:none!important;}}`;
 
   let el = null, current = null, readyAt = 0;
@@ -323,6 +326,14 @@
     return { name: l.name || d.name, jp: l.jp || d.jp, text: l.text, count: l.count };
   }
 
+  // The three things the arcade needs (js/core/week-rules.js).
+  function needs(games, { blitz = 0, daily = false }) {
+    const one = (done, en, jp) => `<p class="dr-need${done ? ' done' : ''}">${done ? '✓' : '○'} ${en}<span lang="ja">${jp}</span></p>`;
+    return one(games >= 9, `${games} of 9 ${LOCKED.game.count[0]}`, `${games} / 9 ${furi(LOCKED.game.count[1])}`)
+      + one(blitz >= 3, `Blitz: ${blitz} of 3`, `ブリッツ ${blitz} / 3`)
+      + one(!!daily, `Today’s Daily Check: ${daily ? 'done' : 'not yet'}`, `${furi('今日')}のデイリーチェック ${daily ? 'できた' : 'まだ'}`);
+  }
+
   function open(id, options) {
     const d = DOORS[id]; if (!d) return false;
     if (!el) build();
@@ -346,7 +357,7 @@
     stars.innerHTML = (list || []).map(g => `<li class="${g.stars >= 2 ? 'done' : ''}" aria-label="${g.name}: ${Math.min(2, g.stars)} of 2 stars"><b><i>${'★'.repeat(Math.min(2, g.stars))}</i>${'★'.repeat(Math.max(0, 2 - g.stars))}</b>${g.name}</li>`).join('');
     const row = $('.dr-lights'); row.hidden = unlocked;
     row.innerHTML = unlocked ? '' : (list ? '' : Array.from({ length: 9 }, (_, n) => `<i class="${n < games ? 'on' : ''}"></i>`).join(''))
-      + `<p>${games} of 9 ${w.count[0]}<span lang="ja">${games} / 9 ${furi(w.count[1])}</span></p>`;
+      + (d.kind === 'game' ? needs(games, options) : `<p>${games} of 9 ${w.count[0]}<span lang="ja">${games} / 9 ${furi(w.count[1])}</span></p>`);
     $('.dr-yes').innerHTML = unlocked ? 'Yes<small lang="ja">はい</small>' : 'OK<small lang="ja">わかった</small>';
     $('.dr-no').innerHTML = 'No<small lang="ja">いいえ</small>';
     $('.dr-no').hidden = !unlocked;

@@ -11,10 +11,10 @@
 
    Millersburg (the courthouse, middle of the tree line) is open when all are true:
    - this month has a Millersburg question bank (js/millersburg-questions.js)
-   - today's Daily Check is done (a "Skip today" does not count)
-   - nine maze games are done this week in one curriculum
-   The weekly part closes again at the weekly reset; the daily part closes
-   at midnight. A run already inside Millersburg is not interrupted.
+   - each of the nine maze games has at least 1 star this week, in one class
+     (the same rule as the other worlds, js/core/week-rules.js)
+   It closes again at the weekly reset. A run already inside Millersburg is
+   not interrupted.
 
    Arriving at the courthouse opens its door popup: a locked door with the
    steps still to do, or an open door with ENTER.
@@ -81,16 +81,9 @@
     try { return window.sessionStorage.getItem(TALK_HOUSE_DEV_KEY) === '1'; } catch (_) { return false; }
   }
   const GAMES_NEEDED = 9;
-  const CURRICULA = ['pb', 'br', 'bc'];
 
   function weeklyGamesDone() {
-    const scores = window.BoohaAdventure && window.BoohaAdventure.scores;
-    if (!scores || typeof scores.weeklyCompletedFor !== 'function') return 0;
-    let best = 0;
-    CURRICULA.forEach(c => {
-      try { best = Math.max(best, Number(scores.weeklyCompletedFor(c)) || 0); } catch (_) {}
-    });
-    return Math.min(GAMES_NEEDED, best);
+    try { return window.BoohaWeekRules.bestCleared(); } catch (_) { return 0; }
   }
 
   function monthReady() {
@@ -102,19 +95,16 @@
   }
 
   function millersburgGate() {
-    const dc = window.BoohaDailyCheck;
     const unlock = window.BoohaUnlockSystem;
-    const dailyDone = !!(dc && typeof dc.isDoneToday === 'function' && dc.isDoneToday());
     const weeklyDone = !!(unlock && typeof unlock.isWeeklyWorldGateOpen === 'function' &&
       unlock.isWeeklyWorldGateOpen());
     const ready = monthReady();
     const dev = devUnlocked();
     return {
-      open: dev || (MILLERSBURG_RELEASED && ready && dailyDone && weeklyDone),
+      open: dev || (MILLERSBURG_RELEASED && ready && weeklyDone),
       released: MILLERSBURG_RELEASED,
       dev,
       monthReady: ready,
-      dailyDone,
       weeklyDone,
       gamesDone: weeklyDone ? GAMES_NEEDED : weeklyGamesDone()
     };
@@ -169,15 +159,14 @@
       door: {
         title: 'MILLERSBURG',
         lockedEn: 'The door is locked.',
-        lockedJp: 'この扉は、今日のデイリーチェックと今週の9ゲームが終わると開きます。',
+        lockedJp: '今週の9ゲームで★を1つずつ取ると開きます。',
         notThisMonthEn: 'The town is asleep this month.',
         notThisMonthJp: '今月のミラーズバーグはまだ準備中です。',
         soonEn: 'Coming soon.',
         soonJp: 'ミラーズバーグはもうすぐ開きます。お楽しみに。',
         openEn: 'The door is open!',
         openJp: 'ここから先は英語だけの町。かかしに気をつけて。',
-        dailyLabel: '今日のデイリーチェック',
-        gamesLabel: '今週の9ゲーム',
+        gamesLabel: '今週の9ゲーム ★1つ',
         enter: 'ENTER',
         later: 'あとで',
         ok: 'OK'
@@ -610,7 +599,6 @@
     const steps = popup.querySelector('.mz-door-steps');
     steps.textContent = '';
     if (!open && !asleep) {
-      stepRow(steps, copy.dailyLabel, state.dailyDone, state.dailyDone ? '済' : 'まだ');
       const games = Math.max(0, Math.min(GAMES_NEEDED, Number(state.gamesDone) || 0));
       stepRow(steps, copy.gamesLabel, state.weeklyDone, state.weeklyDone ? '済' : `${games} / ${GAMES_NEEDED}`,
         { done: games, total: GAMES_NEEDED });
