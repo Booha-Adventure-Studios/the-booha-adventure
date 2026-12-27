@@ -72,7 +72,11 @@ for (const kind of Object.keys(Air.KINDS)) {
   const rest = () => Object.assign(leaf, { x: 700, floor: 700, y: 700, down: 1, lies: 99, up: 0 });
   rest(); air.update(0.05, { booha: { x: 705, y: 676, moving: false }, lights: [] }); assert.ok(leaf.down, 'Booha standing there moves nothing');
   air.update(0.05, { booha: { x: 705, y: 676, moving: true }, lights: [] }); assert.strictEqual(leaf.down, 0, 'Booha brushing by stirs it');
-  run(air, 0.3, { lights: [] }); assert.ok(leaf.y < 700 && leaf.x < 700, 'up, and away from him');
+  run(air, 0.3, { lights: [] }); assert.ok(leaf.y < 700, 'up');
+  // Each leaf also rocks from side to side, so "away" is true of many together.
+  let away = 0;
+  for (let i = 0; i < 60; i++) { rest(); air.update(0.05, { booha: { x: 705, y: 676, moving: true }, lights: [] }); run(air, 0.3, { lights: [] }); away += (700 - leaf.x) / 60; }
+  assert.ok(away > 0, 'and away from him');
   rest(); run(air, 2, { lights: [{ x: 700, y: 690, r: 60, out: 0 }] }); assert.ok(leaf.lit > 0.5, 'lantern light on it');
   run(air, 2, { lights: [{ x: 700, y: 690, r: 60, out: 1 }] }); assert.ok(leaf.lit < 0.1, 'dark when the lantern goes out');
 }

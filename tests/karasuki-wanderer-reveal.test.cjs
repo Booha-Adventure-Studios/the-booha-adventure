@@ -223,7 +223,7 @@ assert(fnBody('updateWanderers').includes('WDRAW.tick(w, now, w.size || WANDERER
   let now = 1000, opened = 0;
   const clickSource = source.slice(source.indexOf('function clickCheckWanderers('), source.indexOf('function wandererPoseScale('));
   const click = vm.runInNewContext(`(${clickSource})`, {
-    window: sandbox.window, WDRAW: D, performance: { now: () => now },
+    window: sandbox.window, WDRAW: D, MOVES: null, performance: { now: () => now },
     wandererPopCooldownUntil: 0, activeWanderers: [w], cardHostHit: () => null,
     wandererPoseScale: () => 1, openWandererPop: () => { opened++; }, WANDERER_SIZE: 22,
   });

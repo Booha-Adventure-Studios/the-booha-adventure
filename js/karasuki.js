@@ -1617,6 +1617,7 @@ const HAPPY_HOUSE_PORTAL = {
   activeWanderers = visitDefs
     .map(def => ({ ...def, rx: def.x, ry: def.y, wobblePhase: Math.random() * Math.PI * 2, hauntAngle: Math.random() * Math.PI * 2, pose: 0, frozen: false, glitter: [], glitterNextAt: 0, images: (def.frames || []).map(getWandererImage).filter(Boolean) }));
   if (hostDef) markCardHost(activeWanderers.find(w => w.index === hostDef.index));
+  if (MOVES && !entry) activeWanderers.forEach(w => MOVES.carry(previous.get(w.index), w));
   if (!WDRAW) return;
   const fresh = activeWanderers.filter(w => entry || !WDRAW.carry(previous.get(w.index), w));
   WDRAW.beginEntry(fresh);
@@ -1897,13 +1898,21 @@ const HAPPY_HOUSE_PORTAL = {
     readDoors();
   }
 
+  // Six Wanderers walk, each in his own way (js/karasuki-wanderer-moves.js).
+  const MOVES = window.KarasukiWandererMoves;
+  let lastWandererTick = 0;
+
   function updateWanderers(now) {
     if (!activeWanderers.length) return;
-    const sec = now / 1000;
+    const dt = Math.min(50, Math.max(0, now - (lastWandererTick || now)));
+    lastWandererTick = now;
+    const env = { booha: state, speaking: MEET ? MEET.speaking() : null };
     activeWanderers.forEach(w => {
-      if (w.type === 'haunt' && !w.frozen) {
-        // Slow elliptical orbit around anchor — one loop every ~10s
-        w.hauntAngle = (w.hauntAngle || 0) + 0.0063;
+      if (MOVES && MOVES.tick(w, now, dt / 1000, env)) {
+        // He walks: his place this frame is set.
+      } else if (w.type === 'haunt' && !w.frozen) {
+        // Slow elliptical orbit around anchor — one loop every ~17s, on any screen
+        w.hauntAngle = (w.hauntAngle || 0) + 0.00038 * dt;
         w.rx = w.x + Math.cos(w.hauntAngle) * 55;
         w.ry = w.y + Math.sin(w.hauntAngle) * 28;
       }
@@ -1969,12 +1978,17 @@ const HAPPY_HOUSE_PORTAL = {
 
   function isWandererPopOpen() { return !!(MEET && MEET.isOpen()); }
 
-  function clickCheckWanderers(worldX, worldY) {
+  // `walking` is the second look, after every door, game and arrow: only then
+  // may a Wanderer away from his own spot take the tap.
+  function clickCheckWanderers(worldX, worldY, walking) {
     if (performance.now() < wandererPopCooldownUntil) return false;
+    if (walking && (NPP[state.roomId] || []).some(n => Math.hypot(worldX - n.x, worldY - n.y) <= NPP_RADIUS)) return false;
     const cardTarget = cardHostHit(worldX, worldY);
     if (cardTarget) { openCardEncounter(cardTarget); return true; }
-    for (const w of activeWanderers) {
+    const front = MOVES ? MOVES.inOrder(activeWanderers).slice().reverse() : activeWanderers;
+    for (const w of front) {
       if (!w.name || !w.frames) continue;
+      if (!!MOVES && MOVES.roaming(w) !== !!walking) continue;
       const poses = window.KarasukiWandererPoses;
       const image = WDRAW ? WDRAW.intendedImage(w) : poses ? poses.shownImage(w) : w.images?.[0];
       if (!image?.complete || !image.naturalWidth || (WDRAW && WDRAW.progress(w, performance.now()) <= 0)) continue;
@@ -1983,18 +1997,18 @@ const HAPPY_HOUSE_PORTAL = {
       const k = wandererPoseScale(w);
       const half = sz * 0.85 * k;
       const cy = w.ry - (k - 1) * sz * 0.85;
-      if (Math.abs(worldX - w.rx) <= half && Math.abs(worldY - cy) <= half) { openWandererPop(w); return true; }
+      if (Math.abs(worldX - w.rx) <= ((MOVES && MOVES.tapHalf(w, k)) || half) && Math.abs(worldY - cy) <= half) { openWandererPop(w); return true; }
     }
     return false;
   }
 
   function wandererPoseScale(w) {
-    return window.KarasukiWandererPoses ? window.KarasukiWandererPoses.poseScale(w) : 1;
+    return (window.KarasukiWandererPoses ? window.KarasukiWandererPoses.poseScale(w) : 1) * (w.moveK || 1);
   }
 
   function drawWanderers(now) {
     if (!activeWanderers.length) return;
-    activeWanderers.forEach(w => {
+    (MOVES ? MOVES.inOrder(activeWanderers) : activeWanderers).forEach(w => {
       if (w.cardMode === 'card' || w.away) return;   // drawn by drawCardHosts(), or up close (js/karasuki-meet.js)
       const sz = w.size || WANDERER_SIZE;
       if (WDRAW) WDRAW.drawBody(ctx, w, now, sz); else drawWandererPlain(w, sz);
@@ -5273,6 +5287,7 @@ function drawObserver(now) {
     
     if(clickCheckBarba(p.x,p.y)){ripples.push({x:p.x,y:p.y,life:1});return;}
     if(clickCheckNuppi(p.x,p.y)){ripples.push({x:p.x,y:p.y,life:1});return;}
+    if(clickCheckWanderers(p.x,p.y,true)){ripples.push({x:p.x,y:p.y,life:1});return;}   // walking past
  
       // AFTER all the early returns, BEFORE the movement logic:
 

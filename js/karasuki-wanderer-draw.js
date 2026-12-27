@@ -33,6 +33,7 @@
   function intendedImage(w) {
     const images = (w && w.images) || [];
     if (w && w.pose === 1 && ready(images[1])) return images[1];
+    if (w && w.act) return w.act;   // a mover's other picture (js/karasuki-wanderer-moves.js)
     return poses() ? poses().shownImage(w) : images[0] || null;
   }
 
@@ -146,8 +147,11 @@
       const dh = rat >= 1 ? sz * 2 / rat : sz * 2;
       // A scaled map pose grows from the feet (js/karasuki-wanderer-poses.js).
       const k = w.images && img === w.images[2] && poses() ? poses().poseScale(w) : 1;
-      const sw = dw * k, sh = dh * k, rise = (1 - e) * sz * 0.35;
-      ctx.globalAlpha = 0.96 * e; ctx.shadowBlur = (14 + pulse * 8) * e; ctx.shadowColor = w.color;
+      const grow = k * (w.moveK || 1), moves = w.move && window.KarasukiWandererMoves;
+      const sw = dw * grow, sh = dh * grow, rise = (1 - e) * sz * 0.35;
+      let alpha = 0.96 * e;
+      if (moves) { moves.drawUnder(ctx, w, now); alpha *= moves.pose(ctx, w, now); }
+      ctx.globalAlpha = alpha; ctx.shadowBlur = (14 + pulse * 8) * e; ctx.shadowColor = w.color;
       ctx.drawImage(img, w.rx - sw / 2, w.ry + dh / 2 - sh + rise, sw, sh); ctx.shadowBlur = 0;
     }
     ctx.restore();
