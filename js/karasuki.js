@@ -3059,7 +3059,8 @@ const HAPPY_HOUSE_PORTAL = {
     const dx=tx-state.x, dy=ty-state.y, dist=Math.hypot(dx,dy);
     if (dist<=CLICK_STOP_DIST) { state.clickTarget=null; state.moving=false; return; }
     const prevX=state.x, prevY=state.y;
-    const moved=tryMove(state.x+(dx/dist)*SPEED, state.y+(dy/dist)*SPEED);
+    const step=Math.min(SPEED,dist);       // never past the place that was tapped
+    const moved=tryMove(state.x+(dx/dist)*step, state.y+(dy/dist)*step);
     state.moving=moved;
     if (!moved) { state.clickTarget=null; state.moving=false; }
     else { state.distMovedSinceSpawn+=Math.hypot(state.x-prevX,state.y-prevY); addTrailParticle(state.x,state.y,now); }
@@ -3107,14 +3108,12 @@ function tick(now) {
   if (pageHidden) return;
   if (staticFrameOverlayOpen()) worldPerf.pause();
   else updatePerfTier(now, !state.transitioning);
-  // Keep motion stable on Android when frames stutter.
-  // 32ms max = about a 30fps floor.
-  const dt = Math.min(32, Math.max(8, now - (lastTickTime || now)));
+  // Real time, so Booha covers the same ground on a slow device (down to 15 frames a
+  // second). After one long stutter he moves no further than that one frame allows.
+  const dt = Math.min(67, Math.max(8, now - (lastTickTime || now)));
   lastTickTime = now;
 
-  // Cap speed multiplier so one bad frame does not make Booha lurch forward.
-  const speedMult = Math.min(1.6, dt / TARGET_DT);
-  SPEED = BASE_SPEED * speedMult;
+  SPEED = BASE_SPEED * dt / TARGET_DT;
 
   if (!anyModalOpen()) {
     tickEntryDrift(now);
