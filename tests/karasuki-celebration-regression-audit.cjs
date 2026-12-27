@@ -23,8 +23,8 @@ function section(startName, endName) {
   return source.slice(start, end);
 }
 
-const observer = section('function openObserverPop()', 'function closeObserverPop()');
-const nuppi = section('function openNuppiPop()', 'function closeNuppiPop()');
+const observer = section('function openObserverPop()', 'function clickCheckObserver(');
+const nuppi = section('function openNuppiPop()', '/* ── Seasonal Karasuki visitor ──');
 
 assert(page.indexOf('js/karasuki-data.js') < page.indexOf('js/karasuki.js'), 'Karasuki data must load before its runtime');
 assert(page.indexOf('js/utsu-card.js') < page.indexOf('js/utsu-sfx.js'), 'shared card must load before its optional audio helper');
@@ -37,11 +37,12 @@ assert(card.includes('if (opts.sfx && window.UtsuSfx'), 'shared card must retain
 assert(!/showCelebrationPop[\s\S]{0,500}setTimeout\(/.test(card), 'stable celebration card must not auto-dismiss');
 
 
-assert(nuppi.includes("innerHTML = furi(jp, NUPPI_FURIGANA)"), 'Nuppi dialogue must preserve furigana markup');
+assert(source.includes('jpHTML: furi(text.jp, readings)') && nuppi.includes('saidTo(line, NUPPI_FURIGANA)'), 'Nuppi dialogue must preserve furigana markup');
 assert(observer.includes('getGamesThisWeek()'), 'Observer must read the weekly activity count');
-assert(observer.includes('GAMES PLAYED'), 'Observer must show the games-played label');
-assert(observer.includes("innerHTML = furi(jp, line.furigana || {})"), 'Observer dialogue must preserve authored furigana');
-assert(observer.includes("style.width = `${percent}%`"), 'Observer progress meter must reflect the saved count');
+const visitors = fs.readFileSync(path.join(root, 'js', 'karasuki-visitors.js'), 'utf8');
+assert(visitors.includes('games played this week'), 'Observer must show the games-played label');
+assert(observer.includes('saidTo(line, line.furigana || {})'), 'Observer dialogue must preserve authored furigana');
+assert(observer.includes('VISITORS.observer({ games') && visitors.includes("i < n ? 'on' : ''"), 'the nine lights must reflect the saved count');
 
 assert(sfx.includes('wandererFound: function ()'), 'discovery audio motif must remain available');
 assert(sfx.includes('wandererReturn: function ()'), 'return audio motif must remain available');

@@ -19,8 +19,9 @@ function sourceSection(startName, endName) {
   return source.slice(start, end);
 }
 
-const popup = sourceSection('function injectObserverPop()', 'function openObserverPop()');
-const opener = sourceSection('function openObserverPop()', 'function closeObserverPop()');
+const popup = fs.readFileSync(path.join(root, 'js', 'karasuki-visitors.js'), 'utf8');
+const stage = fs.readFileSync(path.join(root, 'js', 'karasuki-meet.js'), 'utf8');
+const opener = sourceSection('function openObserverPop()', 'function clickCheckObserver(');
 
 assert(data.includes('OBSERVER_LINES: ['), 'Observer dialogue data must remain authored in the data file');
 assert((data.match(/\ben:\s*"/g) || []).length >= 11, 'Observer should retain the complete weekly dialogue ladder');
@@ -28,17 +29,13 @@ for (const term of ['今週', '一回', '戻ってきた', '足音', '探して�
   assert(data.includes(`"${term}"`), `Observer furigana data should include ${term}`);
 }
 
-assert(popup.includes('THE OBSERVER'), 'Observer popup needs a clear identity heading');
-assert(popup.includes('WEEKLY ACTIVITY'), 'Observer popup needs a prominent weekly activity section');
-assert(popup.includes('obs-pop-meter'), 'Observer popup needs a visual activity meter');
-assert(popup.includes('aria-modal="true"'), 'Observer popup must remain an accessible modal');
-assert(popup.includes('width:min(520px,92vw)'), 'Observer popup should use the upgraded responsive card width');
+assert(popup.includes("name: 'The Observers'"), 'the Observers need a clear identity heading');
+assert(popup.includes('games played this week') && popup.includes('9つのゲームの うち'), 'the games-played total is labelled in both languages');
+assert(popup.includes('class="mt-lights"'), 'nine lights show the week');
+assert(stage.includes("setAttribute('aria-modal', 'true')"), 'the stage must remain an accessible modal');
 assert(opener.includes('getGamesThisWeek()'), 'Observer must read the saved weekly game count');
-assert(opener.includes('GAMES PLAYED'), 'Observer must explicitly label the games-played total');
-assert(opener.includes('obs-pop-count-jp'), 'Observer must show the count with Japanese reading support');
-assert(opener.includes("document.getElementById('obs-pop-meter').style.width"), 'Observer must update the activity meter from the saved count');
-assert(opener.includes("innerHTML = furi(jp, line.furigana || {})"), 'Observer Japanese dialogue must render authored furigana');
-assert(!opener.includes("document.getElementById('obs-pop-line-jp').textContent = jp"), 'Observer Japanese dialogue must not discard furigana markup');
+assert(opener.includes('VISITORS.observer({ games'), 'and pass it to the lights');
+assert(opener.includes('saidTo(line, line.furigana || {})'), 'Observer Japanese dialogue must render authored furigana');
 assert(page.includes('<script src="js/utsu-furigana.js"></script>'), 'Karasuki must load the shared furigana renderer');
 
-console.log('Karasuki 20E Observer audit passed: upgraded status card, weekly games-played meter, accessible structure, and furigana dialogue are wired.');
+console.log('Karasuki 20E Observer audit passed: up close without a box, nine lights for the week, accessible structure, and furigana dialogue are wired.');

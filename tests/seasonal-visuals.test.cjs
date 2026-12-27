@@ -151,7 +151,7 @@ assert.ok(!/openBarbaPop[\s\S]{0,1200}recordWandererVisit/.test(karasuki),
   'Barba must stay outside the collectible wanderer visit system');
 assert.match(karasuki, /function nextBarbaLine\(lines\)/,
   'Barba must select dialogue through a persistent random shuffle bag');
-assert.match(karasuki, /const line = nextBarbaLine\(lines\);/,
+assert.match(karasuki, /const line = nextBarbaLine\(lines\), words = saidTo\(line, line\.furigana/,
   'Barba popup must use the random shuffle bag rather than room order');
 assert.strictEqual(seasonalVisuals.activeSeasonalVisitor(seasonalVisitor, false), null,
   'Halloween bats must stay gated until Blitz is complete');

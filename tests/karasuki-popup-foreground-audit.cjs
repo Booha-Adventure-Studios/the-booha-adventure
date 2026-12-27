@@ -17,14 +17,13 @@ assert(/utsu-celebration-copy"><h2[\s\S]*utsu-celebration-action/.test(card), 't
 assert(card.includes('card.classList.toggle(\'is-copy-overlay\', opts.copyOverlay === true)'), 'celebration cards must be able to opt into the foreground layer');
 assert(card.includes('action.onclick = dismiss'), 'the primary celebration action must remain the dismissal path');
 
-const nuppi = karasuki.slice(karasuki.indexOf('function injectNuppiPop()'), karasuki.indexOf('function openNuppiPop()'));
-assert(nuppi.includes('background:radial-gradient(circle at 50% 0%,rgba(255,119,200,.22)'), 'Nuppi popup must have a pink-on-black background');
-assert(nuppi.includes('border:2px solid rgba(255,105,180,0.62)'), 'Nuppi popup must have a vivid pink border');
-assert(nuppi.includes('box-shadow:0 0 0 1px rgba(255,209,236,.12),0 0 28px rgba(255,79,163,.52)'), 'Nuppi popup must have a soft pink celebration glow');
-assert(nuppi.includes('>NUPPI SAYS ♡</p>'), 'Nuppi popup must feel like a character message, not a generic log');
-assert(nuppi.includes('>ヌーピーからのひとこと</p>'), 'Nuppi popup must include its cute Japanese identity label');
-assert(nuppi.includes('alt="Nuppi"'), 'Nuppi artwork must have accessible alt text');
-assert(karasuki.includes("nuppiPopEl.style.background = 'rgba(10,0,8,0.92)'"), 'Nuppi backdrop must keep the black-and-pink mood');
+const visitors = fs.readFileSync(path.join(root, 'js', 'karasuki-visitors.js'), 'utf8');
+const nuppi = visitors.slice(visitors.indexOf('function nuppi('), visitors.indexOf('function visitor('));
+assert(nuppi.includes("color: '#ff77c8'"), 'Nuppi keeps her pink light, in the dark, without a box');
+assert(nuppi.includes("tag: 'Nuppi says"), 'Nuppi speaks as a character, not a generic log');
+assert(nuppi.includes('ヌーピーからの ひとこと'), 'Nuppi keeps her Japanese identity label');
+assert(nuppi.includes('nuppi-2.webp'), 'Nuppi comes up close in her second pose');
+assert(/function openNuppiPop\(\)[\s\S]{0,700}VISITORS\.nuppi\(/.test(karasuki), 'tapping Nuppi opens it');
 assert(verify.includes('tests/karasuki-popup-foreground-audit.cjs'), 'verify.sh must run the foreground/Nuppi audit');
 
-console.log('Karasuki 20I popup audit passed: Wanderer actions stay in front without an X control, and Nuppi has a readable black-and-pink character popup.');
+console.log('Karasuki 20I popup audit passed: Wanderer actions stay in front without an X control, and Nuppi speaks up close in her pink light.');

@@ -437,7 +437,6 @@ const HAPPY_HOUSE_PORTAL = {
   /* oddity-placement:end */
   let oddityFinds = [];
   let oddityClueEl = null;
-  let oddityRevealOverlay = null;
   // Ambrose looks after the oddities: he is their icon and their keeper.
   const AMBROSE_ART = 'assets/img/oddities/ambrose-book-glasses.webp';
 
@@ -538,17 +537,8 @@ const HAPPY_HOUSE_PORTAL = {
     oddityClueEl.innerHTML = `<span class="oddity-clue-en"><b class="oddity-clue-arrow" aria-hidden="true">${clue.arrow}</b> ${clue.en}</span><span class="oddity-clue-jp">${clue.jp}</span>`;
   }
 
-  /* The clue popup: dark, odd, and it has to be closed. Shown once per visit
-     to Karasuki while a find is waiting, at a quiet moment (no other dialog
-     open), using the shared world-popup frame. */
-  const ODDITY_THEME = {
-    bg: 'linear-gradient(160deg,#07050b 0%,#120a18 60%,#050307 100%)',
-    border: 'rgba(255,226,112,.38)',
-    accent1: '#ffe270', accent2: '#8f6bd8',
-    glow1: 'rgba(255,226,112,.18)', glow2: 'rgba(120,80,200,.22)',
-    shadow: '0 0 0 1px rgba(255,226,112,.2),0 0 46px rgba(0,0,0,.9),0 0 80px rgba(120,80,200,.25),inset 0 0 60px rgba(0,0,0,.85)',
-  };
-  let oddityPopOverlay = null;
+  /* The clue: Ambrose comes up close and says which way (js/karasuki-visitors.js).
+     Once per visit to Karasuki while a find is waiting, at a quiet moment. */
   let oddityPopShown = false;
 
   function anyDialogOpen() {
@@ -556,102 +546,36 @@ const HAPPY_HOUSE_PORTAL = {
       .some(el => el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden');
   }
 
-  function closeOddityPopup() {
-    if (oddityPopOverlay) closeWpopOverlay(oddityPopOverlay, 400);
-  }
-
   function openOddityPopup() {
     const clue = oddityClueText();
-    if (!clue) return;
-    if (!oddityPopOverlay) {
-      oddityPopOverlay = document.createElement('div');
-      oddityPopOverlay.id = 'oddity-pop-overlay';
-      oddityPopOverlay.className = 'wpop-overlay';
-      oddityPopOverlay.innerHTML = wpopMarkup('oddity-pop');
-      document.body.appendChild(oddityPopOverlay);
-    }
-    wpopThemeBox('oddity-pop', ODDITY_THEME);
-    wpopSetIconImage('oddity-pop', AMBROSE_ART, 'Ambrose', 'image-ambrose');
-    wpopSetLock('oddity-pop', false);
-    const count = oddityFinds.filter(find => !find.collected).length;
-    wpopSetText(document.getElementById('oddity-pop-eyebrow-en'), 'SOMETHING STRANGE');
-    wpopSetText(document.getElementById('oddity-pop-eyebrow-jp'), 'ふしぎな もの');
-    wpopSetText(document.getElementById('oddity-pop-title-en'), '');
-    wpopSetText(document.getElementById('oddity-pop-title-jp'), '');
-    const bodyEn = document.getElementById('oddity-pop-body-en');
-    const bodyJp = document.getElementById('oddity-pop-body-jp');
-    bodyEn.style.color = '#f3e9c6';
-    bodyJp.style.color = 'rgba(243,233,198,.7)';
-    wpopSetText(bodyEn, `${count > 1 ? 'Things that do not belong here are' : 'Something that does not belong here is'} hiding in Karasuki.\n${clue.arrow} ${clue.en}`);
-    wpopSetText(bodyJp, `からすきに ふしぎな ものが かくれているよ。\n${clue.arrow} ${clue.jp}`);
-    wpopSetActions('oddity-pop', [
-      { en: 'Close', jp: 'とじる', border: '1px solid rgba(255,226,112,.45)', color: '#ffe270', onClick: closeOddityPopup },
-    ]);
-    const closeX = document.getElementById('oddity-pop-close');
-    if (closeX) closeX.onclick = closeOddityPopup;
-    openWpopOverlay(oddityPopOverlay, 'rgba(0,0,0,.82)');
+    if (!clue) return false;
+    const vh = window.innerHeight;
+    return comeForward('ambrose', VISITORS && VISITORS.clue({
+      art: AMBROSE_ART, many: oddityFinds.filter(find => !find.collected).length > 1, arrow: clue.arrow, en: clue.en, jp: clue.jp,
+      from: { x: window.innerWidth * 0.235, y: vh * 1.4, h: vh * 0.7 },          // up from below: he isn't on the map
+    }));
   }
 
   function maybeShowOddityPopup(tries = 0) {
     if (oddityPopShown || !oddityFinds.some(find => !find.collected)) return;
     // Held upright, the clue waits for as long as it takes to turn the device.
     if (turn && turn.isOpen()) { window.setTimeout(() => maybeShowOddityPopup(tries), 800); return; }
-    if (anyDialogOpen()) {
+    if (anyDialogOpen() || anyModalOpen()) {
       if (tries < 20) window.setTimeout(() => maybeShowOddityPopup(tries + 1), 1500);
       return;
     }
-    oddityPopShown = true;
-    openOddityPopup();
+    oddityPopShown = openOddityPopup();
   }
 
-  /* The pickup is the reveal (the earn toast never named the item): the
-     oddity itself, big and glowing, its name, and its discovery line, in a
-     popup that waits to be closed. Ambrose files it in the cabinet. */
-  function closeOddityReveal() {
-    if (oddityRevealOverlay) closeWpopOverlay(oddityRevealOverlay, 400);
-  }
+  /* The pickup is the reveal (the earn toast never named the item): the oddity
+     itself comes up close, with its name and its discovery line, and waits to
+     be closed. Ambrose files it in the cabinet. */
   function showOddityPickup(item, duplicate, copies) {
-    const line = item.discovery || `You found ${item.name}.`;
-    const lineJp = item.discoveryJp || '';
-    const special = item.pool === 'special';
-    if (!oddityRevealOverlay) {
-      oddityRevealOverlay = document.createElement('div');
-      oddityRevealOverlay.id = 'oddity-reveal-overlay';
-      oddityRevealOverlay.className = 'wpop-overlay';
-      oddityRevealOverlay.innerHTML = wpopMarkup('oddity-reveal');
-      const actions = oddityRevealOverlay.querySelector('#oddity-reveal-actions');
-      actions.insertAdjacentHTML('beforebegin', `<div class="oddity-reveal-note"><img src="${AMBROSE_ART}" alt="Ambrose" width="40" height="60"><span id="oddity-reveal-note-en"></span><span id="oddity-reveal-note-jp" class="oddity-pickup-jp"></span></div>`);
-      document.body.appendChild(oddityRevealOverlay);
-      oddityRevealOverlay.addEventListener('click', event => { if (event.target === oddityRevealOverlay) closeOddityReveal(); });
-    }
-    wpopThemeBox('oddity-reveal', special
-      ? Object.assign({}, ODDITY_THEME, { accent2: '#ff7ad9', border: 'rgba(255,226,112,.6)' })
-      : ODDITY_THEME);
-    wpopSetIconImage('oddity-reveal', item.asset, item.name, 'image-oddity');
-    const wrap = document.getElementById('oddity-reveal-icon-wrap');
-    if (wrap) { wrap.classList.remove('arrive'); void wrap.offsetWidth; wrap.classList.add('arrive'); wrap.classList.toggle('special', special); }
-    wpopSetLock('oddity-reveal', false);
-    wpopSetText(document.getElementById('oddity-reveal-eyebrow-en'), duplicate ? 'ANOTHER ONE!' : (special ? 'SPECIAL ODDITY FOUND' : 'ODDITY FOUND'));
-    wpopSetText(document.getElementById('oddity-reveal-eyebrow-jp'), duplicate ? 'もう ひとつ！' : (special ? 'とくべつな ふしぎな もの！' : 'ふしぎな もの みつけた！'));
-    wpopSetText(document.getElementById('oddity-reveal-title-en'), item.name);
-    wpopSetText(document.getElementById('oddity-reveal-title-jp'), item.nameJp || '');
-    const bodyEn = document.getElementById('oddity-reveal-body-en');
-    const bodyJp = document.getElementById('oddity-reveal-body-jp');
-    bodyEn.style.color = '#f3e9c6';
-    bodyJp.classList.add('oddity-pickup-jp');
-    wpopSetText(bodyEn, duplicate ? `${line} Another one!` : line);
-    wpopSetText(bodyJp, duplicate ? `${lineJp} もう ひとつ！`.trim() : lineJp);
-    const n = Math.max(2, Number(copies) || 2);
-    wpopSetText(document.getElementById('oddity-reveal-note-en'), duplicate ? `Ambrose adds it to your cabinet: ×${n}.` : 'Ambrose puts it in your Oddities Cabinet.');
-    wpopSetText(document.getElementById('oddity-reveal-note-jp'), duplicate ? `キャビネットに ついか。これで ×${n}。` : 'ふしぎな もの キャビネットに はいったよ。');
-    wpopSetActions('oddity-reveal', [
-      { en: 'See my cabinet', jp: 'キャビネットを みる', border: '1px solid rgba(255,226,112,.45)', color: '#ffe270',
-        onClick: () => { window.location.href = 'adventure-profile.html#adv-collectibles'; } },
-      { en: 'Keep exploring', jp: 'たんけんを つづける', border: '1px solid rgba(243,233,198,.25)', color: '#f3e9c6', onClick: closeOddityReveal },
-    ]);
-    const closeX = document.getElementById('oddity-reveal-close');
-    if (closeX) closeX.onclick = closeOddityReveal;
-    openWpopOverlay(oddityRevealOverlay, 'rgba(0,0,0,.84)');
+    const find = oddityFinds.find(f => f.item === item), size = odditySize(item);
+    comeForward('oddity', VISITORS && VISITORS.found({
+      item, duplicate, copies, ambrose: AMBROSE_ART, from: find ? onScreen(find.x, find.y, size) : { x: window.innerWidth / 2, y: window.innerHeight / 2, h: size },
+      seeCabinet: () => { window.location.href = 'adventure-profile.html#adv-collectibles'; },
+    }));
   }
 
   function drawOddities(now) {
@@ -819,58 +743,33 @@ const HAPPY_HOUSE_PORTAL = {
     }
   }
 
-  function updateNuppiFlashlightUi(statusOverride = '') {
-    const status = document.getElementById('nuppi-flashlight-status');
-    const button = document.getElementById('nuppi-flashlight-button');
-    if (!status || !button) return;
+  // What Nuppi can give now: { gift, amount } for js/karasuki-visitors.js.
+  function nuppiGiftState() {
     try {
-      const data = BoohaAdventure?.save?.load?.();
-      const akiya = data ? weeklyAkiyaState(data) : null;
-      if (statusOverride) status.textContent = statusOverride;
-      else if (!akiya) status.textContent = 'The charge is waiting somewhere in the house.';
-      else if (akiya.nuppiChargeClaimed) status.textContent = 'Nuppi has already given Booha this week\'s charges.';
-      else if (akiya.flashlightCharges >= MAX_FLASHLIGHT_CHARGES) status.textContent = 'Booha\'s charge pouch is full.';
-      else status.textContent = `Nuppi can give Booha ${NUPPI_FLASHLIGHT_REWARD} charges for the Akiya.`;
-      button.disabled = Boolean(akiya?.nuppiChargeClaimed || akiya?.flashlightCharges >= MAX_FLASHLIGHT_CHARGES);
-      button.textContent = akiya?.nuppiChargeClaimed ? 'CHARGES RECEIVED' : `TAKE ${NUPPI_FLASHLIGHT_REWARD} FLASHLIGHT CHARGES`;
-      nuppiChargeClaimable = Boolean(akiya && !akiya.nuppiChargeClaimed && akiya.flashlightCharges < MAX_FLASHLIGHT_CHARGES);
-    } catch (_) {
-      status.textContent = statusOverride || 'The charge is waiting somewhere in the house.';
-      button.disabled = false;
-    }
+      const data = BoohaAdventure?.save?.load?.(), akiya = data ? weeklyAkiyaState(data) : null;
+      if (!akiya) return { gift: 'failed', amount: NUPPI_FLASHLIGHT_REWARD };
+      const amount = Math.min(NUPPI_FLASHLIGHT_REWARD, MAX_FLASHLIGHT_CHARGES - akiya.flashlightCharges);
+      return { gift: akiya.nuppiChargeClaimed ? 'done' : amount <= 0 ? 'full' : 'ready', amount };
+    } catch (_) { return { gift: 'failed', amount: NUPPI_FLASHLIGHT_REWARD }; }
   }
 
   function claimNuppiFlashlightCharge() {
-    const status = document.getElementById('nuppi-flashlight-status');
-    const button = document.getElementById('nuppi-flashlight-button');
+    const show = (gift, amount) => { if (MEET && VISITORS) MEET.update(VISITORS.nuppiGift(gift, amount, claimNuppiFlashlightCharge)); refreshNuppiChargeState(); };
     try {
       if (!BoohaAdventure?.save) return;
       const data = BoohaAdventure.save.load();
       const akiya = weeklyAkiyaState(data);
-      if (akiya.nuppiChargeClaimed) {
-        updateNuppiFlashlightUi('Nuppi has already given Booha this week\'s charge.');
-        return;
-      }
-      if (akiya.flashlightCharges >= MAX_FLASHLIGHT_CHARGES) {
-        updateNuppiFlashlightUi('Booha\'s charge pouch is full.');
-        return;
-      }
+      if (akiya.nuppiChargeClaimed) { show('done', 0); return; }
+      if (akiya.flashlightCharges >= MAX_FLASHLIGHT_CHARGES) { show('full', 0); return; }
       const previousCharges = akiya.flashlightCharges;
       akiya.flashlightCharges = Math.min(MAX_FLASHLIGHT_CHARGES, akiya.flashlightCharges + NUPPI_FLASHLIGHT_REWARD);
       akiya.nuppiChargeClaimed = true;
-      if (!BoohaAdventure.save.save(data)) {
-        akiya.flashlightCharges = previousCharges;
-        akiya.nuppiChargeClaimed = false;
-        updateNuppiFlashlightUi('Nuppi could not pass the charge right now.');
-        return;
-      }
+      const amount = akiya.flashlightCharges - previousCharges;
+      if (!BoohaAdventure.save.save(data)) { show('failed', amount); return; }
       if (window.BoohaSync) BoohaSync.checkpoint('adventure');
-      updateNuppiFlashlightUi(`${akiya.flashlightCharges - previousCharges} flashlight charges are tucked into Booha\'s light.`);
+      show('got', amount);
       if (window.UtsuSfx && typeof window.UtsuSfx.buttonPress === 'function') window.UtsuSfx.buttonPress();
-    } catch (_) {
-      if (status) status.textContent = 'Nuppi could not pass the charge right now.';
-      if (button) button.disabled = false;
-    }
+    } catch (_) { show('failed', NUPPI_FLASHLIGHT_REWARD); }
   }
 
   // Bind each dealt box to the student, occurrence, quest, and exact trail step.
@@ -1923,6 +1822,30 @@ const HAPPY_HOUSE_PORTAL = {
   /* ── Meeting a Wanderer (js/karasuki-meet.js) ── */
   const MEET = window.KarasukiMeet;
   let currentPopWanderer = null;
+  const VISITORS = window.KarasukiVisitors;
+  let upClose = null;                  // 'observer', 'nuppi', 'barba': not drawn on the map meanwhile
+
+  // A place on the map, on the screen. h is a height in world pixels.
+  function onScreen(x, y, h) {
+    const r = stage.getBoundingClientRect(), scale = r.width / WORLD_W, high = h * scale;
+    return { x: r.left + x * scale, y: r.top + y * scale, top: r.top + y * scale - high / 2, h: high };
+  }
+
+  // The others use the Wanderers' stage too (js/karasuki-visitors.js says what they say).
+  function comeForward(who, view, done) {
+    if (!MEET || !view) return false;
+    const opened = MEET.open({ ...view, onClose: () => { upClose = null; closeWandererPop(); if (done) done(); } });
+    if (!opened) return false;
+    upClose = who; state.clickTarget = null; state.moving = false;
+    drawFrame(performance.now());
+    return true;
+  }
+
+  // Their lines carry {name}; the Japanese gets its readings.
+  function saidTo(line, readings) {
+    const text = VISITORS.said(line, getBoohaFirstName());
+    return { en: text.en, jpHTML: furi(text.jp, readings) };
+  }
   const devMet = new Set();            // with every Wanderer switched on nothing is saved, so remember it here
 
   // Where he stands on the screen: his middle, his top and his size.
@@ -3357,25 +3280,6 @@ const HAPPY_HOUSE_PORTAL = {
       #oddity-clue[hidden]{display:none;}
       #oddity-clue .oddity-clue-en,#oddity-clue .oddity-clue-jp{display:block;}
       #oddity-clue .oddity-clue-jp{margin-top:2px;color:rgba(255,244,194,.68);font-size:.9em;font-weight:400;}
-      .wpop-icon-wrap.image-mode.image-ambrose{width:clamp(76px,16vw,96px);height:clamp(114px,24vw,144px);}
-      .wpop-icon-wrap.image-mode.image-ambrose img{filter:drop-shadow(0 0 10px rgba(255,226,112,.35));}
-      .wpop-icon-wrap.image-mode.image-oddity{width:clamp(170px,46vw,230px);height:clamp(150px,40vw,200px);margin-bottom:18px;animation:none;}
-      .wpop-icon-wrap.image-mode.image-oddity::before{inset:-10%;opacity:.3;}
-      .wpop-icon-wrap.image-mode.image-oddity::after{content:"";position:absolute;left:50%;top:50%;width:150%;aspect-ratio:1;transform:translate(-50%,-50%);z-index:0;border-radius:50%;pointer-events:none;
-        background:repeating-conic-gradient(from 0deg,rgba(255,226,112,.22) 0deg 7deg,transparent 7deg 22deg);-webkit-mask:radial-gradient(circle,#000 28%,transparent 68%);mask:radial-gradient(circle,#000 28%,transparent 68%);animation:oddityRays 14s linear infinite;}
-      .wpop-icon-wrap.image-mode.image-oddity.special::after{background:repeating-conic-gradient(from 0deg,rgba(255,226,112,.26) 0deg 6deg,rgba(255,122,217,.18) 6deg 12deg,transparent 12deg 22deg);}
-      .wpop-icon-wrap.image-mode.image-oddity img{filter:drop-shadow(0 0 10px rgba(255,226,112,.55)) drop-shadow(0 10px 24px rgba(0,0,0,.7));}
-      .wpop-icon-wrap.image-oddity.arrive img{animation:oddityArrive .8s cubic-bezier(.2,1.5,.4,1) both;}
-      @keyframes oddityArrive{0%{transform:scale(.15) rotate(-24deg);opacity:0;filter:blur(6px) brightness(3);}55%{transform:scale(1.14) rotate(5deg);opacity:1;filter:blur(0) brightness(1.5);}100%{transform:none;}}
-      @keyframes oddityRays{to{transform:translate(-50%,-50%) rotate(360deg);}}
-      #oddity-reveal-box .wpop-title-en{font-size:clamp(1.15rem,4.4vw,1.45rem);line-height:1.3;margin-top:4px;}
-      #oddity-pop-box .wpop-eyebrow-jp,#oddity-reveal-box .wpop-eyebrow-jp{color:rgba(255,226,112,.72);opacity:1;}
-      #oddity-reveal-box .wpop-title-jp{color:rgba(243,233,198,.82);opacity:1;font-family:sans-serif;font-size:.95rem;}
-      #oddity-reveal-box .oddity-pickup-jp{color:rgba(243,233,198,.72);font-family:sans-serif;font-size:.9em;line-height:1.6;}
-      .oddity-reveal-note{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;text-align:left;margin:16px auto 4px;padding:8px 12px;max-width:340px;border-radius:12px;background:rgba(255,226,112,.07);border:1px solid rgba(255,226,112,.18);color:#ffe9a8;font-size:.86rem;line-height:1.35;}
-      .oddity-reveal-note img{grid-row:span 2;width:34px;height:auto;}
-      .oddity-reveal-note .oddity-pickup-jp{font-size:.8rem;}
-      @media(prefers-reduced-motion:reduce){.wpop-icon-wrap.image-oddity::after,.wpop-icon-wrap.image-oddity.arrive img{animation:none;}}
       @media(max-width:700px){#oddity-clue{left:9px;top:72px;max-width:calc(100vw - 18px);}}
       /* ── Shared "world popup" component ───────────────
          One shell used by every destination confirm dialog
@@ -3621,7 +3525,7 @@ const HAPPY_HOUSE_PORTAL = {
     oddityClueEl.hidden = true;
     document.body.appendChild(oddityClueEl);
     document.body.appendChild(portalOverlay);
-    injectBonusPopOverlay(); injectUtsuobaPopOverlay(); injectMuenbaPopOverlay(); injectOrbPanel(); injectObserverPop(); injectHappyHousePop();
+    injectBonusPopOverlay(); injectUtsuobaPopOverlay(); injectMuenbaPopOverlay(); injectOrbPanel(); injectHappyHousePop();
     
     ctx = canvas.getContext("2d");
 
@@ -4230,9 +4134,6 @@ const HAPPY_HOUSE_PORTAL = {
       isWandererPopOpen()        ||
       isUtsuobaPopOpen()         ||
       isMuenbaPopupOpen()        ||
-      isObserverPopOpen()        ||
-      isBarbaPopOpen()           ||
-      isNuppiPopOpen()           ||
       isOrbPanelOpen()           ||
       isHappyHousePopOpen()      ||
       isGrimmerglenPopupOpen()   ||
@@ -4249,7 +4150,7 @@ const HAPPY_HOUSE_PORTAL = {
   function staticFrameOverlayOpen() {
     return (turn && turn.isAsleep()) || (DOORS && DOORS.isOpen()) || state.mazeExiting || state.muenbaExiting || isPortalOpen()
       || isBonusPopOpen() || isWandererPopOpen() || isUtsuobaPopOpen()
-      || isMuenbaPopupOpen() || isObserverPopOpen() || isBarbaPopOpen() || isNuppiPopOpen()
+      || isMuenbaPopupOpen()
       || isOrbPanelOpen() || isHappyHousePopOpen() || isGrimmerglenPopupOpen()
       || isCardEncounterOpen() || isCardChallengeOpen() || state.grimmerglenExiting;
   }
@@ -4354,100 +4255,16 @@ function getObserverRoomId() {
 }
 
   
-let observerPopEl   = null;
-let observerPopOpen = false;
-
-function injectObserverPop() {
-  if (observerPopEl) return;
-  observerPopEl = document.createElement('div');
-  observerPopEl.id = 'observer-pop';
-  observerPopEl.style.cssText = `
-    display:none;position:fixed;inset:0;z-index:9250;
-    align-items:center;justify-content:center;
-    background:rgba(0,0,0,0);transition:background 0.3s ease;`;
-  observerPopEl.innerHTML = `
-   <section role="dialog" aria-modal="true" aria-labelledby="obs-pop-title" aria-describedby="obs-pop-line-en" style="
-      background:radial-gradient(circle at 50% 18%,rgba(132,204,22,.14),transparent 36%),linear-gradient(160deg,#071108 0%,#0c1a12 58%,#030804 100%);
-      border:1px solid rgba(163,230,53,0.72);border-radius:18px;padding:0 0 30px;
-      width:min(520px,92vw);max-height:92vh;overflow-y:auto;text-align:center;
-      font-family:'Georgia',serif;position:relative;
-      box-shadow:0 0 0 1px rgba(190,242,100,0.16),0 0 42px rgba(101,163,13,0.5),0 0 96px rgba(132,204,22,0.28),inset 0 0 34px rgba(132,204,22,0.06);">
-      <div style="height:4px;margin:0 22% 8px;border-radius:99px;background:linear-gradient(90deg,transparent,#84cc16,#d9f99d,transparent);box-shadow:0 0 15px rgba(163,230,53,0.82);"></div>
-      <div style="padding:20px 0 12px;display:flex;align-items:center;justify-content:center;">
-        <img src="assets/img/karasuki/observer-2.webp"
-          alt="The Observers"
-          style="max-width:88%;max-height:min(210px,38vw);object-fit:contain;
-                 filter:drop-shadow(0 0 18px rgba(163,230,53,0.72)) drop-shadow(0 0 34px rgba(132,204,22,0.32));"/>
-      </div>
-      <button id="obs-pop-close" style="
-        position:absolute;top:12px;right:14px;background:transparent;
-        border:none;cursor:pointer;font-size:1rem;
-        color:rgba(217,249,157,0.78);padding:7px 10px;">✕</button>
-      <p style="font-family:monospace;font-size:clamp(.62rem,2.2vw,.76rem);font-weight:700;letter-spacing:.2em;color:#a3e635;margin:0 24px 5px;text-shadow:0 0 12px rgba(163,230,53,.7);">OBSERVER LOG</p>
-      <p style="font-family:'Noto Sans JP',serif;font-size:clamp(.72rem,2.8vw,.9rem);color:#c7e89a;margin:0 24px 4px;">観察記録</p>
-      <h2 id="obs-pop-title" style="font-size:clamp(1.65rem,6vw,2.2rem);letter-spacing:.08em;color:#f7fee7;margin:0 22px 3px;text-shadow:0 0 18px rgba(163,230,53,0.62),0 0 34px rgba(132,204,22,0.3);">THE OBSERVERS</h2>
-      <p style="font-family:'Noto Sans JP',serif;font-size:clamp(.9rem,3.4vw,1.1rem);color:#bef264;margin:0 24px 18px;">観察者たち</p>
-      <section style="margin:0 22px 18px;padding:15px 18px 14px;border:1px solid rgba(163,230,53,0.58);border-radius:13px;background:rgba(9,28,12,0.78);text-align:left;box-shadow:0 0 22px rgba(101,163,13,0.22),inset 0 0 18px rgba(132,204,22,0.08);">
-        <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;">
-          <span style="font-family:monospace;font-size:clamp(.68rem,2.5vw,.82rem);font-weight:700;letter-spacing:.12em;color:#bef264;text-shadow:0 0 10px rgba(163,230,53,.55);">WEEKLY ACTIVITY</span>
-          <span id="obs-pop-count" style="font-family:monospace;font-size:clamp(.82rem,3vw,1rem);font-weight:700;color:#f7fee7;letter-spacing:.04em;"></span>
-        </div>
-        <div aria-hidden="true" style="height:10px;margin:11px 0 8px;border-radius:99px;background:rgba(54,83,20,0.56);overflow:hidden;box-shadow:inset 0 0 0 1px rgba(190,242,100,0.26),0 0 10px rgba(132,204,22,0.18);">
-          <span id="obs-pop-meter" style="display:block;height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#365314,#65a30d,#a3e635,#d9f99d);box-shadow:0 0 14px rgba(163,230,53,0.86);transition:width .35s ease;"></span>
-        </div>
-        <p id="obs-pop-count-jp" style="font-family:'Noto Sans JP',serif;font-size:clamp(.75rem,2.8vw,.92rem);line-height:1.55;color:rgba(190,242,100,0.78);margin:0;"></p>
-      </section>
-      <div style="margin:0 22px;padding:18px 20px 19px;border-left:3px solid #a3e635;border-radius:0 12px 12px 0;background:rgba(27,46,13,0.72);text-align:left;box-shadow:inset 0 0 25px rgba(132,204,22,0.1),0 0 18px rgba(101,163,13,0.16);">
-      <p id="obs-pop-line-en" style="
-        font-size:clamp(1rem,3.8vw,1.25rem);line-height:1.6;
-        color:#f7fee7;margin:0 0 8px;letter-spacing:.02em;text-shadow:0 0 12px rgba(163,230,53,.18);"></p>
-      <p id="obs-pop-line-jp" style="
-        font-size:clamp(.88rem,3.4vw,1.05rem);line-height:1.75;
-        color:rgba(217,249,157,0.82);margin:0;
-        font-family:'Noto Sans JP',serif;letter-spacing:.04em;"></p>
-      </div>
-    </section>`;
-  document.body.appendChild(observerPopEl);
-  document.getElementById('obs-pop-close')
-    .addEventListener('click', closeObserverPop);
-  observerPopEl.addEventListener('click', e => {
-    if (e.target === observerPopEl) closeObserverPop();
-  });
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && observerPopOpen) closeObserverPop();
-  });
-}
-
 function openObserverPop() {
-  const games   = getGamesThisWeek();
-  const lines   = window.KARASUKI_DATA.OBSERVER_LINES;
-  const line    = lines[Math.min(games, lines.length - 1)];
-  const name    = getBoohaFirstName();
-  const en      = name ? line.en.replace('{name}', name) : line.en.replace('{name}, ', '').replace('{name}、', '');
-  const jp      = name ? line.jp.replace('{name}', name) : line.jp.replace('{name}、', '').replace('{name}, ', '');
-  const target  = 9;
-  const percent = Math.min(100, Math.round((games / target) * 100));
-  document.getElementById('obs-pop-line-en').textContent = en;
-  document.getElementById('obs-pop-line-jp').innerHTML = furi(jp, line.furigana || {});
-  document.getElementById('obs-pop-count').textContent = `${games} / ${target} GAMES PLAYED`;
-  document.getElementById('obs-pop-count-jp').innerHTML = furi(`${games}回プレイした。`, { '回': 'かい' });
-  document.getElementById('obs-pop-meter').style.width = `${percent}%`;
-  observerPopOpen = true;
-  observerPopEl.style.display    = 'flex';
-  observerPopEl.style.background = 'rgba(1,8,1,0.90)';
-  state.clickTarget = null;
-  if (window.UtsuSfx && typeof window.UtsuSfx.observerOpen === 'function') window.UtsuSfx.observerOpen();
+  if (!VISITORS) return;
+  const games = getGamesThisWeek(), lines = window.KARASUKI_DATA.OBSERVER_LINES, line = lines[Math.min(games, lines.length - 1)];
+  const coord = window.KARASUKI_DATA.OBSERVER_COORDS[state.roomId];
+  comeForward('observer', {
+    ...VISITORS.observer({ games, ...saidTo(line, line.furigana || {}), from: onScreen(coord.x, coord.y - 56, 168) }),
+    play: () => { if (window.UtsuSfx && typeof window.UtsuSfx.observerOpen === 'function') window.UtsuSfx.observerOpen(); },
+    bye: () => { if (window.UtsuSfx && typeof window.UtsuSfx.skeletonClose === 'function') window.UtsuSfx.skeletonClose(); },
+  }, () => { observerPopCooldownUntil = performance.now() + POPUP_COOLDOWN_MS; });
 }
-
-function closeObserverPop() {
-  observerPopOpen = false;
-  if (window.UtsuSfx && typeof window.UtsuSfx.skeletonClose === 'function') window.UtsuSfx.skeletonClose();
-  observerPopEl.style.background = 'rgba(0,0,0,0)';
-  setTimeout(() => { if (!observerPopOpen) observerPopEl.style.display = 'none'; }, 300);
-  observerPopCooldownUntil = performance.now() + POPUP_COOLDOWN_MS;
-}
-
-function isObserverPopOpen() { return observerPopOpen; }
 
 function clickCheckObserver(worldX, worldY) {
   if (performance.now() < observerPopCooldownUntil) return false;
@@ -4701,8 +4518,6 @@ const NUPPI_LINES = [
     idleTimer: 0,
   };
  
-  let nuppiPopEl            = null;
-  let nuppiPopOpen          = false;
   let nuppiPopCooldownUntil = 0;
  
   function nuppiRandomRoom(exclude) {
@@ -4738,7 +4553,6 @@ const NUPPI_LINES = [
  
   function initNuppi() {
     nuppiPlaceInRoom(nuppiRandomRoom(state.roomId));
-    injectNuppiPop();
     refreshNuppiChargeState();
   }
  
@@ -4800,7 +4614,7 @@ const NUPPI_LINES = [
 
   
  function drawNuppi(now) {
-    if (nuppi.roomId !== state.roomId) return;
+    if (nuppi.roomId !== state.roomId || upClose === 'nuppi') return;
     const sec   = now / 1000;
     const bob   = Math.sin(nuppi.wobbleT * NUPPI_WOBBLE_FREQ) * NUPPI_WOBBLE_AMP;
     const pulse = 0.5 + 0.5 * Math.sin(sec * 1.3);
@@ -4856,7 +4670,7 @@ const NUPPI_LINES = [
   function clickCheckNuppi(worldX, worldY) {
     if (performance.now() < nuppiPopCooldownUntil) return false;
     if (nuppi.roomId !== state.roomId) return false;
-    const bob = Math.sin(nuppi.wobbleT * NUPPI_WOBBLE_FREQ * 1000) * NUPPI_WOBBLE_AMP;
+    const bob = Math.sin(nuppi.wobbleT * NUPPI_WOBBLE_FREQ) * NUPPI_WOBBLE_AMP;
     if (Math.hypot(worldX - nuppi.x, worldY - (nuppi.y + bob)) <= NUPPI_HIT_R) {
       openNuppiPop();
       return true;
@@ -4864,89 +4678,18 @@ const NUPPI_LINES = [
     return false;
   }
  
-  function injectNuppiPop() {
-    if (nuppiPopEl) return;
-    nuppiPopEl = document.createElement('div');
-    nuppiPopEl.id = 'nuppi-pop';
-    nuppiPopEl.style.cssText = `
-      display:none;position:fixed;inset:0;z-index:9260;
-      align-items:center;justify-content:center;
-      background:rgba(0,0,0,0);transition:background 0.3s ease;`;
-    nuppiPopEl.innerHTML = `
-      <div style="
-        background:radial-gradient(circle at 50% 0%,rgba(255,119,200,.22),transparent 34%),linear-gradient(165deg,#160812 0%,#08040b 58%,#030205 100%);
-        border:2px solid rgba(255,105,180,0.62);
-        border-radius:24px;padding:0 0 30px;
-        width:min(390px,90vw);max-height:90vh;overflow-y:auto;
-        text-align:center;font-family:'Georgia',serif;position:relative;
-        box-shadow:0 0 0 1px rgba(255,209,236,.12),0 0 28px rgba(255,79,163,.52),0 0 74px rgba(255,20,147,.25),inset 0 0 34px rgba(255,105,180,.08);">
-        <div style="height:4px;margin:0 22% 5px;border-radius:99px;background:linear-gradient(90deg,transparent,#ff4fa3,#ffd1ec,#ff4fa3,transparent);box-shadow:0 0 16px rgba(255,105,180,.9);"></div>
-        <div style="padding:22px 0 8px;display:flex;align-items:center;justify-content:center;">
-          <img src="assets/img/wanderers/nuppi-2.webp"
-            alt="Nuppi"
-            style="max-width:76%;max-height:min(210px,42vw);object-fit:contain;
-                   filter:drop-shadow(0 0 10px rgba(255,119,200,.9)) drop-shadow(0 0 28px rgba(255,20,147,.45));"/>
-        </div>
-        <button id="nuppi-pop-close" style="
-          position:absolute;top:12px;right:14px;background:transparent;
-          border:none;cursor:pointer;font-size:1rem;
-          color:rgba(255,209,236,0.72);padding:6px 9px;border-radius:50%;">✕</button>
-        <p style="font-family:monospace;font-size:clamp(.66rem,2.4vw,.8rem);font-weight:800;letter-spacing:.2em;color:#ff77c8;margin:0 22px 6px;text-shadow:0 0 12px rgba(255,105,180,.8);">NUPPI SAYS ♡</p>
-        <p style="font-family:'Noto Sans JP',serif;font-size:clamp(.72rem,2.8vw,.9rem);color:#ffd1ec;margin:0 24px 16px;">ヌーピーからのひとこと</p>
-        <div style="position:relative;margin:0 20px;padding:20px 18px 18px;border:1px solid rgba(255,119,200,.54);border-radius:20px;background:linear-gradient(180deg,rgba(31,7,23,.92),rgba(7,3,10,.9));box-shadow:0 0 22px rgba(255,20,147,.24),inset 0 0 22px rgba(255,105,180,.06);">
-        <p id="nuppi-pop-en" style="
-          font-size:clamp(.88rem,3.6vw,1.06rem);line-height:1.65;
-          color:#fff0f8;margin:0 0 10px;
-          letter-spacing:.04em;font-style:italic;text-shadow:0 0 10px rgba(255,119,200,.2);"></p>
-        <p id="nuppi-pop-jp" style="
-          font-size:clamp(.8rem,3.2vw,.95rem);line-height:1.6;
-          color:rgba(255,209,236,0.78);margin:0;
-          font-family:'Noto Sans JP',serif;letter-spacing:.06em;"></p>
-        </div>
-        <p style="margin:15px 24px 0;color:rgba(220,238,255,.78);font:600 .76rem/1.55 system-ui,sans-serif;">Something walks in the Akiya. A flashlight charge makes it vanish, but only for a little while.</p>
-        <p style="margin:6px 24px 0;color:rgba(185,221,255,.62);font:500 .72rem/1.55 system-ui,sans-serif;">あきやには なにかが いる。フラッシュライトを つかうと きえる。でも、すこしの あいだだけ。</p>
-        <div style="margin:18px 20px 0;padding:15px 16px;border:1px solid rgba(110,182,255,.52);border-radius:16px;background:rgba(21,55,91,.32);box-shadow:inset 0 0 18px rgba(110,182,255,.08);">
-          <p style="font-family:monospace;font-size:.68rem;font-weight:800;letter-spacing:.14em;color:#b9ddff;margin:0 0 7px;">NUPPI'S GIFT / ヌーピーの おくりもの</p>
-          <p id="nuppi-flashlight-status" aria-live="polite" style="font-family:system-ui,sans-serif;font-size:.76rem;line-height:1.5;color:rgba(220,238,255,.78);margin:0 0 11px;"></p>
-          <button id="nuppi-flashlight-button" type="button" style="min-height:42px;padding:9px 12px;border:1px solid rgba(185,221,255,.72);border-radius:8px;color:#06101b;background:#b9ddff;cursor:pointer;font:800 .68rem monospace;letter-spacing:.08em;">TAKE A FLASHLIGHT CHARGE</button>
-        </div>
-      </div>`;
-    document.body.appendChild(nuppiPopEl);
-    document.getElementById('nuppi-pop-close').addEventListener('click', closeNuppiPop);
-    document.getElementById('nuppi-flashlight-button').addEventListener('click', claimNuppiFlashlightCharge);
-    nuppiPopEl.addEventListener('click', e => { if (e.target === nuppiPopEl) closeNuppiPop(); });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && nuppiPopOpen) closeNuppiPop(); });
-  }
- 
   function openNuppiPop() {
+    if (!VISITORS) return;
     const line = NUPPI_LINES[Math.floor(Math.random() * NUPPI_LINES.length)];
-    
-    const name = getBoohaFirstName();
-    const en = name ? line.en.replace('{name}', name) : line.en.replace('{name}, ', '').replace('{name}、', '');
-    const jp = name ? line.jp.replace('{name}', name) : line.jp.replace('{name}、', '').replace('{name}, ', '');
-    document.getElementById('nuppi-pop-en').textContent = en;
-    document.getElementById('nuppi-pop-jp').innerHTML = furi(jp, NUPPI_FURIGANA);
-    updateNuppiFlashlightUi();
-    
-    nuppiPopOpen              = true;
-    nuppi.frozen              = true;
-    nuppiPopEl.style.display    = 'flex';
-    nuppiPopEl.style.background = 'rgba(10,0,8,0.92)';
-    state.clickTarget = null;
-    if (window.UtsuSfx && typeof window.UtsuSfx.nuppiOpen === 'function') window.UtsuSfx.nuppiOpen();
+    const high = nuppiImg1.naturalWidth ? NUPPI_SIZE * 2 * nuppiImg1.naturalHeight / nuppiImg1.naturalWidth : NUPPI_SIZE * 2;
+    const opened = comeForward('nuppi', {
+      ...VISITORS.nuppi({ ...saidTo(line, NUPPI_FURIGANA), ...nuppiGiftState(), take: claimNuppiFlashlightCharge, from: onScreen(nuppi.x, nuppi.y, high) }),
+      play: () => { if (window.UtsuSfx && typeof window.UtsuSfx.nuppiOpen === 'function') window.UtsuSfx.nuppiOpen(); },
+    }, () => { nuppi.frozen = false; nuppiPopCooldownUntil = performance.now() + POPUP_COOLDOWN_MS; });
+    if (!opened) return;
+    nuppi.frozen = true;
     if (window.BoohaTravelers) BoohaTravelers.record('nuppi');
   }
- 
-  function closeNuppiPop() {
-    nuppiPopOpen  = false;
-    nuppi.frozen  = false;
-    if (window.UtsuSfx && typeof window.UtsuSfx.popupClose === 'function') window.UtsuSfx.popupClose();
-    nuppiPopEl.style.background = 'rgba(0,0,0,0)';
-    setTimeout(() => { if (!nuppiPopOpen) nuppiPopEl.style.display = 'none'; }, 300);
-    nuppiPopCooldownUntil = performance.now() + POPUP_COOLDOWN_MS;
-  }
- 
-  function isNuppiPopOpen() { return nuppiPopOpen; }
 
   /* ── Seasonal Karasuki visitor ──
      This visitor is seasonal atmosphere, not a collectible wanderer. Keeping
@@ -4973,8 +4716,7 @@ const NUPPI_LINES = [
   const BARBA_IDLE_DRIFT  = 0.18;
   const BARBA_GLOW_R      = 94;
   const BARBA_MIN_VISIBLE_MS = 10000;
-  let barbaPopEl = null;
-  let barbaPopOpen = false;
+  let barbaMet = false;
   let barbaPopCooldownUntil = 0;
   let barbaLineBag = [];
   let barbaLineBagKey = '';
@@ -5029,7 +4771,6 @@ const NUPPI_LINES = [
     if (!config) return;
     if (!barbaImg.getAttribute('src')) barbaImg.src = config.asset;
     barbaPlaceInRoom(barbaRandomRoom(state.roomId));
-    injectBarbaPop();
   }
 
   function onRoomChangedBarba() {
@@ -5042,7 +4783,7 @@ const NUPPI_LINES = [
   }
 
   function updateBarba(now) {
-    if (!barbaIsActive() || barba.frozen || !barba.roomId) return;
+    if (!barbaIsActive() || barba.frozen || !barba.roomId || (MEET && MEET.speaking() === 'visitor')) return;
     const dt = Math.min(50, Math.max(8, now - (barba._lastNow || now)));
     barba._lastNow = now;
     const dtScale = dt / (1000 / 60);
@@ -5114,7 +4855,7 @@ const NUPPI_LINES = [
   }
 
   function drawBarba(now) {
-    if (!barbaIsActive() || barba.roomId !== state.roomId) return;
+    if (!barbaIsActive() || barba.roomId !== state.roomId || upClose === 'barba') return;
     const config = seasonalKarasukiConfig();
     const sec = now / 1000;
     const bob = Math.sin(barba.wobbleT * BARBA_WOBBLE_FREQ) * BARBA_WOBBLE_AMP;
@@ -5160,36 +4901,6 @@ const NUPPI_LINES = [
     return false;
   }
 
-  function injectBarbaPop() {
-    if (barbaPopEl) return;
-    const config = seasonalKarasukiConfig() || {};
-    const asset = config.asset || 'assets/img/wanderers/barba.webp';
-    const name = config.name || 'Barba';
-    const label = config.popupLabel || `${name.toUpperCase()} SAYS ✦`;
-    const labelJp = config.popupLabelJp || `${config.nameJp || name}からの ひとこと`;
-    barbaPopEl = document.createElement('div');
-    barbaPopEl.id = 'barba-pop';
-    barbaPopEl.style.cssText = 'display:none;position:fixed;inset:0;z-index:9260;align-items:center;justify-content:center;background:rgba(0,0,0,0);transition:background .3s ease;padding:12px;';
-    barbaPopEl.innerHTML = `
-      <div style="background:radial-gradient(circle at 50% 0%,rgba(180,77,255,.24),transparent 35%),linear-gradient(165deg,#10091c 0%,#08040d 58%,#030205 100%);border:2px solid rgba(180,77,255,.68);border-radius:24px;padding:0 0 24px;width:min(390px,92vw);max-height:min(90vh,650px);overflow-y:auto;text-align:center;font-family:'Georgia',serif;position:relative;box-shadow:0 0 0 1px rgba(255,209,236,.12),0 0 28px rgba(180,77,255,.52),0 0 74px rgba(255,20,147,.2),inset 0 0 34px rgba(180,77,255,.08);">
-        <div style="height:4px;margin:0 22% 5px;border-radius:99px;background:linear-gradient(90deg,transparent,#b44dff,#ffd1ec,#b44dff,transparent);box-shadow:0 0 16px rgba(180,77,255,.9);"></div>
-        <button id="barba-pop-close" type="button" aria-label="Close / 閉じる" style="position:absolute;top:12px;right:14px;background:transparent;border:none;cursor:pointer;font-size:1rem;color:rgba(255,209,236,.78);padding:6px 9px;border-radius:50%;">✕</button>
-        <div style="height:min(210px,31vh);padding:18px 0 4px;display:flex;align-items:center;justify-content:center;">
-          <img src="${asset}" alt="${name}" style="max-width:76%;max-height:100%;width:auto;height:auto;object-fit:contain;filter:drop-shadow(0 0 10px rgba(180,77,255,.9)) drop-shadow(0 0 28px rgba(255,20,147,.42));" />
-        </div>
-        <p style="font-family:monospace;font-size:clamp(.66rem,2.4vw,.8rem);font-weight:800;letter-spacing:.2em;color:#d19aff;margin:0 22px 6px;text-shadow:0 0 12px rgba(180,77,255,.8);">${label}</p>
-        <p style="font-family:'Noto Sans JP',serif;font-size:clamp(.72rem,2.8vw,.9rem);color:#ead6ff;margin:0 24px 16px;">${labelJp}</p>
-        <div style="position:relative;margin:0 20px;padding:18px 16px 16px;border:1px solid rgba(180,77,255,.58);border-radius:20px;background:linear-gradient(180deg,rgba(31,7,43,.92),rgba(7,3,10,.9));box-shadow:0 0 22px rgba(180,77,255,.24),inset 0 0 22px rgba(180,77,255,.06);">
-          <p id="barba-pop-en" style="font-size:clamp(.88rem,3.6vw,1.06rem);line-height:1.6;color:#fff0f8;margin:0 0 10px;letter-spacing:.02em;font-style:italic;text-shadow:0 0 10px rgba(180,77,255,.2);"></p>
-          <p id="barba-pop-jp" style="font-size:clamp(.8rem,3.2vw,.95rem);line-height:1.8;color:rgba(255,225,248,.84);margin:0;font-family:'Noto Sans JP',serif;letter-spacing:.04em;"></p>
-        </div>
-      </div>`;
-    document.body.appendChild(barbaPopEl);
-    document.getElementById('barba-pop-close').addEventListener('click', closeBarbaPop);
-    barbaPopEl.addEventListener('click', event => { if (event.target === barbaPopEl) closeBarbaPop(); });
-    document.addEventListener('keydown', event => { if (event.key === 'Escape' && barbaPopOpen) closeBarbaPop(); });
-  }
-
   function nextBarbaLine(lines) {
     if (!Array.isArray(lines) || !lines.length) return null;
     const key = lines.map(line => line.en || '').join('\u0001');
@@ -5204,22 +4915,29 @@ const NUPPI_LINES = [
     return lines[barbaLineBag.shift()];
   }
 
+  // The first tap of a visit: up close. After that he talks where he is, a new
+  // line for every tap.
   function openBarbaPop() {
     const config = seasonalKarasukiConfig();
     const lines = config?.lines || [];
-    if (!lines.length || !barbaPopEl) return;
-    const line = nextBarbaLine(lines);
-    const name = getBoohaFirstName();
-    const en = name ? line.en.replace('{name}', name) : line.en.replace('{name}, ', '');
-    const jp = name ? line.jp.replace('{name}', name) : line.jp.replace('{name}、', '');
-    document.getElementById('barba-pop-en').textContent = en;
-    document.getElementById('barba-pop-jp').innerHTML = furi(jp, line.furigana || {});
-    barbaPopOpen = true;
-    barba.frozen = true;
-    barbaPopEl.style.display = 'flex';
-    barbaPopEl.style.background = 'rgba(8,0,15,.92)';
-    state.clickTarget = null;
-    if (window.UtsuSfx && typeof window.UtsuSfx.popupOpen === 'function') window.UtsuSfx.popupOpen();
+    if (!lines.length || !VISITORS || !MEET) return;
+    const line = nextBarbaLine(lines), words = saidTo(line, line.furigana || {});
+    const high = barbaImg.naturalWidth ? BARBA_SIZE * 2 * barbaImg.naturalHeight / barbaImg.naturalWidth * visitorScale(config) : BARBA_SIZE * 2;
+    const where = () => onScreen(barba.x, barba.y + Math.sin(barba.wobbleT * BARBA_WOBBLE_FREQ) * BARBA_WOBBLE_AMP, high);
+    if (!barbaMet) {
+      const opened = comeForward('barba', {
+        ...VISITORS.visitor({ config, ...words, from: where() }),
+        play: () => { if (window.UtsuSfx && typeof window.UtsuSfx.popupOpen === 'function') window.UtsuSfx.popupOpen(); },
+      }, () => { barba.frozen = false; barbaPopCooldownUntil = performance.now() + POPUP_COOLDOWN_MS; });
+      if (!opened) return;
+      barbaMet = true; barba.frozen = true;
+    } else {
+      state.clickTarget = null;
+      MEET.speak({
+        who: 'visitor', ...words, ms: 16000, more: lines.length > 1 ? 'Tap for one more / もう ひとつ きく' : ' ',
+        where: () => (barba.roomId === state.roomId && !anyModalOpen() ? where() : null), onStory: openBarbaPop,
+      });
+    }
     // Record the visitor actually tapped (Barba, Grubb, Marshy, ...), not
     // always Barba: the popup is shared by every season's Karasuki visitor.
     if (window.BoohaTravelers) {
@@ -5227,22 +4945,8 @@ const NUPPI_LINES = [
     }
   }
 
-  function closeBarbaPop() {
-    barbaPopOpen = false;
-    barba.frozen = false;
-    if (window.UtsuSfx && typeof window.UtsuSfx.popupClose === 'function') window.UtsuSfx.popupClose();
-    if (barbaPopEl) {
-      barbaPopEl.style.background = 'rgba(0,0,0,0)';
-      setTimeout(() => { if (!barbaPopOpen) barbaPopEl.style.display = 'none'; }, 300);
-    }
-    barbaPopCooldownUntil = performance.now() + POPUP_COOLDOWN_MS;
-  }
-
-  function isBarbaPopOpen() { return barbaPopOpen; }
-
-
-  
 function drawObserver(now) {
+  if (upClose === 'observer') return;
   const roomId = getObserverRoomId();
   if (state.roomId !== roomId) return;
   const coord = window.KARASUKI_DATA.OBSERVER_COORDS[roomId];

@@ -18,6 +18,6 @@ const karasuki = fs.readFileSync(path.join(root, 'js', 'karasuki.js'), 'utf8');
 
 assert(!/assets\/img\/wanderers\/observer-\d+\.webp/i.test(karasuki), 'Karasuki must use the canonical Observer asset location');
 assert(/assets\/img\/karasuki\/observer-1\.webp/.test(karasuki), 'Karasuki canvas must use the canonical Observer asset');
-assert(/assets\/img\/karasuki\/observer-2\.webp/.test(karasuki), 'Observer popup must use the canonical Observer asset');
+assert(/assets\/img\/karasuki\/observer-2\.webp/.test(fs.readFileSync(path.join(__dirname, '..', 'js', 'karasuki-visitors.js'), 'utf8')), 'Observer popup must use the canonical Observer asset');
 
 console.log('Karasuki 24D Observer dedupe audit passed: duplicate shared copies are retired and Karasuki owns the canonical sprites.');

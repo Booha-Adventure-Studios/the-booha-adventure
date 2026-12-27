@@ -17,20 +17,20 @@ assert.ok(fs.existsSync(path.join(ROOT, AMBROSE)), 'Ambrose art is in the repo')
 // ── Karasuki: Ambrose on the clue, a real reveal on pickup ───────────────
 const k = read('js/karasuki.js');
 assert.ok(k.includes(`const AMBROSE_ART = '${AMBROSE}'`), 'Karasuki knows Ambrose');
+const visitors = read('js/karasuki-visitors.js');
 const clue = k.slice(k.indexOf('function openOddityPopup'), k.indexOf('function maybeShowOddityPopup'));
-assert.match(clue, /wpopSetIconImage\('oddity-pop', AMBROSE_ART, 'Ambrose', 'image-ambrose'\)/, 'the clue shows Ambrose, not an orb');
-assert.ok(!/wpopSetIconOrb\('oddity-pop'/.test(clue), 'the old orb is gone');
+assert.match(clue, /VISITORS\.clue\(\{\s*art: AMBROSE_ART/, 'the clue shows Ambrose, not an orb');
 const reveal = k.slice(k.indexOf('function showOddityPickup'), k.indexOf('function drawOddities'));
-assert.match(reveal, /wpopMarkup\('oddity-reveal'\)/, 'the pickup opens a popup, not a passing toast');
-assert.match(reveal, /wpopSetIconImage\('oddity-reveal', item\.asset, item\.name, 'image-oddity'\)/, 'the oddity itself is the picture');
-assert.match(reveal, /item\.nameJp/, 'its Japanese name is shown');
+assert.match(reveal, /comeForward\('oddity', VISITORS && VISITORS\.found\(/, 'the pickup comes up close, not a passing toast');
+const found = visitors.slice(visitors.indexOf('function found('), visitors.indexOf('root.KarasukiVisitors'));
+assert.match(found, /art: \[item\.asset, item\.asset\]/, 'the oddity itself is the picture');
+assert.match(found, /item\.nameJp/, 'its Japanese name is shown');
 assert.match(reveal, /adventure-profile\.html#adv-collectibles/, '"See my cabinet" goes straight to the cabinet');
-assert.match(reveal, /Keep exploring/, 'or the student keeps exploring');
+assert.match(found, /Keep exploring/, 'or the student keeps exploring');
 assert.ok(!/setTimeout\([^)]*classList\.remove\('show'\)/.test(reveal), 'it does not vanish on a timer');
 assert.match(k, /showOddityPickup\(find\.item, !!result\.duplicate, result\.copies\)/, 'a duplicate shows its new count');
 assert.ok(!/oddityPickupEl/.test(k), 'the old toast element is gone');
-assert.match(k, /@media\(prefers-reduced-motion:reduce\)\{\.wpop-icon-wrap\.image-oddity::after,\.wpop-icon-wrap\.image-oddity\.arrive img\{animation:none;\}\}/, 'reduced motion: no spinning rays');
-assert.match(k, /#oddity-pop-box \.wpop-eyebrow-jp,#oddity-reveal-box \.wpop-eyebrow-jp\{color:/, 'the small Japanese lines are readable on the dark popups');
+assert.match(read('js/karasuki-meet.js'), /@media \(prefers-reduced-motion:reduce\)\{#kara-meet \*,#kara-say\{animation:none/, 'reduced motion: nothing flies or spins');
 
 // ── The earn notice: Ambrose, still never the item ───────────────────────
 const toast = read('js/ui/medal-toast.js');

@@ -28,7 +28,7 @@ assert.strictEqual(
   'retired Karasuki Observer PNG files must be absent',
 );
 assert(karasuki.includes("assets/img/karasuki/observer-1.webp"), 'Observer canvas image must use WebP');
-assert(karasuki.includes("assets/img/karasuki/observer-2.webp"), 'Observer popup image must use WebP');
+assert(fs.readFileSync(path.join(__dirname, '..', 'js', 'karasuki-visitors.js'), 'utf8').includes("assets/img/karasuki/observer-2.webp"), 'Observer popup image must use WebP');
 assert(!/assets\/img\/karasuki\/observer-\d+\.png/i.test(karasuki), 'Karasuki must not reference Observer PNG paths');
 
 console.log('Karasuki 24C Observer audit passed: both Observer sprites use transparent WebP and old PNG paths are retired.');

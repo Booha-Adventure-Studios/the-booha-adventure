@@ -421,6 +421,11 @@
       "reason": "Walking Wanderers: paths clear of the arrows and arcade games, each his own way of moving at one speed on every screen, no more than two walking at once, still while talking or hosting a card, and doors, games and arrows win the tap."
     },
     {
+      "path": "tests/karasuki-visitors.test.cjs",
+      "status": "verify",
+      "reason": "The Observers, Nuppi and her weekly gift, the season's visitor, Ambrose's clue and every oddity: both languages, real art, a way out, and no box."
+    },
+    {
       "path": "tests/karasuki-music.test.cjs",
       "status": "verify",
       "reason": "Karasuki waltz and forest sounds: a bigger band for each game, live or as files in Safari on a Mac, the safety net, voices and popups, and coming back in the same place."

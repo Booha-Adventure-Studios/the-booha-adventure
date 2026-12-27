@@ -89,7 +89,9 @@ assert.ok(/findAsset\(null\)/.test(enqueue), 'the earn toast never shows item ar
 assert.ok(/からすきに ふしぎな ものが/.test(enqueue), 'the earn toast points the player to Karasuki, in Japanese too');
 
 const karasuki = read('js/karasuki.js');
-const pickup = karasuki.slice(karasuki.indexOf('function showOddityPickup'), karasuki.indexOf('function drawOddities'));
+const visitors = read('js/karasuki-visitors.js');
+const pickup = visitors.slice(visitors.indexOf('function found('));
+assert.ok(/function showOddityPickup[\s\S]{0,300}VISITORS\.found\(/.test(karasuki), 'the pickup opens it');
 assert.ok(/item\.discovery/.test(pickup), 'the pickup reveals the item with its discovery line');
 assert.ok(!/That's weird\.`/.test(pickup), 'the old generic pickup line is gone');
 

@@ -47,9 +47,11 @@ assert.ok(!html.includes(items[1].nameJp), 'unowned items stay hidden in Japanes
 
 // Karasuki pickup: English and Japanese lines.
 const karasuki = read('js/karasuki.js');
-const pickup = karasuki.slice(karasuki.indexOf('function showOddityPickup'), karasuki.indexOf('function drawOddities'));
+const visitors = read('js/karasuki-visitors.js');
+const pickup = visitors.slice(visitors.indexOf('function found('));
+assert.ok(/function showOddityPickup[\s\S]{0,300}VISITORS\.found\(/.test(karasuki), 'the pickup opens it');
 assert.ok(/item\.discoveryJp/.test(pickup), 'the pickup shows the Japanese discovery line');
-assert.ok(/oddity-pickup-jp/.test(pickup), 'the Japanese line has its own style');
+assert.ok(/mt-jpText/.test(read('js/karasuki-meet.js')), 'the Japanese line has its own style');
 assert.ok(/もう ひとつ！/.test(pickup), 'a duplicate pickup says "another one" in Japanese');
 
 console.log('Oddities Japanese tests passed.');

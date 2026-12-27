@@ -145,8 +145,8 @@ const clueBlock = karasuki.slice(karasuki.indexOf('const ODDITY_DIRECTION'), kar
 assert.ok(clueBlock.length > 0, 'the clue code is present');
 assert.ok(!/Room \$\{|ばんの へや|replace\('room_'/.test(clueBlock), 'the clue never shows room numbers');
 assert.ok(/function oddityFirstStep\(fromRoom, toRoom\)/.test(clueBlock), 'the clue gives a direction along the doors');
-assert.ok(/wpopMarkup\('oddity-pop'\)/.test(clueBlock), 'the clue popup uses the shared world-popup frame');
-assert.ok(/en: 'Close', jp: 'とじる'/.test(clueBlock), 'the clue popup has to be closed');
+assert.ok(/VISITORS\.clue\(/.test(clueBlock), 'the clue comes up close like everyone else');
+assert.ok(/actions: \[\{ en: 'OK', jp: 'わかった' \}\]/.test(read('js/karasuki-visitors.js')), 'the clue popup has to be closed');
 assert.ok(/anyDialogOpen\(\)/.test(clueBlock), 'the clue popup waits for a quiet moment');
 assert.ok(/oddityPopShown/.test(clueBlock), 'the clue popup shows once per visit');
 assert.ok(/maybeShowOddityPopup/.test(karasuki.slice(karasuki.indexOf('initOrbs(); refreshOddityFinds();'))), 'Karasuki shows the clue popup on entry');

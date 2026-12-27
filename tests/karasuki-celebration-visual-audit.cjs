@@ -19,13 +19,12 @@ assert(card.includes('width:100%;height:100%;object-fit:contain'), 'all Wanderer
 assert(card.includes('width:min(340px,74vw);height:min(360px,42vh)'), 'desktop portrait frame must preserve the large shared scale');
 assert(card.includes('width:min(230px,60vw,100%);height:min(220px,30vh,30dvh)'), 'mobile portrait frame must remain large but screen-safe');
 
-assert(karasuki.includes('alt="The Observers"'), 'Observer artwork alt text must reflect the four-figure group');
-assert(karasuki.includes('>THE OBSERVERS</h2>'), 'Observer heading must use the plural group name');
-assert(karasuki.includes('>観察者たち</p>'), 'Observer Japanese heading must match the plural group');
-assert(karasuki.includes('rgba(163,230,53,0.72)'), 'Observer card must use a slime-green border');
-assert(karasuki.includes('rgba(101,163,13,0.5)'), 'Observer card must carry the slime-green outer glow');
-assert(karasuki.includes('linear-gradient(90deg,#365314,#65a30d,#a3e635,#d9f99d)'), 'Observer meter must use green hues');
-assert(karasuki.includes("observerPopEl.style.background = 'rgba(1,8,1,0.90)'"), 'Observer backdrop must keep the spooky green cast');
+const visitors = fs.readFileSync(path.join(root, 'js', 'karasuki-visitors.js'), 'utf8');
+const observers = visitors.slice(visitors.indexOf('function observer('), visitors.indexOf('function nuppiGift('));
+assert(observers.includes("alt: 'The Observers: four"), 'Observer artwork alt text must reflect the four-figure group');
+assert(observers.includes("name: 'The Observers'"), 'Observer heading must use the plural group name');
+assert(observers.includes('</ruby>たち'), 'Observer Japanese heading must match the plural group');
+assert(observers.includes("color: '#a3e635'"), 'the Observers keep their slime-green light');
 assert(verify.includes('tests/karasuki-celebration-visual-audit.cjs'), 'verify.sh must run the visual integration audit');
 
 console.log('Karasuki 20H visual audit passed: Wanderer copy overlays the art safely, portrait scale is normalized, and the Observer group uses a spooky slime-green treatment.');
