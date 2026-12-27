@@ -9,19 +9,26 @@ const ROOT = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
 
 function page() {
+  const made = [];
   const booked = [], heard = {}, timers = [];
   const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {}, setTargetAtTime(v) { this.value = v; }, cancelScheduledValues() {} });
   const node = () => ({ gain: param(), frequency: param(), Q: param(), pan: param(), threshold: param(), ratio: param(), knee: param(), attack: param(), release: param(),
-    connect() {}, start(t) { booked.push(t); }, stop() {} });
-  const ac = { state: 'running', currentTime: 0, sampleRate: 100, destination: node(), resume: () => Promise.resolve(),
-    createBuffer: (c, n) => ({ getChannelData: () => new Float32Array(n) }) };
-  ['Gain', 'DynamicsCompressor', 'Convolver', 'Oscillator', 'BiquadFilter', 'BufferSource', 'StereoPanner'].forEach(k => { ac[`create${k}`] = node; });
+    connect() {}, disconnect() {}, start(t) { booked.push(t); }, stop() {} });
+  const context = () => {
+    const c = { state: 'running', currentTime: 0, sampleRate: 100, destination: node(), asked: 0, level: 0.5,
+      resume() { c.asked += 1; return Promise.resolve(); }, suspend: () => Promise.resolve(), close() { c.state = 'closed'; return Promise.resolve(); },
+      createBuffer: (_, n) => ({ getChannelData: () => new Float32Array(n) }),
+      createAnalyser: () => Object.assign(node(), { getFloatTimeDomainData: wave => wave.fill(c.level) }) };
+    ['Gain', 'DynamicsCompressor', 'Convolver', 'Oscillator', 'BiquadFilter', 'BufferSource', 'StereoPanner'].forEach(k => { c[`create${k}`] = node; });
+    return c;
+  };
+  const ac = context();
   const clock = { now: 1e6 }, on = { show: false, letter: false };
-  const w = { BoohaSFX: { context: () => ac }, setInterval: f => timers.push(f), addEventListener() {}, Date: { now: () => clock.now },
+  const w = { BoohaSFX: { context: () => ac }, setInterval: f => timers.push(f), addEventListener() {}, Date: { now: () => clock.now }, performance: { now: () => clock.now }, AudioContext: function () { const c = context(); made.push(c); return c; },
     document: { hidden: false, addEventListener: (t, f) => { heard[t] = f; }, querySelector: q => (q === '.th-show' ? on.show : on.letter) || null } };
   w.window = w; vm.createContext(w); vm.runInContext(read('js/maze-music.js'), w);
-  const wait = ms => { for (let i = 0; i < ms; i += 60) { clock.now += 60; ac.currentTime += 0.06; timers.forEach(f => f()); } };
-  return { M: w.BoohaMazeMusic, w, ac, booked, heard, on, clock, wait };
+  const wait = ms => { for (let i = 0; i < ms; i += 60) { clock.now += 60; [ac, ...made].forEach(c => { if (!c.frozen) c.currentTime += 0.06; }); timers.forEach(f => f()); } };
+  return { context, made, M: w.BoohaMazeMusic, w, ac, booked, heard, on, clock, wait };
 }
 
 // Every sound plays to its end and rests; tapping on and on never locks it.
@@ -76,6 +83,34 @@ function page() {
   p.ac.state = 'interrupted'; p.booked.length = 0; p.wait(600); assert.strictEqual(p.booked.length, 0);
   p.ac.state = 'running'; p.wait(120); assert.strictEqual(p.M.state().playing, true);
   p.M.stop(); assert.strictEqual(p.M.state().loud, 0);
+}
+// Desktop Safari's stuck sound: noticed, and the Maze moves to a fresh context.
+{
+  const healthy = page(); healthy.M.play(() => 4); healthy.wait(60000);
+  assert.strictEqual(healthy.made.length, 0, 'never replaced while it works');
+
+  const frozen = page(); frozen.ac.frozen = true; frozen.M.play(() => 4); frozen.wait(4000);
+  assert.strictEqual(frozen.made.length, 1, 'its clock stands still');
+  assert.strictEqual(frozen.M.state().playing, true);
+  frozen.wait(20000); assert.strictEqual(frozen.made.length, 1, 'the new one is left alone');
+
+  const asleep = page(); asleep.ac.state = 'suspended'; asleep.M.play(() => 4); asleep.wait(8000);
+  assert.strictEqual(asleep.made.length + asleep.ac.asked, 0, 'before a tap it simply waits');
+  asleep.heard.click(); asleep.wait(3000);
+  assert.ok(asleep.ac.asked > 1); assert.strictEqual(asleep.made.length, 0, 'asked to wake first');
+  asleep.heard.click(); asleep.wait(600);
+  assert.strictEqual(asleep.made.length, 1, 'replaced inside the next tap');
+  assert.strictEqual(asleep.M.state().playing, true);
+
+  const silent = page(); silent.ac.level = 0; silent.M.play(() => 4); silent.wait(6000);
+  assert.strictEqual(silent.made.length, 1, 'notes play but nothing comes out');
+
+  const quiet = page(); quiet.ac.level = 0; quiet.M.play(() => 4); quiet.on.show = true; quiet.wait(20000);
+  assert.strictEqual(quiet.made.length, 0, 'silence on purpose is not a fault');
+
+  const hopeless = page(); hopeless.w.AudioContext = function () { const c = hopeless.context(); c.frozen = true; hopeless.made.push(c); return c; };
+  hopeless.ac.frozen = true; hopeless.M.play(() => 4); hopeless.wait(60000);
+  assert.strictEqual(hopeless.made.length, 3, 'it gives up instead of opening contexts forever');
 }
 // Every sound the pages ask for exists.
 {

@@ -11,7 +11,9 @@
      BoohaMazeMusic.play(() => games)   start, or carry on
      BoohaMazeMusic.stop()              leaving the Maze
      BoohaMazeMusic.sound('open')       see SOUNDS
-   Uses the shared audio context (js/booha-sfx.js), which the first tap wakes. */
+   Uses the shared audio context (js/booha-sfx.js), which the first tap wakes.
+   Desktop Safari sometimes starts one that is stuck or dead: check() notices
+   and moves the Maze to a fresh one. BoohaMazeMusic.state() says what it did. */
 (function (root) {
   'use strict';
 
@@ -66,6 +68,7 @@
     const guard = ac.createDynamicsCompressor();
     guard.threshold.value = -4; guard.ratio.value = 20; guard.knee.value = 2; guard.attack.value = 0.001; guard.release.value = 0.1;
     end.connect(guard); guard.connect(destination);
+    const ear = ac.createAnalyser(); ear.fftSize = 2048; guard.connect(ear);      // for check()
     const music = ac.createGain(), effects = ac.createGain();
     effects.gain.value = 1.8;
     music.connect(mix); effects.connect(mix);
@@ -109,7 +112,7 @@
       src.connect(band); band.connect(env); place(env, o.pan, out);
       src.start(t, Math.random() * 0.7); src.stop(t + len + 0.02);
     }
-    return { ac, music, effects, tone, hiss };
+    return { ac, music, effects, tone, hiss, ear, off: () => guard.disconnect() };
   }
 
   /* ── One step of the tune ─────────────────────────────── */
@@ -173,11 +176,74 @@
   const freeAt = {};
 
   function wake() {
-    const shared = root.BoohaSFX, ac = shared && shared.context();
+    const shared = root.BoohaSFX, ac = own || (shared && shared.context());
     if (!ac) return null;
+    if (kit && kit.ac !== ac) drop();
     if (!kit) { try { kit = build(ac, ac.destination); kit.music.gain.value = 0.0001; } catch (_) { return null; } }
     return ac;
   }
+  function drop() {
+    if (kit) try { kit.off(); } catch (_) {}
+    kit = null; loud = 0; nextAt = null;
+  }
+
+  /* ── The safety net ───────────────────────────────────────
+     Twice a second while the music should be playing:
+       it says it runs but its clock stands still   wake it, then replace it
+       it will not wake, even after a tap           replace it at the next tap
+       notes are playing but nothing comes out      rebuild, then replace it */
+  const MAX_FRESH = 3;
+  let own = null, fresh = 0, tapped = false, freshOnTap = false;
+  const heart = { at: 0, clock: -1, stuck: 0, asleep: 0, silent: 0, rebuilt: 0, wave: new Float32Array(2048), peak: 0 };
+  const calm = () => { heart.clock = -1; heart.stuck = heart.asleep = heart.silent = 0; };
+  function wakeUp(ac) {
+    try { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); } catch (_) {}
+  }
+  function startFresh() {
+    const Context = root.AudioContext || root.webkitAudioContext;
+    freshOnTap = false; calm();
+    if (!Context || fresh >= MAX_FRESH) return;
+    let next = null;
+    try { next = new Context(); } catch (_) { return; }
+    drop();
+    if (own) try { const p = own.close(); if (p && p.catch) p.catch(() => {}); } catch (_) {}
+    own = next; fresh += 1; heart.rebuilt = 0;
+    wakeUp(own);
+  }
+  function check(ac) {
+    const now = root.performance.now();
+    if (now < heart.at) return;
+    heart.at = now + 500;
+    if (ac.state !== 'running') {
+      heart.clock = -1; heart.stuck = heart.silent = 0;
+      if (!tapped) return;                                  // it may not start before a tap
+      wakeUp(ac);
+      if (++heart.asleep >= 4) { heart.asleep = 0; freshOnTap = true; }
+      return;
+    }
+    heart.asleep = 0; freshOnTap = false;
+    heart.stuck = ac.currentTime === heart.clock ? heart.stuck + 1 : 0;
+    heart.clock = ac.currentTime;
+    if (heart.stuck === 2) { try { ac.suspend().then(() => ac.resume()).catch(() => {}); } catch (_) {} }
+    if (heart.stuck >= 5) { startFresh(); return; }
+    if (!kit || heart.stuck || nextAt === null || loud < 1) { heart.silent = 0; return; }
+    kit.ear.getFloatTimeDomainData(heart.wave);
+    let broken = false; heart.peak = 0;
+    for (const v of heart.wave) { if (!Number.isFinite(v)) { broken = true; break; } heart.peak = Math.max(heart.peak, Math.abs(v)); }
+    heart.silent = broken ? 3 : heart.peak === 0 ? heart.silent + 1 : 0;
+    if (heart.silent < 3) return;
+    heart.silent = 0;
+    if (heart.rebuilt++) startFresh(); else drop();
+  }
+  // Inside a tap, the only moment Safari is sure to let sound start.
+  function onTap() {
+    tapped = true;
+    if (!wanted) return;
+    if (freshOnTap) { startFresh(); return; }
+    const ac = wake();
+    if (ac && ac.state !== 'running') wakeUp(ac);
+  }
+
   function fade(to, seconds) {
     if (!kit || loud === to) return;
     loud = to;
@@ -188,7 +254,8 @@
   const level = () => (checkOpen || document.querySelector('.th-show') ? 0 : document.querySelector('.th-letter-play.is-on') ? 0.16 : 1);
 
   function tick() {
-    if (!wanted || document.hidden) { fade(0, 0.3); nextAt = null; return; }
+    if (!wanted || document.hidden) { fade(0, 0.3); nextAt = null; calm(); return; }
+    if (wake()) check(kit.ac);
     const ac = wake();
     if (!ac || ac.state !== 'running') { nextAt = null; return; }      // the first tap wakes it
     const want = level();
@@ -234,6 +301,7 @@
 
   if (root.document && root.setInterval) {
     root.setInterval(tick, TICK_MS);
+    ['pointerdown', 'touchend', 'click', 'keydown'].forEach(name => document.addEventListener(name, onTap, { capture: true, passive: true }));
     document.addEventListener('visibilitychange', tick);
     root.addEventListener('pagehide', () => { if (kit) fade(0, 0.05); nextAt = null; });
     document.addEventListener('booha:dailyCheckVisibility', e => { checkOpen = !!(e.detail && e.detail.open); tick(); });
@@ -241,6 +309,7 @@
 
   root.BoohaMazeMusic = Object.freeze({
     play, stop, sound, names: Object.keys(SOUNDS), SOUNDS, STEPS, HALF, TUNE, BARS, build, step,
-    state: () => ({ wanted, n, loud, playing: nextAt !== null }),
+    state: () => ({ wanted, n, loud, playing: nextAt !== null, fresh,
+      context: kit ? kit.ac.state : 'none', clock: kit ? kit.ac.currentTime : 0, rate: kit ? kit.ac.sampleRate : 0, peak: heart.peak }),
   });
 })(typeof window !== 'undefined' ? window : globalThis);
