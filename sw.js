@@ -325,7 +325,9 @@ const CURRENT_CACHES = {
   // Practice weeks: game.html adds js/core/practice-week.js; maze.html and theme/maze.css fix
   // week names, taps and the phone card. All network-first, so they arrive together. No bump.
   // Maze week card: js/maze-week-card.js and theme/maze-week-card.css join the page cache.
-  pages:  'booha-pages-2026-650',
+  // New Maze: js/maze-camera.js, js/maze-light.js, js/maze-life.js and theme/maze-scene.css
+  // join the page cache; its pictures (new filenames) are cached on first use.
+  pages:  'booha-pages-2026-651',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first
@@ -726,6 +728,9 @@ const CORE_FILES = [
   `${BASE}/js/core/seasonal-visuals.js`,
   `${BASE}/js/maze-seasonal-unlock.js`,
   `${BASE}/js/maze-week-card.js`,
+  `${BASE}/js/maze-camera.js`,
+  `${BASE}/js/maze-light.js`,
+  `${BASE}/js/maze-life.js`,
   // Pass 1 (file size): page styles moved out of index, profile and maze.
   // They were precached here before, inside those pages, so they stay in
   // the page cache (and out of the CORE_ASSETS budget).
@@ -737,6 +742,7 @@ const CORE_FILES = [
   `${BASE}/theme/juku-noir.css`,
   `${BASE}/theme/maze.css`,
   `${BASE}/theme/maze-week-card.css`,
+  `${BASE}/theme/maze-scene.css`,
 ];
 
 // Static images are fetched from ASSET_CACHE, so these must be pre-cached

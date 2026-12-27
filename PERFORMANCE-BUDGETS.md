@@ -94,7 +94,7 @@ assets/img/seasonal/christmas/hub/background-1.webp, hw-background-1.webp
 assets/img/seasonal/christmas/millersburg/room_01.webp … room_15.webp
 assets/img/seasonal/new-year/karasuki/room_01.webp                   (no wreath)
 assets/img/seasonal/winter/karasuki/room_01.webp … room_15.webp
-assets/img/seasonal/winter/hub/background-1.webp, hw-background-1.webp, maze.webp
+assets/img/seasonal/winter/hub/background-1.webp, hw-background-1.webp, maze.webp, maze-path.webp, maze-light.webp
 assets/img/seasonal/winter/millersburg/room_01.webp … room_15.webp
 assets/img/seasonal/christmas/millersburg-encounters/arena-town.webp, arena-farm.webp, arena-corn.webp
 assets/img/seasonal/winter/millersburg-encounters/arena-town.webp, arena-farm.webp, arena-corn.webp

@@ -172,7 +172,7 @@ const BoohaAdventureLog = (() => {
 
   const CURR_LABELS = {
     pb: { en: 'Pre-Boo', jp: 'プレブー' },
-    br: { en: 'Boo-riculum', jp: 'ブーカリキュラム' },
+    br: { en: 'Boo-riculum', jp: 'ブーリキュラム' },
     bc: { en: 'Boo-continuum', jp: 'ブーコンティニューム' },
   };
 

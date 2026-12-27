@@ -38,10 +38,10 @@ function maze(released, search) {
   const { E, images, house } = maze(false);
   assert.strictEqual(E.hitAt(house.ix, house.iy), null, 'held: a tap finds nothing');
   E.requestVisuals();
-  assert.ok(!images.some(s => /talk-time/.test(s)), 'held: its picture is not even loaded');
+  assert.ok(!images.some(s => /talk-house/.test(s)), 'held: its picture is not even loaded');
   E.devTalkHouse();
   assert.strictEqual(E.hitAt(house.ix, house.iy).id, 'talkHouse', 'the dev switch shows it');
-  assert.ok(images.includes(house.openSrc));
+  assert.ok(images.some(s => /maze-talk-house/.test(s)));
   E.devTalkHouse(false);
   assert.strictEqual(E.hitAt(house.ix, house.iy), null);
 }
@@ -54,10 +54,10 @@ function maze(released, search) {
 {
   const { E, body, house } = maze(true);
   assert.strictEqual(E.isOpen(house, true), true, 'always open: no Daily Check or games');
-  const weeks = [...read('maze.html').matchAll(/\{w: ?\d+, ix: ?(\d+), iy: ?(\d+)\}/g)].map(m => [+m[1], +m[2]]);
-  assert.strictEqual(weeks.length, 48);
-  weeks.forEach(([x, y]) => assert.ok(Math.hypot(x - house.ix, y - house.iy) > house.hitR, `checkpoint ${x},${y} stays outside the house`));
-  assert.strictEqual(E.hitAt(793, 292).id, 'millersburg', 'the courthouse keeps its own spot');
+  const weeks = [...read('maze.html').matchAll(/kind: '(?:this|last|next)', ix: (\d+), iy: (\d+)/g)].map(m => [+m[1], +m[2]]);
+  assert.strictEqual(weeks.length, 3);
+  weeks.forEach(([x, y]) => assert.ok(Math.hypot(x - house.ix, y - house.iy) > house.hitR, `lantern ${x},${y} stays outside the house`));
+  assert.strictEqual(E.hitAt(794, 303).id, 'millersburg', 'the courthouse keeps its own spot');
   let went = 0;
   E.showDoor(house, () => { went += 1; });
   const door = body.children[0];

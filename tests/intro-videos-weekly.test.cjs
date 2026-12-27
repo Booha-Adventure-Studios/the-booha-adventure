@@ -61,9 +61,10 @@ assert.match(index, /ghostWrap\.classList\.add\('flyAway'\);\s*\/\/[^\n]*\n\s*if
 assert.match(index, /const result = await introPlayer\.play\('hub'\);[\s\S]{0,120}if \(result !== 'error' && window\.BoohaIntroVideos\) BoohaIntroVideos\.markSeen\('hub'\);/, 'hub: marked seen after it plays');
 
 const maze = read('maze.html');
-// The Maze flyover follows its own earned rule (js/core/maze-arrival.js,
-// tests/maze-arrival.test.cjs), so it never uses the generic weekly flag.
-assert.doesNotMatch(maze, /introDue\('maze'\)|introSeen\('maze'\)/, 'maze flyover: not the generic weekly intro flag');
+// The Maze's full opening follows the same weekly rule (Bryan, 2026-12-27);
+// its wiring is checked in tests/maze-arrival.test.cjs.
+assert.match(maze, /BoohaIntroVideos\.shouldPlay\('maze'\)/, 'maze: checks the weekly rule');
+assert.match(maze, /BoohaIntroVideos\.markSeen\('maze'\)/, 'maze: marked seen when it ends');
 {
   const start = maze.indexOf('function playKarasukiVideoAndGo(){');
   const body = maze.slice(start, maze.indexOf('\n}\n', start));

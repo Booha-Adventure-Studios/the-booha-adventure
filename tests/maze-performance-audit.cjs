@@ -12,12 +12,12 @@ const maze = fs.readFileSync(path.join(root, 'maze.html'), 'utf8');
 const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 
 const assets = [
-  'maze',
   'blue-boo', 'green-boo', 'pink-boo', 'purple-boo',
   'extra-boo-aqua', 'extra-boo-candy', 'extra-boo-gold', 'extra-boo-lime',
   'extra-boo-mint', 'extra-boo-orange', 'extra-boo-peach', 'extra-boo-rose',
   'extra-boo-sky', 'extra-boo-violet',
-  'karasuki1-tree', 'karasuki2-tree',
+  'karasuki1-tree',
+  'maze-path', 'maze-path-map', 'maze-lantern-week', 'maze-lantern-practice',
 ];
 
 assets.forEach((name) => {
@@ -36,4 +36,4 @@ assert(!sw.includes('${BASE}/assets/img/juku-tree.png'), 'service worker must no
 assert(/pages:\s*'booha-pages-2026-\d+'/.test(sw), 'performance-pass markup must declare a year-scoped numeric page cache');
 assert(/assets:\s*'booha-assets-2026-\d+'/.test(sw), 'Muenba canonical target release must bump the asset cache');
 
-console.log('Maze visual asset audit passed: 17 WebP files are present and all retired PNG sources are absent.');
+console.log(`Maze visual asset audit passed: ${assets.length} WebP files are present and all retired PNG sources are absent.`);

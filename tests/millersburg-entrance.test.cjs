@@ -115,7 +115,7 @@ const done = { [TODAY]: { st: 'done', pct: 100, curr: 'pb' } };
 {
   const { millersburg } = world({});
   assert(millersburg, 'Millersburg is a maze entrance');
-  assert.deepStrictEqual([millersburg.ix, millersburg.iy], [793, 292], 'the courthouse sits between the Week 19 and Week 22 checkpoints');
+  assert.deepStrictEqual([millersburg.ix, millersburg.iy], [794, 303], 'the courthouse stands in the middle of the tree line');
   assert.strictEqual(millersburg.href, 'millersburg.html?from=maze');
   for (const src of [millersburg.dormantSrc, millersburg.openSrc, millersburg.lurkerSrc]) {
     assert(fs.existsSync(path.join(root, src)), `${src} exists`);
@@ -194,11 +194,11 @@ for (const c of cases) {
 // 4. Hit target: around the courthouse, not far away.
 {
   const { entrances } = world({});
-  assert.strictEqual(entrances.hitAt(793, 292).id, 'millersburg');
-  assert.strictEqual(entrances.hitAt(810, 280).id, 'millersburg');
-  assert.strictEqual(entrances.hitAt(535, 300), null, 'the Karasuki tree is not Millersburg');
-  assert.strictEqual(entrances.hitAt(761, 354), null, 'the Week 19 checkpoint is outside the courthouse target');
-  assert.strictEqual(entrances.hitAt(825, 352), null, 'the Week 22 checkpoint is outside the courthouse target');
+  assert.strictEqual(entrances.hitAt(794, 303).id, 'millersburg');
+  assert.strictEqual(entrances.hitAt(840, 340).id, 'millersburg');
+  assert.strictEqual(entrances.hitAt(500, 310), null, 'the Karasuki tree is not Millersburg');
+  assert.strictEqual(entrances.hitAt(1062, 310).id, 'talkHouse', 'the house next door keeps its own target');
+  assert.strictEqual(entrances.hitAt(966, 722), null, 'the This Week lantern is not an entrance');
 }
 
 // 5. Art loads with the maze's deferred visuals, not at page load.
@@ -207,9 +207,9 @@ for (const c of cases) {
   assert.strictEqual(images.length, 0, 'no entrance art is requested before the maze visuals');
   entrances.requestVisuals();
   assert.deepStrictEqual(images.map((i) => i.src).sort(), [
-    'assets/img/millersburg-encounters/portal-dormant.webp',
-    'assets/img/millersburg-encounters/portal-open.webp',
-    'assets/img/talk-time/house.webp',   // the Talk Time House, open since Dec 2026
+    'assets/img/maze-courthouse-open.webp',
+    'assets/img/maze-courthouse.webp',
+    'assets/img/maze-talk-house.webp',   // the Talk Time House, open since Dec 2026
   ]);
 }
 
@@ -261,8 +261,8 @@ for (const c of cases) {
     .map((f) => maze.indexOf(`<script src="./${f}"></script>`));
   assert(order.every((i) => i >= 0), 'maze loads the gate scripts and the entrance module');
   assert.deepStrictEqual([...order].sort((a, b) => a - b), order, 'maze loads them in dependency order');
-  assert.match(maze, /const RETIRED_TREE_SPOTS=\[\[979,305\],\[757,305\]\];/,
-    'old tree spots stay retired; the courthouse spot (793,292) is not in the list');
+  assert.match(maze, /function standAt\(ix,iy\)\{[\s\S]*?ENTRANCES\.find\(e=>e\.ix===ix&&e\.iy===iy/,
+    'a return lands at a known door; any other saved spot lands at the week\'s lantern');
   assert.match(maze, /sessionStorage\.setItem\('booha_return_ix',String\(ent\.ix\)\);/, 'leaving saves the entrance as the return spot');
   assert.match(maze, /mazeEntrances\.showDoor\(ent,\(\)=>leaveForEntrance\(ent\)\);/,
     'arrival opens the door popup; ENTER leaves');

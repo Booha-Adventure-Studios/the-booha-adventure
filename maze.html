@@ -35,6 +35,7 @@
   
   <link rel="stylesheet" href="theme/maze.css">
   <link rel="stylesheet" href="theme/maze-week-card.css">
+  <link rel="stylesheet" href="theme/maze-scene.css">
 </head>
 <body>
 <div id="app">
@@ -102,9 +103,20 @@
   </div>
   <section id="mazeScene" aria-label="めいろ">
     <div id="stage">
-      <img id="mazeImg" src="assets/img/maze.webp" data-seasonal-background="maze" alt="めいろ" decoding="async" />
+      <!-- The painting with its path unlit; js/maze-light.js lights it. -->
+      <img id="mazeImg" src="assets/img/maze-path.webp" data-seasonal-background="maze-path" alt="めいろ" decoding="async" />
       <div id="seasonFrost" aria-hidden="true"></div>
       <canvas id="mazeCanvas"></canvas>
+      <!-- Names over the worlds and lanterns; placed by placeLabels(). -->
+      <div id="mazeLabels">
+        <button type="button" class="mzLabel" data-spot="karasuki"><b>KARASUKI</b></button>
+        <button type="button" class="mzLabel" data-spot="millersburg"><b>MILLERSBURG</b></button>
+        <button type="button" class="mzLabel" data-spot="talkHouse"><b>TALK TIME</b></button>
+        <button type="button" class="mzLabel isWeek isPractice" data-spot="last"><b>LAST WEEK</b><small>先週・練習</small></button>
+        <button type="button" class="mzLabel isWeek" data-spot="this"><b>THIS WEEK</b><small id="mazeLitCount">今週</small></button>
+        <button type="button" class="mzLabel isWeek isPractice" data-spot="next"><b>NEXT WEEK</b><small>来週・練習</small></button>
+      </div>
+      <div id="mazeTitle" aria-hidden="true"><small>Let’s go to the</small><b>MAZE!</b></div>
       <div id="travelLock"></div>
     </div>
     <button id="backBtn" type="button" aria-label="もどる">もどる</button>
@@ -192,7 +204,7 @@
 <script src="./js/core/intro-player.js"></script>
 <script src="./js/core/booha-skins.js"></script>
 <script src="./js/core/seasonal-backgrounds.js"></script>
-<script src="./js/ui/seasonal-page-backgrounds.js" data-backgrounds="background-1 maze"></script>
+<script src="./js/ui/seasonal-page-backgrounds.js" data-backgrounds="background-1 maze-path"></script>
 <script src="./js/core/seasonal-visuals.js"></script>
 <script src="./js/sync-client.js"></script>
 <!-- Weekly world gate for the Millersburg courthouse (nine games this week). -->
@@ -208,6 +220,10 @@
 <script src="./js/core/maze-world-entrances.js"></script>
 <script src="./js/core/maze-arrival.js"></script>
 <script src="./js/maze-week-card.js"></script>
+<!-- The Maze itself: camera, the light on the path, and what makes it look alive. -->
+<script src="./js/maze-camera.js"></script>
+<script src="./js/maze-light.js"></script>
+<script src="./js/maze-life.js"></script>
 <!-- Talk Time House: the show when every room is lit, then its mailbox. -->
 <script src="./js/core/talk-time-store.js"></script>
 <script src="./js/talk-house-rooms.js"></script>
@@ -233,8 +249,7 @@ const { getCurrentCurriculumWeek, getAcademicWeekNumber } = window.CALENDAR;
   return capped.charAt(0).toUpperCase() + capped.slice(1).toLowerCase();
 }
 
-const IMG_W = 1600;
-const IMG_H = 900;
+const CAMERA = window.BoohaMazeCamera, LIGHT = window.BoohaMazeLight, LIFE = window.BoohaMazeLife;
 
 const CURRENT_WEEK_DATA = getCurrentCurriculumWeek();
 const CURRENT_WEEK = getAcademicWeekNumber(CURRENT_WEEK_DATA);
@@ -259,18 +274,11 @@ const GHOST_TRAVEL_BASE_MS = 700;
 const GHOST_TRAVEL_MS_PER_PX = 1.18;
 const ARRIVAL_POPUP_DELAY_MS = 650;
 
-const INTRO_GLOW_MS   = 2600;
-const INTRO_DROP_MS   = 3800;
-const INTRO_HOVER_MS  = 1200;
-const INTRO_SETTLE_MS = 2200;
-const INTRO_TOP_CENTER_START = { ix: IMG_W / 2, iy: -100 };
-const INTRO_HOVER_LAND = { ix: IMG_W / 2, iy: 300 };
-
-// Karasuki tree image-space position & hit radius
-const KR_TREE_IX = 535;
-const KR_TREE_IY = 300;
-const KR_TREE_HIT_R = 52;
-
+// Karasuki tree: middle of its picture, tap radius, and where Booha waits.
+const KR_TREE = { ix: 500, iy: 310, base: 416, w: 196, h: 212, standIX: 520, standIY: 392 };
+const KR_TREE_IX = KR_TREE.ix;
+const KR_TREE_IY = KR_TREE.iy;
+const KR_TREE_HIT_R = 92;
 
 const GHOSTS = [
   'assets/img/booha_ghost.webp',
@@ -296,32 +304,20 @@ const EXTRA_BOOHA_GHOSTS = [
   'assets/img/extra-boo-violet.webp'
 ];
 
-const KR_TREE_IW = 78;
-
 const MONTH_COLORS = window.BoohaSkins.MONTH_COLORS;
 const HALLOWEEN_SEASON = window.BoohaSkins.getSeason('halloween');
 const HALLOWEEN_GLOW = window.BoohaSkins.getSeason('halloween').glow;
 const ACTIVE_SEASON = window.BoohaSkins.getSeason();
 const SEASONAL_VISUALS = window.BoohaSeasonalVisuals;
 
+// The lanterns, on the painting's pixels: This Week at the maze's opening, last
+// and next week (practice) at the sides. standIX/IY is where Booha waits.
+// The week after a fifth Sunday repeats, so a lantern can be missing.
 const CHECKPOINTS = [
-  {w: 1, ix: 514, iy:355},{w: 2, ix:891, iy:402},{w: 3, ix:1156, iy:354},
-  {w: 4, ix: 952, iy:453},{w: 5, ix: 613, iy:352},{w: 6, ix: 624, iy:576},
-  {w: 7, ix:1160, iy:496},{w: 8, ix:1049, iy:369},{w: 9, ix:1025, iy:579},
-  {w:10, ix: 443, iy:478},{w:11, ix:1138, iy:538},{w:12, ix: 761, iy:541},
-  {w:13, ix: 938, iy:354},{w:14, ix: 622, iy:425},{w:15, ix: 894, iy:601},
-  {w:16, ix: 816, iy:393},{w:17, ix:1204, iy:397},{w:18, ix: 471, iy:525},
-  {w:19, ix: 761, iy:354},{w:20, ix:1200, iy:453},{w:21, ix: 716, iy:466},
-  {w:22, ix:825, iy:352},{w:23, ix: 885, iy:484},{w:24, ix: 456, iy:382},
-  {w:25, ix:1010, iy:412},{w:26, ix: 613, iy:482},{w:27, ix:1127, iy:453},
-  {w:28, ix: 559, iy:392},{w:29, ix:846, iy:441},{w:30, ix: 500, iy:438},
-  {w:31, ix: 770, iy:610},{w:32, ix:1032, iy:537},{w:33, ix: 898, iy:352},
-  {w:34, ix: 715, iy:594},{w:35, ix:1092, iy:404},{w:36, ix: 548, iy:470},
-  {w:37, ix:1121, iy:576},{w:38, ix: 696, iy:508},{w:39, ix: 959, iy:541},
-  {w:40, ix: 541, iy:568},{w:41, ix:828, iy:603},{w:42, ix: 800, iy:489},
-  {w:43, ix:1114, iy:329},{w:44, ix: 716, iy:391},{w:45, ix:1039, iy:441},
-  {w:46, ix: 831, iy:602},{w:47, ix: 442, iy:428},{w:48, ix:662, iy:427}
+  { w: CURRENT_WEEK, kind: 'this', ix: 966, iy: 722, standIX: 904, standIY: 708 },
 ];
+if (_lastData.weekId !== CURRENT_WEEK_DATA.weekId) CHECKPOINTS.push({ w: Math.max(1, _lastW), kind: 'last', ix: 437, iy: 690, standIX: 481, standIY: 676 });
+if (_nextData.weekId !== CURRENT_WEEK_DATA.weekId) CHECKPOINTS.push({ w: Math.min(48, _nextW), kind: 'next', ix: 1246, iy: 676, standIX: 1202, standIY: 662 });
 
 function getMonthIndexFromWeekNumber(w){ return Math.max(0,Math.min(11,Math.floor((w-1)/4))); }
 function monthColors(w){ return window.BoohaSkins.monthColorsForWeek(w); }
@@ -378,12 +374,14 @@ function playBgMusic(){
 /* Maze arrival (js/core/maze-arrival.js). Doing the work earns the short,
    quiet path; it is never a gate:
      congrats  Daily Check today + Blitz 3/3, first time this week: one card
-               (with this week's companion); its tap plays the flyover with
-               sound and starts the music, and earns the week.
-     guide     the same, already earned this week: no card, no video; this
-               week's guide flies over the still Maze and its tap is the reward.
+               (with this week's companion); its tap starts the opening and
+               earns the week.
+     guide     the same, already earned this week: no card; this week's guide
+               flies over the still Maze and its tap starts the opening.
      reminder  anything missing: the card names it. Go back, Do the Daily
-               Check now, or Continue anyway (flyover + music every time).
+               Check now, or Continue anyway.
+   The opening is full on the week's first visit and 3 s after that,
+   whichever way the student came in.
    Re-read on every Daily Check record: only a 'done' check counts. */
 let arrivalMode = 'reminder';
 const BLITZ_NAMES = { vocab: ['Words', 'ことば'], sentences: ['Sentences', 'ぶん'], questions: ['Questions', 'しつもん'] };
@@ -576,11 +574,20 @@ function resizeCanvas(){
   canvas.style.width=cssW+'px'; canvas.style.height=cssH+'px';
   canvas.width=Math.round(cssW*dpr); canvas.height=Math.round(cssH*dpr);
   ctx.setTransform(dpr,0,0,dpr,0,0);
+  CAMERA.size(cssW,cssH);
+  if(introPhase==='done')CAMERA.land();
+  followCamera();
+}
+// The painting is a picture under the canvas: moving it costs the iPad little.
+function followCamera(){
+  const v=CAMERA.view(),p=CAMERA.toScreen(0,0);
+  mazeImg.style.transform=`translate(${p.x.toFixed(2)}px,${p.y.toFixed(2)}px) scale(${v.s.toFixed(5)})`;
+  placeLabels();
 }
 
-function getCover(){ const scale=Math.max(cssW/IMG_W,cssH/IMG_H); return{scale,ox:(IMG_W*scale-cssW)/2,oy:(IMG_H*scale-cssH)/2}; }
-function imgToCSS(ix,iy){ const{scale,ox,oy}=getCover(); return{x:ix*scale-ox,y:iy*scale-oy}; }
-function cssToImg(cx,cy){ const{scale,ox,oy}=getCover(); return{ix:Math.round(Math.max(0,Math.min((cx+ox)/scale,IMG_W))),iy:Math.round(Math.max(0,Math.min((cy+oy)/scale,IMG_H)))}; }
+function getCover(){ return {scale:CAMERA.view().s}; }
+function imgToCSS(ix,iy){ return CAMERA.toScreen(ix,iy); }
+function cssToImg(cx,cy){ return CAMERA.toPainting(cx,cy); }
 
 // ── Pre-rendered glow sprite cache (perf) ───────────────────────────────────
 // Building a radial gradient + filling a circle for every trail particle /
@@ -691,52 +698,59 @@ function getWandererImage(w) {
   return ensureDeferredImage(ghostImgs[w.ghostIdx]);
 }
 
-// Tree images
-const karasuki1Img=makeDeferredImage('assets/img/karasuki1-tree.webp');
-const karasuki2Img=makeDeferredImage('assets/img/karasuki2-tree.webp');
+// The Maze's own pictures. Seasonal ones come from js/core/seasonal-backgrounds.js
+// under the same names; if one fails, its everyday picture shows.
+const MAZE_LOOK=(()=>{try{return window.BoohaSeasonalBackgrounds.activeLook({world:'hub'});}catch(_){return null;}})();
+const MAZE_SNOWY=!!MAZE_LOOK;
+function mazeArt(name){
+  const plain=`assets/img/${name}.webp`,seasonal=MAZE_LOOK&&window.BoohaSeasonalBackgrounds.hubSrc(name,MAZE_LOOK);
+  const image=makeDeferredImage(seasonal||plain);
+  if(seasonal)image.addEventListener('error',()=>{image.src=plain;},{once:true});
+  return image;
+}
+const litMazeImg=mazeArt('maze-light'),karasukiImg=mazeArt('maze-karasuki');
+const pathMapImg=makeDeferredImage('assets/img/maze-path-map.webp');
+const lanternImgs={week:makeDeferredImage('assets/img/maze-lantern-week.webp'),practice:makeDeferredImage('assets/img/maze-lantern-practice.webp')};
+LIGHT.use(litMazeImg,pathMapImg);
 // World entrances (Millersburg courthouse): js/core/maze-world-entrances.js
 const mazeEntrances=window.BoohaMazeEntrances||null;
-if(mazeEntrances)mazeEntrances.init({makeImage:makeDeferredImage,ensureImage:ensureDeferredImage,motion:()=>({performanceTier:mazePerfTier,reducedMotion:MAZE_REDUCED_MOTION})});
+if(mazeEntrances)mazeEntrances.init({makeImage:makeDeferredImage,mazeArt,ensureImage:ensureDeferredImage,motion:()=>({performanceTier:mazePerfTier,reducedMotion:MAZE_REDUCED_MOTION})});
 let mazeVisualsRequested=false;
 function requestMazeVisuals(){
   if(mazeVisualsRequested)return;
   mazeVisualsRequested=true;
-  [karasuki1Img,karasuki2Img].forEach(ensureDeferredImage);
+  [litMazeImg,pathMapImg,karasukiImg,lanternImgs.week,lanternImgs.practice].forEach(ensureDeferredImage);
   if(mazeEntrances)mazeEntrances.requestVisuals();
 }
 
-// Karasuki state machine
-let karasukiPhase=0,karasukiBlend=0,karasukiOpacity=1,karasukiLastSwap=0;
-const KARASUKI_SWAP_MS=25000,KARASUKI_FADE_MS=1200,KARASUKI_GONE_MS=15000,KARASUKI_PUFF_MS=1500;
-let karasukiPuffParticles=[];
-
-function spawnKarasukiPuff(cx,cy){
-  karasukiPuffParticles=[];
-  for(let i=0;i<28;i++){
-    const angle=Math.random()*Math.PI*2,speed=1.2+Math.random()*2.8;
-    karasukiPuffParticles.push({x:cx,y:cy,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed-1.5,life:1,size:3+Math.random()*5,color:i%3===0?'#aaffcc':i%3===1?'#dd99ff':'#9933ff'});
-  }
+// How much is lit, and how much was practiced. Read once a second.
+let litGames=0,practiced={last:0,next:0},countsAt=-Infinity;
+function readCounts(now){
+  if(now-countsAt<1000)return;
+  countsAt=now;
+  const curr=window.BoohaCurriculum?.get?.()||'pb';
+  try{litGames=Math.min(9,window.BoohaAdventure.scores.weeklyCompletedFor(curr)||0);}catch(_){litGames=0;}
+  CHECKPOINTS.forEach(cp=>{
+    if(cp.kind==='this')return;
+    try{practiced[cp.kind]=Object.keys(window.BoohaPracticeWeek.results(getWeekSlug(curr,cp.w))).filter(id=>id.startsWith(`${curr}:`)).length;}catch(_){practiced[cp.kind]=0;}
+  });
+  const count=document.getElementById('mazeLitCount');
+  if(count)count.textContent=`今週 ${litGames}/9`;
+  if(mazeStarted&&introPhase==='done')try{sessionStorage.setItem('booha_maze_lit',`${CURRENT_WEEK_DATA.weekStart}|${curr}|${litGames}`);}catch(_){}
 }
-function tickKarasuki(now,cx,cy){
-  if(karasukiLastSwap===0){karasukiLastSwap=now;return;}
-  const el=now-karasukiLastSwap;
-  if(karasukiPhase===0){karasukiOpacity=1;karasukiBlend=0;if(el>=KARASUKI_SWAP_MS){karasukiPhase=1;karasukiLastSwap=now;}}
-  else if(karasukiPhase===1){karasukiBlend=Math.min(el/KARASUKI_FADE_MS,1);if(karasukiBlend>=1){karasukiPhase=2;karasukiLastSwap=now;}}
-  else if(karasukiPhase===2){karasukiOpacity=1;karasukiBlend=1;if(el>=KARASUKI_SWAP_MS){karasukiPhase=3;karasukiLastSwap=now;}}
-  else if(karasukiPhase===3){karasukiBlend=Math.max(1-el/KARASUKI_FADE_MS,0);if(karasukiBlend<=0){karasukiPhase=4;karasukiLastSwap=now;}}
-  else if(karasukiPhase===4){karasukiOpacity=Math.max(1-el/KARASUKI_PUFF_MS,0);if(el>50&&karasukiPuffParticles.length===0)spawnKarasukiPuff(cx,cy);if(karasukiOpacity<=0){karasukiPhase=5;karasukiLastSwap=now;karasukiOpacity=0;}}
-  else if(karasukiPhase===5){karasukiOpacity=0;if(el>=KARASUKI_GONE_MS){karasukiPhase=6;karasukiLastSwap=now;}}
-  else if(karasukiPhase===6){karasukiOpacity=Math.min(el/KARASUKI_PUFF_MS,1);if(karasukiOpacity>=1){karasukiPhase=0;karasukiLastSwap=now;karasukiPuffParticles=[];}}
-  for(const p of karasukiPuffParticles){p.x+=p.vx;p.y+=p.vy;p.vy+=0.04;p.life-=0.018;}
-  karasukiPuffParticles=karasukiPuffParticles.filter(p=>p.life>0);
+// Back from a game: the light starts where the student last saw it.
+function lastLitGames(){
+  try{
+    const [week,curr,n]=String(sessionStorage.getItem('booha_maze_lit')||'').split('|');
+    return week===CURRENT_WEEK_DATA.weekStart&&curr===(window.BoohaCurriculum?.get?.()||'pb')?Number(n)||0:null;
+  }catch(_){return null;}
 }
 
 // State
 let mazeStarted=false,activeWeek=CURRENT_WEEK,ghostLocked=false;
-let introPhase='idle',introGlowStart=0,introDropStart=0,introHoverStart=0,introSettleStart=0;
-let introHoverIX=0,introHoverIY=0;
+let introPhase='idle';   // idle -> opening -> done
 const startCP=CHECKPOINTS.find(c=>c.w===CURRENT_WEEK);
-let ghostIX=INTRO_TOP_CENTER_START.ix,ghostIY=INTRO_TOP_CENTER_START.iy;
+let ghostIX=startCP.standIX,ghostIY=startCP.standIY;
 let ghostSrcIX=ghostIX,ghostSrcIY=ghostIY,ghostDstIX=ghostIX,ghostDstIY=ghostIY;
 let ghostT=1,ghostAnimStart=0,ghostTravelMs=GHOST_TRAVEL_MAX_MS,pendingPopupCP=null,ghostVisible=false;
 
@@ -747,13 +761,7 @@ let pendingEntrance=null;
 
 let trail=[];
 
-const CP_FAIRIES=CHECKPOINTS.map(()=>Array.from({length:8},(_,i)=>({
-  angle:(i/8)*Math.PI*2+Math.random()*.5,orbit:11+Math.random()*10,speed:.35+Math.random()*.5,
-  phase:Math.random()*Math.PI*2,size:.9+Math.random()*1.1,twinkleSpeed:1.9+Math.random()*2.4,
-  twinklePhase:Math.random()*Math.PI*2,useSecondary:i%3===2
-})));
-
-let rafHandle=null;
+let rafHandle=null,houseAway=false;
 
 // The Maze saves the week it left from as a number (47). The games page saves
 // its own name ("pb_dec_w3"). Both come back as the week number.
@@ -762,6 +770,13 @@ function weekNumberFrom(saved){
   if(!m)return parseInt(saved||'',10);
   const month=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(m[1]);
   return month<0?NaN:month*4+Math.min(4,Number(m[2]));
+}
+
+// Where Booha waits for the world whose spot was saved on leaving, or null.
+function standAt(ix,iy){
+  if(ix===KR_TREE_IX&&iy===KR_TREE_IY)return{ix:KR_TREE.standIX,iy:KR_TREE.standIY};
+  const ent=mazeEntrances&&mazeEntrances.ENTRANCES.find(e=>e.ix===ix&&e.iy===iy&&mazeEntrances.isShown(e));
+  return ent?{ix:ent.standIX,iy:ent.standIY}:null;
 }
 
 function restoreMazeFromCheckpoint(){
@@ -780,14 +795,8 @@ function restoreMazeFromCheckpoint(){
   if(OPEN_WEEKS.includes(returnWeek))activeWeek=returnWeek;
   else activeWeek=CURRENT_WEEK;
   const cp=CHECKPOINTS.find(c=>c.w===activeWeek)||startCP;
-  // Use stored exact position (tree coords) if available, otherwise fall back to week CP.
-  // A tab that left through the retired Homework (979,305) or Juku (757,305) tree
-  // lands on its week checkpoint instead. Remove a spot from this list before a
-  // new tree reuses it, or returns from that tree will land on the checkpoint too.
-  const RETIRED_TREE_SPOTS=[[979,305],[757,305]];
-  const fromRetiredTree=RETIRED_TREE_SPOTS.some(([x,y])=>returnIX===x&&returnIY===y);
-  const spawnIX=(!fromRetiredTree&&Number.isInteger(returnIX)&&returnIX>0)?returnIX:cp.ix;
-  const spawnIY=(!fromRetiredTree&&Number.isInteger(returnIY)&&returnIY>0)?returnIY:cp.iy;
+  // Back from a world: Booha waits at its door. Anything else: at the week's lantern.
+  const {ix:spawnIX,iy:spawnIY}=standAt(returnIX,returnIY)||{ix:cp.standIX,iy:cp.standIY};
   mazeStarted=true;mazeLaunched=true;videoPlayed=true;o2shown=true;
   introPhase='done';ghostVisible=true;
   ghostIX=spawnIX;ghostIY=spawnIY;ghostSrcIX=spawnIX;ghostSrcIY=spawnIY;ghostDstIX=spawnIX;ghostDstIY=spawnIY;ghostT=1;pendingPopupCP=null;pendingKarasuki=false;pendingEntrance=null;
@@ -795,8 +804,8 @@ function restoreMazeFromCheckpoint(){
   closePopup();
   krPrompt.classList.remove('show','visible');krPromptScrim.classList.remove('show','active');
   
-  app.classList.remove('inTransition');
-  karasukiLastSwap=performance.now();
+  app.classList.remove('inTransition');app.classList.add('mazeOpen');
+  LIGHT.start(lastLitGames());
   requestMazeVisuals();
   resizeCanvas();buildWanderers();startLoop();
   bgMusic.loop=true;bgMusic.volume=.65;
@@ -1073,7 +1082,7 @@ function drawWanderers(nowMs){
     const gR=GHOST_SIZE/2,gx=w.cx,gy=w.cy;
     
     // Mirror the active ghost's continuous scale — all ghosts stay proportional on every device.
-    const _wScale = Math.min(1, Math.max(0.30, cssW / IMG_W));
+    const _wScale = Math.min(1, Math.max(0.45, getCover().scale * .85));
     const drawR   = gR * _wScale;
     
     const colorKey = w.kind === 'extra'
@@ -1210,76 +1219,61 @@ function queueArrivalPopup(openPopup){
   },ARRIVAL_POPUP_DELAY_MS);
 }
 
-function drawTrees(now){
-  if(!mazeStarted)return;
-  const sec=now/1000;
-  const{scale:cvScale}=getCover();
-  function treeRect(img,ix,iy,targetIW){
-    const{x,y}=imgToCSS(ix,iy);const nat=img.naturalWidth&&img.naturalHeight?img.naturalWidth/img.naturalHeight:1;
-    const w=targetIW*cvScale;return{x,y,w,h:w/nat};
-  }
+// The camera's view as a canvas transform: inside, everything is in painting pixels.
+function inPainting(draw){
+  const v=CAMERA.view();
+  ctx.save();ctx.translate(cssW/2,cssH/2);ctx.scale(v.s,v.s);ctx.translate(-v.x,-v.y);
+  draw();
+  ctx.restore();
+}
+// Low power and reduced motion keep the picture and drop the restless parts.
+function mazeIsCalm(){ return mazePerfTier==='low'||MAZE_REDUCED_MOTION; }
 
-  // Karasuki tree
-  {
-    const refImg=karasuki1Img.complete&&karasuki1Img.naturalWidth>0?karasuki1Img:karasuki2Img.complete&&karasuki2Img.naturalWidth>0?karasuki2Img:null;
-    const{x:cx,y:cy}=imgToCSS(535,300);let drawW=KR_TREE_IW*cvScale,drawH=drawW;if(refImg)drawH=drawW/(refImg.naturalWidth/refImg.naturalHeight);
-    tickKarasuki(now,cx,cy);
-    const flicker=.82+.18*Math.sin(sec*7.3)*Math.sin(sec*4.1+.7);const pulse=.5+.5*Math.sin(sec*.85),pulse2=.5+.5*Math.sin(sec*1.7+2.0);const kOp=karasukiOpacity;
-    ctx.save();
-    if(kOp>0){
-      ctx.globalAlpha=(.18+pulse*.06)*kOp;const sg=ctx.createRadialGradient(cx,cy+drawH*.42,0,cx,cy+drawH*.42,drawW*1.2);sg.addColorStop(0,'rgba(40,0,60,.75)');sg.addColorStop(1,'transparent');ctx.fillStyle=sg;ctx.beginPath();ctx.ellipse(cx,cy+drawH*.44,drawW*.8,drawH*.17,0,0,Math.PI*2);ctx.fill();
-      ctx.globalAlpha=(.07+pulse*.04)*flicker*kOp;const s1=ctx.createRadialGradient(cx,cy,0,cx,cy,drawW*2.6);s1.addColorStop(0,'#6600aa');s1.addColorStop(.45,'#330066');s1.addColorStop(1,'transparent');ctx.fillStyle=s1;ctx.beginPath();ctx.arc(cx,cy,drawW*2.6,0,Math.PI*2);ctx.fill();
-      ctx.globalAlpha=(.13+pulse2*.10)*flicker*kOp;const s2=ctx.createRadialGradient(cx,cy-drawH*.2,0,cx,cy-drawH*.2,drawW*1.4);s2.addColorStop(0,'#44ff66');s2.addColorStop(.4,'#00aa33');s2.addColorStop(1,'transparent');ctx.fillStyle=s2;ctx.beginPath();ctx.arc(cx,cy-drawH*.2,drawW*1.4,0,Math.PI*2);ctx.fill();
-      ctx.globalAlpha=(.20+pulse*.14)*flicker*kOp;const s3=ctx.createRadialGradient(cx,cy-drawH*.25,0,cx,cy-drawH*.25,drawW*.68);s3.addColorStop(0,'#ddaaff');s3.addColorStop(.4,'#8833cc');s3.addColorStop(1,'transparent');ctx.fillStyle=s3;ctx.beginPath();ctx.arc(cx,cy-drawH*.25,drawW*.68,0,Math.PI*2);ctx.fill();
-      for(let i=0;i<5;i++){const wt=((sec*.22+i*.2)%1);const wx=cx+Math.sin(sec*1.4+i*1.25)*drawW*.6;const wy=(cy+drawH*.3)-wt*drawH*1.3;const wa=(wt<.2?wt/.2:wt>.7?(1-wt)/.3:1)*kOp;ctx.globalAlpha=wa*.22*flicker;const wg=ctx.createRadialGradient(wx,wy,0,wx,wy,10+Math.sin(sec+i)*3);wg.addColorStop(0,i%2===0?'#88ffaa':'#cc88ff');wg.addColorStop(1,'transparent');ctx.fillStyle=wg;ctx.beginPath();ctx.arc(wx,wy,10+Math.sin(sec+i)*3,0,Math.PI*2);ctx.fill();}
-      const crossR=karasukiPhase===4?drawW*(.80+(1-kOp)*2.5):karasukiPhase===6?drawW*(.80+(1-kOp)*2.5):drawW*.80;
-      for(let i=0;i<4;i++){const angle=(i/4)*Math.PI*2+sec*.55,twinkle=.3+.7*Math.abs(Math.sin(sec*1.8+i*.9));const r=crossR*(1+.12*Math.sin(sec*.6+i));const fx=cx+Math.cos(angle)*r,fy=(cy-drawH*.2)+Math.sin(angle)*r*.7;ctx.globalAlpha=twinkle*.50*flicker*kOp;ctx.strokeStyle=i%2===0?'#aaffcc':'#dd99ff';ctx.lineWidth=1.0;ctx.shadowBlur=8;ctx.shadowColor=i%2===0?'#00ff66':'#9933ff';const sl=3+twinkle*2.8;ctx.beginPath();ctx.moveTo(fx,fy-sl);ctx.lineTo(fx,fy+sl);ctx.moveTo(fx-sl,fy);ctx.lineTo(fx+sl,fy);ctx.stroke();ctx.shadowBlur=0;}
-      if(karasuki1Img.complete&&karasuki1Img.naturalWidth>0&&karasukiBlend<1){ctx.globalAlpha=(1-karasukiBlend)*kOp;ctx.drawImage(karasuki1Img,cx-drawW/2,cy-drawH/2,drawW,drawH);}
-      if(karasuki2Img.complete&&karasuki2Img.naturalWidth>0&&karasukiBlend>0){ctx.globalAlpha=karasukiBlend*kOp;ctx.drawImage(karasuki2Img,cx-drawW/2,cy-drawH/2,drawW,drawH);}
-    }
-    for(const p of karasukiPuffParticles){drawGlow(p.x,p.y,p.size*2,p.color,p.life*.7);ctx.globalAlpha=p.life*.9;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(p.x,p.y,p.size*.3,0,Math.PI*2);ctx.fill();}
-    ctx.globalAlpha=1;ctx.restore();
-  }
-
-  // World entrances (Millersburg courthouse)
-  if(mazeEntrances)mazeEntrances.draw(ctx,now,imgToCSS,cvScale);
+let sceneLast=0;
+function drawScene(now,seasonSparks){
+  const dt=sceneLast?Math.min(.05,(now-sceneLast)/1000):0;sceneLast=now;
+  const calm=mazeIsCalm(),busy=!!(mazeEntrances&&mazeEntrances.artNow('talkHouse'));
+  // The light waits until the opening is nearly over, so it can be seen running.
+  const hold=introPhase==='opening'&&CAMERA.progress(now)<.66;
+  inPainting(()=>{
+    LIGHT.draw(ctx,now,dt,{games:litGames,hold,still:MAZE_REDUCED_MOTION});
+    LIFE.karasuki(ctx,{x:KR_TREE.ix,base:KR_TREE.base,h:KR_TREE.h},now,calm);
+    if(karasukiImg.complete&&karasukiImg.naturalWidth)ctx.drawImage(karasukiImg,KR_TREE.ix-KR_TREE.w/2,KR_TREE.base-KR_TREE.h,KR_TREE.w,KR_TREE.h);
+    LIFE.karasukiDoor(ctx,{x:KR_TREE.ix,base:KR_TREE.base,h:KR_TREE.h},now,calm);
+  });
+  // World entrances (Millersburg courthouse, Talk Time House)
+  if(mazeEntrances)mazeEntrances.draw(ctx,now,imgToCSS,getCover().scale);
+  inPainting(()=>{
+    const house=mazeEntrances&&mazeEntrances.ENTRANCES.find(e=>e.id==='talkHouse');
+    if(house&&mazeEntrances.isShown(house)&&!busy)LIFE.house(ctx,{x:house.ix,base:house.iy+88,w:house.iw,h:176},MAZE_LOOK||'default',now,calm);
+    LIFE.mist(ctx,now,MAZE_SNOWY,calm);
+    CHECKPOINTS.forEach(cp=>{
+      const thisWeek=cp.kind==='this';
+      LIFE.lantern(ctx,thisWeek?lanternImgs.week:lanternImgs.practice,thisWeek?'this':'practice',cp.ix,cp.iy,now,calm,seasonSparks(cp));
+      if(!thisWeek)LIFE.fireflies(ctx,practiced[cp.kind],cp.ix,cp.iy,cp.kind==='last'?1:-1,now,calm);
+    });
+    LIGHT.drawSparks(ctx,dt,LIFE.glow);
+  });
   // Every room of the Talk Time House is lit: its show starts once the Maze is calm.
-  if(window.BoohaTalkHouseEnding)BoohaTalkHouseEnding.tick(mazeLaunched&&introPhase==='done'&&!ghostLocked&&!popupOpen(),imgToCSS,cvScale,MAZE_REDUCED_MOTION);
+  if(window.BoohaTalkHouseEnding)BoohaTalkHouseEnding.tick(mazeLaunched&&introPhase==='done'&&!ghostLocked&&!popupOpen(),imgToCSS,getCover().scale,MAZE_REDUCED_MOTION);
 }
 
 function drawFrame(now){
   ctx.clearRect(0,0,cssW,cssH);
   if(!mazeStarted)return;
-  const sec=now/1000,cpState={};
+  const sec=now/1000;
+  readCounts(now);
 
-  if(introPhase==='allGlow'){
-    const el=now-introGlowStart,showEnd=INTRO_GLOW_MS*.62;
-    let baseA=el<showEnd?1:Math.max(0,1-(el-showEnd)/(INTRO_GLOW_MS-showEnd));
-    CHECKPOINTS.forEach(cp=>{cpState[cp.w]={alpha:OPEN_WEEKS.includes(cp.w)?1:baseA*.78,extra:1.5};});
-    if(el>=INTRO_GLOW_MS){introPhase='dropping';introDropStart=now;ghostIX=INTRO_TOP_CENTER_START.ix;ghostIY=INTRO_TOP_CENTER_START.iy;ghostVisible=true;setTravelLock(true);}
-  } else if(introPhase==='dropping'){
-    OPEN_WEEKS.forEach(w=>{cpState[w]={alpha:1,extra:1.0};});
-    const prog=Math.min((now-introDropStart)/INTRO_DROP_MS,1);const et=easeOutCubic(prog);const sway=Math.sin(prog*Math.PI)*30;
-    ghostIX=INTRO_TOP_CENTER_START.ix+sway;ghostIY=INTRO_TOP_CENTER_START.iy+(INTRO_HOVER_LAND.iy-INTRO_TOP_CENTER_START.iy)*et;
-    if(Math.random()<.25)addTrail(ghostIX,ghostIY);
-    if(prog>=1){introHoverIX=ghostIX;introHoverIY=ghostIY;introPhase='hovering';introHoverStart=now;}
-  } else if(introPhase==='hovering'){
-    OPEN_WEEKS.forEach(w=>{cpState[w]={alpha:1,extra:1.0};});
-    const prog=Math.min((now-introHoverStart)/INTRO_HOVER_MS,1);
-    ghostIX=introHoverIX;ghostIY=introHoverIY;
-    if(prog>=1){introPhase='settling';introSettleStart=now;}
-  } else if(introPhase==='settling'){
-    OPEN_WEEKS.forEach(w=>{cpState[w]={alpha:1,extra:1.0};});
-    const prog=Math.min((now-introSettleStart)/INTRO_SETTLE_MS,1);const et=easeInOutCubic(prog);
-    ghostIX=introHoverIX+(startCP.ix-introHoverIX)*et;ghostIY=introHoverIY+(startCP.iy-introHoverIY)*et;
-    if(Math.random()<.22)addTrail(ghostIX,ghostIY);
-    if(prog>=1){
-      introPhase='done';ghostIX=startCP.ix;ghostIY=startCP.iy;ghostSrcIX=ghostIX;ghostSrcIY=ghostIY;ghostDstIX=ghostIX;ghostDstIY=ghostIY;ghostT=1;
-      addGhostFlightBurst(ghostIX,ghostIY,20);
-      queueArrivalPopup(()=>showPopupAtCP(startCP));
-    }
+  if(introPhase==='opening'){
+    const q=CAMERA.progress(now);
+    CAMERA.update(now);followCamera();
+    // Booha comes in over the trees and lands beside the This Week lantern.
+    const from={ix:1330,iy:150},f=Math.max(0,Math.min(1,(q-.42)/.5)),et=easeInOutCubic(f);
+    ghostVisible=f>0;
+    ghostIX=from.ix+(startCP.standIX-from.ix)*et;ghostIY=from.iy+(startCP.standIY-from.iy)*et-Math.sin(et*Math.PI)*22;
+    if(f>0&&f<1&&Math.random()<.3)addTrail(ghostIX,ghostIY);
+    if(!CAMERA.isOpening())endOpening();
   } else if(introPhase==='done'){
-    OPEN_WEEKS.forEach(w=>{cpState[w]={alpha:1,extra:0};});
     if(ghostT<1){
       const el=now-ghostAnimStart;ghostT=Math.min(el/ghostTravelMs,1);const et=ease(ghostT);
       ghostIX=ghostSrcIX+(ghostDstIX-ghostSrcIX)*et;ghostIY=ghostSrcIY+(ghostDstIY-ghostSrcIY)*et;
@@ -1302,8 +1296,10 @@ function drawFrame(now){
     }
   }
 
-  // ── Layer 1: trees (behind everything) ──────────────────────────────────
-  drawTrees(now);
+  // ── Layer 1: the lit path, the worlds and the lanterns ──────────────────
+  const activeSeason = window.BoohaSkins.getSeason(window.BoohaSkins.seasonIdForDate?.()) || ACTIVE_SEASON;
+  const activeSeasonPhase = currentSeasonPhase(now);
+  drawScene(now,cp=>seasonLanternSparks(cp,activeSeason,activeSeasonPhase));
 
   // ── Layer 2: trail particles ─────────────────────────────────────────────
   for(let i=trail.length-1;i>=0;i--){
@@ -1314,55 +1310,7 @@ function drawFrame(now){
   }
   trail=trail.filter(p=>p.life>0);
 
-  // ── Layer 3: checkpoint orbs ─────────────────────────────────────────────
-  const{scale:coverScale}=getCover();
-  
- // Ghost size scales continuously with viewport width vs reference image width (1600px).
-  // Clamped: min 30% of base on tiny phones, max 100% on desktop.
-  const _ghostScale  = Math.min(1, Math.max(0.30, cssW / IMG_W));
-  const baseGhostR   = GHOST_SIZE / 2;
-  const activeGhostR = baseGhostR * _ghostScale;
-  const activeSeason = window.BoohaSkins.getSeason(window.BoohaSkins.seasonIdForDate?.()) || ACTIVE_SEASON;
-  const activeSeasonPhase = currentSeasonPhase(now);
-
-  CHECKPOINTS.forEach((cp,cpIdx)=>{
-    const state=cpState[cp.w];if(!state||state.alpha<=.01)return;
-    const{x,y}=imgToCSS(cp.ix,cp.iy);const col1=monthPrimary(cp.w),col2=monthSecondary(cp.w);
-    const pulse=.5+.5*Math.sin(sec*2.1+cp.w*.73),pulse2=.5+.5*Math.sin(sec*1.35+cp.w*.41+1.3);
-    const baseR=7,glowR=baseR+pulse*3.5*(1+state.extra*.6),alpha=state.alpha;
-    ctx.save();
-    const halloween = document.documentElement.dataset.season === 'halloween';
-    const christmas = document.documentElement.dataset.season === 'christmas';
-    const hallowCP = halloween && getMonthIndexFromWeekNumber(cp.w) === 9;
-    const christmasCP = christmas && activeSeason?.checkpointSparkWeeks?.includes(cp.w);
-    const seasonalSparkCP = hallowCP || christmasCP;
-    const hk = hallowCP ? .55 : 1;
-    const sparkColors = SEASONAL_VISUALS.checkpointSparkColors(activeSeason, cp.w, [col1, col2], activeSeasonPhase);
-    if(hallowCP){
-      ctx.globalCompositeOperation = 'lighter';
-      drawGlow(x,y,glowR*4.9,HALLOWEEN_GLOW.lime,alpha*(.06+pulse*.04));
-    }
-    ctx.globalAlpha=alpha*(.14+pulse*.10)*hk;const hazeR=glowR*4.5,haze=ctx.createRadialGradient(x,y,0,x,y,hazeR);haze.addColorStop(0,col1);haze.addColorStop(.5,col1);haze.addColorStop(1,'transparent');ctx.fillStyle=haze;ctx.beginPath();ctx.arc(x,y,hazeR,0,Math.PI*2);ctx.fill();
-    ctx.globalAlpha=alpha*(.10+pulse2*.09)*hk;const haze2=ctx.createRadialGradient(x+glowR*.3,y-glowR*.2,0,x,y,hazeR*.8);haze2.addColorStop(0,col2);haze2.addColorStop(.5,col2);haze2.addColorStop(1,'transparent');ctx.fillStyle=haze2;ctx.beginPath();ctx.arc(x,y,hazeR*.8,0,Math.PI*2);ctx.fill();
-    if(hallowCP) ctx.globalCompositeOperation = 'source-over';
-    ctx.globalAlpha=alpha*(.48+pulse2*.22);const midR=glowR*2.0,midG=ctx.createRadialGradient(x,y,glowR*.28,x,y,midR);midG.addColorStop(0,'transparent');midG.addColorStop(.35,col1);midG.addColorStop(.65,col2);midG.addColorStop(1,'transparent');ctx.fillStyle=midG;ctx.beginPath();ctx.arc(x,y,midR,0,Math.PI*2);ctx.fill();
-    ctx.globalAlpha=alpha*(.85+pulse*.15);const coronaR=glowR*1.10,corona=ctx.createRadialGradient(x,y,0,x,y,coronaR);corona.addColorStop(0,'#fff');corona.addColorStop(hallowCP ? .5 : .2,col1);corona.addColorStop(hallowCP ? .85 : .62,col2);corona.addColorStop(1,'transparent');ctx.fillStyle=corona;ctx.beginPath();ctx.arc(x,y,coronaR,0,Math.PI*2);ctx.fill();
-    ctx.globalAlpha=alpha*(.95+pulse*.05);ctx.shadowBlur=24;ctx.shadowColor=col1;ctx.fillStyle=col1;ctx.beginPath();ctx.arc(x,y,glowR*.44,0,Math.PI*2);ctx.fill();ctx.shadowBlur=14;ctx.shadowColor=col2;ctx.fillStyle=col2;ctx.beginPath();ctx.arc(x,y,glowR*.26,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
-    ctx.globalAlpha=alpha;const coreG=ctx.createRadialGradient(x,y,0,x,y,glowR*.16);coreG.addColorStop(0,'rgba(255,255,255,1)');coreG.addColorStop(.7,'rgba(255,255,255,.75)');coreG.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=coreG;ctx.beginPath();ctx.arc(x,y,glowR*.16,0,Math.PI*2);ctx.fill();
-    ctx.globalAlpha=alpha*(.42+pulse*.30);ctx.strokeStyle='rgba(255,255,255,0.95)';ctx.lineWidth=.9;ctx.shadowBlur=9;ctx.shadowColor=col1;
-    const starLen=glowR*(.72+pulse*.28),dL=starLen*.38;
-    ctx.beginPath();ctx.moveTo(x,y-starLen*.18);ctx.lineTo(x,y-starLen);ctx.moveTo(x,y+starLen*.18);ctx.lineTo(x,y+starLen);ctx.moveTo(x-starLen*.18,y);ctx.lineTo(x-starLen,y);ctx.moveTo(x+starLen*.18,y);ctx.lineTo(x+starLen,y);ctx.moveTo(x-dL*.1,y-dL*.1);ctx.lineTo(x-dL,y-dL);ctx.moveTo(x+dL*.1,y-dL*.1);ctx.lineTo(x+dL,y-dL);ctx.moveTo(x-dL*.1,y+dL*.1);ctx.lineTo(x-dL,y+dL);ctx.moveTo(x+dL*.1,y+dL*.1);ctx.lineTo(x+dL,y+dL);ctx.stroke();ctx.shadowBlur=0;
-    CP_FAIRIES[cpIdx].forEach((f,fi)=>{
-      const angle=f.angle+sec*f.speed,twinkle=.35+.65*Math.abs(Math.sin(sec*f.twinkleSpeed+f.twinklePhase));
-      const r=f.orbit*coverScale*(.82+state.extra*.08)*(.92+.08*Math.sin(sec*1.1+f.phase));
-      const fx=x+Math.cos(angle)*r,fy=y+Math.sin(angle)*r*.84;
-      const fColor=seasonalSparkCP && sparkColors.length ? sparkColors[fi%sparkColors.length] : (f.useSecondary?col2:col1),fAlpha=twinkle*alpha*(.70+state.extra*.15),fSize=f.size*coverScale*(.65+twinkle*.45);
-      drawGlow(fx,fy,fSize*3.2,fColor,fAlpha*.42);
-      ctx.globalAlpha=fAlpha;ctx.strokeStyle='#fff';ctx.lineWidth=fSize*.55;ctx.shadowBlur=6;ctx.shadowColor=fColor;const sl=fSize*1.9;ctx.beginPath();ctx.moveTo(fx,fy-sl);ctx.lineTo(fx,fy+sl);ctx.moveTo(fx-sl,fy);ctx.lineTo(fx+sl,fy);ctx.stroke();
-      ctx.globalAlpha=fAlpha;ctx.fillStyle='#fff';ctx.shadowBlur=5;ctx.shadowColor=fColor;ctx.beginPath();ctx.arc(fx,fy,fSize*.48,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
-    });
-    ctx.globalAlpha=1;ctx.restore();
-  });
+  const activeGhostR = Math.max(15, 25 * getCover().scale);
 
   // ── Layer 4: wandering ghosts (on top of orbs & trees) ──────────────────
   tickWanderers(now);
@@ -1391,6 +1339,17 @@ function drawFrame(now){
     ctx.restore();
   }
 
+}
+
+// Seasonal colors in the lanterns' sparks, on their own weeks only: October's
+// Halloween weeks and December's Christmas weeks. Null: the lantern's own color.
+function seasonLanternSparks(cp,activeSeason,activeSeasonPhase){
+  const season=document.documentElement.dataset.season;
+  const halloween=season==='halloween'&&getMonthIndexFromWeekNumber(cp.w)===9;
+  const christmas=season==='christmas'&&activeSeason?.checkpointSparkWeeks?.includes(cp.w);
+  if(!halloween&&!christmas)return null;
+  const col1=monthPrimary(cp.w),col2=monthSecondary(cp.w);
+  return SEASONAL_VISUALS.checkpointSparkColors(activeSeason, cp.w, [col1, col2], activeSeasonPhase);
 }
 
 // Season phase ("first-snow", "lights-on") is date-based. Re-check it a few
@@ -1442,6 +1401,10 @@ function loop(now){
   rafHandle=null;
   if(pageHidden)return;
   const isPopupOpen=popupOpen();
+  // The Talk Time House has left for its show: one frame without it, then still.
+  const away=mazeEntrances?.artNow('talkHouse')?.src===null;
+  if(away&&!houseAway&&isPopupOpen)drawFrame(now);
+  houseAway=away;
   if(isPopupOpen)worldPerf.pause();
   else updateMazePerfTier(now);
   if(!isPopupOpen&&worldPerf.shouldRender(now))drawFrame(now);
@@ -1452,7 +1415,7 @@ function startLoop(){scheduleMazeFrame();}
 worldPerf.enableOverlay(() => ({
   dpr: Math.min(window.devicePixelRatio || 1, mazeDprCap()),
   loadedRoomImageCount: mazeImg.complete && mazeImg.naturalWidth > 0 ? 1 : 0,
-  loadedCharacterImageCount: [...ghostImgs, ...extraGhostImgs, ...seasonalVisitorImgs.values(), equippedMazeImg, karasuki1Img, karasuki2Img]
+  loadedCharacterImageCount: [...ghostImgs, ...extraGhostImgs, ...seasonalVisitorImgs.values(), equippedMazeImg, litMazeImg, karasukiImg, lanternImgs.week, lanternImgs.practice]
     .filter(image => image && image.complete && image.naturalWidth > 0).length,
   decodedImageMemoryBytes: 0,
   wandererCacheUsageBytes: 0,
@@ -1463,7 +1426,7 @@ worldPerf.enableOverlay(() => ({
   averageFps: worldPerf.metrics().windowFps,
 }));
 
-const HIT_R=40;
+const HIT_R=50;
 function hitTest(clientX,clientY){
   const rect=canvas.getBoundingClientRect();const cx=clientX-rect.left,cy=clientY-rect.top;const{ix,iy}=cssToImg(cx,cy);
   const pool=CHECKPOINTS.filter(c=>OPEN_WEEKS.includes(c.w));
@@ -1482,7 +1445,7 @@ function startGhostTravelToKRTree(){
   pendingPopupCP=null;
   pendingEntrance=null;
   pendingKarasuki=true;
-  beginGhostTravel(KR_TREE_IX,KR_TREE_IY);
+  beginGhostTravel(KR_TREE.standIX,KR_TREE.standIY);
 }
 
 // World entrance under a tap, unless a week checkpoint is closer to it.
@@ -1500,7 +1463,7 @@ function startGhostTravelToEntrance(ent){
   pendingPopupCP=null;
   pendingKarasuki=false;
   pendingEntrance=ent;
-  beginGhostTravel(ent.ix,ent.iy);
+  beginGhostTravel(ent.standIX,ent.standIY);
 }
 // Arrival opens the door popup: locked (steps still to do) or open (ENTER).
 function arriveAtEntrance(ent){
@@ -1527,8 +1490,8 @@ function leaveForEntrance(ent){
 
 canvas.addEventListener('click',e=>{
   if(!mazeStarted)return;
+  if(introPhase==='opening'){skipOpening();return;}
   if(ghostLocked||popupOpen())return;
-  if(['allGlow','dropping','hovering','settling'].includes(introPhase))return;
   
   const cp=hitTest(e.clientX,e.clientY);
   if(hitKarasukiTree(e.clientX,e.clientY,cp)){ startGhostTravelToKRTree(); return; }
@@ -1538,8 +1501,8 @@ canvas.addEventListener('click',e=>{
 });
 canvas.addEventListener('touchend',e=>{
   if(!mazeStarted)return;
+  if(introPhase==='opening'){skipOpening();return;}
   if(ghostLocked||popupOpen())return;
-  if(['allGlow','dropping','hovering','settling'].includes(introPhase))return;
   if(!e.changedTouches.length)return;
   const t0=e.changedTouches[0];
   
@@ -1552,10 +1515,38 @@ canvas.addEventListener('touchend',e=>{
 function startGhostTravel(cp){
   if(ghostLocked)return;closePopup();
   pendingKarasuki=false;pendingEntrance=null;
-  activeWeek=cp.w;pendingPopupCP=cp;beginGhostTravel(cp.ix,cp.iy);
+  activeWeek=cp.w;pendingPopupCP=cp;beginGhostTravel(cp.standIX,cp.standIY);
 }
 
 
+
+// The names are buttons too, for keyboards and screen readers.
+const mazeLabels=document.getElementById('mazeLabels');
+function labelSpot(id){
+  const cp=CHECKPOINTS.find(c=>c.kind===id);
+  if(cp)return{cp,x:cp.ix,y:cp.iy+LIFE.LANTERNS[cp.kind==='this'?'this':'practice'].h/2+2};
+  if(id==='karasuki')return{x:KR_TREE.ix,y:KR_TREE.base-KR_TREE.h-2};
+  const ent=mazeEntrances&&mazeEntrances.ENTRANCES.find(e=>e.id===id&&mazeEntrances.isShown(e));
+  return ent?{ent,x:ent.ix+(ent.labelDX||0),y:ent.iy-ent.labelUp}:null;
+}
+function placeLabels(){
+  mazeLabels.querySelectorAll('.mzLabel').forEach(label=>{
+    const spot=labelSpot(label.dataset.spot);
+    label.hidden=!spot;
+    if(!spot)return;
+    const p=CAMERA.toScreen(spot.x,spot.y);
+    label.style.transform=`translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,${spot.cp?'0':'-100%'})`;
+  });
+}
+mazeLabels.addEventListener('click',e=>{
+  const label=e.target.closest('.mzLabel');
+  if(!label||!mazeStarted||introPhase!=='done'||ghostLocked||popupOpen())return;
+  const spot=labelSpot(label.dataset.spot);
+  if(!spot)return;
+  if(spot.cp)startGhostTravel(spot.cp);
+  else if(spot.ent)startGhostTravelToEntrance(spot.ent);
+  else startGhostTravelToKRTree();
+});
 
 function showPopupAtCP(cp){
   // Only last, this and next week are ever open. Week numbers start again at 1
@@ -1671,8 +1662,8 @@ returnBtn.addEventListener('click',()=>{
 document.getElementById('dcNowBtn')?.addEventListener('click',()=>{window.BoohaDailyCheckReminder?.open();});
 
 let videoPlayed=false;
-/* The Karasuki tree video plays on the first visit of the week
-   (js/core/intro-videos.js). The Maze flyover follows js/core/maze-arrival.js. */
+/* World intros, and the Maze's full opening, play on the first visit of the
+   week (js/core/intro-videos.js). */
 function introDue(id){return !window.BoohaIntroVideos||BoohaIntroVideos.shouldPlay(id);}
 function introSeen(id){if(window.BoohaIntroVideos)BoohaIntroVideos.markSeen(id);}
 
@@ -1690,7 +1681,7 @@ function armMusicOnFirstGesture(){
 }
 
 // One tap: congratulations ("Enter the Maze") or reminder ("Continue anyway").
-// Both play the flyover with sound, then the Maze opens with music.
+// Both start the Maze's opening, with sound.
 // Only the congratulations tap earns the week (and equips the companion).
 continueBtn.addEventListener('click',()=>{
   if(videoPlayed||mazeStarted)return;
@@ -1702,17 +1693,11 @@ continueBtn.addEventListener('click',()=>{
   startFlyover();
 });
 
-// Must run inside the tap, so the intro and the music may play with sound.
-// The intro player (js/core/intro-player.js) plays the Maze intro; without it
-// (scripts not cached on an offline launch) the Maze opens directly.
+// Must run inside the tap, so the opening and the music may play with sound.
 function startFlyover(){
-  if(videoPlayed)return;videoPlayed=true;
-  primeBgMusic();
+  if(videoPlayed)return;videoPlayed=true;o2shown=true;
   overlay1.classList.add('hidden');overlay1.addEventListener('transitionend',()=>overlay1.classList.add('gone'),{once:true});
-  app.classList.add('inTransition');
-  if(!window.BoohaIntroPlayer){finishFlyover();return;}
-  BoohaIntroPlayer.unlock();
-  BoohaIntroPlayer.play('maze').then(finishFlyover,finishFlyover);
+  launchMaze();
 }
 
 // Earned this week and today's check done: no card and no video. The Maze
@@ -1758,9 +1743,7 @@ function showMazeGuide(){
   btn.addEventListener('click',()=>{
     if(btn.classList.contains('claimed'))return;
     btn.classList.add('claimed');
-    // Music first, directly inside the tap.
-    try{bgMusic.loop=true;bgMusic.volume=.65;playBgMusic().catch(()=>{});}catch(e){}
-    launchMaze();
+    launchMaze();   // directly inside the tap, so iPads allow the sound
     setTimeout(()=>btn.remove(),700);
   });
   app.appendChild(btn);
@@ -1780,29 +1763,62 @@ function refreshArrival(){
 document.addEventListener('booha:checkIn',refreshArrival);
 
 let o2shown=false;
-function finishFlyover(){
-  if(o2shown)return;o2shown=true;
-  if(window.BoohaIntroPlayer)BoohaIntroPlayer.close();
-  launchMaze();
-}
 
-// The Maze opens straight after the flyover (no second "Start" tap). The
-// music plays if the arrival tap primed it; otherwise on the first tap.
-let mazeLaunched=false;
-function launchMaze(){
-  if(mazeLaunched)return;mazeLaunched=true;
-  overlay2.classList.remove('show');overlay2.classList.add('hidden');setTimeout(()=>overlay2.remove(),600);
-  app.classList.remove('inTransition');
-  mazeStarted=true;ghostVisible=false;
-  ghostIX=INTRO_TOP_CENTER_START.ix;ghostIY=INTRO_TOP_CENTER_START.iy;
-  karasukiLastSwap=performance.now();
-  introPhase='allGlow';introGlowStart=performance.now();
-  requestMazeVisuals();
-  resizeCanvas();buildWanderers();startLoop();
+/* The opening (js/maze-camera.js). First visit of the week: the full one, 9.5 s,
+   with the Maze's title and its spoken cue. After that: 3 s. A tap skips it.
+   Bryan, 2026-12-27; it replaced the Maze intro and the glowing-orb flight. */
+const OPENING_CUE='assets/intro/audio/maze.m4a';
+const OPENING_SKIP_AFTER_MS=900;
+let mazeLaunched=false,openingCue=null,openingKind='short',openingFrom=0;
+const openingTimers=[];
+function openingDue(){return !window.BoohaIntroVideos||BoohaIntroVideos.shouldPlay('maze');}
+function startMazeMusic(){
   try{
     bgMusic.loop=true;bgMusic.volume=.65;
     playBgMusic().catch(()=>armMusicOnFirstGesture());
   }catch(e){armMusicOnFirstGesture();}
+}
+function launchMaze(){
+  if(mazeLaunched)return;mazeLaunched=true;
+  overlay2.classList.remove('show');overlay2.classList.add('hidden');setTimeout(()=>overlay2.remove(),600);
+  openingKind=openingDue()&&!MAZE_REDUCED_MOTION?'full':'short';
+  mazeStarted=true;ghostVisible=false;introPhase='opening';
+  requestMazeVisuals();
+  resizeCanvas();buildWanderers();
+  openingFrom=performance.now();
+  CAMERA.open(openingKind,openingFrom);
+  app.classList.add('mazeOpening');
+  app.classList.add('inTransition');
+  if(openingKind==='full'){
+    app.classList.add('mazeTitleOn');
+    primeBgMusic();
+    try{openingCue=new Audio(OPENING_CUE);openingCue.play().catch(()=>{});}catch(e){openingCue=null;}
+    openingTimers.push(setTimeout(()=>app.classList.remove('mazeTitleOn'),4300),setTimeout(startMazeMusic,5600));
+  } else startMazeMusic();
+  if(MAZE_REDUCED_MOTION)CAMERA.land();
+  startLoop();
+}
+function skipOpening(){
+  if(introPhase!=='opening'||performance.now()-openingFrom<OPENING_SKIP_AFTER_MS)return;
+  CAMERA.land();
+}
+// Landed, or skipped. It counts as this week's full opening either way.
+function endOpening(){
+  introPhase='done';
+  openingTimers.splice(0).forEach(clearTimeout);
+  app.classList.remove('mazeOpening','mazeTitleOn','inTransition');
+  app.classList.add('mazeOpen');
+  if(openingKind==='full'){
+    if(window.BoohaIntroVideos)BoohaIntroVideos.markSeen('maze');
+    if(openingCue&&!openingCue.ended)try{openingCue.pause();}catch(e){}
+    openingCue=null;
+    if(bgMusic.paused)startMazeMusic();
+  }
+  ghostVisible=true;
+  ghostIX=startCP.standIX;ghostIY=startCP.standIY;
+  ghostSrcIX=ghostIX;ghostSrcIY=ghostIY;ghostDstIX=ghostIX;ghostDstIY=ghostIY;ghostT=1;
+  addGhostFlightBurst(ghostIX,ghostIY,20);
+  followCamera();
 }
 mazeStartBtn.addEventListener('click',launchMaze);
 

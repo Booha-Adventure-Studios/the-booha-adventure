@@ -14,7 +14,7 @@ window.JUKU_CONFIG = {
   // curriculum decides which weekly content the tests load (Stage 3+).
   slots: [
     { id: 'slot-a', label: '17:00 プレブー',        day: 6, start: '17:00', curriculum: 'pb' },
-    { id: 'slot-b', label: '19:00 ブーカリキュラム', day: 6, start: '19:00', curriculum: 'br' }
+    { id: 'slot-b', label: '19:00 ブーリキュラム', day: 6, start: '19:00', curriculum: 'br' }
   ],
 
   // How many minutes before start the lobby (survey) opens.
@@ -179,7 +179,7 @@ window.JUKU_CONFIG = {
   practice: {
     // Early in the year, last year's weeks join the pool until it has this many.
     minPool: 4,
-    labels: { pb: 'プレブー / Pre-Boo', br: 'ブーカリキュラム / Boo-riculum' },
+    labels: { pb: 'プレブー / Pre-Boo', br: 'ブーリキュラム / Boo-riculum' },
     lengths: {
       15: {
         counts: { order: 3, vocabTotal: 5, vocabMean: 3, mixedRead: 1,

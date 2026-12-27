@@ -4,8 +4,8 @@
  *
  * Each intro (hub, Karasuki tree, Happy House, Utsuroba, Muenba, Grimmerglen,
  * Millersburg, Akiya, Talk Time House; played by js/core/intro-player.js) plays on the
- * student's first visit of the week and is skipped on later visits that week. The Maze flyover has its own earned
- * rule (js/core/maze-arrival.js); 'maze' stays in IDS for older saves. The week is the calendar's own
+ * student's first visit of the week and is skipped on later visits that week. The Maze's full
+ * opening (js/maze-camera.js, drawn live) follows the same rule; later visits get its short one. The week is the calendar's own
  * Sunday-started Tokyo week (CALENDAR occurrenceKey). Seen state lives in the
  * student's save under weekly.introsSeen, which the weekly reset clears, and
  * each entry also stores the week key, so a missed reset cannot hide a video

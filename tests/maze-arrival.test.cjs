@@ -83,7 +83,6 @@ const between = (a, b) => { const i = maze.indexOf(a); assert(i >= 0, `found ${a
 
 assert.doesNotMatch(maze, /\.muted\s*=\s*true/, 'no muted video path anywhere in the Maze');
 assert.doesNotMatch(maze, /autoEnterAfterBlitz/, 'the R2 muted auto-entry is gone');
-assert.doesNotMatch(maze, /introSeen\('maze'\)|introDue\('maze'\)/, 'the flyover no longer uses the generic weekly intro flag');
 
 const tap = between("continueBtn.addEventListener('click',()=>{", '\n});');
 assert.match(tap, /if\(arrivalMode==='congrats'\)\{[\s\S]*?claimReveal\(revealId\);[\s\S]*?markRewardEarned\(\);\s*\}\s*startFlyover\(\);/,
@@ -91,20 +90,26 @@ assert.match(tap, /if\(arrivalMode==='congrats'\)\{[\s\S]*?claimReveal\(revealId
 assert.strictEqual((maze.match(/markRewardEarned\(\)/g) || []).length, 1, 'the reward is earned in one place only');
 
 const fly = between('function startFlyover(){', '\n}\n');
-assert.match(fly, /primeBgMusic\(\);/, 'the arrival tap primes the Maze music');
-assert.match(fly, /BoohaIntroPlayer\.unlock\(\);\s*BoohaIntroPlayer\.play\('maze'\)\.then\(finishFlyover,finishFlyover\);/, 'the flyover intro plays with sound, unlocked in the tap, and always opens the Maze');
-assert.doesNotMatch(fly, /await|setTimeout/, 'unlock() runs inside the tap (no delay that would lose the gesture)');
-assert.match(fly, /if\(!window\.BoohaIntroPlayer\)\{finishFlyover\(\);return;\}/, 'without the player the Maze still opens');
+assert.match(fly, /launchMaze\(\);/, 'the arrival tap starts the opening');
+assert.doesNotMatch(fly, /await|setTimeout/, 'it starts inside the tap (no delay that would lose the gesture)');
 
-assert.match(between('function finishFlyover(){', '\n}\n'), /launchMaze\(\);/, 'the Maze opens straight after the flyover (no second Start tap)');
+// The opening: full on the first visit of the week, short after that.
+assert.match(maze, /function openingDue\(\)\{return !window\.BoohaIntroVideos\|\|BoohaIntroVideos\.shouldPlay\('maze'\);\}/, 'the weekly rule decides');
 const launch = between('function launchMaze(){', '\n}\n');
-assert.match(launch, /playBgMusic\(\)\.catch\(\(\)=>armMusicOnFirstGesture\(\)\);/, 'music plays, or starts on the first tap');
+assert.match(launch, /openingKind=openingDue\(\)&&!MAZE_REDUCED_MOTION\?'full':'short';/);
+assert.match(launch, /primeBgMusic\(\);\s*try\{openingCue=new Audio\(OPENING_CUE\);openingCue\.play\(\)/, 'full: the cue plays and the music is primed inside the tap');
+assert.match(launch, /\} else startMazeMusic\(\);/, 'short: the music starts inside the tap');
+assert.match(between('function startMazeMusic(){', '\n}\n'), /playBgMusic\(\)\.catch\(\(\)=>armMusicOnFirstGesture\(\)\);/, 'music plays, or starts on the first tap');
+const ended = between('function endOpening(){', '\n}\n');
+assert.match(ended, /if\(openingKind==='full'\)\{\s*if\(window\.BoohaIntroVideos\)BoohaIntroVideos\.markSeen\('maze'\);/, 'seen once it lands or is skipped');
+assert.strictEqual((maze.match(/markSeen\('maze'\)/g) || []).length, 1, 'marked in one place only');
+assert.match(ended, /if\(bgMusic\.paused\)startMazeMusic\(\);/, 'a skipped opening still gets its music');
 const guidePath = between('function enterMazeWithGuide(){', '\n}\n');
 assert.match(guidePath, /showMazeGuide\(\);/, 'guide path: no card, no video; the guide flies over the still Maze');
 assert.doesNotMatch(guidePath, /launchMaze|startLoop|armMusicOnFirstGesture/, 'the Maze waits, still, until the guide is tapped (no start-on-any-tap)');
 const guide = between('function showMazeGuide(){', '\n}\n');
-assert.match(guide, /btn\.addEventListener\('click',\(\)=>\{[\s\S]*?playBgMusic\(\)[\s\S]*?launchMaze\(\);/, 'tapping the guide starts the music, then opens the Maze');
-assert.doesNotMatch(guide.slice(guide.indexOf("btn.addEventListener('click'"), guide.indexOf('playBgMusic')), /await|setTimeout/, 'music starts directly inside the tap');
+assert.match(guide, /btn\.addEventListener\('click',\(\)=>\{[\s\S]*?launchMaze\(\);/, 'tapping the guide opens the Maze');
+assert.doesNotMatch(guide.slice(guide.indexOf("btn.addEventListener('click'"), guide.indexOf('launchMaze')), /await|setTimeout/, 'it opens directly inside the tap, so iPads allow the sound');
 assert.doesNotMatch(guide, /scrim|entryShell/, 'not a popup: no scrim or card');
 const lookup = between('function currentGuide(){', '\n}\n');
 assert.match(lookup, /pick\(S\?\.rotationCharacterId\?\.\(\)\)\|\|pick\(S\?\.selectedId\?\.\(\)\)/, 'guide: this week’s unlocked companion first, else the one they have on');

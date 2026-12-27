@@ -185,18 +185,12 @@ assert.match(dailyCheck, /mascotAsset\?\.\('static'\)/,
   'Daily Check must be able to render the seasonal mascot');
 
 const maze = readFamily('maze.html');
-assert.match(maze, /html\[data-season="halloween"\] #mazeImg\{ filter:brightness\(1\.10\) saturate\(1\.08\); \}/,
-  'Halloween Maze artwork must receive a modest brightness lift');
-assert.match(maze, /html\[data-season="christmas"\] #mazeImg/,
-  'Christmas Maze artwork must receive an explicit seasonal treatment');
-assert.match(maze, /const hallowCP = halloween && getMonthIndexFromWeekNumber\(cp\.w\) === 9;/,
-  'Halloween checkpoint blending must be limited to October');
-assert.match(maze, /drawGlow\(x,y,glowR\*4\.9,HALLOWEEN_GLOW\.lime,alpha\*\(\.06\+pulse\*\.04\)\)/,
-  'October checkpoint lime halo must remain a restrained additive haze');
-assert.match(maze, /if\(hallowCP\) ctx\.globalCompositeOperation = 'source-over';/,
-  'checkpoint crisp layers must return to normal painting after the haze');
-assert.ok(!maze.includes("if(halloween) ctx.globalCompositeOperation = 'lighter';"),
-  'Halloween additive blending must not apply to every checkpoint');
+assert.doesNotMatch(maze, /#mazeImg\{ filter:/,
+  'no filter on the Maze painting: the lit path on the canvas would not match it');
+assert.match(maze, /const halloween=season==='halloween'&&getMonthIndexFromWeekNumber\(cp\.w\)===9;/,
+  'Halloween lantern sparks must be limited to October weeks');
+assert.match(maze, /const christmas=season==='christmas'&&activeSeason\?\.checkpointSparkWeeks\?\.includes\(cp\.w\);/,
+  'Christmas lantern sparks must be limited to their weeks');
 assert.deepStrictEqual(
   [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(games => seasonalVisuals.extraVisitorCount(games, 10)),
   [0, 0, 1, 2, 3, 3, 4, 5, 6, 6],

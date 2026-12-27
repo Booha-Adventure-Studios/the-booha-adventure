@@ -1,0 +1,39 @@
+/* theme/maze-scene.css: what sits over the Maze painting: the names of the worlds
+   and lanterns, the opening's title and its film bars. The drawing itself is in
+   js/maze-light.js and js/maze-life.js. */
+@font-face{ font-family:'BoohaMazeTitle'; font-weight:600; font-display:swap; src:url('../assets/fonts/cinzel-600.woff2') format('woff2'); }
+@font-face{ font-family:'BoohaMazeTitle'; font-weight:900; font-display:swap; src:url('../assets/fonts/cinzel-900.woff2') format('woff2'); }
+#mazeCanvas{ opacity:0; transition:opacity .9s ease; }
+.mazeOpening #mazeCanvas,.mazeOpen #mazeCanvas{ opacity:1; }
+
+/* Names: buttons, but quiet ones. */
+#mazeLabels{ position:absolute; inset:0; z-index:7; overflow:hidden; pointer-events:none; opacity:0; visibility:hidden; transition:opacity .6s ease; }
+.mazeOpen #mazeLabels{ opacity:1; visibility:visible; }
+.mzLabel{ position:absolute; left:0; top:0; margin:0; padding:2px 6px; border:0; background:none; appearance:none; cursor:pointer; pointer-events:auto; white-space:nowrap; text-align:center; line-height:1.15; color:#fdf0cf; text-shadow:0 2px 5px #000,0 0 14px rgba(0,0,0,.9); -webkit-tap-highlight-color:transparent; }
+.mzLabel[hidden]{ display:none; }
+.mzLabel b{ display:block; font:900 clamp(12px,calc(2.1vmin + 3px),22px)/1.15 'BoohaMazeTitle',Georgia,serif; letter-spacing:.04em; }
+.mzLabel small{ display:block; font:700 clamp(11px,calc(1.4vmin + 3px),15px)/1.25 "Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif; }
+.mzLabel.isWeek b{ font-size:clamp(14px,calc(2.4vmin + 4px),26px); color:#ffe3a1; }
+.mzLabel.isPractice b{ font-size:clamp(11px,calc(1.7vmin + 3px),19px); color:#cfe8fa; }
+.mzLabel:focus-visible{ outline:3px solid #fff; outline-offset:2px; border-radius:8px; }
+
+/* The full opening's title, in the intros' lettering. */
+#mazeTitle{ position:absolute; left:0; right:0; top:17%; z-index:9; text-align:center; pointer-events:none; opacity:0; transform:scale(.96); transition:opacity 1.1s ease,transform 5s ease-out; }
+.mazeTitleOn #mazeTitle{ opacity:1; transform:none; transition-delay:.5s; }
+#mazeTitle small{ display:block; font:600 clamp(15px,3.2vmin,30px)/1.2 'BoohaMazeTitle',Georgia,serif; color:#fdf0cf; text-shadow:0 2px 6px #000; }
+#mazeTitle b{ display:block; font:900 clamp(54px,17vmin,160px)/1 'BoohaMazeTitle',Georgia,serif; letter-spacing:.04em; color:transparent; background:linear-gradient(180deg,#fffbe8,#f0cc7c 60%,#b98434); -webkit-background-clip:text; background-clip:text; filter:drop-shadow(0 4px 10px #000); }
+
+/* Film bars while the camera moves. */
+#stage::before,#stage::after{ content:""; position:absolute; left:0; right:0; z-index:8; height:0; background:#04060b; pointer-events:none; transition:height 1.1s ease; }
+#stage::before{ top:0; } #stage::after{ bottom:0; }
+.mazeOpening #stage::before,.mazeOpening #stage::after{ height:8vh; }
+#backBtn{ z-index:20; }
+@media (prefers-reduced-motion:reduce){ #mazeCanvas,#mazeLabels,#mazeTitle,#stage::before,#stage::after{ transition:none; } }
+
+/* The way back, in the Hub's plate and gold. */
+#backBtn{ min-height:44px; padding:0 18px; border:1px solid #d9b877; border-radius:22px; font-size:15px; font-weight:700; letter-spacing:0; color:#fdf0cf; background:rgba(8,11,22,.8); box-shadow:0 4px 14px rgba(0,0,0,.5); opacity:1; }
+/* Phones sideways: the names of the worlds fill the top edge, so the Daily
+   Check reminder sits at the bottom left. */
+@media (max-height:480px) and (orientation:landscape){
+  body #dcReminderChip{ left:calc(12px + env(safe-area-inset-left,0px)); top:auto; bottom:calc(12px + env(safe-area-inset-bottom,0px)); transform:none; max-width:34vw; white-space:normal; font-size:12px; border-radius:16px; }
+}

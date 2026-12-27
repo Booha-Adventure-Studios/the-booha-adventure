@@ -22,7 +22,7 @@
   'use strict';
 
   const ART = 'assets/img/talk-time/';
-  const MAILBOX = { src: ART + 'mailbox.webp', dx: -36, dy: 6, iw: 74, tilt: -0.13 };   // beside the spot where Booha lands
+  const MAILBOX = { src: ART + 'mailbox.webp', dx: -52, dy: 26, iw: 128, tilt: -0.13 };   // beside the spot where Booha lands
   const NOTHING = { src: null };
   const CHECK_MS = 1000;
   const ROOM_ORDER = ['attic', 'hallway', 'kitchen', 'living-room', 'study'];   // their own news first
@@ -355,7 +355,7 @@
   function tick(calmNow, imgToCSS, scale, reducedMotion) {
     const h = house();
     const spot = imgToCSS(h.ix, h.iy), mail = imgToCSS(h.ix + MAILBOX.dx, h.iy + MAILBOX.dy);
-    place = { spot: { x: spot.x, y: spot.y, w: h.iw * scale }, mail: { x: mail.x, y: mail.y, w: MAILBOX.iw * scale, tilt: MAILBOX.tilt }, calm: !!reducedMotion };
+    place = { spot: { x: spot.x, y: spot.y, w: (h.showIW || h.iw) * scale }, mail: { x: mail.x, y: mail.y, w: MAILBOX.iw * scale, tilt: MAILBOX.tilt }, calm: !!reducedMotion };
     const s = now();
     if (!calmNow || show || popup) return;
     // Back on the maze after a failed save: try quietly first, then ask, once a page.

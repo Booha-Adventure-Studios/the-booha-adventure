@@ -15,8 +15,10 @@ assert(maze.includes('function queueArrivalPopup(openPopup)'), 'arrivals must us
 assert(maze.includes('setTravelLock(true);\n  window.setTimeout(()=>{'), 'input must stay locked during the arrival hold');
 assert(maze.includes('setTravelLock(false);\n    openPopup();'), 'the popup must open only after the arrival hold');
 
-const intro = maze.indexOf('addGhostFlightBurst(ghostIX,ghostIY,20);\n      queueArrivalPopup(()=>showPopupAtCP(startCP));');
-assert(intro >= 0, 'initial Maze arrival must burst before its first checkpoint popup');
+// The opening lands Booha beside the This Week lantern; the student opens the card.
+const landing = maze.slice(maze.indexOf('function endOpening(){'), maze.indexOf('\n}\n', maze.indexOf('function endOpening(){')));
+assert(landing.includes('addGhostFlightBurst(ghostIX,ghostIY,20);'), 'the opening must end with a landing burst');
+assert(!landing.includes('showPopupAtCP'), 'the opening must not cover the Maze with a card');
 
 const normal = maze.indexOf('addGhostFlightBurst(ghostIX,ghostIY,20);\n        queueArrivalPopup(()=>{');
 assert(normal >= 0, 'normal arrivals must burst before their popup callback');

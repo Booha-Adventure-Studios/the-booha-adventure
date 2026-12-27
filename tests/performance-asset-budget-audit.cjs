@@ -67,6 +67,7 @@ const losslessAllowlist = new Set([
   'grimmerglen/booha_grimmerglen_version_0.webp',
   'memory_box.webp',
   'juku-tree.webp',
+  'maze-path-map.webp',   // numbers, not a picture: where the light runs (js/maze-light.js)
   'karasuki/observer-1.webp',
   'karasuki/observer-2.webp',
   'muenba/muenba_logo.webp',

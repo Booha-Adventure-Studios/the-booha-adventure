@@ -31,7 +31,10 @@ assert(!/id="bgMusic"[^>]*preload="auto"/.test(maze), 'Maze media must not use e
 {
   const start = maze.indexOf('function startFlyover(){');
   const fly = maze.slice(start, maze.indexOf('\n}\n', start));
-  assert(start > 0 && /BoohaIntroPlayer\.play\('maze'\)/.test(fly), 'the Maze intro loads and plays from its user action');
+  assert(start > 0 && /launchMaze\(\);/.test(fly), 'the Maze opening starts from its user action');
+  const launch = maze.slice(maze.indexOf('function launchMaze(){'), maze.indexOf('\n}\n', maze.indexOf('function launchMaze(){')));
+  assert.strictEqual((maze.match(/new Audio\(/g) || []).length, 1, 'one spoken cue');
+  assert(/new Audio\(OPENING_CUE\)/.test(launch), 'the opening cue is only requested when the opening plays');
   const tap = maze.slice(maze.indexOf("continueBtn.addEventListener('click'"), maze.indexOf('\n});', maze.indexOf("continueBtn.addEventListener('click'")));
   assert(/startFlyover\(\);/.test(tap), 'the arrival tap starts the flyover');
   assert.strictEqual((maze.match(/startFlyover\(\);/g) || []).length, 1, 'only the arrival tap starts the flyover');

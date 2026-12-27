@@ -248,17 +248,17 @@ function world(search) {
   // Taps: the whole mailbox picture works, and nothing beside it is stolen.
   {
     const m = world(); rooms.forEach(r => m.S.markLit(r));
-    assert.strictEqual(m.E.distance(948, 304), null, 'no mailbox yet');
+    assert.strictEqual(m.E.distance(1010, 336), null, 'no mailbox yet');
     m.S.markGone();
     m.ctx.sessionStorage = { getItem: () => null, setItem() {}, removeItem() {} };
     m.setWeek('w1');
     vm.runInContext(read('js/core/maze-world-entrances.js'), m.ctx);
     const hit = (x, y) => { const e = m.ctx.BoohaMazeEntrances.hitAt(x, y); return e && e.id; };
-    [[948, 304], [930, 272], [926, 290], [962, 280], [948, 338], [936, 338]].forEach(([x, y]) => assert.strictEqual(hit(x, y), 'talkHouse', `${x},${y} is on the mailbox`));
-    assert.strictEqual(m.ctx.BoohaMazeEntrances.distanceTo(m.ctx.BoohaMazeEntrances.ENTRANCES.find(e => e.id === 'talkHouse'), 930, 272), 0);
-    assert.strictEqual(hit(938, 354), null, 'the Week 13 checkpoint keeps its own spot');
-    assert.strictEqual(hit(900, 300), null);
-    assert.strictEqual(hit(793, 292), 'millersburg');
+    [[1010, 336], [980, 280], [972, 312], [1040, 290], [1010, 396], [990, 396]].forEach(([x, y]) => assert.strictEqual(hit(x, y), 'talkHouse', `${x},${y} is on the mailbox`));
+    assert.strictEqual(m.ctx.BoohaMazeEntrances.distanceTo(m.ctx.BoohaMazeEntrances.ENTRANCES.find(e => e.id === 'talkHouse'), 980, 280), 0);
+    assert.strictEqual(hit(1246, 676), null, 'the Next Week lantern keeps its own spot');
+    assert.strictEqual(hit(925, 300), null);
+    assert.strictEqual(hit(794, 303), 'millersburg');
   }
 
   // Eight seconds, in order, and nothing on the canvas lets a tap through.

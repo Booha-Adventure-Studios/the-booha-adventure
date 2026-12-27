@@ -2112,6 +2112,13 @@ else
   bad "practice week test failed"
 fi
 
+echo "[player] Maze camera, light and living parts"
+if run_node tests/maze-scene.test.cjs; then
+  ok "The painting fills every screen through the opening; lanterns and worlds in sight; light follows cleared games"
+else
+  bad "Maze scene test failed"
+fi
+
 echo "[player] Maze week card"
 if run_node tests/maze-week-card.test.cjs; then
   ok "The Hub's class with one PLAY button; changing it saves it; practice weeks counted apart"

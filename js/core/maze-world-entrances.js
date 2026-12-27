@@ -7,8 +7,9 @@
    maze.html keeps the ghost travel, the fade and the return spot, and
    asks this file what to draw, what was tapped and whether the way is open.
 
-   Millersburg (the courthouse at 793,292, between the Week 19 and Week 22
-   checkpoints) is open when all are true:
+   Spots are on the Maze painting's own pixels (1536 x 1024, js/maze-camera.js).
+
+   Millersburg (the courthouse, middle of the tree line) is open when all are true:
    - this month has a Millersburg question bank (js/millersburg-questions.js)
    - today's Daily Check is done (a "Skip today" does not count)
    - nine maze games are done this week in one curriculum
@@ -34,7 +35,7 @@
    leaves swirl. Low-performance and reduced-motion draw the fog and clock
    glow only, without lightning or particles.
 
-   Talk Time House (984,298, by the Week 13 checkpoint) is always open: no
+   Talk Time House (right end of the tree line) is always open: no
    Daily Check, Blitz or games needed. Its popup only asks "Do you want to
    practice talking?". Its picture follows the season's intro picture
    (looks.intro in js/core/booha-skins.js), so house and intro match.
@@ -50,8 +51,13 @@
    and a mailbox stands in its place until Sunday (it takes over through
    artNow, onArrive and isBusy below).
 
-   To add an entrance: add an entry to ENTRANCES. If it reuses a spot in
-   maze.html's RETIRED_TREE_SPOTS, remove that spot there.
+   The windows of the house are brought to life in js/maze-life.js.
+
+   mazeArt names the picture that stands in the painting (its foot is cut into
+   the trees there); it follows the season like the painting does. standIX/IY is
+   where Booha waits, labelUp how far above the middle its name goes.
+
+   To add an entrance: add an entry to ENTRANCES.
    ============================================================ */
 (function () {
   'use strict';
@@ -131,20 +137,35 @@
     return talkHouseArt;
   }
 
+  // The maze's picture of a name for today's season (js/core/seasonal-backgrounds.js).
+  function mazeLook() {
+    try { return window.BoohaSeasonalBackgrounds.activeLook({ world: 'hub' }); } catch (_) { return null; }
+  }
+  const snowyMaze = () => !!mazeLook();
+  function mazeSrc(name) {
+    const look = mazeLook();
+    return (look && window.BoohaSeasonalBackgrounds.hubSrc(name, look)) || `assets/img/${name}.webp`;
+  }
+
   const ENTRANCES = [
     {
       id: 'millersburg',
-      ix: 793,
-      iy: 292,
-      iw: 84,
-      hitR: 48,
-      dormantSrc: 'assets/img/millersburg-encounters/portal-dormant.webp',
-      openSrc: 'assets/img/millersburg-encounters/portal-open.webp',
+      ix: 794,
+      iy: 303,
+      iw: 174,
+      hitR: 88,
+      standIX: 812,
+      standIY: 388,
+      labelDX: 6,
+      get labelUp() { return snowyMaze() ? 105 : 76; },
+      mazeArt: { dormant: 'maze-courthouse', open: 'maze-courthouse-open' },
+      get dormantSrc() { return mazeSrc('maze-courthouse'); },
+      get openSrc() { return mazeSrc('maze-courthouse-open'); },
       lurkerSrc: 'assets/img/millersburg-encounters/wanderer-town.webp',
       href: 'millersburg.html?from=maze',
       gate: millersburgGate,
       // Spots on the courthouse art, as fractions of the sprite (x, y).
-      fx: { clock: [0.776, 0.27], door: [0.5, 0.83], base: 0.95 },
+      get fx() { return { clock: snowyMaze() ? [0.842, 0.272] : [0.776, 0.373], door: [0.5, 0.84], base: 0.95 }; },
       door: {
         title: 'MILLERSBURG',
         lockedEn: 'The door is locked.',
@@ -164,10 +185,15 @@
     },
     {
       id: 'talkHouse',
-      ix: 984,
-      iy: 298,
-      iw: 88,
-      hitR: 48,
+      ix: 1062,
+      iy: 310,
+      iw: 186,
+      hitR: 88,
+      standIX: 1078,
+      standIY: 378,
+      labelUp: 90,
+      mazeArt: { open: 'maze-talk-house' },
+      showIW: 197,           // the ending's picture has an empty edge the maze's does not
       get openSrc() { return talkHouseSrc(); },
       // The mailbox, or nothing while the show has the house: { src, dx, dy, iw, tilt }.
       artNow: () => (window.BoohaTalkHouseEnding ? window.BoohaTalkHouseEnding.art() : null),
@@ -196,6 +222,7 @@
   let makeImage = null;
   let ensureImage = null;
   let motionFn = null;
+  let artFn = null;
   const images = new Map();
   const gateCache = new Map();
   let popup = null;
@@ -204,6 +231,7 @@
   function init(options) {
     makeImage = options && options.makeImage;
     ensureImage = options && options.ensureImage;
+    artFn = options && options.mazeArt;
     motionFn = options && typeof options.motion === 'function' ? options.motion : null;
   }
 
@@ -217,13 +245,19 @@
     return img;
   }
 
+  // The picture in the painting: the page's seasonal loader when it has one
+  // (it falls back by itself), else the plain address.
+  function standing(entrance, open) {
+    const name = open ? entrance.mazeArt.open : entrance.mazeArt.dormant;
+    if (!artFn) return imageFor(mazeSrc(name));
+    if (!images.has(name)) images.set(name, artFn(name));
+    return images.get(name);
+  }
+
   function requestVisuals() {
     if (!ensureImage) return;
     ENTRANCES.filter(isShown).forEach(entrance => {
-      [entrance.dormantSrc, entrance.openSrc].filter(Boolean).forEach(src => {
-        const img = imageFor(src);
-        if (img) ensureImage(img);
-      });
+      [entrance.mazeArt.dormant && standing(entrance, false), standing(entrance, true)].filter(Boolean).forEach(ensureImage);
     });
   }
 
@@ -433,7 +467,7 @@
       const open = isOpen(entrance);
       const art = entrance.artNow ? entrance.artNow() : null;
       if (art && !art.src) return;
-      const img = imageFor(art ? art.src : open ? entrance.openSrc : entrance.dormantSrc);
+      const img = art ? imageFor(art.src) : standing(entrance, open);
       if (!ready(img)) { if (art && ensureImage) ensureImage(img); return; }
       const { x: cx, y: cy } = imgToCSS(entrance.ix + (art ? art.dx : 0), entrance.iy + (art ? art.dy : 0));
       const w = (art ? art.iw : entrance.iw) * scale;
@@ -627,6 +661,7 @@
 
   window.BoohaMazeEntrances = {
     ENTRANCES,
+    artNow: id => { const e = ENTRANCES.find(x => x.id === id); return e && e.artNow ? e.artNow() : null; },
     GAMES_NEEDED,
     init,
     requestVisuals,

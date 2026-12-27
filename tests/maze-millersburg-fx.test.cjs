@@ -18,7 +18,7 @@ const source = read('js/core/maze-world-entrances.js');
 function load({ open, look = null, tier = 'high', reduced = false }) {
   const window = {
     __devMillersburg: !!open,
-    BoohaSeasonalBackgrounds: { activeLook: () => look },
+    BoohaSeasonalBackgrounds: { activeLook: () => look, hubSrc: name => `${name}-${look}` },
   };
   const context = { window, Math, Date, console, sessionStorage: { getItem: () => null } };
   vm.createContext(context);

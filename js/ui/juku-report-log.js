@@ -21,7 +21,7 @@
     pb: 'Pre-Boo', br: 'Boo-riculum', bc: 'Boo-continuum'
   };
   const CURRICULUM_JP = {
-    pb: 'プレブー', br: 'ブーカリキュラム', bc: 'ブーコンティニュアム'
+    pb: 'プレブー', br: 'ブーリキュラム', bc: 'ブーコンティニュアム'
   };
   const SECTIONS = {
     dictation: ['きいて かく', 'Listening'],

@@ -153,8 +153,8 @@ function order(file, expectedBackgrounds) {
   return html;
 }
 order('index.html', 'background-1');
-const mazeHtml = order('maze.html', 'background-1 maze');
-assert.ok(mazeHtml.includes('<img id="mazeImg" src="assets/img/maze.webp" data-seasonal-background="maze"'), 'the Maze image is marked for seasonal art');
+const mazeHtml = order('maze.html', 'background-1 maze-path');
+assert.ok(mazeHtml.includes('<img id="mazeImg" src="assets/img/maze-path.webp" data-seasonal-background="maze-path"'), 'the Maze image is marked for seasonal art');
 assert.ok(mazeHtml.indexOf('id="mazeImg"') < mazeHtml.indexOf('js/ui/seasonal-page-backgrounds.js"'), 'the Maze image exists before the page script runs');
 const homeworkHtml = order('homework.html', 'hw-background-1');
 assert.ok(homeworkHtml.indexOf('id="stage"') < homeworkHtml.indexOf('js/ui/seasonal-page-backgrounds.js"'));

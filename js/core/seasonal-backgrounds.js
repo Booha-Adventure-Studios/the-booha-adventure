@@ -57,8 +57,9 @@
       winter: KARASUKI_ROOMS,
     }),
     hub: Object.freeze({
-      christmas: Object.freeze(['background-1', 'hw-background-1']),
-      winter: Object.freeze(['background-1', 'hw-background-1', 'maze']),
+      christmas: Object.freeze(['background-1', 'hw-background-1', 'maze-talk-house']),
+      winter: Object.freeze(['background-1', 'hw-background-1', 'maze', 'maze-path', 'maze-light',
+        'maze-karasuki', 'maze-courthouse', 'maze-courthouse-open', 'maze-talk-house']),
     }),
     millersburg: Object.freeze({
       christmas: MILLERSBURG_ROOMS,
