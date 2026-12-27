@@ -17,9 +17,6 @@ assert(card.includes('width:min(340px,74vw);height:min(360px,42vh)'), 'Wanderers
 assert(card.includes('width:100%;height:100%;object-fit:contain'), 'portrait art must stay inside the shared frame');
 assert(card.includes('.utsu-celebration-card.is-compact-copy .utsu-celebration-copy'), 'Wanderer copy needs a compact overlay variant');
 assert(card.includes('.utsu-celebration-card.is-compact-copy .utsu-celebration-action'), 'compact copy must keep the action above the artwork');
-assert((karasuki.match(/copyCompact: true/g) || []).length >= 2, 'New and returning Wanderer cards must both use compact copy');
-assert(karasuki.includes("title: 'HELLO AGAIN!'"), 'return celebration must remain present');
-assert(karasuki.includes("title: 'NEW WANDERER FOUND!'"), 'discovery celebration must remain present');
 assert(/pages:\s+'booha-pages-2026-\d+'/.test(sw), 'page cache must declare a year-scoped numeric version');
 assert(verify.includes('tests/karasuki-wanderer-consistency-audit.cjs'), 'verify.sh must run the consistency audit');
 

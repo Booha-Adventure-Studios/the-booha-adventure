@@ -20,7 +20,6 @@ assert(card.includes('@media(max-height:620px) and (orientation:landscape)'), 's
 assert(card.includes('max-height:calc(100dvh - 16px)'), 'short landscape cards must fit inside the dynamic viewport');
 assert(card.includes('min-height:48px'), 'celebration actions must remain comfortable tap targets');
 assert(card.includes('overflow:auto'), 'long celebration content must scroll instead of clipping');
-assert(source.includes('copyCompact: true'), 'Karasuki Wanderer cards must use the responsive compact-copy variant');
 assert(verify.includes('tests/karasuki-wanderer-mobile-audit.cjs'), 'verify.sh must run the 21B mobile audit');
 
 console.log('Karasuki 21B mobile audit passed: Wanderer cards have safe-area spacing, dynamic viewport guards, large responsive portraits, and usable action targets.');

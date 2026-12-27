@@ -199,7 +199,7 @@ const fnBody = name => {
   throw new Error(`unterminated ${name}`);
 };
 const draw = fnBody('drawWanderers');
-const order = ["if (w.cardMode === 'card') return;", 'WDRAW.drawBody(ctx, w, now', "if (w.cardMode === 'teaser') drawCardTeaser(w, now);", 'WDRAW.drawGlitter(ctx, w, now);'].map(s => draw.indexOf(s));
+const order = ["if (w.cardMode === 'card' || w.away) return;", 'WDRAW.drawBody(ctx, w, now', "if (w.cardMode === 'teaser') drawCardTeaser(w, now);", 'WDRAW.drawGlitter(ctx, w, now);'].map(s => draw.indexOf(s));
 assert(order.every((v, i) => v !== -1 && (i === 0 || v > order[i - 1])), 'drawWanderers keeps its order: skip card hosts, body, teaser, glitter');
 assert(!/createRadialGradient\(w\.rx - sz \* 0\.3/.test(source), 'the bright placeholder orb is gone');
 assert(fnBody('initWanderers').includes('refreshWanderersForRoom(true);') && fnBody('initWanderers').includes('WDRAW.beginReveal(activeWanderers, performance.now());'), 'page load is an entry that reveals at once');

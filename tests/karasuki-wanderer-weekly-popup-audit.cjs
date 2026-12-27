@@ -9,6 +9,9 @@ const path = require('path');
 
 const root = path.join(__dirname, '..');
 const source = fs.readFileSync(path.join(root, 'js', 'karasuki.js'), 'utf8');
+const meet = source.slice(source.indexOf('function openWandererPop(w)'), source.indexOf('function openWandererStory('));
+assert(meet.includes("openWandererStory(w, !!visit && visit.popupKind === 'discovery')"), 'first-ever visits must open the meeting');
+assert(meet.includes("hello: !!visit && visit.popupKind === 'return'"), 'the first visit of a new week must say hello again');
 const verify = fs.readFileSync(path.join(root, 'verify.sh'), 'utf8');
 
 assert(source.includes('function wandererWeekKey()'), 'Wanderer popup cadence needs a calendar-backed week key');
@@ -16,9 +19,6 @@ assert(source.includes('CALENDAR.getCurrentCurriculumWeek'), 'Wanderer popup cad
 assert(source.includes('lastPopupWeek'), 'Wanderer collection records must remember the last celebration week');
 assert(source.includes('const weeklyReturn = !firstVisit && !!weekKey && previous.lastPopupWeek !== weekKey;'), 'welcome-back must be limited to the first visit of a new week');
 assert(source.includes("const popupKind = firstVisit ? 'discovery' : weeklyReturn ? 'return' : 'story';"), 'visit records must distinguish discovery, return, and story popup kinds');
-assert(source.includes("if (visit && visit.popupKind === 'discovery') showWandererDiscovery(w);"), 'first-ever visits must open discovery');
-assert(source.includes("else if (visit && visit.popupKind === 'return') showWandererReturn(w);"), 'new-week visits must open Hello Again');
-assert(source.includes("else if (window.UtsuSfx && typeof window.UtsuSfx.popupOpen === 'function') window.UtsuSfx.popupOpen();"), 'same-week repeat clicks must fall through to the story popup');
 
 function popupKind(previous, weekKey) {
   const firstVisit = !previous.firstFoundAt && !(Number(previous.visits) > 0);

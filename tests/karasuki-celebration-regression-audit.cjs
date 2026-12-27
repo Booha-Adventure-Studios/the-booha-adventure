@@ -23,9 +23,6 @@ function section(startName, endName) {
   return source.slice(start, end);
 }
 
-const discovery = section('function showWandererDiscovery(w)', 'function showWandererReturn(w)');
-const reunion = section('function showWandererReturn(w)', 'function getWandererImage(filename');
-const opener = section('function openWandererPop(w)', 'function closeWandererPop()');
 const observer = section('function openObserverPop()', 'function closeObserverPop()');
 const nuppi = section('function openNuppiPop()', 'function closeNuppiPop()');
 
@@ -39,12 +36,6 @@ assert(card.includes('showCelebrationPop: showCelebrationPop'), 'shared celebrat
 assert(card.includes('if (opts.sfx && window.UtsuSfx'), 'shared card must retain the optional SFX integration');
 assert(!/showCelebrationPop[\s\S]{0,500}setTimeout\(/.test(card), 'stable celebration card must not auto-dismiss');
 
-assert(discovery.includes("title: 'NEW WANDERER FOUND!'"), 'first discovery must keep its celebration title');
-assert(discovery.includes("sfx: 'wandererFound'"), 'first discovery must use its procedural motif');
-assert(reunion.includes("title: 'HELLO AGAIN!'"), 'return visit must keep its welcome-back title');
-assert(reunion.includes("sfx: 'wandererReturn'"), 'return visit must use its procedural motif');
-assert(opener.includes("if (visit && visit.popupKind === 'discovery') showWandererDiscovery(w);"), 'first-visit branch must open the discovery card');
-assert(opener.includes("else if (visit && visit.popupKind === 'return') showWandererReturn(w);"), 'new-week branch must open the welcome-back card');
 
 assert(nuppi.includes("innerHTML = furi(jp, NUPPI_FURIGANA)"), 'Nuppi dialogue must preserve furigana markup');
 assert(observer.includes('getGamesThisWeek()'), 'Observer must read the weekly activity count');

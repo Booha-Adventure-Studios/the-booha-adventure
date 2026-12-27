@@ -16,7 +16,6 @@ const source = fs.readFileSync(path.join(root, 'js', 'karasuki.js'), 'utf8');
 assert(source.includes("const WANDERER_IMG_BASE = 'assets/img/wanderers/';"), 'Wanderer art must load from the relative assets path');
 assert(source.includes('return wandererImageCache.get(filename, { src: WANDERER_IMG_BASE + filename, ...options });'), 'first poses, popup poses and map poses must share one base');
 assert(!/endsWith\('-map-alt\.webp'\)/.test(source), 'map poses no longer need their own path');
-assert(source.includes('return filename ? `${WANDERER_IMG_BASE}${filename}` : \'\';'), 'the celebration portrait fallback uses the same base');
 
 // 2. No student-facing file loads anything from the app's own absolute address.
 const ORIGIN = /booha-adventure-studios\.github\.io\/the-booha-adventure\//;

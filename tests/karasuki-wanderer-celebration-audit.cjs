@@ -8,32 +8,13 @@ const path = require('path');
 
 const root = path.join(__dirname, '..');
 const source = fs.readFileSync(path.join(root, 'js', 'karasuki.js'), 'utf8');
-const card = fs.readFileSync(path.join(root, 'js', 'utsu-card.js'), 'utf8');
+const meet = fs.readFileSync(path.join(root, 'js', 'karasuki-meet.js'), 'utf8');
 
-function sourceSection(startName, endName) {
-  const start = source.indexOf(`function ${startName}`);
-  const end = source.indexOf(`function ${endName}`, start + 1);
-  assert(start >= 0 && end > start, `could not inspect ${startName} discovery contract`);
-  return source.slice(start, end);
-}
-
-const discovery = sourceSection('showWandererDiscovery', 'getWandererImage');
-
-assert(discovery.includes('showCelebrationPop'), 'first Wanderer discovery must use the stable celebration card');
-assert(!discovery.includes('showRewardPop'), 'first Wanderer discovery must not use the transient pickup toast');
-assert(discovery.includes('wandererCelebrationPortrait(w)'), 'discovery must show the actual Wanderer portrait');
-assert(discovery.includes('portraitAlt: `${w.name} wanderer`'), 'discovery portrait must have an accessible label');
-assert(discovery.includes('accent: WANDERER_DISCOVERY_ACCENT'), 'discovery must use the shared gold celebration accent');
-assert(discovery.includes('glow: WANDERER_DISCOVERY_GLOW'), 'discovery must use the shared gold celebration glow');
-assert(discovery.includes('translationHTML: translation'), 'discovery must place furigana-ready translation under English');
-assert(discovery.includes('actionLabel: \'Meet this wanderer\''), 'discovery must have an explicit readable action');
-assert(discovery.includes('WANDERER_FURIGANA[w.name]'), 'discovery must reuse the authored Wanderer furigana map');
-assert(source.includes('function wandererCelebrationGlow(color)'), 'Wanderer celebration needs a safe color-to-glow helper');
-assert(source.includes('function wandererCelebrationPortrait(w)'), 'Wanderer celebration needs a portrait resolver');
-assert(source.includes("if (visit && visit.popupKind === 'discovery') showWandererDiscovery(w);"), 'discovery celebration must remain limited to first visits');
-
-assert(card.includes('function showCelebrationPop(opts)'), 'shared celebration API must exist before the Wanderer integration');
-assert(card.includes('portraitSrc'), 'shared celebration API must accept the Wanderer portrait');
-assert(card.includes('translationHTML'), 'shared celebration API must accept furigana-ready translation HTML');
-
-console.log('Karasuki 20B Wanderer celebration audit passed: first discovery uses the stable portrait, authored color, furigana translation, and explicit action.');
+const meeting = source.slice(source.indexOf('function openWandererStory('), source.indexOf('function closeWandererPop()'));
+assert(meeting.length > 0, 'the meeting must exist');
+assert(meeting.includes('MEET.open('), 'a first discovery opens the meeting (js/karasuki-meet.js), not a card on top of a card');
+assert(meeting.includes('WANDERER_FURIGANA[w.name]'), 'the meeting must reuse the authored Wanderer furigana map');
+assert(meeting.includes("setWandererProtection(w, 'popup', true)"), 'his pictures stay in memory while he is up close');
+assert(meet.includes('New Wanderer found!'), 'a first discovery must say so');
+assert(meet.includes('aria-labelledby'), 'the meeting must be announced by his name');
+console.log('Karasuki Wanderer discovery audit passed: one meeting with his picture, name and furigana.');

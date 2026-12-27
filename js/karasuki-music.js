@@ -130,13 +130,26 @@
 
   /* ── The forest's sounds ──────────────────────────────────
      ms: how long it sounds, then it rests. tail: what the echo adds. */
+  // Meeting a Wanderer: the breath in, the drop, then a chord that is his.
+  const meet = chord => ({ ms: 3300, tail: 0.8, rest: 0, make: (k, t) => {
+    k.noise(k.effects, t, 0.55, 0.20, 300, { to: 3800, attack: 0.5 }); k.tone(k.effects, t, 420, 0.55, 0.05, { from: 70, slide: 0.54, attack: 0.4 });
+    k.tone(k.effects, t + 0.56, 41, 1.9, 0.5, { from: 130, slide: 0.09 }); k.noise(k.effects, t + 0.56, 0.5, 0.2, 260, { type: 'lowpass' });
+    chord.forEach((m, i) => { k.box(k.effects, t + 0.62 + i * 0.13, m + 12, 0.15, i / 2.5 - 0.8); k.tone(k.effects, t + 0.6, hz(m), 2.6, 0.035, { type: 'sawtooth', open: 900, attack: 0.3, detune: i * 4 - 8 }); });
+  } });
+  const ring = (notes, gap, level) => (k, t) => notes.forEach((m, i) => k.box(k.effects, t + i * gap, m, level, i ? 0.25 : -0.25));
   const SOUNDS = {
     light: { ms: 500, rest: 700, make: (k, t) => k.noise(k.effects, t, 0.5, 0.09, 1500, { to: 240 }) },          // the light goes out near Booha
     step: { ms: 90, rest: 150, tail: 0.25, make: (k, t) => k.noise(k.effects, t, 0.08, 0.07, 420, { to: 160, type: 'lowpass' }) },      // a footprint
     woke: { ms: 1900, make: (k, t) => { k.noise(k.effects, t, 1.1, 0.07, 260, { to: 1500, attack: 0.8 }); [51, 58, 63, 67, 70, 75].forEach((m, i) => k.box(k.effects, t + 0.9 + i * 0.09, m + 12, 0.075, i / 3 - 0.8)); } },
+    meet1: meet([55, 60, 63, 67, 74]), meet2: meet([54, 60, 63, 69, 72]), meet3: meet([51, 58, 61, 65, 70]),
+    meet4: meet([56, 60, 63, 67, 75]), meet5: meet([53, 60, 65, 68, 72]), meet6: meet([55, 59, 62, 65, 71]),
+    bubble: { ms: 300, rest: 60, tail: 0.9, make: ring([79, 84], 0.07, 0.09) },      // he says something
+    hello: { ms: 600, rest: 60, make: ring([75, 79, 82, 87], 0.09, 0.09) },          // the first time this week
+    page: { ms: 160, rest: 40, tail: 0.7, make: (k, t) => { k.noise(k.effects, t, 0.2, 0.08, 2600, { to: 900, attack: 0.05 }); k.box(k.effects, t + 0.06, 72, 0.05); } },
+    leave: { ms: 350, rest: 0, tail: 0.5, make: (k, t) => { k.tone(k.effects, t, 150, 0.35, 0.10, { from: 330, slide: 0.3, type: 'triangle' }); k.noise(k.effects, t, 0.3, 0.06, 1300, { to: 250 }); } },
   };
 
-  const tune = { name: 'karasuki-music', key: 'booha_karasuki_music_position', build, step, STEPS, LENGTH: EIGHTH, BAR, PIECE: 36, TAIL: 4.4, SOUNDS, FIRST: ['step', 'light', 'woke'] };
+  const tune = { name: 'karasuki-music', key: 'booha_karasuki_music_position', build, step, STEPS, LENGTH: EIGHTH, BAR, PIECE: 36, TAIL: 4.4, SOUNDS, FIRST: ['step', 'light', 'bubble', 'page', 'leave', 'hello', 'woke'] };
   let loudness = () => 1;
 
   /* Browsers wait for a tap before they play. Any tap will do, and students tap

@@ -19,7 +19,6 @@ assert(card.includes('width:100%;height:100%;object-fit:contain'), 'all Wanderer
 assert(card.includes('width:min(340px,74vw);height:min(360px,42vh)'), 'desktop portrait frame must preserve the large shared scale');
 assert(card.includes('width:min(230px,60vw,100%);height:min(220px,30vh,30dvh)'), 'mobile portrait frame must remain large but screen-safe');
 
-assert((karasuki.match(/copyOverlay: true/g) || []).length >= 2, 'discovery and return cards must both use the foreground copy treatment');
 assert(karasuki.includes('alt="The Observers"'), 'Observer artwork alt text must reflect the four-figure group');
 assert(karasuki.includes('>THE OBSERVERS</h2>'), 'Observer heading must use the plural group name');
 assert(karasuki.includes('>観察者たち</p>'), 'Observer Japanese heading must match the plural group');

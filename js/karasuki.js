@@ -1521,97 +1521,6 @@ const HAPPY_HOUSE_PORTAL = {
     }
   }
 
-  function rewardHTMLText(value) {
-    return String(value == null ? '' : value)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  }
-
-  function wandererCelebrationGlow(color) {
-    const value = String(color || '').trim();
-    const match = value.match(/^#([0-9a-f]{6})$/i);
-    if (!match) return 'rgba(255,217,102,.42)';
-    const hex = match[1];
-    const r = parseInt(hex.slice(0, 2), 16);
-    const g = parseInt(hex.slice(2, 4), 16);
-    const b = parseInt(hex.slice(4, 6), 16);
-    return `rgba(${r},${g},${b},.44)`;
-  }
-
-  function wandererCelebrationPortrait(w) {
-    const pose = w && w.images && w.images.length > 1 ? w.images[1] : w && w.images && w.images[0];
-    if (pose && pose.src) return pose.src;
-    const filename = w && w.frames && (w.frames[1] || w.frames[0]);
-    return filename ? `${WANDERER_IMG_BASE}${filename}` : '';
-  }
-
-  // Pass 24F: discovery celebrations use a shared gold palette so a new
-  // Wanderer reads as a reward, while returning Wanderers retain cool blue.
-  const WANDERER_DISCOVERY_ACCENT = '#facc15';
-  const WANDERER_DISCOVERY_GLOW   = 'rgba(250,204,21,.58)';
-  const WANDERER_RETURN_ACCENT = '#7dd3fc';
-  const WANDERER_RETURN_GLOW   = 'rgba(125,211,252,.46)';
-
-  function showWandererDiscovery(w) {
-    if (!window.UtsuCard || typeof window.UtsuCard.showCelebrationPop !== 'function' || !w || !w.name) return;
-    setWandererProtection(w, 'celebration', true);
-    const comment = wandererComment(w);
-    const furiMap = { ...(WANDERER_FURIGANA[w.name] || {}), ...((comment && comment.furigana) || {}) };
-    const jp = window.UtsuFurigana && window.UtsuFurigana.sentence
-      ? window.UtsuFurigana.sentence('新しい旅人を見つけた！', { '新しい': 'あたらしい', '旅人': 'たびびと', '見つけた': 'みつけた' })
-      : '新しい旅人を見つけた！';
-    const nameJP = w.nameJP && window.UtsuFurigana && window.UtsuFurigana.sentence
-      ? window.UtsuFurigana.sentence(w.nameJP, furiMap)
-      : rewardHTMLText(w.nameJP || '');
-    const translation = nameJP
-      ? `${jp}<br><span aria-label="Wanderer name in Japanese">${nameJP}</span>`
-      : jp;
-    window.UtsuCard.showCelebrationPop({
-      eyebrow: 'KARASUKI DISCOVERY',
-      title: 'NEW WANDERER FOUND!',
-      sub: w.name,
-      translationHTML: translation,
-      portraitSrc: wandererCelebrationPortrait(w),
-      portraitAlt: `${w.name} wanderer`,
-      accent: WANDERER_DISCOVERY_ACCENT,
-      glow: WANDERER_DISCOVERY_GLOW,
-      discovery: true,
-      actionLabel: 'Meet this wanderer',
-      actionSubHTML: '<ruby>旅人<rt>たびびと</rt></ruby>に<ruby>会<rt>あ</rt></ruby>おう',
-      copyOverlay: true,
-      copyCompact: true,
-      sfx: 'wandererFound',
-      onClose: () => setWandererProtection(w, 'celebration', false),
-    });
-  }
-
-  function showWandererReturn(w) {
-    if (!window.UtsuCard || typeof window.UtsuCard.showCelebrationPop !== 'function' || !w || !w.name) return;
-    setWandererProtection(w, 'celebration', true);
-    const jp = window.UtsuFurigana && window.UtsuFurigana.sentence
-      ? window.UtsuFurigana.sentence('また会えたね！戻ってきたよ。', {
-        '会': 'あ',
-        '戻': 'もど',
-      })
-      : 'また会えたね！戻ってきたよ。';
-    window.UtsuCard.showCelebrationPop({
-      eyebrow: 'KARASUKI RETURN',
-      title: 'HELLO AGAIN!',
-      sub: "I'm back.",
-      translationHTML: jp,
-      portraitSrc: wandererCelebrationPortrait(w),
-      portraitAlt: `${w.name} wanderer returning`,
-      accent: WANDERER_RETURN_ACCENT,
-      glow: WANDERER_RETURN_GLOW,
-      actionLabel: 'Say hello',
-      actionSubHTML: '<ruby>あいさつ<rt>あいさつ</rt></ruby>しよう',
-      copyOverlay: true,
-      copyCompact: true,
-      sfx: 'wandererReturn',
-      onClose: () => setWandererProtection(w, 'celebration', false),
-    });
-  }
-
   // Relative, like every other asset: local testing loads local art and the
   // service worker caches it under the app's own origin.
   const WANDERER_IMG_BASE = 'assets/img/wanderers/';
@@ -1979,6 +1888,7 @@ const HAPPY_HOUSE_PORTAL = {
       alternateLayoutByRoom.set(state.roomId, !alternateLayoutByRoom.get(state.roomId));
     }
     layoutEnteredFor = null;
+    if (MEET) MEET.hush();
     refreshWanderersForRoom(true);
     onRoomChangedNuppi();
     onRoomChangedBarba();
@@ -2001,101 +1911,63 @@ const HAPPY_HOUSE_PORTAL = {
     });
   }
 
-  /* ── Wanderer popup ── */
-  let wandererPopOverlay = null;
+  /* ── Meeting a Wanderer (js/karasuki-meet.js) ── */
+  const MEET = window.KarasukiMeet;
   let currentPopWanderer = null;
+  const devMet = new Set();            // with every Wanderer switched on nothing is saved, so remember it here
 
-  function injectWandererPopOverlay() {
-    if (wandererPopOverlay) return;
-    wandererPopOverlay = document.createElement('div');
-    wandererPopOverlay.id = 'wanderer-pop-overlay';
-    wandererPopOverlay.style.cssText = `display:none;position:fixed;inset:0;z-index:9200;align-items:center;justify-content:center;background:rgba(0,0,0,0);transition:background 0.3s ease;`;
-    wandererPopOverlay.innerHTML = `
-      <div id="wanderer-pop-box" style="background:#080810;border-radius:8px;padding:0 0 28px;max-width:min(360px,90vw);width:90vw;text-align:center;font-family:'Georgia',serif;position:relative;animation:portalAppear 0.25s ease-out;max-height:85vh;overflow-y:auto;overflow-x:hidden;">
-        <button id="wanderer-pop-close" style="position:sticky;top:10px;float:right;margin-right:12px;background:transparent;border:none;cursor:pointer;font-size:1.1rem;line-height:1;padding:4px 8px;z-index:10;color:rgba(255,255,255,.45);transition:color .18s;">✕</button>
-        <div id="wanderer-pop-portrait" style="width:100%;height:160px;position:relative;overflow:hidden;border-radius:8px 8px 0 0;flex-shrink:0;margin-bottom:18px;background:#0a0a18;display:flex;align-items:center;justify-content:center;">
-          <img id="wanderer-pop-img" src="" alt="" style="max-width:90%;max-height:150px;width:auto;height:auto;object-fit:contain;display:none;"/>
-          <div id="wanderer-pop-portrait-fade" style="position:absolute;bottom:0;left:0;right:0;height:50px;background:linear-gradient(to bottom,transparent,#080810);pointer-events:none;"></div>
-        </div>
-        <div style="padding:0 28px;">
-          <div id="wanderer-pop-card-banner" class="kc-teaser" role="note" style="display:none;"></div>
-          <h2 id="wanderer-pop-name" style="font-size:clamp(1.2rem,4vw,1.5rem);margin:0 0 4px;letter-spacing:.06em;"></h2>
-          <p id="wanderer-pop-jp" style="font-size:clamp(.82rem,2.6vw,.96rem);margin:0 0 20px;line-height:2;opacity:.85;letter-spacing:.08em;font-family:'Georgia',serif;color:#ffffff;"></p>
-
-          <p id="wanderer-pop-desc" style="font-size:clamp(.84rem,2.8vw,.98rem);line-height:1.7;color:#ffffff;margin:0 0 14px;font-family:'Georgia',serif;text-align:left;white-space:pre-line;"></p>
-          <p id="wanderer-pop-desc-jp" style="font-size:clamp(.84rem,2.8vw,.98rem);line-height:2;color:#ffffff;opacity:1;margin:18px 0 0;padding-top:14px;border-top:1px solid rgba(255,255,255,.14);font-family:'Georgia',serif;text-align:left;display:none;white-space:pre-line;"></p>
-          
-        </div>
-      </div>`;
-    document.body.appendChild(wandererPopOverlay);
-    document.getElementById('wanderer-pop-close').addEventListener('click', closeWandererPop);
-    wandererPopOverlay.addEventListener('click', e => { if (e.target === wandererPopOverlay) closeWandererPop(); });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeWandererPop(); });
+  // Where he stands on the screen: his middle, his top and his size.
+  function wandererOnScreen(w) {
+    const image = WDRAW ? WDRAW.intendedImage(w) : w.images?.[0];
+    const ratio = image?.naturalWidth ? image.naturalWidth / image.naturalHeight : 1, sz = w.size || WANDERER_SIZE, k = wandererPoseScale(w);
+    const full = ratio >= 1 ? sz * 2 / ratio : sz * 2, h = full * k, r = stage.getBoundingClientRect(), scale = r.width / WORLD_W;
+    const top = w.ry + full / 2 - h;
+    return { x: r.left + w.rx * scale, y: r.top + (top + h / 2) * scale, top: r.top + top * scale, h: h * scale };
   }
 
+  // First ever: the meeting. After that he talks where he stands, and a second tap opens his story.
   function openWandererPop(w) {
-    if (!w.name) return;
-    const visit = recordWandererVisit(w);
-    currentPopWanderer = w; w.pose = 1;
-    setWandererProtection(w, 'popup', true);
-    if (w.type === 'drift') w.frozen = true;
-    const box        = document.getElementById('wanderer-pop-box');
-    const portrait   = document.getElementById('wanderer-pop-portrait');
-    const imgEl      = document.getElementById('wanderer-pop-img');
-    const portraitFade = document.getElementById('wanderer-pop-portrait-fade');
-    const nameEl     = document.getElementById('wanderer-pop-name');
-    const jpEl       = document.getElementById('wanderer-pop-jp');
-    const descEl     = document.getElementById('wanderer-pop-desc');
-    const descJpEl   = document.getElementById('wanderer-pop-desc-jp');
-    const closeEl    = document.getElementById('wanderer-pop-close');
-    const c = w.color;
-    box.style.border     = `1px solid ${c}44`;
-    box.style.boxShadow  = `0 0 0 1px ${c}33,0 0 30px ${c}55,0 0 70px ${c}22`;
-    const images = w.images || [];
-    const poseImg = [images[1], images[0], images[2]].find(image => image?.complete && image.naturalWidth > 0);
-    portrait.style.background   = '#0a0a18';
-    portrait.style.borderBottom = `1px solid ${c}22`;
-    portraitFade.style.background = `linear-gradient(to bottom,transparent,#080810)`;
-    if (poseImg) { imgEl.src = poseImg.src; imgEl.style.display = 'block'; imgEl.style.filter = `drop-shadow(0 0 14px ${c}bb) drop-shadow(0 0 6px ${c}66)`; }
-    else         { imgEl.style.display = 'none'; portrait.style.background = `radial-gradient(circle at 50% 60%,${c}22,#0a0a18)`; }
-    closeEl.style.color  = c;
-    nameEl.style.color   = c;
-    nameEl.style.textShadow = `0 0 18px ${c}88`;
-    const comment = wandererComment(w);
-    const furiMap = { ...(WANDERER_FURIGANA[w.name] || {}), ...((comment && comment.furigana) || {}) };
-    nameEl.textContent   = w.name || '';
-    jpEl.innerHTML       = w.nameJP ? `「${UtsuFurigana.sentence(w.nameJP, furiMap)}」` : '';
-    descEl.textContent   = w.desc || '';
-    if (w.descJP) { descJpEl.innerHTML = UtsuFurigana.sentence(w.descJP, furiMap); descJpEl.style.display = 'block'; }
-    else          { descJpEl.style.display = 'none'; }
-    const cardBanner = document.getElementById('wanderer-pop-card-banner');
-    const teaserHTML = w.cardMode === 'teaser' && w.cardHost && window.KarasukiCardEncounter
-      ? KarasukiCardEncounter.teaserHTML(w.cardHost.status.phase, cardCurriculum()) : '';
-    cardBanner.innerHTML = teaserHTML;
-    cardBanner.style.display = teaserHTML ? 'block' : 'none';
-    wandererPopOverlay.style.display    = 'flex';
-    wandererPopOverlay.style.background = 'rgba(0,0,0,0.82)';
+    if (!w.name || !MEET) return;
+    if (MEET.speaking() === w.name) { MEET.hush(); openWandererStory(w, false); return; }
+    let visit = recordWandererVisit(w);
+    if (!visit && window.__devAllWanderers) { visit = { popupKind: devMet.has(w.name) ? 'story' : 'discovery' }; devMet.add(w.name); }
+    const comment = wandererComment(w), teaser = w.cardMode === 'teaser' && w.cardHost;
+    if ((visit && visit.popupKind === 'discovery') || teaser || !comment) { openWandererStory(w, !!visit && visit.popupKind === 'discovery'); return; }
     state.clickTarget = null;
-    if (visit && visit.popupKind === 'discovery') showWandererDiscovery(w);
-    else if (visit && visit.popupKind === 'return') showWandererReturn(w);
-    else if (window.UtsuSfx && typeof window.UtsuSfx.popupOpen === 'function') window.UtsuSfx.popupOpen();
+    MEET.speak({
+      who: w.name, hello: !!visit && visit.popupKind === 'return', en: comment.en, jpHTML: UtsuFurigana.sentence(comment.jp, comment.furigana || {}),
+      where: () => (activeWanderers.includes(w) && !anyModalOpen() ? wandererOnScreen(w) : null),
+      onStory: () => openWandererStory(w, false),
+    });
+  }
+
+  function openWandererStory(w, fresh) {
+    const comment = wandererComment(w), images = w.images || [];
+    const furiMap = { ...(WANDERER_FURIGANA[w.name] || {}), ...((comment && comment.furigana) || {}) };
+    const poseImg = [images[1], images[0], images[2]].find(image => image?.complete && image.naturalWidth > 0);
+    const mapImg = WDRAW ? WDRAW.intendedImage(w) : images[0];
+    const from = wandererOnScreen(w);
+    const opened = MEET.open({
+      fresh, name: w.name, jpHTML: w.nameJP ? UtsuFurigana.sentence(w.nameJP, furiMap) : '', color: w.color, from,
+      note: w.cardMode === 'teaser' && w.cardHost && window.KarasukiCardEncounter
+        ? KarasukiCardEncounter.teaserHTML(w.cardHost.status.phase, cardCurriculum()) : '',
+      pages: MEET.pages(w.desc, w.descJP).map(p => ({ en: p.en, jpHTML: UtsuFurigana.sentence(p.jp, furiMap) })),
+      art: [mapImg?.src || '', images[1]?.src || poseImg?.src || ''], sound: `meet${w.index % 6 + 1}`,
+      onClose: closeWandererPop,
+    });
+    if (!opened) return;
+    currentPopWanderer = w; w.away = true;
+    setWandererProtection(w, 'popup', true);
+    state.clickTarget = null; state.moving = false;
+    drawFrame(performance.now());          // the map rests now: once more, without him
   }
 
   function closeWandererPop() {
-    if (currentPopWanderer) {
-      setWandererProtection(currentPopWanderer, 'popup', false);
-      setWandererProtection(currentPopWanderer, 'celebration', false);
-      currentPopWanderer.pose = 0;
-      if (currentPopWanderer.type === 'drift') currentPopWanderer.frozen = false;
-      currentPopWanderer = null;
-    }
-    if (window.UtsuSfx && typeof window.UtsuSfx.popupClose === 'function') window.UtsuSfx.popupClose();
+    if (currentPopWanderer) { setWandererProtection(currentPopWanderer, 'popup', false); currentPopWanderer.away = false; currentPopWanderer = null; }
     wandererPopCooldownUntil = performance.now() + POPUP_COOLDOWN_MS;
-    wandererPopOverlay.style.background = 'rgba(0,0,0,0)';
-    setTimeout(() => { wandererPopOverlay.style.display = 'none'; }, 300);
   }
 
-  function isWandererPopOpen() { return wandererPopOverlay && wandererPopOverlay.style.display === 'flex'; }
+  function isWandererPopOpen() { return !!(MEET && MEET.isOpen()); }
 
   function clickCheckWanderers(worldX, worldY) {
     if (performance.now() < wandererPopCooldownUntil) return false;
@@ -2123,7 +1995,7 @@ const HAPPY_HOUSE_PORTAL = {
   function drawWanderers(now) {
     if (!activeWanderers.length) return;
     activeWanderers.forEach(w => {
-      if (w.cardMode === 'card') return;   // drawn above everything by drawCardHosts()
+      if (w.cardMode === 'card' || w.away) return;   // drawn by drawCardHosts(), or up close (js/karasuki-meet.js)
       const sz = w.size || WANDERER_SIZE;
       if (WDRAW) WDRAW.drawBody(ctx, w, now, sz); else drawWandererPlain(w, sz);
       if (w.cardMode === 'teaser') drawCardTeaser(w, now);
@@ -3735,7 +3607,7 @@ const HAPPY_HOUSE_PORTAL = {
     oddityClueEl.hidden = true;
     document.body.appendChild(oddityClueEl);
     document.body.appendChild(portalOverlay);
-    injectBonusPopOverlay(); injectWandererPopOverlay(); injectUtsuobaPopOverlay(); injectMuenbaPopOverlay(); injectOrbPanel(); injectObserverPop(); injectHappyHousePop();
+    injectBonusPopOverlay(); injectUtsuobaPopOverlay(); injectMuenbaPopOverlay(); injectOrbPanel(); injectObserverPop(); injectHappyHousePop();
     
     ctx = canvas.getContext("2d");
 

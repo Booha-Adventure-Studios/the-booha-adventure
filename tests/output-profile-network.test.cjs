@@ -79,7 +79,7 @@ assert.match(karasukiPage, /src="js\/karasuki-wanderer-data\.js"/,
   'Karasuki should load the shared wanderer collection comments');
 assert.match(karasukiWorld, /recordWandererVisit\(w\)/,
   'Karasuki should record a permanent wanderer visit when a wanderer is opened');
-assert.match(karasukiWorld, /NEW WANDERER FOUND!/,
+assert.match(karasukiWorld, /openWandererStory\(w, !!visit && visit\.popupKind === 'discovery'\)/,
   'Karasuki should celebrate a first wanderer discovery');
 assert.match(karasukiWorld, /hasTrustedKarasukiEntry\(\)/,
   'Karasuki should recognize trusted profile/world entry state');

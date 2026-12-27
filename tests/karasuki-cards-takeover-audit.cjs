@@ -77,7 +77,7 @@ assert.match(fn('openCardEncounter'), /if \(!host\.dev && window\.KarasukiCards\
 
 /* Drawn above other world sprites; sprite pass skips card hosts */
 assert.match(k, /drawNuppi\(now\); drawCardHosts\(now\);/);
-assert.match(fn('drawWanderers'), /if \(w\.cardMode === 'card'\) return;/);
+assert.match(fn('drawWanderers'), /if \(w\.cardMode === 'card' \|\| w\.away\) return;/);
 assert.match(fn('drawWanderers'), /if \(w\.cardMode === 'teaser'\) drawCardTeaser\(w, now\);/);
 
 /* Modal + frame pause wiring, weekly reset refresh */
