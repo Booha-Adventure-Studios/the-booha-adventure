@@ -1991,6 +1991,7 @@ const HAPPY_HOUSE_PORTAL = {
     onRoomChangedBarba();
     KarasukiAtmos.setRoom(state.roomId, getObserverRoomId());
     renderOddityClue();
+    readDoors();
   }
 
   function updateWanderers(now) {
@@ -2321,6 +2322,10 @@ const HAPPY_HOUSE_PORTAL = {
   }
 
   function openBonusPop(tree) {
+    if (openDoor(tree.id, _bonusUnlocked(tree.id), () => {
+      try { sessionStorage.setItem('booha_bonus_return_room', tree.roomId); } catch (_) {}
+      window.location.href = tree.url;
+    }, () => { bonusPopCooldownUntil = performance.now() + POPUP_COOLDOWN_MS; })) return;
     bonusPopCurrentTree = tree;
     const unlocked = _bonusUnlocked(tree.id);
     if (!unlocked && window.UtsuSfx && typeof window.UtsuSfx.lockedRattle === 'function') window.UtsuSfx.lockedRattle();
@@ -2597,6 +2602,7 @@ const HAPPY_HOUSE_PORTAL = {
   };
 
   function openHappyHousePop() {
+    if (openDoor('happy', true, _startHappyHouseTransition, () => { happyHouseCooldownUntil = performance.now() + POPUP_COOLDOWN_MS; })) return;
     wpopThemeBox('happy-house-pop', HAPPY_HOUSE_THEME);
     wpopSetIconImage('happy-house-pop', 'assets/happy_house/mister_happy-2.webp', 'Mister Happy', 'image-happy');
     wpopSetLock('happy-house-pop', false);
@@ -2780,6 +2786,7 @@ const HAPPY_HOUSE_PORTAL = {
   };
 
   function openUtsuobaPopup() {
+    if (openDoor('utsuroba', _utsurobaCurriculumUnlocked(), startUtsuobaTransition, () => { utsurobaCooldownUntil = performance.now() + POPUP_COOLDOWN_MS; })) return;
     const unlocked = _utsurobaCurriculumUnlocked();
     if (!unlocked && window.UtsuSfx && typeof window.UtsuSfx.lockedRattle === 'function') window.UtsuSfx.lockedRattle();
     wpopThemeBox('utsuroba-pop', UTSUROBA_THEME);
@@ -3012,6 +3019,7 @@ const HAPPY_HOUSE_PORTAL = {
   }
 
   function openMuenbaPopup() {
+    if (openDoor('muenba', muenbaUnlocked(), enterMuenba, () => { muenbaCooldownUntil = performance.now() + POPUP_COOLDOWN_MS; })) return;
     if (!muenbaPopOverlay) injectMuenbaPopOverlay();
     const unlocked = muenbaUnlocked();
     if (!unlocked && window.UtsuSfx && typeof window.UtsuSfx.lockedRattle === 'function') window.UtsuSfx.lockedRattle();
@@ -3252,6 +3260,7 @@ const HAPPY_HOUSE_PORTAL = {
 
   function openGrimmerglenPopup() {
     if (isGrimmerglenPopupOpen()) return;
+    if (openDoor('grimmerglen', grimmerglenUnlocked(), enterGrimmerglen, () => { grimmerglenCooldownUntil = performance.now() + POPUP_COOLDOWN_MS; })) return;
     if (!grimmerglenPopOverlay) injectGrimmerglenPopOverlay();
     const unlocked = grimmerglenUnlocked();
     if (!unlocked && window.UtsuSfx && typeof window.UtsuSfx.lockedRattle === 'function') window.UtsuSfx.lockedRattle();
@@ -3766,7 +3775,14 @@ const HAPPY_HOUSE_PORTAL = {
     portalOverlay.addEventListener("click", (e) => { if (e.target === portalOverlay) closePortal(); });
   }
 
-  function openPortal()   { openWpopOverlay(portalOverlay, 'rgba(0,0,0,0.86)'); }
+  function openPortal() {
+    if (performance.now() < portalCooldownUntil) return;
+    if (openDoor('profile', true, () => {
+      try { sessionStorage.setItem('karasuki_return_room', 'room_08'); } catch (_) {}
+      window.location.href = PORTAL.href;
+    }, () => { portalCooldownUntil = performance.now() + POPUP_COOLDOWN_MS; })) return;
+    openWpopOverlay(portalOverlay, 'rgba(0,0,0,0.86)');
+  }
   function closePortal()  { closeWpopOverlay(portalOverlay, 300); }
   function isPortalOpen() { return portalOverlay && portalOverlay.style.display === 'flex'; }
 
@@ -4205,6 +4221,47 @@ const HAPPY_HOUSE_PORTAL = {
   }
 
   /* ═══════════════════════════════════════════
+     DOORS (js/karasuki-doors.js), preview only
+     The rules and what Yes does stay in this file.
+  ═══════════════════════════════════════════ */
+  const DOORS = window.KarasukiSteps && window.KarasukiSteps.preview && window.KarasukiDoors ? window.KarasukiDoors : null;
+  let portalCooldownUntil = 0;
+  // Read once per room and per popup, not on every frame: each check loads the save.
+  const doorsAwake = {};
+  function readDoors() {
+    if (!DOORS) return;
+    const forced = window.KarasukiSteps.forced();
+    const real = { utsuroba: _utsurobaCurriculumUnlocked(), muenba: muenbaUnlocked(), grimmerglen: grimmerglenUnlocked() };
+    BONUS_TREES.forEach(tree => { real[tree.id] = _bonusUnlocked(tree.id); });
+    Object.keys(real).forEach(id => { doorsAwake[id] = forced === null ? real[id] : forced >= 9; });
+  }
+  const doorEnv = {
+    booha: state, unlocked: id => !!doorsAwake[id],
+    calm: !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches),
+  };
+  // This week's best class: games cleared (worlds) or games with 2 stars (arcade).
+  function doorGames(id) {
+    const forced = window.KarasukiSteps.forced(); if (forced !== null) return forced;
+    try {
+      const A = window.BoohaAdventure, isGame = DOORS.DOORS[id].kind === 'game';
+      const stars = (A.save.load().weekly || {}).gameStars || {};
+      return Math.max(...['pb', 'br', 'bc'].map(c => (isGame
+        ? A.registry.getForCurriculum(c).filter(g => (stars[g.saveId] || 0) >= 2).length
+        : A.scores.weeklyCompletedFor(c))));
+    } catch (_) { return 0; }
+  }
+  function openDoor(id, unlocked, onYes, onClose) {
+    if (!DOORS) return false;
+    readDoors();
+    state.clickTarget = null; state.moving = false;
+    const [x, y] = DOORS.DOORS[id].light, r = stage.getBoundingClientRect();
+    return DOORS.open(id, {
+      unlocked: id in doorsAwake ? doorsAwake[id] : unlocked, games: doorGames(id), onYes, onClose,
+      at: [r.left + x / WORLD_W * r.width, r.top + y / WORLD_H * r.height],
+    });
+  }
+
+  /* ═══════════════════════════════════════════
      MAIN DRAW FRAME
   ═══════════════════════════════════════════ */
   function drawFrame(now) {
@@ -4228,8 +4285,9 @@ const HAPPY_HOUSE_PORTAL = {
       ctx.globalAlpha=1; p.life-=0.022; p.x+=p.vx; p.y+=p.vy;
     }
     trail=trail.filter(p=>p.life>0);
-    drawPortalOrb(now); drawMuenbaOrb(now); drawGrimmerglenPortal(now); drawExitArrows(now); drawMazeExitArrow(now); drawHappyHouseOrb(now);
-    drawBonusTrees(now); drawUtsurobPortalMarker(now); drawWanderers(now); drawObserver(now); drawOrbs(now); drawOddities(now); drawBarba(now); drawNuppi(now); drawCardHosts(now);
+    if (DOORS) { DOORS.draw(ctx, state.roomId, now, doorEnv); drawExitArrows(now); drawMazeExitArrow(now); }
+    else { drawPortalOrb(now); drawMuenbaOrb(now); drawGrimmerglenPortal(now); drawExitArrows(now); drawMazeExitArrow(now); drawHappyHouseOrb(now); drawBonusTrees(now); drawUtsurobPortalMarker(now); }
+    drawWanderers(now); drawObserver(now); drawOrbs(now); drawOddities(now); drawBarba(now); drawNuppi(now); drawCardHosts(now);
     
     const bobFreq=(Math.PI*2)/(HOVER_PERIOD/1000); const bobPhase=sec*bobFreq;
     const bob=Math.sin(bobPhase)*HOVER_AMP; const wobble=Math.sin(bobPhase*2)*2.2;
@@ -4270,6 +4328,7 @@ const HAPPY_HOUSE_PORTAL = {
   ═══════════════════════════════════════════ */
    function anyModalOpen() {
     return (
+      (DOORS && DOORS.isOpen())  ||
       state.transitioning        ||
       state.mazeExiting          ||
       state.muenbaExiting        ||
@@ -4296,7 +4355,7 @@ const HAPPY_HOUSE_PORTAL = {
   }
 
   function staticFrameOverlayOpen() {
-    return (turn && turn.isAsleep()) || state.mazeExiting || state.muenbaExiting || isPortalOpen()
+    return (turn && turn.isAsleep()) || (DOORS && DOORS.isOpen()) || state.mazeExiting || state.muenbaExiting || isPortalOpen()
       || isBonusPopOpen() || isWandererPopOpen() || isUtsuobaPopOpen()
       || isMuenbaPopupOpen() || isObserverPopOpen() || isBarbaPopOpen() || isNuppiPopOpen()
       || isOrbPanelOpen() || isHappyHousePopOpen() || isGrimmerglenPopupOpen()
@@ -5360,7 +5419,8 @@ function drawObserver(now) {
     if (!guardWorldEntry()) return;
     applyBoohaSkin();
     injectStyles(); buildApp(); injectTrailHud(); injectEchoesTracker(); KarasukiAtmos.init(stage);
-    if (window.KarasukiSteps) window.KarasukiSteps.follow(() => state);
+    if (window.KarasukiSteps) window.KarasukiSteps.follow(() => state, readDoors);
+    readDoors();
     restoreProfileRoom();
     fitStage(); resizeCanvas();
     initOrbs(); refreshOddityFinds(); window.setTimeout(maybeShowOddityPopup, 1200); updateTrailHud(); renderInitialRoom();

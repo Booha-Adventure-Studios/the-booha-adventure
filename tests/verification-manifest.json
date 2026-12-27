@@ -401,6 +401,11 @@
       "reason": "Current Karasuki collection and visit-state contract."
     },
     {
+      "path": "tests/karasuki-doors.test.cjs",
+      "status": "verify",
+      "reason": "Karasuki doors, preview only: ten doors where the old orbs were, honest locked words, and the unlock rules untouched."
+    },
+    {
       "path": "tests/karasuki-steps.test.cjs",
       "status": "verify",
       "reason": "Karasuki nine steps, preview only: students keep the old effects, and each game this week wakes one more thing in the three rooms that have steps."

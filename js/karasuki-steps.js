@@ -33,9 +33,10 @@
   const rooms = (root.KARASUKI_ATMOS && root.KARASUKI_ATMOS.rooms) || {};
   const has = id => preview && !!(rooms[id] && rooms[id].steps);
 
-  let forced = null;                 // the preview bar's number, or null for the real week
+  // The preview's number of games (&games=0-9 or the bar), or null for the real week.
+  let forced = preview && /^\d$/.test(params.get('games') || '') ? Number(params.get('games')) : null;
   let games = 0, now = 0, room = null, crowd = null;
-  let where = () => ({ x: 768, y: 560, moving: false });
+  let where = () => ({ x: 768, y: 560, moving: false }), told = null;
 
   const count = real => clamp(forced === null ? real : forced, 0, 9);
   // How full the air is (js/karasuki-atmosphere.js works in 0 to 1).
@@ -180,26 +181,32 @@
   /* ── preview bar ── */
   function bar(roomId, change) {
     const doc = root.document, el = doc.createElement('div');
-    const g = parseInt(params.get('games'), 10);
-    if (Number.isInteger(g)) forced = clamp(g, 0, 9);
     el.id = 'steps-bar';
     el.style.cssText = 'position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:7000;display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:calc(100vw - 16px);padding:6px 10px;border-radius:16px;background:rgba(8,12,10,.82);color:#f1ead9;font:600 14px/1.3 system-ui,sans-serif;';
     const style = 'min-width:34px;height:34px;border:0;border-radius:17px;padding:0 9px;font:inherit;cursor:pointer;';
     const label = doc.createElement('div'); label.style.cssText = 'width:100%;text-align:center;';
     const show = id => {
+      if (!has(id) && forced !== null) games = forced;
       el.querySelectorAll('[data-n]').forEach(b => { const on = Number(b.dataset.n) <= games && Number(b.dataset.n) > 0; b.style.background = on ? '#ffbf66' : '#26302a'; b.style.color = on ? '#2a1603' : '#cfd6cf'; });
-      label.textContent = has(id) ? `${games}: ${NAMES[games]}${forced === null ? ' (your real week)' : ''}` : 'This room still has the old effects';
+      label.textContent = has(id) ? `${games}: ${NAMES[games]}${forced === null ? ' (your real week)' : ''}` : `${games} games. This room has the new door, not the nine steps yet`;
     };
     el.appendChild(label);
     for (let i = 0; i <= 9; i++) {
       const b = doc.createElement('button'); b.type = 'button'; b.dataset.n = i; b.textContent = i; b.style.cssText = style;
-      b.addEventListener('click', () => { forced = i; change(); }); el.appendChild(b);
+      b.addEventListener('click', () => { forced = i; change(); if (told) told(); }); el.appendChild(b);
     }
-    Object.keys(rooms).filter(has).forEach(id => {
-      const b = doc.createElement('button'); b.type = 'button'; b.textContent = rooms[id].name; b.style.cssText = `${style}background:#3a463d;color:#f1ead9;`;
-      b.addEventListener('click', () => { const next = new URLSearchParams(params); next.set('room', id); next.set('games', games); root.location.search = next.toString(); });
-      el.appendChild(b);
+    const doors = root.KarasukiDoors ? root.KarasukiDoors.DOORS : {};
+    const go = doc.createElement('select');
+    go.style.cssText = `${style}background:#3a463d;color:#f1ead9;max-width:210px;`;
+    go.innerHTML = '<option value="">Go to a room</option>' + Object.keys(rooms).map(id => {
+      const door = Object.keys(doors).filter(d => doors[d].room === id).map(d => doors[d].name).join(', ');
+      return `<option value="${id}">${door || rooms[id].name}${has(id) ? ' (nine steps)' : ''}</option>`;
+    }).join('');
+    go.addEventListener('change', () => {
+      if (!go.value) return;
+      const next = new URLSearchParams(params); next.set('room', go.value); next.set('games', games); root.location.search = next.toString();
     });
+    el.appendChild(go);
     doc.body.appendChild(el);
     show(roomId);
     return show;
@@ -207,7 +214,9 @@
 
   root.KarasukiSteps = Object.freeze({
     preview, has, count, vitality, events, enter, draw, bar, NAMES,
-    follow(fn) { where = fn; },
+    forced: () => forced,
+    // fn says where Booha is; changed runs when the preview bar changes the number.
+    follow(fn, changed) { where = fn; told = changed || null; },
     setGames(real) { games = count(real); },
   });
 })(typeof window !== 'undefined' ? window : globalThis);

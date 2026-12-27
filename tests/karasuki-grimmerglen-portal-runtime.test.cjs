@@ -48,6 +48,8 @@ const runtime = new Function('deps', `
   const GRIMMERGLEN_PORTAL = { roomId: 'room_14', x: 799, y: 199, r: 44 };
   const POPUP_COOLDOWN_MS = 900;
   const grimmerglenUnlocked = () => true;
+  const openDoor = () => false;   // no preview link: the popup below opens
+  const enterGrimmerglen = () => {};
   let grimmerglenPopOverlay = null;
   let grimmerglenCooldownUntil = 0;
   function injectGrimmerglenPopOverlay() {
