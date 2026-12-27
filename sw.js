@@ -334,6 +334,8 @@ const CURRENT_CACHES = {
   // moved out of js/karasuki.js); network-first like the page, so they arrive together. No bump.
   // Karasuki turn-your-device screen: karasuki.html adds js/karasuki-turn.js; network-first
   // like the page, so they arrive together. No bump.
+  // Karasuki nine steps (preview link only): karasuki.html adds js/karasuki-steps.js and
+  // js/karasuki-watchers.js; network-first like the page, so they arrive together. No bump.
   pages:  'booha-pages-2026-657',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.

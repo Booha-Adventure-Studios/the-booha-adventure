@@ -76,6 +76,10 @@ window.KARASUKI_ATMOS = {
      events      : weights for the rare-event scheduler.
                    'observer' is auto-suppressed in whichever
                    room the real Observer occupies this week.
+     steps       : the nine steps in this room, preview only for now
+                   (js/karasuki-steps.js, js/karasuki-watchers.js).
+                   ground [horizon, scale]: how tall a person is at y.
+                   Phones crop above y 157: keep heads below it.
      signature   : this room's one secret. Types:
                    glowPulse | wisp | darkShape | sparkle
                    orbit | emberRise | sway                */
@@ -167,6 +171,15 @@ window.KARASUKI_ATMOS = {
       flyZones: [[20, 300, 180, 180], [1200, 240, 320, 240]],
       flyPalette: ['teal'],
       events: { crow: 3, observer: 4, hush: 4, critter: 1.5, moth: 1 },
+      steps: {
+        ground: [110, 0.68],
+        // the pool of light on the three figures
+        lights: [{ x: 440, y: 290, r: 330, ry: 210, near: 300, dark: 0.8, flutter: 150 }],
+        watchers: [[1290, 300, 1, 3], [800, 250, -1, 6], [1185, 245, 1, 6], [1440, 352, -1, 6], [62, 372, 1, 6],
+          [690, 243, 1, 9], [872, 236, -1, 9], [1262, 250, -1, 9], [1508, 330, -1, 9]],
+        someone: { need: 8, lights: [[442, 215, 5], [290, 218, 5], [590, 216, 5]] },   // the middle one first
+        tall: { from: [1090, 182], to: [1068, 280], size: [66, 175] },
+      },
       signature: {
         type: 'sway',
         label: 'their straw arms stir, though nothing else does',
@@ -197,6 +210,15 @@ window.KARASUKI_ATMOS = {
       flyZones: [[20, 290, 200, 200], [950, 190, 560, 260]],
       flyPalette: ['teal', 'amber'],
       events: { observer: 4, crow: 2, hush: 3, critter: 2, moth: 1.5 },
+      steps: {
+        ground: [130, 0.7],
+        lights: [{ x: 257, y: 278, r: 105, near: 285, dark: 0.97, color: [255, 170, 70] },
+          { x: 480, y: 250, r: 105, near: 285, dark: 0.97, color: [255, 170, 70] }],
+        watchers: [[590, 254, -1, 3], [1158, 236, 1, 6], [1346, 292, 1, 6], [724, 242, -1, 6], [118, 372, 1, 6], [1462, 338, -1, 6],
+          [520, 244, 1, 9], [1214, 238, -1, 9], [1262, 248, 1, 9], [48, 345, 1, 9], [1512, 318, -1, 9]],
+        someone: { need: 8, x: 350, feet: 388, h: 128 },   // in the tunnel
+        tall: { from: [992, 172], to: [972, 262], size: [64, 185] },
+      },
       signature: {
         type: 'darkShape',
         label: 'something crosses the opening, inside',
@@ -289,6 +311,15 @@ window.KARASUKI_ATMOS = {
       flyZones: [[20, 210, 620, 260], [1260, 190, 260, 240]],
       flyPalette: ['blue'],
       events: { observer: 4, hush: 3, crow: 2, moth: 2, critter: 1.5 },
+      steps: {
+        ground: [105, 0.68],
+        // the tree itself
+        lights: [{ x: 450, y: 215, r: 270, ry: 230, near: 300, dark: 0.72, flutter: 130 }],
+        watchers: [[1372, 330, 1, 3], [150, 335, -1, 6], [1160, 236, 1, 6], [1256, 240, -1, 6], [1502, 332, -1, 6],
+          [28, 342, 1, 9], [992, 226, 1, 9], [1086, 230, -1, 9], [668, 250, -1, 9]],
+        someone: { need: 8, x: 498, feet: 386, h: 128 },   // on the steps, against the glow
+        tall: { from: [884, 200], to: [872, 292], size: [66, 175] },
+      },
       signature: {
         type: 'wisp',
         label: 'a wisp lets go of the tree and rises',

@@ -401,6 +401,11 @@
       "reason": "Current Karasuki collection and visit-state contract."
     },
     {
+      "path": "tests/karasuki-steps.test.cjs",
+      "status": "verify",
+      "reason": "Karasuki nine steps, preview only: students keep the old effects, and each game this week wakes one more thing in the three rooms that have steps."
+    },
+    {
       "path": "tests/karasuki-turn.test.cjs",
       "status": "verify",
       "reason": "Karasuki turn-your-device screen: every upright window shape, waking after the turn, turning back halfway, and the oddity clue waiting."

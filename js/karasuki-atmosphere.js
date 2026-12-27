@@ -38,6 +38,12 @@ window.KarasukiAtmos = (() => {
   const IS_PHONE = ('ontouchstart' in window || navigator.maxTouchPoints > 0) && window.innerWidth < 768;
   const REDUCED  = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  // The nine steps (js/karasuki-steps.js): only with its preview link, and only
+  // in rooms that have them. Everywhere else this file works as before.
+  const STEPS = window.KarasukiSteps && window.KarasukiSteps.preview ? window.KarasukiSteps : null;
+  const stepsOn = () => !!(STEPS && room && STEPS.has(roomId));
+  let stepsBar = null;
+
   let canvas = null, ctx = null, rafId = 0, running = false, renderPolicy = null;
   let roomId = null, room = null, observerRoom = null;
 
@@ -64,6 +70,11 @@ window.KarasukiAtmos = (() => {
     const stars = (d && d.meta && typeof d.meta.allTimeStars === 'number') ? d.meta.allTimeStars : 0;
     const cg    = d && d.weekly && d.weekly.completedGames;
     const games = (cg && typeof cg === 'object') ? Object.keys(cg).filter(k => !/^[a-z]+-extra:/.test(k)).length : 0;
+    if (stepsOn()) {
+      STEPS.setGames(games);
+      S.weekly = S.vit = STEPS.vitality(STEPS.count(games)); S.baseline = 0; S.tier = -1;
+      return games;
+    }
     S.baseline = 0.45 * Math.min(1, stars / 27);
     S.weekly   = 0.55 * Math.min(1, games / 9);
     const next = Math.max(0, Math.min(1, S.baseline + S.weekly));
@@ -258,6 +269,20 @@ window.KarasukiAtmos = (() => {
     blit(room.pathLight[0], room.pathLight[1], [214, 228, 238], 560,
          (0.030 + pulse * 0.040) * (0.35 + S.vit * 0.9));
   }
+  // For the steps: a soft light, or a soft dark, of any shape.
+  function stepLight(x, y, col, rx, ry, alpha) {
+    if (alpha <= 0.004 || rx <= 0 || ry <= 0) return;
+    ctx.globalAlpha = alpha > 1 ? 1 : alpha;
+    ctx.drawImage(sprite(col, 'glow'), x - rx, y - ry, rx * 2, ry * 2);
+    ctx.globalAlpha = 1;
+  }
+  function drawSteps(dt) {
+    if (!stepsOn()) return;
+    // Fixed to the picture: the slow camera drift must not pull lights off faces.
+    ctx.save(); ctx.translate(-S.camX, -S.camY);
+    STEPS.draw(ctx, dt, stepLight);
+    ctx.restore();
+  }
   function drawHush() {
     if (S.hush <= 0.01) return;
     ctx.fillStyle = `rgba(4,8,14,${S.hush * 0.20})`;
@@ -302,7 +327,7 @@ window.KarasukiAtmos = (() => {
     return out;
   }
   function pick() {
-    const a = allowed(), keys = Object.keys(a);
+    const a = stepsOn() ? STEPS.events(room) : allowed(), keys = Object.keys(a);
     if (!keys.length) return null;
     let t = 0; for (const k of keys) t += a[k];
     let r = Math.random() * t;
@@ -594,6 +619,7 @@ window.KarasukiAtmos = (() => {
     drawCloud(dt);
     drawFog(dt);
     drawBreath(now);
+    drawSteps(dt);
     drawParts();
     drawFlies(dt);
     if (active && active.draw) active.draw();
@@ -645,7 +671,13 @@ window.KarasukiAtmos = (() => {
     }
     roomId = id; room = r;
     active = null; sched.timer = 6; hushStage = 0; S.hush = 0; shower = [];
-    computeVitality();
+    const games = computeVitality();
+    if (stepsOn()) STEPS.enter(roomId, games);
+    if (STEPS) {
+      if (!stepsBar) stepsBar = STEPS.bar(roomId, () => { computeVitality(); reseed(); stepsBar(roomId); });
+      if (stepsOn()) computeVitality();
+      stepsBar(roomId);
+    }
     initFlies();
     reseed();
     if (!running) { running = true; last = 0; rafId = requestAnimationFrame(frame); }

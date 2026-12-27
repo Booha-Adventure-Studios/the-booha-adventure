@@ -5360,6 +5360,7 @@ function drawObserver(now) {
     if (!guardWorldEntry()) return;
     applyBoohaSkin();
     injectStyles(); buildApp(); injectTrailHud(); injectEchoesTracker(); KarasukiAtmos.init(stage);
+    if (window.KarasukiSteps) window.KarasukiSteps.follow(() => state);
     restoreProfileRoom();
     fitStage(); resizeCanvas();
     initOrbs(); refreshOddityFinds(); window.setTimeout(maybeShowOddityPopup, 1200); updateTrailHud(); renderInitialRoom();
