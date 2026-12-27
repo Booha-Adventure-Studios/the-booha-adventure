@@ -418,7 +418,7 @@
     {
       "path": "tests/karasuki-wanderer-moves.test.cjs",
       "status": "verify",
-      "reason": "Six walking Wanderers: paths clear of the arrows and arcade games, six ways of moving at one speed on every screen, still while talking or hosting a card, and doors, games and arrows win the tap."
+      "reason": "Walking Wanderers: paths clear of the arrows and arcade games, each his own way of moving at one speed on every screen, no more than two walking at once, still while talking or hosting a card, and doors, games and arrows win the tap."
     },
     {
       "path": "tests/karasuki-music.test.cjs",

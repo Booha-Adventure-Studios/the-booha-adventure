@@ -1898,7 +1898,7 @@ const HAPPY_HOUSE_PORTAL = {
     readDoors();
   }
 
-  // Six Wanderers walk, each in his own way (js/karasuki-wanderer-moves.js).
+  // Wanderers walk, each in his own way (js/karasuki-wanderer-moves.js).
   const MOVES = window.KarasukiWandererMoves;
   let lastWandererTick = 0;
 

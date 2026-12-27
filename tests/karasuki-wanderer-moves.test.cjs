@@ -44,8 +44,8 @@ function make(name, layout) {
   return w;
 }
 const names = Object.keys(Moves.PEOPLE);
-assert.deepStrictEqual(names.slice().sort(), ['Gorogui', 'Jamariko', 'Mouhitome', 'Robert', 'Shoganai', 'Tom Katsu']);
-assert.strictEqual(new Set(names.map(n => Moves.PEOPLE[n].style)).size, 6, 'six people, six ways of moving');
+const style = name => Moves.PEOPLE[name].style, inRooms = TEXT.defs.filter(d => d.roomId <= 'room_07').map(d => d.name);
+assert.deepStrictEqual(names.slice().sort(), [...inRooms, 'Robert', 'Mouhitome', 'Shoganai'].sort(), 'everyone in rooms 01 to 07, and the three from the first six');
 
 function run(w, seconds, booha, each, speaking) {
   const env = { booha, speaking: speaking || null };
@@ -74,7 +74,7 @@ for (const name of names) for (const layout of [0, 1]) {
   for (let i = 0; i < pts.length; i++) for (let k = 0; k <= 10; k++) {
     const a = pts[i], b = pts[(i + 1) % pts.length];
     m.x = a[0] + (b[0] - a[0]) * k / 10; m.y = a[1] + (b[1] - a[1]) * k / 10; m.wait = 9; m.walking = false;
-    if (Moves.PEOPLE[name].style === 'unseen' && i === pts.length - 1) continue;   // he goes back the way he came
+    if (Moves.PATHS.includes(style(name)) && i === pts.length - 1) continue;   // he goes back the way he came
     const keep = [m.x, m.y]; Moves.tick(w, (run.now += 1), 0, { booha: { x: 100, y: 1000 }, speaking: null }); [m.x, m.y] = keep;
     const body = bodyBox(w);
     assert.ok(body.left > 90 && body.right < 1446 && body.bottom < 860 && body.top > 140, `${label}: on every screen at ${keep} (${JSON.stringify(body)})`);
@@ -86,7 +86,7 @@ for (const name of names) for (const layout of [0, 1]) {
 
 // ── They do move, each in his own way ────────────────────────────────────
 for (const name of names) for (const layout of [0, 1]) {
-  if (name === 'Mouhitome') continue;
+  if (['unseen', 'follow', 'creep', 'dance'].includes(style(name)) || Moves.STAYS.includes(style(name))) continue;
   const w = make(name, layout); let far = 0, high = 0, low = 1e9;
   run(w, 60, { x: 200, y: 950 }, () => { far = Math.max(far, Math.hypot(w.rx - w.x, w.ry - w.y)); high = Math.max(high, w.move.lift); low = Math.min(low, w.move.lift); });
   assert.ok(far > 40, `${name}: walks somewhere (${far})`);
@@ -111,8 +111,52 @@ for (const name of names) for (const layout of [0, 1]) {
   run(w, 3, { x: w.move.x + 60, y: w.move.y + 60 }); assert.ok(low < 0.05 && w.move.rear > 0.9, 'he rises when Booha is near');
 }
 
+// ── Rooms 01 to 07 ───────────────────────────────────────────────────────
+for (const name of names.filter(n => style(n) === 'follow')) for (const layout of [0, 1]) {
+  const w = make(name, layout), who = Moves.PEOPLE[name]; run(w, 1, { x: 200, y: 950 });
+  const far = p => Math.hypot(p[0] - w.move.x, p[1] - w.move.y), end = [...w.move.points].sort((a, b) => far(b) - far(a))[0], k = who.gap / far(end), booha = { x: end[0] + (end[0] - w.move.x) * k, y: end[1] + (end[1] - w.move.y) * k }, before = Math.hypot(w.move.x - booha.x, w.move.y - booha.y);
+  run(w, name === 'Snakuma' ? 60 : 15, booha);
+  const now = Math.hypot(w.move.x - booha.x, w.move.y - booha.y);
+  assert.ok(now < before - 20 && now < who.gap + 60, `${name}: follows Booha (${before} to ${now})`);
+  assert.ok(now > who.gap - 16, `${name}: and leaves him room (${now})`);
+  const s = w.move.s; run(w, 10, booha); assert.ok(Math.abs(w.move.s - s) < 2, `${name}: then stands, without dithering`);
+}
+for (const layout of [0, 1]) { // Sumiyo
+  const w = make('Sumiyo Horaguchi', layout), booha = { x: 900, y: 660 }; run(w, 0.2, booha);
+  booha.x -= 30; run(w, 0.1, booha); const at = w.move.s; run(w, 10, booha); assert.strictEqual(w.move.s, at, 'watched: Sumiyo does not move');
+  booha.x += 60; run(w, 20, booha); assert.ok(w.move.s > 150 && Math.hypot(w.move.x - booha.x, w.move.y - booha.y) > 60, 'unwatched: she comes, and stops beside him');
+}
+{ // Tanoshiika dances with Booha
+  const w = make('Tanoshiika', 0); run(w, 5, { x: 200, y: 950 }); assert.ok(!Moves.roaming(w) && w.move.lift === 0, 'no fun yet');
+  const booha = { x: 300, y: 900 }; let high = 0; run(w, 4, booha, () => { booha.x += 3; high = Math.max(high, w.move.lift); }); assert.ok(high > 15 && Moves.roaming(w), 'dances while he moves');
+  run(w, 3, booha); assert.strictEqual(w.move.lift, 0, 'and stops on the ground when he stops');
+}
+{ // Jacki changes place only while nobody can see him
+  const w = make('Jacki', 0); let last = null, changed = 0;
+  run(w, 60, { x: 200, y: 950 }, () => { if (last && (last[0] !== w.move.x || last[1] !== w.move.y)) { changed++; assert.ok(w.move.alpha <= 0.01, 'unseen when he goes'); } last = [w.move.x, w.move.y]; });
+  assert.ok(changed >= 3, `Jacki changes place (${changed})`);
+}
+for (const layout of [0, 1]) { // Snakuma is huge: he keeps off the middle of the crossroads, where players tap to walk
+  const w = make('Snakuma', layout); run(w, 0.1, { x: 200, y: 950 });
+  w.move.points.forEach(([x]) => assert.ok(x + w.size * Moves.PEOPLE.Snakuma.half * 1.1 < 700, `Snakuma leaves the middle free (${x})`));
+}
+for (const name of names.filter(n => Moves.STAYS.includes(style(n)))) {
+  const w = make(name, 0); run(w, 5, { x: 200, y: 950 }); run(w, 5, { x: w.x + 90, y: w.y + 90 });
+  assert.strictEqual(Moves.roaming(w), false); assert.ok(Math.hypot(w.move.x - w.x, w.move.y - w.move.homeY) < 0.01, `${name} stays`);
+}
+{ // Mister Happy bows once for each visit
+  const w = make('Mister Happy', 0); const bows = (b, t) => { let n = 0, on = false; run(w, t, b, () => { const low = w.move.tall < 0.93; if (low && !on) n++; on = low; }); return n; };
+  assert.strictEqual(bows({ x: 200, y: 950 }, 4), 0); assert.strictEqual(bows({ x: w.x + 100, y: w.y + 150 }, 12), 1);
+}
+for (const layout of [0, 1]) for (const id of new Set(names.map(n => TEXT.defs.find(d => d.name === n).roomId))) { // Never a crowd on the move
+  const here = names.map(n => make(n, layout)).filter(w => w.roomId === id), booha = { x: 760, y: 620 }; let now = 9e6, most = 0;
+  for (let i = 0; i < 90 * 30; i++) { now += 1000 / 30; if (i % 240 < 60) { booha.x += Math.sin(i / 200) * 4; } here.forEach(w => Moves.tick(w, now, 1 / 30, { booha, speaking: null })); most = Math.max(most, here.filter(w => w.move && w.move.walking && style(w.name) !== 'creep').length); }
+  assert.ok(most <= 2, `${id}: ${most} walking at once`);
+}
+
 // ── When he stands still ─────────────────────────────────────────────────
 for (const name of names) {
+  run.now += 5000;
   const w = make(name, 0); run(w, 12, { x: 200, y: 950 });
   run(w, 1, { x: 200, y: 950 }, null, name); const at = [w.move.x, w.move.y];
   run(w, 6, { x: 200, y: 950 }, null, name);
@@ -146,5 +190,7 @@ assert.match(world, /MOVES\.roaming\(w\) !== !!walking/);
 assert.ok(!/hauntAngle \|\| 0\) \+ 0\.0063/.test(world), 'floating is timed by the clock, not by frames');
 const page = read('karasuki.html');
 assert.ok(page.includes('js/karasuki-wanderer-moves.js') && page.indexOf('js/karasuki-wanderer-moves.js') < page.indexOf('js/karasuki.js'));
+
+assert.ok(/bell: \{/.test(read('js/karasuki-music.js')), 'the bell exists');
 
 console.log('Karasuki walking Wanderers passed.');
