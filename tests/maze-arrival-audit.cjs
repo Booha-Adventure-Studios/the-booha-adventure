@@ -12,7 +12,7 @@ const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 
 assert(maze.includes('const ARRIVAL_POPUP_DELAY_MS = 650;'), 'arrival celebration must have a visible hold');
 assert(maze.includes('function queueArrivalPopup(openPopup)'), 'arrivals must use one shared popup queue');
-assert(maze.includes('setTravelLock(true);\n  window.setTimeout(()=>{'), 'input must stay locked during the arrival hold');
+assert(maze.includes("setTravelLock(true);\n  MUSIC.sound('land');\n  window.setTimeout(()=>{"), 'input must stay locked during the arrival hold');
 assert(maze.includes('setTravelLock(false);\n    openPopup();'), 'the popup must open only after the arrival hold');
 
 // The opening lands Booha beside the This Week lantern; the student opens the card.

@@ -1,0 +1,246 @@
+/* The Maze's music and sounds, made in code (no audio files).
+
+   Music: an original tune, low and sneaky, about 117 beats a minute, the bass
+   walking between B and F sharp. One more player joins as the light on the
+   path grows, so all nine games cleared is the whole band. It loops with no
+   gap, waits while the Daily Check is open, and goes quiet under a voice.
+
+   Sounds: exploring is never punished, so there are only cooldowns. Each sound
+   plays to its end and rests before it can play again; taps always work.
+
+     BoohaMazeMusic.play(() => games)   start, or carry on
+     BoohaMazeMusic.stop()              leaving the Maze
+     BoohaMazeMusic.sound('open')       see SOUNDS
+   Uses the shared audio context (js/booha-sfx.js), which the first tap wakes. */
+(function (root) {
+  'use strict';
+
+  const HALF = 60 / 117 / 2, SWING = 0.055;     // half a beat; the late off-beats
+  const AHEAD = 0.25, TICK_MS = 60;             // notes booked in advance, so a slow frame is not heard
+  const VOLUME = 0.62;
+  const REST_MS = 400;
+
+  const LETTERS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  function midi(word) {                         // 'F#4' -> 66
+    const m = /^([A-G])(#|b)?(\d)$/.exec(word);
+    return LETTERS[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + 12 * (Number(m[3]) + 1);
+  }
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+
+  // Bass note, its fifth, and two plucked notes.
+  const CHORDS = {
+    Bm: ['B1', 'F#2', 'D4', 'F#4'], F7: ['F#1', 'C#2', 'E4', 'A#4'], G: ['G1', 'D2', 'D4', 'G4'],
+    Em: ['E2', 'B1', 'E4', 'G4'], C: ['C2', 'G1', 'E4', 'G4'], B: ['B1', 'F#2', 'D#4', 'F#4'],
+  };
+  Object.keys(CHORDS).forEach(k => { CHORDS[k] = CHORDS[k].map(midi); });
+  const BARS = ('Bm Bm F7 F7 Bm G F7 Bm  Bm B Em Em C Bm F7 Bm  ' +
+    'G G Bm Bm C C F7 F7  Bm Bm F7 F7 Em C F7 Bm').split(/ +/);
+  const TUNE = [
+    'B3 . D4 . F#4 . . F4', 'F#4 . D4 . B3 . . .', 'A#3 . C#4 . E4 . . D#4', 'E4 . C#4 . A#3 . . .',
+    'B3 D4 F#4 . B4 . A#4 .', 'G4 . . F#4 E4 . D4 .', 'C#4 . E4 . A#3 . C#4 .', 'B3 . . . F#3 . B3 .',
+    'F#4 . . G4 F#4 . D4 .', 'D#4 . F#4 . A4 . . .', 'G4 . . A4 G4 . E4 .', 'B4 . . . G4 . . .',
+    'C5 . B4 . G4 . E4 .', 'D4 . F#4 . B4 . . .', 'A#4 . . B4 A#4 . F#4 .', 'B4 . . . . . . .',
+    '. . D5 . . . B4 .', '. . G4 . . . . .', '. . D5 . . . F#4 .', '. . B4 . . . . .',
+    '. . E5 . . . C5 .', '. . G4 . . . B4 .', 'A#4 . . . C#5 . . .', 'E5 . . . F#4 . . .',
+    'B3 . D4 . F#4 . . F4', 'F#4 . B4 . D5 . . .', 'C#5 . A#4 . E4 . . D#4', 'E4 . F#4 . A#4 . . .',
+    'G4 . . F#4 E4 . B3 .', 'E4 . G4 . C5 . . .', 'B4 . A#4 . F#4 . E4 .', 'D4 . F#4 . B3 . . .',
+  ].map(bar => bar.split(' ').map(word => (word === '.' ? 0 : midi(word))));
+  const STEPS = BARS.length * 8;
+
+  /* ── The room everything plays in ─────────────────────── */
+  function build(ac, destination) {
+    const mix = ac.createGain(), limiter = ac.createDynamicsCompressor(), end = ac.createGain();
+    mix.gain.value = 2.1; end.gain.value = VOLUME;
+    limiter.threshold.value = -14; limiter.ratio.value = 6; limiter.attack.value = 0.004; limiter.release.value = 0.18;
+    // A short, dark echo, like a hedge at night.
+    const echo = ac.createConvolver(), wet = ac.createGain();
+    const length = Math.floor(ac.sampleRate * 1.5), tail = ac.createBuffer(2, length, ac.sampleRate);
+    for (let c = 0; c < 2; c++) {
+      const data = tail.getChannelData(c);
+      let y = 0;
+      for (let i = 0; i < length; i++) { y += ((Math.random() * 2 - 1) - y) * 0.35; data[i] = y * Math.pow(1 - i / length, 3.2); }
+    }
+    echo.buffer = tail; wet.gain.value = 0.55;
+    mix.connect(limiter); mix.connect(echo); echo.connect(wet); wet.connect(limiter); limiter.connect(end);
+    // Nothing gets past full volume, even a sound on top of the whole band.
+    const guard = ac.createDynamicsCompressor();
+    guard.threshold.value = -4; guard.ratio.value = 20; guard.knee.value = 2; guard.attack.value = 0.001; guard.release.value = 0.1;
+    end.connect(guard); guard.connect(destination);
+    const music = ac.createGain(), effects = ac.createGain();
+    effects.gain.value = 1.8;
+    music.connect(mix); effects.connect(mix);
+    const noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), grain = noise.getChannelData(0);
+    for (let i = 0; i < grain.length; i++) grain[i] = Math.random() * 2 - 1;
+
+    const place = (node, pan, out) => {
+      if (!pan || !ac.createStereoPanner) { node.connect(out); return; }
+      const p = ac.createStereoPanner(); p.pan.value = pan; node.connect(p); p.connect(out);
+    };
+    // A plucked or held note. to: slide there. open, shut: how the tone closes.
+    function tone(out, t, f, len, level, o = {}) {
+      const osc = ac.createOscillator(), env = ac.createGain(), soft = ac.createBiquadFilter(), rise = o.attack || 0.005;
+      osc.type = o.type || 'triangle';
+      osc.frequency.setValueAtTime(f * (o.bend || 1), t);
+      osc.frequency.exponentialRampToValueAtTime(o.to || f, t + (o.to ? len : 0.03));
+      if (o.vibrato) {
+        const lfo = ac.createOscillator(), depth = ac.createGain();
+        lfo.frequency.value = 5.2; depth.gain.setValueAtTime(0, t); depth.gain.linearRampToValueAtTime(f * 0.007, t + len * 0.6);
+        lfo.connect(depth); depth.connect(osc.frequency); lfo.start(t); lfo.stop(t + len + 0.05);
+      }
+      soft.type = 'lowpass';
+      soft.frequency.setValueAtTime(o.open || f * 7, t);
+      soft.frequency.exponentialRampToValueAtTime(o.shut || Math.max(120, f * 1.6), t + len);
+      env.gain.setValueAtTime(0.0001, t);
+      env.gain.exponentialRampToValueAtTime(level, t + rise);
+      if (o.hold) env.gain.setValueAtTime(level, t + Math.max(rise, len * 0.65));
+      env.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      osc.connect(soft); soft.connect(env); place(env, o.pan, out);
+      osc.start(t); osc.stop(t + len + 0.05);
+    }
+    // Breath, snaps and wind. to: slide there. swell: rises first, then falls.
+    function hiss(out, t, len, level, f, q, o = {}) {
+      const src = ac.createBufferSource(), band = ac.createBiquadFilter(), env = ac.createGain();
+      src.buffer = noise; src.loop = true;
+      band.type = 'bandpass'; band.Q.value = q; band.frequency.setValueAtTime(f, t);
+      if (o.to) band.frequency.exponentialRampToValueAtTime(o.to, t + len);
+      env.gain.setValueAtTime(o.swell ? 0.0001 : level, t);
+      if (o.swell) env.gain.exponentialRampToValueAtTime(level, t + len * 0.4);
+      env.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      src.connect(band); band.connect(env); place(env, o.pan, out);
+      src.start(t, Math.random() * 0.7); src.stop(t + len + 0.02);
+    }
+    return { ac, music, effects, tone, hiss };
+  }
+
+  /* ── One step of the tune ─────────────────────────────── */
+  function step(kit, n, at, level) {
+    const tone = (t, m, len, g, o) => kit.tone(kit.music, t, hz(m), len, g, o);
+    const hiss = (t, len, g, f, q, pan) => kit.hiss(kit.music, t, len, g, f, q, { pan });
+    // The octave above lets iPad speakers, which lose low notes, still play the feet.
+    const bass = (t, m, len, g) => { tone(t, m, len, g, { open: 900, shut: 90 }); tone(t, m + 12, len * 0.8, g * 0.6, { open: 1500, shut: 160 }); };
+    const bar = Math.floor(n / 8) % BARS.length, i = n % 8, [low, fifth, ...two] = CHORDS[BARS[bar]];
+    const hush = bar >= 16 && bar < 24;          // the middle part: the feet stop
+    const t = i % 2 ? at + SWING : at, note = TUNE[bar][i];
+
+    if (!hush) {
+      if (i === 0) bass(t, low, 0.42, 0.34);
+      if (i === 4) bass(t, fifth, 0.36, 0.29);
+      if (i === 7 && bar % 2) bass(t, low + 11, 0.16, 0.18);
+    } else if (i === 0 && bar % 2 === 0) tone(t, low, 1.8, 0.26, { open: 300, shut: 80, attack: 0.05 });
+    if (note) { tone(t, note, 0.36, 0.36, { open: hz(note) * 6, shut: hz(note) * 1.1, pan: -0.12, bend: 1.012 }); hiss(t, 0.02, 0.05, 1500, 1, -0.12); }
+
+    const off = i === 2 || i === 6;
+    if (level >= 1 && off && !hush) two.forEach((m, k) => tone(t + k * 0.012, m, 0.17, 0.1, { open: 1600, shut: 300, pan: 0.3 }));                    // 1: plucks
+    if (level >= 2 && off) hiss(t, 0.07, 0.16, 2100, 2.4, 0.22);                                                                                    // 2: finger snaps
+    if (level >= 3 && hush && i === 4) two.forEach((m, k) => tone(t + k * 0.04, m + 12, 0.5, 0.045, { type: 'sine', open: 4000, shut: 1500, pan: 0.35 }));
+    if (level >= 3 && !hush && i === 3 && bar % 2 === 0) tone(t, two[1] + 12, 0.22, 0.07, { open: 2600, shut: 500, pan: 0.4 });                       // 3: an answer, high up
+    if (level >= 4 && note && !hush) tone(t, note - 12, i % 4 === 0 ? 0.5 : 0.3, 0.1, { type: 'square', open: 760, shut: 380, attack: 0.03, hold: true, vibrato: true, pan: 0.12 });   // 4: a reed
+    if (level >= 5 && !hush && i % 2) hiss(t, 0.035, 0.045, 5200, 1.2, -0.35);                                                                      // 5: shaker
+    if (level >= 6 && (hush ? i % 2 === 0 : i === 3 || i === 7)) tone(t, two[(i >> 1) % 2] + 24, 0.7, 0.05, { type: 'sine', open: 6000, shut: 3000, pan: (i - 4) / 6 });   // 6: music box
+    if (level >= 7 && !hush && (i === 0 || i === 4)) kit.tone(kit.music, t, 96, 0.13, 0.3, { type: 'sine', to: 46, open: 600, shut: 200 });          // 7: a soft drum
+    if (level >= 8 && i === 0) [...two, low].forEach(m => tone(t, m, HALF * 8, 0.035, { type: 'sawtooth', open: 700, shut: 500, attack: 0.35, hold: true, pan: -0.25 }));   // 8: strings
+    if (level >= 9 && bar % 8 === 7 && i >= 4) tone(t, 78 + [0, 1, 4, 5][i - 4], 0.3, 0.06, { type: 'sine', open: 5000, shut: 2000 });              // 9: a little run home
+  }
+
+  /* ── The sounds ───────────────────────────────────────────
+     ms: how long it sounds. always: it happens once, so never dropped. */
+  const run = (s, notes, gap, len, level, o) => notes.forEach((m, i) => s.tone(i * gap, m, len, level, Object.assign({ pan: (i - (notes.length - 1) / 2) / 4 }, o)));
+  const WARM = { open: 2400, shut: 500 }, ICE = { type: 'sine', open: 7000, shut: 3000 };
+  const SOUNDS = {
+    // Booha takes off, and lands.
+    fly: { ms: 620, make: s => { s.hiss(0, 0.6, 0.12, 420, 1, { to: 1500, swell: true }); s.tone(0.02, 62, 0.5, 0.09, { type: 'sine', to: hz(74), open: 2400, shut: 1200, attack: 0.08 }); } },
+    land: { ms: 420, make: s => run(s, [66, 71], 0.06, 0.36, 0.13, WARM) },
+    // What opens when he gets there.
+    week: { ms: 780, make: s => run(s, [59, 66, 71, 74], 0.055, 0.6, 0.12, WARM) },
+    practice: { ms: 950, make: s => run(s, [71, 76, 83], 0.07, 0.8, 0.08, ICE) },
+    karasuki: { ms: 1500, make: s => { s.hiss(0, 1.4, 0.1, 300, 2.5, { to: 160, swell: true }); s.tone(0, 47, 1.4, 0.16, { open: 500, shut: 120, attack: 0.25 }); s.tone(0.12, 53, 1.3, 0.09, { open: 700, shut: 160, attack: 0.3, vibrato: true }); run(s, [77, 76], 0.3, 0.7, 0.035, ICE); } },
+    door: { ms: 1150, make: s => { s.tone(0, 38, 0.6, 0.12, { type: 'sawtooth', to: hz(45), open: 900, shut: 500, attack: 0.1 }); [59, 63, 66, 71].forEach((m, i) => s.tone(0.35 + i * 0.05, m, 0.7, 0.1, WARM)); } },
+    locked: { ms: 700, make: s => { [0, 0.2].forEach(at => { s.tone(at, 43, 0.2, 0.2, { to: hz(31), open: 500, shut: 90 }); s.hiss(at, 0.05, 0.08, 420, 1.2); }); s.tone(0.34, 54, 0.34, 0.07, { open: 900, shut: 200 }); } },
+    // Buttons.
+    close: { ms: 420, make: s => run(s, [71, 66], 0.07, 0.34, 0.1, WARM) },
+    choose: { ms: 480, make: s => run(s, [66, 71], 0.06, 0.4, 0.15, WARM) },
+    leave: { ms: 800, always: true, make: s => { s.hiss(0, 0.7, 0.1, 400, 1, { to: 1900, swell: true }); run(s, [59, 63, 66, 71], 0.07, 0.6, 0.12, WARM); } },
+    // The opening's wind.
+    sweep: { ms: 3000, make: s => { s.hiss(0, 2.9, 0.09, 240, 0.9, { to: 900, swell: true, pan: -0.3 }); s.hiss(0.5, 2.4, 0.06, 900, 1.2, { to: 320, swell: true, pan: 0.3 }); } },
+    // The light reaches the next game (n: 1 to 8), and the whole maze.
+    lit: { ms: 480, rest: 0, make: (s, n) => { for (let i = 0; i < 7; i++) s.hiss(i * 0.06, 0.08, 0.05 + Math.random() * 0.07, 700 + Math.random() * 1900, 1.6, { pan: Math.random() - 0.5 }); s.tone(0.03, [59, 62, 66, 71, 74, 78, 83, 86][Math.max(1, Math.min(8, n || 1)) - 1], 0.5, 0.09, { open: 3200, shut: 700 }); } },
+    all: { ms: 3300, always: true, make: s => { [47, 59, 66, 71, 75, 78, 83, 87].forEach((m, i) => s.tone(i * 0.09, m, 2.6, 0.1, { open: 4200, shut: 500, pan: (i - 4) / 6 })); for (let i = 0; i < 6; i++) s.hiss(0.7 + i * 0.03, 1.6, 0.025, 900 + i * 700, 0.8, { pan: Math.random() - 0.5 }); } },
+  };
+
+  /* ── Playing ──────────────────────────────────────────── */
+  let kit = null, wanted = false, games = () => 0;
+  let n = 0, nextAt = null, loud = 0, checkOpen = false;
+  const freeAt = {};
+
+  function wake() {
+    const shared = root.BoohaSFX, ac = shared && shared.context();
+    if (!ac) return null;
+    if (!kit) { try { kit = build(ac, ac.destination); kit.music.gain.value = 0.0001; } catch (_) { return null; } }
+    return ac;
+  }
+  function fade(to, seconds) {
+    if (!kit || loud === to) return;
+    loud = to;
+    const g = kit.music.gain, now = kit.ac.currentTime;
+    g.cancelScheduledValues(now); g.setTargetAtTime(Math.max(0.0001, to), now, seconds / 3);
+  }
+  // A letter being read, or the Talk Time House's show, is heard over the music.
+  const level = () => (checkOpen || document.querySelector('.th-show') ? 0 : document.querySelector('.th-letter-play.is-on') ? 0.16 : 1);
+
+  function tick() {
+    if (!wanted || document.hidden) { fade(0, 0.3); nextAt = null; return; }
+    const ac = wake();
+    if (!ac || ac.state !== 'running') { nextAt = null; return; }      // the first tap wakes it
+    const want = level();
+    fade(want, want < loud ? 0.25 : 0.9);
+    if (!want) { nextAt = null; return; }
+    const now = ac.currentTime;
+    if (nextAt === null || nextAt < now - 0.1) {     // start, or carry on, at the top of a bar
+      nextAt = now + 0.06;
+      n = Math.ceil(n / 8) * 8 % STEPS;
+    }
+    while (nextAt < now + AHEAD) {
+      step(kit, n, nextAt, Math.max(0, Math.min(9, games() || 0)));
+      n = (n + 1) % STEPS;
+      nextAt += HALF;
+    }
+  }
+
+  function play(count) {
+    if (typeof count === 'function') games = count;
+    wanted = true;
+    tick();
+  }
+  function stop() { wanted = false; tick(); }
+
+  // false: still sounding or resting.
+  function sound(name, value) {
+    const s = SOUNDS[name];
+    if (!s || document.hidden) return false;
+    const now = Date.now();
+    if (now < (freeAt[name] || 0) && !s.always) return false;
+    const ac = wake();
+    if (!ac) return false;
+    const ring = () => {
+      const t = kit.ac.currentTime + 0.01;
+      s.make({ tone: (at, m, len, g, o) => kit.tone(kit.effects, t + at, hz(m), len, g, o), hiss: (at, len, g, f, q, o) => kit.hiss(kit.effects, t + at, len, g, f, q, o) }, value);
+    };
+    freeAt[name] = now + s.ms + (s.rest === undefined ? REST_MS : s.rest);
+    if (ac.state === 'running') { ring(); return true; }
+    // The first tap may still be waking the audio: wait a moment, never longer.
+    try { ac.resume().then(() => { if (ac.state === 'running' && Date.now() - now < 250) ring(); }).catch(() => {}); } catch (_) {}
+    return true;
+  }
+
+  if (root.document && root.setInterval) {
+    root.setInterval(tick, TICK_MS);
+    document.addEventListener('visibilitychange', tick);
+    root.addEventListener('pagehide', () => { if (kit) fade(0, 0.05); nextAt = null; });
+    document.addEventListener('booha:dailyCheckVisibility', e => { checkOpen = !!(e.detail && e.detail.open); tick(); });
+  }
+
+  root.BoohaMazeMusic = Object.freeze({
+    play, stop, sound, names: Object.keys(SOUNDS), SOUNDS, STEPS, HALF, TUNE, BARS, build, step,
+    state: () => ({ wanted, n, loud, playing: nextAt !== null }),
+  });
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -327,7 +327,8 @@ const CURRENT_CACHES = {
   // Maze week card: js/maze-week-card.js and theme/maze-week-card.css join the page cache.
   // New Maze: js/maze-camera.js, js/maze-light.js, js/maze-life.js and theme/maze-scene.css
   // join the page cache; its pictures (new filenames) are cached on first use.
-  pages:  'booha-pages-2026-651',
+  // Maze music and sounds: js/maze-music.js joins the page cache.
+  pages:  'booha-pages-2026-652',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first
@@ -731,6 +732,7 @@ const CORE_FILES = [
   `${BASE}/js/maze-camera.js`,
   `${BASE}/js/maze-light.js`,
   `${BASE}/js/maze-life.js`,
+  `${BASE}/js/maze-music.js`,
   // Pass 1 (file size): page styles moved out of index, profile and maze.
   // They were precached here before, inside those pages, so they stay in
   // the page cache (and out of the CORE_ASSETS budget).

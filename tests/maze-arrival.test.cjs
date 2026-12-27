@@ -97,13 +97,13 @@ assert.doesNotMatch(fly, /await|setTimeout/, 'it starts inside the tap (no delay
 assert.match(maze, /function openingDue\(\)\{return !window\.BoohaIntroVideos\|\|BoohaIntroVideos\.shouldPlay\('maze'\);\}/, 'the weekly rule decides');
 const launch = between('function launchMaze(){', '\n}\n');
 assert.match(launch, /openingKind=openingDue\(\)&&!MAZE_REDUCED_MOTION\?'full':'short';/);
-assert.match(launch, /primeBgMusic\(\);\s*try\{openingCue=new Audio\(OPENING_CUE\);openingCue\.play\(\)/, 'full: the cue plays and the music is primed inside the tap');
-assert.match(launch, /\} else startMazeMusic\(\);/, 'short: the music starts inside the tap');
-assert.match(between('function startMazeMusic(){', '\n}\n'), /playBgMusic\(\)\.catch\(\(\)=>armMusicOnFirstGesture\(\)\);/, 'music plays, or starts on the first tap');
+assert.match(launch, /window\.BoohaSFX\?\.unlock\(\);[\s\S]*try\{openingCue=new Audio\(OPENING_CUE\);openingCue\.play\(\)/, 'full: the sound is unlocked and the cue plays inside the tap');
+assert.match(launch, /\} else \{MUSIC\.sound\('sweep'\);startMazeMusic\(\);\}/, 'short: the music starts inside the tap');
+assert.match(maze, /function startMazeMusic\(\)\{MUSIC\.play\(\(\)=>LIGHT\.games\(\)\);\}/, 'the band grows with the light on the path');
 const ended = between('function endOpening(){', '\n}\n');
 assert.match(ended, /if\(openingKind==='full'\)\{\s*if\(window\.BoohaIntroVideos\)BoohaIntroVideos\.markSeen\('maze'\);/, 'seen once it lands or is skipped');
 assert.strictEqual((maze.match(/markSeen\('maze'\)/g) || []).length, 1, 'marked in one place only');
-assert.match(ended, /if\(bgMusic\.paused\)startMazeMusic\(\);/, 'a skipped opening still gets its music');
+assert.match(ended, /startMazeMusic\(\);/, 'a skipped opening still gets its music');
 const guidePath = between('function enterMazeWithGuide(){', '\n}\n');
 assert.match(guidePath, /showMazeGuide\(\);/, 'guide path: no card, no video; the guide flies over the still Maze');
 assert.doesNotMatch(guidePath, /launchMaze|startLoop|armMusicOnFirstGesture/, 'the Maze waits, still, until the guide is tapped (no start-on-any-tap)');

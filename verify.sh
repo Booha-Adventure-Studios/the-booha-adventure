@@ -2119,6 +2119,13 @@ else
   bad "Maze scene test failed"
 fi
 
+echo "[player] Maze music and sounds"
+if run_node tests/maze-music.test.cjs; then
+  ok "The band grows with cleared games, waits for voices, and sounds only have cooldowns"
+else
+  bad "Maze music test failed"
+fi
+
 echo "[player] Maze week card"
 if run_node tests/maze-week-card.test.cjs; then
   ok "The Hub's class with one PLAY button; changing it saves it; practice weeks counted apart"

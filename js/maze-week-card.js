@@ -77,7 +77,7 @@
     const n = count(now.code);
     card.classList.toggle('is-practice', practice);
 
-    const close = button('mwc-close', hide);
+    const close = button('mwc-close', dismiss);
     close.setAttribute('aria-label', 'とじる / Close');
     close.textContent = '✕';
 
@@ -89,7 +89,7 @@
       el('p', 'mwc-dates-jp', `${day(week.start, 'ja-JP')}–${day(week.end, 'ja-JP')}`));
 
     const pick = el('div', 'mwc-class');
-    const toggle = classRow(button('mwc-class-now', () => { menuOpen = !menuOpen; draw('toggle'); }), now);
+    const toggle = classRow(button('mwc-class-now', () => { menuOpen = !menuOpen; say('choose'); draw('toggle'); }), now);
     toggle.appendChild(el('span', 'mwc-change', menuOpen ? 'とじる ▴' : 'かえる ▾'));
     toggle.setAttribute('aria-expanded', String(menuOpen));
     toggle.setAttribute('aria-label', `${now.en}. クラスを かえる / Change class`);
@@ -129,6 +129,7 @@
   function choose(next) {
     menuOpen = false;
     chosen = next;
+    say('choose');
     // Saved for the student, so the Hub, Blitz and the Daily Check follow.
     if (window.BoohaCurriculum) window.BoohaCurriculum.set(next);
     draw('toggle');
@@ -145,6 +146,13 @@
     draw('play');
   }
 
+  const say = name => { if (window.BoohaMazeMusic) window.BoohaMazeMusic.sound(name); };
+  // The student closes it. hide() is for leaving and for other cards: no sound.
+  function dismiss() {
+    if (!isOpen()) return;
+    say('close');
+    hide();
+  }
   function hide() {
     if (!isOpen()) return;
     card.classList.remove('show');
@@ -153,10 +161,10 @@
     returnFocus = null;
   }
 
-  scrim.addEventListener('click', hide);
+  scrim.addEventListener('click', dismiss);
   document.addEventListener('keydown', event => {
     if (!isOpen()) return;
-    if (event.key === 'Escape') { event.preventDefault(); hide(); return; }
+    if (event.key === 'Escape') { event.preventDefault(); dismiss(); return; }
     if (event.key !== 'Tab') return;
     const stops = [...card.querySelectorAll('button')];
     const at = stops.indexOf(document.activeElement);

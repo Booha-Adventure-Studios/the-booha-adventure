@@ -189,7 +189,6 @@
 
 </div>
   
-<audio id="bgMusic" data-src="assets/audio/sneaky.mp3" loop preload="none"></audio>
 
 <script src="./js/calendar.js"></script>
 <script src="./js/core/adventure-core.js"></script>
@@ -236,6 +235,7 @@
 <script src="./js/core/profile-art.js"></script>
 <script src="./js/core/weekly-medals.js"></script>
 <script src="./js/booha-sfx.js"></script>
+<script src="./js/maze-music.js"></script>
 <script src="./js/ui/medal-toast.js"></script>
 <script>
 const { getCurrentCurriculumWeek, getAcademicWeekNumber } = window.CALENDAR;
@@ -343,7 +343,7 @@ const app=document.getElementById('app'),rotateOverlay=document.getElementById('
   returnBtn=document.getElementById('returnBtn'),continueBtn=document.getElementById('continueBtn'),
   mazeStartBtn=document.getElementById('mazeStartBtn'),startGhost=document.getElementById('startGhost'),
   confirmSp=document.getElementById('confirmSparkles'),startSp=document.getElementById('startSparkles'),
-  fade=document.getElementById('fade'),bgMusic=document.getElementById('bgMusic'),
+  fade=document.getElementById('fade'),
   mazeImg=document.getElementById('mazeImg'),canvas=document.getElementById('mazeCanvas'),
   travelLock=document.getElementById('travelLock'),
   backBtn=document.getElementById('backBtn'),  krPromptScrim=document.getElementById('krPromptScrim'),
@@ -357,19 +357,10 @@ const app=document.getElementById('app'),rotateOverlay=document.getElementById('
   seasonalEquipTextButton=document.getElementById('seasonalEquipTextButton'),
   seasonalUnlockArt=seasonalEquipButton?.querySelector('.seasonalUnlock-art');
 
-function loadMediaSource(media){
-  if(!media||media.dataset.loaded==='1')return;
-  const src=media.dataset.src;
-  if(!src)return;
-  media.dataset.loaded='1';
-  media.src=src;
-  media.load();
-}
-
-function playBgMusic(){
-  loadMediaSource(bgMusic);
-  return bgMusic.play();
-}
+// Made in code (js/maze-music.js). One more player joins as the light on the
+// path reaches each game. Until the first tap the music simply waits.
+const MUSIC=window.BoohaMazeMusic;
+function startMazeMusic(){MUSIC.play(()=>LIGHT.games());}
 
 /* Maze arrival (js/core/maze-arrival.js). Doing the work earns the short,
    quiet path; it is never a gate:
@@ -805,20 +796,10 @@ function restoreMazeFromCheckpoint(){
   krPrompt.classList.remove('show','visible');krPromptScrim.classList.remove('show','active');
   
   app.classList.remove('inTransition');app.classList.add('mazeOpen');
-  LIGHT.start(lastLitGames());
+  LIGHT.start(lastLitGames());litHeard=LIGHT.games();
   requestMazeVisuals();
   resizeCanvas();buildWanderers();startLoop();
-  bgMusic.loop=true;bgMusic.volume=.65;
-  const _musicResume=()=>{
-    if(bgMusic.paused)playBgMusic().catch(()=>{});
-  };
-  playBgMusic().catch(()=>{});
-  ['click','touchstart','keydown','pointerdown'].forEach(ev=>{
-    document.addEventListener(ev,function _once(){
-      if(bgMusic.paused)playBgMusic().catch(()=>{});
-      document.removeEventListener(ev,_once);
-    },{once:true,passive:true});
-  });
+  startMazeMusic();
   if(reopenPopup)showPopupAtCP(cp);
 }
 
@@ -1205,6 +1186,7 @@ function beginGhostTravel(dstIX,dstIY){
   ghostTravelMs=getGhostTravelDuration(ghostSrcIX,ghostSrcIY,ghostDstIX,ghostDstIY);
   ghostT=0;ghostAnimStart=performance.now();
   addGhostFlightBurst(ghostSrcIX,ghostSrcIY,16);
+  MUSIC.sound('fly');
   setTravelLock(true);
 }
 
@@ -1213,6 +1195,7 @@ function queueArrivalPopup(openPopup){
   // Keep input locked during the hold so another action cannot race the
   // pending popup or interrupt the arrival state.
   setTravelLock(true);
+  MUSIC.sound('land');
   window.setTimeout(()=>{
     setTravelLock(false);
     openPopup();
@@ -1229,6 +1212,14 @@ function inPainting(draw){
 // Low power and reduced motion keep the picture and drop the restless parts.
 function mazeIsCalm(){ return mazePerfTier==='low'||MAZE_REDUCED_MOTION; }
 
+// The light reaches one more game: a crackle and a note. All nine: the big one.
+let litHeard=0;
+function hearTheLight(){
+  const lit=LIGHT.games();
+  if(lit>litHeard)MUSIC.sound(lit===9?'all':'lit',lit);
+  litHeard=lit;
+}
+
 let sceneLast=0;
 function drawScene(now,seasonSparks){
   const dt=sceneLast?Math.min(.05,(now-sceneLast)/1000):0;sceneLast=now;
@@ -1237,6 +1228,7 @@ function drawScene(now,seasonSparks){
   const hold=introPhase==='opening'&&CAMERA.progress(now)<.66;
   inPainting(()=>{
     LIGHT.draw(ctx,now,dt,{games:litGames,hold,still:MAZE_REDUCED_MOTION});
+    hearTheLight();
     LIFE.karasuki(ctx,{x:KR_TREE.ix,base:KR_TREE.base,h:KR_TREE.h},now,calm);
     if(karasukiImg.complete&&karasukiImg.naturalWidth)ctx.drawImage(karasukiImg,KR_TREE.ix-KR_TREE.w/2,KR_TREE.base-KR_TREE.h,KR_TREE.w,KR_TREE.h);
     LIFE.karasukiDoor(ctx,{x:KR_TREE.ix,base:KR_TREE.base,h:KR_TREE.h},now,calm);
@@ -1468,14 +1460,15 @@ function startGhostTravelToEntrance(ent){
 // Arrival opens the door popup: locked (steps still to do) or open (ENTER).
 function arriveAtEntrance(ent){
   mazeEntrances.showDoor(ent,()=>leaveForEntrance(ent));
+  MUSIC.sound(mazeEntrances.isOpen(ent)?'door':'locked');
 }
 // Leave for the world; the return lands back at this entrance.
 function leaveForEntrance(ent){
   // A world with an intro (js/core/intro-config.js) plays it on the first visit
   // of the week; unlock() runs inside the ENTER tap so iPads allow the sound.
   const intro=window.BoohaIntroPlayer&&window.BoohaIntroConfig?.WORLDS[ent.id]&&introDue(ent.id)?window.BoohaIntroPlayer:null;
-  if(intro)intro.unlock();
-  try{bgMusic.pause();bgMusic.currentTime=0;}catch(e){}
+  if(intro)intro.unlock();else MUSIC.sound('leave');
+  MUSIC.stop();
   sessionStorage.setItem('booha_return_to_checkpoint','1');
   sessionStorage.setItem('booha_return_week',String(activeWeek));
   sessionStorage.setItem('booha_return_ghost',String(activeGhostIdx));
@@ -1553,6 +1546,7 @@ function showPopupAtCP(cp){
   // in January, so compare with the calendar's own neighbours, never by size.
   const diff = cp.w === CURRENT_WEEK ? 0 : cp.w === _nextW ? 1 : -1;
   const cpWeekData = diff === 0 ? CURRENT_WEEK_DATA : diff > 0 ? _nextData : _lastData;
+  MUSIC.sound(diff===0?'week':'practice');
   BoohaMazeWeekCard.show({
     kind:diff===0?'this':diff<0?'last':'next',
     start:cpWeekData.weekStart,end:cpWeekData.weekEnd,
@@ -1564,6 +1558,7 @@ function showPopupAtCP(cp){
 // The games page for one class and week; coming back lands on this week's light.
 function leaveForGames(curr,w){
   if(ghostLocked)return;
+  MUSIC.sound('leave');MUSIC.stop();
   setTravelLock(true);fadeOut();
   sessionStorage.setItem('booha_return_to_checkpoint','1');
   sessionStorage.setItem('booha_return_week',String(w));
@@ -1577,6 +1572,7 @@ function closePopup(){BoohaMazeWeekCard.hide();}
 // ── Karasuki prompt ──────────────────────────────────────────────────────────
 function openKarasukiPrompt(){
   loadPopupImage(krTreeLogo);
+  MUSIC.sound('karasuki');
   krPromptScrim.classList.add('show');
   krPrompt.classList.add('show');
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
@@ -1596,10 +1592,11 @@ function closeKarasukiPrompt(){
 
 function playKarasukiVideoAndGo(){
   closeKarasukiPrompt();
-  try{bgMusic.pause();bgMusic.currentTime=0;}catch(e){}
+  MUSIC.stop();
   const playIntro=introDue('karasuki');
   const introPlayer=playIntro?window.BoohaIntroPlayer:null;
-  if(introPlayer)introPlayer.unlock();   // inside the Yes tap, so iPads allow the sound
+  if(!introPlayer)MUSIC.sound('leave');
+  else introPlayer.unlock();   // inside the Yes tap, so iPads allow the sound
   sessionStorage.setItem('booha_return_to_checkpoint','1');
   sessionStorage.setItem('booha_return_week',String(activeWeek));
   sessionStorage.setItem('booha_return_ghost',String(activeGhostIdx));
@@ -1616,8 +1613,7 @@ function playKarasukiVideoAndGo(){
   introPlayer.play('karasuki').then(result=>{if(result!=='error')introSeen('karasuki');leaveNow();},leaveNow);
 }
 
-krPromptScrim.addEventListener('click',closeKarasukiPrompt);
-krNoBtn.addEventListener('click',closeKarasukiPrompt);
+[krPromptScrim,krNoBtn].forEach(node=>node.addEventListener('click',()=>{MUSIC.sound('close');closeKarasukiPrompt();}));
 krYesBtn.addEventListener('click',playKarasukiVideoAndGo);
 
 function loadPopupImage(image){
@@ -1666,19 +1662,6 @@ let videoPlayed=false;
    week (js/core/intro-videos.js). */
 function introDue(id){return !window.BoohaIntroVideos||BoohaIntroVideos.shouldPlay(id);}
 function introSeen(id){if(window.BoohaIntroVideos)BoohaIntroVideos.markSeen(id);}
-
-/* iPads only let audio start from a tap. Starting and pausing the Maze music
-   inside the arrival tap lets it start on its own once the flyover ends. */
-function primeBgMusic(){
-  try{loadMediaSource(bgMusic);const p=bgMusic.play();bgMusic.pause();if(p&&p.catch)p.catch(()=>{});}catch(e){}
-}
-function armMusicOnFirstGesture(){
-  ['pointerdown','touchstart','keydown'].forEach(ev=>{
-    document.addEventListener(ev,function _once(){
-      if(bgMusic.paused&&!document.hidden){bgMusic.volume=.65;playBgMusic().catch(()=>{});}
-    },{once:true,passive:true});
-  });
-}
 
 // One tap: congratulations ("Enter the Maze") or reminder ("Continue anyway").
 // Both start the Maze's opening, with sound.
@@ -1772,14 +1755,9 @@ const OPENING_SKIP_AFTER_MS=900;
 let mazeLaunched=false,openingCue=null,openingKind='short',openingFrom=0;
 const openingTimers=[];
 function openingDue(){return !window.BoohaIntroVideos||BoohaIntroVideos.shouldPlay('maze');}
-function startMazeMusic(){
-  try{
-    bgMusic.loop=true;bgMusic.volume=.65;
-    playBgMusic().catch(()=>armMusicOnFirstGesture());
-  }catch(e){armMusicOnFirstGesture();}
-}
 function launchMaze(){
   if(mazeLaunched)return;mazeLaunched=true;
+  window.BoohaSFX?.unlock();   // inside the tap, so iPads allow the sound
   overlay2.classList.remove('show');overlay2.classList.add('hidden');setTimeout(()=>overlay2.remove(),600);
   openingKind=openingDue()&&!MAZE_REDUCED_MOTION?'full':'short';
   mazeStarted=true;ghostVisible=false;introPhase='opening';
@@ -1791,10 +1769,9 @@ function launchMaze(){
   app.classList.add('inTransition');
   if(openingKind==='full'){
     app.classList.add('mazeTitleOn');
-    primeBgMusic();
     try{openingCue=new Audio(OPENING_CUE);openingCue.play().catch(()=>{});}catch(e){openingCue=null;}
     openingTimers.push(setTimeout(()=>app.classList.remove('mazeTitleOn'),4300),setTimeout(startMazeMusic,5600));
-  } else startMazeMusic();
+  } else {MUSIC.sound('sweep');startMazeMusic();}
   if(MAZE_REDUCED_MOTION)CAMERA.land();
   startLoop();
 }
@@ -1812,7 +1789,7 @@ function endOpening(){
     if(window.BoohaIntroVideos)BoohaIntroVideos.markSeen('maze');
     if(openingCue&&!openingCue.ended)try{openingCue.pause();}catch(e){}
     openingCue=null;
-    if(bgMusic.paused)startMazeMusic();
+    startMazeMusic();
   }
   ghostVisible=true;
   ghostIX=startCP.standIX;ghostIY=startCP.standIY;
@@ -1825,7 +1802,7 @@ mazeStartBtn.addEventListener('click',launchMaze);
 
 backBtn.addEventListener('click',()=>{
   if(ghostLocked)return;
-  try{bgMusic.pause();bgMusic.currentTime=0;}catch(e){}
+  setTravelLock(true);MUSIC.sound('leave');MUSIC.stop();
   fadeOut();setTimeout(()=>goToHub(),FADE_MS);
 });
 
@@ -1840,9 +1817,7 @@ document.addEventListener('visibilitychange',()=>{
     if(rafHandle)cancelAnimationFrame(rafHandle);
     rafHandle=null;
     worldPerf.pause();
-    if(!mazeLaunched)try{bgMusic.pause();}catch(e){}
   } else {
-    if(mazeLaunched)try{bgMusic.loop=true;bgMusic.volume=.65;playBgMusic().catch(()=>{});}catch(e){}
     if(mazeStarted)startLoop();
   }
 });
@@ -1883,14 +1858,7 @@ window.addEventListener('pageshow',(e)=>{
   setTravelLock(false);   // a world entrance (Millersburg) left the Maze locked for travel
   if(rafHandle){cancelAnimationFrame(rafHandle);rafHandle=null;}
   if(mazeStarted){buildWanderers();startLoop();}
-  bgMusic.loop=true;bgMusic.volume=.65;
-  playBgMusic().catch(()=>{});
-  ['click','touchstart','keydown','pointerdown'].forEach(ev=>{
-    document.addEventListener(ev,function _once(){
-      if(bgMusic.paused)playBgMusic().catch(()=>{});
-      document.removeEventListener(ev,_once);
-    },{once:true,passive:true});
-  });
+  if(mazeLaunched)startMazeMusic();
   if(sessionStorage.getItem('booha_reopen_popup')==='1'){
     sessionStorage.removeItem('booha_reopen_popup');
     const cp=CHECKPOINTS.find(c=>c.w===activeWeek);

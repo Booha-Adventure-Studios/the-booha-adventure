@@ -92,7 +92,7 @@ assert.ok(Number.isNaN(weekOf(null)));
 function mazeWeeks(today) {
   const now = new Date(`${today}T12:00:00+09:00`).getTime();
   class Clock extends Date { constructor(...a) { super(...(a.length ? a : [now])); } }
-  const box = { Date: Clock, Intl }; box.window = box; vm.createContext(box);
+  const box = { Date: Clock, Intl, MUSIC: { sound() {} } }; box.window = box; vm.createContext(box);
   vm.runInContext(read('js/calendar.js'), box);
   return vm.runInContext(`${maze.slice(maze.indexOf('const { getCurrentCurriculumWeek'), maze.indexOf('function getBoohaFirstName'))}
     ${cut('const CURRENT_WEEK_DATA', '// Normal travel')}
