@@ -41,9 +41,9 @@
     blitz: v => run(v, [523, 659, 784, 1047, 1319], 0.08, 0.14, 0.9)
   };
 
-  function sound(make) {
+  function sound(make, key) {
     const kit = window.DailyCheckSound;
-    return !!(kit && kit.voices && kit.voices(make));
+    return !!(kit && kit.voices && kit.voices(make, key));
   }
 
   let freeAt = 0, lastTap = 0, taps = [], silent = false;
@@ -60,10 +60,10 @@
     if (silent || clip === 'starting' || clip === 'playing') return false;
     if (now < freeAt && !s.always) return false;
     freeAt = now + s.ms + RULES.gapMs;
-    return sound(s.make);
+    return sound(s.make, `hub:${name}`);
   }
 
-  function earned(name) { return EARNED[name] ? sound(EARNED[name]) : false; }
+  function earned(name) { return EARNED[name] ? sound(EARNED[name], `earned:${name}`) : false; }
 
   /* ── The homework voice: idle → starting → playing → rest → idle ── */
   let clip = 'idle', clipToken = 0, audio = null, onClip = null;
@@ -108,6 +108,12 @@
     if (clip === 'idle' || clip === 'rest') return;
     rest();
     try { audio.pause(); } catch (_) {}
+  }
+
+  const kit = window.DailyCheckSound;
+  if (kit?.prepare) {
+    Object.entries(SOUNDS).forEach(([name, sound]) => kit.prepare(`hub:${name}`, sound.make));
+    Object.entries(EARNED).forEach(([name, make]) => kit.prepare(`earned:${name}`, make));
   }
 
   window.BoohaHubSound = { play, earned, say, hush, RULES, names: Object.keys(SOUNDS), isSilent: () => silent, clipState: () => clip };

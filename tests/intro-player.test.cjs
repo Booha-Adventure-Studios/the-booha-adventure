@@ -189,3 +189,50 @@ assert.ok(/state\.exitingToKarasuki = false;\s*state\.musicStarted = false;/.tes
 assert.ok(read('assets/fonts/cinzel-OFL.txt').includes('SIL Open Font License'));
 
 console.log('Intro player test passed: 9 worlds, 4 looks, season mapping by date, sound timing and player guarantees.');
+
+// A file-playback failure must leave the intro eligible for the next visit,
+// while successful playback and explicitly silent intros still complete.
+(async () => {
+  async function runIntro(fail, silent = false) {
+    let now = 0, frame = null, attempts = 0;
+    const node = () => ({
+      style: { setProperty() {} }, clientWidth: 800, clientHeight: 600,
+      appendChild() {}, append() {}, removeChild() {}, setAttribute() {},
+      addEventListener() {}, querySelector: () => null, querySelectorAll: () => [],
+      getContext: () => ({ setTransform() {}, clearRect() {} }),
+    });
+    const w = {
+      BoohaIntroConfig: C, location: { search: '' }, matchMedia: () => ({ matches: true }),
+      document: { body: node(), head: node(), createElement: node, addEventListener() {}, removeEventListener() {} },
+      Image: function () { return { decode: async () => {} }; },
+      fetch: async () => ({ ok: true, blob: async () => ({ type: 'audio/mp4' }) }),
+      URL: { createObjectURL: () => 'blob:karasuki' },
+      BoohaSFX: {
+        filesOnly: () => true, prime() {},
+        context() { throw new Error('file playback must not open a live context'); },
+        playFile(url, options) {
+          assert.equal(url, 'blob:karasuki');
+          attempts++;
+          Promise.resolve().then(() => fail ? options.onFail(new Error('unavailable')) : options.onStart());
+          return { el: {}, stop() {} };
+        },
+      },
+      performance: { now: () => now },
+      requestAnimationFrame(fn) { frame = fn; return 1; },
+      cancelAnimationFrame() { frame = null; },
+      setTimeout() {}, addEventListener() {}, console,
+    };
+    w.window = w; vm.createContext(w); vm.runInContext(player, w);
+    const result = w.BoohaIntroPlayer.play('karasuki', { silent });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(typeof frame, 'function', 'the intro starts its visual clock');
+    now = 6000;
+    frame();
+    assert.equal(attempts, silent ? 0 : 1);
+    return result;
+  }
+  assert.equal(await runIntro(true), 'error');
+  assert.equal(await runIntro(false), 'ended');
+  assert.equal(await runIntro(false, true), 'ended');
+  console.log('Intro file playback failure and success passed.');
+})().catch(error => { console.error(error); process.exitCode = 1; });

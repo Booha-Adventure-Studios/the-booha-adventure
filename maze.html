@@ -803,11 +803,10 @@ function restoreMazeFromCheckpoint(){
   resizeCanvas();buildWanderers();startLoop();
   startMazeMusic();
   whenMazeReady().then(()=>{
-    mazeCovered=false;
     // First without the class's own black, then the usual fade.
     fade.classList.add('on');document.documentElement.classList.remove('maze-return');
     void fade.offsetWidth;fade.classList.remove('on');
-    if(reopenPopup)setTimeout(()=>showPopupAtCP(cp),FADE_MS);
+    setTimeout(()=>{mazeCovered=false;app.classList.remove('mazeReturning');if(reopenPopup)showPopupAtCP(cp);},FADE_MS);
   });
 }
 
@@ -817,7 +816,7 @@ function restoreMazeFromCheckpoint(){
 const RETURN_WAIT_MS=3500;
 let mazeCovered=false;
 function whenMazeReady(){
-  mazeCovered=true;
+  mazeCovered=true;app.classList.add('mazeReturning');
   const loaded=image=>!image||!image.src||(image.complete&&image.naturalWidth>0)||image.dataset?.failed==='1';
   const until=performance.now()+RETURN_WAIT_MS;
   return new Promise(resolve=>{
@@ -1562,7 +1561,7 @@ function placeLabels(){
 }
 mazeLabels.addEventListener('click',e=>{
   const label=e.target.closest('.mzLabel');
-  if(!label||!mazeStarted||introPhase!=='done'||ghostLocked||popupOpen())return;
+  if(!label||!mazeStarted||introPhase!=='done'||mazeCovered||ghostLocked||popupOpen())return;
   const spot=labelSpot(label.dataset.spot);
   if(!spot)return;
   if(spot.cp)startGhostTravel(spot.cp);
@@ -1830,7 +1829,7 @@ mazeStartBtn.addEventListener('click',launchMaze);
 
 
 backBtn.addEventListener('click',()=>{
-  if(ghostLocked)return;
+  if(mazeCovered||ghostLocked)return;
   setTravelLock(true);MUSIC.sound('leave');MUSIC.stop();
   fadeOut();setTimeout(()=>goToHub(),FADE_MS);
 });

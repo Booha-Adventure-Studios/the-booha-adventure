@@ -82,3 +82,48 @@ advance(9000);
   assert.ok(!/new Audio\(|\.mp3/.test(src), 'no sound files');
   console.log('Hub sound passed: one sound at a time, mashing goes silent, buttons and earned sounds stay, homework clips play to the end.');
 })().catch(e => { console.error(e); process.exit(1); });
+
+// Production file mode: play the same Hub and Daily Check recipes without a live context.
+(async () => {
+  let rendered = 0, played = [], notes = 0;
+  const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {} });
+  const node = () => ({
+    gain: param(), frequency: param(), Q: param(), threshold: param(), ratio: param(), knee: param(), attack: param(), release: param(),
+    connect() {}, start() { notes++; }, stop() {},
+  });
+  function Offline(channels, length, rate) {
+    this.currentTime = 0; this.sampleRate = rate; this.destination = node();
+    this.createBuffer = (_, n) => ({ getChannelData: () => new Float32Array(n) });
+    for (const kind of ['DynamicsCompressor', 'Gain', 'Oscillator', 'BufferSource', 'BiquadFilter']) this[`create${kind}`] = node;
+    this.startRendering = async () => ({ numberOfChannels: channels, length, sampleRate: rate, getChannelData: () => new Float32Array(length) });
+  }
+  const w = {
+    document: { readyState: 'complete', addEventListener() {} },
+    OfflineAudioContext: Offline,
+    BoohaSFX: {
+      filesOnly: () => true, context: () => { throw new Error('unexpected live audio'); },
+      toFile(buffer) { assert.ok(buffer.length > 0); assert.ok(buffer.length < 96000); return `blob:${++rendered}`; },
+      playFile(url) { played.push(url); },
+    },
+    console, Date,
+  };
+  w.window = w; vm.createContext(w);
+  vm.runInContext(read('js/daily-check-sound.js'), w);
+  vm.runInContext(src, w);
+  const flush = () => new Promise(resolve => setImmediate(resolve));
+  await flush(); // all finite recipes have been prepared
+  const before = rendered;
+  assert.ok(notes > 0);
+  assert.ok(w.BoohaHubSound.play('buttonPress'));
+  assert.ok(w.DailyCheckSound.play('right', 3));
+  assert.strictEqual(played.length, 2, 'prepared files play inside the click');
+  await flush();
+  assert.strictEqual(played.length, 2);
+  assert.strictEqual(rendered, before, 'cached sound files are reused');
+  w.DailyCheckSound.quiet(true);
+  assert.strictEqual(w.DailyCheckSound.play('right', 3), false);
+  assert.ok(w.BoohaHubSound.earned('charm'));
+  await flush();
+  assert.strictEqual(played.length, 3, 'earned Hub sounds bypass the check hush');
+  console.log('Hub and Daily Check file playback passed.');
+})().catch(error => { console.error(error); process.exitCode = 1; });

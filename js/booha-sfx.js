@@ -244,6 +244,7 @@
     return volumeIgnored;
   }
   var routes = typeof WeakMap === 'function' ? new WeakMap() : null;
+  var routedContext = null;
   function setVolume(el, volume) {
     if (!el) return;
     var v = Math.max(0, Math.min(1, Number(volume) || 0));
@@ -259,6 +260,7 @@
         g.connect(c.destination);
         route = { gain: g };
         routes.set(el, route);
+        routedContext = c;
       } catch (_) { try { el.volume = v; } catch (_) {} return; }
     }
     try { route.gain.gain.value = v; } catch (_) {}
@@ -272,10 +274,17 @@
   var seen = { ctx: null, at: 0, clock: 0 };
   function renew() {
     if (!AC || renewed >= MAX_RENEWED) return false;
+    // A media element can only be connected to one MediaElementSourceNode.
+    // On iOS keep its context alive and attempt to resume it in place.
+    if (ctx && ctx === routedContext) { tryResume(); return false; }
+    var previous = ctx;
     renewed += 1;
     ctx = null; seen.ctx = null;
+    if (!ensure()) { ctx = previous; return false; }
     voices = [];
-    if (!ensure()) return false;
+    if (previous && previous.state !== 'closed') {
+      try { var closing = previous.close(); if (closing && closing.catch) closing.catch(function () {}); } catch (_) {}
+    }
     tryResume();
     if (!running()) arm();
     return true;
@@ -327,40 +336,66 @@
     players.forEach(function (p) {
       if (p.proved || p.busy) return;      // not every event counts as a tap, so try again until one has worked
       p.ok = true;
+      var attempt = p.attempt = (p.attempt || 0) + 1;
       try {
         if (p.el.src !== silence) p.el.src = silence;
         var q = p.el.play();
-        if (q && q.then) q.then(function () { p.proved = true; }, function (e) { if (e && e.name === 'NotAllowedError') p.ok = false; });
+        if (q && q.then) q.then(function () { if (p.attempt === attempt) p.proved = true; }, function (e) { if (p.attempt === attempt && e && e.name === 'NotAllowedError') p.ok = false; });
       } catch (_) { p.ok = false; }
     });
   }
   /* opts: { volume, loop, at (seconds in), onStart, onFail }. Returns { el, stop }. */
   function playFile(url, opts) {
     opts = opts || {};
-    var p = players.filter(function (x) { return x.ok && !x.busy; })[0] || { el: new Audio(), ok: true };
+    var p = players.find(function (x) { return x.proved && x.ok && !x.busy; }) ||
+      players.find(function (x) { return x.ok && !x.busy; }) || { el: new Audio(), ok: true };
     p.busy = true;
+    p.attempt = (p.attempt || 0) + 1;
     var el = p.el, over = false;
-    var end = function () { if (over) return; over = true; p.busy = false; el.onended = null; };
+    var seek = function () { if (!over && opts.at) try { el.currentTime = opts.at; } catch (_) {} };
+    var end = function () {
+      if (over) return;
+      over = true;
+      el.onended = el.onerror = null;
+      el.removeEventListener('loadedmetadata', seek);
+      try { el.pause(); el.removeAttribute('src'); el.load(); } catch (_) {}
+      p.busy = false;
+    };
     el.onended = end;
     el.loop = !!opts.loop;
     el.src = url;
     el.volume = opts.volume == null ? 1 : opts.volume;
-    if (opts.at) el.addEventListener('loadedmetadata', function () { if (!over) try { el.currentTime = opts.at; } catch (_) {} }, { once: true });
-    var again = true;
-    var fail = function (e) {
-      if (over) return;
-      if (again && e && e.name !== 'NotAllowedError') { again = false; el.load(); go(); return; }
+    if (opts.at) el.addEventListener('loadedmetadata', seek, { once: true });
+    var again = true, playbackAttempt = 0, started = false;
+    var fail = function (e, attempt) {
+      if (over || attempt !== playbackAttempt) return;
+      if (!started && again && e && e.name !== 'NotAllowedError') { again = false; el.load(); go(); return; }
       end(); console.warn('[booha-sfx] Could not play a sound file:', e && e.name, e && e.message);
       if (e && e.name === 'NotAllowedError') p.ok = p.proved = false;
       if (opts.onFail) opts.onFail(e);
     };
     function go() {
-      try { var q = el.play(); if (q && q.then) q.then(function () { if (!over && opts.onStart) opts.onStart(); }, fail); } catch (e) { fail(e); }
+      var attempt = ++playbackAttempt;
+      el.onerror = function () { fail(el.error || new Error('Audio file failed'), attempt); };
+      try {
+        var q = el.play();
+        if (q && q.then) q.then(function () {
+          if (over || attempt !== playbackAttempt) return;
+          p.ok = p.proved = true;
+          started = true;
+          if (opts.onStart) opts.onStart();
+        }, function (e) { fail(e, attempt); });
+        else if (opts.onStart) setTimeout(function () { if (!over) opts.onStart(); }, 0);
+      } catch (e) { fail(e, attempt); }
     }
     go();
-    return { el: el, stop: function () { if (over) return; end(); try { el.pause(); } catch (_) {} } };
+    return {
+      el: el, stop: end,
+      pause: function () { if (!over) el.pause(); },
+      resume: function () { return over ? Promise.resolve() : el.play(); }
+    };
   }
-  if (filesOnly) ['mousedown', 'click', 'keydown'].forEach(function (ev) { document.addEventListener(ev, prime, LISTEN_OPTS); });
+  if (filesOnly) ['pointerdown', 'mousedown', 'touchend', 'click', 'keydown'].forEach(function (ev) { document.addEventListener(ev, prime, LISTEN_OPTS); });
 
   // Arm from the start so the very first tap anywhere unlocks audio.
   arm();

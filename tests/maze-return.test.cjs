@@ -27,5 +27,7 @@ assert.match(read('theme/maze.css'), /html\.maze-return #fade\{ opacity:1; trans
 const wait = cut('function whenMazeReady(){', '\n}\n');
 ['mazeImg', 'litMazeImg', 'karasukiImg', 'lanternImgs.week', 'getActiveMazeGhostImage()', 'BOOHA_READY', 'artReady'].forEach(x => assert.ok(wait.includes(x), `waits for ${x}`));
 assert.match(wait, /performance\.now\(\)>until/, 'never stays black for good');
-assert.match(cut('function restoreMazeFromCheckpoint(){', '\n}\n'), /whenMazeReady\(\)\.then\(\(\)=>\{[\s\S]*fade\.classList\.remove\('on'\);[\s\S]*if\(reopenPopup\)setTimeout/, 'the week card opens after the fade');
+assert.match(cut('function restoreMazeFromCheckpoint(){', '\n}\n'), /whenMazeReady\(\)\.then\(\(\)=>\{[\s\S]*fade\.classList\.remove\('on'\);[\s\S]*setTimeout\(\(\)=>\{mazeCovered=false;[\s\S]*if\(reopenPopup\)/, 'the week card opens after the fade');
+assert.match(maze, /mazeLabels\.addEventListener\('click',[\s\S]*?\|\|mazeCovered\|\|ghostLocked/, 'labels remain locked during the return fade');
+assert.match(maze, /backBtn\.addEventListener\('click',\(\)=>\{\s*if\(mazeCovered\|\|ghostLocked\)return;/, 'Back remains locked during the return fade');
 console.log('maze-return: ok');

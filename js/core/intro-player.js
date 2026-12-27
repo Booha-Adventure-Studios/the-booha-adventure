@@ -15,7 +15,8 @@
  * play() covers the page with a black layer, plays the intro and resolves;
  * the layer stays black so the caller can navigate without a flash. A tap or
  * Escape skips. If the picture can't load it resolves 'error' at once; if
- * only the sound fails it plays silently. The pictures never wait on the
+ * only the sound fails it plays silently and resolves 'error' so the weekly
+ * intro remains available. The pictures never wait on the
  * audio clock, and every intro finishes within 2 s of its length. Reduced motion: no camera move or
  * effects, the title simply fades in.
  *
@@ -64,7 +65,7 @@
 
   // Inside the tap: wake the audio context and play one silent sample.
   function unlock() {
-    if (files()) root.BoohaSFX.prime();
+    if (files()) { root.BoohaSFX.prime(); return null; }
     if (root.BoohaSFX && root.BoohaSFX.check) root.BoohaSFX.check();
     const c = audioContext();
     if (!c) return null;
@@ -88,14 +89,14 @@
     if (buffers[key]) return Promise.resolve(buffers[key]);
     if (pending[key]) return pending[key];
     let job;
+    const file = world.audio && (paths.audioExt ? world.audio.replace(/\.m4a$/, paths.audioExt) : world.audio);
     if (files()) {
       // Desktop Safari: play the recording itself, or the sting as a file.
-      job = world.audio ? fetch(`${paths.root}/audio/${world.audio}`)
+      job = file ? fetch(`${paths.root}/audio/${file}`)
         .then(r => { if (!r.ok) throw new Error(`intro audio ${r.status}`); return r.blob(); })
         .then(b => ({ url: URL.createObjectURL(b.type ? b : new Blob([b], { type: 'audio/mp4' })) }))
         : root.BoohaIntroStings ? root.BoohaIntroStings.render(world.sting).then(b => ({ url: root.BoohaSFX.toFile(b) })) : Promise.reject(new Error('no stings'));
     } else if (world.audio) {
-      const file = paths.audioExt ? world.audio.replace(/\.m4a$/, paths.audioExt) : world.audio;
       job = fetch(`${paths.root}/audio/${file}`)
         .then(r => { if (!r.ok) throw new Error(`intro audio ${r.status}`); return r.arrayBuffer(); })
         .then(data => { const c = audioContext(); if (!c) throw new Error('no audio'); return decode(c, data); });
@@ -303,7 +304,7 @@
     const holder = opts.container || document.body;
     const still = reducedMotion();
     const ui = build(world, shots, season.look, holder);
-    const run = { ui, done: null, raf: 0, src: null, finished: false };
+    const run = { ui, done: null, raf: 0, src: null, finished: false, soundFailed: false };
     active = run;
 
     return new Promise(resolve => {
@@ -316,7 +317,7 @@
         document.removeEventListener('keydown', onKey);
         ui.veil.style.opacity = 1;
         if (opts.keep === false) close();
-        resolve(result);
+        resolve(result === 'ended' && run.soundFailed ? 'error' : result);
       };
       run.done = finish;
       const skip = () => {
@@ -337,12 +338,12 @@
         if (!run.clock) return;
         if (document.hidden) {
           pausedAt = run.clock(); run.hiddenAt = performance.now() / 1000;
-          if (run.src && run.src.el) run.src.el.pause();
+          if (run.src && run.src.el) run.src.pause();
           else if (ctx && run.src) ctx.suspend().catch(() => {});
         } else if (pausedAt !== null) {
           const at = pausedAt;
           run.pausedTotal = (run.pausedTotal || 0) + (performance.now() / 1000 - run.hiddenAt);
-          if (run.src && run.src.el) run.src.el.play().catch(() => {});
+          if (run.src && run.src.el) run.src.resume().catch(() => { run.soundFailed = true; });
           else if (ctx && run.src) ctx.resume().catch(() => {});
           if (run.resumeWall) run.resumeWall(at);
           pausedAt = null;
@@ -363,17 +364,22 @@
       Promise.race([loads, timeout]).then(result => {
         if (run.finished) return;
         if (result === 'timeout') { finish('error'); return; }
+        if (!opts.silent && !result[0]) run.soundFailed = true;
         start(result[0]);
       }, () => finish('error')).catch(() => finish('error'));
 
       function start(buffer) {
-        const c = audioContext();
+        const c = buffer && !buffer.url ? audioContext() : null;
         const wallStart = performance.now() / 1000;
         // Any failure setting up the sound leaves run.src null: the intro
         // plays silently instead of hanging on black.
         let t0 = 0, src = null;
         if (buffer && buffer.url) {
-          run.src = root.BoohaSFX.playFile(buffer.url);
+          run.soundFailed = true;
+          run.src = root.BoohaSFX.playFile(buffer.url, {
+            onStart: () => { run.soundFailed = false; if (run.started && !run.finished) run.resumeWall(0); },
+            onFail: () => { run.soundFailed = true; },
+          });
         } else if (buffer && c) {
           try {
             if (c.state !== 'running') c.resume().catch(() => {});
@@ -385,7 +391,10 @@
           } catch (_) {
             if (src) { try { src.disconnect(); } catch (__) {} }
             run.src = null;
+            run.soundFailed = true;
           }
+        } else if (buffer && !opts.silent) {
+          run.soundFailed = true;
         }
         // The pictures follow the page clock, starting the moment the sound
         // is scheduled. The audio clock is never used to time the intro: some

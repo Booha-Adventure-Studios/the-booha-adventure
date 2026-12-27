@@ -111,6 +111,8 @@
     #fade.on{ opacity:1; }
     /* Back from a game or a world: black until the painting, the worlds and Booha are ready. */
     html.maze-return #fade{ opacity:1; transition:none; }
+    html.maze-return #fade,#app.mazeReturning #fade,#fade.on{ pointer-events:auto; }
+    html.maze-return #dcReminderChip,#app.mazeReturning ~ #dcReminderChip{ display:none; }
 
     /* Weekly skin unlock — shown once after the qualifying Blitz run. */
     #seasonalUnlockScrim{ position:fixed; inset:0; z-index:230; display:none; background:rgba(8,2,16,.82); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); }

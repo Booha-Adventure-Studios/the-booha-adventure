@@ -8,7 +8,7 @@ const vm = require('vm');
 const ROOT = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
 
-function page() {
+function page(fileMode = false) {
   const made = [];
   const booked = [], heard = {}, timers = [];
   const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {}, setTargetAtTime(v) { this.value = v; }, cancelScheduledValues() {} });
@@ -27,9 +27,29 @@ function page() {
   let shared = ac;
   const w = { BoohaSFX: { context: () => shared, renew() { if (made.length >= 3) return false; shared = w.AudioContext(); return true; } }, setInterval: f => timers.push(f), addEventListener() {}, Date: { now: () => clock.now }, performance: { now: () => clock.now }, AudioContext() { const c = context(); made.push(c); return c; },
     document: { hidden: false, addEventListener: (t, f) => { heard[t] = f; }, querySelector: q => (q === '.th-show' ? on.show : on.letter) || null } };
+  const active = new Set(), revoked = [];
+  let rendered = 0;
+  if (fileMode) {
+    w.OfflineAudioContext = function () {
+      const c = context();
+      c.startRendering = async () => ({ getChannelData: () => new Float32Array(1) });
+      return c;
+    };
+    w.URL = { revokeObjectURL(url) { assert.ok(!active.has(url), 'never revoke an active file'); revoked.push(url); } };
+    Object.assign(w.BoohaSFX, {
+      filesOnly: () => true,
+      toFile: () => `blob:${++rendered}`,
+      playFile(url, opts) {
+        active.add(url);
+        const el = { currentTime: 0, volume: opts.volume, paused: false };
+        Promise.resolve().then(() => opts.onStart?.());
+        return { el, stop() { active.delete(url); el.paused = true; } };
+      },
+    });
+  }
   w.window = w; vm.createContext(w); vm.runInContext(read('js/maze-music.js'), w);
   const wait = ms => { for (let i = 0; i < ms; i += 60) { clock.now += 60; [ac, ...made].forEach(c => { if (!c.frozen) c.currentTime += 0.06; }); timers.forEach(f => f()); } };
-  return { context, made, M: w.BoohaMazeMusic, w, ac, booked, heard, on, clock, wait };
+  return { context, made, M: w.BoohaMazeMusic, w, ac, booked, heard, on, clock, wait, active, revoked };
 }
 
 // Every sound plays to its end and rests; tapping on and on never locks it.
@@ -136,4 +156,75 @@ function page() {
   assert.strictEqual(agent('Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 Version/18.5 Mobile/15E148 Safari/604.1', 5), false);
   assert.strictEqual(agent(`${mac} Chrome/140.0 Safari/537.36`, 0, '?sound=files'), true, 'by hand, for testing');
 }
-console.log('maze-music: ok');
+(async () => {
+  const p = page(true);
+  let games = 0;
+  p.M.play(() => games);
+  // Let each queued render, file start and crossfade complete.
+  async function settle() {
+    for (let i = 0; i < 40; i++) {
+      p.wait(300);
+      await new Promise(resolve => setImmediate(resolve));
+    }
+  }
+  await settle();
+  for (games = 1; games <= 9; games++) {
+    await settle();
+    assert.strictEqual(p.M.state().file.size, games, 'the current band plays');
+    assert.ok(p.M.state().cachedBands <= 2, 'only the fallback and current band remain');
+  }
+  assert.ok(p.revoked.length >= 8, 'old band URLs are released');
+  p.M.stop();
+  await settle();
+  assert.strictEqual(p.active.size, 0, 'all music players stopped');
+
+  // The actual shared engine closes a replaced context.
+  const w = { navigator: { userAgent: '', maxTouchPoints: 0 }, location: { search: '' }, document: { addEventListener() {}, removeEventListener() {} },
+    AudioContext: function () { return p.context(); }, addEventListener() {}, performance: { now: () => 0 }, console };
+  w.window = w; vm.createContext(w); vm.runInContext(read('js/booha-sfx.js'), w);
+  const first = w.BoohaSFX.context();
+  assert.ok(w.BoohaSFX.renew());
+  assert.strictEqual(first.state, 'closed');
+  assert.notStrictEqual(w.BoohaSFX.context(), first);
+
+  // Exercise the shared file player's actual WAV serialization and pool lifecycle.
+  let wav, fail = false, stopped = false, started = 0, failures = 0;
+  class Audio {
+    constructor() { this.listeners = new Map(); }
+    play() { return fail ? Promise.reject(Object.assign(new Error('blocked'), { name: 'NotAllowedError' })) : Promise.resolve(); }
+    pause() { stopped = true; }
+    load() {}
+    removeAttribute(name) { this[name] = ''; }
+    addEventListener(name, callback) { this.listeners.set(name, callback); }
+    removeEventListener(name) { this.listeners.delete(name); }
+  }
+  const fileWindow = {
+    Audio, Blob, URL: { createObjectURL(blob) { wav = blob; return 'blob:test'; } },
+    navigator: { userAgent: '', maxTouchPoints: 0 }, location: { search: '?sound=files' },
+    document: { addEventListener() {}, removeEventListener() {} },
+    addEventListener() {}, console: { warn() {} }, performance: { now: () => 0 },
+  };
+  fileWindow.window = fileWindow;
+  vm.createContext(fileWindow);
+  vm.runInContext(read('js/booha-sfx.js'), fileWindow);
+  const shared = fileWindow.BoohaSFX;
+  shared.toFile({ numberOfChannels: 1, length: 2, sampleRate: 32000, getChannelData: () => new Float32Array([0.5, -0.5]) });
+  const bytes = Buffer.from(await wav.arrayBuffer());
+  assert.equal(bytes.toString('ascii', 0, 4), 'RIFF');
+  assert.equal(bytes.readUInt32LE(24), 32000);
+  assert.equal(bytes.readUInt32LE(40), 4);
+  assert.ok(bytes.readInt16LE(44) > 0 && bytes.readInt16LE(46) < 0);
+  shared.prime();
+  await Promise.resolve();
+  const handle = shared.playFile('blob:clip', { onStart: () => started++ });
+  await Promise.resolve();
+  assert.equal(started, 1);
+  handle.stop();
+  assert.ok(stopped);
+  assert.equal(handle.el.src, '', 'stopping releases the audio source');
+  fail = true;
+  shared.playFile('blob:blocked', { onFail: () => failures++ });
+  await Promise.resolve();
+  assert.equal(failures, 1);
+  console.log('maze-music: ok');
+})().catch(error => { console.error(error); process.exitCode = 1; });

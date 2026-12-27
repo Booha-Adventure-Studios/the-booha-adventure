@@ -257,8 +257,9 @@
   const RATE = 32000, TAIL = 2.5, LOUD = 0.82, SETTLED_MS = 1200;
   const PIECE = 32;                        // steps rendered at a time: many short ones are far quicker than one long one
   const ready = new Map();                 // name -> promise of a file's address
+  const readySounds = new Map();
   const lines = { music: Promise.resolve(), sound: Promise.resolve() };      // each made one at a time
-  let band = null, going = [], blocked = false, asked = -1, askedAt = 0, starting = false;
+  let band = null, going = [], blocked = false, asked = -1, askedAt = 0, starting = false, startingSize = null;
   function render(seconds, fill) {
     const Offline = root.OfflineAudioContext || root.webkitOfflineAudioContext;
     const ac = new Offline(2, Math.ceil(seconds * RATE), RATE);
@@ -284,31 +285,62 @@
       const at = Math.round(from * HALF * RATE);
       sides.forEach((side, c) => { const data = buffer.getChannelData(c); for (let i = 0; i < data.length; i++) side[(at + i) % length] += data[i]; });
     }
-    done.add(size);
-    return root.BoohaSFX.toFile({ numberOfChannels: 2, length, sampleRate: RATE, getChannelData: c => sides[c] });
+    const url = root.BoohaSFX.toFile({ numberOfChannels: 2, length, sampleRate: RATE, getChannelData: c => sides[c] });
+    done.set(size, url);
+    pruneMusicFiles();
+    return url;
   }, 'music');
-  const soundFile = (name, value) => file(name === 'lit' ? `lit ${value}` : name, () => render(SOUNDS[name].ms / 1000 + 1.2, k => {
-    SOUNDS[name].make(hands(k, 0.01), value);
-  }).then(root.BoohaSFX.toFile), 'sound');
-  const done = new Set();                  // sizes that are ready to play
+  const soundKey = (name, value) => name === 'lit' ? `lit ${value}` : name;
+  const soundFile = (name, value) => file(soundKey(name, value), async () => {
+    const buffer = await render(SOUNDS[name].ms / 1000 + 1.2, k => {
+      SOUNDS[name].make(hands(k, 0.01), value);
+    });
+    const url = root.BoohaSFX.toFile(buffer);
+    readySounds.set(soundKey(name, value), url);
+    return url;
+  }, 'sound');
+  const done = new Map();                  // sizes that are ready to play
+  function pruneMusicFiles() {
+    // Keep the fallback, the requested band, and anything still playing or starting.
+    const keep = new Set([0, asked, startingSize, band?.size, ...going.map(p => p.size)]);
+    done.forEach((url, size) => {
+      if (keep.has(size)) return;
+      root.URL.revokeObjectURL(url);
+      done.delete(size);
+      ready.delete(`music ${size}`);
+    });
+  }
+  function finishStart() { starting = false; startingSize = null; }
   function start(size, at) {
-    starting = true;
-    musicFile(size).then(url => {
-      if (!wanted || document.hidden || blocked) { starting = false; return; }
+    starting = true; startingSize = size;
+    const begin = url => {
+      if (!wanted || document.hidden || blocked || !level()) { finishStart(); return; }
       const mine = { size, volume: 0, sound: null };
       // The band that is playing stays until the new one is really heard.
       mine.sound = root.BoohaSFX.playFile(url, { volume: 0, loop: true, at: band ? band.sound.el.currentTime : at,
         onStart: () => {
-          starting = false;
-          if (!wanted || document.hidden) { mine.sound.stop(); return; }
+          finishStart();
+          if (!wanted || document.hidden || !level()) { mine.sound.stop(); return; }
           if (band) { going.push(band); try { mine.sound.el.currentTime = band.sound.el.currentTime; } catch (_) {} }
           band = mine;
         },
-        onFail: e => { starting = false; blocked = !!e && e.name === 'NotAllowedError'; } });     // the next tap allows it
-    }, () => { starting = false; });
+        onFail: e => {
+          finishStart();
+          if (band === mine) band = null;
+          going = going.filter(p => p !== mine);
+          blocked = !!e && e.name === 'NotAllowedError';
+        } });     // the next tap allows it
+    };
+    if (done.has(size)) begin(done.get(size));
+    else musicFile(size).then(begin, finishStart);
   }
   let place = 0;                           // where the tune was when it was last put away
-  function putAway() { if (band) { place = band.sound.el.currentTime || 0; band.sound.stop(); band = null; } }
+  function putAway() {
+    if (band) { place = band.sound.el.currentTime || 0; band.sound.stop(); band = null; }
+    going.forEach(p => p.sound.stop());
+    going = [];
+    pruneMusicFiles();
+  }
   function tickFiles() {
     const want = wanted && !document.hidden ? level() : 0;
     loud = want;
@@ -316,9 +348,10 @@
     going = going.filter(p => { move(p, 0); if (p.volume > 0.001) return true; p.sound.stop(); return false; });
     if (band) { move(band, want); if (!want && band.volume <= 0.001) putAway(); }
     if (document.hidden) { putAway(); return; }
-    if (!want || blocked || starting) return;
+    if (!want || blocked || starting) { pruneMusicFiles(); return; }
     const size = Math.max(0, Math.min(9, games() || 0)), t = root.performance.now();
     if (size !== asked) { asked = size; askedAt = t; }
+    pruneMusicFiles();
     // The full size may still be in the making: a smaller band plays until it is ready.
     const settled = t - askedAt > SETTLED_MS;
     if (settled && !done.has(size)) musicFile(size).catch(() => {});
@@ -367,7 +400,9 @@
     if (now < (freeAt[name] || 0) && !s.always) return false;
     if (FILES) {
       freeAt[name] = now + s.ms + (s.rest === undefined ? REST_MS : s.rest);
-      soundFile(name, value).then(url => { if (Date.now() - now < 400) root.BoohaSFX.playFile(url, { volume: LOUD }); }).catch(() => {});
+      const readyUrl = readySounds.get(soundKey(name, value));
+      if (readyUrl) root.BoohaSFX.playFile(readyUrl, { volume: LOUD });
+      else soundFile(name, value).then(url => { if (Date.now() - now < 400) root.BoohaSFX.playFile(url, { volume: LOUD }); }).catch(() => {});
       return true;
     }
     const ac = wake();
@@ -400,7 +435,7 @@
   root.BoohaMazeMusic = Object.freeze({
     play, stop, sound, names: Object.keys(SOUNDS), SOUNDS, STEPS, HALF, TUNE, BARS, build, step,
     state: () => ({ wanted, n, loud, playing: FILES ? !!band : nextAt !== null, how: FILES ? 'files' : 'live', fresh,
-      file: band ? { size: band.size, at: band.sound.el.currentTime, volume: band.sound.el.volume, paused: band.sound.el.paused } : null, blocked,
+      cachedBands: done.size, file: band ? { size: band.size, at: band.sound.el.currentTime, volume: band.sound.el.volume, paused: band.sound.el.paused } : null, blocked,
       context: kit ? kit.ac.state : 'none', clock: kit ? kit.ac.currentTime : 0, rate: kit ? kit.ac.sampleRate : 0, peak: heart.peak }),
   });
 })(typeof window !== 'undefined' ? window : globalThis);
