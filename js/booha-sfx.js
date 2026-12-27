@@ -29,7 +29,7 @@
   var loading = new Map();   // name -> Promise<boolean>
   var voices = [];           // currently playing sources (oldest first)
   var MAX_VOICES = 8;
-  var GESTURES = ['pointerdown', 'touchstart', 'touchend', 'mousedown', 'keydown'];
+  var GESTURES = ['pointerdown', 'touchstart', 'touchend', 'mousedown', 'click', 'keydown'];
   var LISTEN_OPTS = { capture: true, passive: true };
   var armed = false;
 
@@ -45,6 +45,7 @@
 
   function ensure() {
     if (!AC) return null;
+    if (ctx && ctx.state === 'closed') ctx = null;
     if (!ctx) {
       try { ctx = new AC(); } catch (_) { ctx = null; return null; }
       master = ctx.createGain();
@@ -52,7 +53,8 @@
       master.connect(ctx.destination);
       // Interrupted → re-arm the tap unlock; running again (including an
       // async resume finishing after the tap) → remove the listeners.
-      var onState = function () { if (ctx.state === 'running') disarm(); else arm(); };
+      var mine = ctx;
+      var onState = function () { if (mine !== ctx) return; if (ctx.state === 'running') disarm(); else arm(); };
       if (ctx.addEventListener) ctx.addEventListener('statechange', onState);
       else ctx.onstatechange = onState;
     }
@@ -262,6 +264,104 @@
     try { route.gain.gain.value = v; } catch (_) {}
   }
 
+  /* A context that says it runs while its clock stands still is stuck (seen
+     in desktop Safari). check() looks; call it from a tap or a slow timer. It
+     replaces the shared context and returns true. Whoever keeps nodes of its
+     own compares context() with the one it built on. */
+  var MAX_RENEWED = 3, renewed = 0;
+  var seen = { ctx: null, at: 0, clock: 0 };
+  function renew() {
+    if (!AC || renewed >= MAX_RENEWED) return false;
+    renewed += 1;
+    ctx = null; seen.ctx = null;
+    voices = [];
+    if (!ensure()) return false;
+    tryResume();
+    if (!running()) arm();
+    return true;
+  }
+  function check() {
+    var now = performance.now();
+    if (!running()) { seen.ctx = null; return false; }
+    if (seen.ctx !== ctx) { seen = { ctx: ctx, at: now, clock: ctx.currentTime }; return false; }
+    if (now - seen.at < 1000) return false;
+    var stuck = ctx.currentTime === seen.clock;
+    seen = { ctx: ctx, at: now, clock: ctx.currentTime };
+    return stuck ? renew() : false;
+  }
+
+  /* Sound as files. On some Macs, desktop Safari's Web Audio runs but is not
+     heard, and no script can tell. Audio files are always heard there, so the
+     Maze and the intros turn their sounds into files on desktop Safari and
+     play those. ?sound=files or ?sound=live chooses by hand, for testing. */
+  var filesOnly = (function () {
+    try {
+      var asked = /[?&]sound=(files|live)/.exec(location.search);
+      if (asked) return asked[1] === 'files';
+      var ua = navigator.userAgent;
+      return /Macintosh/.test(ua) && /Safari\//.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|Edg/.test(ua) && !(navigator.maxTouchPoints > 0);
+    } catch (_) { return false; }
+  })();
+  // A decoded or rendered sound as a WAV file's address.
+  function toFile(buf) {
+    var ch = buf.numberOfChannels, n = buf.length, bytes = n * ch * 2;
+    var view = new DataView(new ArrayBuffer(44 + bytes));
+    var word = function (at, text) { for (var i = 0; i < 4; i++) view.setUint8(at + i, text.charCodeAt(i)); };
+    word(0, 'RIFF'); view.setUint32(4, 36 + bytes, true); word(8, 'WAVE'); word(12, 'fmt ');
+    view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, ch, true);
+    view.setUint32(24, buf.sampleRate, true); view.setUint32(28, buf.sampleRate * ch * 2, true);
+    view.setUint16(32, ch * 2, true); view.setUint16(34, 16, true); word(36, 'data'); view.setUint32(40, bytes, true);
+    var out = new Int16Array(view.buffer, 44);
+    for (var c = 0; c < ch; c++) {
+      var data = buf.getChannelData(c);
+      for (var i = 0; i < n; i++) out[i * ch + c] = Math.max(-1, Math.min(1, data[i])) * 32767;
+    }
+    return URL.createObjectURL(new Blob([view.buffer], { type: 'audio/wav' }));
+  }
+  // Players that a tap has already allowed to sound, so they may start later.
+  var PLAYERS = 8, players = [], silence = '';
+  function prime() {
+    if (!filesOnly) return;
+    if (!silence) silence = toFile({ numberOfChannels: 1, length: 1600, sampleRate: 16000, getChannelData: function () { return new Float32Array(1600); } });
+    while (players.length < PLAYERS) players.push({ el: new Audio(), ok: false, proved: false, busy: false });
+    players.forEach(function (p) {
+      if (p.proved || p.busy) return;      // not every event counts as a tap, so try again until one has worked
+      p.ok = true;
+      try {
+        if (p.el.src !== silence) p.el.src = silence;
+        var q = p.el.play();
+        if (q && q.then) q.then(function () { p.proved = true; }, function (e) { if (e && e.name === 'NotAllowedError') p.ok = false; });
+      } catch (_) { p.ok = false; }
+    });
+  }
+  /* opts: { volume, loop, at (seconds in), onStart, onFail }. Returns { el, stop }. */
+  function playFile(url, opts) {
+    opts = opts || {};
+    var p = players.filter(function (x) { return x.ok && !x.busy; })[0] || { el: new Audio(), ok: true };
+    p.busy = true;
+    var el = p.el, over = false;
+    var end = function () { if (over) return; over = true; p.busy = false; el.onended = null; };
+    el.onended = end;
+    el.loop = !!opts.loop;
+    el.src = url;
+    el.volume = opts.volume == null ? 1 : opts.volume;
+    if (opts.at) el.addEventListener('loadedmetadata', function () { if (!over) try { el.currentTime = opts.at; } catch (_) {} }, { once: true });
+    var again = true;
+    var fail = function (e) {
+      if (over) return;
+      if (again && e && e.name !== 'NotAllowedError') { again = false; el.load(); go(); return; }
+      end(); console.warn('[booha-sfx] Could not play a sound file:', e && e.name, e && e.message);
+      if (e && e.name === 'NotAllowedError') p.ok = p.proved = false;
+      if (opts.onFail) opts.onFail(e);
+    };
+    function go() {
+      try { var q = el.play(); if (q && q.then) q.then(function () { if (!over && opts.onStart) opts.onStart(); }, fail); } catch (e) { fail(e); }
+    }
+    go();
+    return { el: el, stop: function () { if (over) return; end(); try { el.pause(); } catch (_) {} } };
+  }
+  if (filesOnly) ['mousedown', 'click', 'keydown'].forEach(function (ev) { document.addEventListener(ev, prime, LISTEN_OPTS); });
+
   // Arm from the start so the very first tap anywhere unlocks audio.
   arm();
 
@@ -275,6 +375,12 @@
     context: function () { return ensure(); },
     setVolume: setVolume,
     stop: stop,
+    check: check,
+    renew: renew,
+    filesOnly: function () { return filesOnly; },
+    toFile: toFile,
+    prime: prime,
+    playFile: playFile,
     unload: unload,
     buffer: function (name) { return buffers.get(name) || null; },
   };

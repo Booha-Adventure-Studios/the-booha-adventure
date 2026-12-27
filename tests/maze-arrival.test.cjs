@@ -85,7 +85,7 @@ assert.doesNotMatch(maze, /\.muted\s*=\s*true/, 'no muted video path anywhere in
 assert.doesNotMatch(maze, /autoEnterAfterBlitz/, 'the R2 muted auto-entry is gone');
 
 const tap = between("continueBtn.addEventListener('click',()=>{", '\n});');
-assert.match(tap, /if\(arrivalMode==='congrats'\)\{[\s\S]*?claimReveal\(revealId\);[\s\S]*?markRewardEarned\(\);\s*\}\s*startFlyover\(\);/,
+assert.match(tap, /if\(arrivalMode==='congrats'\)\{[\s\S]*?if\(!revealId\|\|mazeSeasonalUnlock\.claimReveal\(revealId\)\)window\.BoohaMazeArrival\?\.markRewardEarned\(\);\s*\}\s*startFlyover\(\);/,
   'only the congratulations tap claims the companion and earns the week; both paths play the flyover');
 assert.strictEqual((maze.match(/markRewardEarned\(\)/g) || []).length, 1, 'the reward is earned in one place only');
 

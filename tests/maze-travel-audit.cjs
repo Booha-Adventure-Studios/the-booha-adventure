@@ -34,7 +34,7 @@ assert(maze.includes('function addGhostFlightBurst(ix,iy,count=14)'), 'flight fe
 assert(maze.includes('addGhostFlightBurst(ghostSrcIX,ghostSrcIY,16);'), 'flight must sparkle at departure');
 assert(maze.includes('addGhostFlightBurst(ghostIX,ghostIY,20);'), 'flight must sparkle at arrival');
 assert(maze.includes('ctx.rotate(tilt);ctx.scale(squashX,squashY);'), 'active Booha must use restrained flight motion');
-assert(maze.includes('if(ghostLocked||popupOpen())return;'), 'canvas input must remain locked during flight');
+assert(maze.includes('if(mazeCovered||ghostLocked||popupOpen())return;'), 'canvas input must remain locked during flight');
 assert(/pages:\s*'booha-pages-2026-\d+'/.test(sw), 'service-worker page cache must declare a year-scoped numeric version');
 assert(/assets:\s*'booha-assets-2026-\d+'/.test(sw), 'service-worker asset cache must include the current Muenba canonical target bump');
 

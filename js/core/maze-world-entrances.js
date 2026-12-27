@@ -554,10 +554,10 @@
     const secondary = el('button', 'mz-door-btn mz-door-secondary', actions);
     secondary.type = 'button';
 
-    root.addEventListener('click', e => { if (e.target === root) dismiss(); });
-    secondary.addEventListener('click', dismiss);
+    root.addEventListener('click', e => { if (e.target === root) closeMessage(); });
+    secondary.addEventListener('click', closeMessage);
     primary.addEventListener('click', () => {
-      if (!root.classList.contains('is-open')) { dismiss(); return; }
+      if (!root.classList.contains('is-open')) { closeMessage(); return; }
       const go = onEnterFn;
       closeMessage();
       if (go) go();
@@ -648,11 +648,6 @@
     return on === false ? 'Talk Time House hidden again.' : 'Talk Time House is on the maze for this tab.';
   }
 
-  // The student closes the door's card; going in has its own sound.
-  function dismiss() {
-    if (window.BoohaMazeMusic) window.BoohaMazeMusic.sound('close');
-    closeMessage();
-  }
   function closeMessage() {
     if (window.BoohaTalkHouseEnding) window.BoohaTalkHouseEnding.close();
     if (popup) popup.classList.remove('show');
@@ -670,6 +665,7 @@
     GAMES_NEEDED,
     init,
     requestVisuals,
+    artReady: () => [...images.values()].filter(img => img && img.src).every(ready),
     draw,
     hitAt,
     distanceTo,

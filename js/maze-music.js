@@ -12,8 +12,10 @@
      BoohaMazeMusic.stop()              leaving the Maze
      BoohaMazeMusic.sound('open')       see SOUNDS
    Uses the shared audio context (js/booha-sfx.js), which the first tap wakes.
-   Desktop Safari sometimes starts one that is stuck or dead: check() notices
-   and moves the Maze to a fresh one. BoohaMazeMusic.state() says what it did. */
+   A stuck or dead one is noticed by check() and replaced for the whole page.
+   On desktop Safari, where that sound can run and still not be heard, the same
+   tune and sounds are rendered into audio files and those are played ("Sound
+   as files" below). BoohaMazeMusic.state() says which way is in use. */
 (function (root) {
   'use strict';
 
@@ -176,7 +178,7 @@
   const freeAt = {};
 
   function wake() {
-    const shared = root.BoohaSFX, ac = own || (shared && shared.context());
+    const shared = root.BoohaSFX, ac = shared && shared.context();
     if (!ac) return null;
     if (kit && kit.ac !== ac) drop();
     if (!kit) { try { kit = build(ac, ac.destination); kit.music.gain.value = 0.0001; } catch (_) { return null; } }
@@ -192,23 +194,17 @@
        it says it runs but its clock stands still   wake it, then replace it
        it will not wake, even after a tap           replace it at the next tap
        notes are playing but nothing comes out      rebuild, then replace it */
-  const MAX_FRESH = 3;
-  let own = null, fresh = 0, tapped = false, freshOnTap = false;
+  let fresh = 0, tapped = false, freshOnTap = false;
   const heart = { at: 0, clock: -1, stuck: 0, asleep: 0, silent: 0, rebuilt: 0, wave: new Float32Array(2048), peak: 0 };
   const calm = () => { heart.clock = -1; heart.stuck = heart.asleep = heart.silent = 0; };
   function wakeUp(ac) {
     try { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); } catch (_) {}
   }
   function startFresh() {
-    const Context = root.AudioContext || root.webkitAudioContext;
     freshOnTap = false; calm();
-    if (!Context || fresh >= MAX_FRESH) return;
-    let next = null;
-    try { next = new Context(); } catch (_) { return; }
+    if (!root.BoohaSFX.renew || !root.BoohaSFX.renew()) return;      // it stops after a few
+    fresh += 1; heart.rebuilt = 0;
     drop();
-    if (own) try { const p = own.close(); if (p && p.catch) p.catch(() => {}); } catch (_) {}
-    own = next; fresh += 1; heart.rebuilt = 0;
-    wakeUp(own);
   }
   function check(ac) {
     const now = root.performance.now();
@@ -238,6 +234,7 @@
   // Inside a tap, the only moment Safari is sure to let sound start.
   function onTap() {
     tapped = true;
+    if (FILES) { blocked = false; if (wanted) tick(); return; }
     if (!wanted) return;
     if (freshOnTap) { startFresh(); return; }
     const ac = wake();
@@ -253,7 +250,84 @@
   // A letter being read, or the Talk Time House's show, is heard over the music.
   const level = () => (checkOpen || document.querySelector('.th-show') ? 0 : document.querySelector('.th-letter-play.is-on') ? 0.16 : 1);
 
+  /* ── Sound as files ───────────────────────────────────────
+     The same tune and sounds, rendered once and played by <audio>. One file
+     for each size of band; a bigger band takes over at the same spot. */
+  const FILES = !!(root.BoohaSFX && root.BoohaSFX.filesOnly && root.BoohaSFX.filesOnly());
+  const RATE = 32000, TAIL = 2.5, LOUD = 0.82, SETTLED_MS = 1200;
+  const PIECE = 32;                        // steps rendered at a time: many short ones are far quicker than one long one
+  const ready = new Map();                 // name -> promise of a file's address
+  const lines = { music: Promise.resolve(), sound: Promise.resolve() };      // each made one at a time
+  let band = null, going = [], blocked = false, asked = -1, askedAt = 0, starting = false;
+  function render(seconds, fill) {
+    const Offline = root.OfflineAudioContext || root.webkitOfflineAudioContext;
+    const ac = new Offline(2, Math.ceil(seconds * RATE), RATE);
+    fill(build(ac, ac.destination));
+    const job = ac.startRendering();
+    return job && job.then ? job : new Promise(resolve => { ac.oncomplete = e => resolve(e.renderedBuffer); });
+  }
+  function file(name, make, kind) {
+    if (!ready.has(name)) {
+      const job = lines[kind].then(make);
+      lines[kind] = job.catch(() => {});
+      ready.set(name, job);
+      job.catch(e => { ready.delete(name); console.warn('[maze-music] Could not make', name, e && e.message); });
+    }
+    return ready.get(name);
+  }
+  // Each piece's tail is laid over the next, and the last one's over the first,
+  // so it loops with no seam.
+  const musicFile = size => file(`music ${size}`, async () => {
+    const length = Math.round(STEPS * HALF * RATE), sides = [new Float32Array(length), new Float32Array(length)];
+    for (let from = 0; from < STEPS; from += PIECE) {
+      const buffer = await render(PIECE * HALF + TAIL, k => { for (let i = 0; i < PIECE; i++) step(k, from + i, i * HALF, size); });
+      const at = Math.round(from * HALF * RATE);
+      sides.forEach((side, c) => { const data = buffer.getChannelData(c); for (let i = 0; i < data.length; i++) side[(at + i) % length] += data[i]; });
+    }
+    done.add(size);
+    return root.BoohaSFX.toFile({ numberOfChannels: 2, length, sampleRate: RATE, getChannelData: c => sides[c] });
+  }, 'music');
+  const soundFile = (name, value) => file(name === 'lit' ? `lit ${value}` : name, () => render(SOUNDS[name].ms / 1000 + 1.2, k => {
+    SOUNDS[name].make(hands(k, 0.01), value);
+  }).then(root.BoohaSFX.toFile), 'sound');
+  const done = new Set();                  // sizes that are ready to play
+  function start(size, at) {
+    starting = true;
+    musicFile(size).then(url => {
+      if (!wanted || document.hidden || blocked) { starting = false; return; }
+      const mine = { size, volume: 0, sound: null };
+      // The band that is playing stays until the new one is really heard.
+      mine.sound = root.BoohaSFX.playFile(url, { volume: 0, loop: true, at: band ? band.sound.el.currentTime : at,
+        onStart: () => {
+          starting = false;
+          if (!wanted || document.hidden) { mine.sound.stop(); return; }
+          if (band) { going.push(band); try { mine.sound.el.currentTime = band.sound.el.currentTime; } catch (_) {} }
+          band = mine;
+        },
+        onFail: e => { starting = false; blocked = !!e && e.name === 'NotAllowedError'; } });     // the next tap allows it
+    }, () => { starting = false; });
+  }
+  let place = 0;                           // where the tune was when it was last put away
+  function putAway() { if (band) { place = band.sound.el.currentTime || 0; band.sound.stop(); band = null; } }
+  function tickFiles() {
+    const want = wanted && !document.hidden ? level() : 0;
+    loud = want;
+    const move = (p, to) => { p.volume += Math.max(-0.12, Math.min(0.08, to - p.volume)); p.sound.el.volume = Math.max(0, Math.min(1, p.volume)) * LOUD; };
+    going = going.filter(p => { move(p, 0); if (p.volume > 0.001) return true; p.sound.stop(); return false; });
+    if (band) { move(band, want); if (!want && band.volume <= 0.001) putAway(); }
+    if (document.hidden) { putAway(); return; }
+    if (!want || blocked || starting) return;
+    const size = Math.max(0, Math.min(9, games() || 0)), t = root.performance.now();
+    if (size !== asked) { asked = size; askedAt = t; }
+    // The full size may still be in the making: a smaller band plays until it is ready.
+    const settled = t - askedAt > SETTLED_MS;
+    if (settled && !done.has(size)) musicFile(size).catch(() => {});
+    if (!band) start(done.has(size) ? size : 0, place);
+    else if (size !== band.size && done.has(size) && settled) start(size);
+  }
+
   function tick() {
+    if (FILES) { tickFiles(); return; }
     if (!wanted || document.hidden) { fade(0, 0.3); nextAt = null; calm(); return; }
     if (wake()) check(kit.ac);
     const ac = wake();
@@ -280,18 +354,25 @@
   }
   function stop() { wanted = false; tick(); }
 
+  // The two instruments as a sound uses them: times from its own start, notes by number.
+  const hands = (k, t) => ({
+    tone: (at, m, len, g, o) => k.tone(k.effects, t + at, hz(m), len, g, o),
+    hiss: (at, len, g, f, q, o) => k.hiss(k.effects, t + at, len, g, f, q, o),
+  });
   // false: still sounding or resting.
   function sound(name, value) {
     const s = SOUNDS[name];
     if (!s || document.hidden) return false;
     const now = Date.now();
     if (now < (freeAt[name] || 0) && !s.always) return false;
+    if (FILES) {
+      freeAt[name] = now + s.ms + (s.rest === undefined ? REST_MS : s.rest);
+      soundFile(name, value).then(url => { if (Date.now() - now < 400) root.BoohaSFX.playFile(url, { volume: LOUD }); }).catch(() => {});
+      return true;
+    }
     const ac = wake();
     if (!ac) return false;
-    const ring = () => {
-      const t = kit.ac.currentTime + 0.01;
-      s.make({ tone: (at, m, len, g, o) => kit.tone(kit.effects, t + at, hz(m), len, g, o), hiss: (at, len, g, f, q, o) => kit.hiss(kit.effects, t + at, len, g, f, q, o) }, value);
-    };
+    const ring = () => s.make(hands(kit, kit.ac.currentTime + 0.01), value);
     freeAt[name] = now + s.ms + (s.rest === undefined ? REST_MS : s.rest);
     if (ac.state === 'running') { ring(); return true; }
     // The first tap may still be waking the audio: wait a moment, never longer.
@@ -303,13 +384,23 @@
     root.setInterval(tick, TICK_MS);
     ['pointerdown', 'touchend', 'click', 'keydown'].forEach(name => document.addEventListener(name, onTap, { capture: true, passive: true }));
     document.addEventListener('visibilitychange', tick);
-    root.addEventListener('pagehide', () => { if (kit) fade(0, 0.05); nextAt = null; });
+    root.addEventListener('pagehide', () => {
+      if (FILES) putAway();
+      if (kit) fade(0, 0.05); nextAt = null; });
     document.addEventListener('booha:dailyCheckVisibility', e => { checkOpen = !!(e.detail && e.detail.open); tick(); });
+  }
+
+  // Made ahead, so the first tap is answered at once: the sounds a student meets first, then the rest.
+  if (FILES) {
+    ['sweep', 'lit', 'fly', 'land', 'week', 'close', 'leave'].forEach(name => (name === 'lit' ? [1, 2, 3, 4, 5, 6, 7, 8].forEach(v => soundFile('lit', v)) : soundFile(name)));
+    musicFile(0).catch(() => {});
+    Object.keys(SOUNDS).filter(name => name !== 'lit').forEach(name => soundFile(name));
   }
 
   root.BoohaMazeMusic = Object.freeze({
     play, stop, sound, names: Object.keys(SOUNDS), SOUNDS, STEPS, HALF, TUNE, BARS, build, step,
-    state: () => ({ wanted, n, loud, playing: nextAt !== null, fresh,
+    state: () => ({ wanted, n, loud, playing: FILES ? !!band : nextAt !== null, how: FILES ? 'files' : 'live', fresh,
+      file: band ? { size: band.size, at: band.sound.el.currentTime, volume: band.sound.el.volume, paused: band.sound.el.paused } : null, blocked,
       context: kit ? kit.ac.state : 'none', clock: kit ? kit.ac.currentTime : 0, rate: kit ? kit.ac.sampleRate : 0, peak: heart.peak }),
   });
 })(typeof window !== 'undefined' ? window : globalThis);

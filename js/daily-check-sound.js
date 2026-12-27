@@ -32,6 +32,9 @@
     try {
       const shared = window.BoohaSFX;
       if (shared && typeof shared.unlock === 'function') shared.unlock();
+      // A stuck context was replaced: play on the new one.
+      if (shared && shared.check) shared.check();
+      if (ac && shared && shared.context && shared.context() && shared.context() !== ac) ac = null;
       if (!ac) {
         const Ctor = window.AudioContext || window.webkitAudioContext;
         const found = (shared && shared.context && shared.context()) || (Ctor ? new Ctor() : null);

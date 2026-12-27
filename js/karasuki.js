@@ -79,8 +79,8 @@
     y       : 663,
     r       : 44,
     mazeUrl : "maze.html",
-    treeIX  : 535,
-    treeIY  : 300,
+    treeIX  : 500,   // the tree on the Maze's painting (KR_TREE in maze.html)
+    treeIY  : 310,
   };
 
 const HAPPY_HOUSE_PORTAL = {

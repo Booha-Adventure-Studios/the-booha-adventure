@@ -29,7 +29,8 @@
       visibility: hidden;
     }
   </style>
-  <script>document.documentElement.classList.add('token-checking');</script>
+  <script>document.documentElement.classList.add('token-checking');
+  try{if(sessionStorage.getItem('booha_return_to_checkpoint')==='1')document.documentElement.classList.add('maze-return');}catch(_){}</script>
   <script src="./js/token.js"></script>
   <!-- ═══════════════════════════════════════════════════════ -->
   
@@ -765,7 +766,8 @@ function weekNumberFrom(saved){
 
 // Where Booha waits for the world whose spot was saved on leaving, or null.
 function standAt(ix,iy){
-  if(ix===KR_TREE_IX&&iy===KR_TREE_IY)return{ix:KR_TREE.standIX,iy:KR_TREE.standIY};
+  // (535,300: the old tree, from a Karasuki page opened before the update.)
+  if((ix===KR_TREE_IX&&iy===KR_TREE_IY)||(ix===535&&iy===300))return{ix:KR_TREE.standIX,iy:KR_TREE.standIY};
   const ent=mazeEntrances&&mazeEntrances.ENTRANCES.find(e=>e.ix===ix&&e.iy===iy&&mazeEntrances.isShown(e));
   return ent?{ix:ent.standIX,iy:ent.standIY}:null;
 }
@@ -800,7 +802,34 @@ function restoreMazeFromCheckpoint(){
   requestMazeVisuals();
   resizeCanvas();buildWanderers();startLoop();
   startMazeMusic();
-  if(reopenPopup)showPopupAtCP(cp);
+  whenMazeReady().then(()=>{
+    mazeCovered=false;
+    // First without the class's own black, then the usual fade.
+    fade.classList.add('on');document.documentElement.classList.remove('maze-return');
+    void fade.offsetWidth;fade.classList.remove('on');
+    if(reopenPopup)setTimeout(()=>showPopupAtCP(cp),FADE_MS);
+  });
+}
+
+// Back from a game or a world, the Maze stays black until everything that is
+// on screen has loaded: the painting, the lit path, the worlds, the lanterns,
+// the save (whose Booha it is) and Booha. Never longer than RETURN_WAIT_MS.
+const RETURN_WAIT_MS=3500;
+let mazeCovered=false;
+function whenMazeReady(){
+  mazeCovered=true;
+  const loaded=image=>!image||!image.src||(image.complete&&image.naturalWidth>0)||image.dataset?.failed==='1';
+  const until=performance.now()+RETURN_WAIT_MS;
+  return new Promise(resolve=>{
+    let calm=0;
+    (function look(){
+      const ready=window.BOOHA_READY&&[mazeImg,litMazeImg,pathMapImg,karasukiImg,lanternImgs.week,lanternImgs.practice,getActiveMazeGhostImage()].every(loaded)
+        &&(!mazeEntrances||!mazeEntrances.artReady||mazeEntrances.artReady());
+      calm=ready?calm+1:0;                 // a moment more, so the first frame is drawn
+      if(calm>=3||performance.now()>until)resolve();
+      else setTimeout(look,50);
+    })();
+  });
 }
 
 const GHOST_SIZE=48,WANDER_TRAIL_MAX=60;
@@ -1225,7 +1254,7 @@ function drawScene(now,seasonSparks){
   const dt=sceneLast?Math.min(.05,(now-sceneLast)/1000):0;sceneLast=now;
   const calm=mazeIsCalm(),busy=!!(mazeEntrances&&mazeEntrances.artNow('talkHouse'));
   // The light waits until the opening is nearly over, so it can be seen running.
-  const hold=introPhase==='opening'&&CAMERA.progress(now)<.66;
+  const hold=mazeCovered||(introPhase==='opening'&&CAMERA.progress(now)<.66);
   inPainting(()=>{
     LIGHT.draw(ctx,now,dt,{games:litGames,hold,still:MAZE_REDUCED_MOTION});
     hearTheLight();
@@ -1484,7 +1513,7 @@ function leaveForEntrance(ent){
 canvas.addEventListener('click',e=>{
   if(!mazeStarted)return;
   if(introPhase==='opening'){skipOpening();return;}
-  if(ghostLocked||popupOpen())return;
+  if(mazeCovered||ghostLocked||popupOpen())return;
   
   const cp=hitTest(e.clientX,e.clientY);
   if(hitKarasukiTree(e.clientX,e.clientY,cp)){ startGhostTravelToKRTree(); return; }
@@ -1495,7 +1524,7 @@ canvas.addEventListener('click',e=>{
 canvas.addEventListener('touchend',e=>{
   if(!mazeStarted)return;
   if(introPhase==='opening'){skipOpening();return;}
-  if(ghostLocked||popupOpen())return;
+  if(mazeCovered||ghostLocked||popupOpen())return;
   if(!e.changedTouches.length)return;
   const t0=e.changedTouches[0];
   
@@ -1670,8 +1699,8 @@ continueBtn.addEventListener('click',()=>{
   if(videoPlayed||mazeStarted)return;
   if(arrivalMode==='congrats'){
     const revealId=overlay1.dataset.revealId;
-    if(revealId)mazeSeasonalUnlock.claimReveal(revealId);
-    window.BoohaMazeArrival?.markRewardEarned();
+    // Not saved: nothing is marked, so the card comes back next time.
+    if(!revealId||mazeSeasonalUnlock.claimReveal(revealId))window.BoohaMazeArrival?.markRewardEarned();
   }
   startFlyover();
 });

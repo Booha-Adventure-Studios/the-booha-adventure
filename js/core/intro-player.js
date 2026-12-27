@@ -49,7 +49,11 @@
 
   function configure(next) { Object.assign(paths, next || {}); }
 
+  // The app's shared sound (js/booha-sfx.js) where the page has it.
+  const files = () => !!(root.BoohaSFX && root.BoohaSFX.filesOnly && root.BoohaSFX.filesOnly());
   function audioContext() {
+    const shared = root.BoohaSFX && root.BoohaSFX.context && root.BoohaSFX.context();
+    if (shared) { ctx = shared; return ctx; }
     if (!ctx) {
       const AC = root.AudioContext || root.webkitAudioContext;
       if (!AC) return null;
@@ -60,6 +64,8 @@
 
   // Inside the tap: wake the audio context and play one silent sample.
   function unlock() {
+    if (files()) root.BoohaSFX.prime();
+    if (root.BoohaSFX && root.BoohaSFX.check) root.BoohaSFX.check();
     const c = audioContext();
     if (!c) return null;
     try {
@@ -82,7 +88,13 @@
     if (buffers[key]) return Promise.resolve(buffers[key]);
     if (pending[key]) return pending[key];
     let job;
-    if (world.audio) {
+    if (files()) {
+      // Desktop Safari: play the recording itself, or the sting as a file.
+      job = world.audio ? fetch(`${paths.root}/audio/${world.audio}`)
+        .then(r => { if (!r.ok) throw new Error(`intro audio ${r.status}`); return r.blob(); })
+        .then(b => ({ url: URL.createObjectURL(b.type ? b : new Blob([b], { type: 'audio/mp4' })) }))
+        : root.BoohaIntroStings ? root.BoohaIntroStings.render(world.sting).then(b => ({ url: root.BoohaSFX.toFile(b) })) : Promise.reject(new Error('no stings'));
+    } else if (world.audio) {
       const file = paths.audioExt ? world.audio.replace(/\.m4a$/, paths.audioExt) : world.audio;
       job = fetch(`${paths.root}/audio/${file}`)
         .then(r => { if (!r.ok) throw new Error(`intro audio ${r.status}`); return r.arrayBuffer(); })
@@ -325,11 +337,13 @@
         if (!run.clock) return;
         if (document.hidden) {
           pausedAt = run.clock(); run.hiddenAt = performance.now() / 1000;
-          if (ctx && run.src) ctx.suspend().catch(() => {});
+          if (run.src && run.src.el) run.src.el.pause();
+          else if (ctx && run.src) ctx.suspend().catch(() => {});
         } else if (pausedAt !== null) {
           const at = pausedAt;
           run.pausedTotal = (run.pausedTotal || 0) + (performance.now() / 1000 - run.hiddenAt);
-          if (ctx && run.src) ctx.resume().catch(() => {});
+          if (run.src && run.src.el) run.src.el.play().catch(() => {});
+          else if (ctx && run.src) ctx.resume().catch(() => {});
           if (run.resumeWall) run.resumeWall(at);
           pausedAt = null;
         }
@@ -342,7 +356,7 @@
       // A story still makes sense without its music, so it does not wait long.
       const soundWait = new Promise(r => setTimeout(() => r(null), LOAD_TIMEOUT_MS * 0.7));
       const loads = Promise.all([
-        opts.silent ? null : Promise.race([soundFor(world).catch(() => null), ...(world.captions ? [soundWait] : [])]),
+        opts.silent ? null : Promise.race([soundFor(world).catch(e => { console.warn('[intro] No sound:', e && e.message); return null; }), ...(world.captions ? [soundWait] : [])]),
         fonts(),
         ...shots.map(s => picture(C.shotSrc(s, season.look, paths.root)).ready),
       ]);
@@ -358,7 +372,9 @@
         // Any failure setting up the sound leaves run.src null: the intro
         // plays silently instead of hanging on black.
         let t0 = 0, src = null;
-        if (buffer && c) {
+        if (buffer && buffer.url) {
+          run.src = root.BoohaSFX.playFile(buffer.url);
+        } else if (buffer && c) {
           try {
             if (c.state !== 'running') c.resume().catch(() => {});
             src = c.createBufferSource();
@@ -375,7 +391,7 @@
         // is scheduled. The audio clock is never used to time the intro: some
         // desktop browsers report output timestamps on a different time base,
         // which froze or ended intros early. The sound simply plays alongside.
-        const startDelay = run.src ? Math.max(0, t0 - c.currentTime) : 0;
+        const startDelay = src && run.src ? Math.max(0, t0 - c.currentTime) : 0;
         let wallBase = wallStart + startDelay;
         const wall = () => (pausedAt !== null ? pausedAt : performance.now() / 1000 - wallBase);
         const clock = wall;

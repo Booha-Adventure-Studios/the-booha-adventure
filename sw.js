@@ -328,7 +328,7 @@ const CURRENT_CACHES = {
   // New Maze: js/maze-camera.js, js/maze-light.js, js/maze-life.js and theme/maze-scene.css
   // join the page cache; its pictures (new filenames) are cached on first use.
   // Maze music and sounds: js/maze-music.js joins the page cache.
-  pages:  'booha-pages-2026-653',
+  pages:  'booha-pages-2026-654',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first

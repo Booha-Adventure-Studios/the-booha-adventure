@@ -24,7 +24,8 @@ function page() {
   };
   const ac = context();
   const clock = { now: 1e6 }, on = { show: false, letter: false };
-  const w = { BoohaSFX: { context: () => ac }, setInterval: f => timers.push(f), addEventListener() {}, Date: { now: () => clock.now }, performance: { now: () => clock.now }, AudioContext: function () { const c = context(); made.push(c); return c; },
+  let shared = ac;
+  const w = { BoohaSFX: { context: () => shared, renew() { if (made.length >= 3) return false; shared = w.AudioContext(); return true; } }, setInterval: f => timers.push(f), addEventListener() {}, Date: { now: () => clock.now }, performance: { now: () => clock.now }, AudioContext() { const c = context(); made.push(c); return c; },
     document: { hidden: false, addEventListener: (t, f) => { heard[t] = f; }, querySelector: q => (q === '.th-show' ? on.show : on.letter) || null } };
   w.window = w; vm.createContext(w); vm.runInContext(read('js/maze-music.js'), w);
   const wait = ms => { for (let i = 0; i < ms; i += 60) { clock.now += 60; [ac, ...made].forEach(c => { if (!c.frozen) c.currentTime += 0.06; }); timers.forEach(f => f()); } };
@@ -108,7 +109,7 @@ function page() {
   const quiet = page(); quiet.ac.level = 0; quiet.M.play(() => 4); quiet.on.show = true; quiet.wait(20000);
   assert.strictEqual(quiet.made.length, 0, 'silence on purpose is not a fault');
 
-  const hopeless = page(); hopeless.w.AudioContext = function () { const c = hopeless.context(); c.frozen = true; hopeless.made.push(c); return c; };
+  const hopeless = page(); hopeless.w.AudioContext = () => { const c = hopeless.context(); c.frozen = true; hopeless.made.push(c); return c; };
   hopeless.ac.frozen = true; hopeless.M.play(() => 4); hopeless.wait(60000);
   assert.strictEqual(hopeless.made.length, 3, 'it gives up instead of opening contexts forever');
 }
@@ -119,5 +120,20 @@ function page() {
     [...read(f).matchAll(/(?:MUSIC|BoohaMazeMusic)\.sound\(([^;]*)\)|say\('(\w+)'\)/g)].flatMap(m => m[2] ? [m[2]] : [...m[1].matchAll(/'(\w+)'/g)].map(x => x[1])));
   assert.ok(asked.length > 12);
   asked.forEach(n => assert.ok(names.includes(n), n));
+}
+// Desktop Safari plays files instead: every size of band and every sound can be made.
+{
+  const src = read('js/maze-music.js');
+  assert.match(src, /const FILES = !!\(root\.BoohaSFX && root\.BoohaSFX\.filesOnly && root\.BoohaSFX\.filesOnly\(\)\);/);
+  const agent = (ua, touch, search = '') => {
+    const w = { navigator: { userAgent: ua, maxTouchPoints: touch }, location: { search }, document: { addEventListener() {} }, addEventListener() {}, performance: { now: () => 0 }, console };
+    w.window = w; vm.createContext(w); vm.runInContext(read('js/booha-sfx.js'), w); return w.BoohaSFX.filesOnly();
+  };
+  const mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)';
+  assert.strictEqual(agent(`${mac} Version/18.5 Safari/605.1.15`, 0), true, 'Safari on a Mac');
+  assert.strictEqual(agent(`${mac} Version/18.5 Safari/605.1.15`, 5), false, 'an iPad that says it is a Mac');
+  assert.strictEqual(agent(`${mac} Chrome/140.0 Safari/537.36`, 0), false, 'Chrome on a Mac');
+  assert.strictEqual(agent('Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 Version/18.5 Mobile/15E148 Safari/604.1', 5), false);
+  assert.strictEqual(agent(`${mac} Chrome/140.0 Safari/537.36`, 0, '?sound=files'), true, 'by hand, for testing');
 }
 console.log('maze-music: ok');
