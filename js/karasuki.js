@@ -4012,7 +4012,8 @@ function drawObserver(now) {
       refreshMemoryTrailOnReturn();
     });
     
-    window.addEventListener("resize",()=>{ fitStage(); resizeCanvas(); });
+    // Resizing wipes the canvas, so it is painted again at once, also behind a popup.
+    window.addEventListener("resize",()=>{ fitStage(); resizeCanvas(); drawFrame(performance.now()); });
     worldInitialized = true;
     scheduleKarasukiFrame();
   }

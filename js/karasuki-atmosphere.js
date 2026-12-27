@@ -399,15 +399,18 @@ window.KarasukiAtmos = (() => {
   let last = 0;
   function frame(now) {
     if (!running) return;
-    if (renderPolicy && renderPolicy.isBlocked && renderPolicy.isBlocked()) {
+    // A wiped canvas is painted once whatever the policy says: behind a popup it rests,
+    // and on a slow device its turn may not have come.
+    if (!wiped && renderPolicy && renderPolicy.isBlocked && renderPolicy.isBlocked()) {
       rafId = requestAnimationFrame(frame);
       return;
     }
-    if (renderPolicy && renderPolicy.shouldRender && !renderPolicy.shouldRender(now)) {
+    if (!wiped && renderPolicy && renderPolicy.shouldRender && !renderPolicy.shouldRender(now)) {
       rafId = requestAnimationFrame(frame);
       return;
     }
     if (fineness() !== painted) sizeCanvas();
+    wiped = false;
     const dt = Math.min(0.06, (now - (last || now)) / 1000);
     last = now;
 
@@ -440,7 +443,7 @@ window.KarasukiAtmos = (() => {
   }
 
   /* ═══════════════ public ═══════════════ */
-  let painted = 1;
+  let painted = 1, wiped = false;
   function sizeCanvas() {
     canvas.style.width  = WORLD_W + 'px';
     canvas.style.height = WORLD_H + 'px';
@@ -460,7 +463,7 @@ window.KarasukiAtmos = (() => {
     else stageEl.appendChild(canvas);
     ctx = canvas.getContext('2d');
     sizeCanvas();
-    window.addEventListener('resize', sizeCanvas);
+    window.addEventListener('resize', () => { sizeCanvas(); wiped = true; });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) { running = false; cancelAnimationFrame(rafId); }
       else if (room && !running) { running = true; last = 0; rafId = requestAnimationFrame(frame); }

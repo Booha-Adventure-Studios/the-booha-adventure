@@ -243,7 +243,11 @@ async function main() {
       await ask(`${show} await __run(130, 16.7);`);
       assert.strictEqual(await ask('return __K.anyModalOpen()'), true, `the ${name} is open`);
       await turn(TALL); await ask('await __run(20, 16.7);');
-      await turn(WIDE); await ask('await __run(130, 16.7); await leave(true); await __run(100, 100); await leave(false); await __run(10, 16.7);');
+      // Turned back, the forest and everyone in it are there behind the popup, from the first frame.
+      await turn(WIDE);
+      const behind = await ask('const out = []; for (let i = 0; i < 6; i++) { await __run(1, 16.7); out.push(booha() && forest()); } return { frames: out, missing: missing().filter(n => !__K.wanderers.find(w => w.name === n).away) };');
+      assert.deepStrictEqual(behind, { frames: Array(6).fill(true), missing: [] }, `behind the ${name}, after turning`);
+      await ask('await __run(130, 16.7); await leave(true); await __run(100, 100); await leave(false); await __run(10, 16.7);');
       whole(await ask(`${close} await __run(80, 16.7); return all();`), `after the ${name}, turning and leaving the tab`);
     }
     await turn(TALL); await ask('await __run(20, 16.7);'); await turn(WIDE);
@@ -255,7 +259,7 @@ async function main() {
     const fit = await ask('await __run(5, 16.7); const r = __K.stage.getBoundingClientRect(); return Math.min(r.width / innerWidth, r.height / innerHeight);');
     assert.ok(Math.abs(fit - 1) < 0.01, `the forest fits the new screen (${fit.toFixed(2)} times its size)`);
     whole(await ask('return all();'), 'on a phone sideways');
-    await turn(WIDE); await ask('await __run(5, 16.7);');
+    await turn(WIDE);
 
     const high = await walk(16.7, 'high');
     assert.strictEqual(high.tier, 'high', 'a device that is fast again gets the sharp picture back');
