@@ -136,7 +136,8 @@ const BoohaScoreSystem = (() => {
     const wCrowns      = weekly.gameCrowns      || {};
     const wRainbow     = weekly.gameRainbow     || {};
 
-    const wasNewGame = !(wScores[gameId]);
+    // A saved 0 is a play too, so replaying a 0% game never gives a second Wanderer.
+    const wasNewGame = !Object.prototype.hasOwnProperty.call(wScores, gameId);
 
     // Weekly high score
     if (!wScores[gameId] || score > wScores[gameId]) {
