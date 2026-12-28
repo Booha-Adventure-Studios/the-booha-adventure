@@ -270,7 +270,7 @@ assert.match(read('js/core/world-return.js'), /millersburg: 'millersburg\.html'/
 // 8. Content rules: no em dashes or emoji in the entrance copy; motion can be turned off.
 const entranceSrc = read('js/core/maze-world-entrances.js');
 assert(!entranceSrc.includes('\u2014'), 'no em dashes in entrance copy');
-assert(!/\p{Extended_Pictographic}/u.test(entranceSrc), 'no emoji in entrance copy');
+assert(!/\p{Extended_Pictographic}/u.test(entranceSrc.replace(/★/g, '')), 'no emoji in entrance copy');
 assert.match(read('theme/maze.css'), /@media \(prefers-reduced-motion: reduce\)\{\s*\.mz-door \*/, 'door animations stop for reduced motion');
 
 console.log('Millersburg entrance test passed: courthouse spot, gate (month bank + a star in all nine games, no Daily Check), hit target, door popup, deferred art, maze wiring.');

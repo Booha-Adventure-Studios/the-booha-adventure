@@ -22,7 +22,7 @@ for (const key of ['arrowleft', 'arrowright', 'arrowup', "'f'", "'a'", "'s'", "'
   assert(keyMap.includes(key), `rhythm keyboard mapping must support ${key}`);
 }
 assert(input.includes('if (!captureOpen || event.repeat) return;'), 'held keyboard keys must not retrigger rhythm notes');
-assert(input.includes('handleRhythmInput(lane);'), 'keyboard input must reach the shared rhythm hit resolver');
+assert(input.includes('handleRhythmInput(lane, event);'), 'keyboard input must reach the shared rhythm hit resolver');
 
 const board = section('function renderRhythmCapture()', '  function tickRhythmCapture');
 assert(board.includes("laneButton.addEventListener('pointerdown'"), 'rhythm lanes must accept low-latency pointer/touch input');
@@ -63,22 +63,18 @@ assert(source.includes('function renderRhythmResume()'), 'paused rhythm sessions
 assert(source.includes("'muenba-rhythm-resume'"), 'paused rhythm sessions must expose a resume control');
 assert(source.includes('function resumeRhythmAfterVisibility()'), 'paused rhythm sessions must have an explicit resume path');
 assert(source.includes('rhythm.startAt += pausedFor;'), 'visibility pauses must preserve elapsed timing by shifting the start offset');
-assert(source.includes('startRhythmBgm({ fadeInMs: 300 });'), 'the round soundtrack must restart from the shifted start offset after a pause');
+assert(source.includes('startRhythmBgm();'), 'the round soundtrack must restart from the shifted start offset after a pause');
 assert(source.includes('stopRhythmBgm(80);'), 'help and visibility pauses must stop the round soundtrack');
 assert(source.includes('stopRhythmBgm(500);'), 'finishing a round (practice included) must fade the round soundtrack');
 assert(source.includes('stopRhythmBgm(120);'), 'tearing down a capture must stop the round soundtrack');
 {
-  const fs2 = require('fs');
-  const path2 = require('path');
-  const root2 = path2.join(__dirname, '..');
-  const bgm = fs2.readFileSync(path2.join(root2, 'js', 'muenba-rhythm-bgm.js'), 'utf8');
-  const html = fs2.readFileSync(path2.join(root2, 'muenba.html'), 'utf8');
-  for (const mood of ['practice', 'normal', 'danger', 'super']) {
-    assert(new RegExp(`\\b${mood}: \\{`).test(bgm), `round soundtrack must define the ${mood} mood`);
-  }
-  assert(bgm.includes('track.beatZeroAt + track.nextBeat * track.noteMs'), 'soundtrack beats must use the scoring formula');
-  assert(html.indexOf('js/muenba-rhythm-bgm.js') >= 0 && html.indexOf('js/muenba-rhythm-bgm.js') < html.indexOf('js/muenba.js'),
-    'muenba.html must load the soundtrack before js/muenba.js');
+  // The songs, the music and the clock: tests/muenba-rhythm.test.cjs plays them.
+  const html = fs.readFileSync(path.join(root, 'muenba.html'), 'utf8');
+  const at = file => html.indexOf(`<script src="js/${file}"></script>`);
+  assert(at('muenba-music.js') > 0 && at('muenba-music.js') < at('muenba-rhythm.js') && at('muenba-rhythm.js') < at('muenba.js'),
+    'muenba.html must load the music, then the rounds, then the world');
+  assert(!fs.existsSync(path.join(root, 'js', 'muenba-rhythm-bgm.js')), 'the old live-only soundtrack is gone');
+  assert(source.includes('ROUND.sync(now);'), 'the round must follow its music');
 }
 assert(source.includes('const targetCount = chart.reduce('), 'playable-note count must be precomputed at rhythm startup');
 assert(source.includes('const total = rhythm.targetCount || 1'), 'rhythm accuracy must use the cached playable-note count');

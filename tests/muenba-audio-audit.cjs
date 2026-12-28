@@ -18,7 +18,7 @@ for (const filename of ['Muenba_BGM.mp3', 'rhythm.mp3', 'get.mp3', 'miss.mp3', '
 }
 assert(!/new Audio\(/.test(source), 'Muenba must not open audio elements of its own');
 assert(source.includes('const MUSIC = window.MuenbaMusic ||'), 'Muenba must still open if the music file does not load');
-assert(source.includes("if (result === 'miss') MUSIC.miss();\n    else MUSIC.hit(captureSession?.rhythm?.combo);"), 'hits climb with the combo');
+assert(source.includes('else if (!ROUND.hit(index, combo)) MUSIC.hit(combo);'), "a hit plays the ghost's note, or the plain bell");
 assert(source.includes('MUSIC.dance(true);') && source.includes('MUSIC.dance(false);'), 'the party starts and stops');
 assert(source.includes('MUSIC.park();'), 'leaving Muenba must put the music away');
 assert(source.includes('window.AudioContext || window.webkitAudioContext'), 'reading cues must support Web Audio where available');

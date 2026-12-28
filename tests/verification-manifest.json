@@ -431,6 +431,11 @@
       "reason": "Karasuki waltz and forest sounds: a bigger band for each game, live or as files in Safari on a Mac, the safety net, voices and popups, and coming back in the same place."
     },
     {
+      "path": "tests/muenba-rhythm.test.cjs",
+      "status": "verify",
+      "reason": "Muenba's rhythm rounds: every ghost's song can be played and is its own, notes follow the sound that is heard, live or as files in Safari on a Mac, silence never holds a round up, tapping everything never wins, and no kanji without furigana."
+    },
+    {
       "path": "tests/muenba-music.test.cjs",
       "status": "verify",
       "reason": "Muenba's band: the heart alone while energy is carried, one more player for each ghost brought home, the party, hits that climb, live or as files in Safari on a Mac, and screams as files there too."

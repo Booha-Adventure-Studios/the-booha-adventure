@@ -55,12 +55,15 @@ const tierEnd = runtime.indexOf('const params = new URLSearchParams', tierStart)
 assert(tierStart >= 0 && tierEnd > tierStart, 'rhythm difficulty tiers must remain discoverable');
 const tiers = runtime.slice(tierStart, tierEnd);
 const thresholds = [...tiers.matchAll(/minCaptures:\s*(\d+)/g)].map(match => Number(match[1]));
-const bpms = [...tiers.matchAll(/\n\s+bpm:\s*(\d+)/g)].map(match => Number(match[1]));
+const songs = {}; songs.window = songs;
+require('vm').runInNewContext(fs.readFileSync(path.join(root, 'js', 'muenba-rhythm.js'), 'utf8'), songs);
+const levels = [0, 1, 2, 3].map(tier => songs.MuenbaRhythm.song('normal', 'tinklet', tier));
+const bpms = levels.map(song => song.bpm);
 assert(thresholds.length >= 3, 'rhythm progression must define multiple tiers');
 assert.strictEqual(thresholds[0], 0, 'rhythm progression must begin at zero captures');
 assert(thresholds.every((value, index) => index === 0 || value > thresholds[index - 1]), 'rhythm tier thresholds must increase');
 assert(bpms.every((value, index) => index === 0 || value > bpms[index - 1]), 'normal rhythm BPM must increase with tier');
-assert(tiers.includes("lanes: ['don', 'kat', 'rim']") && tiers.includes("lanes: ['don', 'kat', 'rim', 'bell']"), 'later tiers must add the authored extra lanes');
+assert.deepStrictEqual(levels.map(song => song.lanes.length), [2, 2, 3, 4], 'later tiers must add the authored extra lanes');
 
 assert(runtime.includes('validateData();') && runtime.includes('validateCaseData();'), 'Muenba startup must run room and case validation');
 assert(runtime.includes('DATA.cases && typeof DATA.cases === \'object\''), 'live runtime must consume the shared case data export');

@@ -126,25 +126,16 @@
   const CASE_AUDIO_KEYWORD_VOLUME = 0.055;
   const CASE_AUDIO_UNLOCK_VOLUME = 0.08;
 
-  // Pass 8B — first rhythm chart. It is intentionally short and forgiving:
-  // no simultaneous notes, holds, combos, or punishment yet. The chart is
-  // data-shaped so a later pass can move it into muenba-data.js without
-  // changing the timing engine.
-  const RHYTHM_CHART = ['don', 'kat', 'don', 'kat', 'kat', 'don', 'kat', 'don'];
-  const RHYTHM_BPM = 96;
-  const RHYTHM_NOTE_MS = 60000 / RHYTHM_BPM;
+  // The songs themselves (which note, when, in which lane) are in js/muenba-rhythm.js.
   const RHYTHM_COUNTDOWN_MS = 1800;
   // Pass 3: keep the visual approach time stable. Difficulty should come
   // from beat spacing, lane count, chart density, and timing windows—not from
   // notes unexpectedly moving faster toward the same target.
-  const RHYTHM_TRAVEL_MS = 1000;
+  const RHYTHM_TRAVEL_MS = 1400;
   const RHYTHM_NOTE_DISTANCE = 168;
   const RHYTHM_PERFECT_MS = 110;
   const RHYTHM_GOOD_MS = 220;
   const RHYTHM_PASS_ACCURACY = 60;
-  const PRACTICE_RHYTHM_CHART = ['don', 'kat', 'don', 'don', 'kat', 'don'];
-  const PRACTICE_RHYTHM_BPM = 72;
-  const PRACTICE_RHYTHM_NOTE_MS = 60000 / PRACTICE_RHYTHM_BPM;
   const PRACTICE_RHYTHM_COUNTDOWN_MS = 1400;
   const PRACTICE_RHYTHM_TRAVEL_MS = RHYTHM_TRAVEL_MS;
   const PRACTICE_RHYTHM_PERFECT_MS = 150;
@@ -162,38 +153,13 @@
     deep: '<ruby>深<rt>ふか</rt></ruby>い<ruby>記憶<rt>きおく</rt></ruby>'
   };
 
-  // Pass 3 — the hostile ghost gets a shorter, faster danger chart. It is
-  // intentionally readable rather than punishing: six notes at 150 BPM,
-  // with the same 60% pass line as the normal capture.
-  const DANGER_RHYTHM_CHART = ['don', 'kat', 'kat', 'don', 'kat', 'don'];
-  const DANGER_RHYTHM_BPM = 150;
-  const DANGER_RHYTHM_NOTE_MS = 60000 / DANGER_RHYTHM_BPM;
   const DANGER_RHYTHM_COUNTDOWN_MS = 1000;
   const DANGER_RHYTHM_TRAVEL_MS = RHYTHM_TRAVEL_MS;
   const DANGER_RHYTHM_PERFECT_MS = 80;
   const DANGER_RHYTHM_GOOD_MS = 170;
   const DANGER_RHYTHM_PASS_ACCURACY = 60;
-  // Pass 4 — carrying energy turns a danger encounter into the return
-  // journey's super-danger chart: faster, four lanes, and decoy notes.
-  const SUPER_DANGER_RHYTHM_CHART = [
-    { lane: 'don', beat: 0 },
-    { lane: 'kat', beat: 1 },
-    { lane: 'rim', beat: 2 },
-    // Decoys sit on half-beats away from their lane's real target so the
-    // player can identify and avoid them instead of seeing two notes overlap.
-    { lane: 'bell', beat: 2.5, decoy: true, shape: 'spiral' },
-    { lane: 'bell', beat: 3 },
-    { lane: 'don', beat: 4 },
-    { lane: 'rim', beat: 5 },
-    { lane: 'kat', beat: 5.5, decoy: true, shape: 'skull' },
-    { lane: 'kat', beat: 6 },
-    { lane: 'bell', beat: 7 },
-    { lane: 'don', beat: 8 },
-    { lane: 'rim', beat: 9 },
-    { lane: 'kat', beat: 10 },
-    { lane: 'bell', beat: 11 }
-  ];
-  const SUPER_DANGER_RHYTHM_BPM = 180;
+  // Carrying energy turns a danger encounter into the super-danger song: faster,
+  // four lanes, and fake notes.
   const SUPER_DANGER_RHYTHM_COUNTDOWN_MS = 800;
   const SUPER_DANGER_RHYTHM_TRAVEL_MS = RHYTHM_TRAVEL_MS;
   const SUPER_DANGER_RHYTHM_PERFECT_MS = 58;
@@ -213,96 +179,10 @@
   // these tiers later; this pass increases chart length and timing pressure
   // while keeping the two-lane rules familiar.
   const RHYTHM_DIFFICULTY_TIERS = [
-    {
-      minCaptures: 0,
-      label: 'First haunting',
-      lanes: ['don', 'kat'],
-      chart: RHYTHM_CHART,
-      bpm: RHYTHM_BPM,
-      travelMs: RHYTHM_TRAVEL_MS,
-      perfectMs: RHYTHM_PERFECT_MS,
-      goodMs: RHYTHM_GOOD_MS,
-      dangerChart: DANGER_RHYTHM_CHART,
-      dangerBpm: DANGER_RHYTHM_BPM,
-      dangerTravelMs: DANGER_RHYTHM_TRAVEL_MS,
-      dangerPerfectMs: DANGER_RHYTHM_PERFECT_MS,
-      dangerGoodMs: DANGER_RHYTHM_GOOD_MS
-    },
-    {
-      minCaptures: 3,
-      label: 'Restless path',
-      lanes: ['don', 'kat'],
-      chart: ['don', 'kat', 'don', 'kat', 'kat', 'don', 'kat', 'don', 'kat', 'don'],
-      bpm: 102,
-      travelMs: RHYTHM_TRAVEL_MS,
-      perfectMs: 105,
-      goodMs: 205,
-      dangerChart: ['don', 'kat', 'kat', 'don', 'kat', 'don', 'don', 'kat'],
-      dangerBpm: 156,
-      dangerTravelMs: DANGER_RHYTHM_TRAVEL_MS,
-      dangerPerfectMs: 76,
-      dangerGoodMs: 160
-    },
-    {
-      minCaptures: 7,
-      label: 'Deep cemetery',
-      lanes: ['don', 'kat', 'rim'],
-      chart: [
-        { lane: 'don', beat: 0 },
-        { lane: 'kat', beat: 1 },
-        { lane: 'rim', beat: 2 },
-        { lane: 'don', beat: 3 },
-        { lane: 'rim', beat: 4, decoy: true, shape: 'skull' },
-        { lane: 'kat', beat: 4 },
-        { lane: 'don', beat: 5 },
-        { lane: 'rim', beat: 6 },
-        { lane: 'kat', beat: 7 },
-        { lane: 'rim', beat: 7 },
-        { lane: 'don', beat: 8 },
-        { lane: 'kat', beat: 9 }
-      ],
-      bpm: 108,
-      travelMs: RHYTHM_TRAVEL_MS,
-      perfectMs: 98,
-      goodMs: 190,
-      dangerChart: ['don', 'kat', 'kat', 'don', 'kat', 'don', 'kat', 'don', 'kat'],
-      dangerBpm: 162,
-      dangerTravelMs: DANGER_RHYTHM_TRAVEL_MS,
-      dangerPerfectMs: 72,
-      dangerGoodMs: 152
-    },
-    {
-      minCaptures: 12,
-      label: 'Muenba after dark',
-      lanes: ['don', 'kat', 'rim', 'bell'],
-      chart: [
-        { lane: 'don', beat: 0 },
-        { lane: 'kat', beat: 1 },
-        { lane: 'rim', beat: 2 },
-        { lane: 'bell', beat: 3 },
-        { lane: 'don', beat: 4 },
-        { lane: 'rim', beat: 5, decoy: true, shape: 'skull' },
-        { lane: 'kat', beat: 5 },
-        { lane: 'bell', beat: 6 },
-        { lane: 'don', beat: 7 },
-        { lane: 'kat', beat: 7 },
-        { lane: 'rim', beat: 8 },
-        { lane: 'bell', beat: 9, decoy: true, shape: 'spiral' },
-        { lane: 'don', beat: 9 },
-        { lane: 'kat', beat: 10 },
-        { lane: 'rim', beat: 11 },
-        { lane: 'bell', beat: 12 }
-      ],
-      bpm: 114,
-      travelMs: RHYTHM_TRAVEL_MS,
-      perfectMs: 92,
-      goodMs: 178,
-      dangerChart: ['don', 'kat', 'kat', 'don', 'kat', 'don', 'kat', 'don', 'don', 'kat'],
-      dangerBpm: 168,
-      dangerTravelMs: DANGER_RHYTHM_TRAVEL_MS,
-      dangerPerfectMs: 68,
-      dangerGoodMs: 144
-    }
+    { minCaptures: 0, label: 'First haunting', travelMs: RHYTHM_TRAVEL_MS, perfectMs: RHYTHM_PERFECT_MS, goodMs: RHYTHM_GOOD_MS, dangerTravelMs: DANGER_RHYTHM_TRAVEL_MS, dangerPerfectMs: DANGER_RHYTHM_PERFECT_MS, dangerGoodMs: DANGER_RHYTHM_GOOD_MS },
+    { minCaptures: 3, label: 'Restless path', travelMs: RHYTHM_TRAVEL_MS, perfectMs: 105, goodMs: 205, dangerTravelMs: DANGER_RHYTHM_TRAVEL_MS, dangerPerfectMs: 76, dangerGoodMs: 160 },
+    { minCaptures: 7, label: 'Deep cemetery', travelMs: RHYTHM_TRAVEL_MS, perfectMs: 98, goodMs: 190, dangerTravelMs: DANGER_RHYTHM_TRAVEL_MS, dangerPerfectMs: 72, dangerGoodMs: 152 },
+    { minCaptures: 12, label: 'Muenba after dark', travelMs: RHYTHM_TRAVEL_MS, perfectMs: 92, goodMs: 178, dangerTravelMs: DANGER_RHYTHM_TRAVEL_MS, dangerPerfectMs: 68, dangerGoodMs: 144 }
   ];
 
   // ?dev=1 only opens worlds on a teacher browser: the session-only switch
@@ -324,6 +204,11 @@
     (typeof navigator !== 'undefined' && navigator.connection && navigator.connection.saveData)
     || REDUCED_MOTION
   );
+  // If js/muenba-rhythm.js is missing (an old cached page), rounds still play, in silence.
+  const ROUND = window.MuenbaRhythm || {
+    song: () => ({ bpm: 96, lanes: ['don', 'kat'], chart: ['don', 'kat', 'don', 'kat', 'kat', 'don', 'kat', 'don'].map((lane, beat) => ({ lane, beat })) }),
+    prepare() {}, start() {}, sync() {}, stop() {}, hit: () => false, learn() {}, muddle() {}, delay: () => 0, tapTime: () => performance.now()
+  };
   let perfTier       = LOW_POWER_HINT ? 'low' : 'high';
   let shadowsEnabled = perfTier !== 'low';
   const worldPerf = window.BoohaPerformance.create({
@@ -699,7 +584,7 @@
       .muenba-lock a small{display:block;margin-top:2px;color:#9fc3af;font-size:.9em;}
     `;
     document.head.appendChild(style);
-    document.body.innerHTML = `<main class="muenba-lock" aria-labelledby="muenba-lock-title"><img src="assets/img/muenba/muenba_logo.webp" alt="Muenba"><h1 id="muenba-lock-title">This world is locked</h1><p class="jp">この世界は封印されています</p><p>Something waits beyond the cemetery path.<small>Complete nine lessons in one path this week before it will open to you.</small></p><p class="jp-line"><ruby>墓地<rt>ぼち</rt></ruby>の<ruby>道<rt>みち</rt></ruby>の<ruby>先<rt>さき</rt></ruby>で<ruby>何<rt>なに</rt></ruby>かが<ruby>待<rt>ま</rt></ruby>っている。<br><small>今週、ひとつの道で九つの学びを終えよ。それまで、ここは開かない。</small></p><a href="karasuki.html">Return to Karasuki<small>カラスキーに<ruby>戻<rt>もど</rt></ruby>る</small></a></main>`;
+    document.body.innerHTML = `<main class="muenba-lock" aria-labelledby="muenba-lock-title"><img src="assets/img/muenba/muenba_logo.webp" alt="Muenba"><h1 id="muenba-lock-title">This world is locked</h1><p class="jp">この<ruby>世界<rt>せかい</rt></ruby>は<ruby>封印<rt>ふういん</rt></ruby>されています</p><p>Something waits beyond the cemetery path.<small>Complete nine lessons in one path this week before it will open to you.</small></p><p class="jp-line"><ruby>墓地<rt>ぼち</rt></ruby>の<ruby>道<rt>みち</rt></ruby>の<ruby>先<rt>さき</rt></ruby>で<ruby>何<rt>なに</rt></ruby>かが<ruby>待<rt>ま</rt></ruby>っている。<br><small><ruby>今週<rt>こんしゅう</rt></ruby>、ひとつの<ruby>道<rt>みち</rt></ruby>で<ruby>九<rt>ここの</rt></ruby>つの<ruby>学<rt>まな</rt></ruby>びを<ruby>終<rt>お</rt></ruby>えよ。それまで、ここは<ruby>開<rt>ひら</rt></ruby>かない。</small></p><a href="karasuki.html">Return to Karasuki<small>カラスキーに<ruby>戻<rt>もど</rt></ruby>る</small></a></main>`;
   }
 
   function primeDangerScreamSamples() {
@@ -776,7 +661,7 @@
     // retries a suspended iOS context and primes any missing rhythm buffers.
     unlockRhythmAudioFromGesture();
     renderRhythmCapture();
-    startRhythmBgm({ fadeInMs: 300 });
+    startRhythmBgm();
     rhythm.rafId = window.requestAnimationFrame(tickRhythmCapture);
   }
 
@@ -1851,6 +1736,7 @@
     if (!captureSession || !captureSession.danger || !captureOverlay) return;
     setDangerOverlay(true);
     const box = captureBox();
+    prepareRhythm('danger');
     box.classList.add('muenba-danger-box');
     captureImage(box, captureSession.ghost, ANGRY_CHANGE_IMG);
 
@@ -1868,7 +1754,7 @@
     box.appendChild(h2);
     const jp = document.createElement('p');
     jp.className = 'jp';
-    jp.textContent = '幽霊が怒っている';
+    jp.innerHTML = '<ruby>幽霊<rt>ゆうれい</rt></ruby>が<ruby>怒<rt>おこ</rt></ruby>っている';
     box.appendChild(jp);
 
     const canHide = captureSession.dangerCanHide === true;
@@ -2225,7 +2111,7 @@
       const lane = rhythmLaneForKey(event.key);
       if (lane && captureSession?.rhythm?.lanes?.includes(lane)) {
         event.preventDefault();
-        handleRhythmInput(lane);
+        handleRhythmInput(lane, event);
       }
     });
   }
@@ -2903,6 +2789,7 @@
     if (!captureSession || !captureSession.caseData || !captureOverlay) return;
     const caseData = captureSession.caseData;
     const box = captureBox();
+    prepareRhythm('normal');
     box.classList.add('muenba-case-box', 'muenba-case-intro');
     captureImage(box, captureSession.ghost);
 
@@ -3366,6 +3253,7 @@
     if (!captureSession || !captureOverlay) return;
     const ghost = captureSession.ghost;
     const box = captureBox();
+    prepareRhythm('normal');
     box.classList.add('muenba-capture-ready');
     captureImage(box, ghost);
 
@@ -3460,14 +3348,12 @@
     const encounterRules = ghostRulesFor(encounterRole);
     const carryingEnergy = captureSession?.carryingEnergy === true;
     return {
-      chart: carryingEnergy ? SUPER_DANGER_RHYTHM_CHART : difficulty.dangerChart,
-      noteMs: carryingEnergy ? 60000 / SUPER_DANGER_RHYTHM_BPM : 60000 / difficulty.dangerBpm,
+      song: ROUND.song(carryingEnergy ? 'super' : 'danger', captureSession?.ghost?.id, difficulty.tierIndex),
       countdownMs: carryingEnergy ? SUPER_DANGER_RHYTHM_COUNTDOWN_MS : DANGER_RHYTHM_COUNTDOWN_MS,
       travelMs: carryingEnergy ? SUPER_DANGER_RHYTHM_TRAVEL_MS : difficulty.dangerTravelMs,
       perfectMs: carryingEnergy ? SUPER_DANGER_RHYTHM_PERFECT_MS : difficulty.dangerPerfectMs,
       goodMs: carryingEnergy ? SUPER_DANGER_RHYTHM_GOOD_MS : difficulty.dangerGoodMs,
       passAccuracy: carryingEnergy ? SUPER_DANGER_RHYTHM_PASS_ACCURACY : DANGER_RHYTHM_PASS_ACCURACY,
-      lanes: carryingEnergy ? ['don', 'kat', 'rim', 'bell'] : ['don', 'kat'],
       difficultyTier: difficulty.tierIndex,
       difficultyLabel: difficulty.label,
       dangerMode: captureSession?.dangerMode || (encounterRole === 'jerk' ? 'jerk' : 'main'),
@@ -3475,38 +3361,44 @@
     };
   }
 
+  // kind: 'practice', 'danger' or 'normal'.
+  function rhythmConfigFor(kind) {
+    if (kind === 'practice') {
+      return {
+        song: ROUND.song('practice'),
+        countdownMs: PRACTICE_RHYTHM_COUNTDOWN_MS,
+        travelMs: PRACTICE_RHYTHM_TRAVEL_MS,
+        perfectMs: PRACTICE_RHYTHM_PERFECT_MS,
+        goodMs: PRACTICE_RHYTHM_GOOD_MS,
+        passAccuracy: PRACTICE_RHYTHM_PASS_ACCURACY,
+        difficultyTier: null,
+        difficultyLabel: 'Practice'
+      };
+    }
+    const difficulty = getRhythmDifficulty();
+    if (kind === 'danger') return dangerRhythmConfigFor(difficulty);
+    return {
+      song: ROUND.song('normal', captureSession?.ghost?.id, difficulty.tierIndex),
+      countdownMs: RHYTHM_COUNTDOWN_MS,
+      travelMs: difficulty.travelMs,
+      perfectMs: difficulty.perfectMs,
+      goodMs: difficulty.goodMs,
+      passAccuracy: RHYTHM_PASS_ACCURACY,
+      difficultyTier: difficulty.tierIndex,
+      difficultyLabel: difficulty.label
+    };
+  }
+
+  // Safari on a Mac plays the round as a file: make it while the player reads.
+  function prepareRhythm(kind) {
+    const config = rhythmConfigFor(kind);
+    ROUND.prepare(config.song, config);
+  }
+
   function startRhythmCapture(danger, practice = false) {
     // This function is reached from a user gesture for ordinary, danger, and
     // practice rhythms.
-    const difficulty = practice ? null : getRhythmDifficulty();
-    const dangerConfig = danger ? dangerRhythmConfigFor(difficulty) : null;
-    const config = practice
-      ? {
-          chart: PRACTICE_RHYTHM_CHART,
-          noteMs: PRACTICE_RHYTHM_NOTE_MS,
-          countdownMs: PRACTICE_RHYTHM_COUNTDOWN_MS,
-          travelMs: PRACTICE_RHYTHM_TRAVEL_MS,
-          perfectMs: PRACTICE_RHYTHM_PERFECT_MS,
-          goodMs: PRACTICE_RHYTHM_GOOD_MS,
-          passAccuracy: PRACTICE_RHYTHM_PASS_ACCURACY,
-          lanes: ['don', 'kat'],
-          difficultyTier: null,
-          difficultyLabel: 'Practice'
-        }
-      : danger
-      ? dangerConfig
-      : {
-          chart: difficulty.chart,
-          noteMs: 60000 / difficulty.bpm,
-          countdownMs: RHYTHM_COUNTDOWN_MS,
-          travelMs: difficulty.travelMs,
-          perfectMs: difficulty.perfectMs,
-          goodMs: difficulty.goodMs,
-          passAccuracy: RHYTHM_PASS_ACCURACY,
-          lanes: difficulty.lanes,
-          difficultyTier: difficulty.tierIndex,
-          difficultyLabel: difficulty.label
-        };
+    const config = rhythmConfigFor(practice ? 'practice' : danger ? 'danger' : 'normal');
     const readingPenaltyCount = !danger && !practice
       ? Math.min(CASE_FINAL_PENALTY_MAX, Math.max(0, Number(captureSession.casePenaltyCount) || 0))
       : 0;
@@ -3515,16 +3407,17 @@
       config.passAccuracy + readingPenaltyCount * CASE_FINAL_PENALTY_ACCURACY_STEP
     );
     const startAt = performance.now() + config.countdownMs;
-    const chart = normalizeRhythmChart(config.chart);
+    const chart = normalizeRhythmChart(config.song.chart);
     const targetCount = chart.reduce((count, note) => count + (note.decoy ? 0 : 1), 0) || 1;
     captureSession.phase = 'countdown';
     captureSession.rhythm = {
       ...config,
+      noteMs: 60000 / config.song.bpm,
       passAccuracy,
       readingPenaltyCount,
       chart,
       targetCount,
-      lanes: config.lanes.slice(),
+      lanes: config.song.lanes.slice(),
       startAt,
       nextIndex: 0,
       practice,
@@ -3534,6 +3427,7 @@
       avoided: 0,
       combo: 0,
       bestCombo: 0,
+      strays: 0,
       resolvedIndices: new Set(),
       decoyWarningIndices: new Set(),
       noteEls: [],
@@ -3589,7 +3483,7 @@
     playUiSfx('popupClose');
     rhythm.helpOpenedAt = 0;
     renderRhythmCapture();
-    startRhythmBgm({ fadeInMs: 300 });
+    startRhythmBgm();
     rhythm.rafId = window.requestAnimationFrame(tickRhythmCapture);
   }
 
@@ -3621,40 +3515,14 @@
     band.held = true;
   }
 
-  // Rhythm soundtrack (js/muenba-rhythm-bgm.js): synthesized on the shared
-  // rhythm AudioContext, the same one the hit and miss sounds already unlock
-  // on iPad, and timed from the round's own startAt/travelMs/noteMs.
-  // If the script is missing (an old cached page), rounds stay silent.
-  function rhythmBgmMood() {
-    if (!captureSession) return 'normal';
-    if (captureSession.practice) return 'practice';
-    if (captureSession.danger) {
-      return captureSession.carryingEnergy === true || captureSession.dangerMode === 'carried-energy'
-        ? 'super' : 'danger';
-    }
-    return 'normal';
-  }
-
-  function startRhythmBgm({ fadeInMs } = {}) {
-    const bgm = window.MuenbaRhythmBgm;
+  // The round's music (js/muenba-rhythm.js). It moves rhythm.startAt so that the notes
+  // follow what is really heard.
+  function startRhythmBgm() {
     const rhythm = captureSession && captureSession.rhythm;
-    if (!bgm || typeof bgm.start !== 'function' || !rhythm) return;
-    const context = getMuenbaAudioContext();
-    if (!context) return;
-    bgm.start({
-      context,
-      mood: rhythmBgmMood(),
-      startAt: rhythm.startAt,
-      travelMs: rhythm.travelMs,
-      noteMs: rhythm.noteMs,
-      fadeInMs: Number.isFinite(fadeInMs) ? fadeInMs : Math.max(250, rhythm.startAt - performance.now())
-    });
+    if (rhythm) ROUND.start(rhythm);
   }
 
-  function stopRhythmBgm(fadeMs) {
-    const bgm = window.MuenbaRhythmBgm;
-    if (bgm && typeof bgm.stop === 'function') bgm.stop({ fadeMs });
-  }
+  function stopRhythmBgm(fadeMs) { ROUND.stop(fadeMs); }
 
   function resumeWorldMusicAfterCapture() {
     if (!state.musicStarted) return;
@@ -3678,6 +3546,7 @@
     captureOverlay.classList.add('muenba-rhythm-mode');
     setDangerOverlay(false);
     const box = captureBox();
+    prepareRhythm('practice');
     box.classList.add('muenba-rhythm-halloween-box', 'muenba-capture-result');
     box.classList.add('muenba-rhythm-help-box');
 
@@ -3741,7 +3610,7 @@
     box.appendChild(h2);
     const jp = document.createElement('p');
     jp.className = 'jp';
-    jp.textContent = 'リズムを一時停止しました';
+    jp.innerHTML = 'リズムを<ruby>一時<rt>いちじ</rt></ruby><ruby>停止<rt>ていし</rt></ruby>しました';
     box.appendChild(jp);
     renderCaseDirection(
       box,
@@ -3772,9 +3641,10 @@
     const danger = !!captureSession.danger && !practice;
     setDangerOverlay(danger);
     const box = captureBox();
-    box.classList.add('muenba-rhythm-halloween-box');
+    box.classList.add('muenba-rhythm-halloween-box', 'muenba-rhythm-play');
     if (danger) box.classList.add('muenba-danger-box');
     captureImage(box, ghost, danger ? ANGRY_CHANGE_IMG : ghost.img);
+    rhythm.portraitEl = box.querySelector('.muenba-lobby-portrait');
 
     const helpButton = document.createElement('button');
     helpButton.type = 'button';
@@ -3790,7 +3660,7 @@
     box.appendChild(h2);
     const jp = document.createElement('p');
     jp.className = 'jp';
-    jp.textContent = practice ? 'リズムの練習' : (danger ? '危険なリズム' : 'リズムでつかまえよう');
+    jp.innerHTML = practice ? 'リズムの<ruby>練習<rt>れんしゅう</rt></ruby>' : (danger ? '<ruby>危険<rt>きけん</rt></ruby>なリズム' : 'リズムでつかまえよう');
     box.appendChild(jp);
 
     if (!practice && Number.isInteger(rhythm.difficultyTier)) {
@@ -3909,12 +3779,12 @@
 
       laneButton.addEventListener('pointerdown', event => {
         event.preventDefault();
-        handleRhythmInput(lane);
+        handleRhythmInput(lane, event);
       });
       laneButton.addEventListener('keydown', event => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
-          handleRhythmInput(lane);
+          if (!event.repeat) handleRhythmInput(lane, event);
         }
       });
 
@@ -3925,6 +3795,7 @@
         if (noteData.decoy) note.classList.add('muenba-rhythm-note-decoy');
         note.textContent = rhythmNoteGlyph(noteData);
         note.setAttribute('aria-hidden', 'true');
+        note.style.visibility = 'hidden';
         rail.appendChild(note);
         rhythm.noteEls[index] = note;
       });
@@ -3933,19 +3804,19 @@
     });
 
     box.appendChild(board);
-    refreshRhythmGeometry(rhythm);
 
     renderCaseDirection(
       box,
       `Tap the matching pad when a note touches its target circle. ${laneDefs.map(lane => `${lane.label.split(' / ')[0]} ${lane.key}`).join(', ')}.`,
-      `<ruby>音符<rt>おんぷ</rt></ruby>が<ruby>目印<rt>めじるし</rt></ruby>の<ruby>丸<rt>まる</rt></ruby>に<ruby>重<rt>かさ</rt></ruby>なったら、<ruby>同<rt>おな</rt></ruby>じレーンのパッドを<ruby>押<rt>お</rt></ruby>します。${laneDefs.map(lane => `${lane.label.split(' / ')[1] || lane.label}は${lane.key}`).join('、')}です。`
+      `<ruby>音符<rt>おんぷ</rt></ruby>が<ruby>目印<rt>めじるし</rt></ruby>の<ruby>丸<rt>まる</rt></ruby>に<ruby>重<rt>かさ</rt></ruby>なったら、<ruby>同<rt>おな</rt></ruby>じレーンのパッドを<ruby>押<rt>お</rt></ruby>します。${laneDefs.map(lane => `${lane.label.split(' / ')[1] || lane.label}は${lane.key}`).join('、')}です。`,
+      'muenba-rhythm-how'
     );
     if (rhythm.chart.some(note => note.decoy)) {
       renderCaseDirection(
         box,
         'Dashed skull and spiral notes are fake. Do not tap them; a warning tone marks them.',
         '<ruby>骸骨<rt>がいこつ</rt></ruby>と<ruby>渦<rt>うず</rt></ruby>の<ruby>音符<rt>おんぷ</rt></ruby>は<ruby>偽物<rt>にせもの</rt></ruby>です。<ruby>押<rt>お</rt></ruby>さずに、<ruby>警告音<rt>けいこくおん</rt></ruby>を<ruby>聞<rt>き</rt></ruby>きましょう。',
-        'muenba-rhythm-decoy-direction'
+        'muenba-rhythm-decoy-direction muenba-rhythm-how'
       );
     }
 
@@ -3956,11 +3827,19 @@
         actions.appendChild(captureButton('Hide and escape', '<ruby>隠<rt>かく</rt></ruby>れて<ruby>逃<rt>に</rt></ruby>げる', 'muenba-danger-hide', escapeDangerToHide));
       }
     } else {
-      actions.appendChild(captureButton('Cancel capture', '<ruby>捕獲<rt>ほか</rt></ruby>をやめる', 'muenba-capture-cancel', cancelCaptureSession));
+      actions.appendChild(captureButton('Cancel capture', '<ruby>捕獲<rt>ほかく</rt></ruby>をやめる', 'muenba-capture-cancel', cancelCaptureSession));
     }
     box.appendChild(actions);
 
+    // Full screen (js/muenba-rhythm.js): the ghost and the words on one side, the notes on the other.
+    const side = document.createElement('div');
+    side.className = 'muenba-rhythm-side';
+    side.classList.toggle('has-fakes', rhythm.chart.some(note => note.decoy));      // room for one rule only: the fakes
+    [...box.children].forEach(child => { if (child !== board) side.appendChild(child); });
+    box.insertBefore(side, board);
+
     captureOverlay.classList.add('open');
+    refreshRhythmGeometry(rhythm);
     focusCaptureControl('.muenba-rhythm-lane');
   }
 
@@ -3968,6 +3847,7 @@
     if (!captureSession || !captureSession.rhythm) return;
     const rhythm = captureSession.rhythm;
     if (captureSession.phase !== 'countdown' && captureSession.phase !== 'playing') return;
+    ROUND.sync(now);
 
     if (captureSession.phase === 'countdown') {
       const remaining = rhythm.startAt - now;
@@ -3989,7 +3869,7 @@
       advanceMissedRhythmNotes(now);
       updateRhythmNotes(now);
       if (rhythm.nextIndex >= rhythm.chart.length &&
-          now >= rhythmExpectedAt(rhythm, rhythm.chart.length - 1) + rhythm.goodMs) {
+          now >= rhythmExpectedAt(rhythm, rhythm.chart.length - 1) + rhythm.goodMs + ROUND.delay()) {
         finishRhythmCapture();
         return;
       }
@@ -4001,8 +3881,11 @@
   function advanceMissedRhythmNotes(now) {
     const rhythm = captureSession.rhythm;
     while (rhythm.nextIndex < rhythm.chart.length &&
-           now > rhythmExpectedAt(rhythm, rhythm.nextIndex) + rhythm.goodMs) {
-      markRhythmNote(rhythm.chart[rhythm.nextIndex]?.decoy ? 'avoid' : 'miss');
+           now > rhythmExpectedAt(rhythm, rhythm.nextIndex) + rhythm.goodMs + ROUND.delay()) {
+      const index = rhythm.nextIndex;
+      const note = rhythm.chart[index];
+      if (!note.decoy) rhythm.lastMissed = { index, lane: note.lane };
+      markRhythmNote(note.decoy ? 'avoid' : 'miss', index);
     }
   }
 
@@ -4024,6 +3907,7 @@
       }
       const progress = (now - (rhythmExpectedAt(rhythm, index) - rhythm.travelMs)) / rhythm.travelMs;
       const y = Math.max(-26, Math.min(travelDistance, progress * travelDistance));
+      note.style.visibility = progress < 0 ? 'hidden' : '';      // not yet: no pile at the top
       note.style.transform = `translate(-50%, ${y}px)`;
     });
   }
@@ -4047,19 +3931,25 @@
   function pulseRhythmReceptors(now) {
     const rhythm = captureSession && captureSession.rhythm;
     if (!rhythm || !rhythm.receptorEls || !rhythm.receptorEls.length || now < rhythm.startAt) return;
+    // On the beat the music plays, which is counted from the first note.
+    const beatZero = rhythm.startAt + rhythm.travelMs;
     if (REDUCED_MOTION) return;
-    const beat = Math.floor((now - rhythm.startAt) / rhythm.noteMs);
+    const beat = Math.floor((now - beatZero) / rhythm.noteMs);
     if (beat === rhythm.lastBeatPulse) return;
     rhythm.lastBeatPulse = beat;
+    const portrait = rhythm.portraitEl;
     rhythm.receptorEls.forEach(receptor => receptor.classList.remove('is-pulsing'));
+    portrait?.classList.remove('is-dancing');
     void rhythm.boardEl?.offsetWidth;
     rhythm.receptorEls.forEach(receptor => receptor.classList.add('is-pulsing'));
+    portrait?.classList.add('is-dancing');
   }
 
-  // A longer run climbs the scale; see js/muenba-music.js.
-  function playRhythmSfx(result) {
+  // A hit plays the ghost's own note. If that is not ready, the plain bell.
+  function playRhythmSfx(result, index) {
+    const combo = captureSession?.rhythm?.combo;
     if (result === 'miss') MUSIC.miss();
-    else MUSIC.hit(captureSession?.rhythm?.combo);
+    else if (!ROUND.hit(index, combo)) MUSIC.hit(combo);
   }
 
   function warnRhythmDecoys(now) {
@@ -4116,7 +4006,7 @@
       rhythm.energyFillEl.style.width = `${Math.min(100, energyPercent)}%`;
       rhythm.energyEl?.setAttribute('aria-valuenow', String(Math.min(100, energyPercent)));
     }
-    if (result !== 'avoid') playRhythmSfx(result);
+    if (result !== 'avoid') playRhythmSfx(result, index);
     pulseRhythmBoard(result);
   }
 
@@ -4174,49 +4064,63 @@
     }
   }
 
-  function handleRhythmInput(lane) {
+  // Which note is this tap for? The nearest one in its lane that is close enough. A tap
+  // that is for no note costs the next one, so tapping everything never works.
+  function handleRhythmInput(lane, event) {
     if (!captureSession || !captureSession.rhythm || captureSession.phase !== 'playing') return;
     const rhythm = captureSession.rhythm;
-    const now = performance.now();
+    const now = ROUND.tapTime(event);
     advanceMissedRhythmNotes(now);
     if (rhythm.nextIndex >= rhythm.chart.length) return;
 
-    const index = rhythm.nextIndex;
-    const current = rhythm.chart[index];
-    const beat = current?.beat;
-    let groupEnd = index + 1;
-    while (groupEnd < rhythm.chart.length && rhythm.chart[groupEnd]?.beat === beat) groupEnd += 1;
+    const lateBy = index => now - rhythmExpectedAt(rhythm, index) - ROUND.delay();
     let candidateIndex = -1;
-    for (let i = index; i < groupEnd; i += 1) {
+    let next = -1;
+    let fake = -1;
+    for (let i = rhythm.nextIndex; i < rhythm.chart.length; i += 1) {
       const note = rhythm.chart[i];
-      if (!note.decoy && note.lane === lane && !rhythm.resolvedIndices.has(i)) {
-        candidateIndex = i;
-        break;
+      if (rhythm.resolvedIndices.has(i)) continue;
+      const near = Math.abs(lateBy(i)) <= rhythm.goodMs;
+      if (note.decoy) {
+        if (near && note.lane === lane && fake < 0) fake = i;
+        continue;
       }
+      if (next < 0) next = i;
+      if (!near) break;
+      if (note.lane === lane && (candidateIndex < 0 || Math.abs(lateBy(i)) < Math.abs(lateBy(candidateIndex)))) candidateIndex = i;
     }
-    if (candidateIndex < 0) {
-      markRhythmNote('miss', index);
-      showRhythmFeedback(current?.decoy && current.lane === lane ? 'Fake note!' : 'Wrong lane', 'miss');
+
+    if (candidateIndex >= 0) {
+      const delta = lateBy(candidateIndex);
+      ROUND.learn(delta + ROUND.delay());
+      const perfect = Math.abs(delta) <= rhythm.perfectMs;
+      markRhythmNote(perfect ? 'perfect' : 'good', candidateIndex);
+      showRhythmFeedback(perfect ? 'Perfect!' : 'Good!', perfect ? 'perfect' : 'good');
       return;
     }
 
-    const expected = rhythmExpectedAt(rhythm, candidateIndex);
-    const delta = now - expected;
-    if (delta < -rhythm.goodMs) {
-      showRhythmFeedback('EARLY · TAP LATER', 'early');
+    ROUND.muddle();
+    if (fake >= 0) {
+      markRhythmNote('miss', fake);
+      showRhythmFeedback('Fake note!', 'miss');
       return;
     }
-    const absoluteDelta = Math.abs(delta);
-    if (absoluteDelta <= rhythm.perfectMs) {
-      markRhythmNote('perfect', candidateIndex);
-      showRhythmFeedback('Perfect!', 'perfect');
-    } else if (absoluteDelta <= rhythm.goodMs) {
-      markRhythmNote('good', candidateIndex);
-      showRhythmFeedback('Good!', 'good');
-    } else {
-      markRhythmNote('miss', candidateIndex);
-      showRhythmFeedback(delta < 0 ? 'EARLY · TAP LATER' : 'LATE · TAP SOONER', delta < 0 ? 'early' : 'late');
+    // The note in this lane has only just gone by: it is already a miss, once is enough.
+    const gone = rhythm.lastMissed;
+    if (gone && gone.lane === lane && lateBy(gone.index) < rhythm.goodMs * 2) {
+      rhythm.lastMissed = null;
+      showRhythmFeedback('LATE · TAP SOONER', 'late');
+      return;
     }
+    if (next < 0) return;
+    if (rhythm.chart[next].lane === lane) {
+      rhythm.strays += 1;
+      showRhythmFeedback('EARLY · TAP LATER', 'early');
+      if (rhythm.strays > 3) markRhythmNote('miss', next);
+      return;
+    }
+    markRhythmNote('miss', next);
+    showRhythmFeedback('Wrong lane', 'miss');
   }
 
   function recordRhythmResult(accuracy) {
@@ -4514,13 +4418,13 @@
     box.appendChild(h2);
     const jp = document.createElement('p');
     jp.className = 'jp';
-    jp.textContent = carriedEnergyLost
+    jp.innerHTML = carriedEnergyLost
       ? 'オーブを<ruby>失<rt>うしな</rt></ruby>った'
       : noNewEnergy
-      ? '探索完了'
+      ? '<ruby>探索<rt>たんさく</rt></ruby><ruby>完了<rt>かんりょう</rt></ruby>'
       : danger
-      ? (success ? '幽霊は逃げた' : 'まだ危険')
-      : (success ? 'リズム成功' : 'もう一度');
+      ? (success ? '<ruby>幽霊<rt>ゆうれい</rt></ruby>は<ruby>逃<rt>に</rt></ruby>げた' : 'まだ<ruby>危険<rt>きけん</rt></ruby>')
+      : (success ? 'リズム<ruby>成功<rt>せいこう</rt></ruby>' : 'もう<ruby>一度<rt>いちど</rt></ruby>');
     box.appendChild(jp);
 
     // Pass 14: a danger win calms and sends away whichever hostile ghost
@@ -4866,7 +4770,7 @@
     muenbaDanceSparkles = [];
     MUENBA_DANCE_FRAMES.forEach(frame => ensureMuenbaImage(frame.img));
     if (celebrationStatus) {
-      celebrationStatus.innerHTML = 'ENERGY RETURNED<small>エネルギーが戻った</small>';
+      celebrationStatus.innerHTML = 'ENERGY RETURNED<small>エネルギーが<ruby>戻<rt>もど</rt></ruby>った</small>';
       celebrationStatus.classList.add('open');
     }
     band.held = true;
@@ -5984,7 +5888,7 @@
 
     returnNuppiHint = document.createElement('div');
     returnNuppiHint.id = 'muenba-return-nuppi-hint';
-    returnNuppiHint.innerHTML = 'RETURN TO NUPPI<small>ヌーピーのところへ戻ろう</small>';
+    returnNuppiHint.innerHTML = 'RETURN TO NUPPI<small>ヌーピーのところへ<ruby>戻<rt>もど</rt></ruby>ろう</small>';
     document.body.appendChild(returnNuppiHint);
 
     celebrationStatus = document.createElement('div');
@@ -6729,7 +6633,7 @@
     returnPortalOverlay.innerHTML = `
       <div class="muenba-return-box">
         <h2>Leave Muenba?</h2>
-        <p class="jp">カラスキーに戻りますか？</p>
+        <p class="jp">カラスキーに<ruby>戻<rt>もど</rt></ruby>りますか？</p>
         <p>The path back to Karasuki is open here.</p>
         <p class="jp-line">ここからカラスキーへ<ruby>戻<rt>もど</rt></ruby>る<ruby>道<rt>みち</rt></ruby>が<ruby>開<rt>ひら</rt></ruby>いています。</p>
         <div class="muenba-return-actions">
@@ -7145,7 +7049,7 @@
     const statusCopyJp = pending
       ? '<ruby>集<rt>あつ</rt></ruby>めたエネルギーオーブをここへ<ruby>返<rt>かえ</rt></ruby>せます。'
       : waitingForCase
-        ? `${waitingGhost ? waitingGhost.kana : '幽霊'}を<ruby>見<rt>み</rt></ruby>つけて、エネルギーをここへ<ruby>持<rt>も</rt></ruby>ってきてね。`
+        ? `${waitingGhost ? waitingGhost.kana : '<ruby>幽霊<rt>ゆうれい</rt></ruby>'}を<ruby>見<rt>み</rt></ruby>つけて、エネルギーをここへ<ruby>持<rt>も</rt></ruby>ってきてね。`
         : canOfferHunt
           ? '<ruby>事件<rt>じけん</rt></ruby>ファイルを<ruby>開<rt>ひら</rt></ruby>いて、<ruby>探<rt>さが</rt></ruby>す<ruby>幽霊<rt>ゆうれい</rt></ruby>を<ruby>確認<rt>かくにん</rt></ruby>しよう。'
           : weekHuntExhausted

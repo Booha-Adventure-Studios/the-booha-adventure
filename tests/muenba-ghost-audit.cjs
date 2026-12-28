@@ -17,11 +17,11 @@ assert(source.includes('state.cemeteryAlert = false;'), 'accepting the next hint
 assert(source.includes("Would you like Nuppi's hint for another ghost?"), 'the handoff must ask about accepting a hint');
 assert(source.includes('state.cemeteryAlert = true;'), 'the no response must preserve the angry cemetery state');
 assert(source.includes('function dangerRhythmConfigFor(difficulty)'), 'danger encounters must have an explicit rhythm route');
-assert(source.includes('chart: carryingEnergy ? SUPER_DANGER_RHYTHM_CHART : difficulty.dangerChart,'), 'danger encounters must use the difficult danger chart');
+assert(source.includes("ROUND.song(carryingEnergy ? 'super' : 'danger'"), 'danger encounters must use the difficult danger chart');
 assert(source.includes("dangerMode: carryingEnergy ? 'carried-energy' : encounterRole === 'jerk' ? 'jerk' : 'main',"), 'danger encounters must preserve the carried-energy, jerk, or main route');
-assert(source.includes('const SUPER_DANGER_RHYTHM_BPM = 180;'), 'carried-energy encounters must use the super-danger speed');
+assert(fs.readFileSync(path.join(__dirname, '..', 'js', 'muenba-rhythm.js'), 'utf8').includes('count = 4; bpm = 180;'), 'carried-energy encounters must use the super-danger speed');
 assert(source.includes("dangerMode: carryingEnergy ? 'carried-energy' : encounterRole === 'jerk' ? 'jerk' : 'main',"), 'carried-energy encounters must have their own danger mode');
-assert(source.includes('chart: carryingEnergy ? SUPER_DANGER_RHYTHM_CHART : difficulty.dangerChart,'), 'carried-energy encounters must use the super-danger chart');
+assert(source.includes("ROUND.song(carryingEnergy ? 'super' : 'danger'"), 'carried-energy encounters must use the super-danger chart');
 assert(source.includes('function loseCarriedEnergyAndMarkRestart()'), 'failed carried-energy encounters must have a loss path');
 assert(source.includes('restartHuntAfterCarriedEnergyLoss'), 'failed carried-energy encounters must restart the hunt');
 assert(source.includes('if (carryingStolenEnergy) return \'sight\';'), 'carrying energy must make every ghost sight-angry');

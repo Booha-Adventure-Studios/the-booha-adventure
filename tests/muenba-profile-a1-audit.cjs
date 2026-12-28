@@ -20,7 +20,7 @@ assert(!records.includes('Review all clues'), 'settled records must not promise 
 assert(records.includes('Find the next ghost in Muenba to open this case.'), 'next case must explain the action without naming the target ghost');
 assert(!records.includes('Find ${esc(ghost?.name || caseData.ghostId)}'), 'next case must not reveal the target ghost name');
 assert(records.includes('Case ${index + 1} · WAITING'), 'locked records must retain a clear waiting state');
-assert(records.includes('前の<ruby>事件'), 'locked records must include a Japanese waiting line');
+assert(records.includes('<ruby>前<rt>まえ</rt></ruby>の<ruby>事件'), 'locked records must include a Japanese waiting line');
 assert(records.includes('caseData[currentMemory] || caseData.fresh'), 'current-mode settled records must use the selected memory mode');
 assert(records.includes('caseData[record.difficulty] || caseData.deep || caseData.fresh'), 'all-mode settled records must use the saved settled mode for the resolution');
 
