@@ -196,6 +196,8 @@ const CURRENT_CACHES = {
   // Juku review fixes 4: space key, teacher-detail fold and approval button styles in juku.html.
   // Juku polish: rehearsal bar wraps on phones, room under the not-recorded pill, bigger cards on tablets.
   // Juku Noir: juku.html loads the Noir fonts and theme/juku-noir.css.
+  // Muenba songs: muenba.html adds js/core/media-config.js, js/muenba-stories.js, js/muenba-catch-sound.js
+  // and js/muenba-catch.js (catching a ghost by listening); network-first like the page. No bump.
   // Muenba rhythm rounds: muenba.html loads js/muenba-rhythm.js (songs, music and clock) in place of
   // js/muenba-rhythm-bgm.js; network-first like the page. No bump.
   // World exits: world and world-profile pages load js/core/world-return.js (Back to <world>).

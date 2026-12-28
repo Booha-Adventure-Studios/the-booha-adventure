@@ -1,0 +1,105 @@
+#!/usr/bin/env node
+'use strict';
+
+// Catching a ghost by listening: the stories (js/muenba-stories.js), the sound
+// (js/muenba-catch-sound.js), the play and its rule about guessing (js/muenba-catch.js),
+// and how js/muenba.js hands over to it.
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const root = path.join(__dirname, '..');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const world = read('js/muenba.js'), play = read('js/muenba-catch.js');
+const part = (src, from, to) => { const a = src.indexOf(from), b = src.indexOf(to, a + from.length); assert.ok(a >= 0 && b > a, `missing: ${from}`); return src.slice(a, b); };
+
+(async () => {
+  const w = { URL }; w.window = w; vm.createContext(w);
+  ['js/muenba-data.js', 'js/muenba-stories.js', 'js/core/media-config.js'].forEach(f => vm.runInContext(read(f), w));
+  const stories = JSON.parse(JSON.stringify(w.MuenbaStories)), ghosts = Array.from(w.MUENBA_DATA.ghosts, g => g.id);
+
+  // ── The stories ────────────────────────────────────────────────────────
+  const plain = t => t.replace(/[*.,?!]/g, '');
+  for (const [id, story] of Object.entries(stories)) {
+    assert.ok(ghosts.includes(id), `${id} is a ghost of Muenba`);
+    for (const level of ['start', 'fresh', 'deep']) {
+      const d = story[level], name = `${id} ${level}`;
+      assert.strictEqual(d.lines.length, 3, `${name}: three lines`);
+      d.lines.forEach((l, i) => {
+        const words = l.t.split(' '), strong = words.map((x, n) => (x[0] === '*' ? n : -1)).filter(n => n >= 0), [at, right, ...wrong] = l.gap;
+        assert.strictEqual(l.w.length, words.length, `${name} ${i + 1}: a time for every word`);
+        assert.strictEqual(l.beats.length, strong.length, `${name} ${i + 1}: a beat for every strong word`);
+        assert.ok(strong.includes(at), `${name} ${i + 1}: the missing word falls on a beat`);
+        assert.strictEqual(plain(words[at]).toLowerCase(), right, `${name} ${i + 1}: the right word is the missing word`);
+        assert.strictEqual(new Set([right, ...wrong]).size, 3);
+        l.w.forEach(([a, b], n) => assert.ok(b > a && b <= l.s + 0.05 && (!n || a >= l.w[n - 1][1] - 0.001), `${name} ${i + 1}: word times in order`));
+        strong.forEach((n, j) => { const t = l.lead + l.beats[j] * 0.6; assert.ok(t > l.w[n][0] - 0.06 && t < l.w[n][1], `${name} ${i + 1}: "${words[n]}" is said on its beat`); });
+        assert.ok(l.beats.every((b, j) => Number.isInteger(b * 2) && b < 8 && (!j || b > l.beats[j - 1])));
+      });
+      assert.strictEqual(new Set(d.a).size, 3); assert.ok(d.lines[d.key], `${name}: a line answers the question`); assert.ok(d.q.endsWith('?') && d.r);
+    }
+  }
+  assert.ok(stories.tinklet);
+
+  // ── The sound: one piece for band and voice, live or as a file; and without voices ──
+  for (const files of [false, true]) for (const voices of [true, false]) {
+    const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime() {} });
+    const buffer = (n, r = 32000) => ({ length: n, duration: 3, sampleRate: r, numberOfChannels: 2, getChannelData: () => new Float32Array(Math.min(n, 64)) });
+    const spoken = [], started = [], played = [], asked = [], dropped = [];
+    const node = kind => () => ({ gain: param(), frequency: param(), detune: param(), Q: param(), pan: param(), threshold: param(), ratio: param(), attack: param(), release: param(), connect() {}, start(t) { if (kind === 'BufferSource' && this.buffer && this.buffer.voice) spoken.push([this.buffer.voice, t]); started.push(kind); }, stop() {} });
+    const context = () => { const c = { state: 'running', currentTime: 0, sampleRate: 32000, destination: {}, createBuffer: (_, n) => buffer(n), startRendering: () => { setImmediate(() => c.oncomplete({ renderedBuffer: buffer(99) })); } };
+      ['Gain', 'DynamicsCompressor', 'Convolver', 'Oscillator', 'BiquadFilter', 'BufferSource', 'StereoPanner'].forEach(k => { c[`create${k}`] = node(k); }); return c; };
+    const ac = context(), bank = new Map();
+    const s = { URL: Object.assign(function (a, b) { return new URL(a, b); }, { revokeObjectURL: u => dropped.push(u) }), Float32Array, setTimeout, OfflineAudioContext: function () { return context(); }, BOOHA_MEDIA: w.BOOHA_MEDIA, MuenbaStories: w.MuenbaStories,
+      BoohaSFX: { filesOnly: () => files, context: () => ac, unlock() {}, isRunning: () => true, toFile: () => `blob:${played.length}`, buffer: n => bank.get(n) || null,
+        load: async (n, url) => { asked.push(url); if (voices) bank.set(n, Object.assign(buffer(99), { voice: n })); return voices; },
+        playFile: (url, o) => { played.push(url); return { el: { currentTime: 1.5 }, stop() {}, o }; } } };
+    s.window = s; vm.createContext(s); vm.runInContext(read('js/muenba-catch-sound.js'), s);
+    const M = s.MuenbaCatchSound, story = s.MuenbaStories.tinklet, d = story.fresh;
+    assert.strictEqual(await M.load(story, d), voices);
+    assert.strictEqual(asked.length, 13); assert.ok(asked.every(u => /^https:\/\/[^/]+\/muenba\/(tinkley|nuppi)\/[a-z0-9-]+\.mp3$/.test(u)), asked[0]);
+    assert.strictEqual(M.heard('case-1-say'), voices);
+    const line = await M.lineTake(d, d.lines[0], 0).ready, gap = await M.gapTake(d, d.lines[0], 0).ready, q = await M.questionTake(d).ready, song = await M.songTake(d).ready;
+    if (voices) {
+      const time = (clip, k = 0) => spoken.filter(x => x[0].endsWith(clip))[k][1];
+      assert.ok(Math.abs(time('case-1-beat') + d.lines[0].lead - line.watch * 0.6) < 0.05, 'her first strong word is on the beat');
+      assert.ok(Math.abs(gap.target - (gap.start + d.lines[0].beats[0]) * 0.6) < 1e-9, 'the missing word lands where she would say it');
+      assert.strictEqual(spoken.filter(x => /case-\d-beat/.test(x[0])).length, 5, 'the song has all three lines');
+    } else assert.strictEqual(spoken.length, 0);
+    assert.strictEqual(song.notes.length, d.lines.reduce((n, l) => n + l.beats.length, 0)); assert.ok(q.target > q.asked * 0.6);
+    started.length = 0; const h = M.begin(line, 0); assert.strictEqual(played.length, files ? 1 : 0); assert.strictEqual(started.length, files ? 0 : 1, 'in Safari on a Mac nothing is live'); h.stop();
+    line.drop(); assert.strictEqual(line.buf, null); if (files) assert.ok(dropped.length);
+  }
+
+  // ── Guessing ───────────────────────────────────────────────────────────
+  {
+    const g = { guesses: 0 }; vm.createContext(g);
+    vm.runInContext(`const TWO = ${/const TWO = (\d+);/.exec(play)[1]};${part(play, '  function guessed() {', '  /* ── 1. find her')}; this.guessed = guessed; this.sure = sure;`, g);
+    const lost = () => { try { g.guessed(); return false; } catch (e) { assert.strictEqual(e, 'lost'); return true; } };
+    assert.strictEqual(lost(), false, 'one guess is forgiven'); g.sure(); assert.strictEqual(lost(), false, 'a right answer between them starts again'); assert.strictEqual(lost(), true, 'two in a row are not');
+    const catching = part(play, '  async function catchWord(', '  function fillGap(');
+    assert.ok(catching.includes('if (answer !== -1) guessed();'), 'too late (-1) is never a guess; a wrong word and too many taps are');
+    assert.ok(catching.includes('if (answer === D.right) { sure(); return; }'));
+    assert.ok(catching.indexOf('guessed();') < catching.indexOf('Sound.say(o.clip)'), 'after one guess the whole line is heard again');
+    const learning = part(play, '  async function learn(', '  /* ── 3.');
+    assert.ok(learning.includes('const mash = extra > nb;') && learning.includes('if (mash) guessed();'), 'tapping at random is a guess, missing a beat is not');
+    assert.ok(!/hint/.test(play), 'nothing points at the right word');
+  }
+
+  // ── The hand-over ──────────────────────────────────────────────────────
+  const html = read('muenba.html'), at = f => html.indexOf(`<script src="js/${f}"></script>`);
+  const order = ['booha-sfx.js', 'utsu-sfx.js', 'muenba-rhythm.js', 'core/media-config.js', 'muenba-stories.js', 'muenba-catch-sound.js', 'muenba-catch.js', 'muenba.js'].map(at);
+  assert.ok(order.every((n, i) => n > 0 && (!i || n > order[i - 1])), 'script order');
+  const start = part(world, '  function startGhostSong() {', '  function captureBox() {');
+  assert.ok(start.includes('if (captureSession !== session) return;'), 'a song that was left says nothing more');
+  assert.ok(start.includes('session.caseResolved = true;') && start.indexOf('caseResolved = true') < start.indexOf('giveCaptureReward(accuracy)'), 'the reading level counts as done');
+  assert.ok(start.includes("how === 'broken'") && start.includes('renderCaseIntro();'), 'the reading cards are the way out');
+  assert.ok(start.includes('if (state.songsLost >= 2)') && start.includes('returnToKarasuki();'), 'the second lost song ends the visit');
+  assert.ok(!/ghostsFound|orbsPending/.test(start), 'ghosts already home are not touched');
+  assert.strictEqual((world.match(/if \(CATCH\) CATCH\.stop\(\);/g) || []).length, 1); assert.ok(part(world, '  function cancelCaptureSession() {', '  // Pass 8C').includes('CATCH.stop()'));
+
+  // ── Japanese a young reader can read ───────────────────────────────────
+  for (const file of ['js/muenba-catch.js', 'js/muenba-stories.js']) assert.ok(!/[\u4e00-\u9fff々]/.test(read(file)), `${file}: kana only`);
+  console.log('muenba-catch: ok');
+})().catch(error => { console.error(error); process.exitCode = 1; });

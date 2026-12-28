@@ -40,7 +40,7 @@ assert.match(unlock, /'booha_dev_worlds'/, 'the teacher switch must use the booh
 assert.match(unlock, /if \(enabled\) \{[\s\S]*?window\.__devUtsuroba = true;[\s\S]*?window\.__devMuenba = true;[\s\S]*?window\.__devGrimmerglen = true;/, 'the switch must open all three worlds');
 assert.match(unlock, /DEV · WORLDS OPEN/, 'the switch must show a visible reminder tag');
 assert.match(unlock, /booha:devWorldsChanged/, 'the teacher switch must refresh live without a reload');
-assert.match(read('js/karasuki.js'), /const keepWorlds = window\.__devWorldsSwitch === true;/, 'the Karasuki dev panel must not undo the switch');
+assert.match(read('js/karasuki.js'), /box\.checked = window\[flag\] === true;/, 'the Karasuki dev panel must reflect the active world switches');
 
 // ── Utsuroba vocabulary: 8 words per memory per level ─────────────────────
 const index = JSON.parse(read('content/utsuroba/episodes/index.json'));

@@ -40,6 +40,8 @@ const CONSUMERS = {
   'js/millersburg.js': /return \(window\.BOOHA_MEDIA && window\.BOOHA_MEDIA\.audioRoot\) \|\| '';/,
   // Talk Time derives its sibling talk_time/ folder from the same root (Dec 2026).
   'js/utsuroba-voice.js': /\(root\.BOOHA_MEDIA && root\.BOOHA_MEDIA\.audioRoot\) \|\| ''/,
+  // Muenba's ghosts speak from their own sibling folder, muenba/ (Dec 2026).
+  'js/muenba-catch-sound.js': /\(root\.BOOHA_MEDIA && root\.BOOHA_MEDIA\.audioRoot\) \|\| ''/,
   'js/talk-time.js': /\(root\.BOOHA_MEDIA && root\.BOOHA_MEDIA\.audioRoot\) \|\| ''/,
 };
 for (const [file, re] of Object.entries(CONSUMERS)) assert.match(read(file), re, `${file} reads BOOHA_MEDIA.audioRoot`);
@@ -66,6 +68,7 @@ before('tug_o_war.html', '<script src="js/tug-o-war.js">');
 before('millersburg.html', '<script src="./js/millersburg.js">');
 before('utsuroba.html', '<script src="js/utsuroba-voice.js">');
 before('karasuki.html', '<script src="js/utsuroba-voice.js">');
+before('muenba.html', '<script src="js/muenba-catch-sound.js">');
 before('talk-time-house.html', '<script src="./js/talk-time.js">');
 // Daily Check reminder pages load daily-check.js too.
 for (const page of ['maze.html', 'curriculum/pb/games-index.html', 'curriculum/br/games-index.html', 'curriculum/bc/games-index.html']) {

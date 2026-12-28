@@ -21,6 +21,40 @@ const BoohaUnlockSystem = (() => {
   // security: they are not proof that anything was earned.
   // A small "DEV · WORLDS OPEN" tag shows while on.
   const DEV_WORLDS_KEY = 'booha_dev_worlds';
+  const DEV_UNLOCKS_KEY = 'booha_dev_unlocks';
+  const DEV_UNLOCK_FLAGS = {
+    games: '__devAllGames',
+    utsuroba: '__devUtsuroba',
+    muenba: '__devMuenba',
+    grimmerglen: '__devGrimmerglen',
+  };
+  function readDevUnlocks() {
+    try {
+      if (sessionStorage.getItem('booha_dev_session') === '1') {
+        return JSON.parse(sessionStorage.getItem(DEV_UNLOCKS_KEY)) || {};
+      }
+    } catch (_) {}
+    return {};
+  }
+  function restoreDevUnlocks() {
+    const unlocks = readDevUnlocks();
+    Object.entries(DEV_UNLOCK_FLAGS).forEach(([name, flag]) => {
+      if (unlocks[name] === true) window[flag] = true;
+    });
+  }
+  function setDevUnlock(name, enabled) {
+    if (!Object.prototype.hasOwnProperty.call(DEV_UNLOCK_FLAGS, name)) return;
+    const flag = DEV_UNLOCK_FLAGS[name];
+    window[flag] = enabled === true;
+    try {
+      if (sessionStorage.getItem('booha_dev_session') !== '1') return;
+      const unlocks = readDevUnlocks();
+      if (enabled) unlocks[name] = true;
+      else delete unlocks[name];
+      sessionStorage.setItem(DEV_UNLOCKS_KEY, JSON.stringify(unlocks));
+    } catch (_) {}
+  }
+  restoreDevUnlocks();
   // Older builds kept the switch in localStorage, where it survived restarts.
   // Clear any leftover copy so it cannot keep worlds open on a shared iPad.
   try { localStorage.removeItem(DEV_WORLDS_KEY); } catch (_) {}
@@ -59,6 +93,7 @@ const BoohaUnlockSystem = (() => {
       window.__devUtsuroba = false;
       window.__devMuenba = false;
       window.__devGrimmerglen = false;
+      restoreDevUnlocks();
     }
     if (enabled) {
       if (document.body) showDevWorldsTag();
@@ -301,6 +336,8 @@ const BoohaUnlockSystem = (() => {
   }
 
   function isBonusGameUnlocked(bonusId) {
+    if (window.__devAllGames && BONUS_GAMES.includes(bonusId)) return true;
+    if (bonusId === 'akiya' && window.__devUtsuroba) return true;
     const data = BoohaAdventure.save.load();
     return !!(data.weekly && data.weekly.unlockedBonusGames && data.weekly.unlockedBonusGames[bonusId]);
   }
@@ -323,6 +360,7 @@ const BoohaUnlockSystem = (() => {
     checkWeeklyBonusGames,
     isBonusGameUnlocked,
     devWorldsOn,
+    setDevUnlock,
     BONUS_GAMES,
     getAll,
     init() { checkAll(); },

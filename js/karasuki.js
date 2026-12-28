@@ -2269,6 +2269,9 @@ const HAPPY_HOUSE_PORTAL = {
     lastTrailT: 0, spawnLockUntil: 0, tapCooldownUntil: 0, lastTapPos: null,
   };
 
+  // Capture the return marker before the room handoff consumes it.
+  const trustedKarasukiEntry = hasTrustedKarasukiEntry();
+
   (function checkReturnFromProfile() {
     try { const ret = sessionStorage.getItem('karasuki_return_room'); if (ret === 'room_08') { state.roomId = 'room_08'; state.spawnId = 'default'; sessionStorage.removeItem('karasuki_return_room'); } } catch (_) {}
   })();
@@ -2432,9 +2435,19 @@ const HAPPY_HOUSE_PORTAL = {
     document.body.appendChild(panel);
     // The session-only teacher switch (sessionStorage booha_dev_worlds, read in
     // unlock-system.js) keeps the three world flags on; otherwise start off.
-    const keepWorlds = window.__devWorldsSwitch === true;
-    window.__devAllGames = false; window.__devAllWanderers = false; window.__devUtsuroba = keepWorlds; window.__devMuenba = keepWorlds; window.__devGrimmerglen = keepWorlds; window.__devAllOrbs = false;
-    ['dev-utsuroba', 'dev-muenba', 'dev-grimmerglen'].forEach(id => { const box = document.getElementById(id); if (box) box.checked = keepWorlds; });
+    window.__devAllWanderers = false; window.__devAllOrbs = false;
+    const devUnlockBoxes = {
+      'dev-all-games': ['games', '__devAllGames'],
+      'dev-utsuroba': ['utsuroba', '__devUtsuroba'],
+      'dev-muenba': ['muenba', '__devMuenba'],
+      'dev-grimmerglen': ['grimmerglen', '__devGrimmerglen'],
+    };
+    // Keep the panel and destination gates in sync across same-tab navigation.
+    Object.entries(devUnlockBoxes).forEach(([id, [name, flag]]) => {
+      const box = document.getElementById(id);
+      box.checked = window[flag] === true;
+      box.addEventListener('change', () => BoohaUnlockSystem.setDevUnlock(name, box.checked));
+    });
     // The bar of js/karasuki-steps.js: any number of games, any room. Never saved.
     document.getElementById('dev-forest').addEventListener('click', () => {
       const p = new URLSearchParams(window.location.search); p.set('from', 'maze'); p.set('preview', 'steps'); p.set('room', state.roomId); window.location.search = p.toString();
@@ -2449,11 +2462,7 @@ const HAPPY_HOUSE_PORTAL = {
     });
     // A switch above also wakes or locks the doors on the map.
     panel.addEventListener('change', () => readDoors());
-    document.getElementById('dev-all-games').addEventListener('change',     function() { window.__devAllGames = this.checked; });
     document.getElementById('dev-all-wanderers').addEventListener('change', function() { window.__devAllWanderers = this.checked; refreshWanderersForRoom(); });
-    document.getElementById('dev-utsuroba').addEventListener('change',      function() { window.__devUtsuroba = this.checked; });
-    document.getElementById('dev-muenba').addEventListener('change',        function() { window.__devMuenba = this.checked; });
-    document.getElementById('dev-grimmerglen').addEventListener('change',   function() { window.__devGrimmerglen = this.checked; });
     document.getElementById('dev-all-orbs').addEventListener('change',      function() { window.__devAllOrbs = this.checked; });
     document.getElementById('dev-coords-toggle').addEventListener('change', function() { if (this.checked !== state.coordMode) toggleCoordMode(); });
     window.__devCards = false; window.__devCardPhase = 'auto'; window.__devCardHost = '';
@@ -2525,7 +2534,7 @@ const HAPPY_HOUSE_PORTAL = {
       return [
         'booha_return_to_checkpoint', 'booha_bonus_return_room',
         'happy_house_return_room', 'utsuroba_return_room',
-        'grimmerglen_return_room',
+        'grimmerglen_return_room', 'muenba_return_room',
       ].some(key => sessionStorage.getItem(key));
     } catch (_) { return false; }
   }
@@ -2550,7 +2559,7 @@ const HAPPY_HOUSE_PORTAL = {
   }
 
   function guardWorldEntry() {
-    if (_utsurobaCurriculumUnlocked() || hasTrustedKarasukiEntry()) return true;
+    if (_utsurobaCurriculumUnlocked() || trustedKarasukiEntry) return true;
     showLockedWorld('Karasuki', 'カラスキー');
     return false;
   }

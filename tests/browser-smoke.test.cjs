@@ -282,6 +282,53 @@ async function waitForRoute(client, route, baseUrl) {
   return state;
 }
 
+// DEV unlocks are applied via the actual Karasuki checkboxes, then each
+// destination must accept the unlock across a fresh document load.
+async function devUnlockCheck(client, baseUrl) {
+  const forest = { name: 'DEV Karasuki', path: '/karasuki.html?from=maze', selector: '#karasuki-app' };
+  await waitForRoute(client, forest, baseUrl);
+  const savedBefore = await evaluate(client, `JSON.stringify(BoohaAdventure.save.load().weekly.unlockedBonusGames)`);
+  const unlocked = await evaluate(client, `(() => {
+    b_3910();
+    for (const id of ['dev-all-games', 'dev-utsuroba', 'dev-muenba', 'dev-grimmerglen']) document.getElementById(id).click();
+    return BoohaUnlockSystem.isBonusGameUnlocked('booha_blocks');
+  })()`);
+  assert.strictEqual(unlocked, true, 'DEV panel opens the arcade');
+  const arcade = [
+    ['booha_blocks.html', 'booha_blocks', '#homeScreen'],
+    ['booha_invaders.html', 'booha_invaders', '#startOverlay'],
+    ['feed_booha.html', 'feed_booha', '#homeCard'],
+    ['booha_destruction.html', 'booha_destruction', '#homeCard'],
+    ['booha-dash/play.html?from=karasuki', 'booha_dash', '#stage'],
+  ];
+  for (const [path, id, selector] of arcade) {
+    await waitForRoute(client, { name: `DEV ${id}`, path: '/' + path, selector }, baseUrl);
+    assert.strictEqual(await evaluate(client, `BoohaUnlockSystem.isBonusGameUnlocked('${id}') && !document.documentElement.classList.contains('bonus-checking')`), true, `${id}: destination gate opens`);
+  }
+  await waitForRoute(client, forest, baseUrl);
+  const state = await evaluate(client, `(() => {
+    b_3910();
+    const box = document.getElementById('dev-all-games');
+    const wasChecked = box.checked;
+    box.click();
+    return { wasChecked, locked: !BoohaUnlockSystem.isBonusGameUnlocked('booha_blocks'), saved: JSON.stringify(BoohaAdventure.save.load().weekly.unlockedBonusGames) };
+  })()`);
+  assert.deepStrictEqual(state, { wasChecked: true, locked: true, saved: savedBefore }, 'DEV override persists, can be disabled, and leaves earned arcade unlocks alone');
+  await waitForRoute(client, { name: 'DEV Akiya', path: '/akiya.html', selector: '#ak-title' }, baseUrl);
+  assert.strictEqual(await evaluate(client, `BoohaUnlockSystem.isBonusGameUnlocked('akiya') && !document.getElementById('ak-enter').hidden`), true, 'Akiya opens from the Utsuroba DEV switch');
+  const worlds = ['utsuroba', 'muenba', 'grimmerglen'];
+  for (const world of worlds) {
+    await waitForRoute(client, { name: `DEV ${world}`, path: `/${world}.html?from=karasuki&dev=1`, selector: `#${world}-app` }, baseUrl);
+  }
+  // A developer can also return when the individual switches are off.
+  await evaluate(client, `(() => {
+    for (const world of ['utsuroba', 'muenba', 'grimmerglen']) BoohaUnlockSystem.setDevUnlock(world, false);
+    sessionStorage.setItem('grimmerglen_return_room', 'room_14');
+  })()`);
+  await waitForRoute(client, { name: 'DEV world return', path: '/karasuki.html', selector: '#karasuki-app' }, baseUrl);
+  console.log('Browser smoke passed: DEV switches survive navigation to all five arcade games, Akiya and three output worlds, and the return to Karasuki.');
+}
+
 async function main() {
   const chromePath = findChrome();
   const serverPort = await freePort();
@@ -352,6 +399,7 @@ async function main() {
       console.log(`Browser smoke passed: ${route.name} (${state.children} body children)`);
     }
     console.log('Browser smoke passed: hub, Maze, Karasuki, Adventure Log and a game rendered for preview-student with no console errors; Booha is angry works on the game page.');
+    await devUnlockCheck(client, baseUrl);
   } finally {
     client?.close();
     await Promise.all([stopProcess(chrome), stopProcess(server)]);

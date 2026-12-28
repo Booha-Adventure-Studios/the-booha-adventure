@@ -209,6 +209,8 @@
     song: () => ({ bpm: 96, lanes: ['don', 'kat'], chart: ['don', 'kat', 'don', 'kat', 'kat', 'don', 'kat', 'don'].map((lane, beat) => ({ lane, beat })) }),
     prepare() {}, start() {}, sync() {}, stop() {}, hit: () => false, learn() {}, muddle() {}, delay: () => 0, tapTime: () => performance.now()
   };
+  // Ghosts who are caught by listening (js/muenba-catch.js). Null: reading cards for everyone.
+  const CATCH = window.MuenbaCatch || null;
   let perfTier       = LOW_POWER_HINT ? 'low' : 'high';
   let shadowsEnabled = perfTier !== 'low';
   const worldPerf = window.BoohaPerformance.create({
@@ -1424,6 +1426,8 @@
     activeGhost = null;
     const ghost = getGhostRoomMap()[roomId];
     if (!ghost) return;
+    // Her voice is fetched as soon as they are in the same room.
+    if (CATCH && ghost.id === currentHuntGhostId()) CATCH.prepare(ghost.id, getMuenbaReadingDifficulty());
     const pos = pickGhostSpawnPosition();
     const role = ghostRoleFor(ghost);
     const roleRules = ghostRulesFor(ghost);
@@ -2162,8 +2166,60 @@
     state.clickTarget = null;
     state.moving = false;
     activeGhost = null;
-    if (captureSession.phase === 'case-intro') renderCaseIntro();
+    if (caseData && CATCH && CATCH.has(ghost.id, caseDifficulty)) startGhostSong();
+    else if (captureSession.phase === 'case-intro') renderCaseIntro();
     else renderCaptureReady();
+  }
+
+  // The whole capture as one song in the dark: js/muenba-catch.js. It always happens in the
+  // clearing with the stone lanterns, room_07.
+  function startGhostSong() {
+    const session = captureSession;
+    const { ghost, caseDifficulty: level } = session;
+    session.phase = 'song';
+    pauseWorldMusicForCapture();
+    CATCH.play({
+      ghost, level, bg: DATA.rooms.room_07.bg, jerkImg: JERK_GHOST?.img, screamImg: ANGRY_CHANGE_IMG,
+      scream: () => window.UtsuSfx?.playDangerScreamSample?.({ gain: 1.6 }),
+      leave: cancelCaptureSession
+    }).then(({ how, accuracy }) => {
+      if (captureSession !== session) return;
+      if (how === 'caught') {
+        recordRhythmResult(accuracy);
+        session.caseResolved = true;
+        giveCaptureReward(accuracy);
+      } else if (how === 'lost') {
+        loseGhostSong(ghost);
+      } else if (how === 'broken') {
+        // This device could not play it: the reading cards still catch her.
+        session.phase = 'case-intro';
+        startMusic();
+        renderCaseIntro();
+      } else {
+        cancelCaptureSession();
+      }
+    });
+  }
+
+  // Two guesses in a row. She is in another room now; the second time, Booha is put out.
+  // Ghosts already brought home stay home.
+  function loseGhostSong(ghost) {
+    state.songsLost = (state.songsLost || 0) + 1;
+    if (state.songsLost >= 2) {
+      state.returnExiting = true;
+      CATCH.angry('assets/img/booha_ghost.webp').then(() => {
+        state.returnExiting = false;
+        returnToKarasuki();
+      });
+      return;
+    }
+    const map = getGhostRoomMap();
+    const to = pickGhostTeleportRoom(state.roomId, ghost);
+    if (to) {
+      if (map[state.roomId]?.id === ghost.id) delete map[state.roomId];
+      map[to] = ghost;
+    }
+    cancelCaptureSession();
   }
 
   function captureBox() {
@@ -4220,6 +4276,11 @@
       return;
     }
 
+    giveCaptureReward(accuracy);
+  }
+
+  // She is caught: save it, then let the orbs out one at a time.
+  function giveCaptureReward(accuracy) {
     const rewardCount = commitSuccessfulCapture();
     if (rewardCount == null) {
       captureSession.phase = 'result';
@@ -4907,6 +4968,7 @@
     }
     const phase = captureSession && captureSession.phase;
     if (phase === 'reward' || phase === 'nuppi' || phase === 'nuppi-recovery') return;
+    if (CATCH) CATCH.stop();
     stopRhythmCapture();
     captureOpen = false;
     state.captureResolving = false;

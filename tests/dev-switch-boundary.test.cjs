@@ -44,6 +44,7 @@ function bootUnlockSystem({ session = {}, local = {} } = {}) {
       addEventListener() {},
       dispatchEvent() { return true; },
     },
+    BoohaWeekRules: { ARCADE_GAMES: ['booha_blocks', 'booha_dash', 'akiya'] },
     BoohaAdventure: {
       registerSystem() {},
       save: {
@@ -69,6 +70,29 @@ function bootUnlockSystem({ session = {}, local = {} } = {}) {
   assert.ok(ctx.window.__devUtsuroba && ctx.window.__devMuenba && ctx.window.__devGrimmerglen, 'the three world flags open');
   assert.deepStrictEqual(writes, [], 'turning the switch on writes nothing to the save');
   assert.strictEqual(typeof ctx.window.BoohaUnlockSystem.forceUnlock, 'undefined', 'forceUnlock is not exposed');
+}
+
+// The Karasuki panel's unlocks survive navigation in an explicit DEV session.
+{
+  const { ctx, writes } = bootUnlockSystem({ session: { booha_dev_session: '1' } });
+  const U = ctx.BoohaUnlockSystem;
+  U.setDevUnlock('games', true);
+  U.setDevUnlock('muenba', true);
+  assert.ok(U.isBonusGameUnlocked('booha_blocks'));
+  assert.ok(U.isBonusGameUnlocked('booha_dash'));
+  const session = { booha_dev_session: '1', booha_dev_unlocks: ctx.sessionStorage.getItem('booha_dev_unlocks') };
+  const next = bootUnlockSystem({ session });
+  assert.ok(next.ctx.BoohaUnlockSystem.isBonusGameUnlocked('booha_blocks'), 'the arcade page sees the same unlock');
+  assert.ok(next.ctx.BoohaUnlockSystem.isMuenbaUnlocked(), 'the world page sees the same unlock');
+  next.ctx.BoohaUnlockSystem.setDevUnlock('games', false);
+  assert.ok(!next.ctx.BoohaUnlockSystem.isBonusGameUnlocked('booha_blocks'), 'unchecking restores the real gate');
+  next.ctx.BoohaUnlockSystem.setDevUnlock('utsuroba', true);
+  assert.ok(next.ctx.BoohaUnlockSystem.isBonusGameUnlocked('akiya'), 'the Utsuroba DEV entrance opens Akiya too');
+  assert.ok(!next.ctx.BoohaUnlockSystem.isBonusGameUnlocked('booha_blocks'), 'a world switch leaves the arcade locked');
+  const fresh = bootUnlockSystem({ session: { booha_dev_unlocks: session.booha_dev_unlocks } });
+  assert.ok(!fresh.ctx.BoohaUnlockSystem.isBonusGameUnlocked('booha_blocks'), 'a stored switch alone does not enter DEV mode');
+  assert.deepStrictEqual(writes, []);
+  assert.deepStrictEqual(next.writes, []);
 }
 
 // A leftover localStorage switch from an older build is cleared and ignored.

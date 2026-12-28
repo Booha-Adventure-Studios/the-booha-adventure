@@ -431,6 +431,11 @@
       "reason": "Karasuki waltz and forest sounds: a bigger band for each game, live or as files in Safari on a Mac, the safety net, voices and popups, and coming back in the same place."
     },
     {
+      "path": "tests/muenba-catch.test.cjs",
+      "status": "verify",
+      "reason": "Catching a ghost by listening: every strong word is said on its beat, band and voice are one piece live or as files, no voices still works, two guesses in a row lose the song and the second lost song ends the visit, being late never counts as a guess."
+    },
+    {
       "path": "tests/muenba-rhythm.test.cjs",
       "status": "verify",
       "reason": "Muenba's rhythm rounds: every ghost's song can be played and is its own, notes follow the sound that is heard, live or as files in Safari on a Mac, silence never holds a round up, tapping everything never wins, and no kanji without furigana."
