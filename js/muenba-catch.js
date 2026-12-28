@@ -237,6 +237,9 @@
     const slips = order.map((k, i) => { const s = document.createElement('div'); s.className = 'mc-slip' + (texts[k].length > 11 ? ' long' : ''); s.style.left = (2.2 + i * 33.3) + '%'; s.textContent = texts[k]; s.style.transform = 'translateY(-60vh)'; lanes.append(s); return s; });
     lanes.classList.add('on'); return { boxes, slips, right: order.indexOf(right) };
   }
+  // While papers fall she stands beside them, not behind. An upright screen has no beside: she fades.
+  function aside() { const left = W * .595 - Math.min(W * .76, H * 1.35) / 2; if (W > H) pose(Math.max(.1, (left - H * .16) / W), .6, 1.05, .95); else pose(.5, .5, .85, .25); }
+
   async function catchWord(take, texts, o, mine) {
     for (let go = 0; ; go++) {
       const L = o.begin(go), D = deal(texts, 0); let answer, early, said;
@@ -274,7 +277,7 @@
     Sound.word(d, l, i);
     const clip = `${d.file}-${i + 1}-say`;
     return catchWord(take, l.gap.slice(1), {
-      begin() { ask('Catch the missing word', 'たりない ことばを つかまえて'); deep.style.opacity = .3; pose(.5, .5, .85, .55); const L = lay(l, { top: true, gap: l.gap[0] }); L.words.forEach(s => s.classList.add('said')); return L; },
+      begin() { ask('Catch the missing word', 'たりない ことばを つかまえて'); deep.style.opacity = .3; aside(); const L = lay(l, { top: true, gap: l.gap[0] }); L.words.forEach(s => s.classList.add('said')); return L; },
       frame(t, L) { const c = t - take.start * B + l.lead; L.words.forEach((s, n) => { if (n !== l.gap[0]) s.classList.toggle('now', c >= l.w[n][0] && c < l.w[n][1]); }); },
       caught(L) { Sound.play('word', 1.6); const g = L.words[l.gap[0]]; g.classList.remove('gap'); g.classList.add('hit'); },
       clip, again() { if (!Sound.heard(clip)) lay(l).words.forEach(s => s.classList.add('said')); },
@@ -283,7 +286,7 @@
   function question(d, take, mine) {
     const clip = `${d.file}-${d.key + 1}-say`;
     return catchWord(take, d.a, {
-      begin() { deep.style.opacity = .6; pose(.5, .5, .95, .7); ask('One question', 'しつもん'); const L = lay({ t: d.q }, { top: true }); L.words.forEach(s => s.classList.add('said')); return L; },
+      begin() { deep.style.opacity = .6; aside(); ask('One question', 'しつもん'); const L = lay({ t: d.q }, { top: true }); L.words.forEach(s => s.classList.add('said')); return L; },
       caught() { lay(null); },
       clip, again() { if (!Sound.heard(clip)) lay(d.lines[d.key]).words.forEach(s => s.classList.add('said')); },
     }, mine);
@@ -433,8 +436,9 @@
 .mc-back{position:absolute;left:calc(env(safe-area-inset-left,0px) + 12px);top:calc(env(safe-area-inset-top,0px) + 10px);z-index:12;min-height:44px;padding:3px 16px;border:1px solid rgba(255,226,170,.4);border-radius:22px;background:rgba(6,9,11,.6);color:inherit;font:700 15px/1.15 var(--read);cursor:pointer;touch-action:manipulation}.mc-back small{display:block;font-weight:400;font-size:11px}
 .mc-back:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .mc-card{z-index:20;display:none;place-items:center;text-align:center;padding:3vh 5vw;background:rgba(2,4,6,.8);cursor:pointer}.mc-card.on{display:grid}.mc-card b{display:block;font:900 clamp(34px,calc(var(--u)*7),90px)/1.1 'Muenba Title',Georgia,serif;color:#fdf3dc}
+@media(orientation:landscape){.mc-lanes{left:59.5%;width:min(76vw,135vh)}}
 @media(max-height:460px){.mc-tink{height:44vh}.mc-line{top:64vh}.mc-ask{top:calc(env(safe-area-inset-top,0px) + 1vh)}}
-@media(orientation:portrait) and (max-width:600px){.mc-ask{left:4vw;right:4vw;top:calc(env(safe-area-inset-top,0px) + 62px)}.mc-line.top{top:calc(env(safe-area-inset-top,0px) + 142px)}}
+@media(orientation:portrait) and (max-width:600px){.mc-ask{left:4vw;right:4vw;top:calc(env(safe-area-inset-top,0px) + 62px)}.mc-line.top{top:calc(env(safe-area-inset-top,0px) + 142px)}.mc-slip{font-size:18px;padding:0 .1em}.mc-slip.long{font-size:15px;padding:0 .3em}}
 @media(prefers-reduced-motion:reduce){.mc-fog,.mc-scare.on img,.mc-scare.mc-out svg{animation:none}.mc-view{transition:none}}`;
   document.head.appendChild(style);
 

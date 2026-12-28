@@ -7,7 +7,8 @@
                         levels: { now, done, pick },   the three levels, or nothing
                         buttons: [{ en, jp, go, quiet }] })
      MuenbaNuppi.hide()
-     MuenbaNuppi.talk(d) -> { inRoom(), afterGift() }     the conversation itself */
+                        orbs: 3                  shown beside the one just caught (find)
+     MuenbaNuppi.talk(d) -> { inRoom(), afterGift(), caught(ghost, orbs, go) }   the conversation */
 (function (root) {
   'use strict';
   const document = root.document, Sound = root.MuenbaCatchSound;
@@ -47,6 +48,10 @@
     if (find) {
       const card = node('div', 'mn-find'), pic = node('img'); pic.src = find.img; pic.alt = '';
       const who = node('div'); who.append(node('b', '', find.name), Object.assign(node('span', '', find.kana), { lang: 'ja' }));
+      if (scene.orbs) {
+        who.append(node('div', 'mn-orbs'));
+        for (let i = 0; i < scene.orbs; i++) { const orb = node('i'); orb.style.animationDelay = `${.5 + i * .4}s`; who.lastChild.append(orb); }
+      }
       card.append(pic, who); side.append(card);
     }
     if (scene.levels) {
@@ -67,7 +72,7 @@
     const band = node('div', 'mn-band');
     scene.ghosts.forEach(g => { const pic = node('img', scene.home.includes(g.id) ? 'home' : g.id === scene.find ? 'find' : ''); pic.src = g.img; pic.alt = scene.home.includes(g.id) ? `${g.name} is home` : ''; band.append(pic); });
     box.append(node('div', 'mn-bg'), nuppi, side, band);
-    const first = side.querySelector('.mn-level.now, .mn-level, .mn-go button');
+    const first = side.querySelector('.mn-level.now') || side.querySelector('.mn-level, .mn-go button');
     if (first) first.focus({ preventScroll: true });
     // He speaks as soon as his voice is here; the words do not wait longer than a moment.
     if (scene.clip) await Promise.race([Sound.loadNuppi(), new Promise(r => root.setTimeout(r, 1500))]);
@@ -146,6 +151,12 @@
       else levels();
     }
 
+    // Right after a ghost is caught, out in the cemetery: his voice, and one way to go.
+    function caught(ghost, orbs, go) {
+      scene({ clip: 'nuppi/danger', en: 'Run. They can hear your heart.', jp: 'はしって！ しんぞうの おとが きこえているよ。', find: ghost.id, orbs,
+        buttons: [{ en: 'Run to Nuppi', jp: 'ヌーピーの ところへ はしる', go: () => { d.tap(); go(); } }] });
+    }
+
     function afterGift() {
       const found = d.weekly().ghostsFound || {};
       if (d.ghosts.every(ghost => found[ghost.id])) { weekDone(); return; }
@@ -156,36 +167,39 @@
           { ...leave, go: () => { d.alert(); d.close(); } }
         ] });
     }
-    return { inRoom, afterGift };
+    return { inRoom, afterGift, caught };
   }
 
   const style = document.createElement('style');
   style.id = 'muenba-nuppi-style';
   style.textContent = `
 @font-face{font-family:'Muenba Title';font-weight:900;font-display:swap;src:url('assets/fonts/cinzel-900.woff2') format('woff2')}
-#muenba-nuppi{--gold:#ffd27a;--ink:#17130f;--u:min(1vw,1.5vh);position:fixed;top:0;right:0;bottom:0;left:0;z-index:216;display:grid;grid-template-columns:minmax(0,34%) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;overflow:hidden;background:#050807;color:#f4ecd8;font:17px/1.4 Andika,Futura,'Century Gothic','Hiragino Maru Gothic ProN','Noto Sans JP',sans-serif;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+#muenba-nuppi{--gold:#ffd27a;--ink:#17130f;--g:min(20vh,17vw);--b:min(15vh,11vw);position:fixed;top:0;right:0;bottom:0;left:0;z-index:216;display:grid;grid-template-columns:minmax(0,36%) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;overflow:hidden;background:#050807;color:#f4ecd8;font:17px/1.4 Andika,Futura,'Century Gothic','Hiragino Maru Gothic ProN','Noto Sans JP',sans-serif;font-size:clamp(15px,min(1.45vw,2.2vh),32px);padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 #muenba-nuppi[hidden]{display:none}#muenba-nuppi *{box-sizing:border-box}#muenba-nuppi [hidden]{display:none}
 .mn-bg{position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(rgba(4,8,7,.72),rgba(4,8,7,.86)),url(assets/img/muenba/room_01.webp) 50% 45%/cover}
-.mn-nuppi{position:relative;grid-row:1/3;align-self:end;justify-self:center;width:auto;max-width:112%;height:min(82vh,720px);object-fit:contain;object-position:50% 100%}
-.mn-side{position:relative;align-self:center;padding:3vh 4vw 1vh 1vw;max-width:900px;overflow-y:auto;max-height:100%}
-.mn-line{margin:0;font:900 clamp(25px,calc(var(--u)*4.4),56px)/1.16 'Muenba Title',Georgia,serif;color:#fdf3dc}
+.mn-nuppi{position:relative;grid-row:1/3;align-self:center;justify-self:center;width:100%;height:92vh;object-fit:contain;padding:0 0 0 .6em}
+.mn-side{position:relative;align-self:center;padding:1.4em 2.2em 1em 1.6em;max-width:58em;overflow-y:auto;max-height:100%}
+.mn-line{margin:0;font:900 2.7em/1.16 'Muenba Title',Georgia,serif;color:#fdf3dc}
 .mn-w{display:inline-block;opacity:.12;transition:opacity .22s}.mn-w.on{opacity:1}
-.mn-jp{margin:.35em 0 .7em;font-size:clamp(15px,calc(var(--u)*1.8),22px);color:#cfdcd2}
+.mn-jp{margin:.45em 0 .9em;font-size:1.15em;color:#cfdcd2}
 #muenba-nuppi button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;text-align:center}
-#muenba-nuppi button b{display:block;font-weight:700;line-height:1.2}#muenba-nuppi button span{display:block;font-size:14px;line-height:1.3}
+#muenba-nuppi button b{display:block;font-weight:700;line-height:1.2}#muenba-nuppi button span{display:block;font-size:max(12px,.72em);line-height:1.35}
 #muenba-nuppi button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
-#muenba-nuppi .mn-again{min-height:44px;padding:4px 18px;border:1px solid rgba(255,210,122,.45);border-radius:22px;background:rgba(6,10,8,.6);margin-bottom:2vh}.mn-again b{font-size:15px}#muenba-nuppi .mn-again span{font-size:12px}
-.mn-levels,.mn-go{display:flex;flex-wrap:wrap;margin:-6px}.mn-levels button,.mn-go button{margin:6px}
-.mn-levels button{flex:1 1 150px;padding:12px 12px 14px;border:0;border-radius:4px;background:linear-gradient(175deg,#f6eedb,#d8c9a4);color:var(--ink)!important;font-size:clamp(20px,calc(var(--u)*2.5),30px)!important}
-.mn-levels i{display:block;margin-top:.35em;font-size:15px;font-style:normal;line-height:1.25;color:#5b4a2e}.mn-levels em{display:block;font-size:13px;font-style:normal;font-weight:700;color:#7a3f08}
+#muenba-nuppi .mn-again{min-height:44px;padding:.3em 1.2em;border:1px solid rgba(255,210,122,.45);border-radius:3em;background:rgba(6,10,8,.6)}
+.mn-levels,.mn-go{display:flex;flex-wrap:wrap;margin:1.1em -.4em 0}.mn-levels button,.mn-go button{margin:.4em}
+.mn-levels button{flex:1 1 7em;padding:.7em .6em .8em;border:0;border-radius:4px;background:linear-gradient(175deg,#f6eedb,#d8c9a4);color:var(--ink)!important}
+.mn-levels b{font-size:1.45em}.mn-levels i{display:block;margin-top:.45em;font-size:.9em;font-style:normal;line-height:1.25;color:#5b4a2e}.mn-levels em{display:block;font-size:.8em;font-style:normal;font-weight:700;color:#7a3f08}
 .mn-levels .now{box-shadow:0 0 0 4px var(--gold)}
-.mn-go{margin-top:1vh}.mn-go button{min-height:56px;min-width:150px;padding:8px 26px;border:0;border-radius:30px;background:var(--gold);color:var(--ink)!important;font-size:20px!important}
-.mn-go button.quiet{background:rgba(6,10,8,.7);color:#f4ecd8!important;border:1px solid rgba(255,210,122,.45);font-size:17px!important}
-.mn-find{display:flex;align-items:center;margin:0 0 1.5vh}.mn-find img{width:auto;height:min(44vh,360px);margin:-9vh -5vh -10vh -11vh}.mn-find b{display:block;font:900 clamp(24px,calc(var(--u)*4),46px)/1.1 'Muenba Title',Georgia,serif;color:var(--gold)}
-.mn-band{position:relative;grid-column:2;display:flex;justify-content:center;padding-bottom:1vh}.mn-band{overflow:hidden}.mn-band img{width:auto;height:min(26vh,210px);margin:-6vh min(-6vh,-3vw) -7vh;opacity:.2;filter:brightness(.6)}.mn-band img.home{opacity:1;filter:none}.mn-band img.find{opacity:.6;filter:none}
-@media(max-height:480px){.mn-nuppi{height:92vh}.mn-side{padding:8px 14px 0 4px}.mn-band{display:none}.mn-line{font-size:22px}.mn-jp{font-size:14px;margin:.2em 0 .4em}#muenba-nuppi .mn-again{margin-bottom:8px}.mn-find img{height:44vh}.mn-levels button{padding:8px}.mn-go button{min-height:48px}}
-@media(orientation:portrait){.mn-find img{height:30vh;margin:-7vh -4vh -7vh -6vh}.mn-band img{height:17vh;margin:-4vh -4.4vh -4vh}#muenba-nuppi{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}.mn-nuppi{grid-row:1;height:27vh;margin-top:1vh}.mn-side{padding:1vh 5vw;align-self:start;text-align:center;justify-self:center}.mn-levels,.mn-go,.mn-find{justify-content:center}.mn-band{grid-column:1}}
-@media(prefers-reduced-motion:reduce){.mn-w{transition:none}}`;
+.mn-go button{min-height:56px;min-width:8.5em;padding:.5em 1.6em;border:0;border-radius:3em;background:var(--gold);color:var(--ink)!important}.mn-go b{font-size:1.2em}
+.mn-go button.quiet{background:rgba(6,10,8,.7);color:#f4ecd8!important;border:1px solid rgba(255,210,122,.45)}.mn-go .quiet b{font-size:1em}
+.mn-find{display:flex;align-items:center;margin-top:1.1em}.mn-find b{display:block;font:900 2.4em/1.1 'Muenba Title',Georgia,serif;color:var(--gold)}
+.mn-find img{width:auto;height:calc(var(--g)*1.6);margin:calc(var(--g)*-.3) calc(var(--g)*-.22) calc(var(--g)*-.3) calc(var(--g)*-.42)}
+.mn-orbs{display:flex;margin-top:.5em}.mn-orbs i{width:1.7em;height:1.7em;margin-right:.6em;border-radius:50%;background:radial-gradient(circle at 38% 34%,#fffdf0,#ffe08a 38%,#e09a2c 72%);box-shadow:0 0 1em rgba(255,200,90,.7);opacity:0;animation:mn-orb .5s ease-out forwards}
+@keyframes mn-orb{0%{opacity:0;transform:translate(-3em,.6em) scale(.3)}70%{opacity:1;transform:scale(1.25)}100%{opacity:1;transform:none}}
+.mn-band{position:relative;grid-column:2;display:flex;justify-content:center;padding-bottom:1em}.mn-band img{width:auto;height:calc(var(--b)*1.6);margin:calc(var(--b)*-.3) calc(var(--b)*-.36);opacity:.2;filter:brightness(.6)}.mn-band img.home{opacity:1;filter:none}.mn-band img.find{opacity:.6;filter:none}.mn-band img.home.find{opacity:1}
+@media(max-height:480px){#muenba-nuppi{--g:24vh}.mn-side{padding:.6em 1em .6em .4em}.mn-band{display:none}.mn-line{font-size:1.6em}.mn-jp{font-size:1em;margin:.2em 0 .5em}.mn-levels,.mn-go,.mn-find{margin-top:.5em}.mn-levels button{padding:.4em}.mn-go button{min-height:48px}}
+@media(orientation:portrait){#muenba-nuppi{--g:15vh;--b:min(10vh,15vw);font-size:clamp(16px,2.4vw,26px);grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}.mn-nuppi{grid-row:1;height:28vh;margin-top:1vh;padding:0}.mn-side{padding:.6em 1.3em;align-self:start;text-align:center;justify-self:center}.mn-line{font-size:1.8em}.mn-levels,.mn-go,.mn-find{justify-content:center}.mn-levels button{flex-basis:6em}.mn-band{grid-column:1}}
+@media(prefers-reduced-motion:reduce){.mn-w{transition:none}.mn-orbs i{animation-duration:.01s}}`;
   document.head.appendChild(style);
   root.MuenbaNuppi = Object.freeze({ show, talk, hide, open: () => !box.hidden });
 })(typeof window !== 'undefined' ? window : globalThis);

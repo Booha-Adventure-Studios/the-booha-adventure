@@ -209,7 +209,7 @@
     return Promise.all([all, sets[mine]]).then(([got, notes]) => { if (who === mine && short !== notes) { Object.values(urls).forEach(u => URL.revokeObjectURL(u)); urls = {}; short = Object.assign({}, notes); } return got.every(Boolean); });
   }
   // Nuppi's own lines, for js/muenba-nuppi.js.
-  const NUPPI = ['hello', 'return', 'thanks', 'all-five', 'hunt-tinkley', 'hunt-fuzzle', 'hunt-glimmer', 'hunt-nibsy', 'hunt-twiddle'];
+  const NUPPI = ['hello', 'danger', 'return', 'thanks', 'all-five', 'hunt-tinkley', 'hunt-fuzzle', 'hunt-glimmer', 'hunt-nibsy', 'hunt-twiddle'];
   function loadNuppi() { try { return Promise.all(NUPPI.map(n => S.load(`muenba/nuppi/${n}`, address(`nuppi/${n}`)))).then(got => got.every(Boolean)); } catch (_) { return Promise.resolve(false); } }
   const heard = name => !!clip(name);
   const seconds = name => { const b = clip(name); return b ? b.duration : 0; };

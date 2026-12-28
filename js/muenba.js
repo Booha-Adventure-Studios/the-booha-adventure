@@ -2251,6 +2251,7 @@
     box.scrollTop = 0;
     box.scrollLeft = 0;
     appendDevCaptureTools(box);
+    captureOverlay.classList.add('open');     // the game waits behind it, so it always shows
     return box;
   }
 
@@ -4610,6 +4611,7 @@
     setDangerOverlay(false);
     const ghost = captureSession.ghost;
     const reward = captureSession.reward;
+    if (nuppiTalk) { nuppiTalk.caught(ghost, reward.total, leaveCaptureForNuppi); return; }
     const box = captureBox();
     box.classList.add('muenba-capture-reward');
     captureImage(box, ghost);
@@ -4683,7 +4685,7 @@
   }
 
   function releaseNextOrb() {
-    if (!captureSession || captureSession.phase !== 'reward' || !captureSession.reward) return;
+    if (!captureSession || captureSession.phase !== 'reward' || !captureSession.reward?.orbListEl) return;
     const reward = captureSession.reward;
     if (reward.revealed >= reward.total) {
       setMuenbaMetric(
@@ -5015,6 +5017,7 @@
   // respawn the just-captured target or clear a future reward state.
   function closeCaptureOverlay({ resumeHunt = false } = {}) {
     stopRhythmCapture();
+    if (NUPPI) NUPPI.hide();
     captureOpen = false;
     state.captureResolving = false;
     playUiSfx('popupClose');
@@ -5299,7 +5302,7 @@
       @keyframes muenbaHideGlow { 0%,100% { box-shadow:0 0 10px rgba(93,208,140,.22), inset 0 0 8px rgba(93,208,140,.06); } 50% { box-shadow:0 0 25px rgba(93,208,140,.58), 0 0 48px rgba(93,208,140,.18), inset 0 0 14px rgba(93,208,140,.16); } }
       #muenba-hide:hover, #muenba-hide:focus-visible { background:rgba(30,70,60,.8); outline:none; }
       #muenba-hide.is-disabled, #muenba-hide:disabled { cursor:not-allowed; opacity:.38; animation:none; background:rgba(0,8,12,.62); border-color:rgba(156,203,182,.28); color:rgba(230,255,241,.5); box-shadow:none; }
-      #muenba-return-nuppi-hint { position:fixed; left:50%; top:12px; z-index:90; display:none; transform:translateX(-50%); padding:8px 14px; border:1px solid rgba(216,201,139,.72); border-radius:999px; background:rgba(20,24,14,.86); color:#fff5d5; box-shadow:0 0 18px rgba(216,201,139,.28); font:700 10px/1.25 ui-monospace,monospace; letter-spacing:.08em; text-align:center; pointer-events:none; }
+      #muenba-return-nuppi-hint { position:fixed; left:50%; top:12px; z-index:90; display:none; transform:translateX(-50%); padding:8px 20px; border:1px solid rgba(216,201,139,.72); border-radius:999px; background:rgba(20,24,14,.86); color:#fff5d5; box-shadow:0 0 18px rgba(216,201,139,.28); font:700 16px/1.25 Andika,Futura,'Hiragino Maru Gothic ProN',sans-serif; letter-spacing:.04em; white-space:nowrap; text-align:center; pointer-events:none; }
       #muenba-return-nuppi-hint.open { display:block; }
       #muenba-return-nuppi-hint small { display:block; margin-top:3px; color:#c7d9c5; font:400 .82em Georgia,'Times New Roman',serif; letter-spacing:.04em; }
       #muenba-celebration-status { position:fixed; left:50%; top:12px; z-index:91; display:none; transform:translateX(-50%); padding:9px 17px; border:1px solid rgba(255,226,120,.82); border-radius:999px; background:rgba(42,31,9,.88); color:#fff5d5; box-shadow:0 0 22px rgba(255,211,75,.4), inset 0 0 12px rgba(255,226,120,.12); font:700 10px/1.25 ui-monospace,monospace; letter-spacing:.1em; text-align:center; pointer-events:none; animation:muenbaCelebrationPulse 1.1s ease-in-out infinite; }

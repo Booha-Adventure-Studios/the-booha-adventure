@@ -110,9 +110,14 @@ const part = (src, from, to) => { const a = src.indexOf(from), b = src.indexOf(t
     nuppi.inRoom(); assert.strictEqual(shown.clip, 'nuppi/hello'); assert.strictEqual(shown.levels.now, 'start');
     shown.levels.pick('deep'); assert.strictEqual(level, 'deep'); assert.strictEqual(shown.find, all[4].id); assert.strictEqual(shown.clip, `nuppi/${stories[all[4].id].hunt}`);
     shown.buttons[0].go(); assert.deepStrictEqual(did.splice(0), [`hunt ${all[4].id}`, 'close']);
+    nuppi.caught(all[4], 3, () => did.push('run')); assert.strictEqual(shown.clip, 'nuppi/danger'); assert.strictEqual(shown.find, all[4].id); assert.strictEqual(shown.orbs, 3); shown.buttons[0].go(); assert.deepStrictEqual(did.splice(0), ['run'], 'after a capture there is always a way on');
     week.orbsPending = 3; nuppi.inRoom(); shown.buttons[0].go(); assert.deepStrictEqual(did.splice(0), ['give']); week.orbsPending = 0;
     week.ghostsFound = { [all[0].id]: true }; nuppi.afterGift(); assert.strictEqual(shown.clip, 'nuppi/thanks'); assert.strictEqual(shown.home.length, 1); shown.buttons[1].go(); assert.deepStrictEqual(did.splice(0), ['alert', 'close']);
     all.forEach(g => { week.ghostsFound[g.id] = true; }); nuppi.afterGift(); assert.strictEqual(shown.clip, 'nuppi/all-five'); left = false; nuppi.inRoom(); assert.strictEqual(shown.clip, 'nuppi/all-five');
+    // The game stands still behind these screens: one that is built but not shown is a freeze.
+    assert.ok(part(world, '  function captureBox() {', '    return box;').includes("captureOverlay.classList.add('open')"));
+    assert.ok(part(world, '  function renderCaptureReward() {', '    const box = captureBox();').includes('nuppiTalk.caught(ghost, reward.total, leaveCaptureForNuppi)'));
+    assert.ok(part(world, '  function closeCaptureOverlay(', '    captureSession = null;').includes('NUPPI.hide()'));
     assert.ok(world.includes('if (nuppiTalk) { nuppiTalk.inRoom(); return; }') && world.includes('if (nuppiTalk) { nuppiTalk.afterGift(); return; }'));
     assert.ok(/const DEV_GHOST = DEV_MODE \? /.test(world), 'choosing a ghost by address is for teachers only');
   }
