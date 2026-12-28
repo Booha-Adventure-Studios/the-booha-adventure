@@ -350,7 +350,7 @@ const CURRENT_CACHES = {
   // Muenba music: muenba.html adds js/booha-band.js and js/muenba-music.js (the band, in place of its
   // mp3 files); network-first like the page. No bump.
   // Grimmerglen daydreams: grimmerglen.html adds js/core/media-config.js, js/grimmerglen-stories.js, js/grimmerglen-sound.js
-  // (music in code, in place of two mp3 files), js/grimmerglen-acts.js, js/grimmerglen-daydream.js and theme/grimmerglen-daydream.css; network-first like the page. No bump.
+  // (music in code, in place of two mp3 files), js/grimmerglen-acts.js, js/grimmerglen-tasks.js, js/grimmerglen-daydream.js and theme/grimmerglen-daydream.css; network-first like the page. No bump.
   // Week rules: js/core/week-rules.js joins every page that asks what is open; network-first like the pages. No bump.
   pages:  'booha-pages-2026-657',
   // JavaScript is served network-first with a cached fallback (see fetch
@@ -828,6 +828,7 @@ const CORE_ASSETS = [
   `${BASE}/js/grimmerglen-stories.js`,
   `${BASE}/js/grimmerglen-sound.js`,
   `${BASE}/js/grimmerglen-acts.js`,
+  `${BASE}/js/grimmerglen-tasks.js`,
   `${BASE}/js/grimmerglen-daydream.js`,
   `${BASE}/theme/grimmerglen-daydream.css`,
   `${BASE}/js/grimmerglen.js`,

@@ -8,7 +8,7 @@
      lost, full, at, clueAt    seconds at which each word starts, without and with the word
      whole   the last sentence; parts: how many words are in each piece that hides in the rooms;
              type: the two short words Starter types, seen on the screen, once the sentence is in order
-   For each memory: phrase, the part of the garden's tune that is missing until it is remembered (0 to 7);
+   For each memory: search (words hide in the rooms) or task (js/grimmerglen-tasks.js); phrase, the part of the garden's tune that is missing until it is remembered (0 to 7);
    others, the two wrong places to choose from; friend, who is with her and in which levels from the start.
    What the words do: js/grimmerglen-acts.js.
    Times come from the recordings. A new recording needs new times.
@@ -91,6 +91,81 @@
           { t: 'She [asked] me why, and I said it was waiting for her.', also: [], silly: ['painted', 'chased'], ja: 'きいた', lost: [0, .28, .81, 1, 1.93, 2.06, 2.18, 2.52, 2.61, 2.78, 3.09, 3.25], full: [0, .34, .84, 1.54, 2.43, 2.56, 2.7, 3.39, 3.51, 3.67, 4.01, 4.16] }],
         whole: { t: 'A week later she gave it back, and every page was full.', at: [0, .11, .51, 1.13, 1.34, 1.56, 1.67, 2.25, 2.5, 2.88, 3.24, 3.45], end: 3.9 },
         thanks: { t: "I can't read it. The letters keep moving.", at: [0, .14, .64, .91, 1.84, 1.95, 2.43, 2.67] } },
+    },
+    banner: {
+      folder: 'banner', room: 'room_02', name: 'flags', saved: ['The flags have their color back.', 'はたに いろが もどったよ。'], task: 'behind',
+      look: ['100%', '60% 66%'], others: ['pillow', 'ticket'], phrase: 0, friend: { id: 'jamariko', high: .74, dance: .74, there: ['starter', 'case', 'deep'] }, cast: ['jamariko'],
+      starter: {
+        clue: 'There were flags in all the trees. Pink ones! Blue ones! Where was I?', clueAt: [0, .37, .55, 1.22, 1.35, 1.72, 1.8, 2.68, 2.98, 3.62, 3.94, 4.69, 4.93, 5.16],
+        steps: [
+          { t: 'I made a [banner] with my friend.', also: [], silly: ['pillow', 'ball'], ja: 'はた', lost: [0, .14, .34, .4, .82, 1, 1.12], full: [0, .24, .6, .65, 1.25, 1.46, 1.62] },
+          { t: 'We [hung] it in a tree.', also: ['put'], silly: ['ate', 'lost'], ja: 'かけた', lost: [0, .27, .75, 1, 1.14, 1.22], full: [0, .24, .61, 1.04, 1.18, 1.24] }],
+        whole: { t: 'The tree looked so happy.', parts: [1, 1, 1, 1, 1], type: ['tree', 'happy'], at: [0, .14, .68, .97, 1.65], end: 2.33 },
+        thanks: { t: 'Yes! A happy tree! I remember!', at: [0, 1.12, 1.21, 1.66, 2.36, 2.53] } },
+      case: {
+        clue: 'I was under the flags, and Jamariko stood right in front of me. Where was I?', clueAt: [0, .16, .41, .69, .8, 1.74, 2, 2.79, 3.19, 3.47, 3.59, 3.84, 3.96, 4.77, 4.97, 5.28],
+        steps: [
+          { t: 'Jamariko sat on the [banner] before it was dry.', also: ['flag'], silly: ['bear', 'book'], ja: 'はた', lost: [0, 1.55, 1.99, 2.16, 2.25, 3.05, 3.48, 3.55, 3.77], full: [0, 1.82, 2.29, 2.48, 2.56, 3.14, 3.54, 3.61, 3.79] },
+          { t: 'I [painted] around her, because she never moves.', also: ['drew'], silly: ['danced', 'slept'], ja: 'いろを ぬった', lost: [0, .24, .96, 1.4, 2.16, 2.45, 2.65, 3.02], full: [0, .14, .82, 1.31, 2.03, 2.31, 2.49, 2.8] }],
+        whole: { t: 'Now the banner has a hole in the shape of Jamariko.', parts: [2, 2, 2, 3, 2], at: [0, .77, .91, 1.35, 1.62, 1.68, 2.33, 2.45, 2.52, 2.98, 3.17], end: 4.21 },
+        thanks: { t: "It's the best banner in the world.", at: [0, .29, .39, .94, 1.34, 1.46, 1.53] } },
+      deep: {
+        clue: 'The wind was pulling at every flag, and one of them was ours. Where was I?', clueAt: [0, .18, .59, .8, 1.21, 1.36, 1.66, 2.13, 2.23, 2.44, 2.53, 2.69, 2.86, 3.97, 4.2, 4.47],
+        steps: [
+          { t: "Jamariko's purple [room] felt too quiet, so we made something loud.", also: ['bedroom'], silly: ['cup', 'ticket'], ja: 'へや', lost: [0, 1.42, 1.89, 2.58, 2.81, 3.02, 3.76, 3.97, 4.11, 4.42, 4.83], full: [0, 1.57, 2.07, 2.35, 2.69, 2.95, 4.09, 4.51, 4.65, 4.99, 5.49] },
+          { t: 'We [hung] the banner above her bed, where the wind could never find it.', also: ['put'], silly: ['ate', 'planted'], ja: 'かけた', lost: [0, .36, .91, 1, 1.44, 1.75, 1.89, 2.69, 2.82, 2.92, 3.32, 3.54, 3.85, 4.23], full: [0, .21, .82, .91, 1.56, 1.93, 2.06, 2.79, 2.91, 3.03, 3.57, 3.79, 4.3, 4.73] }],
+        whole: { t: "When I can't sleep, I still hear the flags laughing in that room.", parts: [4, 3, 3, 3], at: [0, .15, .26, .63, 1.67, 1.78, 2.25, 2.51, 2.61, 3.67, 4.11, 4.19, 4.36], end: 4.9 },
+        thanks: { t: "Shh. Listen. They're laughing now.", at: [0, 1.39, 2.5, 2.71, 3.21] } },
+    },
+    pillow: {
+      folder: 'pillow', room: 'room_04', name: 'sofas', saved: ['The sofas have their color back.', 'ソファに いろが もどったよ。'], task: 'tiptoe',
+      look: ['0%', '12% 42%'], others: ['backpack', 'ball'], phrase: 2, friend: { id: 'chillicothe', high: .98, dance: 1, there: ['case', 'deep'] }, cast: ['chillicothe'],
+      starter: {
+        clue: 'Everything was soft. The grass was soft, and the chairs were soft! Where was I?', clueAt: [0, .58, .75, 1.96, 2.05, 2.55, 2.66, 3.42, 3.59, 3.66, 4.17, 4.28, 5.63, 5.86, 6.12],
+        steps: [
+          { t: 'I put my [pillow] on the grass.', also: [], silly: ['train', 'book'], ja: 'まくら', lost: [0, .28, .65, .93, 1.76, 1.99, 2.13], full: [0, .22, .58, .78, 1.67, 1.89, 1.97] },
+          { t: 'I [slept] all day.', also: ['rested'], silly: ['ran', 'danced'], ja: 'ねむった', lost: [0, .27, .85, 1.32], full: [0, .64, 1.51, 1.96] }],
+        whole: { t: 'I had a dream about a giant bear.', parts: [2, 2, 1, 2, 1], type: ['dream', 'bear'], at: [0, .62, .83, .9, 1.99, 2.23, 2.48, 3.4], end: 3.97 },
+        thanks: { t: 'The bear was very nice. Big, but nice.', at: [0, .16, .62, .88, 1.17, 2.3, 2.73, 3.27] } },
+      case: {
+        clue: 'I was tired, so I walked until I found a sofa under a tree. Where was I?', clueAt: [0, .13, .34, 1.18, 1.33, 1.42, 1.82, 2.04, 2.12, 2.41, 2.44, 3.12, 3.41, 3.44, 4.57, 4.74, 4.99],
+        steps: [
+          { t: 'Chillicothe used me as his [pillow].', also: ['bed'], silly: ['banner', 'backpack'], ja: 'まくら', lost: [0, .68, 1.2, 1.4, 1.63, 1.84], full: [0, .75, 1.11, 1.29, 2, 2.27] },
+          { t: 'He [snored] so loudly that the flowers moved.', also: [], silly: ['danced', 'read'], ja: 'いびきを かいた', lost: [0, .22, .84, 1.3, 2.56, 2.7, 2.78, 3.43], full: [0, .12, .57, .92, 1.83, 2.01, 2.09, 2.68] }],
+        whole: { t: "I didn't wake him up, because he was smiling.", parts: [2, 1, 2, 2, 2], at: [0, .16, .47, .76, .9, 1.12, 1.8, 1.9, 2.03], end: 2.79 },
+        thanks: { t: "He's very heavy. And very warm.", at: [0, .27, .62, 1.67, 1.85, 2.18] } },
+      deep: {
+        clue: 'It was the end of a long day, and someone had left sofas for the sky to sit on. Where was I?', clueAt: [0, .17, .64, .84, 1.25, 1.36, 1.4, 1.93, 2.67, 2.81, 3.31, 3.51, 3.8, 4.44, 4.55, 4.65, 5.17, 5.33, 5.59, 6.9, 7.12, 7.32],
+        steps: [
+          { t: 'Chillicothe told me a story about a girl who had an imaginary [friend].', also: [], silly: ['train', 'pillow'], ja: 'ともだち', lost: [0, 1.45, 1.76, 1.91, 1.95, 2.48, 2.7, 2.74, 3.48, 3.57, 3.92, 4.04, 4.73], full: [0, .67, .96, 1.07, 1.1, 1.59, 1.83, 1.88, 2.25, 2.39, 2.55, 2.65, 3.31] },
+          { t: 'I [rested] my head on his arm so he could finish it.', also: ['put', 'laid'], silly: ['dropped', 'hid'], ja: 'のせた', lost: [0, .15, .65, .86, 1.17, 1.3, 1.53, 2.2, 2.39, 2.53, 2.67, 3.1], full: [0, .15, .77, .97, 1.37, 1.55, 1.79, 2.57, 2.72, 2.85, 2.99, 3.42] }],
+        whole: { t: 'He never said her name, but I think he misses her every day.', parts: [5, 3, 3, 2], at: [0, .15, .66, .95, 1.09, 1.88, 2.01, 2.18, 2.43, 2.57, 3.01, 3.3, 3.61], end: 4.1 },
+        thanks: { t: "Don't tell him that I noticed.", at: [0, .43, .68, .94, 1.07, 1.18] } },
+    },
+    backpack: {
+      folder: 'backpack', room: 'room_05', name: 'school', saved: ['The little school has its color back.', 'ちいさな がっこうに いろが もどったよ。'], task: 'knock',
+      look: ['0%', '45% 82%'], others: ['book', 'pillow'], phrase: 4, friend: { id: 'gorogui', high: .9, dance: .95, there: [] }, cast: ['gorogui'],
+      starter: {
+        clue: 'I saw many little desks, but no teacher! Where was I?', clueAt: [0, .2, .51, .89, 1.16, 2, 2.16, 2.47, 3.57, 3.76, 4.06],
+        steps: [
+          { t: 'I put a daydream in my [backpack].', also: ['bag'], silly: ['cup', 'ball'], ja: 'リュック', lost: [0, .31, .63, .7, 1.79, 1.94, 2.16], full: [0, .21, .7, .76, 1.67, 1.79, 1.96] },
+          { t: 'It [jumped] out!', also: ['flew', 'hopped', 'popped', 'ran'], silly: ['slept', 'read'], ja: 'とびだした', lost: [0, .2, .67], full: [0, .3, .69] }],
+        whole: { t: 'Now it lives under my desk.', parts: [1, 1, 1, 1, 2], type: ['lives', 'desk'], at: [0, .61, .75, 1.21, 1.48, 1.68], end: 2.33 },
+        thanks: { t: "Please don't sit on it.", at: [0, .55, .85, 1.1, 1.28] } },
+      case: {
+        clue: 'The bell rang, but every chair was empty. Where was I?', clueAt: [0, .16, .62, 1.32, 1.65, 2.09, 2.47, 2.69, 3.78, 4.12, 4.47],
+        steps: [
+          { t: 'Some of my dreams are scary, so I keep them in my [backpack].', also: ['bag'], silly: ['library', 'bear'], ja: 'リュック', lost: [0, .5, .81, 1.03, 1.45, 1.53, 2.81, 2.99, 3.08, 3.4, 3.65, 3.88, 4.06], full: [0, .37, .47, .62, 1.02, 1.07, 2.01, 2.17, 2.25, 2.59, 2.83, 3.06, 3.22] },
+          { t: 'At night they [knock], and I say, not now.', also: ['call', 'tap'], silly: ['read', 'swim'], ja: 'ノックする', lost: [0, .23, .99, 1.23, 2.24, 2.39, 2.51, 3.33, 3.64], full: [0, .19, .84, 1, 1.92, 2.07, 2.2, 3.06, 3.45] }],
+        whole: { t: 'If you are kind to a scary dream, it gets smaller.', parts: [3, 2, 3, 1, 2], at: [0, .19, .47, .58, 1.08, 1.2, 1.24, 1.73, 2.57, 2.7, 3.02], end: 3.64 },
+        thanks: { t: 'Some of them are very small now.', at: [0, .39, .52, 1.13, 1.26, 1.71, 2.13] } },
+      deep: {
+        clue: 'I was the only student, and my daydreams were the whole class. Where was I?', clueAt: [0, .18, .4, .59, .95, 2.01, 2.16, 2.3, 3.05, 3.19, 3.28, 3.59, 4.94, 5.18, 5.46],
+        steps: [
+          { t: 'I carried my favorite daydreams home, but the scary ones followed my [shadow].', also: [], silly: ['train', 'ticket'], ja: 'かげ', lost: [0, .16, .72, .88, 1.42, 2.12, 2.96, 3.11, 3.19, 3.69, 4.04, 4.38, 4.54], full: [0, .2, .82, 1, 1.57, 2.13, 2.89, 3.05, 3.12, 3.63, 3.98, 4.36, 4.51] },
+          { t: 'I [opened] my backpack and asked them to come in.', also: [], silly: ['ate', 'lost'], ja: 'あけた', lost: [0, .27, .91, 1.12, 2.16, 2.31, 2.86, 3.14, 3.3, 3.64], full: [0, .27, .73, .91, 1.91, 2.09, 2.47, 2.72, 2.87, 3.13] }],
+        whole: { t: 'My backpack is heavier now, but nobody has to walk home alone.', parts: [2, 3, 2, 3, 2], at: [0, .36, 1.02, 1.21, 1.62, 2.32, 2.46, 3.12, 3.37, 3.47, 3.8, 4.05], end: 4.65 },
+        thanks: { t: "There's room for yours, too.", at: [0, .29, .71, .88, 1.42] } },
     },
   };
   const LINES = {

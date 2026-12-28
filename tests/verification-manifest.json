@@ -868,7 +868,7 @@
     {
       "path": "tests/grimmerglen-daydream.test.cjs",
       "status": "verify",
-      "reason": "Marietta's daydreams: every line has its times and pieces, every word (also the silly ones) does something, pictures and files are there, daydreams come first and leave nothing in the rooms, each step is saved as one of the three, and her voice is never cut: a second line waits, and the buttons and the intro cannot stop it."
+      "reason": "Marietta's daydreams: every line has its times and pieces, every word (also the silly ones) does something, each memory has a word search or a small task, pictures and files are there, daydreams come first and leave nothing in the rooms, each step is saved as one of the three, and her voice is never cut: a second line waits, and the buttons and the intro cannot stop it."
     },
     {
       "path": "tests/wanderer-one-per-game.test.cjs",

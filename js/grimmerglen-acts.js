@@ -121,6 +121,86 @@
       };
       return { ACT, WHOLE };
     },
+
+    banner(G) {
+      const { $, sp, wait, put, pose, drop, mid, move, hop, birth, bubble, burst, spark, glow, face, view, Sound } = G;
+      const lift = () => put('t', 'banner', 38, .34, { up: .36 }), high = () => { if (!sp.t) lift(); sp.t.style.bottom = 'calc(var(--kb) + var(--size)*.8)'; sp.t.style.left = '40%'; };
+      const flutter = n => move('t', [{ transform: 'rotate(-5deg)' }, { transform: 'rotate(5deg) scale(1.04)' }], 420, { iterations: n, direction: 'alternate' });
+      const under = async (img, size) => { put('x', img, 60, size); await birth('x'); await move('u', [NONE, { transform: 'translateY(-38%)', offset: .4 }, { transform: 'translateY(-12%) scale(1.05,.93)' }, NONE], 1100); pose('u', 'jamariko2'); await wait(500); pose('u', 'jamariko1'); };
+      const room = async () => { const s = Math.min(innerWidth, innerHeight) * .5, b = bubble('room_04', s, innerWidth * .5, innerHeight * .4); b.firstChild.style.filter = 'hue-rotate(-82deg) saturate(1.5)'; glow(.5, .5, .5); await wait(1700); burst(b); };
+      const ACT = {
+        ...things(G), ...hers(G),
+        async banner() { if (G.level === 'case') { put('t', 'banner', 54, .5); await birth('t'); await move('u', [NONE, { transform: 'translate(-20%,-45%)', offset: .45 }, { transform: 'translate(-14%,4%) scale(1.06,.92)' }, { transform: 'translate(-14%,0)' }], 1100, { fill: 'forwards' }); Sound.play('tok'); pose('u', 'jamariko2'); await wait(700); pose('u', 'jamariko1'); } else { lift(); await birth('t'); } }, async flag() { await ACT.banner(); },
+        async bear() { if (G.level === 'case') await under('bear', .7); else await things(G).bear(); }, async book() { await under('book', .4); },
+        async hung() { high(); Sound.play('appear', .5); await wait(600); const [x, y] = mid('t'); spark(x, y, 50, 1.6); await flutter(4); }, async put() { await ACT.hung(); },
+        async ate() { if (!sp.t) lift(); Sound.play('tok'); await move('t', [NONE, { transform: 'translate(-70%,20%) scale(.6)', offset: .5 }, { transform: 'translate(-120%,40%) scale(.05)' }], 1100); face(3); await move('m', [NONE, { transform: 'scale(1.12,.94)' }, NONE], 300, { iterations: 3 }); },
+        async lost() { if (!sp.t) lift(); Sound.play('step'); await move('t', [NONE, { transform: 'translate(180%,-140%) rotate(260deg)', opacity: 0 }], 1300, { fill: 'forwards' }); await wait(300); await move('t', [{ opacity: 0 }, { opacity: 1 }], 400, { fill: 'forwards' }); },
+        async planted() { if (!sp.t) lift(); await move('t', [NONE, { transform: 'translateY(150%) scaleY(.1)', offset: .4 }, { transform: 'translateY(150%) scaleY(.1)', offset: .55 }, { transform: 'translateY(20%) scale(1.2)', offset: .85 }, NONE], 2400); const [x, y] = mid('t'); spark(x, y, 40, 1.5); },
+        async painted() { if (!sp.t) put('t', 'banner', 54, .5); for (let i = 0; i < 4; i++) { const r = sp.u.getBoundingClientRect(), a = i / 4 * 6.3; spark(r.left + r.width * (.5 + .5 * Math.cos(a)), r.top + r.height * (.5 + .4 * Math.sin(a)), 24, 1.1); Sound.play('n' + i, .7); await move('t', [{ filter: `hue-rotate(${i * 60}deg)` }, { filter: `hue-rotate(${i * 60 + 60}deg)` }], 420); } }, async drew() { await ACT.painted(); },
+        room, bedroom: room,
+      };
+      const WHOLE = {
+        async starter() { high(); view('scale(1.1)'); face(4); hop('m', 2, 10); hop('u', 2, 4); flutter(7); for (let i = 0; i < 4; i++) { spark(innerWidth * (.3 + i * .14), innerHeight * (.25 + (i % 2) * .1), 26, 1.3); await wait(550); } view(); },
+        async case() { drop('t'); await wait(300); const e = put('h2', 'banner', 36, 1); e.style.zIndex = 1; await birth('h2'); await move('u', [NONE, { transform: 'translateX(60%)' }], 700, { fill: 'forwards' }); const hole = put('h1', 'jamariko1', 45, .42, { up: .22 }); hole.style.zIndex = 2; hole.querySelector('img').style.filter = 'brightness(0) opacity(.72)'; Sound.play('tok', .8); face(3); await hop('m', 2, 8); pose('u', 'jamariko2'); await wait(900); await move('u', [{ transform: 'translateX(60%)' }, NONE], 500, { fill: 'forwards' }); },
+        async deep() { $('eve').animate([{ opacity: 0 }, { opacity: .72, offset: .2 }, { opacity: .72, offset: .8 }, { opacity: 0 }], 5200); high(); face(1); await wait(1200); flutter(9); for (let i = 0; i < 3; i++) { Sound.play('n' + (i * 2 + 1), .5); const [x, y] = mid('t'); spark(x, y, 18, 1.2); await wait(750); } face(4); await wait(700); },
+      };
+      return { ACT, WHOLE };
+    },
+
+    pillow(G) {
+      const { $, sp, wait, put, pose, drop, mid, move, hop, birth, bubble, burst, spark, glow, face, view, Sound } = G;
+      const lift = () => put('t', 'pillow', 40, .36), nap = async () => { face(1); await move('m', [NONE, { transform: 'translate(24%,-6%) rotate(78deg)', offset: .2 }, { transform: 'translate(24%,-6%) rotate(78deg) scale(1.05,.97)', offset: .5 }, { transform: 'translate(24%,-6%) rotate(78deg)', offset: .85 }, NONE], 2900); };
+      const onHim = async () => { face(1); await move('m', [NONE, { transform: 'translateX(34%) rotate(17deg)', offset: .3 }, { transform: 'translateX(34%) rotate(19deg)', offset: .8 }, NONE], 2600); };
+      const leans = async () => { await move('u', [NONE, { transform: 'translateX(-46%) rotate(-24deg)', offset: .3 }, { transform: 'translateX(-46%) rotate(-26deg)', offset: .75 }, NONE], 2300); };
+      const station = async () => { Sound.play('train', .8); const s = Math.min(innerWidth, innerHeight) * .42, b = bubble('room_03', s, innerWidth * .56, innerHeight * .4); b.firstChild.style.objectPosition = '78%'; await wait(1600); burst(b); };
+      const ACT = {
+        ...things(G), ...hers(G), train: station,
+        async pillow() { if (G.level === 'starter') { lift(); await birth('t'); } else if (G.level === 'case') await leans(); else { put('x', 'pillow', 46, .36); await birth('x'); await hop('x', 2, 10); } }, async bed() { await leans(); },
+        async banner() { put('x', 'banner', 46, .5); await birth('x'); await leans(); }, async backpack() { put('x', 'backpack', 46, .5); await birth('x'); await leans(); },
+        slept: nap, rested: G.level === 'deep' ? onHim : nap, put: onHim, laid: onHim,
+        async ran() { Sound.play('step', .7); await move('m', [NONE, { transform: 'translate(90%,-12%)' }, { transform: 'translate(190%,0) ' }, { transform: 'translate(190%,0) scaleX(-1)' }, { transform: 'translate(80%,-12%) scaleX(-1)' }, NONE], 1700); },
+        async danced() { if (G.level !== 'case') return hers(G).danced(); for (let i = 0; i < 6; i++) { pose('u', 'chillicothe' + 'AB'[i % 2]); await hop('u', 1, 6); } pose('u', 'chillicothe1'); },
+        async read() { put('x', 'book', 52, .34); await birth('x'); await move('u', [NONE, { transform: 'rotate(-6deg)' }, { transform: 'rotate(5deg)' }, NONE], 1700); },
+        async snored() { Sound.play('snore', 1); for (let i = 0; i < 5; i++) spark(innerWidth * (.4 + i * .11), innerHeight * .86, 12, 1.3); await move('u', [NONE, { transform: 'rotate(4deg) scale(1.05,1.03)', offset: .45 }, { transform: 'rotate(-2deg) scale(.98,.99)' }], 2100); },
+        async friend() { pose('u', 'chillicothe2'); const r = sp.u.getBoundingClientRect(); for (let i = 0; i < 4; i++) { spark(r.left - r.width * .25, r.top + r.height * .4, 22, .7); await wait(420); } pose('u', 'chillicothe1'); },
+        async dropped() { face(5); await move('m', [NONE, { transform: 'translate(20%,6%) rotate(64deg)', offset: .15 }, { transform: 'translate(20%,3%) rotate(60deg)', offset: .3 }, { transform: 'translate(20%,6%) rotate(64deg)', offset: .7 }, NONE], 1700); Sound.play('tok', .7); },
+        async hid() { sp.m.style.zIndex = 0; await move('m', [NONE, { transform: 'translateX(125%)', offset: .3 }, { transform: 'translateX(100%)', offset: .5 }, { transform: 'translateX(125%)', offset: .7 }, NONE], 2600); sp.m.style.zIndex = ''; },
+      };
+      const WHOLE = {
+        async starter() { $('eve').animate([{ opacity: 0 }, { opacity: .55 }, { opacity: 0 }], 4200); face(5); await wait(500); put('h1', 'bear', 46, 1.5); sp.m.style.zIndex = 1; await birth('h1'); face(4); await hop('h1', 2, 4); await move('h1', [NONE, { transform: 'rotate(-7deg)' }, { transform: 'rotate(6deg)' }, NONE], 1300); },
+        async case() { Sound.play('snore', .7); face(1); await move('u', [NONE, { transform: 'rotate(5deg) scale(1.04)' }, NONE], 2000); const [x, y] = mid('u'); spark(x, y - 60, 50, 1.4); face(4); await wait(500); },
+        async deep() { $('eve').animate([{ opacity: 0 }, { opacity: .6, offset: .3 }, { opacity: .6, offset: .75 }, { opacity: 0 }], 4600); face(1); await move('u', [NONE, { transform: 'rotate(-3deg)' }, NONE], 1900); pose('u', 'chillicothe2'); const [x, y] = mid('u'); spark(x, y - 40, 40, 1); await wait(1500); pose('u', 'chillicothe1'); face(5); await wait(500); },
+      };
+      return { ACT, WHOLE };
+    },
+
+    backpack(G) {
+      const { $, sp, wait, put, pose, drop, mid, move, hop, birth, bubble, burst, spark, face, view, Sound } = G;
+      const pack = () => put('t', 'backpack', 40, .52), it = async (size, left = 62) => { put('u', 'gorogui1', left, size); await birth('u'); };
+      const inside = () => { const [x, y] = mid('t'); spark(x, y, 34, 1.2); return hop('t', 2, 8); };
+      const far = async (img, at) => { const s = Math.min(innerWidth, innerHeight) * .42, b = bubble(img, s, innerWidth * .56, innerHeight * .4); b.firstChild.style.objectPosition = at; await wait(1600); burst(b); };
+      const jump = async way => { if (!sp.t) pack(); Sound.play('step', .7); await hop('t', 1, 10); if (sp.u) drop('u'); await wait(60); put('u', 'gorogui1', 62, .46); await move('u', way, 1200); await hop('u', 2, 10); };
+      const raps = async () => { if (!sp.t) pack(); for (let i = 0; i < 3; i++) { Sound.play('knock', .9); await move('t', [NONE, { transform: 'rotate(-5deg)' }, { transform: 'rotate(5deg)' }, NONE], 330); await wait(260); } };
+      const ARC = [{ transform: 'translate(-150%,30%) scale(.1)', opacity: 0 }, { transform: 'translate(-70%,-90%) scale(1.1)', opacity: 1, offset: .5 }, NONE];
+      const ACT = {
+        ...things(G), ...hers(G),
+        async backpack() { pack(); await birth('t'); await inside(); }, async bag() { await ACT.backpack(); },
+        async library() { await far('room_06', '92%'); }, async train() { Sound.play('train', .8); await far('room_03', '78%'); },
+        async jumped() { await jump(ARC); }, async flew() { await jump([ARC[0], { transform: 'translate(-60%,-150%) scale(1)', opacity: 1, offset: .5 }, NONE]); }, async hopped() { await jump(ARC); }, async popped() { Sound.play('pop', .7); await jump(ARC); }, async ran() { await jump([ARC[0], { transform: 'translate(-60%,0) scale(1)', opacity: 1, offset: .6 }, NONE]); },
+        async slept() { await jump(ARC); await move('u', [NONE, { transform: 'rotate(84deg) translateY(20%)', offset: .25 }, { transform: 'rotate(84deg) translateY(20%) scale(1.05)', offset: .7 }, NONE], 1800); },
+        async read() { if (G.level === 'starter') await jump(ARC); else if (!sp.t) pack(); put('x', 'book', 54, .32); await birth('x'); await move(G.level === 'starter' ? 'u' : 't', [NONE, { transform: 'rotate(-6deg)' }, { transform: 'rotate(6deg)' }, NONE], 1500); },
+        knock: raps, tap: raps, async call() { await raps(); await it(.4, 56); drop('u'); }, async swim() { if (!sp.t) pack(); await move('t', [NONE, { transform: 'translate(60%,-20%) rotate(14deg)' }, { transform: 'translate(130%,10%) rotate(-14deg)' }, { transform: 'translate(60%,-20%) rotate(10deg)' }, NONE], 2300); },
+        async shadow() { const e = put('h1', 'm1', 12, .7); sp.m.style.zIndex = 1; const i = e.querySelector('img'); i.style.filter = 'brightness(0) opacity(.5) blur(3px)'; await move('h1', [{ transform: 'scale(1,.4) skewX(-30deg)' }, { transform: 'scale(1.25,1.35) skewX(-16deg)' }], 1100, { fill: 'forwards' }); await it(.8, 60); },
+        async opened() { if (!sp.t) pack(); if (!sp.u) await it(.8, 62); await move('t', [NONE, { transform: 'scale(1.25,1.12)' }, NONE], 600); Sound.play('back', .7); await move('u', [NONE, { transform: 'translate(-90%,10%) scale(.15)', opacity: 0 }], 1100, { fill: 'forwards' }); drop('u'); await inside(); },
+        async ate() { if (!sp.t) pack(); Sound.play('tok'); await move('t', [NONE, { transform: 'translate(-60%,-10%) scale(.6)', offset: .5 }, { transform: 'translate(-110%,-20%) scale(.05)' }], 1100); face(3); await move('m', [NONE, { transform: 'scale(1.12,.94)' }, NONE], 300, { iterations: 3 }); }, async lost() { if (!sp.t) pack(); face(5); await move('t', [NONE, { transform: 'translate(200%,-120%) rotate(300deg)', opacity: 0 }], 1200); },
+      };
+      const WHOLE = {
+        async starter() { if (!sp.t) pack(); if (!sp.u) await it(.46); view('scale(1.12)'); await move('u', [NONE, { transform: 'translate(-20%,-30%)', offset: .4 }, { transform: 'translate(-30%,52%) scale(.8)' }], 1000, { fill: 'forwards' }); await move('u', [{ transform: 'translate(-30%,52%) scale(.8)' }, { transform: 'translate(-30%,34%) scale(.8)' }], 600, { iterations: 3, direction: 'alternate' }); view(); face(4); },
+        async case() { if (!sp.t) pack(); await it(1.05); face(5); await wait(800); face(4); for (let i = 0; i < 3; i++) { const [x, y] = mid('u'); spark(x, y, 26, 1); Sound.play('n' + i * 2, .7); await move('u', [{ transform: `scale(${1 - i * .24})` }, { transform: `scale(${.76 - i * .24})` }], 650, { fill: 'forwards' }); } await wait(400); },
+        async deep() { if (!sp.t) pack(); $('eve').animate([{ opacity: 0 }, { opacity: .6, offset: .3 }, { opacity: .6, offset: .75 }, { opacity: 0 }], 5200); await inside(); await it(.62, 64); for (let i = 0; i < 6; i++) { pose('m', i % 2 ? 'mwb' : 'mwa'); hop('t', 1, 4); hop('u', 1, 6); await hop('m', 1, 4); } face(4); await wait(300); },
+      };
+      return { ACT, WHOLE };
+    },
   };
   root.GrimmerglenActs = Object.freeze(ACTS);
 })(typeof window !== 'undefined' ? window : globalThis);

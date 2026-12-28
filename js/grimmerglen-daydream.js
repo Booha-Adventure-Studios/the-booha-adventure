@@ -1,6 +1,6 @@
 /* A daydream of Marietta's, played over the garden: she remembers a place out loud and loses words, Booha
    walks to the one place without color, the player brings the words back, and each word appears.
-   Her lines: js/grimmerglen-stories.js. What each word does: js/grimmerglen-acts.js. Sound: js/grimmerglen-sound.js. Look: theme/grimmerglen-daydream.css.
+   Her lines: js/grimmerglen-stories.js. What each word does: js/grimmerglen-acts.js. Small tasks: js/grimmerglen-tasks.js. Sound: js/grimmerglen-sound.js. Look: theme/grimmerglen-daydream.css.
      GrimmerglenDaydream.has(type)
        .play({ type, tier: 'start'|'case'|'deep', from: steps already done (0 to 2), tune() -> the garden's music now, rooms, booha, dance,
                onStep() when a step is done, kept() -> are all three saved? }) -> 'done' | 'left' | 'failed' (nothing was played)
@@ -11,18 +11,18 @@
   const STORIES = root.GrimmerglenStories, HOME = 'assets/img/grimmerglen/', GARDEN = 9;      // rooms 01 to 09 are the walk
   const wait = ms => new Promise(r => setTimeout(r, ms)), pickOne = a => a[Math.floor(Math.random() * a.length)];
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const has = type => !!(STORIES && STORIES.MEMORIES[type] && root.GrimmerglenActs && root.GrimmerglenActs[type] && root.GrimmerglenSound && root.BoohaKeys);
+  const has = type => !!(STORIES && STORIES.MEMORIES[type] && root.GrimmerglenActs && root.GrimmerglenActs[type] && root.GrimmerglenTasks && root.GrimmerglenSound && root.BoohaKeys);
   let met = false, open = null;
 
   /* Pictures. The ones listed under TRIM have wide empty edges: cut once, in memory. */
   const M_ = name => `${HOME}marietta/marietta_${name}.webp`, THING = name => `${HOME}collectibles/${name}.webp`, svg = (w, h, body) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`);
-  const FILES = { m1: M_('idle'), m3: M_('laugh'), m5: M_('lost'), mtalk: M_('talk'), mblink: M_('blink'), mwa: M_('walk_a'), mwb: M_('walk_b'), mda: M_('dance_a'), mdb: M_('dance_b'), mdc: M_('dance_c'), mdd: M_('dance_d'), shoe: HOME + 'friends/shoe.webp', utsuroba: 'assets/img/utsuroba/room_05.webp',
+  const FILES = { m1: M_('idle'), m3: M_('laugh'), m5: M_('lost'), mtalk: M_('talk'), mblink: M_('blink'), mwa: M_('walk_a'), mwb: M_('walk_b'), mda: M_('dance_a'), mdb: M_('dance_b'), mdc: M_('dance_c'), mdd: M_('dance_d'), shoe: HOME + 'friends/shoe.webp', chilliSleep: HOME + 'friends/chillicothe_sleep.webp', chilliWake: HOME + 'friends/chillicothe_wake.webp', utsuroba: 'assets/img/utsuroba/room_05.webp',
     // light in the shape of a door, and an empty page
     door: svg(300, 480, '<defs><radialGradient id="a" cx=".5" cy=".62" r=".7"><stop offset="0" stop-color="#fffdf2"/><stop offset=".45" stop-color="#ffe9a8"/><stop offset="1" stop-color="#ff9fc2"/></radialGradient><filter id="b" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="13"/></filter></defs><path d="M50 450V160a100 100 0 0 1 200 0v290z" fill="#ffd9ea" filter="url(#b)"/><path d="M62 448V162a88 88 0 0 1 176 0v286z" fill="url(#a)" stroke="#fff7dd" stroke-width="7"/><circle cx="212" cy="300" r="8" fill="#d9799f"/>'),
     page: svg(150, 200, '<path d="M8 12q66-14 132 2l4 172q-70 12-138 2z" fill="#fffdf6" stroke="#e8d9c4" stroke-width="3"/><path d="M28 50q46-6 92 1M28 78q46-6 92 1M28 106q46-6 92 1" stroke="#efe4d4" stroke-width="3" fill="none"/>') };
-  const TRIM = { ticket: THING('ticket'), pillow: THING('pillow'), bear: THING('teddy_bear'), ball: THING('ball'), cup: THING('to_go_coffee_cup'), book: THING('book') };
-  const FACES = { uhibon: 'wanderers/uhibon', columbus: 'wanderers/columbus', october: 'wanderers/october_moriyama', bryan: 'drifters/bryan_harper' }, DANCERS = ['uhibon', 'columbus', 'october'];
-  DANCERS.forEach(who => { FILES[who + 'A'] = `${HOME}friends/${who}_dance_a.webp`; FILES[who + 'B'] = `${HOME}friends/${who}_dance_b.webp`; }); Object.keys(FACES).forEach(who => { TRIM[who + '1'] = `assets/img/${FACES[who]}-1.webp`; TRIM[who + '2'] = `assets/img/${FACES[who]}-2.webp`; });
+  const TRIM = { ticket: THING('ticket'), pillow: THING('pillow'), bear: THING('teddy_bear'), ball: THING('ball'), cup: THING('to_go_coffee_cup'), book: THING('book'), banner: THING('banner'), backpack: THING('backpack') };
+  const FACES = { uhibon: 'wanderers/uhibon', columbus: 'wanderers/columbus', october: 'wanderers/october_moriyama', jamariko: 'wanderers/jamariko', chillicothe: 'wanderers/chillicothe', bryan: 'drifters/bryan_harper' }, DANCERS = ['uhibon', 'columbus', 'october', 'jamariko', 'chillicothe', 'gorogui'];
+  DANCERS.forEach(who => { FILES[who + 'A'] = `${HOME}friends/${who}_dance_a.webp`; FILES[who + 'B'] = `${HOME}friends/${who}_dance_b.webp`; }); ['1', '2'].forEach(n => { FILES['gorogui' + n] = `${HOME}friends/gorogui_dance_${n === '1' ? 'a' : 'b'}.webp`; }); Object.keys(FACES).forEach(who => { TRIM[who + '1'] = `assets/img/${FACES[who]}-1.webp`; TRIM[who + '2'] = `assets/img/${FACES[who]}-2.webp`; });
   const cut = {}; for (let i = 1; i <= GARDEN; i++) FILES['room_0' + i] = `${HOME}room_0${i}.webp`;
   const pic = name => cut[name] || FILES[name] || TRIM[name];
   const fetched = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('no picture ' + src)); i.src = src; });
@@ -47,7 +47,7 @@
 
   function stagePlay(o, finish) {
   const Sound = root.GrimmerglenSound, BoohaKeys = root.BoohaKeys, memory = o.type, M = STORIES.MEMORIES[memory], level = o.tier === 'start' ? 'starter' : o.tier, D = M[level], LINES = STORIES.LINES, V = part => `${M.folder}/${level}-${part}`;
-  const from = Math.max(0, Math.min(2, o.from || 0)), search = !!M.search && level !== 'deep' && !from;
+  const from = Math.max(0, Math.min(2, o.from || 0)), search = !!M.search && level !== 'deep' && !from, task = !from && M.task && root.GrimmerglenTasks[M.task];
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const el = document.createElement('div'); el.id = 'grimmerglen-daydream'; el.innerHTML = PAGE; document.body.appendChild(el);
   const parts = {}; el.querySelectorAll('[data-id]').forEach(e => { parts[e.dataset.id] = e; }); parts.view = el.querySelector('.view'); parts.room = el; const $ = id => parts[id];
@@ -117,23 +117,26 @@
   const START = { left: [560, 560], right: [980, 560], up: [768, 440], down: [768, 640] }, TURN = { right: '45deg', down: '135deg', left: '225deg', up: '315deg' };
   let here = '', armed = false, busyDoor = false, items = [], onRoom = null, onItem = null;
   function drawWays(gold) { layer.querySelectorAll('.way').forEach(e => e.remove()); Object.entries(WAYS[here] || {}).forEach(([dir, [to, x, y]]) => { const e = document.createElement('button'); e.className = 'way' + (gold === dir ? ' gold' : ''); e.setAttribute('aria-label', 'Go ' + dir); e.dataset.dir = dir; e.style.setProperty('--r', TURN[dir]); e._x = x; e._y = y; e.onclick = ev => { ev.stopPropagation(); walker.to = [x, y]; walker.word = false; armed = true; }; layer.appendChild(e); }); pin(); }
-  function pin() { layer.querySelectorAll('.way,.wd').forEach(e => { const [x, y] = at(e._x, e._y); e.style.left = x + 'px'; e.style.top = y + 'px'; }); }
+  function pin() { layer.querySelectorAll('.way,.wd,.prop,.sign').forEach(e => { const [x, y] = at(e._x, e._y); e.style.left = x + 'px'; e.style.top = y + 'px'; if (e._h) e.style.height = e._h * box.s + 'px'; }); }
   function walkOn(room, x, y) { walker.on = true; walker.x = x; walker.y = y; walker.to = null; here = room; armed = false; layer.hidden = false; boo.style.display = 'block'; drawWays(); fit(); pin(); }
-  function walkOff() { walker.on = false; layer.hidden = true; boo.style.display = 'none'; layer.innerHTML = ''; items = []; onRoom = onItem = null; fit(); }
-  layer.onclick = e => { if (busyDoor) return; walker.word = false; walker.to = [(e.clientX - box.l) / box.s, (e.clientY - box.t) / box.s]; };
-  listen('keydown', e => { const d = { ArrowLeft: [-160, 0], ArrowRight: [160, 0], ArrowUp: [0, -160], ArrowDown: [0, 160] }[e.key]; if (d && walker.on && !busyDoor) { e.preventDefault(); walker.word = false; walker.to = [walker.x + d[0], walker.y + d[1]]; } });
+  function walkOff() { walker.on = false; ticker = press = floor = null; frozen = tasking = false; boo.style.filter = ''; layer.hidden = true; boo.style.display = 'none'; layer.innerHTML = ''; items = []; onRoom = onItem = null; fit(); }
+  layer.onclick = e => { if (busyDoor || press) return; walker.word = false; walker.to = [(e.clientX - box.l) / box.s, (e.clientY - box.t) / box.s]; };
+  listen('keydown', e => { const d = { ArrowLeft: [-160, 0], ArrowRight: [160, 0], ArrowUp: [0, -160], ArrowDown: [0, 160] }[e.key]; if (d && walker.on && !busyDoor && !press) { e.preventDefault(); walker.word = false; walker.to = [walker.x + d[0], walker.y + d[1]]; } });
   async function through(dir) {
     const [to] = WAYS[here][dir]; busyDoor = true; walker.to = null; Sound.play('step', .7); const v = $('view'), t = turn; if (v.animate) await v.animate([{ opacity: 1 }, { opacity: 0 }], 260).finished.catch(() => {}); if (t !== turn) { busyDoor = false; return; }
     place(to, to !== M.room); const [x, y] = START[BACK[dir]]; walkOn(to, x, y); if (v.animate) v.animate([{ opacity: 0 }, { opacity: 1 }], 420); busyDoor = false; if (onRoom) onRoom(to);
   }
+  let tasking = false, ticker = null, press = null, frozen = false, floor = null;      // for the small tasks: a step each frame, press and hold, a camera that stands still, one line to walk on
+  layer.addEventListener('pointerdown', e => { if (press) { e.preventDefault(); press(true); } }); ['pointerup', 'pointercancel', 'blur'].forEach(type => listen(type, () => { if (press) press(false); }));
+  listen('keydown', e => { if (press && !e.repeat && /^(Arrow|\s$)/.test(e.key)) { e.preventDefault(); press(true); } }); listen('keyup', e => { if (press && /^(Arrow|\s$)/.test(e.key)) press(false); });
   function stepWalk(now, dt) {
-    if (!walker.on) return; let lean = 0;
-    if (walker.to && !busyDoor) { const x = Math.max(110, Math.min(1430, walker.to[0])), y = Math.max(230, Math.min(930, walker.to[1])), dx = x - walker.x, dy = y - walker.y, d = Math.hypot(dx, dy), v = 7 * dt; if (d <= v) { walker.x = x; walker.y = y; walker.to = null; } else { walker.x += dx / d * v; walker.y += dy / d * v; lean = dx / d * 8; } }
+    if (!walker.on) return; let lean = 0; if (ticker) ticker(dt); if (floor != null) { walker.y = floor; if (walker.to) walker.to[1] = floor; }
+    if (walker.to && !busyDoor) { const x = Math.max(110, Math.min(1430, walker.to[0])), y = Math.max(230, Math.min(960, walker.to[1])), dx = x - walker.x, dy = y - walker.y, d = Math.hypot(dx, dy), v = 7 * dt; if (d <= v) { walker.x = x; walker.y = y; walker.to = null; } else { walker.x += dx / d * v; walker.y += dy / d * v; lean = dx / d * 8; } }
     if (!busyDoor) {
       const near = Object.entries(WAYS[here]).find(([, w]) => Math.hypot(w[1] - walker.x, w[2] - walker.y) < 52); if (!walker.to) walker.word = false; if (!near) armed = true; else if (armed && !walker.word) { through(near[0]); return; }
       items.slice().forEach(i => { if (Math.hypot(i.x - walker.x, i.y - walker.y) < 92 && onItem) { items.splice(items.indexOf(i), 1); onItem(i); } });
     }
-    if (W * box.s > innerWidth) { const l = Math.max(innerWidth - W * box.s, Math.min(0, innerWidth / 2 - walker.x * box.s)); if (Math.abs(l - box.l) > .5) { box.l += (l - box.l) * Math.min(1, .12 * dt); ['pale', 'bright'].forEach(id => { $(id).style.left = box.l + 'px'; }); pin(); } }
+    if (W * box.s > innerWidth && !frozen) { const l = Math.max(innerWidth - W * box.s, Math.min(0, innerWidth / 2 - walker.x * box.s)); if (Math.abs(l - box.l) > .5) { box.l += (l - box.l) * Math.min(1, .12 * dt); ['pale', 'bright'].forEach(id => { $(id).style.left = box.l + 'px'; }); pin(); } }
     const [x, y] = at(walker.x, walker.y); boo.style.transform = `translate(${x - boo.offsetWidth / 2}px,${y - boo.offsetHeight * .62 + (calm ? 0 : Math.sin(now / 230) * 5)}px) rotate(${lean}deg)`;
   }
   function wayTo(room) { const from = {}, q = [here]; from[here] = null; while (q.length) { const r = q.shift(); Object.entries(WAYS[r]).forEach(([d, [to]]) => { if (!(to in from)) { from[to] = [r, d]; q.push(to); } }); } let r = room, d = null; while (from[r]) { d = from[r][1]; r = from[r][0]; } return d; }
@@ -324,9 +327,24 @@
     await tell('find', t, { face: 2 }); if (search) await tell('catch', t, { face: 2 }); const r = b.getBoundingClientRect(), small2 = Math.max(64, Math.min(innerWidth, innerHeight) * .13), w = $('want'); w.innerHTML = ''; const keep = bubble(M.room, small2, 0, 0); Object.assign(keep.firstChild.style, { objectPosition: M.look[0], transform: 'scale(1.7)', transformOrigin: M.look[1] }); keep.getAnimations && keep.getAnimations().forEach(a => a.cancel()); w.appendChild(keep); keep.style.opacity = 0; const q = keep.getBoundingClientRect();
     b.getAnimations && b.getAnimations().forEach(a => a.cancel()); if (b.animate) await live(b.animate([{ transform: 'none' }, { transform: `translate(${q.left + q.width / 2 - r.left - r.width / 2}px,${q.top + q.height / 2 - r.top - r.height / 2}px) scale(${q.width / r.width})` }], { duration: 900, easing: 'ease-in-out', fill: 'forwards' }).finished, t); keep.style.opacity = 1; b.remove();
   }
+  /* What a small task may use (js/grimmerglen-tasks.js). Places are in room units, 1536 by 1024. */
+  function stageForTask(take, ps, got, t) {
+    const add = (cls, x, y, h, html) => { const e = document.createElement('div'); e.className = cls; e.innerHTML = html; e._x = x; e._y = y; e._h = h; layer.appendChild(e); pin(); return e; };
+    return {
+      ps, level, walker, Sound, wait, calm, shuffle, pick: pickOne, live: p => live(p, t),
+      view: () => ({ l: Math.max(0, -box.l / box.s), r: Math.min(W, (innerWidth - box.l) / box.s), t: Math.max(0, -box.t / box.s), b: Math.min(H, (innerHeight - box.t) / box.s) }),
+      say(en, ja) { if (level === 'deep' || !got.size) show(en); else bar(ps, got, ja); small(ja); },
+      prop: (img, x, y, h, { cls = '' } = {}) => add('prop ' + cls, x, y, h, `<img src="${pic(img)}" alt="">`), pose: (e, img) => { e.firstChild.src = pic(img); },
+      word: (p, x, y, low) => add('wd' + (low ? ' low' : '') + (level === 'deep' ? ' light' : ''), x, y, 0, `<b>${level === 'deep' ? '&nbsp;' : p.bare}</b>`), sign: (text, x, y) => add('sign', x, y, 0, text),
+      move: (e, x, y) => { e._x = x; e._y = y; const [l, q] = at(x, y); e.style.left = l + 'px'; e.style.top = q + 'px'; },
+      take: (p, x, y, e) => take({ x, y, e, p }), spark: (x, y, n, power) => { const [l, q] = at(x, y); spark(l, q, n, power); },
+      tick: fn => { ticker = fn; }, press: fn => { press = fn; }, camera: on => { frozen = !on; }, floor: y => { floor = y; },
+      halo: (n, beat) => { boo.style.filter = n ? `drop-shadow(0 0 ${6 + n * 14 + beat * 26}px rgba(255,205,80,${Math.min(1, .25 + n * .75)}))` : ''; },
+    };
+  }
   /* ── Booha looks for the one place without color ── */
   async function travel(level, t) {
-    const end = M.room, ps = search ? pieces() : [], got = new Set(), hunt = ps.length > 0, spot = {}; let ok, late = 0; const done = new Promise(r => { ok = r; });
+    const end = M.room, ps = search || task ? pieces() : [], got = new Set(), hunt = search, spot = {}; let ok, late = 0; const done = new Promise(r => { ok = r; });
     if (hunt) { const mixed = shuffle(ps), rooms = hide(ps.length - 1, end); mixed.forEach((p, i) => { spot[i < rooms.length ? rooms[i] : end] = { p, at: null }; }); }
     const left = () => ps.length - got.size, note = () => (left() > 1 ? `あと ${left()}つ。いろんな ばしょを さがそう。` : 'さいごの ひとつは、いろの ない ばしょに あるよ。');
     walkOn('room_01', 768, 640); const [x, y] = at(768, 640); spark(x, y, 40, 1.4); Sound.play('appear', .5); hop('m', 2, 8);
@@ -334,18 +352,21 @@
     const goal = () => { const r = Object.keys(spot).filter(k => k !== end || left() === 1); return r.length ? r.sort((a, b) => far(here, a) - far(here, b))[0] : end; };
     const help = () => { clearTimeout(late); late = setTimeout(() => { if (t !== turn || !walker.on || here === 'empty') return; const g = goal(); if (g !== here) drawWays(wayTo(g)); }, 9000); };
     const lay = () => { const h = spot[here]; if (!h) return; const e = document.createElement('div'); e.className = 'wd'; e.innerHTML = '<b></b>'; e.firstChild.textContent = h.p.bare; h.at = nook(); [e._x, e._y] = h.at; e.onclick = ev => { ev.stopPropagation(); walker.to = [e._x, e._y]; walker.word = true; }; layer.appendChild(e); items.push({ x: e._x, y: e._y, e, p: h.p }); pin(); };
-    const comes = async () => {                    // she walks in while she says it
+    const comes = async () => {                    // she walks in while she says it; Booha makes room
+      if (at(walker.x, 0)[0] < innerWidth * .5) walker.to = [(innerWidth * .66 - box.l) / box.s, Math.min(walker.y, 640)];
       const m = put('m', 'mwa', -46, .78); await live(wait(60), t); m.style.transition = 'left 2.2s linear,height .45s,bottom .45s,opacity .5s'; m.style.left = '3%'; const v = Sound.say('follow'); for (let i = 0; i < 9; i++) { pose('m', i % 2 ? 'mwb' : 'mwa'); move('m', [{ transform: 'none' }, { transform: 'translateY(-4%) rotate(2deg)' }, { transform: 'none' }], 240); await live(wait(245), t); } m.style.transition = ''; face(1); breathe('m'); await live(v.done, t); };
     let walkIn = null;
-    onItem = i => { got.add(i.p.k); delete spot[here]; const r = i.e.getBoundingClientRect(); spark(r.left + r.width / 2, r.top + r.height / 2, 30, 1.3); Sound.play('pick', .8); i.e.remove(); bar(ps, got, left() ? note() : ''); const e = cap.querySelector(`[data-k="${i.p.k}"]`), q = e.getBoundingClientRect(); if (i.e.animate) { const f = i.e.cloneNode(true); f.style.zIndex = 12; $('room').appendChild(f); f.style.left = r.left + r.width / 2 + 'px'; f.style.top = r.top + r.height / 2 + 'px'; e.style.opacity = 0; f.animate([{ transform: 'translate(-50%,-50%)' }, { transform: `translate(calc(-50% + ${q.left + q.width / 2 - r.left - r.width / 2}px),calc(-50% + ${q.top + q.height / 2 - r.top - r.height / 2}px))` }], { duration: 650, easing: 'ease-in-out', fill: 'forwards' }); setTimeout(() => { f.remove(); e.style.opacity = 1; spark(q.left + q.width / 2, q.top + q.height / 2, 14, .8); }, 650); } if (left()) help(); else { clearTimeout(late); ok(); } };
+    const take = i => { got.add(i.p.k); const r = i.e.getBoundingClientRect(); spark(r.left + r.width / 2, r.top + r.height / 2, 30, 1.3); Sound.play('pick', .8); i.e.remove(); if (level === 'deep') return; bar(ps, got, task || !left() ? '' : note()); const e = cap.querySelector(`[data-k="${i.p.k}"]`), q = e.getBoundingClientRect(); if (i.e.animate) { const f = i.e.cloneNode(true); f.style.zIndex = 12; $('room').appendChild(f); f.style.left = r.left + r.width / 2 + 'px'; f.style.top = r.top + r.height / 2 + 'px'; e.style.opacity = 0; f.animate([{ transform: 'translate(-50%,-50%)' }, { transform: `translate(calc(-50% + ${q.left + q.width / 2 - r.left - r.width / 2}px),calc(-50% + ${q.top + q.height / 2 - r.top - r.height / 2}px))` }], { duration: 650, easing: 'ease-in-out', fill: 'forwards' }); setTimeout(() => { f.remove(); e.style.opacity = 1; spark(q.left + q.width / 2, q.top + q.height / 2, 14, .8); }, 650); } };
+    onItem = i => { delete spot[here]; take(i); if (left()) help(); else { clearTimeout(late); ok(); } };
     onRoom = r => {
       if (sp.m) drop('m'); layer.querySelectorAll('.wd').forEach(e => e.remove()); items = []; help();
       if (r !== end) { lay(); if (hunt) bar(ps, got, note()); return; }
-      if (left() > 1) { cap.querySelector('small').textContent = `いろが ない！ さきに ほかの ことばを さがそう。あと ${left()}つ。`; fit(); return; }
-      clearTimeout(late); layer.querySelectorAll('.way').forEach(e => e.remove()); WAYS.empty = {}; here = 'empty'; $('want').innerHTML = ''; Sound.music('bed', .9); if (hunt) { spot.empty = spot[end]; lay(); } walkIn = comes(); walkIn.catch(() => {}); if (!hunt) ok();
+      if (hunt && left() > 1) { cap.querySelector('small').textContent = `いろが ない！ さきに ほかの ことばを さがそう。あと ${left()}つ。`; fit(); return; }
+      clearTimeout(late); layer.querySelectorAll('.way').forEach(e => e.remove()); WAYS.empty = {}; here = 'empty'; $('want').innerHTML = ''; if (task) { Sound.music('bed', .4); frozen = tasking = true; clearInterval(lit); task(stageForTask(take, ps, got, t)).then(() => { frozen = tasking = false; Sound.music('bed', .9); walkIn = comes(); walkIn.catch(() => {}); ok(); }).catch(e => { if (e !== 'gone') console.error(e); }); return; }
+      Sound.music('bed', .9); if (hunt) { spot.empty = spot[end]; lay(); } walkIn = comes(); walkIn.catch(() => {}); if (!hunt) ok();
     };
     help(); await live(done, t); onRoom = onItem = null; await live(walkIn, t); await live(wait(hunt ? 650 : 200), t);
-    if (hunt) { const w = D.whole, v = Sound.say(V('whole')); show(w.t, w.at, v.sec); await live(v.done, t); await live(wait(300), t); face(5); Sound.play('fall', .8); words.forEach(e => { letters(e, e.textContent); e.style.visibility = 'hidden'; }); await live(wait(1100), t); }      // and she has lost it again
+    if (hunt || (task && level !== 'deep')) { const w = D.whole, v = Sound.say(V('whole')); show(w.t, w.at, v.sec); await live(v.done, t); await live(wait(300), t); face(5); Sound.play('fall', .8); words.forEach(e => { letters(e, e.textContent); e.style.visibility = 'hidden'; }); await live(wait(1100), t); }      // and she has lost it again
     const [bx] = at(walker.x, walker.y); walkOff(); put('b', 'booha', Math.min(84, Math.max(50, bx / innerWidth * 100)), .36); await live(wait(40), t); put('b', 'booha', 84, .36); breathe('b'); if (M.friend.there.includes(level)) { comeIn(); await live(wait(600), t); }
   }
 
@@ -356,7 +377,7 @@
   }
   $('back').onclick = () => { if (busyShow || Sound.talking()) return; close('left'); };
   async function run() {
-    const mine = n => { const who = /^([a-z]+)[12AB]$/.exec(n); return !who || !FACES[who[1]] || M.cast.includes(who[1]); };      // only the friends of this memory
+    const mine = n => { const who = /^([a-z]+)[12AB]$/.exec(n); return !who || ![...DANCERS, 'bryan'].includes(who[1]) || M.cast.includes(who[1]); };      // only the friends of this memory
     const t = turn, loads = [Sound.load(memory, level), ...Object.keys(TRIM).filter(mine).map(n => trim(n, TRIM[n])), ...Object.keys(FILES).filter(n => mine(n) && !/^room_0[2-9]/.test(n)).map(n => fetched(FILES[n])), fetched(pic(M.room))];
     let ready = false; try { ready = (await Promise.race([Promise.all(loads), wait(30000).then(() => [false])]))[0]; } catch (e) { console.warn('[grimmerglen] the daydream did not load:', e && e.message); }
     if (over) return; if (!ready) { close('failed'); return; }
@@ -374,7 +395,7 @@
     place('room_01', true); Sound.music(o.tune(), .8); await live(wait(500), t); put('m', 'mda', 1, .66); birth('m'); await live(wait(500), t); await tell('back', t, { face: 4 }); cap.classList.remove('on');
   }
   listen('resize', () => { fit(); pin(); }); fit(); place('room_01', true); requestAnimationFrame(frame); run();
-  if (o.look) o.look(() => ({ here, missing: cap.querySelectorAll('.slot:not(.done)').length, walking: walker.on, items: items.map(i => at(i.x, i.y)), typing: !!type, talking: Sound.talking(), WAYS }));
+  if (o.look) o.look(() => ({ here, missing: cap.querySelectorAll('.slot:not(.done)').length, task: tasking, hold: !!press, bx: at(walker.x, walker.y), words: layer.querySelectorAll('.wd').length, still: !!layer.querySelector('.nap.still'), walking: walker.on, items: items.map(i => at(i.x, i.y)), typing: !!type, talking: Sound.talking(), WAYS }));
   }
   root.GrimmerglenDaydream = Object.freeze({ has, play });
 })(typeof window !== 'undefined' ? window : globalThis);

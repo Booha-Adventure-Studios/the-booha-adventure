@@ -117,3 +117,17 @@
 #grimmerglen-daydream .side small { display: block; font-size: 11px; font-weight: 400; }
 #grimmerglen-daydream .tile.lit { background: linear-gradient(#fff3b8, #ffd86b); }
 #grimmerglen-daydream [data-id=words].low .tile { font-size: clamp(20px, min(3vw, 5vh), 36px); }
+/* The small tasks: things that stand in the room. */
+#grimmerglen-daydream .prop { position: absolute; z-index: 3; transform: translate(-50%, -100%); pointer-events: none; transition: opacity .4s; }
+#grimmerglen-daydream .prop img { display: block; height: 100%; width: auto; transform-origin: 50% 100%; filter: drop-shadow(0 6px 9px rgba(74,35,80,.4)); }
+#grimmerglen-daydream .prop.nap img { animation: gd-nap 1.07s ease-in-out infinite alternate; }
+#grimmerglen-daydream .prop.nap.still img { animation: none; }
+#grimmerglen-daydream .prop.up img { animation: gd-up .5s ease-out; }
+#grimmerglen-daydream .prop.gone { opacity: 0; }
+#grimmerglen-daydream .prop.front { z-index: 4; }
+#grimmerglen-daydream .wd.low { z-index: 2; }
+#grimmerglen-daydream .wd.light b { width: 1.6em; height: 1.6em; padding: 0; border-radius: 50%; }
+#grimmerglen-daydream .sign { position: absolute; z-index: 4; transform: translate(-50%, -50%); color: #fff; font-weight: 700; font-size: clamp(26px, 5vw, 64px); letter-spacing: .1em; text-shadow: 0 2px 10px rgba(74,35,80,.8); pointer-events: none; transition: opacity .2s; animation: gd-bob 1.07s ease-in-out infinite alternate; }
+#grimmerglen-daydream .sign.off { opacity: 0; }
+@keyframes gd-nap { to { transform: scale(1.02, 1.09); } }
+@keyframes gd-up { from { transform: translateY(60%) scale(.3); opacity: 0; } 60% { transform: translateY(-18%) scale(1.08); opacity: 1; } }

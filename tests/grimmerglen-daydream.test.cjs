@@ -1,17 +1,18 @@
 #!/usr/bin/env node
 'use strict';
-// Marietta's daydreams: js/grimmerglen-stories.js, js/grimmerglen-sound.js, js/grimmerglen-acts.js, js/grimmerglen-daydream.js and how js/grimmerglen.js uses them.
+// Marietta's daydreams: js/grimmerglen-stories.js, js/grimmerglen-sound.js, js/grimmerglen-acts.js, js/grimmerglen-tasks.js, js/grimmerglen-daydream.js and how js/grimmerglen.js uses them.
 const assert = require('assert'), fs = require('fs'), path = require('path'), vm = require('vm');
 const at = f => path.join(__dirname, '..', f), read = f => fs.readFileSync(at(f), 'utf8');
 
 const w = {}; w.window = w; vm.createContext(w); vm.runInContext(read('js/grimmerglen-stories.js'), w);
 const { MEMORIES, LINES, clips, clip } = w.GrimmerglenStories, words = t => t.split(' ').length, rising = a => a.every((v, i) => !i || v > a[i - 1]);
 const play = read('js/grimmerglen-daydream.js'), sound = read('js/grimmerglen-sound.js'), world = read('js/grimmerglen.js'), css = read('theme/grimmerglen-daydream.css');
-vm.runInContext(read('js/grimmerglen-acts.js'), w); const acts = read('js/grimmerglen-acts.js');
+vm.runInContext(read('js/grimmerglen-acts.js'), w); vm.runInContext(read('js/grimmerglen-tasks.js'), w); const acts = read('js/grimmerglen-acts.js');
 assert.strictEqual(new Set(Object.values(MEMORIES).map(m => m.phrase)).size, Object.keys(MEMORIES).length, 'each memory has its own phrase of the tune');
 
 for (const [id, m] of Object.entries(MEMORIES)) {
   assert.ok(m.saved.length === 2 && /[ぁ-ん]/.test(m.saved[1]) && fs.existsSync(at(`assets/img/grimmerglen/${m.room}.webp`)), id);
+  assert.ok(!!m.search !== !!m.task && (!m.task || typeof w.GrimmerglenTasks[m.task] === 'function'), `${id}: a word search or a small task`);
   assert.ok(m.others.length === 2 && m.others.every(o => MEMORIES[o] && o !== id), `${id}: two wrong places`);
   for (const level of ['starter', 'case', 'deep']) {
     const { ACT, WHOLE } = w.GrimmerglenActs[id]({ level, $: () => ({}), sp: {} });
@@ -26,7 +27,7 @@ for (const [id, m] of Object.entries(MEMORIES)) {
     assert.strictEqual(typeof WHOLE[level], 'function');
     if (level === 'starter') { const said = d.whole.t.toLowerCase().replace(/[^a-z' ]/g, '').split(' '); assert.strictEqual(d.whole.type.length, 2); d.whole.type.forEach(x => assert.ok(said.filter(y => y === x).length === 1 && x.length <= 5, `${name}: "${x}" is short and once in the sentence`)); }
     [d.whole, d.thanks].forEach(s => { assert.strictEqual(s.at.length, words(s.t), `${name}: ${s.t}`); assert.ok(rising(s.at)); });
-    if (m.search && level !== 'deep') { assert.strictEqual(d.whole.parts.reduce((a, b) => a + b), words(d.whole.t), `${name}: the pieces make the sentence`); assert.strictEqual(d.whole.parts.length, 5); }
+    if (m.task || level !== 'deep') { assert.strictEqual(d.whole.parts.reduce((a, b) => a + b), words(d.whole.t), `${name}: the pieces make the sentence`); assert.ok(d.whole.parts.length === 5 || (m.task && d.whole.parts.length === 4), name); }
     assert.strictEqual(new Set(clips(id, level)).size, Object.keys(LINES).length + 7); assert.ok(clips(id, level).every(c => /^[a-z]+\/[a-z0-9-]+$/.test(c)), 'names as in the bucket');
   }
 }
@@ -35,10 +36,10 @@ assert.strictEqual(clip('yes-1'), 'react/yes-1'); assert.strictEqual(clip('follo
 // every picture it names is there
 [...play.matchAll(/M_\('(\w+)'\)/g)].forEach(m => assert.ok(fs.existsSync(at(`assets/img/grimmerglen/marietta/marietta_${m[1]}.webp`)), m[1]));
 [...play.matchAll(/THING\('(\w+)'\)/g)].forEach(m => assert.ok(fs.existsSync(at(`assets/img/grimmerglen/collectibles/${m[1]}.webp`)), m[1]));
-[...['uhibon', 'columbus', 'october'].flatMap(x => [`grimmerglen/friends/${x}_dance_a`, `grimmerglen/friends/${x}_dance_b`]), ...['uhibon', 'columbus', 'october_moriyama'].flatMap(x => [`wanderers/${x}-1`, `wanderers/${x}-2`]), 'grimmerglen/friends/shoe', 'drifters/bryan_harper-1', 'utsuroba/room_05'].forEach(f => assert.ok(fs.existsSync(at(`assets/img/${f}.webp`)), f));
+[...['uhibon', 'columbus', 'october', 'jamariko', 'chillicothe', 'gorogui'].flatMap(x => [`grimmerglen/friends/${x}_dance_a`, `grimmerglen/friends/${x}_dance_b`]), ...['uhibon', 'columbus', 'october_moriyama', 'jamariko', 'chillicothe'].flatMap(x => [`wanderers/${x}-1`, `wanderers/${x}-2`]), 'grimmerglen/friends/shoe', 'grimmerglen/friends/chillicothe_sleep', 'grimmerglen/friends/chillicothe_wake', 'drifters/bryan_harper-1', 'utsuroba/room_05'].forEach(f => assert.ok(fs.existsSync(at(`assets/img/${f}.webp`)), f));
 
 // the page loads the parts in order
-const page = read('grimmerglen.html'), order = ['booha-sfx', 'grimmerglen-data', 'booha-keys', 'core/media-config', 'grimmerglen-stories', 'grimmerglen-sound', 'grimmerglen-acts', 'grimmerglen-daydream', 'grimmerglen'].map(f => page.indexOf(`src="js/${f}.js"`));
+const page = read('grimmerglen.html'), order = ['booha-sfx', 'grimmerglen-data', 'booha-keys', 'core/media-config', 'grimmerglen-stories', 'grimmerglen-sound', 'grimmerglen-acts', 'grimmerglen-tasks', 'grimmerglen-daydream', 'grimmerglen'].map(f => page.indexOf(`src="js/${f}.js"`));
 assert.ok(order.every((v, i) => v > 0 && (!i || v > order[i - 1])), 'script order'); assert.ok(page.includes('theme/grimmerglen-daydream.css'));
 
 // her voice is never cut
