@@ -332,7 +332,7 @@ const introRoot = path.join(root, 'assets', 'intro');
 const INTRO_LOOKS = ['default', 'christmas', 'new-year', 'winter'];
 const INTRO_WORLDS = ['akiya', 'grimmerglen', 'happy-house', 'happy-house-inside', 'hub', 'karasuki',
   'maze', 'millersburg', 'muenba', 'talk-time-house', 'utsuroba'];
-const INTRO_AUDIO = ['happy-house.m4a', 'karasuki.m4a', 'muenba.m4a', 'utsuroba.m4a'];
+const INTRO_AUDIO = ['happy-house.m4a', 'karasuki.m4a', 'utsuroba.m4a'];
 assert.deepStrictEqual(fs.readdirSync(introRoot).filter(n => !n.startsWith('.')).sort(), [...INTRO_LOOKS, 'audio'].sort(),
   'assets/intro must hold only the named look folders and audio (a new look needs its budget line first)');
 let introBytes = 0;

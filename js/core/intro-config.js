@@ -95,7 +95,7 @@
     utsuroba: { lines: ['UTSUROBA'], size: [0.1],
       audio: 'utsuroba.m4a', duration: 5.0, titleIn: 0.9, titleOut: null, effect: 'sparks', shots: [{ picture: 'utsuroba' }] },
     muenba: { lines: ['MUENBA'], size: [0.11],
-      audio: 'muenba.m4a', duration: 5.89, titleIn: 2.8, titleOut: null, effect: 'orbs', shots: [{ picture: 'muenba' }] },
+      sting: 'muenba', duration: 5.89, titleIn: 2.8, titleOut: null, effect: 'orbs', shots: [{ picture: 'muenba' }] },
     millersburg: { lines: ['MILLERSBURG'], size: [0.078],
       sting: 'millersburg', duration: 6.0, titleIn: 1.6, titleOut: 4.4, effect: 'leaves', shots: [{ picture: 'millersburg' }] },
     grimmerglen: { lines: ['GRIMMERGLEN'], size: [0.075],

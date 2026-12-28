@@ -1,6 +1,6 @@
 /*
  * Intro sounds made in code: the Hub, the Maze's opening (js/maze-music.js
- * plays it), Millersburg, Grimmerglen, Akiya, Talk Time House. Each is built with WebAudio and rendered once, offline,
+ * plays it), Muenba, Millersburg, Grimmerglen, Akiya, Talk Time House. Each is built with WebAudio and rendered once, offline,
  * into an AudioBuffer, so the intro player plays it exactly like a recorded
  * cue. To replace one with a recording, give the world an `audio` file in
  * js/core/intro-config.js instead of its `sting`.
@@ -15,7 +15,7 @@
   const LENGTH = 6.2;
   const LENGTHS = Object.freeze({ invadersOutro: 31.5 });
   // As loud as what is heard around them: the game before the outro, the Maze's music.
-  const GAIN = Object.freeze({ invadersOutro: 1.7, hub: 2.1, maze: 1.7 });
+  const GAIN = Object.freeze({ invadersOutro: 1.7, hub: 2.1, maze: 1.7, muenba: 1.5 });
 
   function ir(c, sec, dec) {
     const n = Math.round(c.sampleRate * sec), b = c.createBuffer(2, n, c.sampleRate);
@@ -112,6 +112,33 @@
       // Three drops of a music box, up in the hedge.
       [[7.5, 86], [13, 85], [20, 82]].forEach(([i, m]) => tone(c, out, { t: at(i), f: note(m), p: 0.035, d: 0.8 }));
       band(c, out, 0, 5.6, 300, 520, 0.8, 0.04);
+    },
+    // Muenba: the first line of the cemetery band's own tune (js/muenba-music.js),
+    // same speed and key, over the heart. It lands on the title, but Tinkley's
+    // bell can't wait and rings just before it.
+    muenba(c, out) {
+      const eighth = 0.3, at = i => 0.4 + i * eighth;
+      const box = (t, m, p = 0.2, d = 1.7) => { tone(c, out, { t, f: note(m), a: 0.003, p, d }); tone(c, out, { t, f: note(m) * 4.02, a: 0.002, p: p * 0.22, d: 0.4 }); };
+      const bell = (t, m, p) => [[1, 1, 2], [1.006, 0.45, 1.6], [2.41, 0.42, 1], [3.9, 0.26, 0.45], [6.3, 0.18, 0.14]].forEach(([k, l, d]) => tone(c, out, { t, f: note(m) * k, a: 0.002, p: p * l, d }));
+      const heart = (t, p) => [[0, 1], [0.19, 0.55]].forEach(([late, l]) => {
+        tone(c, out, { t: t + late, f: 140, f2: 48, glide: 0.07, p: p * l, d: 0.32 });
+        tone(c, out, { t: t + late, f: 230, f2: 105, glide: 0.05, p: p * l * 0.4, d: 0.1 });      // for small speakers
+      });
+      band(c, out, 0, 6.1, 260, 620, 0.9, 0.16);                                  // wind in the cedars
+      [[45, 0], [45, 9], [33, 0]].forEach(([m, det]) => tone(c, out, { t: 0, f: note(m), det, type: 'sawtooth', lp: 300, a: 1.6, p: 0.085, d: 4.4 }));
+      [0, 4, 12, 16].forEach((i, n) => heart(at(i), [0.3, 0.42, 0.42, 0.3][n]));
+      [[0, 76], [3, 72], [6, 74]].forEach(([i, m]) => box(at(i), m));
+      band(c, out, at(3), eighth * 5, 300, 3800, 1.1, 0.13);                      // something breathes in
+      bell(at(8) - 0.33, 88, 0.075);                                               // too soon!
+      // The title.
+      tone(c, out, { t: at(8), f: 120, f2: 38, glide: 0.4, p: 0.4, d: 1.5 });
+      band(c, out, at(8), 0.5, 900, 260, 0.7, 0.3);
+      box(at(8), 69, 0.2, 2.4); [57, 64, 72].forEach(m => bell(at(8), m, 0.07));
+      // High up, two notes a half step apart; then something moans, and is gone.
+      [81, 82].forEach(m => tone(c, out, { t: at(8), f: note(m), a: 1.2, p: 0.016, d: 1.7 }));
+      const moan = tone(c, out, { t: at(11), f: 415, f2: 247, glide: 1.5, type: 'triangle', lp: 900, a: 0.45, p: 0.075, d: 1.2 }), shake = c.createOscillator(), deep = c.createGain();
+      shake.frequency.value = 5.4; deep.gain.value = 9; shake.connect(deep); deep.connect(moan.frequency); shake.start(at(11)); shake.stop(at(17.5));
+      [[13, 77], [16, 76]].forEach(([i, m]) => box(at(i), m, 0.13, i === 16 ? 0.7 : 1.3));
     },
     // Ohio autumn town: wind, a plucked minor line, two crows, a bell on the title.
     millersburg(c, out) {

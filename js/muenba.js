@@ -196,6 +196,7 @@
   const params = new URLSearchParams(window.location.search);
   const DEV_MODE = params.get('dev') === '1' && devAccessAllowed();
   if (DEV_MODE) window.__devMuenba = true;
+  const DEV_GHOST = DEV_MODE ? params.get('ghost') : null;
   const requestedRoom = params.get('room');
   const TOUCH_DEVICE = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
   const REDUCED_MOTION = typeof window.matchMedia === 'function'
@@ -1905,10 +1906,17 @@
     return order;
   }
 
+  // Ghosts who already have their song (js/muenba-stories.js) come before those who still
+  // have the reading cards. When all five sing, this changes nothing.
+  function caseHasSong(caseData) {
+    return !!(CATCH && caseData && CATCH.has(caseData.ghostId, getMuenbaReadingDifficulty()));
+  }
+
   function randomizedMuenbaCases() {
     const cases = orderedMuenbaCases();
     const byGhostId = new Map(cases.map(caseData => [caseData.ghostId, caseData]));
-    return getMuenbaHuntGhostOrder().map(ghostId => byGhostId.get(ghostId)).filter(Boolean);
+    const inOrder = getMuenbaHuntGhostOrder().map(ghostId => byGhostId.get(ghostId)).filter(Boolean);
+    return inOrder.filter(caseHasSong).concat(inOrder.filter(caseData => !caseHasSong(caseData)));
   }
 
   function muenbaModeHasRemainingCases(mode) {
@@ -1958,6 +1966,12 @@
     const activeCase = typeof weekly.activeCaseId === 'string'
       ? cases.find(caseData => caseData.id === weekly.activeCaseId) || null
       : null;
+    // A hunt that Nuppi had already given out changes too, unless it is under way: only for
+    // a singer never caught at any level, so choosing another level never changes the hunt.
+    if (activeCase && !caseHasSong(activeCase) && !captureOpen && !(Number(weekly.orbsPending) > 0)) {
+      const singer = cases.find(caseData => caseHasSong(caseData) && !MUENBA_CASE_MODES.some(level => caseModeIsComplete(caseData, level)));
+      if (singer && writeMuenbaWeekly({ activeCaseId: singer.id })) return singer;
+    }
     if (activeCase) {
       // Older saves may have migrated an active case id without the recovery
       // marker. Marking it done here prevents a later capture/handoff from
@@ -2003,6 +2017,10 @@
   function getMuenbaHuntTarget({ activeOnly = false } = {}) {
     const cases = randomizedMuenbaCases();
     const byGhostId = new Map(GHOSTS.map(ghost => [ghost.id, ghost]));
+    // A teacher can meet any ghost, even one already caught: ?dev=1&ghost=tinklet
+    if (DEV_GHOST && byGhostId.has(DEV_GHOST) && !(Number(readMuenbaWeekly().orbsPending) > 0)) {
+      return { caseData: cases.find(caseData => caseData.ghostId === DEV_GHOST) || null, ghost: byGhostId.get(DEV_GHOST) };
+    }
     const pinnedCase = activeMuenbaCase();
     // activeMuenbaCase() may repair a legacy save, so read weekly state after
     // that resolver has had a chance to persist the recovered target.

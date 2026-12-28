@@ -99,6 +99,20 @@ const part = (src, from, to) => { const a = src.indexOf(from), b = src.indexOf(t
   assert.ok(!/ghostsFound|orbsPending/.test(start), 'ghosts already home are not touched');
   assert.strictEqual((world.match(/if \(CATCH\) CATCH\.stop\(\);/g) || []).length, 1); assert.ok(part(world, '  function cancelCaptureSession() {', '  // Pass 8C').includes('CATCH.stop()'));
 
+  // ── Ghosts who sing come first ─────────────────────────────────────────
+  {
+    const done = new Set(), week = { activeCaseId: 'c-twiddle', orbsPending: 0 };
+    const g = { captureOpen: false, MUENBA_CASE_MODES: ['start', 'fresh', 'deep'], CATCH: { has: id => id === 'tinklet' }, getMuenbaReadingDifficulty: () => 'start', readMuenbaWeekly: () => week, writeMuenbaWeekly: x => !!Object.assign(week, x),
+      caseModeIsComplete: (c, level) => level === 'fresh' && done.has(c.id), getMuenbaHuntGhostOrder: () => ['fuzzle', 'twiddle', 'tinklet'], orderedMuenbaCases: () => ['tinklet', 'fuzzle', 'twiddle'].map(id => ({ id: `c-${id}`, ghostId: id })) };
+    vm.createContext(g);
+    vm.runInContext(`${part(world, '  function caseHasSong(caseData) {', '  function muenbaModeHasRemainingCases')}\n${part(world, '  function activeMuenbaCase() {', '  // The one target resolver')}; this.order = randomizedMuenbaCases; this.active = activeMuenbaCase;`, g);
+    assert.deepStrictEqual(Array.from(g.order(), c => c.ghostId), ['tinklet', 'fuzzle', 'twiddle']);
+    week.orbsPending = 3; assert.strictEqual(g.active().ghostId, 'twiddle', 'not while orbs are on the way'); week.orbsPending = 0;
+    done.add('c-tinklet'); assert.strictEqual(g.active().ghostId, 'twiddle', 'not for one already caught, at any level'); done.clear();
+    assert.strictEqual(g.active().ghostId, 'tinklet'); assert.strictEqual(week.activeCaseId, 'c-tinklet', 'and it is remembered');
+    assert.ok(/const DEV_GHOST = DEV_MODE \? /.test(world), 'choosing a ghost by address is for teachers only');
+  }
+
   // ── Japanese a young reader can read ───────────────────────────────────
   for (const file of ['js/muenba-catch.js', 'js/muenba-stories.js']) assert.ok(!/[\u4e00-\u9fff々]/.test(read(file)), `${file}: kana only`);
   console.log('muenba-catch: ok');
