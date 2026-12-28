@@ -365,10 +365,8 @@
   // feeling populated as the week's real ghosts get caught.
   const JERK_GHOST = DATA.jerk || null;
   const JERK_COUNT = 5;
-  // Return trips are meant to feel meaningfully more crowded, but not so
-  // saturated that every room becomes an unavoidable fight. The map has
-  // enough empty rooms for eight in the normal five-target case.
-  const JERK_RETURN_COUNT = 8;
+  // More on the way home, but at least four rooms stay quiet: listening at a path finds them.
+  const JERK_RETURN_COUNT = 6;
   function isJerkGhostId(ghostId) {
     return typeof ghostId === 'string' && ghostId.indexOf('jerk_') === 0;
   }
@@ -433,11 +431,12 @@
   nuppiLobbyImg.src = 'assets/img/wanderers/nuppi-2.webp';
   // The cemetery's band and the rhythm hits (js/muenba-music.js): made in code and
   // played the way the Maze plays its music, so Safari on a Mac is heard too.
+  const HUNT = window.MuenbaHunt || null;      // what is heard on the way (js/muenba-hunt.js)
   const MUSIC = window.MuenbaMusic || { play() {}, park() {}, follow() {}, dance() {}, hit() {}, miss() {}, fake() {} };
   const band = { held: false, screaming: false, ghosts: [], carrying: false };
   MUSIC.follow({
     busy: () => captureOpen,
-    level: () => (band.held || state.returnExiting ? 0 : band.screaming ? 0.16 : captureOpen || lobbyOpen || returnPortalOpen ? 0.5 : 1),
+    level: () => (band.held || state.returnExiting || HUNT?.beating() ? 0 : band.screaming ? 0.16 : captureOpen || lobbyOpen || returnPortalOpen ? 0.5 : HUNT?.listening() ? 0.55 : 1),
     ghosts: () => band.ghosts,
     carrying: () => band.carrying
   });
@@ -1362,7 +1361,7 @@
   }
 
   function scheduleGhostTeleport(g, now) {
-    const delay = GHOST_TELEPORT_MIN_MS + Math.random() * (GHOST_TELEPORT_MAX_MS - GHOST_TELEPORT_MIN_MS);
+    const delay = (g.isCurrentTarget ? 2.2 : 1) * (GHOST_TELEPORT_MIN_MS + Math.random() * (GHOST_TELEPORT_MAX_MS - GHOST_TELEPORT_MIN_MS));      // time to find her in the dark
     g.roomTravelAt = now + delay;
     g.travelExit = null;
     g.travelingToExit = false;
@@ -1742,51 +1741,26 @@
     renderDangerReady();
   }
 
+  // The angry ghost, full screen and in few words (js/muenba-nuppi.js). False: that file is missing.
+  function showAngryGhost(how, accuracy) {
+    if (!nuppiTalk) return false;
+    const fight = () => { unlockRhythmAudioFromGesture(); beginDangerRhythm(); };
+    if (!how) prepareRhythm('danger');
+    captureOverlay.classList.remove('open');
+    nuppiTalk.angry({
+      how, accuracy, need: captureSession.rhythm?.passAccuracy, pic: ANGRY_CHANGE_IMG,
+      carrying: captureSession.carryingEnergy, canHide: captureSession.dangerCanHide === true,
+      fight: how ? () => { retryDangerRhythm(); NUPPI.hide(); fight(); } : fight,
+      hide: escapeDangerToHide, back: giveUpDangerEncounter,
+      on: how === 'robbed' ? () => { restartHuntAfterCarriedEnergyLoss(); setRoom(MUENBA_NUPPI.roomId, 'fromKarasuki'); } : closeDangerEncounter
+    });
+    return true;
+  }
+
   function renderDangerReady() {
     if (!captureSession || !captureSession.danger || !captureOverlay) return;
-    setDangerOverlay(true);
-    const box = captureBox();
-    prepareRhythm('danger');
-    box.classList.add('muenba-danger-box');
-    captureImage(box, captureSession.ghost, ANGRY_CHANGE_IMG);
-
-    const eyebrow = document.createElement('div');
-    eyebrow.className = 'muenba-case-eyebrow muenba-danger-eyebrow';
-    eyebrow.textContent = 'DANGER';
-    box.appendChild(eyebrow);
-    const eyebrowJp = document.createElement('p');
-    eyebrowJp.className = 'muenba-case-eyebrow-jp';
-    eyebrowJp.innerHTML = '<ruby>危険<rt>きけん</rt></ruby>';
-    box.appendChild(eyebrowJp);
-
-    const h2 = document.createElement('h2');
-    h2.textContent = 'The ghost is angry';
-    box.appendChild(h2);
-    const jp = document.createElement('p');
-    jp.className = 'jp';
-    jp.innerHTML = '<ruby>幽霊<rt>ゆうれい</rt></ruby>が<ruby>怒<rt>おこ</rt></ruby>っている';
-    box.appendChild(jp);
-
-    const canHide = captureSession.dangerCanHide === true;
-    renderCaseDirection(
-      box,
-      canHide
-        ? 'It touched Booha. Face the danger rhythm, or hide now and let it lose interest.'
-        : 'It touched Booha. Face the danger rhythm. You cannot hide from this angry ghost.',
-      canHide
-        ? '<ruby>幽霊<rt>ゆうれい</rt></ruby>がブーハーに<ruby>触<rt>ふ</rt></ruby>れました。<ruby>危険<rt>きけん</rt></ruby>なリズムに<ruby>挑<rt>いど</rt></ruby>むか、<ruby>今<rt>いま</rt></ruby>すぐ<ruby>隠<rt>かく</rt></ruby>れて<ruby>興味<rt>きょうみ</rt></ruby>をなくすのを<ruby>待<rt>ま</rt></ruby>ちましょう。'
-        : '<ruby>幽霊<rt>ゆうれい</rt></ruby>がブーハーに<ruby>触<rt>ふ</rt></ruby>れました。<ruby>危険<rt>きけん</rt></ruby>なリズムに<ruby>挑<rt>いど</rt></ruby>みましょう。この<ruby>怒<rt>おこ</rt></ruby>った<ruby>幽霊<rt>ゆうれい</rt></ruby>からは<ruby>隠<rt>かく</rt></ruby>れられません。'
-    );
-
-    const actions = document.createElement('div');
-    actions.className = 'muenba-lobby-actions';
-    actions.appendChild(bindRhythmAudioUnlock(captureButton('Face the danger rhythm', '<ruby>危険<rt>きけん</rt></ruby>なリズムに<ruby>挑<rt>いど</rt></ruby>む', 'muenba-danger-begin', beginDangerRhythm)));
-    if (canHide) {
-      actions.appendChild(captureButton('Hide now', '<ruby>今<rt>いま</rt></ruby>すぐ<ruby>隠<rt>かく</rt></ruby>れる', 'muenba-danger-hide', escapeDangerToHide));
-    }
-    box.appendChild(actions);
-    captureOverlay.classList.add('open');
-    focusCaptureControl('#muenba-danger-begin');
+    if (showAngryGhost('')) return;
+    beginDangerRhythm();
   }
 
   function escapeDangerToHide() {
@@ -4474,6 +4448,7 @@
   }
 
   function renderRhythmResult(accuracy, success, message) {
+    if (captureSession.danger && showAngryGhost(captureSession.carriedEnergyLost ? 'robbed' : success ? 'won' : 'lost', accuracy)) return;
     if (captureOverlay) {
       captureOverlay.dataset.surface = 'rhythm';
       captureOverlay.classList.add('muenba-rhythm-mode');
@@ -4611,6 +4586,7 @@
     setDangerOverlay(false);
     const ghost = captureSession.ghost;
     const reward = captureSession.reward;
+    tuneMuenbaBand();      // his heart is heard from here on
     if (nuppiTalk) { nuppiTalk.caught(ghost, reward.total, leaveCaptureForNuppi); return; }
     const box = captureBox();
     box.classList.add('muenba-capture-reward');
@@ -5049,7 +5025,8 @@
   function drawGhost(now) {
     if (!activeGhost) return;
     const seconds = now / 1000;
-    const bob = Math.sin(seconds * 3.4 + 1) * 6;
+    const beat = HUNT ? HUNT.beat() : null, bob = beat === null ? Math.sin(seconds * 3.4 + 1) * 6 : Math.sin(beat * Math.PI) * 7;
+    const inSight = HUNT ? HUNT.seen(activeGhost, state.x, state.y) : 1;
     const isAngry = activeGhost.screaming || now < activeGhost.angryUntil;
     const normalImg = activeGhost.ghost.img ? getGhostSprite(activeGhost.ghost.img) : null;
     const angryImg = ANGRY_CHANGE_IMG ? getGhostSprite(ANGRY_CHANGE_IMG) : null;
@@ -5067,7 +5044,7 @@
       : 1;
 
     actorCtx.save();
-    actorCtx.globalAlpha = .95 * (teleporting ? .18 + teleportProgress * .82 : 1);
+    actorCtx.globalAlpha = inSight * .95 * (teleporting ? .18 + teleportProgress * .82 : 1);
     if (teleporting) {
       const pulse = .5 + .5 * Math.sin(now / 70);
       actorCtx.strokeStyle = `rgba(190, 154, 255, ${.38 + pulse * .3})`;
@@ -5083,7 +5060,7 @@
     }
     const drawSprite = (img, alpha) => {
       if (!img || !img.complete || img.naturalWidth <= 0 || alpha <= 0) return false;
-      actorCtx.globalAlpha = .95 * (teleporting ? .18 + teleportProgress * .82 : 1) * alpha;
+      actorCtx.globalAlpha = inSight * .95 * (teleporting ? .18 + teleportProgress * .82 : 1) * alpha;
       actorCtx.drawImage(
         img,
         GHOST_ART_CROP.x,
@@ -5100,7 +5077,7 @@
     const drewNormal = drawSprite(normalImg, 1 - angerBlend);
     const drewAngry = drawSprite(angryImg, angerBlend);
     if (!drewNormal && !drewAngry) {
-      actorCtx.globalAlpha = .95 * (teleporting ? .18 + teleportProgress * .82 : 1);
+      actorCtx.globalAlpha = inSight * .95 * (teleporting ? .18 + teleportProgress * .82 : 1);
       actorCtx.fillStyle = angerBlend > .5 ? '#e0687e' : '#cfe8df';
       actorCtx.beginPath();
       actorCtx.arc(x, y, GHOST_R * .7, 0, Math.PI * 2);
@@ -6424,7 +6401,7 @@
   function drawLanternFlicker(now) {
     const lanterns = getRoom().atmosphere?.lanterns || [];
     if (!lanterns.length) return;
-    const seconds = now / 1000;
+    const seconds = now / 1000, onBeat = HUNT ? HUNT.pulse() : 0;
     const roomSeed = Number(state.roomId.slice(-2)) || 1;
     atmosphereCtx.save();
     atmosphereCtx.globalCompositeOperation = 'screen';
@@ -6435,7 +6412,7 @@
 
       // Far lantern windows are physically smaller in the fixed world image,
       // so the supplied points get a tiny depth-aware radius automatically.
-      const radius = Math.max(9, Math.min(24, 8 + y * .021));
+      const radius = Math.max(9, Math.min(24, 8 + y * .021)) * (1 + .3 * onBeat);
       const phase = roomSeed * .71 + index * 2.17;
       const flicker = Math.max(0, Math.min(1,
         .54
@@ -6447,7 +6424,7 @@
       gradient.addColorStop(.18, 'rgba(255,211,103,.80)');
       gradient.addColorStop(.55, 'rgba(244,155,45,.34)');
       gradient.addColorStop(1, 'rgba(208,111,31,0)');
-      atmosphereCtx.globalAlpha = .36 + flicker * .46;
+      atmosphereCtx.globalAlpha = Math.min(1, .3 + flicker * .38 + onBeat * .34);
       atmosphereCtx.fillStyle = gradient;
       atmosphereCtx.beginPath();
       atmosphereCtx.arc(x, y, radius, 0, Math.PI * 2);
@@ -7376,7 +7353,7 @@
       const fade = Math.min(1, (now - hiddenUntil) / 450) * reveal;
       const distanceToExit = Math.hypot(state.x - exit.x, state.y - exit.y);
       const proximity = Math.max(0, Math.min(1, 1 - distanceToExit / (NPP_RADIUS * 5)));
-      const angle = DIR_ANGLE[exit.dir] || 0;
+      const angle = DIR_ANGLE[exit.dir] || 0, help = HUNT?.glow(exit) ? HUNT.pulse() : 0;      // the way to her sound, for a player who has been lost a while
       // Two overlapping sine waves (instead of one smooth pulse) read as an
       // unsteady, slightly ghostly flicker rather than a mechanical glow.
       const flicker = REDUCED_MOTION
@@ -7413,6 +7390,7 @@
       actorCtx.strokeStyle = `rgba(${glowStr},.9)`;
       actorCtx.shadowColor = `rgba(${glowStr},.65)`;
       actorCtx.shadowBlur = shadowsEnabled ? 14 : 0;
+      if (help) { actorCtx.globalAlpha = .5 + .5 * help; actorCtx.strokeStyle = '#ffd27a'; actorCtx.scale(1.5 + help * .5, 1.5 + help * .5); }
       actorCtx.lineWidth = 3.6;
       actorCtx.lineCap = 'round';
       actorCtx.lineJoin = 'round';
@@ -7626,20 +7604,21 @@
     // carry the light instead of being washed out by it.
     atmosphereCtx.save();
     atmosphereCtx.globalCompositeOperation = 'screen';
-    atmosphereCtx.globalAlpha = .58 + pulse * .16;
+    const inSight = HUNT ? HUNT.seen(activeGhost, state.x, state.y) : 1;
+    atmosphereCtx.globalAlpha = inSight * (.58 + pulse * .16);
     atmosphereCtx.drawImage(glow, x - 160, y - 160, 320, 320);
     atmosphereCtx.restore();
 
     if (roomTintCtx) {
       roomTintCtx.save();
       roomTintCtx.globalCompositeOperation = 'destination-out';
-      roomTintCtx.globalAlpha = .48 + pulse * .12;
+      roomTintCtx.globalAlpha = inSight * (.48 + pulse * .12);
       roomTintCtx.drawImage(spiritMaskCanvas, x - 160, y - 160, 320, 320);
       roomTintCtx.restore();
     }
     atmosphereCtx.save();
     atmosphereCtx.globalCompositeOperation = 'destination-out';
-    atmosphereCtx.globalAlpha = .70 + pulse * .12;
+    atmosphereCtx.globalAlpha = inSight * (.70 + pulse * .12);
     atmosphereCtx.drawImage(spiritMaskCanvas, x - 160, y - 160, 320, 320);
     atmosphereCtx.restore();
   }
@@ -7807,6 +7786,12 @@
     state.navigationUnlocked = readMuenbaWeekly().huntAccepted === true;
     bindInput();
     worldInitialized = true;
+    if (HUNT) HUNT.start({
+      rooms: DATA.rooms, map: getGhostRoomMap, here: () => state.roomId, me: () => state, ghost: () => activeGhost, hiding: () => state.hiding,
+      target: () => (band.carrying ? null : getMuenbaHuntTarget({ activeOnly: true })?.ghost.id || null), carrying: () => band.carrying,
+      open: () => state.musicStarted && !state.transitioning && !state.celebrating && !state.returnExiting && !staticFrameOverlayOpen(),
+      heart: () => band.carrying && state.musicStarted && !state.celebrating && !state.returnExiting && !captureSession?.rhythm
+    });
     worldPerf.enableOverlay(() => ({
       dpr: Math.min(perfTier === 'low' ? 1 : (TOUCH_DEVICE ? 1.5 : 2), Math.max(1, window.devicePixelRatio || 1)),
       loadedRoomImageCount: imageCache.size,

@@ -25,7 +25,8 @@
      blocked(yes)
      busy()                     optional: true puts off making files (a game needs the computer)
    });
-   band.play(() => size, returning)  .stop()  .park()  .sound(name)  .state() */
+   band.play(() => size, returning)  .stop()  .park()  .sound(name)  .state()
+   band.at()                    seconds into the tune, as heard now; null while it is silent */
 (function (root) {
   'use strict';
 
@@ -364,6 +365,13 @@
       return true;
     }
 
+    function at() {
+      if (FILES) return band && !band.sound.el.paused ? band.sound.el.currentTime : null;
+      if (nextAt === null || !kit) return null;
+      const whole = STEPS * LENGTH, late = Math.min(0.25, kit.ac.outputLatency || kit.ac.baseLatency || 0);
+      return ((n * LENGTH - (nextAt - kit.ac.currentTime) - late) % whole + whole) % whole;
+    }
+
     root.setInterval(tick, TICK_MS);
     ['pointerdown', 'touchend', 'click', 'keydown'].forEach(name => document.addEventListener(name, onTap, { capture: true, passive: true }));
     document.addEventListener('visibilitychange', tick);
@@ -382,7 +390,7 @@
     }
 
     return Object.freeze({
-      play, stop, park, sound,
+      play, stop, park, sound, at,
       state: () => ({ wanted, n, loud, playing: FILES ? !!band && !band.sound.el.paused : nextAt !== null, how: FILES ? 'files' : 'live', fresh,
         cachedBands: done.size, file: band ? { size: band.size, at: band.sound.el.currentTime, volume: band.sound.el.volume, paused: band.sound.el.paused } : null, blocked,
         context: kit ? kit.ac.state : 'none', clock: kit ? kit.ac.currentTime : 0, rate: kit ? kit.ac.sampleRate : 0, peak: heart.peak }),

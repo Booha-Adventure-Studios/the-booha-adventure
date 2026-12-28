@@ -16,6 +16,7 @@
                                          busy: true puts off making music files
      MuenbaMusic.dance(true / false)     the party when the energy is home
      MuenbaMusic.hit(run)  .miss()  .fake()   the rhythm game: run is the combo
+     MuenbaMusic.beat()                  the beat heard now (4.5: half way between), or null
      MuenbaMusic.state()                 in the console: which way it plays */
 (function (root) {
   'use strict';
@@ -213,6 +214,7 @@
     hit(run) { return !!world && world.sound(`hit${Math.max(0, Math.min(CLIMB.length - 1, (Number(run) || 1) - 1))}`); },
     miss() { return !!world && world.sound('miss'); },
     fake() { return !!world && world.sound('fake'); },
+    beat() { const t = world ? world.at() : null; return t === null ? null : t / (EIGHTH * 2); },      // which beat is heard now
     state: () => (world ? Object.assign(world.state(), { players: size(), ghosts: joined(), dancing }) : { how: 'none' }),
     tune, party, GHOSTS, BARS, TUNE,
   });

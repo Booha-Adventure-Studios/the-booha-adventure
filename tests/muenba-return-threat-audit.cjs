@@ -21,7 +21,7 @@ const depositSource = sourceSection('depositOrbsAtNuppi', 'spawnMuenbaDanceSpark
 const lossSource = sourceSection('loseCarriedEnergyAndMarkRestart', 'restartHuntAfterCarriedEnergyLoss');
 
 assert(source.includes('const JERK_COUNT = 5;'), 'ordinary hunts must retain the baseline Jerk count');
-assert(source.includes('const JERK_RETURN_COUNT = 8;'), 'return trips must use the increased Jerk count');
+assert(source.includes('const JERK_RETURN_COUNT = 6;'), 'return trips must use the increased Jerk count');
 assert(mapSource.includes('const weekly = readMuenbaWeekly();'), 'Jerk escalation must read the weekly Muenba bucket');
 assert(mapSource.includes('const returnTripActive = Number(weekly.orbsPending) > 0;'), 'Jerk escalation must follow pending energy');
 assert(mapSource.includes("|return-trip:${returnTripActive ? 'on' : 'off'}"), 'the ghost-map cache must distinguish return trips');
@@ -38,10 +38,10 @@ assert(lossSource.includes('weekly.orbsPending = 0;'), 'lost energy must clear p
 assert(lossSource.includes('setReturnToNuppiPending(false);'), 'lost energy must end return-trip threat state');
 
 function jerkCount(emptyRooms, carryingEnergy) {
-  return Math.min(emptyRooms, carryingEnergy ? 8 : 5);
+  return Math.min(emptyRooms, carryingEnergy ? 6 : 5);
 }
 assert.strictEqual(jerkCount(9, false), 5, 'ordinary hunts should use five Jerks');
-assert.strictEqual(jerkCount(9, true), 8, 'return trips should use eight Jerks when rooms allow');
+assert.strictEqual(jerkCount(9, true), 6, 'return trips should use six Jerks when rooms allow');
 assert.strictEqual(jerkCount(3, true), 3, 'return-trip count must never exceed available rooms');
 
 console.log('Muenba return-threat audit passed: dynamic Jerk escalation, cache invalidation, and cleanup contracts.');

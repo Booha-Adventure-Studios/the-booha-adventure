@@ -671,7 +671,7 @@
         // ── this week's hunt: five ghosts in the fog, Jerks lurking above
         const jerkImg = esc(jerk?.img || 'assets/img/muenba/ghosts/jerk.webp');
         const JERK_SPOTS = [[6, 10, 54, 0], [30, 26, 40, 1], [52, 4, 48, 2.2], [72, 30, 36, .5], [86, 8, 50, 3], [18, 52, 34, 1.4], [42, 56, 30, 2.6], [64, 54, 32, .9]];
-        const jerkCount = carryingOrbs > 0 ? 8 : 5;
+        const jerkCount = carryingOrbs > 0 ? 6 : 5;
         const jerksMarkup = JERK_SPOTS.slice(0, jerkCount).map(([l, t, h, d]) => `<img class="jerk" src="${jerkImg}" alt="" style="left:${l}%;top:${t}px;height:${h}px;animation-delay:${d}s" loading="lazy" decoding="async">`).join('');
         const huntMarkup = `
           <div class="fog${carryingOrbs > 0 ? ' carrying' : ''}">

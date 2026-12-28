@@ -42,7 +42,7 @@ assert(source.includes('moveGhostToward(g, state.x, state.y, g.chaseSpeed || GHO
 assert(source.includes("if (g.hostility === 'sight' && !g.screaming)"), 'sight-angry ghosts must use the delayed notice path');
 assert(source.includes("beginDangerEncounter(g.ghost, { allowHide: g.dangerCanHide === true });"), 'danger encounters must use the ghost role to decide whether hiding is allowed');
 assert(source.includes('dangerCanHide: !carryingEnergy && allowHide === true && encounterRules.dangerCanHide === true,'), 'danger sessions must enforce the role-based popup hide decision');
-assert(source.includes("if (canHide) {\n      actions.appendChild(captureButton('Hide now'"), 'main-ghost danger popups must offer Hide while jerk popups omit it');
+assert(source.includes("canHide: captureSession.dangerCanHide === true,") && fs.readFileSync(path.join(__dirname, '..', 'js', 'muenba-nuppi.js'), 'utf8').includes("x.canHide && go('Hide'"), 'main-ghost danger popups must offer Hide while jerk popups omit it');
 assert(source.includes('if (captureSession.dangerCanHide === true) {\n        actions.appendChild(captureButton(\'Hide and escape\''), 'danger rhythm popups must conditionally show Hide');
 assert(source.includes("if (!captureSession || !captureSession.danger || captureSession.dangerCanHide !== true) return;"), 'the Hide escape handler must reject angry touch encounters');
 assert(source.includes("if (state.transitioning || state.celebrating || lobbyOpen || returnPortalOpen || captureOpen) return;"), 'the gameplay Hide button must remain available outside encounter popups and celebration');

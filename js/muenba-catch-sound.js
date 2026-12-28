@@ -9,6 +9,7 @@
      MuenbaCatchSound.load(story, level)  -> did the voices come? (true / false)
        .lineTake .gapTake .questionTake .songTake (d, ...)   -> { ready, dur, drop(), ... }
        .begin(take, at)  -> { raw(), stop() }     .play(name)  .say(clip)  .hush()  .awake()
+       .cry(story or 'thump', level, pan)  .calls(story, level, pan)     -> seconds, 0 if not ready
        .loadNuppi()  .say('nuppi/hello')  .seconds(clip) */
 (function (root) {
   'use strict';
@@ -186,6 +187,52 @@
     return { stop() { try { g.gain.setTargetAtTime(0, ac.currentTime, .03); s.stop(ac.currentTime + .15); } catch (_) {} }, raw: () => (ac.state === 'running' ? ac.currentTime - t0 - late + (o.at || 0) : NaN) };
   }
   function play(name, level = 1, pan = 0) { const b = short[name]; if (!b) return; if (FILES && !urls[name]) urls[name] = S.toFile(b); try { return start(b, urls[name], { level, pan }); } catch (_) {} }
+  /* ── the walk through the cemetery (js/muenba-hunt.js): what is heard from afar, one short
+     piece each, made when first asked for. Returns its length, or 0 while it is being made. ── */
+  const WALK = {
+    thump: [.7, (k, t) => { k.tone(t, 50, .3, .8, { from: 120, slide: .06 }); k.tone(t, 105, .1, .34, { from: 210 }); k.tone(t + .2, 46, .28, .5, { from: 95, slide: .06 }); k.tone(t + .2, 98, .08, .2, { from: 180 }); }],
+    breath: SHORT.breath,
+    wind: [4, (k, t) => { k.noise(t, 3.4, .16, 380, { to: 900, attack: 1.6, q: 1.6 }); k.noise(t + .6, 2.8, .05, 2100, { attack: 1.2, q: 3 }); }],
+  };
+  const walk = {}, sides = {}; let making = Promise.resolve();
+  function piece(what) {
+    if (typeof what === 'string') return WALK[what];
+    let long = 0; const at = what.hear.map(([, rest]) => { const t = long; long += rest; return t; });
+    return [long + 1, (k, t) => what.hear.forEach(([n], i) => { const m = /^b(\d+)$/.exec(n); if (m) VOICE[what.folder](k, t + at[i], +m[1], .33 * EVEN[what.folder]); else SHORT[n][1](k, t + at[i]); })];
+  }
+  // All equally loud: the loudest third of a second comes to 0.14, without passing full volume.
+  function even(b) {
+    const n = Math.floor(b.sampleRate * .33), sides = []; let top = 0, peak = 0;
+    for (let c = 0; c < b.numberOfChannels; c++) sides.push(b.getChannelData(c));
+    for (let i = 0; i + n <= b.length; i += n >> 1) { let e = 0; sides.forEach(d => { for (let j = i; j < i + n; j++) { e += d[j] * d[j]; peak = Math.max(peak, Math.abs(d[j])); } }); top = Math.max(top, Math.sqrt(e / n / sides.length)); }
+    const gain = top ? Math.min(.14 / top, .95 / peak) : 1;
+    sides.forEach(d => { for (let i = 0; i < d.length; i++) d[i] *= gain; }); return b;
+  }
+  function cry(what, level = 1, pan = 0) {
+    const name = typeof what === 'string' ? what : what.folder;
+    if (!(name in walk)) {
+      const [len, make] = piece(what); walk[name] = null;
+      making = making.then(() => mix(len + .1, k => make(k, .05))).then(b => { walk[name] = even(b); }, () => { root.setTimeout(() => { delete walk[name]; }, 5000); });
+    }
+    return sound(name, walk[name], level, pan);
+  }
+  // Her recorded call, if it has come.
+  function calls(story, level = 1, pan = 0) {
+    const name = `muenba/${story.folder}/call`, b = S.buffer(name);
+    if (!b && !(name in sides)) { sides[name] = {}; try { S.load(name, address(`${story.folder}/call`)).catch(() => {}); } catch (_) {} }
+    return sound(name, b, level, pan);
+  }
+  function sound(name, b, level, pan) {
+    if (!b) return 0;
+    try {
+      if (!FILES) { if (!S.isRunning()) return 0; start(b, '', { level, pan }); return b.duration; }
+      // A file cannot be moved to one side while it plays, so there is one for each side.
+      const p = pan < -.3 ? -1 : pan > .3 ? 1 : 0, own = sides[name] = sides[name] || {};
+      if (!own[p]) own[p] = S.toFile({ numberOfChannels: 2, length: b.length, sampleRate: b.sampleRate, getChannelData(c) { const d = Float32Array.from(b.getChannelData(Math.min(c, b.numberOfChannels - 1))); if (p && (c ? 1 : -1) !== p) for (let i = 0; i < d.length; i++) d[i] *= .2; return d; } });
+      start(b, own[p], { level }); return b.duration;
+    } catch (_) { return 0; }
+  }
+
   function say(name, level = 1.3) {       // a recorded line by itself; resolves when it has ended
     const b = clip(name); if (!b) return new Promise(r => setTimeout(r, 1500));      // time to read it instead
     if (FILES && !urls[name]) urls[name] = S.toFile(b);
@@ -195,7 +242,7 @@
   let speaking = null;
   /* ── the recordings: muenba/<ghost>/<clip>.mp3, a sibling of the lessons' audio folder ── */
   let folder = '';
-  const place = name => (name.startsWith('nuppi/') ? name : name.startsWith('hunt-') ? `nuppi/${name}` : `${folder}/${name}`);
+  const place = name => (name.includes('/') ? name : name.startsWith('hunt-') ? `nuppi/${name}` : `${folder}/${name}`);
   const clip = name => S.buffer(`muenba/${place(name)}`);
   const address = name => new URL(`../muenba/${place(name)}.mp3`, String((root.BOOHA_MEDIA && root.BOOHA_MEDIA.audioRoot) || '').replace(/\/+$/, '') + '/').href;
   // Asked for as soon as she is near, so she can speak at once when she is found.
@@ -215,5 +262,5 @@
   const seconds = name => { const b = clip(name); return b ? b.duration : 0; };
   async function awake() { S.unlock(); for (let i = 0; i < 12 && !S.isRunning(); i++) await new Promise(r => setTimeout(r, 60)); return S.isRunning(); }
 
-  root.MuenbaCatchSound = Object.freeze({ B, FILES, load, loadNuppi, heard, seconds, address, awake, play, say, hush() { if (speaking) speaking.stop(); speaking = null; }, begin: (t, at) => start(t.buf, t.url, { at, later: .06, level: 1 }), lineTake, gapTake, questionTake, songTake, word });
+  root.MuenbaCatchSound = Object.freeze({ B, FILES, load, loadNuppi, heard, seconds, address, awake, play, say, cry, calls, has: name => !!walk[name], awakeNow: () => FILES || S.isRunning(), hush() { if (speaking) speaking.stop(); speaking = null; }, begin: (t, at) => start(t.buf, t.url, { at, later: .06, level: 1 }), lineTake, gapTake, questionTake, songTake, word });
 })(typeof window !== 'undefined' ? window : globalThis);

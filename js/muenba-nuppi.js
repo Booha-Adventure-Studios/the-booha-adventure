@@ -8,7 +8,8 @@
                         buttons: [{ en, jp, go, quiet }] })
      MuenbaNuppi.hide()
                         orbs: 3                  shown beside the one just caught (find)
-     MuenbaNuppi.talk(d) -> { inRoom(), afterGift(), caught(ghost, orbs, go) }   the conversation */
+                        pic, mood, note          an angry ghost in Nuppi's place, and the score
+     MuenbaNuppi.talk(d) -> { inRoom(), afterGift(), caught(ghost, orbs, go), angry(x) }   the conversation */
 (function (root) {
   'use strict';
   const document = root.document, Sound = root.MuenbaCatchSound;
@@ -27,7 +28,7 @@
   }
 
   function speak(scene, words, mine) {
-    const seconds = Sound.heard(scene.clip) ? Sound.seconds(scene.clip) : 0, each = Math.min(420, seconds * 850 / words.length || 110);
+    const seconds = scene.clip && Sound.heard(scene.clip) ? Sound.seconds(scene.clip) : 0, each = Math.min(420, seconds * 850 / words.length || 110);
     words.forEach(w => w.classList.remove('on'));
     words.forEach((w, i) => root.setTimeout(() => { if (mine === turn) w.classList.add('on'); }, 120 + i * each));
     Sound.hush();
@@ -38,7 +39,8 @@
     const mine = ++turn;
     if (!box.isConnected) document.body.appendChild(box);
     box.textContent = ''; box.hidden = false;
-    const nuppi = node('img', 'mn-nuppi'); nuppi.src = 'assets/img/wanderers/nuppi-2.webp'; nuppi.alt = 'Nuppi';
+    const nuppi = node('img', scene.pic ? 'mn-angry' : 'mn-nuppi'); nuppi.src = scene.pic || 'assets/img/wanderers/nuppi-2.webp'; nuppi.alt = scene.pic ? '' : 'Nuppi';
+    box.className = scene.pic ? `mn-danger ${scene.mood || ''}` : '';
     const side = node('div', 'mn-side'), line = node('p', 'mn-line'), words = scene.en.split(' ').map(w => node('span', 'mn-w', w));
     words.forEach(w => line.append(w, ' '));
     const again = press('mn-again', 'Listen again', 'もういちど きく', () => speak(scene, words, mine));
@@ -54,6 +56,7 @@
       }
       card.append(pic, who); side.append(card);
     }
+    if (scene.note) side.append(node('p', 'mn-note', scene.note));
     if (scene.levels) {
       const row = node('div', 'mn-levels');
       LEVELS.forEach(([id, en, jp, sample]) => {
@@ -70,7 +73,7 @@
       side.append(row);
     }
     const band = node('div', 'mn-band');
-    scene.ghosts.forEach(g => { const pic = node('img', scene.home.includes(g.id) ? 'home' : g.id === scene.find ? 'find' : ''); pic.src = g.img; pic.alt = scene.home.includes(g.id) ? `${g.name} is home` : ''; band.append(pic); });
+    if (!scene.pic) scene.ghosts.forEach(g => { const pic = node('img', scene.home.includes(g.id) ? 'home' : g.id === scene.find ? 'find' : ''); pic.src = g.img; pic.alt = scene.home.includes(g.id) ? `${g.name} is home` : ''; band.append(pic); });
     box.append(node('div', 'mn-bg'), nuppi, side, band);
     const first = side.querySelector('.mn-level.now') || side.querySelector('.mn-level, .mn-go button');
     if (first) first.focus({ preventScroll: true });
@@ -157,6 +160,24 @@
         buttons: [{ en: 'Run to Nuppi', jp: 'ヌーピーの ところへ はしる', go: () => { d.tap(); go(); } }] });
     }
 
+    /* A ghost caught Booha. x: { pic, carrying, canHide, how: '' | 'won' | 'lost' | 'robbed', accuracy, need,
+       fight, hide, back, on }: what happened, and what each button does. */
+    function angry(x) {
+      const go = (en, jp, act, quiet) => ({ en, jp, quiet, go: () => { d.tap(); hide(); act(); } });
+      const say = {
+        won: ['You did it! It ran away.', 'やったね！ おばけは にげていったよ。'],
+        lost: ['Too strong! Try again?', 'つよい！ もういちど やる？'],
+        robbed: ['It took the orbs! Go and see Nuppi.', 'オーブを とられちゃった！ ヌーピーの ところへ いこう。'],
+      }[x.how] || (x.carrying ? ['It wants your orbs! Fight with the beat!', 'オーブを とられちゃう！ リズムで たたかおう！'] : ['It caught you! Fight with the beat!', 'つかまった！ リズムで たたかおう！']);
+      show({
+        ghosts: d.ghosts, home: [], pic: x.pic, mood: x.how || 'got', en: say[0], jp: say[1],
+        note: x.how && Number.isFinite(x.accuracy) ? `${x.accuracy}%${x.how === 'won' ? '' : `  →  ${x.need}%`}` : '',
+        buttons: x.how === 'won' ? [go('Keep going', 'すすむ', x.on)]
+          : x.how === 'robbed' ? [go('Back to Nuppi', 'ヌーピーの ところへ もどる', x.on)]
+          : [go(x.how ? 'Try again' : 'Fight', x.how ? 'もういちど' : 'たたかう', x.fight), x.canHide && go('Hide', 'かくれる', x.hide, true), x.how && go('Back to Nuppi', 'ヌーピーの ところへ もどる', x.back, true)].filter(Boolean)
+      });
+    }
+
     function afterGift() {
       const found = d.weekly().ghostsFound || {};
       if (d.ghosts.every(ghost => found[ghost.id])) { weekDone(); return; }
@@ -167,7 +188,7 @@
           { ...leave, go: () => { d.alert(); d.close(); } }
         ] });
     }
-    return { inRoom, afterGift, caught };
+    return { inRoom, afterGift, caught, angry };
   }
 
   const style = document.createElement('style');
@@ -197,9 +218,15 @@
 .mn-orbs{display:flex;margin-top:.5em}.mn-orbs i{width:1.7em;height:1.7em;margin-right:.6em;border-radius:50%;background:radial-gradient(circle at 38% 34%,#fffdf0,#ffe08a 38%,#e09a2c 72%);box-shadow:0 0 1em rgba(255,200,90,.7);opacity:0;animation:mn-orb .5s ease-out forwards}
 @keyframes mn-orb{0%{opacity:0;transform:translate(-3em,.6em) scale(.3)}70%{opacity:1;transform:scale(1.25)}100%{opacity:1;transform:none}}
 .mn-band{position:relative;grid-column:2;display:flex;justify-content:center;padding-bottom:1em}.mn-band img{width:auto;height:calc(var(--b)*1.6);margin:calc(var(--b)*-.3) calc(var(--b)*-.36);opacity:.2;filter:brightness(.6)}.mn-band img.home{opacity:1;filter:none}.mn-band img.find{opacity:.6;filter:none}.mn-band img.home.find{opacity:1}
+.mn-danger .mn-bg{background:radial-gradient(circle at 24% 50%,rgba(140,14,24,.75),rgba(22,2,5,.95) 70%),url(assets/img/muenba/room_07.webp) 50% 45%/cover}
+.mn-angry{position:relative;grid-row:1/3;align-self:center;justify-self:center;--a:min(190vh,116vw);width:auto;height:var(--a);max-width:none;margin:calc(var(--a)*-.3);animation:mn-grab .34s cubic-bezier(.2,1.5,.5,1),mn-shake .13s linear .3s 8}
+@keyframes mn-grab{from{transform:scale(.2);opacity:0}}@keyframes mn-shake{25%{transform:translate(1vh,-.7vh)}75%{transform:translate(-1vh,.7vh)}}
+.mn-danger.won .mn-angry{animation:mn-flee 1.5s ease-in .5s forwards}@keyframes mn-flee{to{transform:translate(-60vw,-30vh) scale(.3);opacity:0}}
+.mn-danger.won .mn-bg{background:linear-gradient(rgba(4,8,7,.6),rgba(4,8,7,.86)),url(assets/img/muenba/room_07.webp) 50% 45%/cover}
+.mn-note{margin:0;font:900 2em/1.2 'Muenba Title',Georgia,serif;color:var(--gold)}
 @media(max-height:480px){#muenba-nuppi{--g:24vh}.mn-side{padding:.6em 1em .6em .4em}.mn-band{display:none}.mn-line{font-size:1.6em}.mn-jp{font-size:1em;margin:.2em 0 .5em}.mn-levels,.mn-go,.mn-find{margin-top:.5em}.mn-levels button{padding:.4em}.mn-go button{min-height:48px}}
-@media(orientation:portrait){#muenba-nuppi{--g:15vh;--b:min(10vh,15vw);font-size:clamp(16px,2.4vw,26px);grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}.mn-nuppi{grid-row:1;height:28vh;margin-top:1vh;padding:0}.mn-side{padding:.6em 1.3em;align-self:start;text-align:center;justify-self:center}.mn-line{font-size:1.8em}.mn-levels,.mn-go,.mn-find{justify-content:center}.mn-levels button{flex-basis:6em}.mn-band{grid-column:1}}
-@media(prefers-reduced-motion:reduce){.mn-w{transition:none}.mn-orbs i{animation-duration:.01s}}`;
+@media(orientation:portrait){#muenba-nuppi{--g:15vh;--b:min(10vh,15vw);font-size:clamp(16px,2.4vw,26px);grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}.mn-angry{--a:62vh;grid-row:1;margin:calc(var(--a)*-.23) calc(var(--a)*-.3) calc(var(--a)*-.25)}.mn-nuppi{grid-row:1;height:28vh;margin-top:1vh;padding:0}.mn-side{padding:.6em 1.3em;align-self:start;text-align:center;justify-self:center}.mn-line{font-size:1.8em}.mn-levels,.mn-go,.mn-find{justify-content:center}.mn-levels button{flex-basis:6em}.mn-band{grid-column:1}}
+@media(prefers-reduced-motion:reduce){.mn-angry,.mn-danger.won .mn-angry{animation:none}.mn-w{transition:none}.mn-orbs i{animation-duration:.01s}}`;
   document.head.appendChild(style);
   root.MuenbaNuppi = Object.freeze({ show, talk, hide, open: () => !box.hidden });
 })(typeof window !== 'undefined' ? window : globalThis);
