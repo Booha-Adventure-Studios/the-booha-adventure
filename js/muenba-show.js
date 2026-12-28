@@ -25,7 +25,8 @@
   const g = canvas.getContext('2d');
   let on = false, W = 0, H = 0, S = 0, sets = {}, cast = [], sparks = [], rings = [], shake = 0, now = 0, view = 1, bar = 0, frames = 0;
 
-  const image = src => new Promise(done => { const i = new Image(); i.onload = () => done(i); i.onerror = () => done(null); i.src = src; });
+  // A picture that does not come in time is left out: the show goes on.
+  const image = src => new Promise(done => { const i = new Image(); root.setTimeout(() => done(null), 4000); i.onload = () => done(i); i.onerror = () => done(null); i.src = src; });
   function sheet(w, h, draw) { const c = document.createElement('canvas'); c.width = max(1, Math.round(w)); c.height = max(1, Math.round(h)); draw(c.getContext('2d'), c.width, c.height); return c; }
   // A ghost's picture is mostly empty: keep the ghost, at the size it is danced.
   const cut = (img, tint) => img && sheet(S * 1.5, S * 1.5, (c, w, h) => { const k = img.naturalWidth; c.drawImage(img, k * .2, k * .2, k * .6, k * .6, 0, 0, w, h); if (tint) { c.globalCompositeOperation = 'source-atop'; c.fillStyle = tint; c.fillRect(0, 0, w, h); } });

@@ -180,7 +180,8 @@
   }
 
   function start(buf, url, o) {          // plays now; returns { stop, raw } with raw() = seconds into it
-    if (FILES) { let on = false; const h = S.playFile(url, { volume: Math.min(1, o.level || 1), at: o.at || 0, onStart() { on = true; }, onFail() { on = null; } }); return { stop: h.stop, raw: () => (on === null ? NaN : on ? h.el.currentTime : -1) }; }
+    if (FILES) { let on = false; const h = S.playFile(url, { volume: Math.min(1, o.level || 1), at: o.at || 0, onStart() { on = true; }, onFail() { on = null; }, onEnd() { on = 'over'; } });      // after its end the player may already play something else
+      return { stop: h.stop, raw: () => (on === null ? NaN : on === 'over' ? buf.duration : on ? h.el.currentTime : -1) }; }
     const ac = S.context(), s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; g.gain.value = o.level == null ? 1 : o.level; s.connect(g);
     let end = g; if (o.pan && ac.createStereoPanner) { end = ac.createStereoPanner(); end.pan.value = o.pan; g.connect(end); } end.connect(ac.destination);
     const t0 = ac.currentTime + (o.later || 0), late = Math.min(.25, ac.outputLatency || ac.baseLatency || 0); s.start(t0, o.at || 0);
@@ -243,17 +244,21 @@
     const b = clip(name); if (!b) return new Promise(r => setTimeout(r, 1500));      // time to read it instead
     if (FILES && !urls[name]) urls[name] = S.toFile(b);
     let h = start(b, urls[name], { level }); speaking = h;
+    // Followed to its end, however late it starts. Safari can lose a file that starts right after
+    // another one stopped: once more, then. One that still does not come, or stands still, is
+    // stopped for good, so it can never be heard after this is over.
     return new Promise(r => {
-      const long = b.duration * 1000, end = () => { if (speaking === h) speaking = null; r(); };
-      let last = root.setTimeout(end, long + 120);
-      // A file may start late, and Safari can lose one that starts right after another stopped: then
-      // once more. Either way the line is over when it has really been said.
-      if (FILES) root.setTimeout(() => {
-        if (speaking !== h) return;
-        const said = h.raw();
-        if (!(said > 0)) { h.stop(); h = speaking = start(b, urls[name], { level }); }
-        root.clearTimeout(last); last = root.setTimeout(end, long - (said > 0 ? said * 1000 : -150) + 120);
-      }, 700);
+      let seen = 0, moved = Date.now(), again = FILES;
+      const end = () => { if (speaking === h) speaking = null; r(); };
+      (function look() {
+        if (speaking !== h) { r(); return; }      // hushed, or someone else speaks
+        const now = Date.now(), said = h.raw();
+        if (said >= b.duration - .03) { root.setTimeout(end, 120); return; }
+        if (said > seen) { seen = said; moved = now; }
+        else if (!seen && again && (now - moved > 1500 || Number.isNaN(said))) { again = false; moved = now; h.stop(); h = speaking = start(b, urls[name], { level }); }
+        else if (now - moved > (seen ? 2500 : 5000)) { h.stop(); end(); return; }
+        root.setTimeout(look, 50);
+      })();
     });
   }
   let speaking = null;

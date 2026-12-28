@@ -6605,11 +6605,12 @@
 
   // Booha's weight, his finger and his keys: js/muenba-walk.js.
   let WALK = null;
+  const NOWHERE = [];
   const walkMs = () => state.speed / BASE_SPEED * TARGET_DT;
   function startWalking() {
     WALK = window.MuenbaWalk.create({
       stage, at: state, top: () => BASE_SPEED * 60, middle: { x: CENTER_X, y: CENTER_Y },
-      canMove: canMoveTo, walkable: () => getRoom().walkable || [], place: stagePoint,
+      walkable: () => getRoom().walkable || NOWHERE, inside: { x0: BOOHA_R, y0: BOOHA_R, x1: WORLD_W - BOOHA_R, y1: WORLD_H - BOOHA_R }, place: stagePoint,
       exits: () => (state.roomId === MUENBA_NUPPI.roomId && !state.navigationUnlocked ? [] : getRoom().exits || []),
       free: () => !staticFrameOverlayOpen() && !state.transitioning && !state.hiding && !state.celebrating,
       thing: p => (state.roomId === MUENBA_NUPPI.roomId && Math.hypot(p.x - MUENBA_NUPPI.x, p.y - MUENBA_NUPPI.y) < 90) || (inReturnPortalRoom() && Math.hypot(p.x - KARASUKI_RETURN_PORTAL.x, p.y - KARASUKI_RETURN_PORTAL.y) < 80) || (!!activeGhost && Math.hypot(p.x - activeGhost.x, p.y - activeGhost.y) < GHOST_CLICK_R),

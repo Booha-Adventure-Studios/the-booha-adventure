@@ -19,24 +19,35 @@
     let vx = 0, vy = 0, left = false, held = null, wasDrag = -1e9, still = 0;
     const down = new Set(), clock = () => root.performance.now();
 
+    // Where he may stand: the room's walkable places, inside the picture (d.inside).
+    let from = null, ground = [];
+    function places() {
+      const now = d.walkable();
+      if (now !== from) { from = now; const q = d.inside; ground = now.map(r => ({ x0: Math.max(q.x0, r.x), y0: Math.max(q.y0, r.y), x1: Math.min(q.x1, r.x + r.w), y1: Math.min(q.y1, r.y + r.h) })).filter(r => r.x1 > r.x0 && r.y1 > r.y0); }
+      return ground;
+    }
+    const can = (x, y) => places().some(r => x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1);
+    function nearest(p) {
+      let best = p, far = Infinity;
+      places().forEach(r => { const x = Math.max(r.x0, Math.min(r.x1, p.x)), y = Math.max(r.y0, Math.min(r.y1, p.y)), q = Math.hypot(x - p.x, y - p.y); if (q < far) { far = q; best = { x, y }; } });
+      return best;
+    }
+
     // Straight there, or first to the middle of the room?
     function open(a, b) {
       const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 14);
-      for (let i = 1; i <= n; i++) if (!d.canMove(a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n)) return false;
+      for (let i = 1; i <= n; i++) if (!can(a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n)) return false;
       return true;
     }
     // The nearest place he can stand.
     function reach(p) {
       const gate = d.exits().find(e => Math.hypot(e.x - p.x, e.y - p.y) < GATE);
-      if (gate) return { x: gate.x, y: gate.y };
-      if (d.canMove(p.x, p.y)) return p;
-      let best = p, far = Infinity;
-      d.walkable().forEach(r => { const x = Math.max(r.x + 1, Math.min(r.x + r.w - 1, p.x)), y = Math.max(r.y + 1, Math.min(r.y + r.h - 1, p.y)), q = Math.hypot(x - p.x, y - p.y); if (q < far) { far = q; best = { x, y }; } });
-      return best;
+      return nearest(gate || p);
     }
 
     function step(dt, to, through) {
       const top = d.top(), at = d.at, kx = (down.has('right') ? 1 : 0) - (down.has('left') ? 1 : 0), ky = (down.has('down') ? 1 : 0) - (down.has('up') ? 1 : 0);
+      if (!through && !can(at.x, at.y)) Object.assign(at, nearest(at));      // wherever he was put: back on the ground
       let wantX = 0, wantY = 0, arrived = false;
       if (!through && (kx || ky)) { const n = Math.hypot(kx, ky); wantX = kx / n * top; wantY = ky / n * top; }
       else if (to) {
@@ -49,8 +60,8 @@
       vx += (wantX - vx) * grip; vy += (wantY - vy) * grip;
       const mx = vx * dt / 1000, my = vy * dt / 1000, n = Math.max(1, Math.ceil(Math.hypot(mx, my) / 12));
       for (let i = 0; i < n; i++) {      // along a wall he slides
-        if (through || d.canMove(at.x + mx / n, at.y)) at.x += mx / n; else vx = 0;
-        if (through || d.canMove(at.x, at.y + my / n)) at.y += my / n; else vy = 0;
+        if (through || can(at.x + mx / n, at.y)) at.x += mx / n; else vx = 0;
+        if (through || can(at.x, at.y + my / n)) at.y += my / n; else vy = 0;
       }
       if (Math.abs(vx) > 25) left = vx < 0;
       const gone = Math.hypot(at.x - x0, at.y - y0);

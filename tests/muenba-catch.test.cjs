@@ -20,14 +20,20 @@ const part = (src, from, to) => { const a = src.indexOf(from), b = src.indexOf(t
   const stories = JSON.parse(JSON.stringify(w.MuenbaStories)), ghosts = Array.from(w.MUENBA_DATA.ghosts, g => g.id);
 
   // ── Safari on a Mac: a line is over when it has been heard ─────────────
-  for (const [how, lateBy] of [['at once', 0], ['late', 500], ['lost', Infinity]]) {
+  // [when the first try starts, when the second one would]: never cut short, and never heard after it is over.
+  for (const [how, first, second] of [['at once', 0, 0], ['late', 500, 0], ['very late', 1400, 0], ['lost', Infinity, 40], ['lost, then very late', Infinity, 4200], ['lost twice', Infinity, Infinity], ['stands still', 'stuck', 0]]) {
     let now = 0; const later = [], plays = [];
     const s = { URL: Object.assign(function (a, b) { return new URL(a, b); }, { revokeObjectURL() {} }), Float32Array, Date: { now: () => now }, setTimeout: (f, ms) => later.push({ f, at: now + ms }), clearTimeout: id => { later[id - 1].f = null; }, BOOHA_MEDIA: w.BOOHA_MEDIA,
-      BoohaSFX: { filesOnly: () => true, buffer: () => ({ duration: 3 }), toFile: () => 'blob:1', playFile: (url, o) => { const from = now + (plays.length ? 40 : lateBy); const h = { from, over: Infinity, el: { get currentTime() { return Math.min(3, Math.max(0, (now - from) / 1000 || 0)); } }, stop() { h.over = now; } }; plays.push(h); if (from < 1e6) later.push({ f: o.onStart, at: from }); return h; } } };
+      BoohaSFX: { filesOnly: () => true, buffer: () => ({ duration: 3 }), toFile: () => 'blob:1', playFile: (url, o) => {
+        const wait = plays.length ? second : first, from = now + (wait === 'stuck' ? 0 : wait), h = { from, stopped: Infinity, el: { get currentTime() { const t = (now - from) / 1000; return now >= h.stopped || !(t > 0) || t >= 3 ? 0 : wait === 'stuck' ? Math.min(t, 1) : t; } }, stop() { h.stopped = Math.min(h.stopped, now); } };
+        if (from < 1e6) later.push({ f: () => { if (h.stopped > now) o.onStart(); }, at: from }); if (wait !== 'stuck' && from < 1e6) later.push({ f: () => { if (h.stopped > now && o.onEnd) o.onEnd(); }, at: from + 3000 });
+        plays.push(h); return h; } } };
     s.window = s; vm.createContext(s); vm.runInContext(read('js/muenba-catch-sound.js'), s);
     let ended = 0; s.MuenbaCatchSound.say('nuppi/return').then(() => { ended = now; });
-    while (!ended && now < 9000) { now += 20; later.forEach(j => { if (j.f && j.at <= now) { const f = j.f; j.f = null; f(); } }); await new Promise(r => setImmediate(r)); }
-    const last = plays[plays.length - 1]; assert.strictEqual(plays.length, how === 'lost' ? 2 : 1, how); assert.ok(ended >= last.from + 3000 && ended < last.from + 3500, `${how}: heard to its end (${ended}, began ${last.from})`);
+    while (!ended && now < 30000) { now += 20; later.forEach(j => { if (j.f && j.at <= now) { const f = j.f; j.f = null; f(); } }); await new Promise(r => setImmediate(r)); }
+    assert.ok(ended && ended < 12500, `${how}: it always ends (${ended})`);
+    plays.forEach(h => assert.ok(h.stopped <= ended || h.from + 3000 <= ended, `${how}: heard after it was over`));
+    const heard = plays.filter(h => h.from + 3000 <= Math.min(h.stopped, ended)); if (first !== 'stuck' && !(first === Infinity && second === Infinity)) { assert.strictEqual(heard.length, 1, `${how}: said once, to the end`); assert.ok(ended < heard[0].from + 3500); }
   }
 
   // ── The stories ────────────────────────────────────────────────────────
@@ -135,6 +141,8 @@ const part = (src, from, to) => { const a = src.indexOf(from), b = src.indexOf(t
     for (const way of ['escapeDangerToHide', 'closeDangerEncounter', 'giveUpDangerEncounter', 'restartHuntAfterCarriedEnergyLoss', 'closeCaptureOverlay', 'cancelCaptureSession']) assert.ok(part(world, `  function ${way}(`, '\n  }\n').includes('stopRhythmCapture();'), way);
     assert.ok(world.includes('lobbyOpen && !NUPPI?.talking()') && read('js/muenba-nuppi.js').includes('b.disabled = on'));
     assert.ok(/resumeWorldMusicAfterCapture\(\);\n    leaveDarkRoom\(\);/.test(world), 'cancelled in any way, he leaves her room: it would start again at once');
+    // Cancelled at any moment: nothing waits for ever, and no piece of music stays behind.
+    assert.ok(/function tidy\(\) \{\s+dropTakes\(\);/.test(play) && play.includes("endHunt = () => { off(); stop('over'); }") && play.includes("endWait = () => stop('over')") && play.includes('if (mine === run) takes.push(t); else t.drop();'));
     assert.ok(play.includes("if (score >= Math.max(1, take.notes.length * ENOUGH[Math.min(go, 2)]))"), 'the whole song needs a player');
     // The game stands still behind these screens: one that is built but not shown is a freeze.
     assert.ok(part(world, '  function captureBox() {', '    return box;').includes("captureOverlay.classList.add('open')"));

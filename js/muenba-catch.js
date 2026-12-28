@@ -149,7 +149,8 @@
       await tapToGo(mine);
     }
   }
-  async function tapToGo(mine) { $('wait').classList.add('on'); await new Promise(r => { $('wait').onclick = r; }); $('wait').classList.remove('on'); if (mine !== run) throw 'over'; await Sound.awake(); }
+  let endWait = null;
+  async function tapToGo(mine) { $('wait').classList.add('on'); await new Promise((r, stop) => { $('wait').onclick = r; endWait = () => stop('over'); }); endWait = null; $('wait').classList.remove('on'); if (mine !== run) throw 'over'; await Sound.awake(); }
   const guard = async (p, mine) => { await p; if (mine !== run) throw 'over'; };
 
   /* ── guessing ── */
@@ -170,7 +171,7 @@
       let ring = 0, breath = 1.2, near = 0, close = 0, scared = false, last = performance.now(), n = 0, born = last;
       const move = e => { if (e.target.closest && e.target.closest('button')) return; lamp.tx = clamp(e.clientX / W, 0, 1); lamp.ty = clamp(e.clientY / H, 0, 1); };
       const key = e => { const d = { ArrowLeft: [-.07, 0], ArrowRight: [.07, 0], ArrowUp: [0, -.07], ArrowDown: [0, .07] }[e.key]; if (d) { e.preventDefault(); lamp.tx = clamp(lamp.tx + d[0], 0, 1); lamp.ty = clamp(lamp.ty + d[1], 0, 1); } };
-      const off = () => { removeEventListener('pointermove', move); removeEventListener('pointerdown', move); removeEventListener('keydown', key); frame = null; endHunt = null; }; endHunt = off;
+      const off = () => { removeEventListener('pointermove', move); removeEventListener('pointerdown', move); removeEventListener('keydown', key); frame = null; endHunt = null; }; endHunt = () => { off(); stop('over'); };
       addEventListener('pointermove', move); addEventListener('pointerdown', move); addEventListener('keydown', key);
       frame = now => {
         const dt = Math.min(.1, (now - last) / 1000); last = now; if (mine !== run) { off(); stop('over'); return; } if (document.hidden) return;
@@ -318,13 +319,16 @@
     her.lean = 0;
     const score = Math.max(0, hits - Math.floor(extra / 2));
     if (score >= Math.max(1, take.notes.length * ENOUGH[Math.min(go, 2)])) { stats.hits += score; return; }
-    lay(null); ask('Tap with the song! Once more.', 'うたに あわせて タップ！ もういちど。'); await guard(sleep(2600), mine);
+    lay(null); ask('Tap with the song! Once more.', 'うたに あわせて タップ！ もういちど！'); await guard(sleep(2600), mine);
     }
   }
 
   /* ── the evening from start to end ── */
   const where = { bad: null, her: null };
   let endHunt = null;
+  // The pieces of music in the making or ready for this song. They are big: none may stay behind.
+  let takes = [];
+  function dropTakes() { takes.forEach(t => t.drop()); takes = []; }
   let who = '', screamer = null, opener = null, leave = null;
   function show(yes) {
     if (yes === on) return;
@@ -333,7 +337,7 @@
     else if (opener && opener.focus && document.contains(opener)) { try { opener.focus({ preventScroll: true }); } catch (_) {} opener = null; }
   }
   function tidy() {
-    if (endHunt) endHunt(); halt(); where.bad = where.her = null; Sound.hush(); frame = null; press = null; lay(null); ask('', ''); lanes.classList.remove('on'); $('wait').classList.remove('on'); $('scare').classList.remove('on'); $('pips').innerHTML = '';
+    dropTakes(); if (endWait) { endWait(); endWait = null; } if (endHunt) endHunt(); halt(); where.bad = where.her = null; Sound.hush(); frame = null; press = null; lay(null); ask('', ''); lanes.classList.remove('on'); $('wait').classList.remove('on'); $('scare').classList.remove('on'); $('pips').innerHTML = '';
     darkOn = false; dark.style.opacity = 0; deep.style.opacity = 0; jerk.style.opacity = 0; her.lean = 0; her.a = 0; pose(.5, .33, 1, 0); view.style.transform = ''; dots = [];
   }
   function stop() { if (!on) return; run++; tidy(); show(false); }
@@ -349,16 +353,16 @@
     const pic = (el, src) => { el.src = src || ''; };
     pic(view.querySelector('.mc-bg'), o.bg); pic(tink.firstChild, o.ghost.img); tink.firstChild.alt = who; pic(jerk.firstChild, o.jerkImg); pic($('scare').firstChild, o.screamImg);
     show(true); darkOn = true; dark.style.opacity = 1; Object.assign(lamp, { x: .5, y: .86, tx: .5, ty: .86, r: .16 });
-    const takes = []; let how = 'left';
+    let how = 'left';
     try {
       ask('The lantern is going out…', 'ランタンが きえそう…');
       const waking = Sound.awake(), loading = Sound.load(story, d);
       await Promise.all([waking, Promise.race([loading, sleep(8000)]), sleep(900)]); if (mine !== run) throw 'over';
       $('pips').innerHTML = '<i></i>'.repeat(5);
-      const pip = n => $('pips').children[n].classList.add('on'), make = t => { takes.push(t); return t; };
+      const pip = n => $('pips').children[n].classList.add('on'), make = t => { if (mine === run) takes.push(t); else t.drop(); return t; };
       let next = make(Sound.lineTake(d, d.lines[0], 0)); await hunt(story, mine);
       for (let i = 0; i < 3; i++) {
-        const a = next, gap = a.ready.then(() => make(Sound.gapTake(d, d.lines[i], i)));
+        const a = next, gap = a.ready.then(() => { if (mine !== run) throw 'over'; return make(Sound.gapTake(d, d.lines[i], i)); });
         gap.catch(() => {});
         await learn(d, d.lines[i], i, a, mine); lay(null); a.drop(); const g = await gap; if (mine !== run) throw 'over';
         next = make(i < 2 ? Sound.lineTake(d, d.lines[i + 1], i + 1) : Sound.questionTake(d));
@@ -378,7 +382,7 @@
           pose(her.x < .5 ? 1.2 : -.2, .2, .5, 0); lamp.r = .16; ask(`${who} slipped away. No guessing!`, `${story.jp}は にげちゃった。よく きいてね！`); Sound.play('drip', 1); await guard(sleep(2600), mine);
         } catch (_) { how = 'left'; }
       } else if (e !== 'over' && e !== 'lost') { console.error('[Muenba] The song stopped:', e); how = 'broken'; }
-    } finally { takes.forEach(t => t.ready.then(t.drop, () => {})); }
+    } finally { if (mine === run) dropTakes(); }
     if (mine !== run) return { how: 'left' };
     const accuracy = Math.round(100 * clamp(stats.hits / Math.max(1, stats.notes), 0, 1));
     stop();
