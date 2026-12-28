@@ -218,8 +218,8 @@
   };
   CLIMB.forEach((m, n) => { SOUNDS[`hit${n}`] = { ms: 90, rest: 0, tail: 1.1, always: true, make: (k, t) => { k.bell(k.effects, t, m, 0.2, 0); k.noise(k.effects, t, 0.03, 0.12, 2600); } }; });
 
-  const tune = { name: 'muenba-music', key: 'booha_muenba_music_position', build, step, STEPS, LENGTH: EIGHTH, BAR, PIECE: 16, TAIL: 3.6, SOUNDS, busy: () => follow.busy(), FIRST: ['hit0', 'miss', 'hit1', 'fake'] };
-  const party = { name: 'muenba-dance', key: 'booha_muenba_dance_position', build, step: danceStep, STEPS: 8 * BAR, LENGTH: EIGHTH, BAR, PIECE: 16, TAIL: 3.6, SOUNDS: {}, LAZY: true, busy: () => follow.busy() };
+  const tune = { name: 'muenba-music', key: 'booha_muenba_music_position', build, step, STEPS, LENGTH: EIGHTH, BAR, PIECE: 16, TAIL: 3.6, SOUNDS, CAST: players => joined().slice(0, Math.max(0, players - 1)).join('+'), busy: () => follow.busy(), FIRST: ['hit0', 'miss', 'hit1', 'fake'] };
+  const party = { name: 'muenba-dance', key: 'booha_muenba_dance_position', build, step: danceStep, STEPS: 8 * BAR, LENGTH: EIGHTH, BAR, PIECE: 16, TAIL: 3.6, SOUNDS: {}, LAZY: true, CAST: () => joined().join('+'), busy: () => follow.busy() };
   const finale = { ...party, name: 'muenba-finale', key: 'booha_muenba_finale_position', STEPS: 16 * BAR };
 
   /* Any tap starts the music, and students tap at once to walk, so the button comes

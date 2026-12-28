@@ -60,6 +60,5 @@ for (const to of ['room_04', 'room_13']) for (const room of Object.keys(rooms)) 
 }
 const world = read('js/muenba.js');
 assert.ok(world.includes('HUNT?.beating() ? 0 :'), 'the band is silent while the heart beats'); assert.ok(/activeOnly: true/.test(world.slice(world.indexOf('HUNT.start('))), 'nobody calls before Nuppi has asked');
-assert.ok(/if \(phase === 'song'\) leaveDarkRoom\(\);/.test(world), 'Stop does not start the same song again');
 assert.ok(/if \(drifting \|\| !meetInTheDark\(\)\) tickGhost\(now\);/.test(world), 'her room starts the lantern');
 console.log('muenba-hunt: ok');

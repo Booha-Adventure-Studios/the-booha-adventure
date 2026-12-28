@@ -4993,7 +4993,7 @@
     requestMuenbaLandscapeAfterPopup();
     spawnRoomGhost(state.roomId);
     resumeWorldMusicAfterCapture();
-    if (phase === 'song') leaveDarkRoom();
+    leaveDarkRoom();
   }
 
   // Pass 8C calls this after the reward has been deposited. It remains
@@ -5992,12 +5992,12 @@
     // the sharper DPR 2 path.
     const maxDpr = perfTier === 'low' ? 1 : (TOUCH_DEVICE ? 1.5 : 2);
     const dpr = Math.min(maxDpr, Math.max(1, window.devicePixelRatio || 1));
-    for (const canvas of [roomTintCanvas, atmosphereCanvas, actorCanvas]) {
-      canvas.width = Math.round(WORLD_W * dpr);
-      canvas.height = Math.round(WORLD_H * dpr);
+    for (const [canvas, sharp] of [[roomTintCanvas, .5], [atmosphereCanvas, 1], [actorCanvas, dpr]]) {      // color and fog are soft, only the figures need every pixel
+      canvas.width = Math.round(WORLD_W * sharp);
+      canvas.height = Math.round(WORLD_H * sharp);
       canvas.style.width = `${WORLD_W}px`;
       canvas.style.height = `${WORLD_H}px`;
-      canvas.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+      canvas.getContext('2d').setTransform(sharp, 0, 0, sharp, 0, 0);
     }
     vignetteCanvas = null;
     carriedEnergyVignetteCanvas = null;
@@ -6533,6 +6533,7 @@
     state.x = spawn.x;
     state.y = spawn.y;
     state.clickTarget = null;
+    WALK?.stop();
     state.moving = false;
     state.inputLocked = false;
     state.distMovedSinceSpawn = 0;
@@ -6568,24 +6569,20 @@
 
   function tickEntryDrift(now) {
     if (!entryDrift) return false;
+    if (WALK.steer(now)) takeOver();
+    if (!entryDrift) return false;
     const dx = entryDrift.targetX - state.x;
     const dy = entryDrift.targetY - state.y;
     const distance = Math.hypot(dx, dy);
-    // Do not snap Booha to the center when a frame or orientation pause
-    // consumes the original window. Keep the same smooth direct flight until
-    // the center is actually reached; the longer guard only prevents a stale
-    // entry state from lasting forever.
+    // He glides the last steps by himself: no snap to the center.
     if (distance <= 24) {
-      state.x = entryDrift.targetX;
-      state.y = entryDrift.targetY;
+      state.clickTarget = { x: entryDrift.targetX, y: entryDrift.targetY };
       entryDrift = null;
       state.inputLocked = false;
       return false;
     }
     if (now >= entryDrift.maxUntil) entryDrift.maxUntil = now + ENTRY_DRIFT_MAX_MS;
-    const step = Math.min(distance, state.speed * 1.1);
-    state.x += (dx / distance) * step;
-    state.y += (dy / distance) * step;
+    WALK.step(walkMs(), { x: entryDrift.targetX, y: entryDrift.targetY }, true);
     state.moving = true;
     return true;
   }
@@ -6606,51 +6603,38 @@
     return (getRoom().walkable || []).some(rect => pointInRect(point.x, point.y, rect));
   }
 
-  function tryMove(x, y) {
-    const point = clampToWorld(x, y, BOOHA_R);
-    if (canMoveTo(point.x, point.y)) {
-      state.x = point.x;
-      state.y = point.y;
-      return true;
-    }
-    const horizontal = clampToWorld(x, state.y, BOOHA_R);
-    if (canMoveTo(horizontal.x, horizontal.y)) {
-      state.x = horizontal.x;
-      state.y = horizontal.y;
-      return true;
-    }
-    const vertical = clampToWorld(state.x, y, BOOHA_R);
-    if (canMoveTo(vertical.x, vertical.y)) {
-      state.x = vertical.x;
-      state.y = vertical.y;
-      return true;
-    }
-    return false;
+  // Booha's weight, his finger and his keys: js/muenba-walk.js.
+  let WALK = null;
+  const walkMs = () => state.speed / BASE_SPEED * TARGET_DT;
+  function startWalking() {
+    WALK = window.MuenbaWalk.create({
+      stage, at: state, top: () => BASE_SPEED * 60, middle: { x: CENTER_X, y: CENTER_Y },
+      canMove: canMoveTo, walkable: () => getRoom().walkable || [], place: stagePoint,
+      exits: () => (state.roomId === MUENBA_NUPPI.roomId && !state.navigationUnlocked ? [] : getRoom().exits || []),
+      free: () => !staticFrameOverlayOpen() && !state.transitioning && !state.hiding && !state.celebrating,
+      thing: p => (state.roomId === MUENBA_NUPPI.roomId && Math.hypot(p.x - MUENBA_NUPPI.x, p.y - MUENBA_NUPPI.y) < 90) || (inReturnPortalRoom() && Math.hypot(p.x - KARASUKI_RETURN_PORTAL.x, p.y - KARASUKI_RETURN_PORTAL.y) < 80) || (!!activeGhost && Math.hypot(p.x - activeGhost.x, p.y - activeGhost.y) < GHOST_CLICK_R),
+      begin: takeOver, done: () => { state.clickTarget = null; }
+    });
+  }
+
+  // The player steers now: no more floating in by itself, and the paths show.
+  function takeOver() {
+    startMusic();
+    entryDrift = null;
+    state.inputLocked = false;
+    state.distMovedSinceSpawn = Math.max(state.distMovedSinceSpawn, ARROW_MOVE_THRESHOLD);
   }
 
   function handleMovement(now) {
-    if (!state.clickTarget) {
-      state.moving = false;
-      return;
-    }
-    const dx = state.clickTarget.x - state.x;
-    const dy = state.clickTarget.y - state.y;
-    const distance = Math.hypot(dx, dy);
-    if (distance <= CLICK_STOP_DIST) {
-      state.clickTarget = null;
-      state.moving = false;
-      return;
-    }
-    const previousX = state.x;
-    const previousY = state.y;
-    const moved = tryMove(state.x + (dx / distance) * state.speed, state.y + (dy / distance) * state.speed);
-    state.moving = moved;
-    if (!moved) state.clickTarget = null;
-    if (moved) {
-      state.distMovedSinceSpawn += Math.hypot(state.x - previousX, state.y - previousY);
-      if (!state.hiding && !state.celebrating) addBoohaTrailParticle(state.x, state.y, now);
-    }
-    if (!REDUCED_MOTION && moved && now % 240 < 30) state.fogX += .15;
+    const held = WALK.steer(now);
+    if (held) { if (state.distMovedSinceSpawn < ARROW_MOVE_THRESHOLD) takeOver(); state.clickTarget = held; }
+    else if (WALK.keys()) state.clickTarget = null;
+    const gone = WALK.step(walkMs(), state.clickTarget);
+    state.moving = gone > .2;
+    if (!state.moving) return;
+    state.distMovedSinceSpawn += gone;
+    if (!state.celebrating) addBoohaTrailParticle(state.x, state.y, now);
+    if (!REDUCED_MOTION && now % 240 < 30) state.fogX += .15;
   }
 
   function getAvailableExit(now) {
@@ -7452,10 +7436,10 @@
       ? (Math.cos(elapsed * 1.4) * 30 + Math.cos(elapsed * 2.9) * 12 + Math.sin(elapsed * 6.2) * 14) * settleEase
       : 0;
     const beat = dancing && !REDUCED_MOTION ? Math.sin(elapsed * 6.2) : 0;
-    const bob = dancing ? danceY : Math.sin(seconds * 4.18) * 8;
+    const bob = dancing ? danceY : Math.sin(seconds * 1.79) * 7;
     const wobble = dancing
       ? Math.sin(elapsed * 3.1) * 14 * settleEase
-      : Math.sin(seconds * 8.36) * 2.2;
+      : 0;
     const x = state.x + danceX;
     const y = state.y + bob;
     const pulse = .5 + .5 * Math.sin(seconds * 2.1);
@@ -7491,7 +7475,8 @@
 
     actorCtx.save();
     actorCtx.translate(x, y);
-    actorCtx.rotate(wobble * Math.PI / 180);
+    actorCtx.rotate(wobble * Math.PI / 180 + (dancing || REDUCED_MOTION ? 0 : WALK.lean()));
+    if (!dancing && WALK.left()) actorCtx.scale(-1, 1);
     actorCtx.globalAlpha = (dancing ? .98 : .96) * hidingFade;
     if (state.hiding) actorCtx.scale(.82, .82);
     if (dancing) actorCtx.scale((1 + beat * .16) * settleEase + (1 - settleEase), (1 - beat * .2) * settleEase + (1 - settleEase));
@@ -7670,6 +7655,7 @@
   function handleInput(clientX, clientY) {
     startMusic();
     if (!isMuenbaOrientationReady()) return;
+    if (WALK.dragged()) return;
     if (state.transitioning || returnPortalOpen || lobbyOpen || captureOpen || state.hiding) return;
     const point = stagePoint(clientX, clientY);
     // Pass 10: a tap during the entry-drift walk-to-center used to be
@@ -7792,6 +7778,7 @@
     bindMuenbaOrientationController();
     fitStage();
     resizeCanvas();
+    startWalking();
     setRoom(state.roomId, state.spawnId, null);
     state.navigationUnlocked = readMuenbaWeekly().huntAccepted === true;
     bindInput();

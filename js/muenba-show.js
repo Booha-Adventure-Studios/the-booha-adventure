@@ -177,7 +177,7 @@
     for (let i = 0; i < many; i++) { const x = (i + .5 + (i % 2 ? .12 : -.1)) / many * W, up = wild ? hop(beat + i * .13) * .2 : max(0, sin(beat * PI / 2 + i * 1.7)) * .04 * n; g.save(); g.translate(x, H + size * .5 - up * S * MOVE); g.rotate(sin(beat * PI / 2 + i) * .07 * MOVE); g.drawImage(sets.jerk, -size / 2, -size, size, size); g.restore(); if (n > 2 || wild) { g.globalCompositeOperation = 'lighter'; const c = cast[i % n]; g.globalAlpha = .75; const r = S * .13, X = x + sin(beat * PI / 2 + i) * S * .09; g.drawImage(sets.glows[c.id], X - r, H - S * .47 - up * S - r, r * 2, r * 2); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; } }
   }
 
-  const ENDS = { 1: ['The band begins!', 'バンドの はじまり！'], 5: ['The band is back together!', 'バンドが ぜんいん そろった！'] };
+  const ENDS = { 1: ['The band begins!', 'バンドの はじまり！'], 5: ['The band is back together!', 'バンドの なかまが ぜんいん そろった！'] };
   let said = '';
   function say(en, jp) { const key = en || ''; if (said === key) return; said = key; title.classList.remove('on'); if (!en) return; title.firstChild.textContent = en; title.lastChild.textContent = jp || ''; void title.offsetWidth; title.classList.add('on'); }
 
@@ -187,20 +187,23 @@
     if (!box.isConnected) { document.head.appendChild(style); document.body.appendChild(box); }
     box.classList.remove('out'); box.hidden = false;
     try { await build(o); } catch (e) { console.warn('[Muenba] No show:', e); }
-    const parts = Music.program(), whole = parts.reduce((sum, x) => sum + x.bars, 0), born = root.performance.now(); let last = born, silent = born, started = false;
+    const parts = Music.program(), whole = parts.reduce((sum, x) => sum + x.bars, 0), born = root.performance.now(); let last = born, silent = born, started = false, heardAt = -1, movedAt = born, shown = 0;
     await new Promise(done => {
       let turns = 0, before = 0;
       function frame(t) {
         const dt = clamp((t - last) / 1000, 0, .1); last = t; now = t / 1000;
         if (document.hidden) { root.setTimeout(() => frame(root.performance.now()), 400); return; }
-        // The music leads. Without any (not ready, not allowed) the show goes on by the clock.
-        const at = Music.danceAt();
+        // The music leads. Without any (not ready, not allowed, or standing still) the show goes
+        // on by the clock, and whatever happens it ends.
+        let at = Music.danceAt(); shown += dt * 1000;
+        if (at !== heardAt) { heardAt = at; movedAt = t; } else if (at !== null && t - movedAt > 350) at = null;
+        if (shown > whole * Music.BAR_MS + WAIT + 4000) { done(); return; }
         if (at !== null) { if (started && at < before - whole / 2) turns += 1; before = at; const heard = at + turns * whole; started = true; silent = t; bar = abs(heard - bar) > .4 ? heard : bar + dt * 1000 / Music.BAR_MS + (heard - bar) * .08; }
-        else if (started || t - silent > WAIT) bar += dt * 1000 / Music.BAR_MS;
+        else if (started || heardAt !== null || t - silent > WAIT) bar += dt * 1000 / Music.BAR_MS;
         if (bar >= whole - .02) { done(); return; }
         const part = Music.partAt(parts, bar), inside = bar - part.from, who = part.what === 'solo' && cast.find(c => c.id === part.who);
         try { draw(part, inside, dt); frames++; } catch (e) { console.warn('[Muenba] The show stopped:', e); done(); return; }
-        if (who) say(`${who.name}!`, who.kana); else if (part.what === 'bow') say(...(ENDS[cast.length] || ['The band is growing!', 'バンドが おおきく なったよ！'])); else say('');
+        if (who) say(`${who.name}!`, who.kana); else if (part.what === 'bow') say(...(ENDS[cast.length] || ['The band is growing!', 'バンドの なかまが ふえたよ！'])); else say('');
         root.requestAnimationFrame(frame);
       }
       root.requestAnimationFrame(frame);

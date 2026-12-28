@@ -441,6 +441,16 @@
       "reason": "Finding a ghost by ear in Muenba: the path that leads to her is the loudest, breathing warns of a Jerk behind a path, the heart beats faster when something is near, and a player who hears nothing gets a glowing path."
     },
     {
+      "path": "tests/muenba-show.test.cjs",
+      "status": "verify",
+      "reason": "The band's show for Nuppi always ends: with its music, late, silent, or when the clock of the sound stands still."
+    },
+    {
+      "path": "tests/muenba-walk.test.cjs",
+      "status": "verify",
+      "reason": "Booha moves in Muenba as in Akiya: he gathers speed, slows down, follows a finger or keys, and stays on walkable ground."
+    },
+    {
       "path": "tests/muenba-rhythm.test.cjs",
       "status": "verify",
       "reason": "Muenba's rhythm rounds: every ghost's song can be played and is its own, notes follow the sound that is heard, live or as files in Safari on a Mac, silence never holds a round up, tapping everything never wins, and no kanji without furigana."

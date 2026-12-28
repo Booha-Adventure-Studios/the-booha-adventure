@@ -90,7 +90,11 @@ function page(files = false) {
     assert.strictEqual(p.M.state().how, 'files'); assert.strictEqual(p.M.state().file.size, 1);
     const before = p.players.length; assert.strictEqual(p.M.hit(1), true); await flush(); assert.strictEqual(p.players.length, before + 1);
     p.M.follow({ ghosts: () => ['nibsy'] }); p.M.prepareDance(); await p.settle(4); const ready = p.made.length; p.M.dance(true); await p.settle(4); assert.ok(p.M.danceAt() !== null); assert.strictEqual(p.made.length, ready, 'made before it is needed'); assert.strictEqual(p.players.filter(h => h.o.loop && !h.stopped).length, 1, 'one band at a time');
-    p.M.dance(false); p.M.park();
+    p.M.dance(false);
+    // Another ghost alone is another file, even if the band is as big. And a change while it is being made does not mix them.
+    const shows = () => p.players.filter(h => h.o.loop).at(-1).url, before1 = shows(); await p.settle(3); p.M.follow({ ghosts: () => ['fuzzle'] }); p.M.dance(true); await p.settle(6); const other = shows(); assert.notStrictEqual(other, before1, 'not the last ghost\'s music'); p.M.dance(false); await p.settle(3);
+    let who = ['glimmer']; p.M.follow({ ghosts: () => who }); p.M.prepareDance(); await flush(); who = ['twiddle']; p.M.dance(true); await p.settle(8); assert.ok(p.M.danceAt() !== null, 'the right one plays'); p.M.dance(false); await p.settle(3);
+    p.M.follow({ ghosts: () => ['fuzzle'] }); p.M.dance(true); await p.settle(6); assert.ok(p.M.danceAt() !== null); p.M.dance(false); p.M.park();
     // A scream is a file too: full volume, its own pitch, and it stops when told.
     await p.U.preloadDangerScreamSamples(); const n = p.players.length, booked = p.booked.length;
     const scream = p.U.playDangerScreamSample({ gain: 2.05, minPitch: 1.05, maxPitch: 1.05 });

@@ -24,6 +24,7 @@
      level()                    how loud the music should be now, 0 to 1
      blocked(yes)
      busy()                     optional: true puts off making files (a game needs the computer)
+     CAST(size)                 optional: who plays in a band of that size. Another cast is another file
      LAZY                       optional: files are made only when asked for: prepare(size)
    });
    band.play(() => size, returning)  .stop()  .park()  .sound(name)  .state()
@@ -146,7 +147,8 @@
     }
     // Rendered in short pieces, far quicker than one long one. Each piece's tail
     // is laid over the next, and the last one's over the first: no seam.
-    const musicFile = players => file(`music ${players}`, async () => {
+    const nameOf = players => (tune.CAST ? `${players} ${tune.CAST(players)}` : players);
+    const musicFile = players => { const id = nameOf(players); return file(`music ${id}`, async () => {
       const length = Math.round(STEPS * LENGTH * RATE), sides = [new Float32Array(length), new Float32Array(length)];
       for (let from = 0; from < STEPS; from += tune.PIECE) {
         while (tune.busy && tune.busy()) await new Promise(next => root.setTimeout(next, 300));
@@ -155,11 +157,12 @@
         const at = Math.round(from * LENGTH * RATE);
         sides.forEach((side, c) => { const data = buffer.getChannelData(c); for (let i = 0; i < data.length; i++) side[(at + i) % length] += data[i]; });
       }
+      if (nameOf(players) !== id) throw new Error('the band changed');      // half of it would be someone else's
       const url = root.BoohaSFX.toFile({ numberOfChannels: 2, length, sampleRate: RATE, getChannelData: c => sides[c] });
-      done.set(players, url);
+      done.set(id, url);
       prune();
       return url;
-    }, 'music');
+    }, 'music'); };
     const soundFile = name => file(name, async () => {
       const s = SOUNDS[name];
       const buffer = await render(s.ms / 1000 + (s.tail === undefined ? SOUND_TAIL : s.tail), k => s.make(k, 0.01));
@@ -169,12 +172,12 @@
     }, 'sound');
     function prune() {
       // Keep the fallback, the requested band, and anything still playing or starting.
-      const keep = new Set([0, asked, startingSize, band?.size, ...going.map(p => p.size)]);
-      done.forEach((url, players) => {
-        if (keep.has(players)) return;
+      const keep = new Set([nameOf(0), nameOf(asked), startingSize, band?.id, ...going.map(p => p.id)]);
+      done.forEach((url, id) => {
+        if (keep.has(id)) return;
         root.URL.revokeObjectURL(url);
-        done.delete(players);
-        ready.delete(`music ${players}`);
+        done.delete(id);
+        ready.delete(`music ${id}`);
       });
     }
     function finishStart() { starting = false; startingSize = null; pendingBand = null; }
@@ -186,12 +189,12 @@
     }
     const canPlay = () => wanted && !parked && !pageAway && !document.hidden && !!level();
     function start(players, at) {
-      const epoch = ++startEpoch;
-      starting = true; startingSize = players;
+      const epoch = ++startEpoch, id = nameOf(players);
+      starting = true; startingSize = id;
       const begin = url => {
         if (epoch !== startEpoch) return;
         if (!canPlay() || blocked) { finishStart(); return; }
-        const mine = { size: players, volume: 0, sound: null };
+        const mine = { size: players, id, volume: 0, sound: null };
         pendingBand = mine;
         // The band that is playing stays until the new one is really heard.
         mine.sound = root.BoohaSFX.playFile(url, { volume: 0, loop: true, at: band ? band.sound.el.currentTime : at,
@@ -211,7 +214,7 @@
             if (canPlay()) setBlocked(true);
           } });
       };
-      if (done.has(players)) begin(done.get(players));
+      if (done.has(id)) begin(done.get(id));
       else musicFile(players).then(begin, () => { if (epoch === startEpoch) finishStart(); });
     }
     let place = 0;                         // where the tune was when it was last put away
@@ -294,9 +297,9 @@
       prune();
       // The full size may still be in the making: a smaller band plays until it is ready.
       const settled = t - askedAt > SETTLED_MS;
-      if (settled && !done.has(players)) musicFile(players).catch(() => {});
-      if (!band) start(done.has(players) || tune.LAZY ? players : 0, place);
-      else if (players !== band.size && done.has(players) && settled) start(players);
+      if (settled && !done.has(nameOf(players))) musicFile(players).catch(() => {});
+      if (!band) start(done.has(nameOf(players)) || tune.LAZY ? players : 0, place);
+      else if (nameOf(players) !== band.id && done.has(nameOf(players)) && settled) start(players);
     }
 
     /* ── Playing ──────────────────────────────────────────── */

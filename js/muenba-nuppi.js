@@ -38,13 +38,12 @@
     Sound.hush();
     if (!seconds) { hold(false); return; }
     hold(true);
-    Sound.say(scene.clip);
-    root.setTimeout(() => {
+    Sound.say(scene.clip).then(() => {
       if (mine !== turn) return;
       hold(false);
       const first = box.querySelector('.mn-level.now') || box.querySelector('.mn-level, .mn-go button');
       if (first) first.focus({ preventScroll: true });
-    }, seconds * 1000 + 150);
+    });
   }
 
   async function show(scene) {
@@ -153,9 +152,12 @@
       });
     }
 
+    // All five are home. Only when every level is done is the week over.
     function weekDone() {
-      scene({ clip: 'nuppi/all-five', en: 'Listen. The whole cemetery is singing.', jp: 'きいて。おはか ぜんぶが うたっているよ。また らいしゅう きてね。',
-        buttons: [{ en: 'See you next week', jp: 'また らいしゅう', go: () => d.close() }] });
+      const over = d.allDone();
+      scene({ clip: 'nuppi/all-five', en: 'Listen. The whole cemetery is singing.', jp: `きいて。おはか ぜんぶが うたっているよ。${over ? 'また らいしゅう きてね。' : ''}`,
+        buttons: over ? [{ en: 'See you next week', jp: 'また らいしゅう', go: () => d.close() }]
+          : [{ en: 'Try another level', jp: 'ほかの レベルも やってみる', go: () => { d.tap(); if (d.target()) target(); else levels(null, 'Which level?', 'どの レベルに する？'); } }, leave] });
     }
 
     function inRoom() {

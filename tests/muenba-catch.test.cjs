@@ -19,6 +19,17 @@ const part = (src, from, to) => { const a = src.indexOf(from), b = src.indexOf(t
   ['js/muenba-data.js', 'js/muenba-stories.js', 'js/core/media-config.js'].forEach(f => vm.runInContext(read(f), w));
   const stories = JSON.parse(JSON.stringify(w.MuenbaStories)), ghosts = Array.from(w.MUENBA_DATA.ghosts, g => g.id);
 
+  // ── Safari on a Mac: a line is over when it has been heard ─────────────
+  for (const [how, lateBy] of [['at once', 0], ['late', 500], ['lost', Infinity]]) {
+    let now = 0; const later = [], plays = [];
+    const s = { URL: Object.assign(function (a, b) { return new URL(a, b); }, { revokeObjectURL() {} }), Float32Array, Date: { now: () => now }, setTimeout: (f, ms) => later.push({ f, at: now + ms }), clearTimeout: id => { later[id - 1].f = null; }, BOOHA_MEDIA: w.BOOHA_MEDIA,
+      BoohaSFX: { filesOnly: () => true, buffer: () => ({ duration: 3 }), toFile: () => 'blob:1', playFile: (url, o) => { const from = now + (plays.length ? 40 : lateBy); const h = { from, over: Infinity, el: { get currentTime() { return Math.min(3, Math.max(0, (now - from) / 1000 || 0)); } }, stop() { h.over = now; } }; plays.push(h); if (from < 1e6) later.push({ f: o.onStart, at: from }); return h; } } };
+    s.window = s; vm.createContext(s); vm.runInContext(read('js/muenba-catch-sound.js'), s);
+    let ended = 0; s.MuenbaCatchSound.say('nuppi/return').then(() => { ended = now; });
+    while (!ended && now < 9000) { now += 20; later.forEach(j => { if (j.f && j.at <= now) { const f = j.f; j.f = null; f(); } }); await new Promise(r => setImmediate(r)); }
+    const last = plays[plays.length - 1]; assert.strictEqual(plays.length, how === 'lost' ? 2 : 1, how); assert.ok(ended >= last.from + 3000 && ended < last.from + 3500, `${how}: heard to its end (${ended}, began ${last.from})`);
+  }
+
   // ── The stories ────────────────────────────────────────────────────────
   const plain = t => t.replace(/[*.,?!]/g, '');
   for (const [id, story] of Object.entries(stories)) {
@@ -91,7 +102,7 @@ const part = (src, from, to) => { const a = src.indexOf(from), b = src.indexOf(t
 
   // ── The hand-over ──────────────────────────────────────────────────────
   const html = read('muenba.html'), at = f => html.indexOf(`<script src="js/${f}"></script>`);
-  const order = ['booha-sfx.js', 'utsu-sfx.js', 'muenba-rhythm.js', 'core/media-config.js', 'muenba-stories.js', 'muenba-catch-sound.js', 'muenba-catch.js', 'muenba-nuppi.js', 'muenba-hunt.js', 'muenba-show.js', 'muenba.js'].map(at);
+  const order = ['booha-sfx.js', 'utsu-sfx.js', 'muenba-rhythm.js', 'core/media-config.js', 'muenba-stories.js', 'muenba-catch-sound.js', 'muenba-catch.js', 'muenba-nuppi.js', 'muenba-hunt.js', 'muenba-show.js', 'muenba-walk.js', 'muenba.js'].map(at);
   assert.ok(order.every((n, i) => n > 0 && (!i || n > order[i - 1])), 'script order');
   const start = part(world, '  function startGhostSong() {', '  function captureBox() {');
   assert.ok(start.includes('if (captureSession !== session) return;'), 'a song that was left says nothing more');
@@ -113,7 +124,7 @@ const part = (src, from, to) => { const a = src.indexOf(from), b = src.indexOf(t
     nuppi.caught(all[4], 3, () => did.push('run')); assert.strictEqual(shown.clip, 'nuppi/danger'); assert.strictEqual(shown.find, all[4].id); assert.strictEqual(shown.orbs, 3); shown.buttons[0].go(); assert.deepStrictEqual(did.splice(0), ['run'], 'after a capture there is always a way on');
     week.orbsPending = 3; nuppi.inRoom(); shown.buttons[0].go(); assert.deepStrictEqual(did.splice(0), ['give']); week.orbsPending = 0;
     week.ghostsFound = { [all[0].id]: true }; nuppi.afterGift(); assert.strictEqual(shown.clip, 'nuppi/thanks'); assert.strictEqual(shown.home.length, 1); shown.buttons[1].go(); assert.deepStrictEqual(did.splice(0), ['alert', 'close']);
-    all.forEach(g => { week.ghostsFound[g.id] = true; }); nuppi.afterGift(); assert.strictEqual(shown.clip, 'nuppi/all-five'); left = false; nuppi.inRoom(); assert.strictEqual(shown.clip, 'nuppi/all-five');
+    all.forEach(g => { week.ghostsFound[g.id] = true; }); nuppi.afterGift(); assert.strictEqual(shown.clip, 'nuppi/all-five'); assert.strictEqual(shown.buttons.map(b => b.en).join(), 'Try another level,Not now', 'levels are left: the week is not over'); assert.ok(!shown.jp.includes('らいしゅう')); left = false; nuppi.inRoom(); assert.strictEqual(shown.clip, 'nuppi/all-five'); assert.strictEqual(shown.buttons.length, 1);
     // An angry ghost: what happened, and only the ways out that are true.
     const names = () => shown.buttons.map(b => b.en).join(), angry = x => nuppi.angry({ pic: 'x', need: 60, fight: () => did.push('fight'), hide: () => did.push('hide'), back: () => did.push('back'), on: () => did.push('on'), ...x });
     angry({ how: '', canHide: true }); assert.strictEqual(names(), 'Fight,Hide'); shown.buttons[1].go(); angry({ how: '', carrying: true }); assert.strictEqual(names(), 'Fight'); shown.buttons[0].go();
@@ -123,6 +134,8 @@ const part = (src, from, to) => { const a = src.indexOf(from), b = src.indexOf(t
     // Every way out of a scene takes it away (Escape too), and nobody talks over Nuppi.
     for (const way of ['escapeDangerToHide', 'closeDangerEncounter', 'giveUpDangerEncounter', 'restartHuntAfterCarriedEnergyLoss', 'closeCaptureOverlay', 'cancelCaptureSession']) assert.ok(part(world, `  function ${way}(`, '\n  }\n').includes('stopRhythmCapture();'), way);
     assert.ok(world.includes('lobbyOpen && !NUPPI?.talking()') && read('js/muenba-nuppi.js').includes('b.disabled = on'));
+    assert.ok(/resumeWorldMusicAfterCapture\(\);\n    leaveDarkRoom\(\);/.test(world), 'cancelled in any way, he leaves her room: it would start again at once');
+    assert.ok(play.includes("if (score >= Math.max(1, take.notes.length * ENOUGH[Math.min(go, 2)]))"), 'the whole song needs a player');
     // The game stands still behind these screens: one that is built but not shown is a freeze.
     assert.ok(part(world, '  function captureBox() {', '    return box;').includes("captureOverlay.classList.add('open')"));
     assert.ok(part(world, '  function renderCaptureReward() {', '    const box = captureBox();').includes('nuppiTalk.caught(ghost, reward.total, leaveCaptureForNuppi)'));
@@ -132,6 +145,6 @@ const part = (src, from, to) => { const a = src.indexOf(from), b = src.indexOf(t
   }
 
   // ── Japanese a young reader can read ───────────────────────────────────
-  for (const file of ['js/muenba-catch.js', 'js/muenba-stories.js', 'js/muenba-nuppi.js', 'js/muenba-hunt.js', 'js/muenba-show.js']) assert.ok(!/[\u4e00-\u9fff々]/.test(read(file)), `${file}: kana only`);
+  for (const file of ['js/muenba-catch.js', 'js/muenba-stories.js', 'js/muenba-nuppi.js', 'js/muenba-hunt.js', 'js/muenba-show.js', 'js/muenba-walk.js']) assert.ok(!/[\u4e00-\u9fff々]/.test(read(file)), `${file}: kana only`);
   console.log('muenba-catch: ok');
 })().catch(error => { console.error(error); process.exitCode = 1; });

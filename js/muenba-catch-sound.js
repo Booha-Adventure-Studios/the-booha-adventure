@@ -243,9 +243,18 @@
     const b = clip(name); if (!b) return new Promise(r => setTimeout(r, 1500));      // time to read it instead
     if (FILES && !urls[name]) urls[name] = S.toFile(b);
     let h = start(b, urls[name], { level }); speaking = h;
-    // Safari can lose a file that starts right after another one stopped: once more, then.
-    if (FILES) root.setTimeout(() => { if (speaking === h && !(h.raw() > 0)) { h.stop(); h = speaking = start(b, urls[name], { level }); } }, 700);
-    return new Promise(r => setTimeout(() => { if (speaking === h) speaking = null; r(); }, b.duration * 1000 + 120));
+    return new Promise(r => {
+      const long = b.duration * 1000, end = () => { if (speaking === h) speaking = null; r(); };
+      let last = root.setTimeout(end, long + 120);
+      // A file may start late, and Safari can lose one that starts right after another stopped: then
+      // once more. Either way the line is over when it has really been said.
+      if (FILES) root.setTimeout(() => {
+        if (speaking !== h) return;
+        const said = h.raw();
+        if (!(said > 0)) { h.stop(); h = speaking = start(b, urls[name], { level }); }
+        root.clearTimeout(last); last = root.setTimeout(end, long - (said > 0 ? said * 1000 : -150) + 120);
+      }, 700);
+    });
   }
   let speaking = null;
   /* ── the recordings: muenba/<ghost>/<clip>.mp3, a sibling of the lessons' audio folder ── */

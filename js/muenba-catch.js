@@ -293,8 +293,11 @@
   }
 
   /* ── 4. the whole song ── */
-  async function song(d, take) {
+  // It cannot be lost, but someone has to play: with almost no taps it comes again.
+  const ENOUGH = [.3, .2, .1];
+  async function song(d, take, mine) {
     let done, now, L; stats.notes += take.notes.length; let hits = 0, extra = 0;
+    for (let go = 0; ; go++) {
     await perform(take, {
       reset() { done = take.notes.map(() => 0); now = -1; hits = extra = 0; ask('The whole song!', 'ぜんぶ つなげて！'); deep.style.opacity = 0; pose(.5, .395, 1, 1); },
       frame(t) {
@@ -312,7 +315,11 @@
         if (L && n.line === now) { L.strong[n.j].classList.add('hit'); burst(L.at[n.j].x, L.at[n.j].y, 14, Math.abs(e) < PERFECT); }
       },
     });
-    her.lean = 0; stats.hits += Math.max(0, hits - Math.floor(extra / 2));
+    her.lean = 0;
+    const score = Math.max(0, hits - Math.floor(extra / 2));
+    if (score >= Math.max(1, take.notes.length * ENOUGH[Math.min(go, 2)])) { stats.hits += score; return; }
+    lay(null); ask('Tap with the song! Once more.', 'うたに あわせて タップ！ もういちど。'); await guard(sleep(2600), mine);
+    }
   }
 
   /* ── the evening from start to end ── */
@@ -359,7 +366,7 @@
       }
       const whole = make(Sound.songTake(d)); await question(d, next, mine); pip(3); next.drop();
       deep.style.opacity = .2; pose(.5, .395, 1, 1); ask('', ''); const R = lay({ t: d.r }); R.words.forEach(s => s.classList.add('said', 'hit')); her.hop = 1; await guard(Sound.say(`${d.file}-reveal`), mine); await guard(sleep(500), mine); lay(null);
-      await song(d, whole); pip(4); ask(...story.end); await guard(Sound.say('thanks'), mine);
+      await song(d, whole, mine); pip(4); ask(...story.end); await guard(Sound.say('thanks'), mine);
       burst(her.x * W, her.y * H, 50, true); Sound.play('right', .8); pose(.5, -.1, .5, 0); await guard(sleep(900), mine);
       how = 'caught';
     } catch (e) {
