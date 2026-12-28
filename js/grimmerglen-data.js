@@ -430,9 +430,7 @@
     spriteClass: 'grimmerglen-sprite',
     rooms,
     booha: {
-      // Version 1 is the high-contrast purple/blue, cat-eared form. The
-      // original yellow form remains in the folder as version_0 for future
-      // comparison and is no longer used by the live world.
+      // Version 1: the high-contrast purple/blue, cat-eared form.
       sprite: 'assets/img/grimmerglen/booha_grimmerglen_version_1.webp'
     },
     marietta: {
@@ -447,13 +445,11 @@
       // Booha currently renders at a 52px diameter; keep Marietta only a
       // little larger, fixed in place, with a soft glow instead of a bob.
       drawR: 36,
-      poses: Array.from({ length: 5 }, (_, index) => {
-        const pose = String(index + 1).padStart(2, '0');
-        return `assets/img/grimmerglen/marietta/marietta_${pose}.webp`;
-      })
+      // First: her everyday face. Fifth: she has lost a word (waiting for help).
+      poses: ['idle', 'laugh', 'dance_a', 'dance_b', 'lost'].map(pose => `assets/img/grimmerglen/marietta/marietta_${pose}.webp`)
     },
     dance: {
-      marietta: Array.from({ length: 3 }, (_, index) => `assets/img/grimmerglen/dance/marietta_dance_${String(index + 1).padStart(2, '0')}.webp`),
+      marietta: ['a', 'b', 'c'].map(step => `assets/img/grimmerglen/marietta/marietta_dance_${step}.webp`),
       booha: Array.from({ length: 3 }, (_, index) => `assets/img/grimmerglen/dance/booha_grimmerglen_dance_version_1_${String(index + 1).padStart(2, '0')}.webp`)
     },
     collectibles: {

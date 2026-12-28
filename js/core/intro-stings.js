@@ -15,7 +15,7 @@
   const LENGTH = 6.2;
   const LENGTHS = Object.freeze({ invadersOutro: 31.5 });
   // As loud as what is heard around them: the game before the outro, the Maze's music.
-  const GAIN = Object.freeze({ invadersOutro: 1.7, hub: 2.1, maze: 1.7, muenba: 1.5 });
+  const GAIN = Object.freeze({ invadersOutro: 1.7, hub: 2.1, maze: 1.7, muenba: 1.5, grimmerglen: 1.4 });
 
   function ir(c, sec, dec) {
     const n = Math.round(c.sampleRate * sec), b = c.createBuffer(2, n, c.sampleRate);
@@ -154,17 +154,20 @@
       tone(c, out, { t: 1.6, f: 90, f2: 40, glide: 0.35, p: 0.5, d: 0.45 });
       [110, 164.8, 220, 261.6, 329.6].forEach(f => tone(c, out, { t: 3.9, f, type: 'triangle', lp: 1200, a: 1.0, p: 0.05, d: 1.2 }));
     },
-    // Pastel glen: a soft pad, a music-box line, a rising shimmer on the title.
+    // Pastel glen: a rising breath, a music box up to the title, then the first
+    // notes of a tune that stops too early: "I had a..." (js/grimmerglen-sound.js).
     grimmerglen(c, out) {
-      [164.8, 207.7, 246.9, 311.1, 370].forEach(f => [-6, 0, 6].forEach(det =>
-        tone(c, out, { t: 0.05, f, det, type: 'sawtooth', lp: 1400, a: 1.6, p: 0.012, d: 4.4 })));
-      const P = [659.3, 740, 830.6, 987.8, 1108.7, 1318.5], pat = [0, 2, 4, 3, 5, 4, 2, 3, 1, 4, 5, 3, 2, 4, 3, 5, 4];
-      pat.forEach((n, i) => {
-        const t = 0.25 + i * 0.19, f = P[n] * (1 + (Math.random() - 0.5) * 0.004);
-        tone(c, out, { t, f, p: 0.13, d: 1.1 }); tone(c, out, { t, f: f * 3.01, p: 0.025, d: 0.5 });
-      });
-      for (let i = 0; i < 14; i++) tone(c, out, { t: 1.2 + i * 0.03, f: 1318.5 * Math.pow(2, i * 2 / 12), p: 0.045, d: 0.4 });
-      [1975.5, 2637].forEach((f, i) => tone(c, out, { t: 3.9 + i * 0.12, f, p: 0.05, a: 0.2, d: 1.8 }));
+      [52, 56, 59, 66].forEach(m => [-7, 7].forEach(det => tone(c, out, { t: 0, f: note(m), det, type: 'sawtooth', lp: 720, a: 1.9, p: 0.022, d: 4.3 })));
+      const box = (t, m, p) => {
+        const f = note(m), det = (Math.random() - 0.5) * 7;
+        tone(c, out, { t, f, det, a: 0.003, p, d: 1.9 }); tone(c, out, { t, f: f * 2.002, det, a: 0.003, p: p * 0.24, d: 1.1 });
+        tone(c, out, { t, f: f * 5.42, a: 0.003, p: p * 0.13, d: 0.32 });     // the high ring of the tooth
+      };
+      band(c, out, 0, 2.5, 400, 3600, 1, 0.035);
+      [[0.3, 76], [0.65, 80], [1, 83], [1.35, 88], [1.7, 87], [2.05, 92], [2.4, 95]].forEach(([t, m]) => box(t, m, 0.11));
+      [64, 68, 71, 76, 80, 83, 88].forEach((m, i) => box(2.8 + i * 0.03, m, 0.12));
+      tone(c, out, { t: 2.8, f: note(52), f2: note(40), glide: 0.05, type: 'triangle', lp: 400, p: 0.3, d: 3 });
+      [[3.9, 81], [4.5, 85], [5.15, 83]].forEach(([t, m]) => box(t, m, 0.11));
     },
     // Talk Time House: record crackle, a gramophone waltz that wobbles, lamps
     // clicking on, a warm chord on the title, one odd note at the end.
@@ -251,8 +254,8 @@
     const comp = c.createDynamicsCompressor();
     comp.threshold.value = -14; comp.ratio.value = 3; comp.connect(c.destination);
     const dry = c.createGain(); dry.gain.value = 0.85; dry.connect(comp);
-    const rv = c.createConvolver(); rv.buffer = ir(c, name === 'akiya' ? 2.2 : 3.2, name === 'grimmerglen' ? 2 : 3);
-    const wet = c.createGain(); wet.gain.value = name === 'grimmerglen' ? 0.5 : 0.32;
+    const rv = c.createConvolver(); rv.buffer = ir(c, name === 'akiya' || name === 'grimmerglen' ? 2.2 : 3.2, name === 'grimmerglen' ? 2.6 : 3);
+    const wet = c.createGain(); wet.gain.value = name === 'grimmerglen' ? 0.42 : 0.32;
     rv.connect(wet); wet.connect(comp);
     const bus = c.createGain(); bus.gain.value = GAIN[name] || 1;
     bus.connect(dry); bus.connect(rv);

@@ -14,7 +14,7 @@
  *
  * play() covers the page with a black layer, plays the intro and resolves;
  * the layer stays black so the caller can navigate without a flash. A tap or
- * Escape skips. If the picture can't load it resolves 'error' at once; if
+ * Escape skips, except a world marked `whole`. If the picture can't load it resolves 'error' at once; if
  * only the sound fails it plays silently and resolves 'error' so the weekly
  * intro remains available. The pictures never wait on the
  * audio clock, and every intro finishes within 2 s of its length. Reduced motion: no camera move or
@@ -321,7 +321,7 @@
       };
       run.done = finish;
       const skip = () => {
-        if (run.finished || !run.started) return;
+        if (run.finished || !run.started || world.whole) return;      // whole: always played to its end
         const from = parseFloat(ui.veil.style.opacity) || 0, at = performance.now();
         if (run.src) { try { run.src.stop(); } catch (_) {} run.src = null; }
         run.skipping = true;

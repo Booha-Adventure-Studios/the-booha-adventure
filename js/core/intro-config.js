@@ -79,6 +79,7 @@
   // Timings for the first six were measured from the original intro videos. The
   // Maze has its own live opening now (js/maze-camera.js); its entry keeps the
   // sound's name.
+  //   whole   always played to its end: a tap does not skip it
   //   effect  the world's own layer outside snow seasons: fireflies, mist,
   //           embers (rise from the camera's start point), sparks, orbs,
   //           leaves, sparkles, dust. Indoor shots always use dust, never snow.
@@ -99,7 +100,7 @@
     millersburg: { lines: ['MILLERSBURG'], size: [0.078],
       sting: 'millersburg', duration: 6.0, titleIn: 1.6, titleOut: 4.4, effect: 'leaves', shots: [{ picture: 'millersburg' }] },
     grimmerglen: { lines: ['GRIMMERGLEN'], size: [0.075],
-      sting: 'grimmerglen', duration: 6.0, titleIn: 1.2, titleOut: null, effect: 'sparkles', shots: [{ picture: 'grimmerglen' }] },
+      sting: 'grimmerglen', whole: true, duration: 6.2, titleIn: 2.5, titleOut: null, effect: 'sparkles', shots: [{ picture: 'grimmerglen' }] },
     talkHouse: { lines: ['TALK TIME'], size: [0.1],
       sting: 'talkHouse', duration: 6.0, titleIn: 1.5, titleOut: null, effect: 'fireflies', shots: [{ picture: 'talk-time-house' }] },
     akiya: { lines: ['AKIYA'], size: [0.12],

@@ -175,7 +175,7 @@
   // near the tutorial section below), with a full recorded change cue.
   const boohaGrimmerglenImg = new Image();
   boohaGrimmerglenImg.decoding = 'async';
-  boohaGrimmerglenImg.src = (DATA.booha && DATA.booha.sprite) || 'assets/img/grimmerglen/booha_grimmerglen.webp';
+  boohaGrimmerglenImg.src = (DATA.booha && DATA.booha.sprite) || 'assets/img/grimmerglen/booha_grimmerglen_version_1.webp';
   let boohaShakeUntil = 0;
   let boohaShakeSeed = Math.random() * 1000;
   const boohaTransformParticles = [];
@@ -183,32 +183,16 @@
   const BOOHA_CHANGE_START_DELAY_MS = 900;
   const BOOHA_TRANSFORM_POOF_MS = 620;
 
-  // Grimmerglen music follows the existing world-audio convention: the room
-  // track loops, while the celebration track is loaded only when the future
-  // memory-complete dance is actually triggered. Keeping the dance lazy avoids
-  // making every room entry pay for an audio track it may never use.
-  const GRIMMERGLEN_MUSIC_VOLUME = 0.46;
-  const GRIMMERGLEN_DANCE_VOLUME = 0.72;
+  // The music is made in code (js/grimmerglen-sound.js): each daydream is one
+  // phrase of the garden's tune, and everyone plays for a dance.
+  const GRIMMERGLEN_MUSIC_VOLUME = 0.7;
+  const GRIMMERGLEN_DANCE_VOLUME = 0.95;
   const GRIMMERGLEN_DANCE_FALLBACK_MS = 15100;
-  // Perf pass: 'auto' told the browser to start pulling the full 3.2MB bgm
-  // file down as soon as this script ran, on every Grimmerglen entry --
-  // stacking on top of whatever Karasuki's own canvas world still held in
-  // memory during the transition. 'metadata' still gives duration/seekability
-  // immediately; the audio body itself is only actually fetched once
-  // startGrimmerglenMusic() calls .play(), same as before.
   // Audio Pass 4: music volume that also works on iPad (js/booha-sfx.js).
   function setTrackVolume(audio, volume) {
     if (window.BoohaSFX && typeof window.BoohaSFX.setVolume === 'function') window.BoohaSFX.setVolume(audio, volume);
     else audio.volume = volume;
   }
-  const grimmerglenMusic = new Audio('assets/img/grimmerglen/grimmerglen_bgm.mp3');
-  grimmerglenMusic.preload = 'metadata';
-  grimmerglenMusic.loop = true;
-  setTrackVolume(grimmerglenMusic, GRIMMERGLEN_MUSIC_VOLUME);
-  const grimmerglenDance = new Audio('assets/img/grimmerglen/grimmerglen_dance.mp3');
-  grimmerglenDance.preload = 'metadata';
-  grimmerglenDance.loop = false;
-  setTrackVolume(grimmerglenDance, GRIMMERGLEN_DANCE_VOLUME);
   // Perf pass: this is small (44K) but was still set to 'auto' and
   // constructed at module load, well before the change prompt is ever
   // shown -- 'none' defers the actual fetch to beginBoohaChange()'s own
@@ -220,7 +204,7 @@
   let boohaChangePromptOpen = false;
   let boohaChangeStartTimer = 0;
   let grimmerglenDanceAudioActive = false;
-  let grimmerglenDanceAudioToken = 0;
+  let daydreamOpen = false, daydreamOff = false;   // Marietta's daydream is on the screen / could not load, so the older way is used
   const GRIMMERGLEN_DANCE_FRAME_MS = 480;
   const GRIMMERGLEN_DANCE_MARIETTA_SIZE = 82;
   const GRIMMERGLEN_DANCE_BOOHA_SIZE = 66;
@@ -260,62 +244,34 @@
   }
   const grimmerglenDanceSparkles = [];
 
-  function startGrimmerglenMusic() {
-    if (state.returnExiting || grimmerglenDanceAudioActive) return;
-    if (!grimmerglenMusic.paused && !grimmerglenMusic.ended) {
-      state.musicStarted = true;
-      return;
-    }
-    state.musicStarted = true;
-    const playback = grimmerglenMusic.play();
-    if (playback && typeof playback.catch === 'function') {
-      playback.catch(() => { state.musicStarted = false; });
-    }
+  // The garden's tune, without the phrases of the daydreams that are still lost.
+  function grimmerglenTune() {
+    const progress = getGrimmerglenObjectsProgress();
+    const lost = Object.entries(window.GrimmerglenStories?.MEMORIES || {}).filter(([type]) => !(progress[type]?.found >= 3));
+    return ['tune', ...lost.map(([, memory]) => memory.phrase)].join(' ');
   }
 
-  function stopGrimmerglenMusic(reset = true) {
+  function startGrimmerglenMusic() {
+    if (state.returnExiting || grimmerglenDanceAudioActive || daydreamOpen) return;
+    state.musicStarted = true;
+    window.GrimmerglenSound?.music(grimmerglenTune(), GRIMMERGLEN_MUSIC_VOLUME);
+  }
+
+  function stopGrimmerglenMusic() {
     state.musicStarted = false;
-    grimmerglenMusic.pause();
-    if (reset) {
-      try { grimmerglenMusic.currentTime = 0; } catch (_) {}
-    }
+    window.GrimmerglenSound?.music(null);
   }
 
   function stopGrimmerglenDanceMusic() {
-    grimmerglenDanceAudioToken += 1;
     grimmerglenDanceAudioActive = false;
-    grimmerglenDance.pause();
-    try { grimmerglenDance.currentTime = 0; } catch (_) {}
   }
 
-  // The later center-room dance pass can use the returned duration to keep
-  // both dance sprites and their glitter effect exactly in sync with audio.
-  function playGrimmerglenDanceMusic(onFinished) {
-    const token = ++grimmerglenDanceAudioToken;
+  // Returns how long the dance lasts, so the sprites and the music end together.
+  function playGrimmerglenDanceMusic() {
     grimmerglenDanceAudioActive = true;
-    stopGrimmerglenMusic();
-    grimmerglenDance.preload = 'auto';
-    grimmerglenDance.pause();
-    try { grimmerglenDance.currentTime = 0; } catch (_) {}
-    const finish = () => {
-      if (token !== grimmerglenDanceAudioToken) return;
-      grimmerglenDanceAudioActive = false;
-      grimmerglenDance.pause();
-      try { grimmerglenDance.currentTime = 0; } catch (_) {}
-      if (typeof onFinished === 'function') onFinished();
-      startGrimmerglenMusic();
-    };
-    grimmerglenDance.addEventListener('ended', finish, { once: true });
-    const playback = grimmerglenDance.play();
-    if (playback && typeof playback.catch === 'function') playback.catch(() => {});
-    return Number.isFinite(grimmerglenDance.duration) && grimmerglenDance.duration > 0
-      ? Math.round(grimmerglenDance.duration * 1000)
-      : GRIMMERGLEN_DANCE_FALLBACK_MS;
+    window.GrimmerglenSound?.music('whole', GRIMMERGLEN_DANCE_VOLUME);
+    return GRIMMERGLEN_DANCE_FALLBACK_MS;
   }
-
-  grimmerglenMusic.addEventListener('ended', () => {
-    if (!state.returnExiting && !grimmerglenDanceAudioActive) startGrimmerglenMusic();
-  });
 
   const mariettaImg = new Image();
   if (MARIETTA && MARIETTA.poses && MARIETTA.poses[0]) {
@@ -591,7 +547,7 @@
     if (!grimmerglenProfilePortal) return;
     // Pass 29A: the profile remains usable throughout ordinary navigation.
     // Booha's dance is the only state that intentionally makes it inert.
-    const visible = state.roomId === GRIMMERGLEN_PROFILE_PORTAL.roomId && !state.celebrating;
+    const visible = state.roomId === GRIMMERGLEN_PROFILE_PORTAL.roomId && !state.celebrating && !daydreamOpen;
     grimmerglenProfilePortal.classList.toggle('is-visible', visible);
     grimmerglenProfilePortal.setAttribute('aria-hidden', visible ? 'false' : 'true');
     grimmerglenProfilePortal.tabIndex = visible ? 0 : -1;
@@ -863,7 +819,8 @@
     actorCtx.globalAlpha = .98;
     actorCtx.shadowColor = waitingForMemory ? 'rgba(255,159,194,.72)' : 'transparent';
     actorCtx.shadowBlur = waitingForMemory ? 12 : 0;
-    actorCtx.drawImage(sprite, MARIETTA.x - size / 2, MARIETTA.y - size / 2, size, size);
+    const wide = size * sprite.naturalWidth / sprite.naturalHeight;
+    actorCtx.drawImage(sprite, MARIETTA.x - wide / 2, MARIETTA.y - size / 2, wide, size);
     actorCtx.restore();
   }
 
@@ -934,7 +891,8 @@
     actorCtx.restore();
 
     if (mariettaFrame && mariettaFrame.complete && mariettaFrame.naturalWidth > 0) {
-      actorCtx.drawImage(mariettaFrame, mariettaX - GRIMMERGLEN_DANCE_MARIETTA_SIZE / 2, mariettaY - GRIMMERGLEN_DANCE_MARIETTA_SIZE / 2, GRIMMERGLEN_DANCE_MARIETTA_SIZE, GRIMMERGLEN_DANCE_MARIETTA_SIZE);
+      const wide = GRIMMERGLEN_DANCE_MARIETTA_SIZE * mariettaFrame.naturalWidth / mariettaFrame.naturalHeight;
+      actorCtx.drawImage(mariettaFrame, mariettaX - wide / 2, mariettaY - GRIMMERGLEN_DANCE_MARIETTA_SIZE / 2, wide, GRIMMERGLEN_DANCE_MARIETTA_SIZE);
     }
     if (boohaFrame && boohaFrame.complete && boohaFrame.naturalWidth > 0) {
       actorCtx.drawImage(boohaFrame, boohaX - GRIMMERGLEN_DANCE_BOOHA_SIZE / 2, boohaY - GRIMMERGLEN_DANCE_BOOHA_SIZE / 2, GRIMMERGLEN_DANCE_BOOHA_SIZE, GRIMMERGLEN_DANCE_BOOHA_SIZE);
@@ -1019,7 +977,7 @@
     const objects = [];
     Object.keys(DATA.objects || {}).forEach(type => {
       (DATA.objects[type] || []).forEach((placement, index) => {
-        if (!placement || placement.room !== roomId) return;
+        if (!placement || placement.room !== roomId || isDaydream(type)) return;
         const point = objectVisitLayout.get(`${type}-${index + 1}`);
         objects.push(Object.assign({
           id: `${type}-${index + 1}`,
@@ -1290,7 +1248,7 @@
   }
 
   function staticFrameOverlayOpen() {
-    return mariettaPanelOpen || returnPortalOpen || boohaChangePromptOpen;
+    return mariettaPanelOpen || returnPortalOpen || boohaChangePromptOpen || daydreamOpen;
   }
 
   function scheduleGrimmerglenFrame() {
@@ -1797,6 +1755,9 @@
     return Object.values(getGrimmerglenObjectsProgress()).some(entry => entry.found < 3);
   }
 
+  // A memory in js/grimmerglen-stories.js is played as a daydream; nothing of it lies in the rooms.
+  function isDaydream(type) { return !daydreamOff && !!window.GrimmerglenDaydream?.has(type); }
+
   function getActiveGrimmerglenTargetType() {
     const selected = getSelectedGrimmerglenTierProgress();
     if (activeTargetTypeCache && activeTargetTypeCacheTier === selected.tier && getGrimmerglenObjectsProgress()[activeTargetTypeCache]?.found < 3) {
@@ -1812,7 +1773,9 @@
     }
 
     const savedTarget = selected.progress.activeTargetType;
-    if (unfinished.includes(savedTarget)) {
+    // Daydreams come first, unless another memory is half done already.
+    const daydreams = unfinished.filter(isDaydream);
+    if (unfinished.includes(savedTarget) && (!daydreams.length || isDaydream(savedTarget) || progress[savedTarget].found > 0)) {
       activeTargetTypeCache = savedTarget;
       activeTargetTypeCacheTier = selected.tier;
       return savedTarget;
@@ -1822,7 +1785,8 @@
     // The first target is chosen once and persisted, so a redraw never changes
     // the object Booha is currently looking for; after a return, the next lane
     // is freshly chosen from the remaining unfinished memories.
-    const nextTarget = unfinished[Math.floor(Math.random() * unfinished.length)];
+    const choices = daydreams.length ? daydreams : unfinished;
+    const nextTarget = choices[Math.floor(Math.random() * choices.length)];
     activeTargetTypeCache = nextTarget;
     activeTargetTypeCacheTier = selected.tier;
     writeGrimmerglenTierProgress({ activeTargetType: nextTarget });
@@ -1836,7 +1800,7 @@
   function restoreGrimmerglenCarriedObject() {
     const savedId = getSelectedGrimmerglenTierProgress().progress.carriedObjectId;
     const object = findGrimmerglenObjectById(savedId);
-    if (!object) return;
+    if (!object || isDaydream(object.type)) return;
     const progress = getGrimmerglenObjectsProgress();
     const slots = getGrimmerglenObjectSlots();
     if (!isGrimmerglenObjectFound(object, progress, slots)) carriedObject = object;
@@ -2135,6 +2099,8 @@
     state.helpAccepted = true;
     writeGrimmerglenWeekly({ memoryQuestAccepted: true });
     unlockGrimmerglenNavigation();
+    const daydream = getActiveGrimmerglenTargetType();
+    if (daydream && isDaydream(daydream)) { closeMariettaPanel(); playMariettaDaydream(daydream); return; }
     const t = getGrimmerglenTutorial();
     const firstHelp = !t.skipPrompted && !t.completed;
     if (firstHelp) {
@@ -2143,6 +2109,41 @@
     renderMariettaMemoryHint(() => {
       if (firstHelp) startGrimmerglenTutorial();
       else continueAfterMariettaHelp();
+    });
+  }
+
+  // Each finished part of a daydream is saved as one of the memory's three steps.
+  function playMariettaDaydream(type, practiceTier = null) {
+    if (daydreamOpen) return;
+    const foundNow = () => getGrimmerglenObjectsProgress()[type]?.found || 0;
+    const saveStep = () => {
+      if (practiceTier) return true;
+      const slots = getGrimmerglenObjectSlots();
+      const slot = [1, 2, 3].map(n => `${type}-${n}`).find(id => !slots[id]);
+      return foundNow() >= 3 || writeGrimmerglenObjectFound(type, slot || null);
+    };
+    daydreamOpen = true;
+    state.clickTarget = null;
+    state.moving = false;
+    updateGrimmerglenProfilePortal();
+    window.GrimmerglenDaydream.play({
+      type, tier: practiceTier || getSelectedGrimmerglenTier(), from: practiceTier ? 0 : foundNow(), tune: grimmerglenTune, rooms: DATA.rooms,
+      booha: DATA.booha.sprite, dance: DATA.dance.booha, onStep: saveStep,
+      // A step that could not be saved is tried again here.
+      kept: () => { for (let n = 0; n < 3 && !practiceTier && foundNow() < 3; n += 1) saveStep(); return !!practiceTier || foundNow() >= 3; }
+    }).then(how => {
+      daydreamOpen = false;
+      mariettaPanelCooldown = performance.now() + POPUP_COOLDOWN_MS;
+      updateGrimmerglenProfilePortal();
+      startGrimmerglenMusic();
+      scheduleGrimmerglenFrame();
+      if (how !== 'failed' || practiceTier) return;
+      // No voice (offline, or the files did not come): look for its things in the rooms, as before.
+      daydreamOff = true;
+      reseedObjectLayout(state.roomId);
+      mariettaPanelCooldown = 0;
+      openMariettaPanel();
+      acceptMariettaHelp();
     });
   }
 
@@ -2436,7 +2437,7 @@
     // starts, so they have a head start on the network before
     // drawGrimmerglenCelebration() actually needs frame 0.
     ensureGrimmerglenDanceImages();
-    const duration = playGrimmerglenDanceMusic(finishGrimmerglenCelebration);
+    const duration = playGrimmerglenDanceMusic();
     state.celebrationTimer = window.setTimeout(finishGrimmerglenCelebration, Math.max(1200, duration + 120));
   }
 
@@ -2737,7 +2738,7 @@
   }
 
   function handleInput(clientX, clientY) {
-    if (mariettaPanelOpen || returnPortalOpen || state.inputLocked || state.boohaTransforming) return;
+    if (mariettaPanelOpen || returnPortalOpen || daydreamOpen || state.inputLocked || state.boohaTransforming) return;
     startGrimmerglenMusic();
     const point = stagePoint(clientX, clientY);
     if (entryDrift) {
@@ -3141,7 +3142,7 @@
     state.lastTickTime = now;
     state.speed = BASE_SPEED * (dt / TARGET_DT);
     const drifting = !state.transitioning && tickEntryDrift(now);
-    if (!state.transitioning && !drifting && !state.inputLocked && !mariettaPanelOpen && !returnPortalOpen) {
+    if (!state.transitioning && !drifting && !state.inputLocked && !mariettaPanelOpen && !returnPortalOpen && !daydreamOpen) {
       handleMovement();
       checkGrimmerglenObjectProximity(now);
       const exit = getAvailableExit(now);
@@ -3220,6 +3221,8 @@
       averageFps: worldPerf.metrics().averageFps,
     }));
     scheduleGrimmerglenFrame();
+    const practice = DEV_MODE && params.get('daydream');      // ?dev=1&daydream=ticket&level=deep: nothing is saved
+    if (practice && isDaydream(practice)) { playMariettaDaydream(practice, GRIMMERGLEN_MEMORY_TIERS.includes(params.get('level')) ? params.get('level') : 'start'); return; }
     triggerBoohaTransformIfNeeded();
   }
 

@@ -63,8 +63,6 @@ const losslessAllowlist = new Set([
   'uhibon/uhi-t1.webp',
   'uhibon/uhi-t2.webp',
   'uhibon/uhi-w.webp',
-  'grimmerglen/booha_grimmerglen.webp',
-  'grimmerglen/booha_grimmerglen_version_0.webp',
   'memory_box.webp',
   'juku-tree.webp',
   'maze-path-map.webp',   // numbers, not a picture: where the light runs (js/maze-light.js)
@@ -143,7 +141,7 @@ const directoryBudgets = new Map([
   ['root', 8 * 1024 * 1024],
   ['seasonal', 20 * 1024 * 1024],
   ['drifters', 2.75 * 1024 * 1024],
-  ['grimmerglen', 12.9 * 1024 * 1024],
+  ['grimmerglen', 11.5 * 1024 * 1024],
   ['karasuki', 3.5 * 1024 * 1024],
   ['millersburg', 4 * 1024 * 1024],
   ['muenba', 9.2 * 1024 * 1024],

@@ -20,8 +20,6 @@ const profile = fs.readFileSync(path.join(root, 'grimmerglen-profile.html'), 'ut
 const serviceWorker = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 const audioFiles = [
   'assets/img/grimmerglen/booha_change.mp3',
-  'assets/img/grimmerglen/grimmerglen_bgm.mp3',
-  'assets/img/grimmerglen/grimmerglen_dance.mp3'
 ];
 
 const sandbox = { window: {} };
@@ -142,8 +140,8 @@ assert(runtimeSource.includes('unlockGrimmerglenNavigation'), 'Marietta help dec
 assert(!runtimeSource.includes('openMariettaPanelAfterEntry();'), 'Marietta popup must not auto-open on entry');
 assert(runtimeSource.includes('renderMariettaHandoff'), 'Marietta must receive carried objects before the quiz');
 assert(runtimeSource.includes('renderMariettaWrongItem'), 'wrong items must be rejected and returned to the hunt');
-assert(runtimeSource.includes("assets/img/grimmerglen/grimmerglen_bgm.mp3"), 'runtime must reference Grimmerglen BGM');
-assert(runtimeSource.includes("assets/img/grimmerglen/grimmerglen_dance.mp3"), 'runtime must reference Grimmerglen dance music');
+assert(!/grimmerglen_(bgm|dance)\.mp3/.test(runtimeSource), 'the garden and dance music are made in code (js/grimmerglen-sound.js), not mp3 files');
+assert(runtimeSource.includes('GrimmerglenSound?.music(grimmerglenTune()'), 'the garden plays its own tune');
 assert(runtimeSource.includes('startGrimmerglenMusic'), 'runtime must start room music from a user gesture');
 assert(runtimeSource.includes('playGrimmerglenDanceMusic'), 'runtime must expose synchronized dance playback');
 assert(runtimeSource.includes('drawGrimmerglenCelebration'), 'runtime must draw the center-room celebration');
@@ -171,8 +169,6 @@ assert(/pages:\s+'booha-pages-2026-\d+'/.test(serviceWorker), 'page cache must d
 // frames, the audio elements' own preload/play calls). The CORE_ASSETS
 // install list must stay limited to the always-needed shell only.
 const coreAssetsSource = serviceWorker.slice(serviceWorker.indexOf('const CORE_ASSETS = ['), serviceWorker.indexOf('const ASSET_PREFIXES = ['));
-assert(!coreAssetsSource.includes('grimmerglen_bgm.mp3'), 'service worker must NOT eagerly precache Grimmerglen BGM -- lazy via startGrimmerglenMusic()');
-assert(!coreAssetsSource.includes('grimmerglen_dance.mp3'), 'service worker must NOT eagerly precache Grimmerglen dance music -- lazy via playGrimmerglenDanceMusic()');
 assert(!coreAssetsSource.includes('booha_change.mp3'), 'service worker must NOT eagerly precache the Booha change cue -- lazy via beginBoohaChange()');
 assert(!coreAssetsSource.includes('grimmerglen/dance/'), 'service worker must NOT eagerly precache dance frame art -- lazy via ensureGrimmerglenDanceImages()');
 assert(!coreAssetsSource.includes('grimmerglen/marietta/'), 'service worker must NOT eagerly precache all 5 Marietta poses');
@@ -187,7 +183,6 @@ assert(/assets:\s+'booha-assets-2026-\d+'/.test(serviceWorker), 'asset cache mus
 assert(runtimeSource.includes('function ensureGrimmerglenDanceImages'), 'dance frames must be built lazily, not at module load');
 assert(runtimeSource.includes('let grimmerglenDanceImages = null;'), 'dance frame Images must not be constructed eagerly at module scope');
 assert(runtimeSource.includes('ensureGrimmerglenDanceImages()'), 'the celebration must trigger the lazy dance-image build');
-assert(/grimmerglenMusic\.preload = 'metadata'/.test(runtimeSource), 'Grimmerglen BGM must not preload="auto" -- that pulls the full 3.2MB file on every entry');
 assert(/boohaChangeAudio\.preload = 'none'/.test(runtimeSource), 'the transformation cue must not preload until the change prompt is accepted');
 
 assert(profile.includes('GRIMMERGLEN / MEMORY CASE FILE'), 'profile must use the Grimmerglen case-file header');
