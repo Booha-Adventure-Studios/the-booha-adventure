@@ -105,10 +105,7 @@
   const GHOST_ROOM_EXIT_R = 42;
   const GHOST_MIN_SPAWN_DISTANCE = 170;
   const ORB_REWARD_PER_CAPTURE = 3;
-  const MUENBA_MUSIC_VOLUME = 0.55;
-  const MUENBA_SCREAM_DUCK_VOLUME = 0.09;
-  const MUENBA_DANGER_RHYTHM_VOLUME = 0.62;
-  const MUENBA_DANCE_FALLBACK_MS = 11000;
+  const MUENBA_DANCE_MS = 12000;      // five bars of js/muenba-music.js
   const MUENBA_DANCE_SETTLE_MS = 750;
   // Pass 1 reading attention gate. The intro still uses this as a brief,
   // non-punitive pause. Pass 18B uses the word-sweep timings below for clue
@@ -544,81 +541,28 @@
   // path, no new files) rather than a new character for the lobby host.
   const nuppiLobbyImg = new Image();
   nuppiLobbyImg.src = 'assets/img/wanderers/nuppi-2.webp';
-  // Keep long tracks source-less until the state that needs them begins.
-  // Setting preload=none alone is only a browser hint; withholding src makes
-  // the entry path genuinely request-free while preserving first-gesture
-  // playback below.
-  // Audio Pass 4: music volume that also works on iPad (js/booha-sfx.js).
-  function setTrackVolume(audio, volume) {
-    if (window.BoohaSFX && typeof window.BoohaSFX.setVolume === 'function') window.BoohaSFX.setVolume(audio, volume);
-    else audio.volume = volume;
+  // The cemetery's band and the rhythm hits (js/muenba-music.js): made in code and
+  // played the way the Maze plays its music, so Safari on a Mac is heard too.
+  const MUSIC = window.MuenbaMusic || { play() {}, park() {}, follow() {}, dance() {}, hit() {}, miss() {}, fake() {} };
+  const band = { held: false, screaming: false, ghosts: [], carrying: false };
+  MUSIC.follow({
+    level: () => (band.held || state.returnExiting ? 0 : band.screaming ? 0.16 : captureOpen || lobbyOpen || returnPortalOpen ? 0.5 : 1),
+    ghosts: () => band.ghosts,
+    carrying: () => band.carrying
+  });
+  // Who plays this week. Read when it can change, not on every beat.
+  function tuneMuenbaBand() {
+    const weekly = readMuenbaWeekly();
+    band.ghosts = Object.keys(weekly.ghostsFound);
+    band.carrying = Number(weekly.orbsPending) > 0;
   }
-  function makeDeferredMuenbaAudio(src) {
-    const audio = new Audio();
-    audio.preload = 'none';
-    audio.dataset.src = src;
-    return audio;
-  }
-
-  function ensureMuenbaAudioSource(audio) {
-    if (audio && !audio.src && audio.dataset.src) audio.src = audio.dataset.src;
-    return audio;
-  }
-
-  const music = makeDeferredMuenbaAudio('assets/img/muenba/Muenba_BGM.mp3');
-  music.loop = true;
-  setTrackVolume(music, MUENBA_MUSIC_VOLUME);
-  const dangerRhythmMusic = makeDeferredMuenbaAudio('assets/img/muenba/rhythm.mp3');
-  dangerRhythmMusic.loop = true;
-  setTrackVolume(dangerRhythmMusic, MUENBA_DANGER_RHYTHM_VOLUME);
-  const muenbaDance = makeDeferredMuenbaAudio('assets/img/muenba/muenba_dance.mp3');
-  muenbaDance.loop = false;
-  setTrackVolume(muenbaDance, 0.72);
   let dangerScreamPreloadStarted = false;
-  // HTML Audio remains as a compatibility fallback. The primary rhythm path
-  // below uses decoded Web Audio buffers so a fast chart does not wait on
-  // media-element scheduling when two notes land close together.
-  function makeRhythmSfxPool(src, volume, size = 3) {
-    return Array.from({ length: size }, () => {
-      const audio = makeDeferredMuenbaAudio(src);
-      audio.volume = volume;
-      return audio;
-    });
-  }
-  const rhythmHitSfxPool = makeRhythmSfxPool('assets/img/muenba/get.mp3', 0.42);
-  const rhythmMissSfxPool = makeRhythmSfxPool('assets/img/muenba/miss.mp3', 0.24);
-  let rhythmHitSfxIndex = 0;
-  let rhythmMissSfxIndex = 0;
-  const RHYTHM_HIT_SFX_URL = 'assets/img/muenba/get.mp3';
-  const RHYTHM_MISS_SFX_URL = 'assets/img/muenba/miss.mp3';
-  let rhythmHitAudioBuffer = null;
-  let rhythmMissAudioBuffer = null;
-  let rhythmAudioLoadPromise = null;
-  let rhythmAudioContext = null;
-  let rhythmAudioMaster = null;
-  let rhythmHitAudioBus = null;
-  let rhythmMissAudioBus = null;
 
   // Reading cues use a lazy Web Audio context. It is created only when the
   // learner opens a record (a user gesture), so browser autoplay policy never
   // blocks the case and unsupported browsers simply get silent reading.
   let caseAudioContext = null;
   let caseAudioMaster = null;
-
-  function ensureRhythmAudioBuses(context) {
-    if (!context) return;
-    if (rhythmAudioContext === context && rhythmHitAudioBus && rhythmMissAudioBus) return;
-    rhythmAudioContext = context;
-    rhythmAudioMaster = context.createGain();
-    rhythmAudioMaster.gain.value = 1;
-    rhythmAudioMaster.connect(context.destination);
-    rhythmHitAudioBus = context.createGain();
-    rhythmHitAudioBus.gain.value = 0.42;
-    rhythmHitAudioBus.connect(rhythmAudioMaster);
-    rhythmMissAudioBus = context.createGain();
-    rhythmMissAudioBus.gain.value = 0.24;
-    rhythmMissAudioBus.connect(rhythmAudioMaster);
-  }
 
   function caseAudioEnabled() {
     return !REDUCED_MOTION;
@@ -632,15 +576,15 @@
     const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextCtor) return null;
     try {
-      if (!caseAudioContext) {
-        const shared = window.BoohaSFX && typeof window.BoohaSFX.context === 'function'
-          ? window.BoohaSFX.context() : null;
+      const shared = window.BoohaSFX && typeof window.BoohaSFX.context === 'function'
+        ? window.BoohaSFX.context() : null;
+      // The shared engine replaces a stuck context, so never hold on to an old one.
+      if (!caseAudioContext || (shared && shared !== caseAudioContext)) {
         caseAudioContext = shared || new AudioContextCtor();
         caseAudioMaster = caseAudioContext.createGain();
         caseAudioMaster.gain.value = 0.7;
         caseAudioMaster.connect(caseAudioContext.destination);
       }
-      ensureRhythmAudioBuses(caseAudioContext);
       // iPad also reports 'interrupted'; anything but running/closed retries.
       const st = caseAudioContext.state;
       if (st !== 'running' && st !== 'closed' && typeof caseAudioContext.resume === 'function') {
@@ -651,10 +595,6 @@
     } catch (_) {
       caseAudioContext = null;
       caseAudioMaster = null;
-      rhythmAudioContext = null;
-      rhythmAudioMaster = null;
-      rhythmHitAudioBus = null;
-      rhythmMissAudioBus = null;
       return null;
     }
   }
@@ -662,45 +602,6 @@
   function getCaseAudioContext() {
     if (!caseAudioEnabled()) return null;
     return getMuenbaAudioContext();
-  }
-
-  function primeRhythmSfx() {
-    const context = getMuenbaAudioContext();
-    if (!context || typeof fetch !== 'function' || typeof context.decodeAudioData !== 'function') {
-      return Promise.resolve(false);
-    }
-    ensureRhythmAudioBuses(context);
-    if (rhythmHitAudioBuffer && rhythmMissAudioBuffer && rhythmAudioContext === context) {
-      return Promise.resolve(true);
-    }
-    if (rhythmAudioLoadPromise) return rhythmAudioLoadPromise;
-
-    const loadBuffer = url => fetch(url)
-      .then(response => {
-        if (!response.ok) throw new Error(`Rhythm SFX request failed: ${response.status}`);
-        return response.arrayBuffer();
-      })
-      .then(arrayBuffer => new Promise((resolve, reject) => {
-        // Callback form: older iPads (Safari < 14.1) have no promise form.
-        const decoded = context.decodeAudioData(arrayBuffer, resolve, reject);
-        if (decoded && typeof decoded.then === 'function') decoded.then(resolve, reject);
-      }));
-
-    rhythmAudioLoadPromise = Promise.all([
-      loadBuffer(RHYTHM_HIT_SFX_URL),
-      loadBuffer(RHYTHM_MISS_SFX_URL)
-    ]).then(([hitBuffer, missBuffer]) => {
-      if (rhythmAudioContext !== context) return false;
-      rhythmHitAudioBuffer = hitBuffer;
-      rhythmMissAudioBuffer = missBuffer;
-      return true;
-    }).catch(() => {
-      // Keep the fallback pool available if Web Audio or the network is
-      // unavailable. A later user gesture may retry the warm-up.
-      rhythmAudioLoadPromise = null;
-      return false;
-    });
-    return rhythmAudioLoadPromise;
   }
 
   function playCaseTone(startFrequency, endFrequency, duration, volume, waveform = 'sine') {
@@ -814,33 +715,16 @@
 
   function startMusic() {
     primeDangerScreamSamples();
-    if (state.musicStarted && !music.paused && !music.ended) return;
+    if (state.musicStarted && !band.held) return;
+    tuneMuenbaBand();
+    band.held = false;
+    MUSIC.play(!state.musicStarted);
     state.musicStarted = true;
-    ensureMuenbaAudioSource(music);
-    if (music.ended) music.currentTime = 0;
-    try {
-      const playResult = music.play();
-      if (playResult && typeof playResult.catch === 'function') {
-        playResult.catch(() => { state.musicStarted = false; });
-      }
-    } catch (_) {
-      state.musicStarted = false;
-    }
   }
-
-  music.addEventListener('error', () => { state.musicStarted = false; });
-  music.addEventListener('ended', () => {
-    // `loop` is the normal path. This second guard keeps the cemetery BGM
-    // continuous on browsers that briefly report ended before honoring loop.
-    if (!music.loop || !state.musicStarted || state.transitioning || state.returnExiting) return;
-    music.currentTime = 0;
-    music.play().catch(() => { state.musicStarted = false; });
-  });
 
   function startDangerScream(options) {
     options = options || {};
-    stopDangerRhythmMusic();
-    setTrackVolume(music, MUENBA_SCREAM_DUCK_VOLUME);
+    band.screaming = true;
     try {
       const sound = window.UtsuSfx && window.UtsuSfx.startDangerScreamSamples;
       if (typeof sound === 'function') {
@@ -857,7 +741,7 @@
       const sound = window.UtsuSfx && window.UtsuSfx.stopDangerScreamSamples;
       if (typeof sound === 'function') sound();
     } catch (_) {}
-    setTrackVolume(music, MUENBA_MUSIC_VOLUME);
+    band.screaming = false;
   }
 
   function dangerScreamStateIsActive() {
@@ -876,7 +760,6 @@
     rhythm.visibilityPausedPhase = captureSession.phase;
     captureSession.phase = 'rhythm-paused';
     stopRhythmBgm(80);
-    if (captureSession.danger) stopDangerRhythmMusic({ reset: false });
     return true;
   }
 
@@ -924,34 +807,6 @@
     }
   }
 
-  let dangerRhythmPlayToken = 0;
-  function startDangerRhythmMusic({ reset = true } = {}) {
-    stopDangerScream();
-    pauseWorldMusicForCapture();
-    const token = ++dangerRhythmPlayToken;
-    try {
-      ensureMuenbaAudioSource(dangerRhythmMusic);
-      if (reset) dangerRhythmMusic.currentTime = 0;
-      const playResult = dangerRhythmMusic.play();
-      if (playResult && typeof playResult.then === 'function') {
-        playResult.catch(() => {}).then(() => {
-          if (token !== dangerRhythmPlayToken) {
-            try { dangerRhythmMusic.pause(); } catch (_) {}
-          }
-        });
-      }
-    } catch (_) {}
-  }
-
-  function stopDangerRhythmMusic({ reset = true } = {}) {
-    dangerRhythmPlayToken++;
-    try {
-      dangerRhythmMusic.pause();
-      if (reset) dangerRhythmMusic.currentTime = 0;
-    } catch (_) {}
-    setTrackVolume(music, MUENBA_MUSIC_VOLUME);
-  }
-
   // Reads the same 'muenba_return_room' key enterMuenba() in karasuki.js
   // already writes on the way in, so it lands back in the right room via
   // karasuki.js's own checkReturnFromMuenba(). Called either from the
@@ -962,9 +817,8 @@
     state.clickTarget = null;
     state.moving = false;
     stopDangerScream();
-    stopDangerRhythmMusic();
     stopRhythmBgm(80);
-    try { music.pause(); } catch (_) {}
+    MUSIC.park();
     fadeEl.style.transition = `opacity ${FADE_MS}ms ease-in`;
     fadeEl.style.opacity = '1';
     window.setTimeout(() => {
@@ -2044,7 +1898,6 @@
     playUiSfx('phantomCancel');
     stopRhythmCapture();
     stopDangerScream();
-    stopDangerRhythmMusic();
     captureOpen = false;
     state.captureResolving = false;
     state.hiding = true;
@@ -2098,7 +1951,6 @@
     if (!captureSession || !captureSession.danger) return;
     stopRhythmCapture();
     stopDangerScream();
-    stopDangerRhythmMusic();
     captureOpen = false;
     state.captureResolving = false;
     setDangerOverlay(false);
@@ -2122,7 +1974,6 @@
     if (!captureSession || !captureSession.danger) return;
     stopRhythmCapture();
     stopDangerScream();
-    stopDangerRhythmMusic();
     captureOpen = false;
     state.captureResolving = false;
     setDangerOverlay(false);
@@ -2574,7 +2425,6 @@
         silent.start(0);
       }
     } catch (_) {}
-    primeRhythmSfx();
   }
 
   function bindRhythmAudioUnlock(button) {
@@ -3627,9 +3477,7 @@
 
   function startRhythmCapture(danger, practice = false) {
     // This function is reached from a user gesture for ordinary, danger, and
-    // practice rhythms. Start the shared context and warm both short SFX
-    // buffers now, while the visible countdown gives decoding time to finish.
-    primeRhythmSfx();
+    // practice rhythms.
     const difficulty = practice ? null : getRhythmDifficulty();
     const dangerConfig = danger ? dangerRhythmConfigFor(difficulty) : null;
     const config = practice
@@ -3724,7 +3572,6 @@
     captureSession.phase = 'rhythm-help';
     playUiSfx('popupOpen');
     stopRhythmBgm(80);
-    if (captureSession.danger) stopDangerRhythmMusic({ reset: false });
     renderRhythmHelp();
   }
 
@@ -3771,14 +3618,13 @@
   }
 
   function pauseWorldMusicForCapture() {
-    try { music.pause(); } catch (_) {}
+    band.held = true;
   }
 
   // Rhythm soundtrack (js/muenba-rhythm-bgm.js): synthesized on the shared
   // rhythm AudioContext, the same one the hit and miss sounds already unlock
-  // on iPad, and timed from the round's own startAt/travelMs/noteMs. It
-  // replaces rhythm.mp3, which never played. If the script is missing (an
-  // old cached page), rounds simply stay silent as before.
+  // on iPad, and timed from the round's own startAt/travelMs/noteMs.
+  // If the script is missing (an old cached page), rounds stay silent.
   function rhythmBgmMood() {
     if (!captureSession) return 'normal';
     if (captureSession.practice) return 'practice';
@@ -4210,63 +4056,10 @@
     rhythm.receptorEls.forEach(receptor => receptor.classList.add('is-pulsing'));
   }
 
-  function playRhythmAudioBuffer(result) {
-    const context = getMuenbaAudioContext();
-    const buffer = result === 'miss' ? rhythmMissAudioBuffer : rhythmHitAudioBuffer;
-    const bus = result === 'miss' ? rhythmMissAudioBus : rhythmHitAudioBus;
-    // A suspended or interrupted context would queue the hit silently and
-    // report success; only a running one counts, otherwise use the fallback.
-    if (!context || !buffer || !bus || context.state !== 'running') {
-      if (context && !buffer) primeRhythmSfx();
-      return false;
-    }
-    try {
-      const source = context.createBufferSource();
-      source.buffer = buffer;
-      source.connect(bus);
-      source.start(0);
-      return true;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  function playRhythmSfxFallback(result) {
-    const pool = result === 'miss' ? rhythmMissSfxPool : rhythmHitSfxPool;
-    const index = result === 'miss'
-      ? rhythmMissSfxIndex++ % pool.length
-      : rhythmHitSfxIndex++ % pool.length;
-    const sound = pool[index];
-    try {
-      ensureMuenbaAudioSource(sound);
-      sound.pause();
-      sound.currentTime = 0;
-      sound.play().catch(() => {});
-    } catch (_) {}
-  }
-
+  // A longer run climbs the scale; see js/muenba-music.js.
   function playRhythmSfx(result) {
-    if (!playRhythmAudioBuffer(result)) playRhythmSfxFallback(result);
-  }
-
-  function playRhythmDecoyCue() {
-    const context = getMuenbaAudioContext();
-    if (!context || !rhythmAudioMaster || context.state !== 'running') return;
-    try {
-      const now = context.currentTime;
-      const oscillator = context.createOscillator();
-      const gain = context.createGain();
-      oscillator.type = 'square';
-      oscillator.frequency.setValueAtTime(440, now);
-      oscillator.frequency.exponentialRampToValueAtTime(220, now + 0.12);
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(0.055, now + 0.008);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
-      oscillator.connect(gain);
-      gain.connect(rhythmAudioMaster);
-      oscillator.start(now);
-      oscillator.stop(now + 0.14);
-    } catch (_) {}
+    if (result === 'miss') MUSIC.miss();
+    else MUSIC.hit(captureSession?.rhythm?.combo);
   }
 
   function warnRhythmDecoys(now) {
@@ -4277,7 +4070,7 @@
       if (!note.decoy || rhythm.decoyWarningIndices.has(index)) return;
       if (now < rhythmExpectedAt(rhythm, index) - warningLead) return;
       rhythm.decoyWarningIndices.add(index);
-      playRhythmDecoyCue();
+      MUSIC.fake();
       showRhythmFeedback('FAKE NOTE · DO NOT TAP', 'decoy');
     });
   }
@@ -4460,7 +4253,6 @@
     if (!captureSession || captureSession.carriedEnergyLost !== true) return;
     stopRhythmCapture();
     stopDangerScream();
-    stopDangerRhythmMusic();
     captureOpen = false;
     state.captureResolving = false;
     state.hiding = false;
@@ -4490,7 +4282,6 @@
     stopRhythmBgm(500);
     if (captureSession.danger) {
       stopDangerScream();
-      stopDangerRhythmMusic();
     }
     rhythm.accuracy = accuracy;
     rhythm.success = success;
@@ -4896,6 +4687,7 @@
     state.returnToNuppiPending = next;
     if (returnNuppiHint) returnNuppiHint.classList.toggle('open', state.returnToNuppiPending);
     if (changed) invalidateGhostRoomMap();
+    tuneMuenbaBand();
   }
 
   function leaveCaptureForNuppi() {
@@ -5050,10 +4842,6 @@
     actorCtx.restore();
   }
 
-  function stopMuenbaDance() {
-    try { muenbaDance.pause(); muenbaDance.currentTime = 0; } catch (_) {}
-  }
-
   function startMuenbaCelebration(deposited) {
     state.celebrating = true;
     state.celebrateDancing = true;
@@ -5081,17 +4869,9 @@
       celebrationStatus.innerHTML = 'ENERGY RETURNED<small>エネルギーが戻った</small>';
       celebrationStatus.classList.add('open');
     }
-    try { music.pause(); } catch (_) {}
-    try {
-      ensureMuenbaAudioSource(muenbaDance);
-      muenbaDance.currentTime = 0;
-      muenbaDance.play().catch(() => {});
-    } catch (_) {}
-
-    const duration = Number.isFinite(muenbaDance.duration) && muenbaDance.duration > 0
-      ? Math.max(1200, Math.ceil(muenbaDance.duration * 1000))
-      : MUENBA_DANCE_FALLBACK_MS;
-    state.celebrationTimer = window.setTimeout(finishMuenbaCelebration, duration);
+    band.held = true;
+    MUSIC.dance(true);
+    state.celebrationTimer = window.setTimeout(finishMuenbaCelebration, MUENBA_DANCE_MS);
   }
 
   function finishMuenbaCelebration() {
@@ -5099,6 +4879,7 @@
     state.celebrationFinishing = true;
     state.celebrateSettling = true;
     state.celebrateSettleStart = performance.now();
+    MUSIC.dance(false);
     if (state.celebrationTimer) window.clearTimeout(state.celebrationTimer);
     state.celebrationTimer = 0;
     window.setTimeout(() => {
@@ -5110,8 +4891,7 @@
       state.handoffResolving = false;
       muenbaDanceSparkles = [];
       if (celebrationStatus) celebrationStatus.classList.remove('open');
-      stopMuenbaDance();
-      try { startMusic(); } catch (_) {}
+      startMusic();
       state.inputLocked = false;
       setHideButtonDisabled(false);
       setMuenbaProfileDisabled(false);
@@ -5119,8 +4899,6 @@
       openNuppiAfterHandoff(state.celebrationDeposit);
     }, MUENBA_DANCE_SETTLE_MS);
   }
-
-  muenbaDance.addEventListener('ended', finishMuenbaCelebration);
 
   function renderNuppiThanks(deposited) {
     if (!captureSession || !captureOverlay) return;
@@ -5272,7 +5050,6 @@
     if (rhythm && rhythm.rafId) window.cancelAnimationFrame(rhythm.rafId);
     if (rhythm) rhythm.rafId = 0;
     stopRhythmBgm(120);
-    if (captureSession && captureSession.danger) stopDangerRhythmMusic();
     const reward = captureSession && captureSession.reward;
     if (reward && reward.revealTimer) window.clearTimeout(reward.revealTimer);
     if (reward) reward.revealTimer = 0;
@@ -8035,7 +7812,7 @@
       wandererCacheUsageBytes: 0,
       wandererCacheBudgetBytes: 0,
       roomLoadDecodeMs: 0,
-      activeAudioBufferCount: [rhythmHitAudioBuffer, rhythmMissAudioBuffer].filter(Boolean).length,
+      activeAudioBufferCount: 0,
       serviceWorkerCacheVersion: 'booha-assets-2026-580',
       averageFps: worldPerf.metrics().averageFps,
     }));

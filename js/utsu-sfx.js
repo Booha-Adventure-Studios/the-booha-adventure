@@ -34,8 +34,11 @@
     // Audio Pass 1: share js/booha-sfx.js's context when the page loads it.
     // That engine re-arms its tap unlock on every touch, including after an
     // iPad interruption (screen lock, Control Center), so UI sounds recover.
-    if (!ctx && window.BoohaSFX && typeof window.BoohaSFX.context === 'function') {
-      try { ctx = window.BoohaSFX.context() || null; } catch (_) { ctx = null; }
+    // It also replaces a stuck context, so ask every time and drop what was built on the old one.
+    if (window.BoohaSFX && typeof window.BoohaSFX.context === 'function') {
+      var now = null;
+      try { now = window.BoohaSFX.context() || null; } catch (_) {}
+      if (now && now !== ctx) { ctx = now; dangerScreamLimiter = null; }
     }
     if (!ctx) ctx = new AC();
     // iPad also reports 'interrupted'; anything but running/closed retries.
@@ -263,6 +266,7 @@
     var maxPitch = Number.isFinite(options.maxPitch) ? options.maxPitch : 1.08;
     var pitch = minPitch + Math.random() * Math.max(0, maxPitch - minPitch);
     var volume = Math.max(0, Math.min(DANGER_SCREAM_MAX_GAIN, Number(options.gain) || DANGER_SCREAM_BASE_GAIN));
+    if (window.BoohaSFX && window.BoohaSFX.filesOnly && window.BoohaSFX.filesOnly()) return playDangerScreamFile(url, buffer, volume, pitch);
     source.buffer = buffer;
     source.playbackRate.setValueAtTime(pitch, now);
     var playedDur = buffer.duration / pitch;
@@ -279,6 +283,23 @@
     dangerScreamSampleVoices.push(source);
     source.start(now);
     return source;
+  }
+
+  /* Safari on a Mac may run live sound and still not be heard, so there a scream
+     is an audio file (js/booha-sfx.js). A file can't be played above full volume,
+     so the boost and the limiter's flat top are put into it once. */
+  var dangerScreamFiles = new Map();
+  function playDangerScreamFile(url, buffer, volume, pitch) {
+    if (!dangerScreamFiles.has(url)) {
+      var loud = new Float32Array(buffer.length), data = buffer.getChannelData(0);
+      for (var i = 0; i < loud.length; i++) loud[i] = Math.tanh(data[i] * DANGER_SCREAM_BASE_GAIN) * 0.95;
+      dangerScreamFiles.set(url, window.BoohaSFX.toFile({ numberOfChannels: 1, length: loud.length, sampleRate: buffer.sampleRate, getChannelData: function () { return loud; } }));
+    }
+    var voice = { stop: function () { played.stop(); } };
+    var gone = function () { var at = dangerScreamSampleVoices.indexOf(voice); if (at >= 0) dangerScreamSampleVoices.splice(at, 1); };
+    var played = window.BoohaSFX.playFile(dangerScreamFiles.get(url), { volume: Math.min(1, volume / DANGER_SCREAM_BASE_GAIN), rate: pitch, onEnd: gone, onFail: gone });
+    dangerScreamSampleVoices.push(voice);
+    return voice;
   }
 
   function stopDangerScreamSamples() {
@@ -584,7 +605,7 @@
 
   /* Safari on a Mac may run this sound and still not be heard, so there each
      cue is rendered once into a file and that is played (js/booha-sfx.js). The
-     Muenba screams keep their own path. */
+     Muenba screams have their own way of doing the same (playDangerScreamFile). */
   var shared = window.BoohaSFX;
   if (shared && shared.filesOnly && shared.filesOnly()) {
     var RATE = 32000, LONGEST = 3, made = new Map(), ready = new Map(), line = Promise.resolve();

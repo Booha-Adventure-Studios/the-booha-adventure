@@ -59,8 +59,7 @@ roomFiles.forEach(file => {
 // Entry/future media must remain request-deferred.
 assert(!/<video\b/i.test(index), 'the hub intro is a still-image intro, not a video');
 assert(index.includes("introPlayer.preload('hub');"), 'the hub intro loads only from the explicit start path');
-assert(muenba.includes('function makeDeferredMuenbaAudio'), 'Muenba long tracks must use deferred audio creation');
-assert(!muenba.includes("const music = new Audio('assets/img/muenba/Muenba_BGM.mp3')"), 'Muenba entry must not eagerly construct the BGM with a source');
+assert(!muenba.includes('new Audio('), 'Muenba music is made in code (js/muenba-music.js): no track to load at entry');
 
 // Pass 5 remains part of the enforced regression surface, including DPR caps
 // and hidden-page suspension, and this pass must invalidate cache-first JS.

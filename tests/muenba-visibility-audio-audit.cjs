@@ -18,6 +18,5 @@ assert(source.includes("document.addEventListener('visibilitychange', handleMuen
 assert(source.includes('!captureSession?.rhythm'), 'visibility resume must not restart screams during rhythm gameplay');
 assert(source.includes('stopDangerScream();'), 'hidden danger state must stop authored screams');
 assert(source.includes('startDangerScream();'), 'visible danger state must resume authored screams');
-assert(!source.includes('dangerRhythmMusic.pause();\n      music.pause();'), 'visibility handling must not add a BGM shutdown path');
 
 console.log('Muenba 28F visibility-audio audit passed: authored danger sounds pause off-page and resume only for non-rhythm danger states.');

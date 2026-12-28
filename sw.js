@@ -344,6 +344,8 @@ const CURRENT_CACHES = {
   // Karasuki meetings: karasuki.html adds js/karasuki-meet.js; network-first like the page. No bump.
   // Karasuki walking Wanderers: karasuki.html adds js/karasuki-wanderer-moves.js; the same. No bump.
   // Karasuki visitors up close: karasuki.html adds js/karasuki-visitors.js; the same. No bump.
+  // Muenba music: muenba.html adds js/booha-band.js and js/muenba-music.js (the band, in place of its
+  // mp3 files); network-first like the page. No bump.
   // Week rules: js/core/week-rules.js joins every page that asks what is open; network-first like the pages. No bump.
   pages:  'booha-pages-2026-657',
   // JavaScript is served network-first with a cached fallback (see fetch

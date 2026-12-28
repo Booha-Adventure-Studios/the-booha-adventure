@@ -18,7 +18,7 @@ for (const value of ['travelMs: 1140', 'travelMs: 1080', 'travelMs: 1020', 'dang
 
 assert(source.includes("{ lane: 'bell', beat: 2.5, decoy: true, shape: 'spiral' }"), 'super-danger spiral decoy must use a distinct half-beat');
 assert(source.includes("{ lane: 'kat', beat: 5.5, decoy: true, shape: 'skull' }"), 'super-danger skull decoy must use a distinct half-beat');
-assert(source.includes('function playRhythmDecoyCue()'), 'decoys must have a dedicated warning cue');
+assert(source.includes('MUSIC.fake();'), 'decoys must have a dedicated warning cue');
 assert(source.includes('function warnRhythmDecoys(now)'), 'decoys must be announced once as they approach the target');
 assert(source.includes('decoyWarningIndices: new Set()'), 'decoy warnings must be tracked per rhythm session');
 assert(source.includes('warnRhythmDecoys(now)'), 'the rhythm tick must schedule decoy warnings');

@@ -6,8 +6,8 @@
   "files": {
     "js/muenba.js": {
       "kind": "split-later",
-      "ceiling": 8066,
-      "listedAt": 7966,
+      "ceiling": 7937,
+      "listedAt": 7837,
       "reason": "Muenba world in one block; split by stage after a read-only mapping pass, as Muenba work comes up."
     },
     "js/karasuki.js": {

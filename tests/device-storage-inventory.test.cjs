@@ -81,7 +81,7 @@ const DYNAMIC = new Map(Object.entries({
   'js/game-angry.js|key': 'local:studentScoped (booha-angry-bails:<userid>, booha-angry-log:<userid>; nothing stored without a userid)',
   'js/daily-check.js|mirrorKey(ev.day': 'session:studentScoped (booha_dc_events:<userid>:<day>)',
   'js/karasuki.js|key': 'session:navigation (return-room keys listed above)',
-  'js/booha-band.js|tune.key': 'session:navigation (booha_karasuki_music_position, the place in a world\'s tune)',
+  'js/booha-band.js|tune.key': 'session:navigation (booha_karasuki_music_position, booha_muenba_music_position, booha_muenba_dance_position: the place in a world\'s tune)',
   'game.html|cfg.navKey': 'session:navigation (per-curriculum scroll keys)',
   'js/deck-core.js|CFG.navKey': 'session:navigation (per-curriculum scroll keys)',
   'js/stream-core.js|CFG.navKey': 'session:navigation (per-curriculum scroll keys)',

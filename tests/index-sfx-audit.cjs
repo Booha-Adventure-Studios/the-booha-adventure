@@ -131,7 +131,6 @@ for (const g of ['vocab-speed.js', 'sentence-speed.js']) {
   assert.strictEqual(desk.routed.length, 0, 'desktop: the element keeps its own volume (no routing)');
   assert.strictEqual(desk.el.volume, 0.6, 'desktop: volume lands on the element');
   const tracks = {
-    'js/muenba.js': ['setTrackVolume(music, MUENBA_MUSIC_VOLUME)', 'setTrackVolume(music, MUENBA_SCREAM_DUCK_VOLUME)', 'setTrackVolume(dangerRhythmMusic', 'setTrackVolume(muenbaDance'],
     'js/grimmerglen.js': ['setTrackVolume(grimmerglenMusic', 'setTrackVolume(grimmerglenDance', 'setTrackVolume(boohaChangeAudio, 0)'],
     'js/utsuroba.js': ['setTrackVolume(music, 0.65)', 'setTrackVolume(booDance'],
     'happy_house.html': ['setTrackVolume(bgm, 0.65)'],

@@ -431,6 +431,11 @@
       "reason": "Karasuki waltz and forest sounds: a bigger band for each game, live or as files in Safari on a Mac, the safety net, voices and popups, and coming back in the same place."
     },
     {
+      "path": "tests/muenba-music.test.cjs",
+      "status": "verify",
+      "reason": "Muenba's band: the heart alone while energy is carried, one more player for each ghost brought home, the party, hits that climb, live or as files in Safari on a Mac, and screams as files there too."
+    },
+    {
       "path": "tests/karasuki-steps.test.cjs",
       "status": "verify",
       "reason": "Karasuki nine steps: each game this week wakes one more thing in all fifteen rooms, and the bar that tries a number needs the preview link."

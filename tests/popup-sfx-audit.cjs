@@ -31,8 +31,7 @@ assert(muenbaPage.indexOf('<script src="js/utsu-sfx.js"></script>') < muenbaPage
 ['popupOpen', 'popupClose', 'buttonPress', 'ghostError', 'phantomCancel', 'nuppiOpen'].forEach(name => {
   assert(muenba.includes(`playUiSfx('${name}')`), `Muenba must wire ${name} to a short event`);
 });
-assert(muenba.includes('music.loop = true'), 'Muenba BGM loop must remain intact');
-assert(muenba.includes('dangerRhythmMusic.loop = true'), 'Muenba rhythm loop must remain intact');
+assert(muenba.includes('MUSIC.play('), 'Muenba music must stay apart from the short events (js/muenba-music.js)');
 
 assert(serviceWorker.includes('${BASE}/js/utsu-sfx.js'), 'shared SFX helper must be precached by the service worker');
 assert(/pages:\s*'booha-pages-2026-\d+'/.test(serviceWorker), 'service-worker page cache must declare a year-scoped numeric version');
