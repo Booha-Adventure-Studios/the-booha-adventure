@@ -28,8 +28,6 @@ assert(grimmerglen.includes('data.grimmerglen.objectSlots = lifetimeSlots'),
   'successful pickups must preserve lifetime slot records');
 assert(grimmerglen.includes('selected.progress.activeTargetType'),
   'active target selection must be scoped to the selected weekly tier');
-assert(grimmerglen.includes('getSelectedGrimmerglenTierProgress().progress.carriedObjectId'),
-  'carried item state must be scoped to the selected weekly tier');
 assert(saveFile.includes('data.grimmerglen.activeTargetType = null'),
   'weekly reset must clear the legacy active-target compatibility field');
 assert(saveFile.includes('data.grimmerglen.carriedObjectId = null'),

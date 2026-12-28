@@ -52,31 +52,6 @@
   const MARIETTA_RETURN_PORTAL = { roomId: 'room_01', x: 768, y: 820, r: 44, triggerR: 36 };
   const GRIMMERGLEN_PROFILE_PORTAL = { roomId: 'room_01', x: 1111, y: 787 };
   const POPUP_COOLDOWN_MS = 900;
-  const OBJECT_HIT_R = 58;
-  const OBJECT_DRAW_SIZE = 58;
-  const OBJECT_PROXIMITY_R = 58;
-  // Keep collectibles in the flower-bed clearings around the four-way path.
-  // The central cross is deliberately never a spawn zone, so the travel
-  // lanes stay readable and unobstructed.
-  const OBJECT_CLEARING_ZONES = [
-    { x: [410, 580], y: [150, 300] },
-    { x: [950, 1120], y: [150, 300] },
-    { x: [410, 580], y: [770, 920] },
-    { x: [950, 1120], y: [770, 920] },
-    { x: [110, 280], y: [440, 650] },
-    { x: [1250, 1425], y: [440, 650] }
-  ];
-  const OBJECT_LABELS = {
-    banner: 'Banner',
-    ticket: 'Ticket',
-    pillow: 'Pillow',
-    backpack: 'Backpack',
-    book: 'Book',
-    teddyBear: 'Teddy bear',
-    toGoCoffeeCup: 'To-go coffee cup',
-    ball: 'Ball'
-  };
-
   // ?dev=1 only opens worlds on a teacher browser: the session-only switch
   // (sessionStorage booha_dev_worlds) or a console dev tool used in this tab.
   function devAccessAllowed() {
@@ -110,7 +85,6 @@
     distMovedSinceSpawn: 0,
     spawnLockUntil: 0,
     inputLocked: false,
-    musicStarted: false,
     lastTickTime: 0,
     speed: BASE_SPEED,
     returnExiting: false,
@@ -120,11 +94,7 @@
     boohaTransformPoofUntil: 0,
     entryWelcomePending: false,
     navigationUnlocked: false,
-    helpAccepted: false,
-    celebrating: false,
-    celebrationStart: 0,
-    celebrationTimer: 0,
-    celebrationFinishing: false
+    helpAccepted: false
   };
 
   let app, stage, roomLayer, atmosphereCanvas, atmosphereCtx, actorCanvas, actorCtx, fadeEl, currentBg;
@@ -151,17 +121,14 @@
   let mariettaPanel = null, mariettaPanelOpen = false, mariettaPanelCooldown = 0;
   let grimmerglenProfilePortal = null;
   let boohaChangeOverlay = null;
-  let carriedObject = null, handoffObject = null;
   let returnPortalOverlay = null, returnPortalOpen = false, returnPortalCooldownUntil = 0;
   let objectProgressCache = null, objectProgressCacheTier = null;
   let objectSlotsCache = null, objectSlotsCacheTier = null, activeTargetTypeCache = null, activeTargetTypeCacheTier = null;
   let lastTouchEnd = 0;
   const imageCache = new Map();
-  const objectImageCache = new Map();
   const roomGlowCache = new Map();
   const sparkles = [];
   const edgeLeaves = [];
-  let objectVisitLayout = new Map();
 
   const boohaImg = new Image();
   boohaImg.decoding = 'async';
@@ -186,8 +153,6 @@
   // The music is made in code (js/grimmerglen-sound.js): each daydream is one
   // phrase of the garden's tune, and everyone plays for a dance.
   const GRIMMERGLEN_MUSIC_VOLUME = 0.7;
-  const GRIMMERGLEN_DANCE_VOLUME = 0.95;
-  const GRIMMERGLEN_DANCE_FALLBACK_MS = 15100;
   // Audio Pass 4: music volume that also works on iPad (js/booha-sfx.js).
   function setTrackVolume(audio, volume) {
     if (window.BoohaSFX && typeof window.BoohaSFX.setVolume === 'function') window.BoohaSFX.setVolume(audio, volume);
@@ -203,46 +168,7 @@
   setTrackVolume(boohaChangeAudio, 0.88);
   let boohaChangePromptOpen = false;
   let boohaChangeStartTimer = 0;
-  let grimmerglenDanceAudioActive = false;
-  let daydreamOpen = false, daydreamOff = false;   // Marietta's daydream is on the screen / could not load, so the older way is used
-  const GRIMMERGLEN_DANCE_FRAME_MS = 480;
-  const GRIMMERGLEN_DANCE_MARIETTA_SIZE = 82;
-  const GRIMMERGLEN_DANCE_BOOHA_SIZE = 66;
-  const GRIMMERGLEN_DANCE_GAP = 54;
-  // Perf pass: the comment above always said the dance art was lazy, but
-  // this object literal ran at module load and set .src on all 6 Image
-  // objects immediately, fetching every dance frame whether or not the
-  // player ever reaches the celebration. Made genuinely lazy: the images
-  // are only constructed the first time ensureGrimmerglenDanceImages() is
-  // called, which startGrimmerglenCelebration() does right as the
-  // celebration begins -- the only place these frames are ever drawn from.
-  let grimmerglenDanceImages = null;
-  function ensureGrimmerglenDanceImages() {
-    if (grimmerglenDanceImages) return grimmerglenDanceImages;
-    grimmerglenDanceImages = {
-      marietta: ((DATA.dance && DATA.dance.marietta) || []).map(src => {
-        const image = new Image(); image.decoding = 'async'; image.src = src; return image;
-      }),
-      booha: ((DATA.dance && DATA.dance.booha) || []).map(src => {
-        const image = new Image(); image.decoding = 'async'; image.src = src; return image;
-      })
-    };
-    return grimmerglenDanceImages;
-  }
-
-  // Performance Pass 7: dance art is a celebration-only working set. Clear
-  // the source before dropping the descriptor so the browser can reclaim the
-  // decoded frames immediately after the final dance frame has been drawn.
-  // The next celebration calls ensureGrimmerglenDanceImages() and rebuilds it.
-  function releaseGrimmerglenDanceImages() {
-    if (!grimmerglenDanceImages) return;
-    [...grimmerglenDanceImages.marietta, ...grimmerglenDanceImages.booha].forEach(image => {
-      if (typeof image.removeAttribute === 'function') image.removeAttribute('src');
-      else image.src = '';
-    });
-    grimmerglenDanceImages = null;
-  }
-  const grimmerglenDanceSparkles = [];
+  let daydreamOpen = false;   // Marietta's daydream, her welcome or the Daydream maker is on the screen
 
   // The garden's tune, without the phrases of the daydreams that are still lost.
   function grimmerglenTune() {
@@ -252,25 +178,12 @@
   }
 
   function startGrimmerglenMusic() {
-    if (state.returnExiting || grimmerglenDanceAudioActive || daydreamOpen) return;
-    state.musicStarted = true;
+    if (state.returnExiting || daydreamOpen) return;
     window.GrimmerglenSound?.music(grimmerglenTune(), GRIMMERGLEN_MUSIC_VOLUME);
   }
 
   function stopGrimmerglenMusic() {
-    state.musicStarted = false;
     window.GrimmerglenSound?.music(null);
-  }
-
-  function stopGrimmerglenDanceMusic() {
-    grimmerglenDanceAudioActive = false;
-  }
-
-  // Returns how long the dance lasts, so the sprites and the music end together.
-  function playGrimmerglenDanceMusic() {
-    grimmerglenDanceAudioActive = true;
-    window.GrimmerglenSound?.music('whole', GRIMMERGLEN_DANCE_VOLUME);
-    return GRIMMERGLEN_DANCE_FALLBACK_MS;
   }
 
   const mariettaImg = new Image();
@@ -282,22 +195,6 @@
   if (MARIETTA && MARIETTA.poses && MARIETTA.poses[4]) {
     mariettaWaitingImg.decoding = 'async';
     mariettaWaitingImg.src = MARIETTA.poses[4];
-  }
-
-  // Collectible art is room-scoped demand: room_01 intentionally has no
-  // objects, so do not decode all eight types during world entry. The first
-  // visible or carried object of a type requests and caches its image.
-  function ensureGrimmerglenObjectImage(type) {
-    const src = DATA.collectibles && DATA.collectibles[type];
-    if (!src) return null;
-    let image = objectImageCache.get(type);
-    if (!image) {
-      image = new Image();
-      image.decoding = 'async';
-      image.src = src;
-      objectImageCache.set(type, image);
-    }
-    return image;
   }
 
   // ── Pastel room glow (cached gradient, built once per room, drawn with
@@ -547,12 +444,12 @@
     if (!grimmerglenProfilePortal) return;
     // Pass 29A: the profile remains usable throughout ordinary navigation.
     // Booha's dance is the only state that intentionally makes it inert.
-    const visible = state.roomId === GRIMMERGLEN_PROFILE_PORTAL.roomId && !state.celebrating && !daydreamOpen;
+    const visible = state.roomId === GRIMMERGLEN_PROFILE_PORTAL.roomId && !daydreamOpen;
     grimmerglenProfilePortal.classList.toggle('is-visible', visible);
     grimmerglenProfilePortal.setAttribute('aria-hidden', visible ? 'false' : 'true');
     grimmerglenProfilePortal.tabIndex = visible ? 0 : -1;
     // The dream bubble of rooms 10 to 15 (js/grimmerglen-maker.js) comes and goes with it.
-    const dreams = !state.celebrating && !daydreamOpen && mayMakeDaydreams(), kept = keptDaydreams()[state.roomId];
+    const dreams = !daydreamOpen && mayMakeDaydreams(), kept = keptDaydreams()[state.roomId];
     window.GrimmerglenMaker?.bubble(stage, dreams ? state.roomId : null, kept, () => { if (!state.transitioning && !state.inputLocked && !mariettaPanelOpen && !returnPortalOpen) openDaydreamMaker(state.roomId); });
   }
 
@@ -565,30 +462,15 @@
     grimmerglenProfilePortal.title = 'Open Grimmerglen profile';
     grimmerglenProfilePortal.innerHTML = '<span aria-hidden="true">G</span>';
     grimmerglenProfilePortal.addEventListener('click', event => {
-      if (state.celebrating) {
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-      }
       // Keep the stage click handler from turning a profile tap into a move.
       event.stopPropagation();
       // Lets grimmerglen-profile.html offer "Back to Grimmerglen".
       try { window.BoohaWorldReturn?.mark('grimmerglen', state.roomId); } catch (_) {}
     });
     grimmerglenProfilePortal.addEventListener('pointerdown', event => {
-      if (state.celebrating) {
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-      }
       event.stopPropagation();
     });
     grimmerglenProfilePortal.addEventListener('touchend', event => {
-      if (state.celebrating) {
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-      }
       // Let the browser synthesize the anchor click, but keep the stage
       // touch handler from turning the profile tap into a move.
       event.stopPropagation();
@@ -615,7 +497,6 @@
     updateGrimmerglenProfilePortal();
     markGrimmerglenRoomVisited(roomId);
     reseedSparkles(roomId);
-    reseedObjectLayout(roomId);
     updateDevReadout();
     entryDrift = null;
     if (state.spawnId === 'fromKarasuki' || state.arrivalDir) beginEntryDrift();
@@ -694,7 +575,7 @@
 
   function getAvailableExit(now) {
     if (!state.navigationUnlocked) return null;
-    if (state.inputLocked || state.transitioning || state.celebrating || state.returnExiting) return null;
+    if (state.inputLocked || state.transitioning || state.returnExiting) return null;
     if (now < state.transitionReadyAt || now < state.spawnLockUntil) return null;
     if (state.distMovedSinceSpawn < ARROW_MOVE_THRESHOLD) return null;
     const backDir = state.arrivalDir ? OPPOSITE[state.arrivalDir] : null;
@@ -707,7 +588,7 @@
   }
 
   function transitionTo(exit) {
-    if (!exit || state.transitioning || state.celebrating || state.returnExiting) return;
+    if (!exit || state.transitioning || state.returnExiting) return;
     state.transitioning = true;
     state.inputLocked = true;
     state.clickTarget = null;
@@ -727,7 +608,7 @@
   // ── Drawing ──────────────────────────────────────────────────────────────
   function drawExitArrows(now) {
     if (!state.navigationUnlocked) return;
-    if (state.celebrating || state.returnExiting) return;
+    if (state.returnExiting) return;
     const exits = getRoomExits(state.roomId);
     // Help is the visibility gate. Once navigation is unlocked, show every
     // real room connection as soon as the room is ready, including when the
@@ -824,252 +705,6 @@
     actorCtx.shadowBlur = waitingForMemory ? 12 : 0;
     const wide = size * sprite.naturalWidth / sprite.naturalHeight;
     actorCtx.drawImage(sprite, MARIETTA.x - wide / 2, MARIETTA.y - size / 2, wide, size);
-    actorCtx.restore();
-  }
-
-  function spawnGrimmerglenDanceSparkle(now) {
-    if (REDUCED_MOTION || perfTier === 'low') return;
-    const colors = ['#ff9fc2', '#ffe066', '#b8a4ff', '#8fe6c4', '#ffffff'];
-    const angle = Math.random() * Math.PI * 2;
-    const radius = 18 + Math.random() * 60;
-    grimmerglenDanceSparkles.push({
-      x: CENTER_X + Math.cos(angle) * radius,
-      y: CENTER_Y + Math.sin(angle) * radius * .7,
-      vx: (Math.random() - .5) * .55,
-      vy: -(0.25 + Math.random() * .5),
-      life: 1,
-      size: 1.5 + Math.random() * 2.6,
-      color: colors[Math.floor(Math.random() * colors.length)],
-      phase: Math.random() * Math.PI * 2,
-      bornAt: now
-    });
-  }
-
-  function drawGrimmerglenDanceSparkles(now) {
-    if (!grimmerglenDanceSparkles.length) return;
-    for (let i = grimmerglenDanceSparkles.length - 1; i >= 0; i--) {
-      const sparkle = grimmerglenDanceSparkles[i];
-      sparkle.life -= .022;
-      if (sparkle.life <= 0) { grimmerglenDanceSparkles.splice(i, 1); continue; }
-      sparkle.x += sparkle.vx;
-      sparkle.y += sparkle.vy;
-      const twinkle = .55 + .45 * Math.sin(now / 90 + sparkle.phase);
-      actorCtx.save();
-      actorCtx.globalAlpha = sparkle.life * twinkle;
-      actorCtx.fillStyle = sparkle.color;
-      if (shadowsEnabled) {
-        actorCtx.shadowColor = sparkle.color;
-        actorCtx.shadowBlur = 10;
-      }
-      actorCtx.beginPath();
-      actorCtx.arc(sparkle.x, sparkle.y, sparkle.size, 0, Math.PI * 2);
-      actorCtx.fill();
-      actorCtx.restore();
-    }
-  }
-
-  function drawGrimmerglenCelebration(now) {
-    const elapsed = Math.max(0, (now - state.celebrationStart) / 1000);
-    const frameIndex = REDUCED_MOTION ? 0 : Math.floor(elapsed * 1000 / GRIMMERGLEN_DANCE_FRAME_MS) % 3;
-    const danceImages = ensureGrimmerglenDanceImages();
-    const mariettaFrame = danceImages.marietta[frameIndex];
-    const boohaFrame = danceImages.booha[frameIndex];
-    const beat = REDUCED_MOTION ? 0 : Math.sin(elapsed * 6.3);
-    const mariettaX = CENTER_X - GRIMMERGLEN_DANCE_GAP;
-    const boohaX = CENTER_X + GRIMMERGLEN_DANCE_GAP;
-    const mariettaY = CENTER_Y + (REDUCED_MOTION ? 0 : Math.cos(elapsed * 3.15) * 7 + beat * 3);
-    const boohaY = CENTER_Y + (REDUCED_MOTION ? 0 : Math.sin(elapsed * 3.15 + .8) * 8 - beat * 2);
-
-    if (!REDUCED_MOTION && Math.random() < .42) spawnGrimmerglenDanceSparkle(now);
-    drawGrimmerglenDanceSparkles(now);
-
-    actorCtx.save();
-    actorCtx.globalAlpha = .22;
-    actorCtx.fillStyle = '#fff4fb';
-    actorCtx.shadowColor = '#ff9fc2';
-    actorCtx.shadowBlur = 34;
-    actorCtx.beginPath();
-    actorCtx.ellipse(CENTER_X, CENTER_Y + 30, 150, 86, 0, 0, Math.PI * 2);
-    actorCtx.fill();
-    actorCtx.restore();
-
-    if (mariettaFrame && mariettaFrame.complete && mariettaFrame.naturalWidth > 0) {
-      const wide = GRIMMERGLEN_DANCE_MARIETTA_SIZE * mariettaFrame.naturalWidth / mariettaFrame.naturalHeight;
-      actorCtx.drawImage(mariettaFrame, mariettaX - wide / 2, mariettaY - GRIMMERGLEN_DANCE_MARIETTA_SIZE / 2, wide, GRIMMERGLEN_DANCE_MARIETTA_SIZE);
-    }
-    if (boohaFrame && boohaFrame.complete && boohaFrame.naturalWidth > 0) {
-      actorCtx.drawImage(boohaFrame, boohaX - GRIMMERGLEN_DANCE_BOOHA_SIZE / 2, boohaY - GRIMMERGLEN_DANCE_BOOHA_SIZE / 2, GRIMMERGLEN_DANCE_BOOHA_SIZE, GRIMMERGLEN_DANCE_BOOHA_SIZE);
-    }
-  }
-
-  function randomInRange(range) {
-    return range[0] + Math.random() * (range[1] - range[0]);
-  }
-
-  function getObjectViewportBounds() {
-    const { width, height } = currentGrimmerglenViewport();
-    const scale = Math.max(width / WORLD_W, height / WORLD_H);
-    const visibleWorldW = Math.min(WORLD_W, width / scale);
-    const visibleWorldH = Math.min(WORLD_H, height / scale);
-    // Keep both the drawn object and its pickup radius inside the visible
-    // crop. This matters on landscape phones, where fitStage intentionally
-    // fills the viewport and trims a little from the top and bottom.
-    const margin = Math.max(
-      responsiveWorldRadius(OBJECT_HIT_R, 44),
-      responsiveWorldSize(OBJECT_DRAW_SIZE, 32) / 2
-    ) + 8;
-    return {
-      minX: Math.max(margin, (WORLD_W - visibleWorldW) / 2 + margin),
-      maxX: Math.min(WORLD_W - margin, (WORLD_W + visibleWorldW) / 2 - margin),
-      minY: Math.max(margin, (WORLD_H - visibleWorldH) / 2 + margin),
-      maxY: Math.min(WORLD_H - margin, (WORLD_H + visibleWorldH) / 2 - margin)
-    };
-  }
-
-  function safeObjectRange(range, min, max) {
-    const low = Math.max(range[0], min);
-    const high = Math.min(range[1], max);
-    if (low <= high) return [low, high];
-    const nearest = Math.max(min, Math.min(max, (range[0] + range[1]) / 2));
-    return [nearest, nearest];
-  }
-
-  function constrainObjectLayoutToViewport() {
-    if (!objectVisitLayout.size) return;
-    const viewport = getObjectViewportBounds();
-    objectVisitLayout = new Map(Array.from(objectVisitLayout.entries(), ([id, point]) => [id, {
-      x: Math.max(viewport.minX, Math.min(viewport.maxX, point.x)),
-      y: Math.max(viewport.minY, Math.min(viewport.maxY, point.y))
-    }]));
-  }
-
-  function reseedObjectLayout(roomId) {
-    objectVisitLayout = new Map();
-    const entries = [];
-    Object.keys(DATA.objects || {}).forEach(type => {
-      (DATA.objects[type] || []).forEach((placement, index) => {
-        if (placement && placement.room === roomId) {
-          entries.push({ id: `${type}-${index + 1}` });
-        }
-      });
-    });
-    const zones = OBJECT_CLEARING_ZONES.slice().sort(() => Math.random() - .5);
-    const viewport = getObjectViewportBounds();
-    const used = [];
-    entries.forEach((entry, entryIndex) => {
-      let point = null;
-      for (let attempt = 0; attempt < 20 && !point; attempt++) {
-        const zone = zones[(entryIndex + attempt) % zones.length];
-        const xRange = safeObjectRange(zone.x, viewport.minX, viewport.maxX);
-        const yRange = safeObjectRange(zone.y, viewport.minY, viewport.maxY);
-        const candidate = { x: randomInRange(xRange), y: randomInRange(yRange) };
-        if (used.every(other => Math.hypot(candidate.x - other.x, candidate.y - other.y) >= 120)) {
-          point = candidate;
-        }
-      }
-      if (!point) point = {
-        x: Math.max(viewport.minX, Math.min(viewport.maxX, 768 + entryIndex * 130)),
-        y: Math.max(viewport.minY, Math.min(viewport.maxY, 220 + entryIndex * 210))
-      };
-      used.push(point);
-      objectVisitLayout.set(entry.id, point);
-    });
-  }
-
-  function getRoomObjects(roomId) {
-    const objects = [];
-    Object.keys(DATA.objects || {}).forEach(type => {
-      (DATA.objects[type] || []).forEach((placement, index) => {
-        if (!placement || placement.room !== roomId || isDaydream(type)) return;
-        const point = objectVisitLayout.get(`${type}-${index + 1}`);
-        objects.push(Object.assign({
-          id: `${type}-${index + 1}`,
-          type,
-          index,
-          label: OBJECT_LABELS[type] || type
-        }, placement, point || {}));
-      });
-    });
-    return objects;
-  }
-
-  function isGrimmerglenObjectFound(object, progress, slots) {
-    if (slots[object.id] === true) return true;
-    // Early count-only saves did not record which physical copy was found.
-    // Do not guess that the first manifest slot was found: most first slots
-    // live in room_01, which made its hunted items disappear in test saves.
-    // Exact objectSlots are authoritative for all new pickups.
-    return false;
-  }
-
-  function drawGrimmerglenObjects(now) {
-    const objects = getRoomObjects(state.roomId);
-    if (!objects.length) return;
-    const progress = getGrimmerglenObjectsProgress();
-    const slots = getGrimmerglenObjectSlots();
-    const seconds = now / 1000;
-    objects.forEach((object, index) => {
-      if (isGrimmerglenObjectFound(object, progress, slots)) return;
-      if (carriedObject && carriedObject.id === object.id) return;
-      const image = ensureGrimmerglenObjectImage(object.type);
-      if (!image || !image.complete || image.naturalWidth === 0) return;
-      const bob = REDUCED_MOTION ? 0 : Math.sin(seconds * 2.2 + index * 1.7) * 3;
-      const glow = getRoomGlowRgb(state.roomId);
-      const drawSize = responsiveWorldSize(OBJECT_DRAW_SIZE, 32);
-      const haloRadius = Math.max(31, drawSize / 2 + 8);
-      actorCtx.save();
-      actorCtx.globalAlpha = .95;
-      actorCtx.shadowColor = `rgba(${glow.r},${glow.g},${glow.b},.9)`;
-      actorCtx.shadowBlur = 15;
-      actorCtx.beginPath();
-      actorCtx.fillStyle = `rgba(255,255,255,${REDUCED_MOTION ? .24 : .16 + .06 * Math.sin(seconds * 2.2 + index)})`;
-      actorCtx.arc(object.x, object.y + bob, haloRadius, 0, Math.PI * 2);
-      actorCtx.fill();
-      actorCtx.shadowBlur = 0;
-      actorCtx.drawImage(image, object.x - drawSize / 2, object.y - drawSize / 2 + bob, drawSize, drawSize);
-      actorCtx.restore();
-    });
-  }
-
-  function getNearestUnfoundObject(worldX, worldY, maxDistance) {
-    const progress = getGrimmerglenObjectsProgress();
-    const slots = getGrimmerglenObjectSlots();
-    let nearest = null;
-    let nearestDistance = maxDistance;
-    getRoomObjects(state.roomId).forEach(object => {
-      if (isGrimmerglenObjectFound(object, progress, slots)) return;
-      const distance = Math.hypot(worldX - object.x, worldY - object.y);
-      if (distance <= nearestDistance) {
-        nearest = object;
-        nearestDistance = distance;
-      }
-    });
-    return nearest;
-  }
-
-  function findGrimmerglenObjectById(id) {
-    if (!id) return null;
-    for (const type of Object.keys(DATA.objects || {})) {
-      const index = (DATA.objects[type] || []).findIndex((placement, slotIndex) => `${type}-${slotIndex + 1}` === id);
-      if (index >= 0) {
-        const placement = DATA.objects[type][index];
-        return Object.assign({ id, type, index, label: OBJECT_LABELS[type] || type }, placement, objectVisitLayout.get(id) || {});
-      }
-    }
-    return null;
-  }
-
-  function drawCarriedObject(now) {
-    if (!carriedObject) return;
-    const image = ensureGrimmerglenObjectImage(carriedObject.type);
-    if (!image || !image.complete || image.naturalWidth === 0) return;
-    const bob = REDUCED_MOTION ? 0 : Math.sin(now / 1000 * 3.4) * 2;
-    actorCtx.save();
-    actorCtx.globalAlpha = .98;
-    actorCtx.shadowColor = 'rgba(255,159,194,.85)';
-    actorCtx.shadowBlur = 12;
-    const carriedSize = responsiveWorldSize(42, 24);
-    actorCtx.drawImage(image, state.x + 27, state.y - 54 + bob, carriedSize, carriedSize);
     actorCtx.restore();
   }
 
@@ -1234,14 +869,8 @@
     drawAtmosphere(now);
     drawExitArrows(now);
     drawReturnPortal(now);
-    if (state.celebrating) {
-      drawGrimmerglenCelebration(now);
-    } else {
-      drawMarietta(now);
-      drawGrimmerglenObjects(now);
-      drawBooha(now);
-      drawCarriedObject(now);
-    }
+    drawMarietta(now);
+    drawBooha(now);
     drawBoohaTransformFX(now);
   }
 
@@ -1329,7 +958,6 @@
   function renderMariettaQuestBriefing() {
     if (!mariettaPanel || !MARIETTA) return;
     const targetType = getActiveGrimmerglenTargetType();
-    const story = targetType ? getGrimmerglenMemoryStory(targetType) : null;
     mariettaPanel.innerHTML = `
       <span class="dp-handle"></span>
       <div class="dp-inner">
@@ -1342,9 +970,9 @@
           <div class="dp-divider"></div>
           <p class="dp-line-en mg-welcome-en">Marietta is so happy you're here!</p>
           <p class="dp-line-jp mg-welcome-jp">${furiJP('マリエッタは、あなたが来てくれてとても嬉しいです！', MARIETTA_UI_READINGS)}</p>
-          <p class="dp-line-en mg-memory-lead">${story ? 'I am trying to remember something...' : 'The memories are all safe now.'}</p>
+          <p class="dp-line-en mg-memory-lead">${targetType ? 'I am trying to remember something...' : 'The memories are all safe now.'}</p>
           <div class="dp-btns">
-            <button class="dp-btn yes" id="mg-help-btn">${story ? mariettaButtonLabel("I'll help Marietta!", 'マリエッタを手伝う') : mariettaButtonLabel("Let's dance!", '踊ろう！')}</button>
+            <button class="dp-btn yes" id="mg-help-btn">${targetType ? mariettaButtonLabel("I'll help Marietta!", 'マリエッタを手伝う') : mariettaButtonLabel("Let's dance!", '踊ろう！')}</button>
             ${mayMakeDaydreams() ? `<button class="dp-btn yes" id="mg-make-btn">${mariettaButtonLabel('Make a daydream', 'ひるゆめを つくる')}</button>` : ''}
             <button class="dp-btn no" id="mg-leave-btn">${mariettaButtonLabel('Leave Grimmerglen', 'グリマーグレンを出る')}</button>
           </div>
@@ -1367,171 +995,6 @@
   // from Utsuroba's playTypeTick() (a flat square-wave buzz): a sine tone
   // with a quick upward pitch glide, higher and rounder, matching
   // Grimmerglen's "cute bubbly pastel" identity.
-  let mariettaTypeAudioCtx = null;
-  function playMariettaTypeTick() {
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      if (!mariettaTypeAudioCtx) mariettaTypeAudioCtx = new AC();
-      if (mariettaTypeAudioCtx.state === 'suspended') mariettaTypeAudioCtx.resume().catch(() => {});
-      const now = mariettaTypeAudioCtx.currentTime;
-      const osc = mariettaTypeAudioCtx.createOscillator();
-      const gain = mariettaTypeAudioCtx.createGain();
-      osc.type = 'sine';
-      const base = 760 + Math.random() * 120;
-      osc.frequency.setValueAtTime(base, now);
-      osc.frequency.exponentialRampToValueAtTime(base * 1.35, now + 0.045);
-      gain.gain.setValueAtTime(0.06, now);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
-      osc.connect(gain); gain.connect(mariettaTypeAudioCtx.destination);
-      osc.start(now); osc.stop(now + 0.065);
-    } catch (_) {}
-  }
-
-  // Marietta's lore intro -- prose-rich per the plan doc (deliberately
-  // distinct from the typing content's simple sentences, which stay
-  // Pass 5/6's job). Updated wholesale per the user's own verbatim script
-  // (two silent typo fixes: "the can't hurt you her" -> "they can't hurt
-  // you here"; the daymare framing dropped in favor of daydreams only,
-  // matching the new text exactly) plus two authored closing lines (not
-  // verbatim -- freely written) that carry the real narrative hook: she
-  // just remembered what she forgot, and needs Booha to find it. Those
-  // closing lines are what the tutorial launches from. No em dashes
-  // anywhere below, per the "going forward" style rule -- everything here
-  // and after uses commas/periods instead.
-  const MARIETTA_DIALOGUE = [
-    { en: 'Oh! Hello, hello! You found me.',
-      jp: 'あっ、こんにちは、こんにちは！わたしを見つけたのね。' },
-    { en: 'Welcome to Grimmerglen. This is where daydreams end up.',
-      jp: 'ようこそ、グリマーグレンへ。ここは、夢がたどりつく場所なの。' },
-    { en: 'Nobody knows why, they just arrive, one after another, and pile up all around this place.',
-      jp: 'どうしてかは、だれも知らない。夢たちは、つぎつぎとやってきて、ここにたまっていくの。' },
-    { en: "I'm a Marietta too! That's my name and what my whole species is called! Funny, right?",
-      jp: 'わたしも「マリエッタ」なの！それが名前で、わたしたちの種族の名前でもあるのよ。おもしろいでしょ？' },
-    { en: "Some of the daydreams look a little strange. Don't worry, they can't hurt you here. Probably!",
-      jp: '夢の中には、ちょっと不思議に見えるものもあるの。だいじょうぶ、ここでは何もできないから。たぶん！' },
-    { en: 'If you have a daydream, that means a Marietta is nearby. We try to remember every one that comes through...but they slip away so fast.',
-      jp: '夢を見たなら、それは近くにマリエッタがいるということなの。やってきた夢を、ぜんぶ覚えていたいんだけど...でも、あっというまに忘れちゃうの。' },
-    { en: 'Oh! Wait a moment...I just remembered something!',
-      jp: 'あっ、ちょっと待って...たった今、思い出したことがあるの！' },
-    { en: 'I forgot something important, and I finally remembered what it was.',
-      jp: '大切なことを忘れていて、それが何だったのか、やっと思い出したの。' },
-    { en: 'Will you help me? I need Booha to find the things from my daydreams.',
-      jp: '手伝ってくれる？わたしの夢の中にあるものを、ブーハーに見つけてほしいの。' }
-  ];
-
-  // Per-kanji-term reading map -- prose gets individual term readings
-  // (the site's real furigana convention for authored dialogue), unlike
-  // MARIETTA_UI_READINGS' whole-phrase style for short fixed button copy.
-  const MARIETTA_DIALOGUE_READINGS = {
-    '見つけた': 'みつけた',
-    '夢': 'ゆめ',
-    '場所': 'ばしょ',
-    '知らない': 'しらない',
-    '種族': 'しゅぞく',
-    '名前': 'なまえ',
-    '覚えて': 'おぼえて',
-    '忘れちゃう': 'わすれちゃう',
-    '不思議': 'ふしぎ',
-    '近く': 'ちかく',
-    '大切': 'たいせつ',
-    '手伝って': 'てつだって',
-    '見つけて': 'みつけて',
-    '忘れて': 'わすれて',
-    '待って': 'まって',
-    '今': 'いま'
-  };
-
-  // Pass 9A: the introduction is now the first Marietta screen. The caller
-  // supplies the next screen so the same dialogue renderer cannot put the
-  // quest briefing ahead of the hello again.
-  function renderMariettaDialogue(onFinished, options = {}) {
-    const allowSkip = options.allowSkip === true;
-    if (!mariettaPanel || !MARIETTA) return;
-    mariettaPanel.innerHTML = `
-      <span class="dp-handle"></span>
-      <div class="dp-inner">
-        <div class="dp-portrait-wrap"><span class="dp-portrait-halo"></span>
-          <div class="dp-portrait"><img src="${MARIETTA.poses[0]}" alt="Marietta"></div>
-        </div>
-        <div class="dp-body">
-          <p class="dp-name-en">GRIMMERGLEN GUIDE</p>
-          <p class="dp-name-kanji">Marietta <span style="font-weight:400;color:#9a7850;">・マリエッタ</span></p>
-          <div class="dp-divider"></div>
-          <div id="mg-dialogue-lines"></div>
-          <div id="mg-dialogue-actions" class="dp-btns" style="opacity:0;transition:opacity .3s;">
-            <button class="dp-btn yes" id="mg-dialogue-close-btn">${mariettaButtonLabel('Got it!', 'わかった！')}</button>
-            ${allowSkip ? `<button class="dp-btn no" id="mg-dialogue-skip-btn">${mariettaButtonLabel('Skip', 'スキップ')}</button>` : ''}
-          </div>
-        </div>
-      </div>`;
-
-    const linesEl = mariettaPanel.querySelector('#mg-dialogue-lines');
-    const actionsEl = mariettaPanel.querySelector('#mg-dialogue-actions');
-    let finished = false;
-
-    function showActions() {
-      if (finished) return;
-      finished = true;
-      linesEl.innerHTML = MARIETTA_DIALOGUE.map(line =>
-        `<p class="dp-line-en" style="margin-bottom:2px;">${escapeHTML(line.en)}</p><p class="dp-line-jp" style="margin:0 0 6px;">${furiJP(line.jp, MARIETTA_DIALOGUE_READINGS)}</p>`
-      ).join('');
-      actionsEl.style.opacity = '1';
-      const closeBtn = mariettaPanel.querySelector('#mg-dialogue-close-btn');
-      if (closeBtn) closeBtn.addEventListener('click', () => {
-        if (typeof onFinished === 'function') onFinished();
-      });
-      const skipBtn = mariettaPanel.querySelector('#mg-dialogue-skip-btn');
-      if (skipBtn) skipBtn.addEventListener('click', event => {
-        event.stopPropagation();
-        if (typeof options.onSkip === 'function') options.onSkip();
-      });
-    }
-
-    // Click anywhere on the card to skip straight to the end -- deferred
-    // a tick so the very click that opened this screen (bubbling up from
-    // the "Talk to Marietta" button, a descendant of this same panel)
-    // doesn't immediately trigger its own skip.
-    setTimeout(() => {
-      mariettaPanel.addEventListener('click', showActions, { once: true });
-    }, 0);
-
-    let lineIdx = 0, charIdx = 0, currentEnEl = null;
-    const CHAR_MS = 36, LINE_PAUSE_MS = 360;
-
-    function typeLine() {
-      if (finished) return;
-      if (lineIdx >= MARIETTA_DIALOGUE.length) { setTimeout(showActions, 400); return; }
-      currentEnEl = document.createElement('p');
-      currentEnEl.className = 'dp-line-en';
-      currentEnEl.style.marginBottom = '2px';
-      linesEl.appendChild(currentEnEl);
-      charIdx = 0;
-      typeChar();
-    }
-
-    function typeChar() {
-      if (finished) return;
-      const line = MARIETTA_DIALOGUE[lineIdx];
-      if (charIdx <= line.en.length) {
-        currentEnEl.textContent = line.en.slice(0, charIdx);
-        if (charIdx > 0 && line.en[charIdx - 1] !== ' ') playMariettaTypeTick();
-        charIdx++;
-        setTimeout(typeChar, CHAR_MS);
-      } else {
-        const jpEl = document.createElement('p');
-        jpEl.className = 'dp-line-jp';
-        jpEl.style.margin = '0 0 6px';
-        jpEl.innerHTML = furiJP(line.jp, MARIETTA_DIALOGUE_READINGS);
-        linesEl.appendChild(jpEl);
-        lineIdx++;
-        setTimeout(typeLine, LINE_PAUSE_MS);
-      }
-    }
-
-    typeLine();
-  }
-
   /* ===============================================
      SAVE LAYER
   =============================================== */
@@ -1665,19 +1128,6 @@
     }
   }
 
-  function getGrimmerglenTutorial() {
-    const t = readGrimmerglen().tutorial;
-    return {
-      completed: !!(t && t.completed === true),
-      skipPrompted: !!(t && t.skipPrompted === true)
-    };
-  }
-
-  function writeGrimmerglenTutorial(patchObj) {
-    const current = getGrimmerglenTutorial();
-    return writeGrimmerglen({ tutorial: Object.assign({}, current, patchObj) });
-  }
-
   function hasMariettaIntroBeenSeenThisWeek() {
     return readGrimmerglenWeekly().mariettaIntroSeen === true;
   }
@@ -1741,11 +1191,6 @@
     return progress;
   }
 
-  function getGrimmerglenMemoryStory(type) {
-    const tier = getSelectedGrimmerglenTier();
-    return DATA.tierMemories?.[type]?.[tier]?.story || DATA.stories?.[type] || null;
-  }
-
   function getGrimmerglenObjectSlots() {
     const selected = getSelectedGrimmerglenTierProgress();
     if (objectSlotsCache && objectSlotsCacheTier === selected.tier) return objectSlotsCache;
@@ -1756,12 +1201,9 @@
   }
 
   function isMariettaWaitingForMemory() {
-    if (!state.helpAccepted || state.celebrating) return false;
+    if (!state.helpAccepted) return false;
     return Object.values(getGrimmerglenObjectsProgress()).some(entry => entry.found < 3);
   }
-
-  // A memory in js/grimmerglen-stories.js is played as a daydream; nothing of it lies in the rooms.
-  function isDaydream(type) { return !daydreamOff && !!window.GrimmerglenDaydream?.has(type); }
 
   function getActiveGrimmerglenTargetType() {
     const selected = getSelectedGrimmerglenTierProgress();
@@ -1778,37 +1220,18 @@
     }
 
     const savedTarget = selected.progress.activeTargetType;
-    // Daydreams come first, unless another memory is half done already.
-    const daydreams = unfinished.filter(isDaydream);
-    if (unfinished.includes(savedTarget) && (!daydreams.length || isDaydream(savedTarget) || progress[savedTarget].found > 0)) {
+    if (unfinished.includes(savedTarget)) {
       activeTargetTypeCache = savedTarget;
       activeTargetTypeCacheTier = selected.tier;
       return savedTarget;
     }
 
-    // Each memory lane gets its own stable target until that lane is solved.
-    // The first target is chosen once and persisted, so a redraw never changes
-    // the object Booha is currently looking for; after a return, the next lane
-    // is freshly chosen from the remaining unfinished memories.
-    const choices = daydreams.length ? daydreams : unfinished;
-    const nextTarget = choices[Math.floor(Math.random() * choices.length)];
+    // The next memory is chosen once and saved: it stays until it is back.
+    const nextTarget = unfinished[Math.floor(Math.random() * unfinished.length)];
     activeTargetTypeCache = nextTarget;
     activeTargetTypeCacheTier = selected.tier;
     writeGrimmerglenTierProgress({ activeTargetType: nextTarget });
     return nextTarget;
-  }
-
-  function writeGrimmerglenCarriedObject(object) {
-    return writeGrimmerglenTierProgress({ carriedObjectId: object ? object.id : null });
-  }
-
-  function restoreGrimmerglenCarriedObject() {
-    const savedId = getSelectedGrimmerglenTierProgress().progress.carriedObjectId;
-    const object = findGrimmerglenObjectById(savedId);
-    if (!object || isDaydream(object.type)) return;
-    const progress = getGrimmerglenObjectsProgress();
-    const slots = getGrimmerglenObjectSlots();
-    if (!isGrimmerglenObjectFound(object, progress, slots)) carriedObject = object;
   }
 
   function writeGrimmerglenObjectFound(type, slotId) {
@@ -1864,7 +1287,6 @@
       objectSlotsCacheTier = selectedTier;
       activeTargetTypeCache = null;
       activeTargetTypeCacheTier = null;
-      carriedObject = null;
     }
     return ok;
   }
@@ -1872,156 +1294,15 @@
   /* ===============================================
      TUTORIAL (pass 6)
   =============================================== */
-  // Mandatory the very first time the player finishes Marietta's dialogue
-  // (data.grimmerglen.tutorial.completed === false, .skipPrompted ===
-  // false): launches straight into the 3-step sequence, no choice asked,
-  // and skipPrompted flips true the moment that happens -- that's the
-  // tri-state's whole reason for existing, a "used their one mandatory
-  // pass" marker distinct from "never seen" and from "finished." Every
-  // later entry (completed still false, skipPrompted already true) shows
-  // a small ask-first-or-not screen instead of forcing it. Once completed
-  // is true, "Talk to Marietta" never surfaces the tutorial again -- just
-  // free chat, same as before this pass existed.
-  //
-  // Fading-support arc per the plan doc: options -> options -> none.
-  // Step 3 repeats step 1's question on purpose (pure recall of what was
-  // just practiced, not a new question) rather than adding a fourth topic.
-  const GRIMMERGLEN_TUTORIAL_STEPS = [
-    {
-      promptEn: 'How are you today?',
-      promptJp: '今日の気分はどうですか？',
-      promptReadings: { '今日': 'きょう', '気分': 'きぶん' },
-      accepted: ["i'm happy", "i'm sad", "i'm tired", "i'm stinky"],
-      options: ["I'm happy", "I'm sad", "I'm tired", "I'm stinky"],
-      optionsVisible: true
-    },
-    {
-      promptEn: "How's the weather today?",
-      promptJp: '今日の天気はどうですか？',
-      promptReadings: { '今日': 'きょう', '天気': 'てんき' },
-      accepted: ["it's sunny", "it's hot", "it's a monster", "it's rainy"],
-      options: ["It's sunny", "It's hot", "It's a monster", "It's rainy"],
-      optionsVisible: true
-    },
-    {
-      promptEn: 'How are you today?',
-      promptJp: '今日の気分はどうですか？',
-      promptReadings: { '今日': 'きょう', '気分': 'きぶん' },
-      accepted: ["i'm happy", "i'm sad", "i'm tired", "i'm stinky"],
-      options: null,
-      optionsVisible: false
-    }
-  ];
-
-  const GRIMMERGLEN_TUTORIAL_READINGS = {
-    '練習': 'れんしゅう',
-    '少し': 'すこし',
-    '言葉': 'ことば',
-    '忘れた': 'わすれた',
-    '見つけに': 'みつけに',
-    '行こう': 'いこう',
-    '今': 'いま'
-  };
-
-  function renderTutorialStep(index) {
-    if (!mariettaPanel || !MARIETTA) return;
-    const total = GRIMMERGLEN_TUTORIAL_STEPS.length;
-    const step = GRIMMERGLEN_TUTORIAL_STEPS[index];
-    const introHTML = index === 0
-      ? `<p class="dp-line-en" style="margin-bottom:10px;">Let's practice together. I will show you some words, then you type them in.</p>
-         <p class="dp-line-jp" style="margin:0 0 10px;">${furiJP('いっしょに練習しましょう。まず言葉を見せるから、それをタイプしてね。', GRIMMERGLEN_TUTORIAL_READINGS)}</p>`
-      : '';
-    mariettaPanel.innerHTML = `
-      <span class="dp-handle"></span>
-      <div class="dp-inner">
-        <div class="dp-portrait-wrap"><span class="dp-portrait-halo"></span>
-          <div class="dp-portrait"><img src="${MARIETTA.poses[0]}" alt="Marietta"></div>
-        </div>
-        <div class="dp-body">
-          <p class="dp-name-en">PRACTICE TIME &middot; STEP ${index + 1} OF ${total}</p>
-          <p class="dp-name-kanji">Marietta <span style="font-weight:400;color:#9a7850;">・マリエッタ</span></p>
-          <div class="dp-divider"></div>
-          ${introHTML}
-          <div id="mg-tutorial-exercise-mount"></div>
-        </div>
-      </div>`;
-    const mount = mariettaPanel.querySelector('#mg-tutorial-exercise-mount');
-    if (!mount || !window.GrimmerglenTyping) return;
-    window.GrimmerglenTyping.renderExercise(mount, step, {
-      onCorrect: () => advanceTutorial(index),
-      onWrong: () => {}
+  // Her welcome, spoken: who she is, what this place is, what "wibble" means. It is played to its end.
+  function playMariettaWelcome() {
+    closeMariettaPanel();
+    playMariettaDaydream('ticket', null, false, null, true).then(how => {
+      if (how !== 'done') return;
+      markMariettaIntroSeenThisWeek(false);
+      mariettaPanelCooldown = 0;
+      openMariettaPanel();
     });
-  }
-
-  function advanceTutorial(index) {
-    const next = index + 1;
-    if (next >= GRIMMERGLEN_TUTORIAL_STEPS.length) { finishGrimmerglenTutorial(); return; }
-    renderTutorialStep(next);
-  }
-
-  function startGrimmerglenTutorial() {
-    renderTutorialStep(0);
-  }
-
-  function finishGrimmerglenTutorial() {
-    writeGrimmerglenTutorial({ completed: true });
-    if (!mariettaPanel || !MARIETTA) return;
-    mariettaPanel.innerHTML = `
-      <span class="dp-handle"></span>
-      <div class="dp-inner">
-        <div class="dp-portrait-wrap"><span class="dp-portrait-halo"></span>
-          <div class="dp-portrait"><img src="${MARIETTA.poses[0]}" alt="Marietta"></div>
-        </div>
-        <div class="dp-body">
-          <p class="dp-name-en">GREAT JOB!</p>
-          <p class="dp-name-kanji">Marietta <span style="font-weight:400;color:#9a7850;">・マリエッタ</span></p>
-          <div class="dp-divider"></div>
-          <p class="dp-line-en">You did it! Now, let's go find what I forgot.</p>
-          <p class="dp-line-jp">${furiJP('できたね！さあ、わたしが忘れたものを見つけに行こう。', GRIMMERGLEN_TUTORIAL_READINGS)}</p>
-          <div class="dp-btns">
-            <button class="dp-btn yes" id="mg-tutorial-done-btn">${mariettaButtonLabel("Let's go!", '行こう！', GRIMMERGLEN_TUTORIAL_READINGS)}</button>
-          </div>
-        </div>
-      </div>`;
-    const doneBtn = mariettaPanel.querySelector('#mg-tutorial-done-btn');
-    if (doneBtn) doneBtn.addEventListener('click', () => {
-      unlockGrimmerglenNavigation();
-      closeMariettaPanel();
-    });
-  }
-
-  // Every later entry (tutorial not completed, already offered once
-  // before) -- ask rather than force. "Not right now" just closes the
-  // panel and changes nothing, so the same ask appears again next time.
-  function renderMariettaTutorialAsk() {
-    if (!mariettaPanel || !MARIETTA) return;
-    mariettaPanel.innerHTML = `
-      <span class="dp-handle"></span>
-      <div class="dp-inner">
-        <div class="dp-portrait-wrap"><span class="dp-portrait-halo"></span>
-          <div class="dp-portrait"><img src="${MARIETTA.poses[0]}" alt="Marietta"></div>
-        </div>
-        <div class="dp-body">
-          <p class="dp-name-en">GRIMMERGLEN GUIDE</p>
-          <p class="dp-name-kanji">Marietta <span style="font-weight:400;color:#9a7850;">・マリエッタ</span></p>
-          <div class="dp-divider"></div>
-          <p class="dp-line-en">Want to try a little practice with me?</p>
-          <p class="dp-line-jp">${furiJP('少し、いっしょに練習してみる？', GRIMMERGLEN_TUTORIAL_READINGS)}</p>
-          <div class="dp-btns">
-            <button class="dp-btn yes" id="mg-tutorial-yes-btn">${mariettaButtonLabel("Yes, let's try!", 'うん、やってみる！', GRIMMERGLEN_TUTORIAL_READINGS)}</button>
-            <button class="dp-btn no" id="mg-tutorial-no-btn">${mariettaButtonLabel('Not right now', '今はやめておく', GRIMMERGLEN_TUTORIAL_READINGS)}</button>
-          </div>
-        </div>
-      </div>`;
-    const yesBtn = mariettaPanel.querySelector('#mg-tutorial-yes-btn');
-    const noBtn = mariettaPanel.querySelector('#mg-tutorial-no-btn');
-    if (yesBtn) yesBtn.addEventListener('click', startGrimmerglenTutorial);
-    if (noBtn) noBtn.addEventListener('click', closeMariettaPanel);
-  }
-
-  function finishMariettaIntroduction() {
-    markMariettaIntroSeenThisWeek(false);
-    renderMariettaQuestBriefing();
   }
 
   function skipMariettaIntroduction() {
@@ -2054,11 +1335,7 @@
       </div>`;
     mariettaPanel.querySelector('#mg-replay-yes-btn')?.addEventListener('click', event => {
       event.stopPropagation();
-      renderMariettaDialogue(finishMariettaIntroduction, {
-        allowSkip: true,
-        onSkip: skipMariettaIntroduction
-      });
-      mariettaPanel.scrollTop = 0;
+      playMariettaWelcome();
     });
     mariettaPanel.querySelector('#mg-replay-no-btn')?.addEventListener('click', event => {
       event.stopPropagation();
@@ -2067,55 +1344,14 @@
     });
   }
 
-  function renderMariettaMemoryHint(onConfirmed) {
-    if (!mariettaPanel || !MARIETTA) return;
-    const targetType = getActiveGrimmerglenTargetType();
-    const story = targetType ? getGrimmerglenMemoryStory(targetType) : null;
-    if (!story) {
-      if (typeof onConfirmed === 'function') onConfirmed();
-      return;
-    }
-    mariettaPanel.innerHTML = `
-      <span class="dp-handle"></span>
-      <div class="dp-inner mg-hint-inner">
-        <div class="dp-portrait-wrap"><span class="dp-portrait-halo"></span>
-          <div class="dp-portrait"><img src="${MARIETTA.poses[0]}" alt="Marietta"></div>
-        </div>
-        <div class="dp-body">
-          <p class="dp-name-en mg-guide-title">MEMORY HINT</p>
-          <p class="dp-name-kanji mg-character-name">Marietta <span>・マリエッタ</span></p>
-          <div class="dp-divider"></div>
-          <p class="dp-line-en mg-memory-hint-en">${escapeHTML(story.en)}</p>
-          <p class="dp-line-jp mg-memory-hint-jp">${furiJP(story.jp, story.readings)}</p>
-          <div class="dp-btns">
-            <button class="dp-btn yes" id="mg-hint-ok-btn" type="button">${mariettaButtonLabel('OK!', 'わかった！')}</button>
-          </div>
-        </div>
-      </div>`;
-    mariettaPanel.querySelector('#mg-hint-ok-btn')?.addEventListener('click', () => {
-      if (typeof onConfirmed === 'function') onConfirmed();
-    });
-  }
-
-  // The explicit help choice opens the memory hint and reveals the room
-  // arrows immediately. The practice flow continues after the hint, but it
-  // is no longer a movement gate, so Booha can wander room_01 while deciding.
+  // The explicit help choice reveals the room arrows and begins the next daydream; with all eight back, the last dance again.
   function acceptMariettaHelp() {
     state.helpAccepted = true;
     writeGrimmerglenWeekly({ memoryQuestAccepted: true });
     unlockGrimmerglenNavigation();
     const daydream = getActiveGrimmerglenTargetType();
-    if (daydream && isDaydream(daydream)) { closeMariettaPanel(); playMariettaDaydream(daydream); return; }
-    if (!daydream && isDaydream('ticket')) { closeMariettaPanel(); playMariettaDaydream('ticket', null, true); return; }      // all eight are back: dance again
-    const t = getGrimmerglenTutorial();
-    const firstHelp = !t.skipPrompted && !t.completed;
-    if (firstHelp) {
-      writeGrimmerglenTutorial({ skipPrompted: true });
-    }
-    renderMariettaMemoryHint(() => {
-      if (firstHelp) startGrimmerglenTutorial();
-      else continueAfterMariettaHelp();
-    });
+    closeMariettaPanel();
+    playMariettaDaydream(daydream || 'ticket', null, !daydream);
   }
 
   // The player's own daydreams of this week, one for each bubble: { room_10: { w, d, p, n } }. They open with two memories back, of any level.
@@ -2124,7 +1360,7 @@
     return kept && typeof kept === 'object' && !Array.isArray(kept) ? kept : {};
   }
   function mayMakeDaydreams() {
-    if (daydreamOff || !window.GrimmerglenMaker) return false;
+    if (!window.GrimmerglenMaker) return false;
     return Object.values(readGrimmerglenWeekly().tierProgress || {}).reduce((sum, tier) => sum + Object.values(tier?.objects || {}).filter(entry => entry?.found >= 3).length, 0) >= 2;
   }
   function openDaydreamMaker(room = null, practiceTier = null) {
@@ -2140,8 +1376,8 @@
   }
 
   // Each finished part of a daydream is saved as one of the memory's three steps.
-  function playMariettaDaydream(type, practiceTier = null, finale = false, maker = null) {
-    if (daydreamOpen) return;
+  function playMariettaDaydream(type, practiceTier = null, finale = false, maker = null, welcome = false) {
+    if (daydreamOpen || !window.GrimmerglenDaydream?.has(type)) return Promise.resolve('failed');
     const foundNow = () => getGrimmerglenObjectsProgress()[type]?.found || 0;
     const saveStep = () => {
       if (practiceTier) return true;
@@ -2153,55 +1389,35 @@
     state.clickTarget = null;
     state.moving = false;
     updateGrimmerglenProfilePortal();
-    window.GrimmerglenDaydream.play({
+    return window.GrimmerglenDaydream.play({
       type, tier: practiceTier || getSelectedGrimmerglenTier(), from: practiceTier ? 0 : foundNow(), tune: grimmerglenTune, rooms: DATA.rooms,
       booha: DATA.booha.sprite, dance: DATA.dance.booha, onStep: saveStep,
       count: () => { const all = Object.keys(window.GrimmerglenStories.MEMORIES), progress = getGrimmerglenObjectsProgress(); return [all.filter(id => progress[id]?.found >= 3).length, all.length]; },
-      finale, maker, canMake: () => !practiceTier && mayMakeDaydreams(),
+      finale, maker, welcome, canMake: () => !practiceTier && mayMakeDaydreams(),
       // A step that could not be saved is tried again here.
-      kept: () => { for (let n = 0; n < 3 && !practiceTier && !finale && foundNow() < 3; n += 1) saveStep(); return !!practiceTier || finale || foundNow() >= 3; }
+      kept: () => { for (let n = 0; n < 3 && !practiceTier && !finale && !welcome && foundNow() < 3; n += 1) saveStep(); return !!practiceTier || finale || foundNow() >= 3; }
     }).then(how => {
       daydreamOpen = false;
       mariettaPanelCooldown = performance.now() + POPUP_COOLDOWN_MS;
       updateGrimmerglenProfilePortal();
       startGrimmerglenMusic();
       scheduleGrimmerglenFrame();
-      if (how === 'make') { openDaydreamMaker(); return; }
-      if (how !== 'failed' || practiceTier || finale || maker) return;
-      // No voice (offline, or the files did not come): look for its things in the rooms, as before.
-      daydreamOff = true;
-      reseedObjectLayout(state.roomId);
-      mariettaPanelCooldown = 0;
-      openMariettaPanel();
-      acceptMariettaHelp();
+      if (how === 'make') openDaydreamMaker();
+      return how;
     });
-  }
-
-  function continueAfterMariettaHelp() {
-    const t = getGrimmerglenTutorial();
-    if (t.completed) {
-      unlockGrimmerglenNavigation();
-      closeMariettaPanel();
-      return;
-    }
-    if (!t.skipPrompted) {
-      writeGrimmerglenTutorial({ skipPrompted: true });
-      startGrimmerglenTutorial();
-    } else {
-      renderMariettaTutorialAsk();
-    }
   }
 
   function openMariettaPanel() {
     if (!mariettaPanel || mariettaPanelOpen || performance.now() < mariettaPanelCooldown) return;
+    // The first time ever, her welcome comes before the card.
+    const met = hasMariettaIntroBeenSeenThisWeek(), before = hasMariettaIntroEverBeenSeen();
+    if (!met && !before) { playMariettaWelcome(); return; }
     if (window.UtsuSfx) window.UtsuSfx.panelOpen();
     mariettaPanelOpen = true;
     state.clickTarget = null;
     state.moving = false;
-    if (carriedObject) renderMariettaHandoff();
-    else if (hasMariettaIntroBeenSeenThisWeek()) renderMariettaQuestBriefing();
-    else if (hasMariettaIntroEverBeenSeen()) renderMariettaReplayPrompt();
-    else renderMariettaDialogue(finishMariettaIntroduction);
+    if (met) renderMariettaQuestBriefing();
+    else renderMariettaReplayPrompt();
     mariettaPanel.scrollTop = 0;
     mariettaPanel.classList.add('open');
   }
@@ -2211,8 +1427,6 @@
     if (window.UtsuSfx) window.UtsuSfx.panelClose();
     mariettaPanelCooldown = performance.now() + POPUP_COOLDOWN_MS;
     mariettaPanelOpen = false;
-    handoffObject = null;
-    window.GrimmerglenTyping?.hideKeyboard?.();   // Pass G2: the on-screen keys leave with the panel
     mariettaPanel.classList.remove('open');
     scheduleGrimmerglenFrame();
   }
@@ -2226,309 +1440,6 @@
     state.moving = false;
     // Let the player walk a little before exit arrows fade in.
     state.distMovedSinceSpawn = 0;
-  }
-
-  function clearCarriedGrimmerglenObject() {
-    if (!writeGrimmerglenCarriedObject(null)) return false;
-    carriedObject = null;
-    handoffObject = null;
-    return true;
-  }
-
-  function renderMariettaHandoff() {
-    if (!mariettaPanel || !carriedObject) return;
-    const object = carriedObject;
-    mariettaPanel.innerHTML = `
-      <span class="dp-handle"></span>
-      <div class="dp-inner mg-handoff-inner">
-        <div class="mg-object-art-wrap"><img class="mg-object-art" src="${DATA.collectibles[object.type]}" alt="${escapeHTML(object.label)}"></div>
-        <div class="dp-body">
-          <p class="dp-name-en">MEMORY RETURN</p>
-          <p class="dp-name-kanji">You brought Marietta a ${escapeHTML(object.label)}.</p>
-          <div class="dp-divider"></div>
-          <p class="dp-line-en">Do you want to give the item to Marietta?</p>
-          <p class="dp-line-jp">${furiJP('このアイテムをマリエッタに渡す？', { '渡す': 'わたす' })}</p>
-          <div class="dp-btns">
-            <button class="dp-btn yes" id="mg-give-item-btn" type="button">${mariettaButtonLabel('Give it to Marietta', '渡す', { '渡す': 'わたす' })}</button>
-            <button class="dp-btn no" id="mg-keep-item-btn" type="button">${mariettaButtonLabel('Not yet', 'まだだよ')}</button>
-          </div>
-        </div>
-      </div>`;
-    mariettaPanel.querySelector('#mg-give-item-btn')?.addEventListener('click', handleMariettaGiveItem);
-    mariettaPanel.querySelector('#mg-keep-item-btn')?.addEventListener('click', closeMariettaPanel);
-  }
-
-  function renderMariettaWrongItem(object) {
-    const targetType = getActiveGrimmerglenTargetType();
-    const story = targetType ? getGrimmerglenMemoryStory(targetType) : null;
-    mariettaPanel.innerHTML = `
-      <span class="dp-handle"></span>
-      <div class="dp-inner">
-        <div class="dp-portrait-wrap"><span class="dp-portrait-halo"></span><div class="dp-portrait"><img src="${MARIETTA.poses[0]}" alt="Marietta"></div></div>
-        <div class="dp-body">
-          <p class="dp-name-en">NOT THIS MEMORY</p>
-          <p class="dp-name-kanji">Marietta <span style="font-weight:400;color:#9a7850;">・ちがうよ</span></p>
-          <div class="dp-divider"></div>
-          <p class="dp-line-en">What is this thing? Were you even listening to me? He he!</p>
-          <p class="dp-line-jp">${furiJP('これは何？ちゃんと聞いていたの？ふふ！', { '何': 'なに', '聞いて': 'きいて' })}</p>
-          ${story ? `<p class="dp-line-en mg-memory-story">${escapeHTML(story.en)}</p><p class="dp-line-jp mg-memory-story">${furiJP(story.jp, story.readings)}</p>` : ''}
-          <div class="dp-btns"><button class="dp-btn yes" id="mg-memory-try-again" type="button">${mariettaButtonLabel('I’ll listen again', 'もう一度聞く', { 'もう一度': 'もういちど', '聞く': 'きく' })}</button></div>
-        </div>
-      </div>`;
-    mariettaPanel.querySelector('#mg-memory-try-again')?.addEventListener('click', renderMariettaQuestBriefing);
-  }
-
-  function renderMariettaMemoryExercise(object) {
-    const progress = getGrimmerglenObjectsProgress();
-    const memoryProgress = progress[object.type] || { found: 0 };
-    const tier = getSelectedGrimmerglenTier();
-    const returnNumber = Math.min(3, (Number(memoryProgress.found) || 0) + 1);
-    const exercise = DATA.memories?.[object.type]?.[tier];
-    const authoredMemory = DATA.tierMemories?.[object.type]?.[tier] || {};
-    if (!exercise || !window.GrimmerglenTyping) return;
-    const tierLabel = tier === 'start' ? 'STARTER MEMORY' : tier === 'case' ? 'CASE MEMORY' : 'DEEP MEMORY';
-    const returnGuide = returnNumber === 1
-      ? { en: 'Choose one of three full sentences, then type what you remember.', jp: '三つの全文から一つ選んで、思い出したことをタイプしてね。', readings: { '三つ': 'みっつ', '全文': 'ぜんぶん', '一つ': 'ひとつ', '選んで': 'えらんで', '思い出した': 'おもいだした' } }
-      : returnNumber === 2
-        ? { en: 'Choose a partial clue, or ask for a hint, then type the memory.', jp: '短い手がかりを選ぶか、ヒントを聞いてから、記憶をタイプしてね。', readings: { '短い': 'みじかい', '手がかり': 'てがかり', '選ぶ': 'えらぶ', '聞いて': 'きいて', '記憶': 'きおく' } }
-        : { en: 'Type the whole memory. Ask for a hint if you need help.', jp: '記憶を全部タイプしてね。助けが必要ならヒントを聞いてね。', readings: { '記憶': 'きおく', '全部': 'ぜんぶ', '助け': 'たすけ', '必要': 'ひつよう', '聞いて': 'きいて' } };
-    const recheckHTML = returnNumber === 3
-      ? `<div class="dp-btns mg-memory-recheck-wrap"><button class="dp-btn no mg-memory-recheck" id="mg-memory-see-again" type="button">${mariettaButtonLabel('Check again', 'もう一度確認する', { 'もう一度': 'もういちど', '確認する': 'かくにんする' })}</button></div>`
-      : '';
-    const returnExercise = Object.assign({}, exercise, {
-      options: returnNumber === 1 ? authoredMemory.full : returnNumber === 2 ? authoredMemory.partial : null,
-      optionsVisible: returnNumber < 3,
-      showHint: returnNumber >= 2,
-      helpText: null,
-      helpReadings: null
-    });
-    mariettaPanel.innerHTML = `
-      <span class="dp-handle"></span>
-      <div class="dp-inner mg-memory-inner">
-        <div class="dp-body">
-          <p class="dp-name-en">${tierLabel}</p>
-          <p class="dp-name-kanji">Help Marietta remember her ${escapeHTML(object.label)} memory.</p>
-          <div class="dp-divider"></div>
-          <p class="mg-memory-tier-progress">Memory return ${returnNumber} of 3 / ${furiJP('三回の記憶', { '三回': 'さんかい', '記憶': 'きおく' })}</p>
-          <p class="mg-memory-tier-guide">${escapeHTML(returnGuide.en)}</p>
-          <p class="mg-memory-tier-guide-jp">${furiJP(returnGuide.jp, returnGuide.readings)}</p>
-          <p class="dp-line-en">You found my ${escapeHTML(object.label)}! Help me remember:</p>
-          ${recheckHTML}
-          <div id="mg-memory-exercise-mount"></div>
-        </div>
-      </div>`;
-    mariettaPanel.querySelector('#mg-memory-see-again')?.addEventListener('click', () => {
-      renderMariettaMemoryReplay(object, false, () => renderMariettaMemoryExercise(object), tier);
-    });
-    const mount = mariettaPanel.querySelector('#mg-memory-exercise-mount');
-    window.GrimmerglenTyping.renderExercise(mount, returnExercise, {
-      onHint: () => renderMariettaMemoryReplay(object, false, () => renderMariettaMemoryExercise(object), tier),
-      onCorrect: () => completeGrimmerglenMemory(object),
-      onWrong: () => {}
-    });
-  }
-
-  function renderMariettaMemoryReplay(object, memoryComplete, onClose, memoryTier = 'deep') {
-    const exercise = DATA.memories?.[object.type]?.[memoryTier] || DATA.memories?.[object.type]?.deep || {};
-    const answerEn = exercise.answerEn || exercise.accepted?.[0] || '';
-    const answerJp = exercise.answerJp || exercise.helpText || '';
-    const answerReadings = exercise.answerReadings || exercise.helpReadings || {};
-    mariettaPanel.innerHTML = `
-      <span class="dp-handle"></span>
-      <div class="dp-inner mg-memory-replay">
-        <div class="dp-portrait-wrap"><span class="dp-portrait-halo"></span><div class="dp-portrait"><img src="${MARIETTA.poses[0]}" alt="Marietta"></div></div>
-        <div class="dp-body">
-          <p class="dp-name-en mg-guide-title">MEMORY REPLAY</p>
-          <p class="dp-name-kanji mg-character-name">Marietta <span>・マリエッタ</span></p>
-          <div class="dp-divider"></div>
-          <button class="mg-memory-replay-x" id="mg-memory-replay-x" type="button" aria-label="Close memory help">×</button>
-          <p class="mg-memory-replay-label">Here is the sentence again:</p>
-          <div class="mg-memory-replay-answer" aria-live="polite">
-            <p id="mg-memory-replay-en"></p>
-            <p id="mg-memory-replay-jp"></p>
-          </div>
-          <div class="mg-memory-replay-scroll-cue" role="note" aria-label="Scroll down to close">↓ <span>Scroll down to close / ${furiJP('下へスクロール', { '下へ': 'したへ' })}</span> ↓</div>
-          <div class="dp-btns">
-            <button class="dp-btn no" id="mg-memory-replay-close" type="button">${mariettaButtonLabel('Close', '閉じる')}</button>
-          </div>
-        </div>
-      </div>`;
-
-    const enEl = mariettaPanel.querySelector('#mg-memory-replay-en');
-    const jpEl = mariettaPanel.querySelector('#mg-memory-replay-jp');
-    let cancelled = false;
-    const typeText = (element, text, render) => {
-      let index = 0;
-      const step = () => {
-        if (cancelled) return;
-        if (index <= text.length) {
-          render(element, text.slice(0, index));
-          if (index > 0 && text[index - 1] !== ' ') playMariettaTypeTick();
-          index += 1;
-          window.setTimeout(step, 38);
-        }
-      };
-      step();
-    };
-    typeText(enEl, answerEn, (element, text) => { element.textContent = text; });
-    window.setTimeout(() => {
-      if (cancelled) return;
-      typeText(jpEl, answerJp, (element, text) => { element.innerHTML = furiJP(text, answerReadings); });
-    }, Math.max(500, answerEn.length * 38 + 220));
-    const closeReplay = () => {
-      cancelled = true;
-      if (typeof onClose === 'function') onClose();
-      else renderMariettaMemorySuccess(object, { memoryComplete });
-    };
-    mariettaPanel.querySelector('#mg-memory-replay-x')?.addEventListener('click', closeReplay);
-    mariettaPanel.querySelector('#mg-memory-replay-close')?.addEventListener('click', closeReplay);
-  }
-
-  function renderMariettaMemorySuccess(object, { memoryComplete = false, memoryTier = 'deep' } = {}) {
-    const nextType = getActiveGrimmerglenTargetType();
-    const nextStory = nextType ? getGrimmerglenMemoryStory(nextType) : null;
-    const foundForMemory = Number(getGrimmerglenObjectsProgress()[object.type]?.found) || 0;
-    const remainingForMemory = Math.max(0, 3 - foundForMemory);
-    const remainingCue = !memoryComplete && remainingForMemory === 2
-      ? `<p class="mg-memory-remaining" role="status">Two more! / ${furiJP('あと二つ！', { '二つ': 'ふたつ' })}</p>`
-      : !memoryComplete && remainingForMemory === 1
-        ? `<p class="mg-memory-remaining" role="status">One more! / ${furiJP('あと一つ！', { '一つ': 'ひとつ' })}</p>`
-        : '';
-    const nextHintHTML = !memoryComplete && nextStory
-      ? `<p class="dp-line-en mg-memory-hint-en">${escapeHTML(nextStory.en)}</p><p class="dp-line-jp mg-memory-hint-jp">${furiJP(nextStory.jp, nextStory.readings)}</p>`
-      : '';
-    mariettaPanel.innerHTML = `
-      <span class="dp-handle"></span>
-      <div class="dp-inner">
-        <div class="dp-portrait-wrap"><span class="dp-portrait-halo"></span><div class="dp-portrait"><img src="${MARIETTA.poses[0]}" alt="Marietta"></div></div>
-        <div class="dp-body">
-          ${memoryComplete ? `
-            <div class="mg-memory-celebration">
-              <div class="mg-memory-celebration-stars" aria-hidden="true">✦ ♡ ✦</div>
-              <p class="dp-name-en mg-memory-celebration-title">MEMORY FOUND!</p>
-              <p class="dp-name-kanji mg-character-name">Marietta <span>・マリエッタ</span></p>
-              <div class="dp-divider"></div>
-              <p class="mg-memory-celebration-copy">You did it! You found my memory! Thank you!</p>
-              <p class="mg-memory-celebration-jp">${furiJP('できた！わたしの記憶を見つけてくれて、ありがとう！', { '記憶': 'きおく', '見つけてくれて': 'みつけてくれて' })}</p>
-              <div class="dp-btns">
-                <button class="dp-btn yes" id="mg-memory-done" type="button">${mariettaButtonLabel("Let's dance!", '踊ろう！')}</button>
-              </div>
-            </div>
-          ` : `
-            <p class="dp-name-en">MEMORY SAVED</p>
-            <p class="dp-name-kanji">Marietta <span style="font-weight:400;color:#9a7850;">・ありがとう！</span></p>
-            <div class="dp-divider"></div>
-            <p class="dp-line-en">Thanks, but I forgot again! There are still more of this memory to find.</p>
-            <p class="dp-line-jp">${furiJP('ありがとう。でも、また忘れちゃった！この記憶はまだ残っているよ。', { '忘れちゃった': 'わすれちゃった', '記憶': 'きおく', '残っている': 'のこっている' })}</p>
-            ${remainingCue}
-            ${nextHintHTML}
-            <div class="dp-btns">
-              <button class="dp-btn yes" id="mg-memory-done" type="button">${mariettaButtonLabel('Keep exploring', '探し続ける')}</button>
-            </div>
-          `}
-        </div>
-      </div>`;
-    mariettaPanel.querySelector('#mg-memory-see-again')?.addEventListener('click', () => renderMariettaMemoryReplay(object, memoryComplete, undefined, memoryTier));
-    mariettaPanel.querySelector('#mg-memory-done')?.addEventListener('click', () => {
-      if (memoryComplete) startGrimmerglenCelebration();
-      else closeMariettaPanel();
-    });
-  }
-
-  function finishGrimmerglenCelebration() {
-    if (!state.celebrating || state.celebrationFinishing) return;
-    state.celebrationFinishing = true;
-    if (state.celebrationTimer) window.clearTimeout(state.celebrationTimer);
-    state.celebrationTimer = 0;
-    state.celebrating = false;
-    state.celebrationFinishing = false;
-    state.inputLocked = false;
-    updateGrimmerglenProfilePortal();
-    grimmerglenDanceSparkles.length = 0;
-    releaseGrimmerglenDanceImages();
-    stopGrimmerglenDanceMusic();
-    startGrimmerglenMusic();
-  }
-
-  function startGrimmerglenCelebration() {
-    if (state.celebrating || state.returnExiting) return;
-    state.celebrating = true;
-    state.celebrationFinishing = false;
-    state.celebrationStart = performance.now();
-    state.inputLocked = true;
-    state.clickTarget = null;
-    state.moving = false;
-    state.x = CENTER_X;
-    state.y = CENTER_Y;
-    grimmerglenDanceSparkles.length = 0;
-    updateGrimmerglenProfilePortal();
-    closeMariettaPanel();
-    // Kick off the dance frame fetches now, right as the celebration
-    // starts, so they have a head start on the network before
-    // drawGrimmerglenCelebration() actually needs frame 0.
-    ensureGrimmerglenDanceImages();
-    const duration = playGrimmerglenDanceMusic();
-    state.celebrationTimer = window.setTimeout(finishGrimmerglenCelebration, Math.max(1200, duration + 120));
-  }
-
-  function completeGrimmerglenMemory(object) {
-    if (!mariettaPanelOpen || !carriedObject || carriedObject.id !== object.id) return;
-    const completedTier = getGrimmerglenObjectsProgress()[object.type]?.tier || 'start';
-    if (!writeGrimmerglenObjectFound(object.type, object.id)) {
-      const feedback = mariettaPanel.querySelector('.mgty-feedback');
-      if (feedback) {
-        feedback.textContent = 'The memory could not be saved. Please try again.';
-        feedback.className = 'mgty-feedback is-wrong';
-      }
-      return;
-    }
-    handoffObject = null;
-    const memoryComplete = getGrimmerglenObjectsProgress()[object.type]?.found >= 3;
-    renderMariettaMemorySuccess(object, { memoryComplete, memoryTier: completedTier });
-  }
-
-  function handleMariettaGiveItem() {
-    if (!carriedObject) return;
-    const object = carriedObject;
-    if (object.type !== getActiveGrimmerglenTargetType()) {
-      if (!clearCarriedGrimmerglenObject()) return;
-      renderMariettaWrongItem(object);
-      return;
-    }
-    handoffObject = object;
-    renderMariettaMemoryExercise(object);
-  }
-
-  function clickCheckGrimmerglenObject(worldX, worldY) {
-    if (mariettaPanelOpen || returnPortalOpen || state.entryWelcomePending) return false;
-    const object = getNearestUnfoundObject(worldX, worldY, responsiveWorldRadius(OBJECT_HIT_R, 44));
-    if (!object) return false;
-    // Booha can change his mind: clicking another collectible drops the
-    // carried item back at its current room coordinate and picks up the new
-    // one. Approaching an item while carrying still does not auto-swap, so
-    // an accidental walk cannot steal the player's intended choice.
-    if (carriedObject) {
-      if (carriedObject.id === object.id) return false;
-      writeGrimmerglenCarriedObject(null);
-      carriedObject = null;
-    }
-    return pickUpGrimmerglenObject(object);
-  }
-
-  function checkGrimmerglenObjectProximity(now) {
-    if (mariettaPanelOpen || returnPortalOpen || carriedObject || state.entryWelcomePending) return;
-    if (state.distMovedSinceSpawn < ARROW_MOVE_THRESHOLD) return;
-    const object = getNearestUnfoundObject(state.x, state.y, responsiveWorldRadius(OBJECT_PROXIMITY_R, 44));
-    if (object) pickUpGrimmerglenObject(object);
-  }
-
-  function pickUpGrimmerglenObject(object) {
-    if (!object || carriedObject || isGrimmerglenObjectFound(object, getGrimmerglenObjectsProgress(), getGrimmerglenObjectSlots())) return false;
-    if (!writeGrimmerglenCarriedObject(object)) return false;
-    carriedObject = object;
-    state.clickTarget = null;
-    state.moving = false;
-    return true;
   }
 
   // Marietta's card is deliberately player-opened. Arrival from Karasuki
@@ -2585,7 +1496,7 @@
   }
 
   function openReturnPortalPopup() {
-    if (returnPortalOpen || state.returnExiting || state.celebrating || performance.now() < returnPortalCooldownUntil) return;
+    if (returnPortalOpen || state.returnExiting || performance.now() < returnPortalCooldownUntil) return;
     if (!returnPortalOverlay) buildReturnPortalOverlay();
     returnPortalOpen = true;
     state.clickTarget = null;
@@ -2608,7 +1519,7 @@
   function inReturnPortalRoom() { return state.roomId === MARIETTA_RETURN_PORTAL.roomId; }
 
   function checkReturnPortalProximity(now) {
-    if (!inReturnPortalRoom() || returnPortalOpen || mariettaPanelOpen || state.celebrating || state.returnExiting) return;
+    if (!inReturnPortalRoom() || returnPortalOpen || mariettaPanelOpen || state.returnExiting) return;
     if (now < returnPortalCooldownUntil) return;
     if (state.distMovedSinceSpawn < ARROW_MOVE_THRESHOLD) return;
     const d = Math.hypot(state.x - MARIETTA_RETURN_PORTAL.x, state.y - MARIETTA_RETURN_PORTAL.y);
@@ -2616,7 +1527,7 @@
   }
 
   function clickCheckReturnPortal(worldX, worldY) {
-    if (!inReturnPortalRoom() || returnPortalOpen || mariettaPanelOpen || state.celebrating || state.returnExiting) return false;
+    if (!inReturnPortalRoom() || returnPortalOpen || mariettaPanelOpen || state.returnExiting) return false;
     if (performance.now() < returnPortalCooldownUntil) return false;
     const d = Math.hypot(worldX - MARIETTA_RETURN_PORTAL.x, worldY - MARIETTA_RETURN_PORTAL.y);
     if (d <= responsiveWorldRadius(MARIETTA_RETURN_PORTAL.r, 44)) { openReturnPortalPopup(); return true; }
@@ -2645,16 +1556,17 @@
   }
 
   function returnToKarasuki() {
-    if (state.returnExiting || state.celebrating) return;
+    if (state.returnExiting) return;
     state.returnExiting = true;
-    stopGrimmerglenDanceMusic();
     stopGrimmerglenMusic();
     state.clickTarget = null;
     state.moving = false;
     try { sessionStorage.setItem('grimmerglen_return_room', 'room_14'); } catch (_) {}
-    fadeEl.style.transition = `opacity ${FADE_MS}ms ease-in`;
+    // She says goodbye while the garden fades, and nothing cuts her off.
+    const Sound = window.GrimmerglenSound, bye = Sound?.canSpeak('bye') ? Sound.say('bye') : null, fade = Math.max(FADE_MS, bye ? bye.sec * 1000 - 200 : 0);
+    fadeEl.style.transition = `opacity ${fade}ms ease-in`;
     fadeEl.style.opacity = '1';
-    window.setTimeout(() => { window.location.href = 'karasuki.html'; }, FADE_MS + 60);
+    Promise.all([bye?.done, new Promise(resolve => window.setTimeout(resolve, fade + 60))]).then(() => { window.location.href = 'karasuki.html'; });
   }
 
   // ── DEV overlay (foundation tool for calibrating exits/walkables later) ──
@@ -2692,21 +1604,10 @@
     select.addEventListener('change', () => setRoom(select.value, 'default', null));
     devReadout = document.createElement('div');
     devReadout.id = 'grimmerglen-dev-readout';
-    const testTypingBtn = document.createElement('button');
-    testTypingBtn.id = 'grimmerglen-dev-test-typing';
-    testTypingBtn.type = 'button';
-    testTypingBtn.textContent = 'Test typing exercise';
-    testTypingBtn.addEventListener('click', openTypingTestHarness);
-    devPanel.append(select, devReadout, testTypingBtn);
+    devPanel.append(select, devReadout);
     document.body.appendChild(devPanel);
     updateDevReadout();
   }
-
-  // DEV-only manual QA harness for pass 5's typing engine -- nothing
-  // else calls GrimmerglenTyping.renderExercise() yet (pass 6's tutorial
-  // is the real caller); this exists purely so the engine can actually
-  // be tried in a browser before that pass wires it in for real.
-  let typingTestPanel = null;
 
   // Pass 1: keep important world targets legible and comfortably tappable
   // after the fixed world is scaled down to fit a small landscape phone.
@@ -2723,41 +1624,6 @@
   function responsiveVisualScale(baseSize, minimumCssPixels) {
     return responsiveWorldSize(baseSize, minimumCssPixels) / baseSize;
   }
-  function openTypingTestHarness() {
-    if (!window.GrimmerglenTyping) return;
-    if (!typingTestPanel) {
-      typingTestPanel = document.createElement('div');
-      typingTestPanel.id = 'grimmerglen-typing-test-panel';
-      typingTestPanel.className = 'utsu-card is-floating';
-      typingTestPanel.style.setProperty('--card-ring', '#ff9fc2');
-      typingTestPanel.style.setProperty('--card-glow', 'rgba(255,159,194,.5)');
-      typingTestPanel.innerHTML = `
-        <span class="dp-handle"></span>
-        <div class="dp-inner"><div class="dp-body">
-          <button class="dp-close-x" id="grimmerglen-typing-test-close">\u2715</button>
-          <p class="dp-name-en">DEV: TYPING ENGINE TEST</p>
-          <div class="dp-divider"></div>
-          <div id="grimmerglen-typing-test-mount"></div>
-        </div></div>`;
-      document.body.appendChild(typingTestPanel);
-      typingTestPanel.querySelector('#grimmerglen-typing-test-close')
-        .addEventListener('click', () => { window.GrimmerglenTyping?.hideKeyboard?.(); typingTestPanel.classList.remove('open'); });
-    }
-    const mount = typingTestPanel.querySelector('#grimmerglen-typing-test-mount');
-    window.GrimmerglenTyping.renderExercise(mount, {
-      promptEn: 'How are you today?',
-      promptJp: '\u4eca\u65e5\u306e\u6c17\u5206\u306f\u3069\u3046\u3067\u3059\u304b\uff1f',
-      promptReadings: { '\u4eca\u65e5': '\u304d\u3087\u3046', '\u6c17\u5206': '\u304d\u3076\u3093' },
-      accepted: ["i'm happy", "i'm sad", "i'm tired", "i'm stinky"],
-      options: ["I'm happy", "I'm sad", "I'm tired", "I'm stinky"],
-      optionsVisible: true
-    }, {
-      onCorrect: () => console.log('[Grimmerglen dev] typing test: correct'),
-      onWrong: () => console.log('[Grimmerglen dev] typing test: wrong')
-    });
-    typingTestPanel.classList.add('open');
-  }
-
   // ── Input / tick / init ─────────────────────────────────────────────────
   function stagePoint(clientX, clientY) {
     const rect = stage.getBoundingClientRect();
@@ -2781,9 +1647,6 @@
     }
     if (state.inputLocked || state.transitioning) return;
     if (clickCheckMarietta(point.x, point.y)) return;
-    // Before help, room_01 remains walkable, but collectibles stay dormant
-    // until the player has completed the welcome/help choice.
-    if (clickCheckGrimmerglenObject(point.x, point.y)) return;
     if (clickCheckReturnPortal(point.x, point.y)) return;
     if (DEV_MODE) updateDevReadout(point.x, point.y);
     if (Math.hypot(point.x - state.x, point.y - state.y) < 30) return;
@@ -2823,9 +1686,9 @@
       <div class="grimmerglen-change-box">
         <div class="grimmerglen-change-stars" aria-hidden="true">✦　✧　✦</div>
         <p class="grimmerglen-change-kicker">A pastel surprise is waiting...</p>
-        <h2 id="grimmerglen-change-title">Grimmerglen changes who enters!!</h2>
+        <h2 id="grimmerglen-change-title">Grimmerglen changes everyone who comes in.</h2>
         <p class="grimmerglen-change-jp">グリマーグレンは<ruby>入<rt>はい</rt></ruby>る<ruby>人<rt>ひと</rt></ruby>を<ruby>変<rt>か</rt></ruby>える！！</p>
-        <p class="grimmerglen-change-copy">Are you ready for your cute new form?</p>
+        <p class="grimmerglen-change-copy">Are you ready to be cute?</p>
         <p class="grimmerglen-change-jp">かわいい<ruby>姿<rt>すがた</rt></ruby>に<ruby>変身<rt>へんしん</rt></ruby>する<ruby>準備<rt>じゅんび</rt></ruby>はできた？</p>
         <button type="button" id="grimmerglen-change-ready">
           <span>I'm super ready!!</span>
@@ -2845,6 +1708,9 @@
     const changeBox = boohaChangeOverlay.querySelector('.grimmerglen-change-box');
     if (changeBox) changeBox.scrollTop = 0;
     window.setTimeout(() => boohaChangeOverlay.querySelector('#grimmerglen-change-ready')?.focus(), 0);
+    // Marietta reads it out, if the browser lets her speak already. The button waits for her.
+    const Sound = window.GrimmerglenSound, ready = boohaChangeOverlay.querySelector('#grimmerglen-change-ready');
+    if (ready && Sound?.canSpeak('change')) { ready.disabled = true; Sound.say('change').done.then(() => { ready.disabled = false; ready.focus(); }); }
   }
 
   function closeBoohaChangePrompt() {
@@ -2944,15 +1810,6 @@
         updateGrimmerglenOrientationGate();
         fitStage();
         resizeCanvas();
-        // A height change can alter the vertical crop on landscape phones;
-        // keep the authored object layout inside the newly visible bounds.
-        if (worldInitialized) constrainObjectLayoutToViewport();
-        // Pass G2: keep the answer box above the on-screen keys after a resize.
-        const answerBox = document.getElementById('mgty-keys-dock')?.classList.contains('is-open')
-          ? document.querySelector('#grimmerglen-marietta-panel .mgty-answer') : null;
-        if (answerBox) {
-          try { answerBox.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (_) {}
-        }
       });
     };
     refresh();
@@ -3038,7 +1895,6 @@
       @media (prefers-reduced-motion: reduce) { .grimmerglen-change-box { animation:none; } .grimmerglen-change-box button { transition:none; } }
       #grimmerglen-dev { position:fixed; left:10px; bottom:10px; z-index:9500; display:flex; flex-direction:column; gap:6px; padding:8px 10px; background:rgba(0,0,0,.72); border-radius:10px; font:11px ui-monospace,monospace; color:#fff; }
       #grimmerglen-dev select { font:11px ui-monospace,monospace; }
-      #grimmerglen-dev button { font:11px ui-monospace,monospace; cursor:pointer; margin-top:2px; }
       #grimmerglen-return-overlay { position:fixed; inset:0; z-index:9300; display:none; align-items:center; justify-content:center; overflow:hidden; overscroll-behavior:contain; touch-action:pan-y; padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,calc(env(safe-area-inset-bottom,0px) + var(--grimmerglen-keyboard-inset,0px))) max(16px,env(safe-area-inset-left,0px)); background:rgba(120,40,80,0); transition:background .35s ease; }
       #grimmerglen-return-overlay.open { display:flex; background:rgba(120,40,80,.4); }
       .grimmerglen-return-box { box-sizing:border-box; width:min(420px,calc(100% - 40px)); max-height:calc(var(--grimmerglen-viewport-height,100dvh) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 20px); overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; scrollbar-gutter:stable; -webkit-overflow-scrolling:touch; padding:26px 24px 24px; border:1px solid rgba(255,150,190,.55); border-radius:16px; background:linear-gradient(155deg,rgba(255,244,249,.98),rgba(255,228,239,.99)); box-shadow:0 24px 70px rgba(224,85,158,.2),0 0 45px rgba(255,150,190,.28),inset 0 0 60px rgba(255,255,255,.6); text-align:center; font-family:Georgia,'Times New Roman',serif; color:#7a1f4b; transform:scale(.94); opacity:0; transition:transform .3s cubic-bezier(.34,1.56,.64,1),opacity .25s ease; }
@@ -3054,8 +1910,7 @@
       #grimmerglen-return-yes { background:linear-gradient(135deg,#ff8fc0,#ffd166); border:1px solid rgba(224,85,158,.7); color:#5a1638; }
       #grimmerglen-return-no { background:transparent; border:1px solid rgba(224,85,158,.4); color:#a9548a; }
       .utsu-card#grimmerglen-marietta-panel .dp-btn.no { color:#a9548a; border-color:rgba(224,85,158,.4); }
-      /* Pass G2: --grimmerglen-keys-inset is the on-screen keyboard dock (js/grimmerglen-typing.js); the panel sits above it. */
-      #grimmerglen-marietta-panel { box-sizing:border-box; bottom:max(8px,calc(env(safe-area-inset-bottom,0px) + var(--grimmerglen-keyboard-inset,0px) + var(--grimmerglen-keys-inset,0px))); max-height:min(620px,calc(var(--grimmerglen-viewport-height,100dvh) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - var(--grimmerglen-keys-inset,0px) - 16px)); overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; scrollbar-gutter:stable; -webkit-overflow-scrolling:touch; padding-bottom:max(12px,env(safe-area-inset-bottom,0px)); }
+      #grimmerglen-marietta-panel { box-sizing:border-box; bottom:max(8px,calc(env(safe-area-inset-bottom,0px) + var(--grimmerglen-keyboard-inset,0px))); max-height:min(620px,calc(var(--grimmerglen-viewport-height,100dvh) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 16px)); overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; scrollbar-gutter:stable; -webkit-overflow-scrolling:touch; padding-bottom:max(12px,env(safe-area-inset-bottom,0px)); }
       #grimmerglen-marietta-panel .dp-btn { display:inline-flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-height:44px; text-align:center; touch-action:manipulation; }
       #grimmerglen-marietta-panel .dp-btn:focus-visible { outline:3px solid rgba(216,93,154,.62); outline-offset:3px; }
       #grimmerglen-marietta-panel .mg-btn-en { display:block; }
@@ -3068,41 +1923,6 @@
       #grimmerglen-marietta-panel .mg-welcome-en{font-size:clamp(.98rem,2.3vw,1.16rem);font-weight:700;line-height:1.35;margin-bottom:3px;}
       #grimmerglen-marietta-panel .mg-welcome-jp{font-size:clamp(.78rem,1.9vw,.94rem);color:#7c5a38;line-height:1.55;margin-bottom:8px;}
       #grimmerglen-marietta-panel .mg-memory-lead{margin-top:10px!important;font-size:clamp(.94rem,2.1vw,1.08rem);font-weight:700;color:#a9548a!important;line-height:1.35;}
-      #grimmerglen-marietta-panel .mg-memory-tier-progress{margin:7px 0 4px;color:#b04b88;font-size:.7rem;font-weight:900;letter-spacing:.06em;text-transform:uppercase;}
-      #grimmerglen-marietta-panel .mg-memory-tier-guide{margin:0;color:#3e2517;font-size:clamp(.88rem,2vw,1rem);font-weight:700;line-height:1.4;}
-      #grimmerglen-marietta-panel .mg-memory-tier-guide-jp{margin:2px 0 8px;color:#7c5a38;font-size:clamp(.74rem,1.8vw,.88rem);line-height:1.5;}
-      #grimmerglen-marietta-panel .mg-memory-tier-guide-jp ruby{ruby-position:over;} #grimmerglen-marietta-panel .mg-memory-tier-guide-jp rt{font-size:.76em;color:#8a6a42;}
-      #grimmerglen-marietta-panel .mg-memory-hint-en{font-size:clamp(.98rem,2.2vw,1.15rem);font-weight:700;line-height:1.4;margin:7px 0 3px;padding:8px 10px 5px;border-left:3px solid #ff9fc2;background:rgba(255,159,194,.1);}
-      #grimmerglen-marietta-panel .mg-memory-hint-jp{font-size:clamp(.8rem,1.9vw,.96rem);line-height:1.55;margin:0;padding:3px 10px 8px;border-left:3px solid #ff9fc2;background:rgba(255,159,194,.1);}
-      #grimmerglen-marietta-panel .mg-memory-recheck-wrap{margin:2px 0 10px;justify-content:flex-start;}
-      #grimmerglen-marietta-panel .mg-memory-recheck{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 16px;border:2px solid rgba(216,93,154,.62);border-radius:12px;color:#8a315f;background:linear-gradient(135deg,rgba(255,226,240,.98),rgba(255,246,211,.98));box-shadow:0 4px 0 rgba(216,93,154,.18),0 0 12px rgba(255,159,194,.24);font-weight:800;cursor:pointer;touch-action:manipulation;transition:transform .16s,box-shadow .16s,filter .16s;}
-      #grimmerglen-marietta-panel .mg-memory-recheck:hover,#grimmerglen-marietta-panel .mg-memory-recheck:focus-visible{transform:translateY(-2px);filter:saturate(1.08);box-shadow:0 6px 0 rgba(216,93,154,.18),0 0 18px rgba(255,159,194,.38);outline:none;}
-      #grimmerglen-marietta-panel .mg-memory-recheck:active{transform:translateY(1px);box-shadow:0 2px 0 rgba(216,93,154,.18),0 0 10px rgba(255,159,194,.25);}
-      #grimmerglen-marietta-panel .mg-memory-remaining{margin:10px 0 8px;padding:9px 12px;border:2px solid rgba(84,203,169,.4);border-radius:14px;background:linear-gradient(135deg,rgba(230,255,247,.92),rgba(255,255,255,.86));color:#2f8a72;font-size:clamp(1.16rem,3vw,1.48rem);font-weight:900;line-height:1.25;text-align:center;text-shadow:0 1px 0 #fff;box-shadow:0 5px 12px rgba(84,203,169,.12);}
-      #grimmerglen-marietta-panel .mg-memory-remaining ruby{ruby-position:over;} #grimmerglen-marietta-panel .mg-memory-remaining rt{font-size:.62em;color:#4ba98f;}
-      #grimmerglen-marietta-panel .mg-memory-celebration{position:relative;text-align:center;padding-top:4px;}
-      #grimmerglen-marietta-panel .mg-memory-celebration-stars{margin:0 0 6px;color:#e0559e;font-size:1.3rem;letter-spacing:.18em;text-shadow:0 0 14px rgba(255,159,194,.85);}
-      #grimmerglen-marietta-panel .mg-memory-celebration-title{font-size:clamp(.84rem,1.9vw,1rem);font-weight:900;letter-spacing:.16em;color:#b04b88;margin:0 0 8px;}
-      #grimmerglen-marietta-panel .mg-memory-celebration-copy{margin:8px 0 4px;color:#291507;font-size:clamp(1.16rem,3vw,1.55rem);font-weight:800;line-height:1.3;}
-      #grimmerglen-marietta-panel .mg-memory-celebration-jp{margin:0 0 14px;color:#8c5c78;font-size:clamp(.9rem,2.2vw,1.08rem);line-height:1.6;}
-      #grimmerglen-marietta-panel .mg-memory-celebration-jp rt{font-size:.62em;color:#aa6a91;}
-      #grimmerglen-marietta-panel .mg-memory-celebration .dp-btns{align-items:stretch;justify-content:center;}
-      #grimmerglen-marietta-panel .mg-memory-celebration .dp-btn.yes{border:2px solid #8bc9ee;color:#1d5572;background:linear-gradient(135deg,#aee6ff,#d5f1ff 52%,#b9ddff);box-shadow:0 0 14px rgba(174,230,255,.92),0 0 32px rgba(174,230,255,.62),inset 0 0 14px rgba(255,255,255,.84);text-shadow:0 1px 0 rgba(255,255,255,.65);}
-      #grimmerglen-marietta-panel .mg-memory-celebration .dp-btn.yes:hover{filter:saturate(1.12) brightness(1.06);box-shadow:0 0 18px rgba(174,230,255,1),0 0 40px rgba(174,230,255,.72),inset 0 0 14px rgba(255,255,255,.9);}
-      #grimmerglen-marietta-panel .mg-memory-replay{position:relative;user-select:none;-webkit-user-select:none;}
-      #grimmerglen-marietta-panel .mg-memory-replay-x{position:absolute;top:10px;right:10px;z-index:2;display:grid;place-items:center;width:44px;height:44px;padding:0;border:2px solid rgba(216,93,154,.48);border-radius:50%;color:#8a315f;background:rgba(255,255,255,.82);font:900 1.35rem/1 ui-rounded,"Avenir Next Rounded","Nunito",sans-serif;cursor:pointer;touch-action:manipulation;box-shadow:0 0 10px rgba(255,159,194,.3);}
-      #grimmerglen-marietta-panel .mg-memory-replay-x:hover,#grimmerglen-marietta-panel .mg-memory-replay-x:focus-visible{color:#fff;background:#d85d9a;outline:none;box-shadow:0 0 16px rgba(255,159,194,.62);}
-      #grimmerglen-marietta-panel .mg-memory-replay-label{margin:8px 0 6px;color:#9a7850;font-size:.86rem;font-weight:700;}
-      #grimmerglen-marietta-panel .mg-memory-replay-answer{min-height:150px;display:grid;align-content:center;gap:13px;margin:0 0 14px;padding:18px 16px;border:2px solid rgba(255,159,194,.48);border-radius:18px;background:linear-gradient(145deg,rgba(255,244,249,.96),rgba(238,229,255,.78));box-shadow:inset 0 0 25px rgba(255,255,255,.75),0 8px 24px rgba(184,164,255,.16);}
-      #grimmerglen-marietta-panel .mg-memory-replay-answer p{margin:0;color:#281507;line-height:1.45;word-break:normal;}
-      #grimmerglen-marietta-panel .mg-memory-replay-answer p:first-child{font-size:clamp(1.18rem,3vw,1.62rem);font-weight:700;}
-      #grimmerglen-marietta-panel .mg-memory-replay-answer p:last-child{color:#765737;font-size:clamp(.92rem,2.3vw,1.13rem);}
-      #grimmerglen-marietta-panel .mg-memory-replay-answer rt{font-size:.62em;color:#a07851;}
-      #grimmerglen-marietta-panel .mg-memory-replay-scroll-cue{position:sticky;bottom:0;z-index:2;display:flex;align-items:center;justify-content:center;gap:9px;margin:0 -2px;padding:7px 10px 6px;border:1px solid rgba(255,159,194,.45);border-radius:999px;background:linear-gradient(180deg,rgba(255,248,252,.72),rgba(255,226,241,.97));color:#b04b88;font-size:clamp(.7rem,1.8vw,.82rem);font-weight:800;letter-spacing:.04em;text-align:center;box-shadow:0 -4px 12px rgba(255,255,255,.72),0 0 13px rgba(255,159,194,.25);animation:mgMemoryReplayScrollCue 1.5s ease-in-out infinite;}
-      #grimmerglen-marietta-panel .mg-memory-replay-scroll-cue span{display:inline-flex;flex-direction:column;line-height:1.2;}
-      #grimmerglen-marietta-panel .mg-memory-replay-scroll-cue rt{font-size:.62em;color:#aa6a91;}
-      @keyframes mgMemoryReplayScrollCue{0%,100%{transform:translateY(0);opacity:.86;}50%{transform:translateY(4px);opacity:1;}}
-      @media(prefers-reduced-motion:reduce){#grimmerglen-marietta-panel .mg-memory-replay-scroll-cue{animation:none;}}
       #grimmerglen-profile-portal{position:absolute;left:${GRIMMERGLEN_PROFILE_PORTAL.x}px;top:${GRIMMERGLEN_PROFILE_PORTAL.y}px;z-index:15;display:none;place-items:center;width:var(--grimmerglen-profile-portal-size,70px);height:var(--grimmerglen-profile-portal-size,70px);transform:translate(-50%,-50%);border:2px solid rgba(255,159,194,.8);border-radius:50%;background:radial-gradient(circle at 38% 30%,#fff8fd 0%,#ffd1e8 42%,#d8c7ff 100%);color:#8f4c9f;text-decoration:none;box-shadow:0 0 12px rgba(255,159,194,.75),0 0 28px rgba(184,164,255,.58),inset 0 0 14px rgba(255,255,255,.92);cursor:pointer;touch-action:manipulation;transition:transform .18s ease,filter .18s ease,box-shadow .18s ease;}
       #grimmerglen-profile-portal.is-visible{display:grid;}
       #grimmerglen-profile-portal::before{content:'';position:absolute;inset:-9px;border:1px solid rgba(255,224,102,.42);border-radius:50%;box-shadow:0 0 17px rgba(255,224,102,.42);animation:grimmerglenProfilePortalPulse 2.5s ease-in-out infinite;}
@@ -3113,31 +1933,6 @@
       #grimmerglen-profile-portal:hover,#grimmerglen-profile-portal:focus-visible{transform:translate(-50%,-50%) scale(1.08);filter:saturate(1.12) brightness(1.05);box-shadow:0 0 16px rgba(255,159,194,.95),0 0 38px rgba(184,164,255,.8),inset 0 0 16px rgba(255,255,255,1);outline:none;}
       @keyframes grimmerglenProfilePortalPulse{0%,100%{transform:scale(.88);opacity:.58;}50%{transform:scale(1.08);opacity:1;}}
       @media(prefers-reduced-motion:reduce){#grimmerglen-profile-portal::before{animation:none;opacity:.8;}#grimmerglen-profile-portal{transition:none;}}
-      .mg-object-art-wrap{flex:0 0 clamp(68px,10vw,104px);width:clamp(68px,10vw,104px);height:clamp(68px,10vw,104px);display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.9),rgba(255,201,224,.28));box-shadow:0 0 24px rgba(184,164,255,.42);}
-      .mg-object-art{display:block;width:92%;height:92%;object-fit:contain;filter:drop-shadow(0 5px 7px rgba(120,58,105,.2));}
-      #grimmerglen-marietta-panel .mg-memory-inner,#grimmerglen-marietta-panel .mg-handoff-inner{align-items:center;}
-      #grimmerglen-marietta-panel .mg-memory-inner .dp-body,#grimmerglen-marietta-panel .mg-handoff-inner .dp-body{min-width:0;}
-      /* Pass G3: while the on-screen keys are up on a short landscape screen,
-         Marietta's panel keeps only what the student needs to type: the
-         tier/step line, the clues, the hint and the answer. The portrait,
-         titles and long instructions return when the keys go away (and
-         stay on iPad). "Check again" opens the same replay as the hint
-         button, so only the hint stays. */
-      @media (orientation:landscape) and (max-height:500px){
-        html.mgty-keys-up #grimmerglen-marietta-panel .dp-portrait-wrap,
-        html.mgty-keys-up #grimmerglen-marietta-panel .dp-name-kanji,
-        html.mgty-keys-up #grimmerglen-marietta-panel .dp-divider,
-        html.mgty-keys-up #grimmerglen-marietta-panel .dp-line-en,
-        html.mgty-keys-up #grimmerglen-marietta-panel .dp-line-jp,
-        html.mgty-keys-up #grimmerglen-marietta-panel .mg-memory-tier-guide,
-        html.mgty-keys-up #grimmerglen-marietta-panel .mg-memory-tier-guide-jp,
-        html.mgty-keys-up #grimmerglen-marietta-panel .mg-memory-inner .dp-name-en,
-        html.mgty-keys-up #grimmerglen-marietta-panel .mg-memory-recheck-wrap{display:none;}
-        html.mgty-keys-up #grimmerglen-marietta-panel .dp-inner{padding-top:6px;}
-        html.mgty-keys-up #grimmerglen-marietta-panel .dp-name-en{margin-bottom:0;}
-        html.mgty-keys-up #grimmerglen-marietta-panel .mg-memory-tier-progress{margin:2px 0 4px;}
-      }
-      @media(max-width:700px){#grimmerglen-marietta-panel .mg-object-art-wrap{flex-basis:64px;width:64px;height:64px;}#grimmerglen-marietta-panel .mgty-input-row{flex-wrap:wrap;}}
       /* Pass 3: short landscape phones need a contained reading surface, not
          a panel that pushes controls below the browser's visible edge. */
       @media (orientation:landscape) and (max-height:480px) {
@@ -3153,7 +1948,7 @@
         .grimmerglen-return-box .jp{margin-bottom:8px;}
         .grimmerglen-return-box p{margin-bottom:10px;line-height:1.45;}
         .grimmerglen-return-box p.jp-line{margin-top:-6px;}
-        #grimmerglen-marietta-panel{max-height:calc(var(--grimmerglen-viewport-height,100dvh) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - var(--grimmerglen-keys-inset,0px) - 8px);bottom:max(8px,calc(env(safe-area-inset-bottom,0px) + var(--grimmerglen-keyboard-inset,0px) + var(--grimmerglen-keys-inset,0px)));}
+        #grimmerglen-marietta-panel{max-height:calc(var(--grimmerglen-viewport-height,100dvh) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 8px);bottom:max(8px,calc(env(safe-area-inset-bottom,0px) + var(--grimmerglen-keyboard-inset,0px)));}
         #grimmerglen-marietta-panel .dp-inner{gap:10px;padding:8px 12px 10px;}
         #grimmerglen-marietta-panel .dp-portrait{width:48px;height:48px;}
         #grimmerglen-marietta-panel .dp-btns{gap:6px;margin-top:6px;}
@@ -3167,14 +1962,13 @@
     rafHandle = null;
     if (pageHidden) return;
     if (staticFrameOverlayOpen()) worldPerf.pause();
-    else updatePerfTier(now, !state.transitioning && !state.celebrating);
+    else updatePerfTier(now, !state.transitioning);
     const dt = Math.min(50, Math.max(8, now - (state.lastTickTime || now)));
     state.lastTickTime = now;
     state.speed = BASE_SPEED * (dt / TARGET_DT);
     const drifting = !state.transitioning && tickEntryDrift(now);
     if (!state.transitioning && !drifting && !state.inputLocked && !mariettaPanelOpen && !returnPortalOpen && !daydreamOpen) {
       handleMovement();
-      checkGrimmerglenObjectProximity(now);
       const exit = getAvailableExit(now);
       if (exit) transitionTo(exit);
       checkReturnPortalProximity(now);
@@ -3211,7 +2005,7 @@
       .grimmerglen-lock a small{display:block;margin-top:2px;color:#b06a94;font-size:.9em;}
     `;
     document.head.appendChild(style);
-    document.body.innerHTML = `<main class="grimmerglen-lock" aria-labelledby="grimmerglen-lock-title"><img src="assets/img/grimmerglen/marietta/marietta_01.webp" alt="Marietta"><h1 id="grimmerglen-lock-title">This world is locked</h1><p class="jp">この世界は封印されています</p><p>Something dreamy waits beyond this path.<small>Complete nine lessons in one path this week before it will open to you.</small></p><p class="jp-line">この<ruby>道<rt>みち</rt></ruby>の<ruby>先<rt>さき</rt></ruby>で、<ruby>夢<rt>ゆめ</rt></ruby>のような<ruby>何<rt>なに</rt></ruby>かが<ruby>待<rt>ま</rt></ruby>っている。<br><small>今週、ひとつの道で九つの学びを終えよ。それまで、ここは開かない。</small></p><a href="karasuki.html">Return to Karasuki<small>カラスキーに<ruby>戻<rt>もど</rt></ruby>る</small></a></main>`;
+    document.body.innerHTML = `<main class="grimmerglen-lock" aria-labelledby="grimmerglen-lock-title"><img src="assets/img/grimmerglen/marietta/marietta_idle.webp" alt="Marietta"><h1 id="grimmerglen-lock-title">This world is locked</h1><p class="jp">この世界は封印されています</p><p>Something dreamy waits beyond this path.<small>Complete nine lessons in one path this week before it will open to you.</small></p><p class="jp-line">この<ruby>道<rt>みち</rt></ruby>の<ruby>先<rt>さき</rt></ruby>で、<ruby>夢<rt>ゆめ</rt></ruby>のような<ruby>何<rt>なに</rt></ruby>かが<ruby>待<rt>ま</rt></ruby>っている。<br><small>今週、ひとつの道で九つの学びを終えよ。それまで、ここは開かない。</small></p><a href="karasuki.html">Return to Karasuki<small>カラスキーに<ruby>戻<rt>もど</rt></ruby>る</small></a></main>`;
   }
 
   function init() {
@@ -3235,13 +2029,13 @@
     bindGrimmerglenViewportMetrics();
     if (state.spawnId === 'fromKarasuki') markGrimmerglenGardenVisited();
     setRoom(state.roomId, state.spawnId, null);
-    restoreGrimmerglenCarriedObject();
     bindInput();
+    ['guide/change', 'guide/bye'].forEach(clip => window.GrimmerglenSound?.fetch(clip));
     worldInitialized = true;
     worldPerf.enableOverlay(() => ({
       dpr: Math.min(perfTier === 'low' ? 1 : (TOUCH_DEVICE ? 1.5 : 2), Math.max(1, window.devicePixelRatio || 1)),
       loadedRoomImageCount: imageCache.size,
-      loadedCharacterImageCount: objectImageCache.size + (grimmerglenDanceImages ? grimmerglenDanceImages.marietta.length + grimmerglenDanceImages.booha.length : 0),
+      loadedCharacterImageCount: 2,
       decodedImageMemoryBytes: 0,
       wandererCacheUsageBytes: 0,
       wandererCacheBudgetBytes: 0,
@@ -3251,10 +2045,11 @@
       averageFps: worldPerf.metrics().averageFps,
     }));
     scheduleGrimmerglenFrame();
-    const practice = DEV_MODE && params.get('daydream');      // ?dev=1&daydream=ticket&level=deep (or daydream=finale, daydream=maker): nothing is saved
+    const practice = DEV_MODE && params.get('daydream');      // ?dev=1&daydream=ticket&level=deep (or daydream=finale, maker, welcome): nothing is saved
     if (practice === 'maker') { openDaydreamMaker(null, GRIMMERGLEN_MEMORY_TIERS.includes(params.get('level')) ? params.get('level') : 'start'); return; }
     if (practice === 'finale') { playMariettaDaydream('ticket', 'start', true); return; }
-    if (practice && isDaydream(practice)) { playMariettaDaydream(practice, GRIMMERGLEN_MEMORY_TIERS.includes(params.get('level')) ? params.get('level') : 'start'); return; }
+    if (practice === 'welcome') { playMariettaDaydream('ticket', 'start', false, null, true); return; }
+    if (practice) { playMariettaDaydream(practice, GRIMMERGLEN_MEMORY_TIERS.includes(params.get('level')) ? params.get('level') : 'start'); return; }
     triggerBoohaTransformIfNeeded();
   }
 

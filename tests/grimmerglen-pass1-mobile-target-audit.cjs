@@ -25,10 +25,6 @@ assert(runtime.includes('const size = responsiveWorldSize(MARIETTA.drawR * 2, 32
   'Marietta must remain visually legible on small touch screens');
 assert(runtime.includes('const boxSize = responsiveWorldSize(BOOHA_R * 2, 32);'),
   'Booha must remain visually legible on small touch screens');
-assert(runtime.includes('const drawSize = responsiveWorldSize(OBJECT_DRAW_SIZE, 32);'),
-  'collectible art must remain visually legible on small touch screens');
-assert(runtime.includes('responsiveWorldRadius(OBJECT_HIT_R, 44)'),
-  'collectible pickup targets must remain comfortably tappable');
 assert(runtime.includes('responsiveWorldRadius(MARIETTA_RETURN_PORTAL.r, 44)'),
   'the return portal must remain comfortably tappable');
 assert(runtime.includes('const ringRadius = responsiveWorldRadius(22, 28);'),
@@ -45,8 +41,6 @@ function responsiveSize(base, minimumCssPixels, scale) {
 for (const scale of [0.37, 0.434, 0.555]) {
   assert(responsiveSize(70, 44, scale) * scale >= 43.99,
     'profile doorway must reach 44 CSS px at scale ' + scale);
-  assert(responsiveSize(58, 32, scale) * scale >= 31.99,
-    'collectible art must reach 32 CSS px at scale ' + scale);
 }
 
 console.log('Grimmerglen Pass 1 mobile target audit passed: small touch devices get readable visuals and 44px-class interaction targets.');

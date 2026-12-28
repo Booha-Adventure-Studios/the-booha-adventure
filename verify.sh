@@ -452,12 +452,6 @@ else
   bad "Karasuki Grimmerglen transition audit failed"
 fi
 
-echo "[performance] Grimmerglen collectible image lifecycle audit"
-if run_node tests/grimmerglen-collectible-image-lifecycle-audit.cjs; then
-  ok "Grimmerglen collectible art loads on demand"
-else
-  bad "Grimmerglen collectible image lifecycle audit failed"
-fi
 
 echo "[36/36] Karasuki 20J Wanderer consistency audit"
 if run_node tests/karasuki-wanderer-consistency-audit.cjs; then
@@ -790,31 +784,13 @@ fi
 
 echo "[81/81] Grimmerglen Pass 8 audit"
 if run_node tests/grimmerglen-pass8-audit.cjs; then
-  ok "Grimmerglen room placement, pickup, typing, and cache contracts pass"
+  ok "Grimmerglen rooms, art, entry flow, and cache contracts pass"
 else
   bad "Grimmerglen Pass 8 audit failed"
 fi
 
-echo "[82/82] Grimmerglen Pass 9B audit"
-if run_node tests/grimmerglen-pass9b-audit.cjs; then
-  ok "Grimmerglen weekly introduction gating contracts pass"
-else
-  bad "Grimmerglen Pass 9B audit failed"
-fi
 
-echo "[83/83] Grimmerglen Pass 9C audit"
-if run_node tests/grimmerglen-pass9c-audit.cjs; then
-  ok "Grimmerglen help/tutorial/navigation contracts pass"
-else
-  bad "Grimmerglen Pass 9C audit failed"
-fi
 
-echo "[84/84] Grimmerglen Pass 9D audit"
-if run_node tests/grimmerglen-pass9d-audit.cjs; then
-  ok "Grimmerglen Marietta ordering, persistence, and weekly reset contracts pass"
-else
-  bad "Grimmerglen Pass 9D audit failed"
-fi
 
 echo "[85/85] Grimmerglen Pass 9E audit"
 if run_node tests/grimmerglen-pass9e-audit.cjs; then
@@ -823,26 +799,8 @@ else
   bad "Grimmerglen Pass 9E audit failed"
 fi
 
-echo "[86/93] Grimmerglen Pass 9F memory-return audit"
-if run_node tests/grimmerglen-pass9f-audit.cjs; then
-  ok "Grimmerglen repeated-hint and final-memory replay contracts pass"
-else
-  bad "Grimmerglen Pass 9F memory-return audit failed"
-fi
 
-echo "[87/93] Grimmerglen Pass 9G pose and answer-order audit"
-if run_node tests/grimmerglen-pass9g-audit.cjs; then
-  ok "Grimmerglen waiting-pose and shuffled-answer contracts pass"
-else
-  bad "Grimmerglen Pass 9G pose and answer-order audit failed"
-fi
 
-echo "[88/93] Grimmerglen Pass 9H final-memory celebration audit"
-if run_node tests/grimmerglen-pass9h-audit.cjs; then
-  ok "Grimmerglen final celebration, replay, dance, and deferred-hint contracts pass"
-else
-  bad "Grimmerglen Pass 9H final-memory celebration audit failed"
-fi
 
 echo "[regression] Grimmerglen reload-state audit"
 if run_node tests/grimmerglen-reload-state-audit.cjs; then
@@ -858,12 +816,6 @@ else
   bad "Grimmerglen Pass 9I leaf-vignette audit failed"
 fi
 
-echo "[90/95] Grimmerglen Pass 9J mobile object visibility audit"
-if run_node tests/grimmerglen-pass9j-audit.cjs; then
-  ok "Grimmerglen mobile object viewport-safety contracts pass"
-else
-  bad "Grimmerglen Pass 9J mobile object visibility audit failed"
-fi
 
 echo "[90A/95] Grimmerglen Pass 1 mobile target audit"
 if run_node tests/grimmerglen-pass1-mobile-target-audit.cjs; then
@@ -886,12 +838,6 @@ else
   bad "Grimmerglen Pass 3 mobile-surface audit failed"
 fi
 
-echo "[90D/95] Grimmerglen Pass 4 mobile-typing audit"
-if run_node tests/grimmerglen-pass4-mobile-typing-audit.cjs; then
-  ok "Grimmerglen mobile typing and keyboard contracts pass"
-else
-  bad "Grimmerglen Pass 4 mobile-typing audit failed"
-fi
 
 echo "[90E/95] Grimmerglen Pass 5 orientation audit"
 if run_node tests/grimmerglen-pass5-orientation-audit.cjs; then
@@ -956,12 +902,6 @@ else
   bad "Grimmerglen Pass 10C return-handoff audit failed"
 fi
 
-echo "[weekly] Grimmerglen Pass 10D content/accessibility audit"
-if run_node tests/grimmerglen-pass10d-audit.cjs; then
-  ok "Grimmerglen typing furigana and Ticket station-content contracts pass"
-else
-  bad "Grimmerglen Pass 10D content/accessibility audit failed"
-fi
 
 echo "[weekly] Grimmerglen Pass 10E quest-visibility audit"
 if run_node tests/grimmerglen-pass10e-audit.cjs; then
@@ -970,40 +910,10 @@ else
   bad "Grimmerglen Pass 10E quest-visibility audit failed"
 fi
 
-echo "[weekly] Grimmerglen Pass 10F dance-lock audit"
-if run_node tests/grimmerglen-pass10f-dance-lock-audit.cjs; then
-  ok "Grimmerglen dance locks exits, return navigation, and profile doorway access"
-else
-  bad "Grimmerglen Pass 10F dance-lock audit failed"
-fi
 
-echo "[content] Grimmerglen Content Pass 1 audit"
-if run_node tests/grimmerglen-content-pass1-audit.cjs; then
-  ok "Grimmerglen Starter, Case, and Deep authoring records pass"
-else
-  bad "Grimmerglen Content Pass 1 audit failed"
-fi
 
-echo "[content] Grimmerglen Content Pass 2 wiring audit"
-if run_node tests/grimmerglen-content-pass2-wiring-audit.cjs; then
-  ok "Grimmerglen tiered content is wired to quest, replay, and profile surfaces"
-else
-  bad "Grimmerglen Content Pass 2 wiring audit failed"
-fi
 
-echo "[content] Grimmerglen Pass 3 difficulty audit"
-if run_node tests/grimmerglen-pass3-difficulty-audit.cjs; then
-  ok "Grimmerglen Starter, Case, and Deep difficulty progression is clear"
-else
-  bad "Grimmerglen Pass 3 difficulty audit failed"
-fi
 
-echo "[content] Grimmerglen Pass 4 QA audit"
-if run_node tests/grimmerglen-pass4-qa-audit.cjs; then
-  ok "Grimmerglen 24-tier content and answer matrix is clean"
-else
-  bad "Grimmerglen Pass 4 QA audit failed"
-fi
 
 echo "[content] Grimmerglen selector Pass 1 audit"
 if run_node tests/grimmerglen-tier-selector-audit.cjs; then
@@ -1075,12 +985,6 @@ else
   bad "Grimmerglen lifetime counters audit failed"
 fi
 
-echo "[content] Grimmerglen memory-assistance audit"
-if run_node tests/grimmerglen-memory-assistance-audit.cjs; then
-  ok "Grimmerglen memory returns use full, partial, and hint-only assistance"
-else
-  bad "Grimmerglen memory-assistance audit failed"
-fi
 
 echo "[94/98] Grimmerglen navigation audit"
 if run_node tests/grimmerglen-navigation-audit.cjs; then
@@ -2393,12 +2297,6 @@ else
   bad "Shared keyboard audit failed"
 fi
 
-echo "[grimmerglen] On-screen keyboard audit (Pass G2)"
-if run_node tests/grimmerglen-keys-audit.cjs; then
-  ok "Grimmerglen typing: on-screen keys, comma-safe grading, display capitals, dock + panel inset pass"
-else
-  bad "Grimmerglen on-screen keyboard audit failed"
-fi
 
 echo "[games] Booha Bites fun audit (Pass B1)"
 if run_node tests/booha-bites-fun-audit.cjs; then

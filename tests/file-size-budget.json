@@ -36,9 +36,9 @@
     },
     "js/grimmerglen.js": {
       "kind": "split-later",
-      "ceiling": 3304,
-      "listedAt": 3204,
-      "reason": "Grimmerglen world in one block; drawing section first when Grimmerglen work comes up."
+      "ceiling": 2180,
+      "listedAt": 2080,
+      "reason": "Grimmerglen world in one block; the daydreams, their sound and the maker are in their own files. Drawing section first when Grimmerglen work comes up."
     },
     "js/invaders-engine.js": {
       "kind": "exception",

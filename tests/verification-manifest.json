@@ -868,7 +868,12 @@
     {
       "path": "tests/grimmerglen-daydream.test.cjs",
       "status": "verify",
-      "reason": "Marietta's daydreams: every line has its times and pieces, every word (also the silly ones) does something, each memory has a word search or a small task, pictures and files are there, daydreams come first and leave nothing in the rooms, each step is saved as one of the three, and her voice is never cut: a second line waits, and the buttons and the intro cannot stop it."
+      "reason": "Marietta's daydreams: every line has its times and pieces, every word (also the silly ones) does something, each memory has a word search or a small task, pictures and files are there, and her voice is never cut: a second line waits, and the buttons and the intro cannot stop it."
+    },
+    {
+      "path": "tests/grimmerglen-world.test.cjs",
+      "status": "verify",
+      "reason": "Grimmerglen played without a browser, through the real world, save and maker code: her welcome first and whole, a daydream left in the middle goes on after a reload, a step that was not saved is tried again, a failed one can be asked for again, the maker opens at two and each bubble keeps its daydream, practice saves nothing, each level has its own week, the last dance, a new week, her goodbye heard to its end, announcements told once, and music that failed starts again at the next tap."
     },
     {
       "path": "tests/wanderer-one-per-game.test.cjs",

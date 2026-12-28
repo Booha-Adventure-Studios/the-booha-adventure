@@ -32,7 +32,7 @@
       art: 'assets/img/muenba/muenba_logo.webp', name: 'Muenba', jp: 'ムエンバ',
       text: ['A dark path has opened. Do you want to go in?', '暗い道が開いた。入りますか？'] },
     grimmerglen: { room: 'room_14', kind: 'world', light: [797, 176, 40, 60], spill: [797, 262, 60, 60], colors: [[255, 150, 195], [255, 215, 130]],
-      art: 'assets/img/grimmerglen/marietta/marietta_01_popup.webp', name: 'Grimmerglen', jp: 'グリマーグレン',
+      art: 'assets/img/grimmerglen/marietta/marietta_popup.webp', name: 'Grimmerglen', jp: 'グリマーグレン',
       text: ['A dreamy path has opened. Do you want to go in?', '夢のような道が開いた。入りますか？'] },
     // Always open: the lamplit hall shows through the doorway and falls down the
     // steps, and he leans out to look. doorway: its corners. steps: pools of light.

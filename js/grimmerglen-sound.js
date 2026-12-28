@@ -2,7 +2,7 @@
    Marietta's voice is recorded (js/grimmerglen-stories.js). Played live, or as files in Safari on a
    Mac (js/booha-sfx.js). Each daydream is one phrase of the tune: the phrase is missing until its memory is back.
      GrimmerglenSound.music('tune' or 'tune 1 5' (these phrases missing) | 'bed' | 'whole' | null, level)
-       .load(memory, level) -> did every line come?     .say(name) -> { sec, done }     .talking()     .play(name) */
+       sounding() -> is the music really playing?     .load(memory, level) -> did every line come?     .has(name)     .say(name) -> { sec, done }     .talking()     .play(name) */
 (function (root) {
   'use strict';
   if (!root.BoohaSFX || !root.GrimmerglenStories || !(root.OfflineAudioContext || root.webkitOfflineAudioContext)) return;
@@ -122,7 +122,7 @@
   async function shorts() { for (const n of Object.keys(SHORT)) buf[n] = await mix(SHORT[n][0], SHORT[n][1]); }
 
   function start(name, b, o = {}) {             // plays now
-    if (FILES) { const h = S.playFile(fileOf(name, b), { volume: Math.min(1, o.level == null ? 1 : o.level), loop: !!o.loop, at: o.at || 0 }); return { stop: h.stop, level(v) { h.el.volume = Math.max(0, Math.min(1, v)); }, now: () => h.el.currentTime }; }
+    if (FILES) { const h = S.playFile(fileOf(name, b), { volume: Math.min(1, o.level == null ? 1 : o.level), loop: !!o.loop, at: o.at || 0, onFail: o.onFail }); return { stop: h.stop, level(v) { h.el.volume = Math.max(0, Math.min(1, v)); }, now: () => h.el.currentTime }; }
     const ac = S.context(), s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.loop = !!o.loop; g.gain.value = o.level == null ? 1 : o.level; s.connect(g); g.connect(ac.destination); s.start(0, o.at || 0);
     const t0 = ac.currentTime - (o.at || 0);
     return { stop() { try { g.gain.setTargetAtTime(0, ac.currentTime, .03); s.stop(ac.currentTime + .2); } catch (_) {} }, level(v) { g.gain.setTargetAtTime(v, ac.currentTime, .12); }, now: () => ac.currentTime - t0 };
@@ -131,29 +131,37 @@
 
   /* the music: fades between its three forms at the same place in the tune, and steps back while she speaks */
   let on = null, going = [], want = null, duck = 1, base = .8, line = Promise.resolve();
-  const make = (kind, which) => { const id = which + ' ' + kind; return songs[id] || (songs[id] = line = line.catch(() => {}).then(() => loop(kind, which))); };      // one at a time
+  const make = (kind, which) => { const id = which + ' ' + kind; return songs[id] || (songs[id] = line = line.catch(() => {}).then(() => loop(kind, which)).catch(e => { delete songs[id]; throw e; })); };      // one at a time
+  let wanted = null;                               // the music that should be playing now, for another try
+  const sounding = () => !!on && !on.dead && (FILES || on.ac === S.context());
   async function music(kind, level = .8) {
-    base = level; const id = kind && style + ' ' + kind; want = id; if (on && on.id === id) return;
-    const which = style, b = kind && await make(kind, which); if (want !== id) return;
-    const at = on && on.which === which && kind !== 'whole' ? on.h.now() % lengthOf(which) : 0; if (on) going.push(on); on = null;
-    if (b) on = { id, kind, which, h: start('song ' + id, b, { loop: true, level: 0, at }), v: 0 };
+    base = level; const id = kind && style + ' ' + kind; want = id; wanted = kind; if (sounding() && on.id === id) return true;
+    const which = style; let b = null;
+    if (kind) { try { b = await make(kind, which); } catch (e) { console.warn('[grimmerglen] the music could not be made:', e && e.message); return false; } }
+    if (want !== id) return false; if (sounding() && on.id === id) return true;
+    const at = sounding() && on.which === which && kind !== 'whole' ? on.h.now() % lengthOf(which) : 0; if (on && !on.dead) going.push(on); on = null; if (!b) return !kind;
+    const next = { id, kind, which, v: 0, dead: false, ac: FILES ? null : S.context() };
+    try { next.h = start('song ' + id, b, { loop: true, level: 0, at, onFail: () => { next.dead = true; } }); } catch (e) { console.warn('[grimmerglen] the music did not start:', e && e.message); return false; }
+    on = next; return true;
   }
+  // Music that failed (a refused file, a lost audio context, too little memory) is tried again at the next tap.
+  if (root.addEventListener) ['pointerdown', 'keydown'].forEach(type => root.addEventListener(type, () => { if (wanted && !sounding() && !away()) music(wanted, base); }, { capture: true, passive: true }));
   setInterval(() => {
     going = going.filter(m => { m.v -= .05; m.h.level(Math.max(0, m.v)); if (m.v > 0) return true; m.h.stop(); return false; });
-    if (on) { const to = away() ? 0 : base * duck; on.v += Math.max(-.09, Math.min(.05, to - on.v)); on.h.level(on.v); }
+    if (on && !on.dead) { const to = away() ? 0 : base * duck; on.v += Math.max(-.09, Math.min(.05, to - on.v)); on.h.level(on.v); }
   }, 60);
 
   const away = () => !!(root.document && document.hidden);
   if (root.document) document.addEventListener('visibilitychange', () => { if (away() && on) { on.v = 0; on.h.level(0); } });
-  if (root.addEventListener) root.addEventListener('pagehide', () => { if (on) { on.h.stop(); on = null; } want = null; });
+  if (root.addEventListener) root.addEventListener('pagehide', () => { if (on) { on.h.stop(); on = null; } want = wanted = null; });
   function tidy(keep) { Object.keys(songs).forEach(id => { if (id !== style + ' ' + keep && !(on && on.id === id) && !going.some(m => m.id === id)) { delete songs[id]; if (url['song ' + id]) { URL.revokeObjectURL(url['song ' + id]); delete url['song ' + id]; } } }); }
 
   /* Her voice. done: the line has really ended. Nothing cuts a line short: a second one waits for the first.
      to: stop there, only where the recording is silent (between two sentences) */
   let speaking = null, ends = 0, voiceNow = null; const shapes = {}, STORIES = root.GrimmerglenStories, key = name => 'gg ' + STORIES.clip(name);
-  const talking = () => performance.now() < ends;
+  const talking = () => performance.now() < ends, has = name => !!S.buffer(key(name)), reading = name => Math.max(1.6, .7 + .42 * (STORIES.textOf(name) || '').split(' ').length);      // no voice: time to read the line
   function say(name, o = {}) {
-    const b = S.buffer(key(name)), late = Math.max(0, ends - performance.now()), sec = b ? o.to || b.duration : 1.6, hold = late + sec * 1000 + (o.to ? 0 : 140); ends = performance.now() + hold;
+    const b = S.buffer(key(name)), late = Math.max(0, ends - performance.now()), sec = b ? o.to || b.duration : reading(name), hold = late + sec * 1000 + (o.to ? 0 : 140); ends = performance.now() + hold;
     const go = () => { if (!b) return; duck = .3; const h = start('v ' + name, b, { level: FILES ? 1 : 1.25 }); speaking = h; shape(name, b); voiceNow = { name, h, t: performance.now() }; if (o.to) setTimeout(() => h.stop(), sec * 1000); };
     if (late) setTimeout(go, late); else go();
     return { sec, done: new Promise(r => setTimeout(() => { if (!talking()) { speaking = null; duck = 1; } r(); }, hold)) };
@@ -169,5 +177,5 @@
   }
   const fetch = clip => S.load('gg ' + clip, address(clip));      // one more line of hers
   async function awake() { S.unlock(); for (let i = 0; i < 12 && !S.isRunning(); i++) await new Promise(r => setTimeout(r, 60)); return S.isRunning(); }
-  root.GrimmerglenSound = { load, fetch, awake, prepare: kind => make(kind, style), play, say, talking, mouth, music, tidy, beat: () => beatOf(style), NOTES, address, mix, song, lengthOf };
+  root.GrimmerglenSound = { load, fetch, has, awake, prepare: kind => make(kind, style), play, say, talking, sounding, canSpeak: name => has(name) && (!!FILES || S.isRunning()), mouth, music, tidy, beat: () => beatOf(style), NOTES, address, mix, song, lengthOf };
 })(typeof window !== 'undefined' ? window : globalThis);

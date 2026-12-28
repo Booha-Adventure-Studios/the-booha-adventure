@@ -4,8 +4,9 @@
      GrimmerglenDaydream.has(type)
        .play({ type, tier: 'start'|'case'|'deep', from: steps already done (0 to 2), tune() -> the garden's music now, rooms, booha, dance,
                onStep() when a step is done, kept() -> are all three saved?, count() -> [daydreams back, all of them], finale: only the last dance,
-               canMake() -> is the Daydream maker open?, maker: { room, saved, keep } plays only the maker (js/grimmerglen-maker.js) }) -> 'done' | 'left' | 'make' (now open the maker) | 'failed' (nothing was played)
+               canMake() -> is the Daydream maker open?, maker: { room, saved, keep } plays only the maker (js/grimmerglen-maker.js), welcome: only her welcome }) -> 'done' | 'left' | 'make' (now open the maker) | 'failed' (the pictures did not come)
    Starter taps the lost words and types two short ones it can see; Case types them; Deep types them and hears no words first.
+   Without her voice (offline) every line stands on the screen long enough to read.
    No button can cut her off: while she speaks, and during the dance, the buttons wait. */
 (function (root) {
   'use strict';
@@ -13,6 +14,8 @@
   const wait = ms => new Promise(r => setTimeout(r, ms)), pickOne = a => a[Math.floor(Math.random() * a.length)];
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const has = type => !!(STORIES && STORIES.MEMORIES[type] && root.GrimmerglenActs && root.GrimmerglenActs[type] && root.GrimmerglenTasks && root.GrimmerglenSound && root.BoohaKeys);
+  /* What she tells after a daydream, once: before and now are how many are back. A practice, or a step that was not saved, changes nothing, so she says nothing. */
+  const news = (before, now, all, canMake) => (now <= before ? '' : now >= all ? 'finale' : now === 4 ? 'half' : now === 2 && canMake ? 'make-open' : '');
   let met = false, open = null; const NONE = { transform: 'none' };
 
   /* Pictures. The ones listed under TRIM have wide empty edges: cut once, in memory. */
@@ -64,7 +67,7 @@
   const el = document.createElement('div'); el.id = 'grimmerglen-daydream'; el.innerHTML = PAGE; document.body.appendChild(el);
   const parts = {}; el.querySelectorAll('[data-id]').forEach(e => { parts[e.dataset.id] = e; }); parts.view = el.querySelector('.view'); parts.room = el; const $ = id => parts[id];
   TRIM.booha = o.booha; o.dance.forEach((src, i) => { TRIM['bd' + (i + 1)] = src; });
-  const heard = [], listen = (type, fn) => { root.addEventListener(type, fn); heard.push([type, fn]); };
+  const before = o.count()[0], heard = [], listen = (type, fn) => { root.addEventListener(type, fn); heard.push([type, fn]); };
   const WAYS = {}; for (let i = 1; i <= GARDEN; i++) { const id = 'room_0' + i; WAYS[id] = {}; o.rooms[id].exits.forEach(e => { if (Number(e.to.slice(-2)) <= GARDEN) WAYS[id][e.dir] = [e.to, e.x, e.y]; }); }
   let over = false, busyShow = false;
   let turn = 0;                                   // goes up when he leaves: everything older stops quietly
@@ -248,7 +251,7 @@
     keysOn(false); $('hint').hidden = true; show('Listen. Then tap her words in order.'); small('よく きいて、じゅんばんに タップしてね。'); { const v = Sound.say('order'); show(LINES.order[0], LINES.order[1], v.sec); small('よく きいて、じゅんばんに タップしてね。'); face(2); await live(v.done, t); }
     const slots = () => { cap.innerHTML = ''; words = p.map((x, j) => { const e = document.createElement('span'); e.className = 'slot'; e.style.minWidth = x.text.length * .5 + 'em'; e.innerHTML = '&nbsp;'; cap.append(e, ' '); return e; }); cap.appendChild(document.createElement('small')); fit(); };
     const mark = () => words.forEach((e, j) => { e.className = 'slot' + (j < i ? ' done' : j === i ? ' now' : ''); if (j < i) e.textContent = p[j].text; });
-    const hear = async () => { busy = true; face(2); const v = Sound.say(V('whole')); await live(v.done, t); busy = false; face(1); };
+    const hear = async () => { busy = true; face(2); const mute = !Sound.has(V('whole')), v = Sound.say(V('whole')); if (mute) show(s.t); await live(v.done, t); if (mute) { slots(); mark(); } busy = false; face(1); };
     slots(); mark(); const box2 = $('words'); box2.innerHTML = ''; box2.classList.add('low');
     let mixed = shuffle(p); if (mixed.every((x, j) => x === p[j])) mixed.reverse();
     mixed.forEach(x => { const b = document.createElement('button'); b.className = 'tile'; b.textContent = x.bare; b.dataset.k = x.k; b.onclick = () => {
@@ -277,7 +280,7 @@
     clearInterval(lit); await tell('type-whole', t);
     const slots = () => { cap.innerHTML = ''; cap.classList.add('on'); words = all.map((w, j) => { const e = document.createElement('span'); e.className = 'slot'; e.style.minWidth = level === 'starter' ? plain[j].length * .56 + .3 + 'em' : '1.9em'; e.innerHTML = '&nbsp;'; cap.append(e, ' '); return e; }); cap.appendChild(document.createElement('small')); fit(); };
     const draw = () => words.forEach((e, j) => { e.className = 'slot' + (j < i ? ' done' : j === i ? ' now' : ''); if (j < i) e.textContent = all[j]; else if (j === i) { const g = miss > 2 ? plain[j] : miss > 1 ? plain[j][0] : ''; e.innerHTML = (g ? `<span class="ghost">${g}</span>` : '') + '<span class="typed"></span><i class="caret"></i>'; e.querySelector('.typed').textContent = typed; } });
-    const hear = async () => { busy = true; keysOn(true, true); face(2); const v = Sound.say(level + '-whole'); await live(v.done, t); busy = false; face(1); keysOn(true); };
+    const hear = async () => { busy = true; keysOn(true, true); face(2); const mute = !Sound.has(V('whole')), v = Sound.say(V('whole')); if (mute) show(s.t); await live(v.done, t); if (mute) { slots(); draw(); } busy = false; face(1); keysOn(true); };
     slots(); draw(); const ps = pieces(); $('words').innerHTML = ''; shuffle(ps).forEach(x => { const e = document.createElement('span'); e.textContent = x.bare; e.dataset.k = x.k; $('words').appendChild(e); });
     const ends = []; ps.reduce((a, x) => { a += split(x.text).length; ends.push(a); return a; }, 0); ear(async () => { if (busy) return; await hear(); });
     type = k => {
@@ -297,8 +300,8 @@
     for (let n = 0; n < 2; n++) { const v = Sound.say(V(n ? 'action' : 'thing')), w = /\[(.+?)\]/.exec(d.steps[n].t)[1]; show(d.steps[n].t, d.steps[n].full, v.sec, { whole: true }); const act = ACT[w.toLowerCase()](); await live(v.done, t); await live(act, t); await live(wait(250), t); }
     { const v = Sound.say(V('whole')); show(d.whole.t, d.whole.at, v.sec); const act = WHOLE[level](); await live(v.done, t); await live(act, t); }
     { const v = Sound.say(V('thanks')); show(d.thanks.t, d.thanks.at, v.sec); face(4); hop('m', 2, 10); await live(v.done, t); }
-    await live(wait(500), t); cap.classList.remove('on'); fit(); ['t', 'h1', 'h2', 'h3', 'x'].forEach(drop); o.kept(); const [back, all] = o.count(); if (back >= all) { await finale(t); return; }
-    await dance(level, t); Sound.music(o.tune(), .8); if (back === 4) { $('night').classList.remove('on'); await tell('half', t, { face: 4 }); cap.classList.remove('on'); } busyShow = false; if (back === 2 && o.canMake()) { $('night').classList.remove('on'); await tell('make-open', t, { face: 4 }); cap.classList.remove('on'); } endCard();
+    await live(wait(500), t); cap.classList.remove('on'); fit(); ['t', 'h1', 'h2', 'h3', 'x'].forEach(drop); o.kept(); const [back, all] = o.count(), say = news(before, back, all, o.canMake()); if (say === 'finale') { await finale(t); return; }
+    await dance(level, t); Sound.music(o.tune(), .8); if (say) { $('night').classList.remove('on'); await tell(say, t, { face: 4 }); cap.classList.remove('on'); } busyShow = false; endCard();
   }
   /* The dance, about 20 seconds: everyone steps on the beat, each has a turn in front, then all together. */
   async function dance(level, t) {
@@ -335,6 +338,20 @@
     if (shown) burst(shown); stand('m', 0); for (let i = 0; i < 4; i++) { row.forEach(([id, name], j) => { pose(id, look(id, name, i + j)); hop(id, 1, 16); const [x, y] = mid(id); spark(x, y, 12, 1.6); }); await live(wait(460), t); }
     pose('m', 'mdd'); await live(wait(900), t); Sound.music(o.tune(), .8); busyShow = false; endCard(['Every daydream has its color back!', '8つの ばしょに ぜんぶ いろが もどったよ！']);
   }
+  /* Her welcome: the first time in Grimmerglen, or when she is asked for it again. About half a minute, and she says all of it. */
+  async function welcome(t) {
+    place('room_01', true); clear(); Sound.music(o.tune(), .6); await live(wait(400), t); const m = put('m', 'mwa', -46, .78); await live(wait(60), t); m.style.transition = 'left 1.6s linear,height .45s,bottom .45s,opacity .5s'; m.style.left = '30%'; for (let i = 0; i < 7; i++) { pose('m', i % 2 ? 'mwb' : 'mwa'); await live(wait(235), t); } m.style.transition = '';
+    const s = Math.min(innerWidth, innerHeight), dreams = [], more = (list, small) => list.forEach(([i, x, y, z]) => { const b = bubble(i, s * z, innerWidth * x, innerHeight * y, { small }); dreams.push(b); const [cx, cy] = [innerWidth * x, innerHeight * y]; spark(cx, cy, 14, 1); });
+    const line = async (name, f, ja, act) => { const [text, at] = LINES[name], v = Sound.say(name, {}); show(text, at, v.sec, { whole: true }); small(ja); face(f); hop('m', 1, 5); if (act) act(); await live(v.done, t); await live(wait(250), t); };
+    await line('hello', 4, 'あっ、こんにちは！ わたしを みつけたのね。');
+    await line('welcome', 2, 'ようこそ、グリマーグレンへ。ここは ひるゆめが たどりつく ばしょなの。', () => more([['room_03', .84, .34, .3], ['pillow', .1, .3, .2]], false));
+    await line('arrive', 1, 'どうしてかは、だれも しらない。つぎつぎと やってくるの。', () => { more([['room_08', .66, .3, .2], ['cup', .93, .48, .15]], false); setTimeout(() => { if (t === turn) more([['room_09', .13, .62, .24], ['ball', .3, .3, .12], ['room_06', .72, .6, .17]], false); }, 1700); });
+    await line('name', 3, 'わたしは マリエッタ。なまえも マリエッタ、いきものの しゅるいも マリエッタ。おもしろいでしょ？');
+    await line('safe', 4, 'ここには こわい ものは ないよ。たぶんね！', () => { put('b', 'booha', 78, .4); birth('b'); breathe('b'); });
+    await line('words', 5, 'ひるゆめは ぜんぶ おぼえているの。でも ときどき、ことばが ぬけおちちゃう。', () => setTimeout(() => { if (t === turn && words.length > 5) { const e = words[words.length - 4]; letters(e, e.textContent); Sound.play('fall', .5); } }, 3200));
+    await line('wibble', 2, 'ことばを なくすと「wibble」って いうの。ほんとうの ことばを さがしてね！');
+    await line('ask', 1, 'てつだって くれる？'); hop('b', 2, 14); met = true; dreams.forEach(burst); await live(wait(500), t);
+  }
   function endCard(saved = M.saved) {
     $('said').textContent = saved[0]; $('said-ja').textContent = o.kept() ? saved[1] : 'きろく できなかったよ。もういちど ためしてね。'; $('end').classList.add('on');
     $('done').onclick = () => close('done'); $('make').hidden = !o.canMake(); $('make').onclick = () => close('make');
@@ -355,7 +372,7 @@
     const s = Math.min(innerWidth, innerHeight); const float = [['pillow', .3, .32, .1], ['cup', .9, .22, .1], ['bear', .58, .26, .13], ['ball', .78, .44, .09]].map(([i, x, y, z]) => bubble(i, s * z * 1.7, innerWidth * x, innerHeight * y, { small: true }));
     await live(wait(800), t);
     if (!met) { met = true; await tell('hello', t, { face: 4 }); await tell('wibble', t); } else await tell('next', t, { face: 2 });
-    const d = D; const clue = async text => { face(1); const v = Sound.say(V('clue')); if (text) show(d.clue, d.clueAt, v.sec); else { show('Listen. Where was she?'); small('よく きいて。どこに いた？'); } await live(v.done, t); };
+    const d = D; const clue = async asked => { const text = asked || !Sound.has(V('clue')); face(1); const v = Sound.say(V('clue')); if (text) show(d.clue, d.clueAt, v.sec); else { show('Listen. Where was she?'); small('よく きいて。どこに いた？'); } await live(v.done, t); };
     await clue(level === 'starter'); float.forEach(b => b.remove()); face(1);
     show(level === 'starter' ? d.clue : 'Where was she?'); small('どこに いたのかな？ えらんでね。');
     const size = Math.min(innerWidth * .2, innerHeight * .4); let ok; const found = new Promise(r => { ok = r; }); let busy = false;
@@ -418,12 +435,14 @@
   $('back').onclick = () => { if (busyShow || Sound.talking()) return; close('left'); };
   async function run() {
     const mine = n => { const who = /^([a-z]+)[12AB]$/.exec(n); return !who || ![...DANCERS, 'bryan'].includes(who[1]) || M.cast.includes(who[1]); };      // only the friends of this memory
-    const t = turn, K = o.maker && forMaker(), loads = [Sound.load(memory, level), ...Object.keys(TRIM).filter(mine).map(n => trim(n, TRIM[n])), ...Object.keys(FILES).filter(n => mine(n) && !/^(room_(0[2-9]|1)|p_)/.test(n)).map(n => fetched(FILES[n])), fetched(pic(M.room)), ...(o.finale ? [Sound.prepare('whole')] : []), ...(o.maker ? [root.GrimmerglenMaker.ready(K)] : [])];
-    let ready = false; try { ready = (await Promise.race([Promise.all(loads), wait(30000).then(() => [false])]))[0] || !!o.maker; } catch (e) { console.warn('[grimmerglen] the daydream did not load:', e && e.message); }
-    if (over) return; if (!ready) { close('failed'); return; }
+    const t = turn, K = o.maker && forMaker(), hers = Sound.load(memory, level).catch(() => false), loads = [...Object.keys(TRIM).filter(mine).map(n => trim(n, TRIM[n])), ...Object.keys(FILES).filter(n => mine(n) && !/^(room_(0[2-9]|1)|p_)/.test(n)).map(n => fetched(FILES[n])), fetched(pic(M.room)), ...(o.finale ? [Sound.prepare('whole')] : []), ...(o.maker ? [root.GrimmerglenMaker.ready(K)] : [])];
+    let ready = false, voice = true; try { await Promise.race([Promise.all(loads), wait(30000).then(() => { throw new Error('too slow'); })]); voice = await Promise.race([hers, wait(12000).then(() => false)]); ready = true; } catch (e) { console.warn('[grimmerglen] the daydream did not load:', e && e.message); }
+    if (over) return; if (!ready) { $('veil').firstChild.innerHTML = 'The daydream did not come. Try again later!<small lang="ja">ひるゆめが こなかったよ。あとで もういちど ためしてね。</small>'; await wait(3200); close('failed'); return; }
+    if (!voice && !o.maker) { $('veil').firstChild.innerHTML = 'No voice right now. Read her words!<small lang="ja">いまは こえが でないよ。もじを よんでね。</small>'; await wait(2600); if (over) return; }
     await Sound.awake(); $('boo').firstChild.src = pic('booha'); $('veil').classList.add('off'); setTimeout(() => { $('veil').hidden = true; }, 600);
     const score = { first: 0, silly: 0, pops: 0, hints: 0, slips: 0, told: {} };
     try {
+      if (o.welcome) { await welcome(t); close('done'); return; }
       if (o.finale) { met = true; await finale(t); return; }
       if (o.maker) { met = true; Sound.music('bed', .6); close(await root.GrimmerglenMaker.run(K, t, o.maker)); return; }
       if (from) await again_(t); else await garden(level, t);
@@ -439,5 +458,5 @@
   listen('resize', () => { fit(); pin(); }); fit(); place('room_01', true); requestAnimationFrame(frame); run();
   if (o.look) o.look(() => ({ here, missing: cap.querySelectorAll('.slot:not(.done)').length, task: tasking, hold: !!press, bx: at(walker.x, walker.y), words: layer.querySelectorAll('.wd').length, still: !!layer.querySelector('.nap.still'), walking: walker.on, items: items.map(i => at(i.x, i.y)), typing: !!type, talking: Sound.talking(), WAYS }));
   }
-  root.GrimmerglenDaydream = Object.freeze({ has, play });
+  root.GrimmerglenDaydream = Object.freeze({ has, play, news });
 })(typeof window !== 'undefined' ? window : globalThis);

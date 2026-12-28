@@ -228,10 +228,20 @@
     .achievement.locked .achievement-icon { background: #f1e4f7; color: #c9b6d9; border: 3px dashed #d9c7e6; box-shadow: none; transform: none; }
     .achievement.locked strong, .achievement.locked small { color: var(--faint); }
 
+    .dreams { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .dream { text-align: center; }
+    .dream p { margin: 8px 0 0; font-size: 14px; font-weight: 700; line-height: 1.35; }
+    .dream-ball { position: relative; width: min(150px, 100%); margin: 0 auto; border: 3px solid #fff; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 2px #ffd3e8, 0 8px 20px rgba(106,75,179,.25); }
+    .dream-ball::before { content: ''; display: block; padding-top: 100%; }
+    .dream-ball img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+    .dream-ball .dream-who { left: 17%; top: 24%; width: 66%; height: 74%; object-fit: contain; object-position: 50% 100%; }
+    .dreams-empty { grid-column: 1 / -1; margin: 0; padding: 16px; border: 2px dashed #ffb6d9; border-radius: 18px; text-align: center; font-size: 14px; }
+
     .footer-note { margin: 0; text-align: center; font-size: 11px; line-height: 1.7; color: var(--muted); }
 
     @media (min-width: 640px) {
       .memories { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .dreams { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
     @media (max-width: 360px) {
       .pn-orb { width: 44px; height: 44px; }
@@ -266,7 +276,7 @@
     </nav>
 
     <section class="hero" aria-labelledby="page-title">
-      <div class="mascot"><img src="assets/img/grimmerglen/marietta/marietta_04.webp" alt="Pastel horned chipmunk Marietta waving" width="200" height="200" decoding="async"></div>
+      <div class="mascot"><img src="assets/img/grimmerglen/marietta/marietta_dance_a.webp" alt="Pastel horned chipmunk Marietta waving" width="214" height="200" decoding="async"></div>
       <div class="eyebrow">GRIMMERGLEN · MEMORIES THAT WOBBLE</div>
       <h1 id="page-title"><span class="jp">グリマーグレン</span><span class="en-only" hidden>Grimmerglen</span></h1>
       <p class="hero-copy">Marietta remembers the feeling,<br>but not always the thing.<span class="jp-line jp">マリエッタは きもちは おぼえている。でも ものを わすれちゃう。</span></p>
@@ -283,18 +293,23 @@
     <section id="weekly-progress" class="weekly-hunt" aria-labelledby="weekly-hunt-heading" aria-live="polite"></section>
 
     <section class="section" aria-labelledby="memories-title">
-      <div class="section-head"><div><span class="kick">THE MEMORY OBJECTS · three items per memory · fresh weekly</span><h2 class="h2" id="memories-title">こんしゅうの おもいで</h2></div></div>
+      <div class="section-head"><div><span class="kick">MARIETTA'S MEMORIES · three words or parts each · fresh weekly</span><h2 class="h2" id="memories-title">こんしゅうの おもいで</h2></div></div>
       <div class="memories" id="memories" aria-live="polite"></div>
     </section>
 
+    <section class="section" aria-labelledby="dreams-title">
+      <div class="section-head"><div><span class="kick">MY DAYDREAMS · THIS WEEK</span><h2 class="h2" id="dreams-title"><span class="jp">わたしの ひるゆめ</span><span class="en-only" hidden>My daydreams</span></h2></div></div>
+      <div class="dreams" id="dreams" aria-live="polite"></div>
+    </section>
+
     <section class="section" aria-labelledby="rule-title">
-      <div class="section-head"><div><span class="kick">MARIETTA'S RULE FOR REMEMBERING</span><h2 class="h2" id="rule-title">3かい もどすと おもいだす</h2></div></div>
+      <div class="section-head"><div><span class="kick">MARIETTA'S RULE FOR REMEMBERING</span><h2 class="h2" id="rule-title">3つ もどすと おもいだす</h2></div></div>
       <div class="rule-steps">
-        <div class="rule-step"><span class="h" aria-hidden="true">♥♡♡</span><b>1st return</b><span class="s">friendly helpers</span><span class="jp">ヒント いっぱい</span></div>
-        <div class="rule-step"><span class="h" aria-hidden="true">♥♥♡</span><b>2nd return</b><span class="s">fewer helpers</span><span class="jp">ヒント すこし</span></div>
-        <div class="rule-step"><span class="h" aria-hidden="true">♥♥♥</span><b>3rd return</b><span class="s">on your own!</span><span class="jp">じぶんで かこう</span></div>
+        <div class="rule-step"><span class="h" aria-hidden="true">♥♡♡</span><b>The lost word</b><span class="s">who or where?</span><span class="jp">なくした ことば</span></div>
+        <div class="rule-step"><span class="h" aria-hidden="true">♥♥♡</span><b>What happened</b><span class="s">what did they do?</span><span class="jp">なにを した？</span></div>
+        <div class="rule-step"><span class="h" aria-hidden="true">♥♥♥</span><b>The last part</b><span class="s">listen to it all</span><span class="jp">さいごの ぶん</span></div>
       </div>
-      <div class="rule-say"><span>“Listen to my story! Each time, my memory gets a little hazier.”<span class="jp-line jp">マリエッタの はなしを よく きいてね。</span></span><img src="assets/img/grimmerglen/marietta/marietta_05.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></div>
+      <div class="rule-say"><span>“When I lose a word, I say wibble. Help me find the real word!”<span class="jp-line jp">ことばを なくすと「wibble」って いうの。ほんとうの ことばを さがしてね！</span></span><img src="assets/img/grimmerglen/marietta/marietta_lost.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></div>
     </section>
 
     <section class="section" aria-labelledby="stats-title">
@@ -327,6 +342,8 @@
   <script src="./js/core/score-system.js"></script>
   <script src="./js/core/unlock-system.js"></script>
   <script src="./js/grimmerglen-data.js"></script>
+  <script src="./js/grimmerglen-stories.js"></script>
+  <script src="./js/grimmerglen-maker.js"></script>
   <script src="./js/booha-sfx.js"></script>
 <script src="./js/ui/world-portals.js"></script>
   <script>
@@ -538,7 +555,7 @@
           <div class="section-head"><div><span class="kick">This Week's Garden · ${esc(tierLabel)} · Fresh every Sunday</span><h2 class="h2" id="weekly-hunt-heading">こんしゅうの にわ</h2></div><span class="sec-num">${found}<small> / ${totalSlots}</small></span></div>
           <div class="blooms" aria-hidden="true">${Array.from({ length: totalSlots }, (_, i) => `<span class="${i < found ? 'on' : ''}">✿</span>`).join('')}</div>
           <div class="weekly-hunt-progress"><progress max="${Math.max(totalSlots, 1)}" value="${found}" aria-label="${found} of ${totalSlots} clues returned this week"></progress><span class="weekly-hunt-count">${found} / ${totalSlots}</span></div>
-          <p class="weekly-hunt-copy">Find three items for each memory in the ${esc(tierLabel)} tier this week. Your lifetime memory jar below stays saved.<span class="jp-line jp">こんしゅうは おもいで ひとつに てがかりを 3つずつ。</span></p>
+          <p class="weekly-hunt-copy">Each memory has three parts to bring back in the ${esc(tierLabel)} tier this week. Your lifetime memory jar below stays saved.<span class="jp-line jp">こんしゅうは おもいで ひとつに 3つずつ もどそう。</span></p>
           <p class="weekly-hunt-legend">${remaining ? `${remaining} clue return${remaining === 1 ? '' : 's'} available this week.` : 'Every clue return completed this week!'}</p>`;
       }
 
@@ -592,9 +609,7 @@
       function openMemory(type, trigger) {
         const currentTier = selectedWeeklyTier();
         const index = (DATA.objectTypes || []).indexOf(type);
-        const tierMemory = DATA.tierMemories?.[type]?.[currentTier] || {};
-        const story = tierMemory.story?.en || DATA.stories?.[type]?.en || 'A little memory is waiting.';
-        const storyJP = tierMemory.story?.jp || DATA.stories?.[type]?.jp || '';
+        const memory = memoryStory(type, currentTier);
         const name = labels[type] || [type, type];
         const weeklyFound = weeklyFoundFor(type);
         const found = foundFor(type);
@@ -610,8 +625,8 @@
               <div class="hearts" aria-label="This week: ${weeklyFound} of 3 returned">${[0, 1, 2].map(i => `<span class="${i < weeklyFound ? 'on' : ''}">${i < weeklyFound ? '♥' : '♡'}</span>`).join('')}</div>
             </div>
           </div>
-          <div class="say"><img src="assets/img/grimmerglen/marietta/marietta_02.webp" alt="Marietta" width="74" height="74"><div class="bubble">“${esc(story)}”${storyJP ? `<span class="jp-line jp">${esc(storyJP)}</span>` : ''}</div></div>
-          ${tierMemory.target ? `<div class="written"><span class="k">MEMORY WRITTEN DOWN<span class="jp"> · かいた おもいで</span></span><p>${esc(tierMemory.target)}</p>${tierMemory.jp ? `<span class="jp-line jp">${esc(tierMemory.jp)}</span>` : ''}</div>` : ''}
+          <div class="say"><img src="assets/img/grimmerglen/marietta/marietta_idle.webp" alt="Marietta" width="79" height="74"><div class="bubble">“${esc(memory.text)}”</div></div>
+          ${memory.words.length ? `<div class="written"><span class="k">WORDS YOU FOUND<span class="jp"> · みつけた ことば</span></span>${memory.words.map(([en, jp]) => `<p>${esc(en)}<span class="jp"> · ${esc(jp)}</span></p>`).join('')}</div>` : ''}
           <p style="margin:0;font-size:12px;color:var(--muted)">Lifetime: ${found} of 3 returned<span class="jp"> · これまで ${found}/3</span></p>
           ${nextTier ? `<div class="next-tip"><b aria-hidden="true">✿</b><span>Try ${esc(MEMORY_TIER_META[nextTier].en)} — the story gets a little longer.<span class="jp-line jp" style="color:var(--mint-deep)">つぎは「${esc(MEMORY_TIER_META[nextTier].short)}」で もっと ながい おもいで！</span></span></div>` : ''}
           <button type="button" class="gsheet-close">とじる · Close</button>`;
@@ -625,6 +640,24 @@
       sheet.addEventListener('click', event => { if (event.target === sheet) closeSheet(); });
       document.addEventListener('keydown', event => { if (event.key === 'Escape' && !sheet.hidden) closeSheet(); });
 
+      // Marietta's story of a memory, all of it, and the two words she had lost (js/grimmerglen-stories.js).
+      function memoryStory(type, tier) {
+        const told = window.GrimmerglenStories?.MEMORIES?.[type]?.[tier === 'start' ? 'starter' : tier];
+        if (!told) return { text: 'A little memory is waiting.', words: [] };
+        const plain = line => line.replace(/\[(.+?)\]/, '$1');
+        return { text: [...told.steps.map(step => plain(step.t)), told.whole.t, told.thanks.t].join(' '), words: told.steps.map(step => [/\[(.+?)\]/.exec(step.t)[1], step.ja]) };
+      }
+
+      // The student's own daydreams of this week (js/grimmerglen-maker.js), one for each bubble in the garden.
+      function renderDreams() {
+        const maker = window.GrimmerglenMaker, kept = weeklyBucket().daydreams || {};
+        const list = maker ? maker.ROOMS.filter(room => maker.good(kept[room])) : [];
+        document.getElementById('dreams').innerHTML = list.length ? list.map(room => {
+          const dream = kept[room], who = dream.w === 'booha' ? DATA.dance?.booha?.[0] : dream.w === 'marietta' ? 'assets/img/grimmerglen/marietta/marietta_dance_a.webp' : `assets/img/grimmerglen/friends/${dream.w}_dance_a.webp`;
+          return `<article class="dream"><div class="dream-ball"><img class="dream-place" src="assets/img/grimmerglen/places/${esc(dream.p)}.webp" alt="" loading="lazy" decoding="async"><img class="dream-who" src="${esc(who)}" alt="" loading="lazy" decoding="async"></div><p>${esc(maker.text(dream))}</p></article>`;
+        }).join('') : `<p class="dreams-empty">No daydreams yet. Bring back two memories, then make your own!<span class="jp-line jp">おもいでを 2つ もどすと、じぶんの ひるゆめを つくれるよ。</span></p>`;
+      }
+
       function renderMemories() {
         if (!memoryQuestAccepted()) {
           document.getElementById('memories').innerHTML = `<div class="memory-locked-state" role="status"><div class="locked-slots" aria-hidden="true"><span>?</span><span>?</span><span>?</span><span>?</span></div><h3>Memory clues are tucked away</h3><p>Accept Marietta’s memory quest in Grimmerglen to reveal them.<span class="jp-line jp">マリエッタの クエストを うけると、てがかりが みえるよ。</span></p></div>`;
@@ -635,11 +668,9 @@
         document.getElementById('memories').innerHTML = (DATA.objectTypes || []).map((type, index) => {
           const found = foundFor(type); const name = labels[type] || [type,type];
           const weeklyFound = weeklyFoundFor(type);
-          const tierStory = DATA.tierMemories?.[type]?.[currentTier]?.story;
-          const story = DATA.tierMemories?.[type]?.[currentTier]?.story?.en || DATA.stories?.[type]?.en || 'A little memory is waiting.';
           const canReview = weeklyFound >= 3 || found >= 3;
           const tag = weeklyFound >= 3 ? '<span class="memory-tag">おもいだした ✓</span>' : active === type ? '<span class="memory-tag">さがしてる!</span>' : '';
-          return `<article class="memory-card${weeklyFound >= 3 ? ' weekly-complete' : ''}${found >= 3 ? ' has-lifetime-memory' : ''}${active === type ? ' active' : ''}" data-found="${weeklyFound > 0}" data-reviewable="${canReview}" data-story-ready="${tierStory || story ? 'true' : 'false'}" style="--memory-color:${colors[index % colors.length]}">
+          return `<article class="memory-card${weeklyFound >= 3 ? ' weekly-complete' : ''}${found >= 3 ? ' has-lifetime-memory' : ''}${active === type ? ' active' : ''}" data-found="${weeklyFound > 0}" data-reviewable="${canReview}" data-story-ready="${memoryStory(type, currentTier).words.length ? 'true' : 'false'}" style="--memory-color:${colors[index % colors.length]}">
             ${tag}
             <div class="memory-photo"><img class="memory-art" src="${esc(DATA.collectibles?.[type] || '')}" alt="${esc(name[0])}" loading="lazy" decoding="async"></div>
             <h3 class="memory-name">${esc(name[0])}</h3><p class="memory-kana jp">${esc(name[1])}</p>
@@ -665,7 +696,7 @@
         }).join('');
       }
 
-      function render() { renderWorldStatus(); renderWorldBack(); renderMemoryTierSelector(); renderWeeklyProgress(); renderMemories(); renderJar(); renderStats(); renderAchievements(); syncJpToggle(); }
+      function render() { renderWorldStatus(); renderWorldBack(); renderMemoryTierSelector(); renderWeeklyProgress(); renderMemories(); renderDreams(); renderJar(); renderStats(); renderAchievements(); syncJpToggle(); }
       document.addEventListener('pointerdown', event => { if (event.target.closest('a,button')) clickTone(); }, { passive:true });
       ['booha:saved','booha:unlocked','booha:weeklyReset','booha:newWeek'].forEach(name => document.addEventListener(name, render));
       if (window.BOOHA_READY) render(); else document.addEventListener('booha:ready', render, { once:true });

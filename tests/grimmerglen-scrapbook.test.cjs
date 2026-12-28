@@ -40,7 +40,9 @@ for (const page of ['profile.html', 'adventure-profile.html', 'utsuroba-profile.
 // ── Grimmerglen page ───────────────────────────────────────────────────────
 const gg = read('grimmerglen-profile.html');
 assert.match(gg, /grimmerglen-profile-background-web\.webp/, 'the hero must use the Grimmerglen background');
-assert.match(gg, /marietta\/marietta_04\.webp/, 'Marietta stays in the center of the hero');
+assert.match(gg, /marietta\/marietta_dance_a\.webp/, 'Marietta stays in the center of the hero');
+assert.match(gg, /renderMemories\(\); renderDreams\(\);/, 'the daydreams of the week are drawn with the memories');
+assert.match(gg, /js\/grimmerglen-stories\.js[\s\S]*js\/grimmerglen-maker\.js/, 'it reads the same stories and daydreams as the garden');
 assert.doesNotMatch(gg, /booha_grimmerglen/, 'the Booha cat is not on the profile');
 assert.match(gg, /id="jp-toggle"/, 'the Japanese toggle is present');
 assert.match(gg, /localStorage\.setItem\('booha_utsu_jp'/, 'the Japanese choice is shared with the other worlds');

@@ -29,7 +29,7 @@ assert(performanceCore.includes('promotionAllowed'), 'shared monitor must protec
 assert(worldSources.karasuki.includes('updatePerfTier(now, !state.transitioning)'), 'Karasuki transitions must remain telemetry-only for tier decisions');
 assert(worldSources.utsuroba.includes('updatePerfTier(now, !state.transitioning && !state.celebrating)'), 'Utsuroba transitions and celebrations must remain telemetry-only for tier decisions');
 assert(worldSources.muenba.includes('updateMuenbaPerfTier(now, !state.transitioning && !state.celebrating)'), 'Muenba transitions and celebrations must remain telemetry-only for tier decisions');
-assert(worldSources.grimmerglen.includes('updatePerfTier(now, !state.transitioning && !state.celebrating)'), 'Grimmerglen transitions and celebrations must remain telemetry-only for tier decisions');
+assert(worldSources.grimmerglen.includes('updatePerfTier(now, !state.transitioning)'), 'Grimmerglen transitions must remain telemetry-only for tier decisions');
 assert(fs.existsSync(path.join(root, 'PERFORMANCE-BUDGETS.md')), 'performance budgets must be documented');
 
 console.log('Shared performance runtime audit passed: all four worlds use rolling monitoring, modal/visibility exclusion, 30fps low scheduling, and the developer overlay.');

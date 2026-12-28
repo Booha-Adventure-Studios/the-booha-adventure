@@ -235,13 +235,26 @@
     close: ['So close! Look at the letters.'], petals: ['Oops! It fell apart. Try again.'],
     'yes-1': ["Yes! That's the word!"], 'yes-2': ['Oh! Of course!'], 'yes-3': ['You found it!'], also: ['That works, too! I like your word.'], remember: ['I remember!'],
   };
+  Object.assign(LINES, {                           // her welcome, the change, and goodbye
+    welcome: ['Welcome to Grimmerglen. This is where daydreams end up.'], arrive: ['Nobody knows why. They just arrive, one after another.'], name: ["I'm a Marietta. That's my name, and it's also what I am. Funny, right?"], safe: ['Nothing here can hurt you. Probably!'],
+    words: ['I remember every daydream. But sometimes a word falls out.'], ask: ['Will you help me?'], change: ['Grimmerglen changes everyone who comes in. Are you ready to be cute?'], bye: ['Goodbye! If you have a daydream, think of me.'],
+  });
   Object.assign(LINES, {                           // the Daydream maker
     'make-open': ["Now it's your turn. Make a daydream for me!"], 'make-who': ['Who is in your daydream?'], 'make-did': ['What did they do?'], 'make-where': ['Where were they?'], 'make-keep': ["I love it! I'll keep this one all week."], see: ['Ooh, I can see it!'],
   });
   const REACT = ['see', 'silly-1', 'silly-2', 'silly-3', 'close', 'petals', 'yes-1', 'yes-2', 'yes-3', 'also', 'remember'];
   const PARTS = ['clue', 'thing-lost', 'thing', 'action-lost', 'action', 'whole', 'thanks'];
   const guide = Object.keys(LINES).map(name => (REACT.includes(name) ? 'react/' : 'guide/') + name);
+  /* What a clip says, for the times her voice cannot come (offline): 'hello', 'ticket/case-whole' ... */
+  function textOf(name) {
+    if (LINES[name]) return LINES[name][0];
+    const [folder, part] = name.split('/'), memory = Object.values(MEMORIES).find(m => m.folder === folder); if (!memory || !part) return '';
+    const [level, what, lost] = part.split('-'), d = memory[level]; if (!d) return '';
+    if (what === 'clue') return d.clue; if (what === 'whole' || what === 'thanks') return d[what].t;
+    return d.steps[what === 'action' ? 1 : 0].t.replace(/\[(.+?)\]/, lost ? 'wibble' : '$1');
+  }
   root.GrimmerglenStories = Object.freeze({
+    textOf,
     MEMORIES, LINES,
     clips: (memory, level) => guide.concat(PARTS.map(part => `${MEMORIES[memory].folder}/${level}-${part}`)),
     clip: name => (LINES[name] ? (REACT.includes(name) ? 'react/' : 'guide/') + name : name),

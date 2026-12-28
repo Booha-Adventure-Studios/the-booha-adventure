@@ -31,7 +31,7 @@ assert.match(profile, /Each tier has its own 24-clue weekly track/,
   'profile must explain that the three weekly tracks are separate');
 assert.match(profile, /const currentTier = selectedWeeklyTier\(\);/,
   'memory cards must remain tied to the selected tier');
-assert.match(profile, /DATA\.tierMemories\?\.\[type\]\?\.\[currentTier\]/,
+assert.match(profile, /memoryStory\(type, currentTier\)/,
   'memory card stories must remain tied to the selected tier');
 assert.match(profile, /\.difficulty-option\[data-tier-state="complete"\]/,
   'completed tier buttons must receive distinct visual treatment');

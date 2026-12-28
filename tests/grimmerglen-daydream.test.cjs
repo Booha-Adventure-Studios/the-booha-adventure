@@ -73,13 +73,8 @@ vm.runInContext(read('js/grimmerglen-maker.js'), w);
   assert.ok(/\.talking \.side,.*\.talking \.hint,.*\.talking \.tile,.*pointer-events: none/.test(css), 'the buttons rest while she speaks');
   assert.ok(/world\.whole\) return;/.test(read('js/core/intro-player.js')) && /sting: 'grimmerglen', whole: true/.test(read('js/core/intro-config.js')), 'the intro is played to its end');
 
-  // the world: daydreams come first, and their things are not in the rooms
-  const target = world.slice(world.indexOf('  function isDaydream(type)'), world.indexOf('  function writeGrimmerglenCarriedObject('));
-  const next = (found, saved, off) => { let kept = saved; return new Function('DATA', 'window', 'getSelectedGrimmerglenTierProgress', 'getGrimmerglenObjectsProgress', 'writeGrimmerglenTierProgress', `let daydreamOff = ${!!off}, activeTargetTypeCache = null, activeTargetTypeCacheTier = null; ${target}; return getActiveGrimmerglenTargetType();`)(
-    { objectTypes: ['banner', 'ticket', 'ball'] }, { GrimmerglenDaydream: { has: t => t === 'ticket' } }, () => ({ tier: 'start', progress: { activeTargetType: kept } }), () => ({ banner: { found: found[0] }, ticket: { found: found[1] }, ball: { found: found[2] } }), p => { kept = p.activeTargetType; }); };
-  assert.strictEqual(next([0, 0, 0], null), 'ticket'); assert.strictEqual(next([0, 0, 0], 'ball'), 'ticket', 'a memory not begun yet makes way'); assert.strictEqual(next([0, 0, 1], 'ball'), 'ball', 'one half done is finished first');
-  assert.ok(['banner', 'ball'].includes(next([0, 3, 0], null))); assert.strictEqual(next([0, 0, 0], 'ball', true), 'ball', 'without her voice the older way goes on');
-  assert.ok(/placement\.room !== roomId \|\| isDaydream\(type\)\) return;/.test(world), 'nothing of a daydream lies in the rooms');
+  // how the world uses them is played in tests/grimmerglen-world.test.cjs
+  assert.ok(!/Sound\.say\((level|memory) \+/.test(play) && [...play.matchAll(/V\((kind \+ '-lost'|kind|'[a-z-]+'|n \? '[a-z]+' : '[a-z]+')\)/g)].length > 8, 'every line of a memory is asked for by its whole name');
   assert.strictEqual((play.match(/o\.onStep\(\)/g) || []).length, 3, 'a step is saved for each lost word (one place in the code) and for the last sentence, tapped or typed');
   assert.ok(/window\.GrimmerglenStories\?\.MEMORIES/.test(world) && /gone\.includes\(i\)/.test(sound) && /tone\(/.test(acts + sound), 'lost phrases are left out of the tune');
   console.log('grimmerglen-daydream: ok');

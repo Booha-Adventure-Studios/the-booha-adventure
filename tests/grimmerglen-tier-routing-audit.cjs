@@ -2,7 +2,7 @@
 'use strict';
 
 // Pass 3: the profile's selected tier must be the single source of truth for
-// live Grimmerglen stories, exercises, hunt slots, targets, and progress.
+// live Grimmerglen daydreams, targets, and progress.
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
@@ -33,15 +33,6 @@ assert.match(runtime, /selectedProgress\.objects = weeklyStored;/,
 assert.match(runtime, /selectedProgress\.objectSlots = weeklySlots;/,
   'completed returns must write selected-tier exact slots');
 
-const exerciseStart = runtime.indexOf('function renderMariettaMemoryExercise(');
-const exerciseEnd = runtime.indexOf('function renderMariettaMemoryReplay(', exerciseStart);
-assert(exerciseStart >= 0 && exerciseEnd > exerciseStart, 'memory exercise renderer must be present');
-const exercise = runtime.slice(exerciseStart, exerciseEnd);
-assert.match(exercise, /const tier = getSelectedGrimmerglenTier\(\);/,
-  'typing exercise tier must come from the saved selector');
-assert.match(exercise, /DATA\.memories\?\.\[object\.type\]\?\.\[tier\]/,
-  'typing exercise must load the selected tier content');
-
 assert.match(profile, /const selectedWeeklyTier = \(\) =>/,
   'profile must resolve the selected tier');
 assert.match(profile, /const weeklyTierBucket = \(\) =>/,
@@ -50,7 +41,7 @@ assert.match(profile, /weeklyTierBucket\(\)\.objects/,
   'profile counts must come from selected tier objects');
 assert.match(profile, /const currentTier = selectedWeeklyTier\(\);/,
   'profile cards must use the selected tier');
-assert.match(profile, /\[currentTier\]\?\.story/,
+assert.match(profile, /memoryStory\(type, currentTier\)/,
   'profile stories must use the selected tier');
 
 assert.match(saveFile, /activeTargetType: null, carriedObjectId: null/,
@@ -62,4 +53,4 @@ assert.match(syncClient, /for \(const tier of \['start', 'case', 'deep'\]\)/,
 assert.match(verify, /tests\/grimmerglen-tier-routing-audit\.cjs/,
   'verify.sh must run the Pass 3 tier-routing audit');
 
-console.log('Grimmerglen Pass 3 audit passed: saved tier selection routes live stories, typing, hunt state, completion, replay, profile progress, and sync visibility.');
+console.log('Grimmerglen Pass 3 audit passed: saved tier selection routes daydreams, targets, completion, profile progress, and sync visibility.');

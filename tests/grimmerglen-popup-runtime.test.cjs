@@ -50,12 +50,10 @@ const openPanel = new Function('deps', `
   const {
     mariettaPanel, performance, window, state,
     hasMariettaIntroBeenSeenThisWeek, renderMariettaQuestBriefing,
-    renderMariettaDialogue, finishMariettaIntroduction,
-    hasMariettaIntroEverBeenSeen, skipMariettaIntroduction
+    hasMariettaIntroEverBeenSeen
   } = deps;
   let mariettaPanelOpen = false;
   let mariettaPanelCooldown = 0;
-  let carriedObject = null;
   ${extractFunction(source, 'openMariettaPanel')}
   return { open: openMariettaPanel, isOpen: () => mariettaPanelOpen };
 `)({
@@ -65,10 +63,7 @@ const openPanel = new Function('deps', `
   state,
   hasMariettaIntroBeenSeenThisWeek: () => true,
   renderMariettaQuestBriefing: () => { dialogueRenders += 1; },
-  renderMariettaDialogue: () => { dialogueRenders += 1; },
-  finishMariettaIntroduction: () => {},
-  hasMariettaIntroEverBeenSeen: () => true,
-  skipMariettaIntroduction: () => {}
+  hasMariettaIntroEverBeenSeen: () => true
 });
 
 for (let i = 0; i < 10; i += 1) openPanel.open();

@@ -824,7 +824,6 @@ const CORE_ASSETS = [
   `${BASE}/js/akiya.js`,
   `${BASE}/js/utsu-sfx.js`,
   `${BASE}/js/grimmerglen-data.js`,
-  `${BASE}/js/grimmerglen-typing.js`,
   `${BASE}/js/grimmerglen-stories.js`,
   `${BASE}/js/grimmerglen-sound.js`,
   `${BASE}/js/grimmerglen-acts.js`,
