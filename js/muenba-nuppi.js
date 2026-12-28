@@ -41,6 +41,16 @@
   }
   function resetReplay() { root.clearTimeout(replayTimer); replayTimer = 0; replayUntil = 0; }
 
+  // His other lines come quietly while he says the first one, so the next is ready in time.
+  // What did not come is asked for again at a later line, not more than every 20 seconds.
+  let askedAt = -Infinity;
+  function fetchRest() {
+    const now = root.performance.now();
+    if (now - askedAt < 20000) return;
+    askedAt = now;
+    Sound.loadNuppi();
+  }
+
   async function speak(scene, words, mine, replay = false) {
     if (mine !== turn || (replay && (talking || root.performance.now() < replayUntil))) return;
     if (replay) {
@@ -54,6 +64,7 @@
       if (scene.clip && !Sound.heard(scene.clip)) {
         await Promise.race([Sound.loadNuppi(scene.clip), new Promise(r => root.setTimeout(r, 1500))]);
       }
+      if (!replay) fetchRest();
       if (mine !== turn) return;
       const seconds = scene.clip && Sound.heard(scene.clip) ? Sound.seconds(scene.clip) : 0;
       const each = Math.min(420, seconds * 850 / words.length || 110);

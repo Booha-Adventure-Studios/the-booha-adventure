@@ -144,6 +144,8 @@ const part = (src, from, to) => { const a = src.indexOf(from), b = src.indexOf(t
     // Cancelled at any moment: nothing waits for ever, and no piece of music stays behind.
     assert.ok(/function tidy\(\) \{\s+dropTakes\(\);/.test(play) && play.includes("endHunt = () => { off(); stop('over'); }") && play.includes("endWait = () => stop('over')") && play.includes('if (mine === run) takes.push(t); else t.drop();'));
     assert.ok(play.includes("if (score >= Math.max(1, take.notes.length * ENOUGH[Math.min(go, 2)]))"), 'the whole song needs a player');
+    // His own line first, then the others behind it; tapping "Listen again" fetches nothing.
+    const speech = part(read('js/muenba-nuppi.js'), '  async function speak(', '  async function show('); assert.ok(speech.indexOf('Sound.loadNuppi(scene.clip)') < speech.indexOf('if (!replay) fetchRest();') && speech.indexOf('fetchRest') < speech.indexOf('Sound.say(')); assert.ok(!speech.includes('await fetchRest'));
     // The game stands still behind these screens: one that is built but not shown is a freeze.
     assert.ok(part(world, '  function captureBox() {', '    return box;').includes("captureOverlay.classList.add('open')"));
     assert.ok(part(world, '  function renderCaptureReward() {', '    const box = captureBox();').includes('nuppiTalk.caught(ghost, reward.total, leaveCaptureForNuppi)'));
