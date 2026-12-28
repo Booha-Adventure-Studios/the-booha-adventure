@@ -10,7 +10,7 @@ const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'muenba.js'), 'u
 assert(source.includes('const GHOST_NOTICE_DELAY_MS = 2000;'), 'sight-angry ghosts must wait exactly two seconds before screaming');
 assert(source.includes('const JERK_NOTICE_DELAY_MS = 700;'), 'Jerk ghosts must react faster than ordinary sight-angry ghosts');
 assert(source.includes('const JERK_CHASE_SPEED = 1.55;'), 'Jerk ghosts must chase faster once angry');
-assert(source.includes('const GHOST_CARRY_CHASE_SPEED = 1.6;'), 'carrying-energy chases must use the urgent shared speed');
+assert(source.includes('const GHOST_CARRY_CHASE_SPEED = 2.2;'), 'carrying-energy chases must use the urgent shared speed');
 assert(source.includes("if (roleRules.alwaysAngry) return 'sight';"), 'jerk ghosts must use sight-triggered aggression');
 assert(source.includes('if (state.cemeteryAlert) return \'sight\';'), 'declining the next hint must leave every ghost sight-angry');
 assert(source.includes('state.cemeteryAlert = false;'), 'accepting the next hint must clear the cemetery alert');
@@ -28,7 +28,7 @@ assert(source.includes('if (carryingStolenEnergy) return \'sight\';'), 'carrying
 assert(source.includes("if (Number(readMuenbaWeekly().orbsPending) > 0) return null;"), 'carrying energy must clear capture eligibility until handoff');
 assert(source.includes("if (!carryingStolenEnergy && ghostId === target) return 'friendly';"), 'the assigned hunt ghost must stay quiet during an ordinary hunt');
 assert(!source.includes('muenbaGhostHostility'), 'ordinary non-target ghosts must not use a seeded random hostility split');
-assert(source.includes('chaseSpeed: carryingEnergy'), 'ghosts must remember the carried-energy chase speed');
+assert(source.includes('chaseSpeed: chaseSpeedFor(role, carryingEnergy),') && source.includes('if (carrying) return GHOST_CARRY_CHASE_SPEED + '), 'ghosts must remember the carried-energy chase speed');
 assert(source.includes("startGhostScream(activeGhost, performance.now(), 'carried-energy');"), 'carried-energy rooms must begin screaming immediately');
 assert(source.includes('if (g.carryingEnergy && !g.screaming)'), 'coming out of hiding with energy must re-arm every hostile chase immediately');
 assert(!source.includes("if (g.carryingEnergy && g.hostility === 'sight' && !g.screaming)"), 'energy re-entry must not depend on one hostility label');
@@ -38,10 +38,13 @@ assert(source.includes('carriedEnergyVignetteCanvas = document.createElement(\'c
 assert(source.includes('const returnTripActive = Number(readMuenbaWeekly().orbsPending) > 0'), 'carried-energy atmosphere must follow pending orbs');
 assert(source.includes('&& state.roomId !== MUENBA_NUPPI.roomId;'), 'room_01 must remain the safe visual reset during the return trip');
 assert(source.includes('atmosphereCtx.drawImage(carriedEnergyVignetteCanvas, 0, 0);'), 'carried-energy atmosphere must composite the cached vignette');
+assert(source.includes("const lastGhosts = () => band.ghosts.length >= (band.carrying ? 4 : 3);") && source.includes('* (lastGhosts() ? 1.7 : 1)'), 'the last two ghosts are faster and offer no Hide');
+assert(2.2 + .25 * 5 < 5.5 && 1.55 * 1.7 < 5.5, 'Booha can always outrun them');
+assert(source.includes('speed * state.speed / BASE_SPEED'), 'ghosts are as fast on a 120 Hz iPad as on an old one');
 assert(source.includes('moveGhostToward(g, state.x, state.y, g.chaseSpeed || GHOST_CHASE_SPEED);'), 'chasing must use the carried-energy speed when active');
 assert(source.includes("if (g.hostility === 'sight' && !g.screaming)"), 'sight-angry ghosts must use the delayed notice path');
 assert(source.includes("beginDangerEncounter(g.ghost, { allowHide: g.dangerCanHide === true });"), 'danger encounters must use the ghost role to decide whether hiding is allowed');
-assert(source.includes('dangerCanHide: !carryingEnergy && allowHide === true && encounterRules.dangerCanHide === true,'), 'danger sessions must enforce the role-based popup hide decision');
+assert(source.includes('dangerCanHide: !carryingEnergy && allowHide === true && encounterRules.dangerCanHide === true && !lastGhosts(),'), 'danger sessions must enforce the role-based popup hide decision');
 assert(source.includes("canHide: captureSession.dangerCanHide === true,") && fs.readFileSync(path.join(__dirname, '..', 'js', 'muenba-nuppi.js'), 'utf8').includes("x.canHide && go('Hide'"), 'main-ghost danger popups must offer Hide while jerk popups omit it');
 assert(source.includes('if (captureSession.dangerCanHide === true) {\n        actions.appendChild(captureButton(\'Hide and escape\''), 'danger rhythm popups must conditionally show Hide');
 assert(source.includes("if (!captureSession || !captureSession.danger || captureSession.dangerCanHide !== true) return;"), 'the Hide escape handler must reject angry touch encounters');

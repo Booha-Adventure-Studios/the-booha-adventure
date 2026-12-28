@@ -49,7 +49,7 @@ function page(files = false) {
   const { MUENBA_DATA } = (() => { const w = {}; w.window = w; vm.runInNewContext(read('js/muenba-data.js'), w); return w; })();
   // ── The tune, and one more player for every ghost ──────────────────────
   {
-    const p = page(), { tune, party, GHOSTS, BARS, TUNE } = p.M;
+    const p = page(), { tune, party, finale, planFor, partAt, GHOSTS, BARS, TUNE } = p.M;
     assert.strictEqual(TUNE.length * 2, BARS.length); assert.strictEqual(tune.STEPS % tune.PIECE, 0); assert.strictEqual(party.STEPS % party.PIECE, 0);
     TUNE.forEach((line, i) => line.forEach(([at]) => assert.ok(at >= 0 && at < 16, `line ${i + 1} stays in its two bars`)));
     assert.deepStrictEqual(Object.keys(GHOSTS).sort(), Array.from(MUENBA_DATA.ghosts, g => g.id).sort(), 'every ghost in the hunt has an instrument');
@@ -58,7 +58,14 @@ function page(files = false) {
     for (let size = 0; size <= 6; size++) { const n = count(size, all); assert.ok(n > last, `size ${size}: a bigger band`); last = n; }
     assert.notStrictEqual(count(2, ['tinklet']), count(2, ['twiddle']), 'who came first decides who plays');
     assert.strictEqual(count(3, ['tinklet', 'stranger']), count(2, ['tinklet']), 'a ghost without an instrument is quiet, not an error');
-    p.booked.length = 0; for (let n = 0; n < party.STEPS; n++) party.step(kit, n, n); assert.ok(p.booked.length > 100);
+    // The show: the parts fill the music exactly, and everyone who is home has a solo, the newest last.
+    for (let n = 0; n <= 5; n++) {
+      const ids = all.slice(0, n), parts = planFor(ids), stage = n >= 5 ? finale : party, bars = parts.reduce((sum, x) => { assert.strictEqual(x.from, sum); assert.ok(x.bars > 0); return sum + x.bars; }, 0);
+      assert.strictEqual(bars * stage.BAR, stage.STEPS, `${n} ghosts`); assert.strictEqual(stage.STEPS % stage.PIECE, 0);
+      assert.deepStrictEqual(Array.from(parts.filter(x => x.what === 'solo'), x => x.who), ids); assert.strictEqual(partAt(parts, bars - .1).what, 'bow');
+      p.M.follow({ ghosts: () => ids }); for (let bar = 0; bar < bars; bar++) { p.booked.length = 0; for (let i = 0; i < 8; i++) stage.step(kit, bar * 8 + i, i); assert.ok(p.booked.length > 5, `${n} ghosts, bar ${bar + 1} is heard`); }
+    }
+    assert.ok(planFor(all).some(x => x.what === 'epic'));
   }
   // ── In the world: the heart alone on the way back, the party, the hits ─
   {
@@ -68,8 +75,8 @@ function page(files = false) {
     assert.strictEqual(p.M.state().playing, true); assert.strictEqual(p.M.state().players, 2);
     carrying = true; assert.strictEqual(p.M.state().players, 0, 'only the heart');
     carrying = false; ghosts = ['nibsy', 'fuzzle']; assert.strictEqual(p.M.state().players, 3);
-    p.M.dance(true); p.wait(300); assert.strictEqual(p.M.state().playing, false, 'the party plays instead of the cemetery');
-    p.booked.length = 0; p.wait(1200); assert.ok(p.booked.length > 20, 'and it is heard');
+    p.M.dance(true); p.wait(300); assert.strictEqual(p.M.state().playing, false, 'the party plays instead of the cemetery'); assert.ok(p.M.danceAt() < 1, 'from the top');
+    p.booked.length = 0; p.wait(2600); assert.ok(p.booked.length > 20, 'and it is heard');
     p.M.dance(false); p.wait(300); assert.strictEqual(p.M.state().playing, true);
     loud = 0; p.wait(300); assert.strictEqual(p.M.state().playing, false, 'silent in a rhythm round');
     for (const run of [1, 2, 6, 40, 0, undefined]) { p.booked.length = 0; assert.strictEqual(p.M.hit(run), true, `run ${run}`); assert.ok(p.booked.length > 0, 'a hit is heard even then'); }
@@ -82,7 +89,7 @@ function page(files = false) {
     p.M.play(); await p.settle();
     assert.strictEqual(p.M.state().how, 'files'); assert.strictEqual(p.M.state().file.size, 1);
     const before = p.players.length; assert.strictEqual(p.M.hit(1), true); await flush(); assert.strictEqual(p.players.length, before + 1);
-    p.M.dance(true); await p.settle(4); assert.strictEqual(p.players.filter(h => h.o.loop && !h.stopped).length, 1, 'one band at a time');
+    p.M.follow({ ghosts: () => ['nibsy'] }); p.M.prepareDance(); await p.settle(4); const ready = p.made.length; p.M.dance(true); await p.settle(4); assert.ok(p.M.danceAt() !== null); assert.strictEqual(p.made.length, ready, 'made before it is needed'); assert.strictEqual(p.players.filter(h => h.o.loop && !h.stopped).length, 1, 'one band at a time');
     p.M.dance(false); p.M.park();
     // A scream is a file too: full volume, its own pitch, and it stops when told.
     await p.U.preloadDangerScreamSamples(); const n = p.players.length, booked = p.booked.length;

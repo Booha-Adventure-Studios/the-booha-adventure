@@ -9,7 +9,7 @@
      MuenbaCatchSound.load(story, level)  -> did the voices come? (true / false)
        .lineTake .gapTake .questionTake .songTake (d, ...)   -> { ready, dur, drop(), ... }
        .begin(take, at)  -> { raw(), stop() }     .play(name)  .say(clip)  .hush()  .awake()
-       .cry(story or 'thump', level, pan)  .calls(story, level, pan)     -> seconds, 0 if not ready
+       .cry(story or 'thump', level, pan)  .calls(story, level, pan)     -> seconds, 0 if not ready     .quiet()  ends them
        .loadNuppi()  .say('nuppi/hello')  .seconds(clip) */
 (function (root) {
   'use strict';
@@ -217,26 +217,34 @@
     return sound(name, walk[name], level, pan);
   }
   // Her recorded call, if it has come.
+  const asked = {};
   function calls(story, level = 1, pan = 0) {
-    const name = `muenba/${story.folder}/call`, b = S.buffer(name);
-    if (!b && !(name in sides)) { sides[name] = {}; try { S.load(name, address(`${story.folder}/call`)).catch(() => {}); } catch (_) {} }
+    const name = `muenba/${story.folder}/call`, b = S.buffer(name), now = Date.now();
+    // Not here yet: ask, and if it does not come, ask again a little later.
+    if (!b && now > (asked[name] || 0)) { asked[name] = now + 12000; try { Promise.resolve(S.load(name, address(`${story.folder}/call`))).catch(() => {}); } catch (_) {} }
     return sound(name, b, level, pan);
   }
+  // What is sounding from afar now; quiet() ends it (a window opens, the page is put away).
+  let far = [];
+  function keep(h, long) { const now = Date.now(); far = far.filter(x => x.until > now); far.push({ stop: h.stop, until: now + long * 1000 }); }
+  function quiet() { const now = Date.now(); far.forEach(x => { if (x.until > now) x.stop(); }); far = []; }
   function sound(name, b, level, pan) {
     if (!b) return 0;
     try {
-      if (!FILES) { if (!S.isRunning()) return 0; start(b, '', { level, pan }); return b.duration; }
+      if (!FILES) { if (!S.isRunning()) return 0; keep(start(b, '', { level, pan }), b.duration); return b.duration; }
       // A file cannot be moved to one side while it plays, so there is one for each side.
       const p = pan < -.3 ? -1 : pan > .3 ? 1 : 0, own = sides[name] = sides[name] || {};
       if (!own[p]) own[p] = S.toFile({ numberOfChannels: 2, length: b.length, sampleRate: b.sampleRate, getChannelData(c) { const d = Float32Array.from(b.getChannelData(Math.min(c, b.numberOfChannels - 1))); if (p && (c ? 1 : -1) !== p) for (let i = 0; i < d.length; i++) d[i] *= .2; return d; } });
-      start(b, own[p], { level }); return b.duration;
+      keep(start(b, own[p], { level }), b.duration); return b.duration;
     } catch (_) { return 0; }
   }
 
   function say(name, level = 1.3) {       // a recorded line by itself; resolves when it has ended
     const b = clip(name); if (!b) return new Promise(r => setTimeout(r, 1500));      // time to read it instead
     if (FILES && !urls[name]) urls[name] = S.toFile(b);
-    const h = start(b, urls[name], { level }); speaking = h;
+    let h = start(b, urls[name], { level }); speaking = h;
+    // Safari can lose a file that starts right after another one stopped: once more, then.
+    if (FILES) root.setTimeout(() => { if (speaking === h && !(h.raw() > 0)) { h.stop(); h = speaking = start(b, urls[name], { level }); } }, 700);
     return new Promise(r => setTimeout(() => { if (speaking === h) speaking = null; r(); }, b.duration * 1000 + 120));
   }
   let speaking = null;
@@ -262,5 +270,5 @@
   const seconds = name => { const b = clip(name); return b ? b.duration : 0; };
   async function awake() { S.unlock(); for (let i = 0; i < 12 && !S.isRunning(); i++) await new Promise(r => setTimeout(r, 60)); return S.isRunning(); }
 
-  root.MuenbaCatchSound = Object.freeze({ B, FILES, load, loadNuppi, heard, seconds, address, awake, play, say, cry, calls, has: name => !!walk[name], awakeNow: () => FILES || S.isRunning(), hush() { if (speaking) speaking.stop(); speaking = null; }, begin: (t, at) => start(t.buf, t.url, { at, later: .06, level: 1 }), lineTake, gapTake, questionTake, songTake, word });
+  root.MuenbaCatchSound = Object.freeze({ B, FILES, load, loadNuppi, heard, seconds, address, awake, play, say, cry, calls, quiet, has: name => !!walk[name], awakeNow: () => FILES || S.isRunning(), hush() { if (speaking) speaking.stop(); speaking = null; }, begin: (t, at) => start(t.buf, t.url, { at, later: .06, level: 1 }), lineTake, gapTake, questionTake, songTake, word });
 })(typeof window !== 'undefined' ? window : globalThis);

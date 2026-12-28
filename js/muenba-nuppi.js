@@ -27,16 +27,29 @@
     return b;
   }
 
+  // Nobody can talk over Nuppi: while a recording plays, the buttons wait for its end.
+  let talking = false;
+  function hold(on) { talking = on; box.classList.toggle('talking', on); box.querySelectorAll('button').forEach(b => { b.disabled = on; }); }
+
   function speak(scene, words, mine) {
     const seconds = scene.clip && Sound.heard(scene.clip) ? Sound.seconds(scene.clip) : 0, each = Math.min(420, seconds * 850 / words.length || 110);
     words.forEach(w => w.classList.remove('on'));
     words.forEach((w, i) => root.setTimeout(() => { if (mine === turn) w.classList.add('on'); }, 120 + i * each));
     Sound.hush();
-    if (seconds) Sound.say(scene.clip);
+    if (!seconds) { hold(false); return; }
+    hold(true);
+    Sound.say(scene.clip);
+    root.setTimeout(() => {
+      if (mine !== turn) return;
+      hold(false);
+      const first = box.querySelector('.mn-level.now') || box.querySelector('.mn-level, .mn-go button');
+      if (first) first.focus({ preventScroll: true });
+    }, seconds * 1000 + 150);
   }
 
   async function show(scene) {
     const mine = ++turn;
+    talking = false; Sound.hush();
     if (!box.isConnected) document.body.appendChild(box);
     box.textContent = ''; box.hidden = false;
     const nuppi = node('img', scene.pic ? 'mn-angry' : 'mn-nuppi'); nuppi.src = scene.pic || 'assets/img/wanderers/nuppi-2.webp'; nuppi.alt = scene.pic ? '' : 'Nuppi';
@@ -72,16 +85,17 @@
       scene.buttons.forEach(x => row.append(press(x.quiet ? 'quiet' : '', x.en, x.jp, x.go)));
       side.append(row);
     }
-    const band = node('div', 'mn-band');
+    const band = node('div', find ? 'mn-band seek' : 'mn-band');
     if (!scene.pic) scene.ghosts.forEach(g => { const pic = node('img', scene.home.includes(g.id) ? 'home' : g.id === scene.find ? 'find' : ''); pic.src = g.img; pic.alt = scene.home.includes(g.id) ? `${g.name} is home` : ''; band.append(pic); });
     box.append(node('div', 'mn-bg'), nuppi, side, band);
     const first = side.querySelector('.mn-level.now') || side.querySelector('.mn-level, .mn-go button');
     if (first) first.focus({ preventScroll: true });
     // He speaks as soon as his voice is here; the words do not wait longer than a moment.
+    if (scene.clip) hold(true);
     if (scene.clip) await Promise.race([Sound.loadNuppi(), new Promise(r => root.setTimeout(r, 1500))]);
     if (mine === turn) speak(scene, words, mine);
   }
-  function hide() { if (box.hidden) return; turn += 1; Sound.hush(); box.hidden = true; box.textContent = ''; }
+  function hide() { if (box.hidden) return; turn += 1; talking = false; Sound.hush(); box.hidden = true; box.textContent = ''; }
 
   /* ── The conversation. d: what js/muenba.js knows and can do ── */
   function talk(d) {
@@ -160,15 +174,15 @@
         buttons: [{ en: 'Run to Nuppi', jp: 'ヌーピーの ところへ はしる', go: () => { d.tap(); go(); } }] });
     }
 
-    /* A ghost caught Booha. x: { pic, carrying, canHide, how: '' | 'won' | 'lost' | 'robbed', accuracy, need,
+    /* A ghost caught Booha. x: { pic, name, kana, carrying, canHide, how: '' | 'won' | 'lost' | 'robbed', accuracy, need,
        fight, hide, back, on }: what happened, and what each button does. */
     function angry(x) {
       const go = (en, jp, act, quiet) => ({ en, jp, quiet, go: () => { d.tap(); hide(); act(); } });
       const say = {
         won: ['You did it! It ran away.', 'やったね！ おばけは にげていったよ。'],
-        lost: ['Too strong! Try again?', 'つよい！ もういちど やる？'],
-        robbed: ['It took the orbs! Go and see Nuppi.', 'オーブを とられちゃった！ ヌーピーの ところへ いこう。'],
-      }[x.how] || (x.carrying ? ['It wants your orbs! Fight with the beat!', 'オーブを とられちゃう！ リズムで たたかおう！'] : ['It caught you! Fight with the beat!', 'つかまった！ リズムで たたかおう！']);
+        lost: ['That ghost is strong! Try again?', 'おばけが つよいね！ もういちど やってみる？'],
+        robbed: ['It took the orbs! Go and see Nuppi.', 'オーブを とられちゃった！ ヌーピーの ところへ もどろう。'],
+      }[x.how] || (x.carrying ? ['It wants your orbs! Fight with the beat!', 'オーブを とられちゃう！ リズムで たたかおう！'] : [`${x.name || 'It'} caught you! Fight with the beat!`, `${x.kana ? `${x.kana}に ` : ''}つかまった！ リズムで たたかおう！`]);
       show({
         ghosts: d.ghosts, home: [], pic: x.pic, mood: x.how || 'got', en: say[0], jp: say[1],
         note: x.how && Number.isFinite(x.accuracy) ? `${x.accuracy}%${x.how === 'won' ? '' : `  →  ${x.need}%`}` : '',
@@ -205,7 +219,7 @@
 .mn-jp{margin:.45em 0 .9em;font-size:1.15em;color:#cfdcd2}
 #muenba-nuppi button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;text-align:center}
 #muenba-nuppi button b{display:block;font-weight:700;line-height:1.2}#muenba-nuppi button span{display:block;font-size:max(12px,.72em);line-height:1.35}
-#muenba-nuppi button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#muenba-nuppi button{transition:opacity .25s}#muenba-nuppi.talking button{opacity:.38;cursor:default}#muenba-nuppi button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 #muenba-nuppi .mn-again{min-height:44px;padding:.3em 1.2em;border:1px solid rgba(255,210,122,.45);border-radius:3em;background:rgba(6,10,8,.6)}
 .mn-levels,.mn-go{display:flex;flex-wrap:wrap;margin:1.1em -.4em 0}.mn-levels button,.mn-go button{margin:.4em}
 .mn-levels button{flex:1 1 7em;padding:.7em .6em .8em;border:0;border-radius:4px;background:linear-gradient(175deg,#f6eedb,#d8c9a4);color:var(--ink)!important}
@@ -217,7 +231,7 @@
 .mn-find img{width:auto;height:calc(var(--g)*1.6);margin:calc(var(--g)*-.3) calc(var(--g)*-.22) calc(var(--g)*-.3) calc(var(--g)*-.42)}
 .mn-orbs{display:flex;margin-top:.5em}.mn-orbs i{width:1.7em;height:1.7em;margin-right:.6em;border-radius:50%;background:radial-gradient(circle at 38% 34%,#fffdf0,#ffe08a 38%,#e09a2c 72%);box-shadow:0 0 1em rgba(255,200,90,.7);opacity:0;animation:mn-orb .5s ease-out forwards}
 @keyframes mn-orb{0%{opacity:0;transform:translate(-3em,.6em) scale(.3)}70%{opacity:1;transform:scale(1.25)}100%{opacity:1;transform:none}}
-.mn-band{position:relative;grid-column:2;display:flex;justify-content:center;padding-bottom:1em}.mn-band img{width:auto;height:calc(var(--b)*1.6);margin:calc(var(--b)*-.3) calc(var(--b)*-.36);opacity:.2;filter:brightness(.6)}.mn-band img.home{opacity:1;filter:none}.mn-band img.find{opacity:.6;filter:none}.mn-band img.home.find{opacity:1}
+.mn-band{position:relative;grid-column:2;display:flex;justify-content:center;padding-bottom:1em}.mn-band img{width:auto;height:calc(var(--b)*1.6);margin:calc(var(--b)*-.3) calc(var(--b)*-.36);opacity:.2;filter:brightness(.6)}.mn-band img.home{opacity:1;filter:none}.mn-band.seek img{opacity:.14}.mn-band.seek img.home{opacity:.5;filter:brightness(.8)}.mn-band.seek img.find{position:relative;z-index:1;opacity:1;filter:drop-shadow(0 0 1.1em rgba(255,210,122,.95));transform:scale(1.22);transform-origin:50% 70%}
 .mn-danger .mn-bg{background:radial-gradient(circle at 24% 50%,rgba(140,14,24,.75),rgba(22,2,5,.95) 70%),url(assets/img/muenba/room_07.webp) 50% 45%/cover}
 .mn-angry{position:relative;grid-row:1/3;align-self:center;justify-self:center;--a:min(190vh,116vw);width:auto;height:var(--a);max-width:none;margin:calc(var(--a)*-.3);animation:mn-grab .34s cubic-bezier(.2,1.5,.5,1),mn-shake .13s linear .3s 8}
 @keyframes mn-grab{from{transform:scale(.2);opacity:0}}@keyframes mn-shake{25%{transform:translate(1vh,-.7vh)}75%{transform:translate(-1vh,.7vh)}}
@@ -228,5 +242,5 @@
 @media(orientation:portrait){#muenba-nuppi{--g:15vh;--b:min(10vh,15vw);font-size:clamp(16px,2.4vw,26px);grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}.mn-angry{--a:62vh;grid-row:1;margin:calc(var(--a)*-.23) calc(var(--a)*-.3) calc(var(--a)*-.25)}.mn-nuppi{grid-row:1;height:28vh;margin-top:1vh;padding:0}.mn-side{padding:.6em 1.3em;align-self:start;text-align:center;justify-self:center}.mn-line{font-size:1.8em}.mn-levels,.mn-go,.mn-find{justify-content:center}.mn-levels button{flex-basis:6em}.mn-band{grid-column:1}}
 @media(prefers-reduced-motion:reduce){.mn-angry,.mn-danger.won .mn-angry{animation:none}.mn-w{transition:none}.mn-orbs i{animation-duration:.01s}}`;
   document.head.appendChild(style);
-  root.MuenbaNuppi = Object.freeze({ show, talk, hide, open: () => !box.hidden });
+  root.MuenbaNuppi = Object.freeze({ show, talk, hide, open: () => !box.hidden, talking: () => talking });
 })(typeof window !== 'undefined' ? window : globalThis);

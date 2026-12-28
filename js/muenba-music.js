@@ -14,7 +14,8 @@
      MuenbaMusic.follow({ level, ghosts, carrying })   three functions: how loud (0 to 1),
                                          the ids of this week's ghosts, is energy on the way;
                                          busy: true puts off making music files
-     MuenbaMusic.dance(true / false)     the party when the energy is home
+     MuenbaMusic.dance(true / false)     the show when the energy is home; .prepareDance() before it,
+                                         .program() its parts, .danceAt() how many bars in
      MuenbaMusic.hit(run)  .miss()  .fake()   the rhythm game: run is the combo
      MuenbaMusic.beat()                  the beat heard now (4.5: half way between), or null
      MuenbaMusic.state()                 in the console: which way it plays */
@@ -153,16 +154,60 @@
   }
   const size = () => (follow.carrying() ? 0 : 1 + joined().length);
 
-  /* ── The party: everyone at once, twice as busy ───────── */
-  const DANCE_BARS = 'Am F Dm E'.split(' ');
+  /* ── The show when the energy is home (js/muenba-show.js dances to it) ──
+     Everyone found this week plays, and each one has a solo; the newest comes last.
+     Four or fewer: eight bars. All five: sixteen, with a finale two notes higher. */
+  function program(ids) {
+    const n = ids.length, parts = [], add = (what, bars, who) => parts.push({ what, bars, who: who || null, from: parts.reduce((sum, x) => sum + x.bars, 0) });
+    add('enter', 1);
+    if (n < 2) add('duo', 2);
+    ids.forEach(id => add('solo', n < 3 ? 2 : 1, id));
+    if (n >= 5) { add('circle', 2); add('wave', 2); add('fly', 2); add('epic', 3); }
+    else add('together', 7 - parts.reduce((sum, x) => sum + x.bars, 0));
+    add('bow', 1);
+    return parts;
+  }
+  const partAt = (parts, bar) => parts.find(x => bar >= x.from && bar < x.from + x.bars) || parts[parts.length - 1];
+  const DANCE_BARS = 'Am F Dm E'.split(' '), RIFF = [[76, 76, 0, 72, 74, 0, 76, 0], [77, 77, 0, 72, 76, 0, 74, 72], [74, 74, 0, 77, 76, 0, 74, 0], [71, 74, 76, 0, 80, 0, 76, 0]];
+  // What each one plays alone. up: how many notes higher.
+  const SOLO = {
+    tinklet(k, t, i, c) { [[0, 3], [1, 2], [2, 3], [3, 1], [4, 3], [5, 2], [6, 3]].forEach(([at, n]) => { if (at === i) k.bell(k.music, t - (i === 4 ? EIGHTH / 3 : 0), c[n] + (i < 4 ? 12 : 24), 0.22, i % 2 ? 0.4 : -0.4); }); },
+    fuzzle(k, t, i) { const out = k.music; [0, 0.5].forEach(h => k.drum(out, t + h * EIGHTH, [150, 150, 120, 95, 150, 120, 95, 70][i] * (h ? 0.92 : 1), h && i % 2 === 0 ? 0.2 : 0.42, 0.26)); if (i % 2) k.bones(out, t, 0.24, 0.2); if (i === 7) k.noise(out, t, 0.5, 0.18, 5200, { type: 'highpass' }); },
+    glimmer(k, t, i, c) { if (i % 2 === 0) [0, 1, 2, 3, 4].forEach(n => k.tone(k.music, t + n * EIGHTH * 0.5, hz(c[1 + (i / 2) % 3] + 24), 0.6, 0.42 * Math.pow(0.62, n), { type: 'triangle', open: 6000, pan: n % 2 ? 0.8 : -0.8 })); },
+    nibsy(k, t, i, c) {
+      const out = k.music, what = 'drip tick drip cough creak tick drip cough'.split(' ')[i];
+      if (what === 'drip') { k.tone(out, t, hz(c[1 + i % 3] + 24), 0.12, 0.52, { from: hz(c[1] + 8), slide: 0.05, pan: i % 4 ? 0.6 : -0.6 }); k.tone(out, t + EIGHTH / 2, hz(c[2] + 24), 0.1, 0.32, { from: hz(c[1] + 8), slide: 0.05 }); }
+      if (what === 'tick') [0, 1, 2].forEach(n => k.tone(out, t + n * EIGHTH / 3, 2300 + n * 260, 0.05, 0.3, { type: 'triangle', pan: -0.6 }));
+      if (what === 'cough') { k.noise(out, t, 0.08, 0.62, 620, { q: 2, pan: 0.5 }); k.noise(out, t + 0.13, 0.1, 0.54, 520, { q: 2, pan: 0.5 }); }
+      if (what === 'creak') k.tone(out, t, 420, 0.5, 0.26, { type: 'sawtooth', from: 180, slide: 0.45, open: 1700, attack: 0.05, pan: -0.5 });
+    },
+    twiddle(k, t, i, c) { [0, 0.5].forEach((h, x) => { const n = [1, 2, 3, 2, 1, 2, 3, 2][(i * 2 + x) % 8]; k.tone(k.music, t + h * EIGHTH, hz(c[n] + (i >= 4 ? 24 : 12)), 0.18, 0.38, { type: 'triangle', open: 4200, shut: 900, pan: Math.sin((i + h) / 8 * Math.PI * 2) * 0.7 }); }); },
+  };
   function danceStep(k, n, t) {
-    const bar = Math.floor(n / BAR) % DANCE_BARS.length, i = n % BAR, c = CHORDS[DANCE_BARS[bar]], out = k.music;
-    if (i % 2 === 0) k.drum(out, t, 50, i % 4 ? 0.42 : 0.58);
-    k.tone(out, t, hz(c[0] + (i % 2 ? 12 : 0)), 0.26, 0.24, { type: 'triangle', open: 900, shut: 220 }); k.tone(out, t, hz(c[0] + 12), 0.2, 0.1, { type: 'sawtooth', open: 800, shut: 200 });
-    if (i % 2) [1, 2, 3].forEach(x => k.tone(out, t, hz(c[x]), 0.14, 0.09, { type: 'triangle', open: 2800, shut: 600, pan: 0.2 }));
-    Object.keys(GHOSTS).forEach(id => GHOSTS[id](k, t, i, bar, c));
-    const tune = [[76, 76, 0, 72, 74, 0, 76, 0], [77, 77, 0, 72, 76, 0, 74, 72], [74, 74, 0, 77, 76, 0, 74, 0], [71, 74, 76, 0, 80, 0, 76, 0]][bar][i];
-    if (tune) { k.box(out, t, tune, 0.2, -0.1); k.bell(out, t, tune + 12, 0.075, 0.3); }
+    const cast = joined(), parts = program(cast), bar = Math.floor(n / BAR), i = n % BAR, part = partAt(parts, bar), up = part.what === 'epic' ? 2 : 0, out = k.music;
+    const last = part.what === 'bow', c = (last ? [45, 57, 61, 64].map(x => x + (cast.length >= 5 ? 2 : 0)) : CHORDS[DANCE_BARS[bar % 4]].map(x => x + up));
+    if (part.what === 'enter') {
+      if (i % 2 === 0) k.drum(out, t, 50, 0.3 + i * 0.035);
+      if (i === 0) { k.noise(out, t, EIGHTH * 8, 0.1, 400, { to: 5200, attack: EIGHTH * 7.4 }); k.tone(out, t, hz(45), EIGHTH * 8, 0.14, { type: 'sawtooth', open: 700, attack: 1.4 }); }
+      if (i >= 4) k.drum(out, t + EIGHTH / 2, 70 + i * 12, 0.12 + (i - 4) * 0.06, 0.16);
+      if (i === 7) k.bell(out, t, 88, 0.1, 0);
+      return;
+    }
+    if (last) {      // one great chord, and the bells fall
+      if (i === 0 || i === 3) { [0, 1, 2, 3].forEach(x => k.tone(out, t, hz(c[x]), i ? 3 : 0.7, x ? 0.1 : 0.24, { type: 'triangle', open: 3200 })); k.drum(out, t, 46, 0.6, 0.6); k.noise(out, t, i ? 2 : 0.4, 0.12, 4600, { type: 'highpass' }); k.box(out, t, c[3] + 12, 0.24, 0); }
+      if (i >= 4) k.bell(out, t, c[1 + i % 3] + 24, 0.11, i % 2 ? 0.5 : -0.5);
+      return;
+    }
+    const solo = part.what === 'solo', full = part.what === 'epic' || part.what === 'fly';
+    if (i % 2 === 0) k.drum(out, t, 50, solo ? (i % 4 ? 0.22 : 0.42) : i % 4 ? 0.42 : 0.58);
+    if (!solo && i % 4 === 2) k.noise(out, t, 0.12, 0.16, 1700);
+    k.tone(out, t, hz(c[0] + (i % 2 ? 12 : 0)), 0.26, solo ? 0.17 : 0.24, { type: 'triangle', open: 900, shut: 220 }); if (!solo) k.tone(out, t, hz(c[0] + 12), 0.2, 0.1, { type: 'sawtooth', open: 800, shut: 200 });
+    if (i % 2) [1, 2, 3].forEach(x => k.tone(out, t, hz(c[x]), 0.14, solo ? 0.05 : 0.09, { type: 'triangle', open: 2800, shut: 600, pan: 0.2 }));
+    if (solo) { SOLO[part.who](k, t, i, c); return; }
+    cast.forEach(id => GHOSTS[id](k, t, i, bar, c));
+    const note = RIFF[bar % 4][i] && RIFF[bar % 4][i] + up;
+    if (note) { k.box(out, t, note, 0.2, -0.1); k.bell(out, t, note + 12, 0.075, 0.3); if (full) k.tone(out, t, hz(note), 0.24, 0.12, { type: 'sawtooth', open: 2600, shut: 900 }); }
+    if (part.what === 'epic') { if (i === 0) k.noise(out, t, 1.6, 0.14, 5000, { type: 'highpass' }); [1, 2, 3].forEach(x => { if (i === 0) k.tone(out, t, hz(c[x] + 12), EIGHTH * 8, 0.05, { type: 'sawtooth', open: 2400, attack: 0.05, hold: 0.4, detune: x * 5 - 10 }); }); }
   }
 
   /* ── The rhythm game's sounds. A longer run climbs the scale ── */
@@ -174,7 +219,8 @@
   CLIMB.forEach((m, n) => { SOUNDS[`hit${n}`] = { ms: 90, rest: 0, tail: 1.1, always: true, make: (k, t) => { k.bell(k.effects, t, m, 0.2, 0); k.noise(k.effects, t, 0.03, 0.12, 2600); } }; });
 
   const tune = { name: 'muenba-music', key: 'booha_muenba_music_position', build, step, STEPS, LENGTH: EIGHTH, BAR, PIECE: 16, TAIL: 3.6, SOUNDS, busy: () => follow.busy(), FIRST: ['hit0', 'miss', 'hit1', 'fake'] };
-  const party = { name: 'muenba-dance', key: 'booha_muenba_dance_position', build, step: danceStep, STEPS: DANCE_BARS.length * BAR, LENGTH: EIGHTH, BAR, PIECE: 32, TAIL: 3.6, SOUNDS: {} };
+  const party = { name: 'muenba-dance', key: 'booha_muenba_dance_position', build, step: danceStep, STEPS: 8 * BAR, LENGTH: EIGHTH, BAR, PIECE: 16, TAIL: 3.6, SOUNDS: {}, LAZY: true, busy: () => follow.busy() };
+  const finale = { ...party, name: 'muenba-finale', key: 'booha_muenba_finale_position', STEPS: 16 * BAR };
 
   /* Any tap starts the music, and students tap at once to walk, so the button comes
      only if it is still silent after a while. */
@@ -200,22 +246,29 @@
   let dancing = false;
   const make = root.BoohaBand && root.document ? root.BoohaBand.create : null;
   const world = make && make(Object.assign({ level: () => (dancing ? 0 : follow.level()), blocked }, tune));
-  const dance = make && make(Object.assign({ level: () => (dancing ? 1 : 0), blocked() {} }, party));
+  const shows = make && [party, finale].map(tune => make(Object.assign({ level: () => (dancing ? 1 : 0), blocked() {} }, tune)));
+  const show = () => shows[joined().length >= 5 ? 1 : 0];
+  let onNow = null;
 
   root.MuenbaMusic = Object.freeze({
     play(returning) { if (world) world.play(size, returning === true); },
-    park() { dancing = false; if (dance) dance.stop(); if (world) world.park(); },
+    park() { dancing = false; if (onNow) onNow.stop(); if (world) world.park(); },
     follow(next) { follow = Object.assign({}, follow, next); },
     dance(on) {
       if (dancing === !!on || !world) return;
       dancing = !!on;
-      if (dancing) dance.play(() => 0); else { dance.stop(); world.sound('home'); }
+      if (dancing) { onNow = show(); onNow.rewind(); const size = joined().length; onNow.play(() => size); } else { onNow.stop(); world.sound('home'); }
     },
+    // The show's music takes a moment to make as a file: asked for while Booha is still running.
+    prepareDance() { if (shows) show().prepare(joined().length); },
+    // Bars into the show as heard now, or null while it is silent.
+    danceAt() { const t = dancing && onNow ? onNow.at() : null; return t === null ? null : t / (EIGHTH * BAR); },
+    program: () => program(joined()), partAt, BAR_MS: EIGHTH * BAR * 1000,
     hit(run) { return !!world && world.sound(`hit${Math.max(0, Math.min(CLIMB.length - 1, (Number(run) || 1) - 1))}`); },
     miss() { return !!world && world.sound('miss'); },
     fake() { return !!world && world.sound('fake'); },
     beat() { const t = world ? world.at() : null; return t === null ? null : t / (EIGHTH * 2); },      // which beat is heard now
     state: () => (world ? Object.assign(world.state(), { players: size(), ghosts: joined(), dancing }) : { how: 'none' }),
-    tune, party, GHOSTS, BARS, TUNE,
+    tune, party, finale, planFor: program, GHOSTS, BARS, TUNE,
   });
 })(typeof window !== 'undefined' ? window : globalThis);

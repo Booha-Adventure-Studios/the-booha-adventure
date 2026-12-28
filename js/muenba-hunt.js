@@ -6,12 +6,15 @@
                 her room. Other ghosts have their own sounds, and a Jerk only breathes.
                 Near a path, whatever waits behind it can be heard.
    Carrying     The band is gone. Booha's heart beats, faster when something is near.
+   The dark     Rooms get darker the nearer she is. In hers there is no light left, and
+                js/muenba.js goes on with the lantern (js/muenba-catch.js).
    Help         After a while without getting closer, the right path glows. A student who
                 hears nothing (a muted iPad) can find her too.
    Everything beats together: pulse() is 1 on a beat and falls to 0; lanterns, paths and
    ghosts use it.
 
      MuenbaHunt.start(d)      d: what js/muenba.js knows (see there)
+       .shade(canvas, x, y, width)  .dark()
        .pulse()  .beat()  .beating()  .listening()  .seen(g, x, y)  .glow(exit)  .state() */
 (function (root) {
   'use strict';
@@ -19,8 +22,11 @@
   if (!document || !Sound || !Sound.cry) return;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), away = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const calm = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // How dark a room is, by how many rooms away she is: her own is black.
+  const DARK = [1, .9, .66, .38];
   const FAR = [1, .8, .64, .52, .44, .38, .34, .32], HELP_MS = 30000, DOOR = 205;
   let d = null, thumpAt = 0, nextThump = 0, near = 0, helpLeft = HELP_MS, lastFar = null, lastWho = null, turn = 0, last = 0, now = 0;
+  let gloom = 0, wasOpen = false, soonFor = '', hole = null;
   let good = [], heard = null, known = { map: {}, target: null, at: 0, room: '' };
   const nextAt = { far: 0, here: 0, door: 0, wind: 0 };
 
@@ -49,6 +55,7 @@
       if (target !== lastWho || lastFar === null || far < lastFar) helpLeft = HELP_MS;
       lastFar = far; lastWho = target;
       good = d.rooms[here].exits.filter(e => all[e.to] === far - 1);
+      if (far <= 1 && soonFor !== target + d.level()) { soonFor = target + d.level(); d.soon(target); }
       const path = good.slice().sort((a, b) => away(a, me) - away(b, me))[0];
       if (path && now >= nextAt.far) {
         const close = clamp(1 - (away(path, me) - 40) / 480, 0, 1), level = FAR[Math.min(far, 7)] * (.35 + .95 * close) * (g ? .6 : 1);
@@ -56,7 +63,7 @@
         heard = { what: 'far', far, level, pan: side(path.x, me) };
         nextAt.far = now + (long ? long * 1000 + 1500 : 700);
       }
-    } else if (room) { lastFar = 0; helpLeft = HELP_MS; }
+    } else if (room) { lastFar = 0; lastWho = target; helpLeft = HELP_MS; }
     // Someone in this room.
     if (g && !g.screaming && now >= nextAt.here) {
       const level = clamp(1.12 - away(g, me) / 760, .22, 1);
@@ -89,7 +96,9 @@
       if (now > known.at || known.room !== d.here()) known = { map: d.map(), target: d.target(), at: now + 400, room: d.here() };      // both read the save
       listen(d.me());
       if (d.hiding()) near *= .3;
-    } else { near = 0; good = []; }
+    } else { near = 0; good = []; if (wasOpen) { Sound.quiet(); nextAt.far = nextAt.here = nextAt.door = 0; } }
+    wasOpen = open;
+    if (open) { const deep = known.target && !d.carrying() && lastFar !== null && lastWho === known.target ? DARK[lastFar] || 0 : 0; gloom += (deep - gloom) * Math.min(1, dt / 260); }
     if (beats && now >= nextThump) {
       Sound.cry('thump', open ? .55 + .4 * near : .4, 0);
       thumpAt = now; nextThump = now + 1050 - 640 * near;
@@ -97,6 +106,13 @@
     red.style.opacity = beats && open ? ((calm ? .4 : pulse()) * (.22 + .7 * near)).toFixed(2) : 0;
     const s = open && !d.carrying() && story(known.target), text = s ? s.ask[0] : '';
     if (hint.dataset.en !== text) { hint.dataset.en = text; hint.hidden = !text; if (text) { hint.firstChild.textContent = text; hint.lastChild.textContent = s.ask[1]; } }
+  }
+
+  /* The dark round Booha, drawn over the room: a small light goes with him. */
+  function shade(c, x, y, w) {
+    if (gloom < .02) return;
+    if (!hole) { hole = document.createElement('canvas'); hole.width = hole.height = 512; const h = hole.getContext('2d'), r = h.createRadialGradient(256, 256, 0, 256, 256, 256); r.addColorStop(0, 'rgba(1,3,5,0)'); r.addColorStop(.035, 'rgba(1,3,5,.12)'); r.addColorStop(.1, 'rgba(1,3,5,.94)'); r.addColorStop(.14, 'rgb(1,3,5)'); h.fillStyle = r; h.fillRect(0, 0, 512, 512); }
+    const size = w * (2.6 - .5 * gloom); c.save(); c.globalAlpha = Math.min(1, gloom * 1.02); c.drawImage(hole, x - size / 2, y - size / 2, size, size); c.restore();
   }
 
   /* On the beat of what is heard: the heart, or the band. */
@@ -124,8 +140,9 @@
     listening: () => !!d && !!known.target && !d.carrying(),      // the band plays softer
     beating: () => !!d && d.heart() && Sound.has('thump'),
     // Ghosts come out of the dark as Booha gets near; an angry one is always seen.
-    seen: (g, x, y) => (g.screaming || g.chasing || g.teleporting ? 1 : clamp((470 - Math.hypot(g.x - x, g.y - y)) / 170, .06, 1)),
+    seen: (g, x, y) => (gloom > .5 && g.ghost && g.ghost.id === known.target ? 0 : g.screaming || g.chasing || g.teleporting ? 1 : clamp((470 - 130 * gloom - Math.hypot(g.x - x, g.y - y)) / 170, .06 * (1 - gloom), 1)),
+    shade, dark: () => gloom,
     glow: exit => helpLeft <= 0 && good.some(e => e.to === exit.to),
-    state: () => ({ heard, near, helpLeft, good: good.map(e => e.to), beat: beat(), pulse: pulse() }),
+    state: () => ({ dark: gloom, heard, near, helpLeft, good: good.map(e => e.to), beat: beat(), pulse: pulse() }),
   });
 })(typeof window !== 'undefined' ? window : globalThis);

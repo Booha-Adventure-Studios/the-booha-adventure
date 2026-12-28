@@ -75,10 +75,7 @@
   }
 
   // ── Ghost hunting core loop (Pass 7) ────────────────────────────────────
-  // Chase speed stays well under BASE_SPEED (5.5-8) on purpose — a chasing
-  // ghost can close in if the player stands still or walks toward it, but
-  // never actually corners anyone. Getting caught is a startle, not a fail
-  // state: it bumps the player back a step and costs nothing.
+  // A chasing ghost is always slower than Booha (BASE_SPEED). Being caught is a round, not a defeat.
   const GHOST_WANDER_SPEED = 1.1;
   const GHOST_CHASE_SPEED = GHOST_WANDER_SPEED;
   const GHOST_DETECT_R = 230;
@@ -91,9 +88,7 @@
   const JERK_NOTICE_DELAY_MS = 700;
   const ANGRY_TRANSITION_MS = 260;
   const JERK_CHASE_SPEED = 1.55;
-  // Carrying energy puts the whole cemetery on immediate alert. This is fast
-  // enough to make the return trip dangerous, but still below Booha's speed.
-  const GHOST_CARRY_CHASE_SPEED = 1.6;
+  const GHOST_CARRY_CHASE_SPEED = 2.2;      // and a quarter more for every ghost found
   // Hiding calms the encounter, but does not instantly clear the room. Let a
   // hostile ghost search nearby for a longer beat before it slips away.
   const GHOST_GIVEUP_HIDE_MS = 6000;
@@ -432,6 +427,7 @@
   // The cemetery's band and the rhythm hits (js/muenba-music.js): made in code and
   // played the way the Maze plays its music, so Safari on a Mac is heard too.
   const HUNT = window.MuenbaHunt || null;      // what is heard on the way (js/muenba-hunt.js)
+  const SHOW = window.MuenbaShow || null;      // the band's show for Nuppi (js/muenba-show.js)
   const MUSIC = window.MuenbaMusic || { play() {}, park() {}, follow() {}, dance() {}, hit() {}, miss() {}, fake() {} };
   const band = { held: false, screaming: false, ghosts: [], carrying: false };
   MUSIC.follow({
@@ -445,6 +441,7 @@
     const weekly = readMuenbaWeekly();
     band.ghosts = Object.keys(weekly.ghostsFound);
     band.carrying = Number(weekly.orbsPending) > 0;
+    if (band.carrying) MUSIC.prepareDance?.();      // the show is made ready while he runs
   }
   let dangerScreamPreloadStarted = false;
 
@@ -1299,6 +1296,14 @@
     return map;
   }
 
+  // The last two ghosts of the week, and the way home with them, are harder: everyone is
+  // faster, and nobody who catches Booha lets him hide. The Hide button still works.
+  const lastGhosts = () => band.ghosts.length >= (band.carrying ? 4 : 3);
+  function chaseSpeedFor(role, carrying) {
+    if (carrying) return GHOST_CARRY_CHASE_SPEED + .25 * Math.min(5, band.ghosts.length);
+    return (role === 'jerk' ? JERK_CHASE_SPEED : GHOST_CHASE_SPEED) * (lastGhosts() ? 1.7 : 1);
+  }
+
   function ghostHostilityFor(ghostId) {
     // Pass 11: once Booha has taken a ghost's energy, the whole cemetery is
     // on alert until that energy is safely handed to Nuppi — every ghost he
@@ -1451,9 +1456,7 @@
       behavior: hostility,
       hostility,
       carryingEnergy,
-      chaseSpeed: carryingEnergy
-        ? GHOST_CARRY_CHASE_SPEED
-        : role === 'jerk' ? JERK_CHASE_SPEED : GHOST_CHASE_SPEED,
+      chaseSpeed: chaseSpeedFor(role, carryingEnergy),
       chasing: false,
       wanderTarget: pos,
       nextWanderAt: performance.now() + 1800 + Math.random() * 1600,
@@ -1485,7 +1488,7 @@
     const dx = tx - g.x, dy = ty - g.y;
     const dist = Math.hypot(dx, dy);
     if (dist < 2) return;
-    const step = Math.min(dist, speed);
+    const step = Math.min(dist, speed * state.speed / BASE_SPEED);      // the same on every screen, 30 or 120 pictures a second
     const next = clampToWorld(g.x + (dx / dist) * step, g.y + (dy / dist) * step);
     g.x = next.x;
     g.y = next.y;
@@ -1702,6 +1705,20 @@
     return false;
   }
 
+  // Her room is black when Booha comes in. As soon as he is inside, only his lantern is left:
+  // the hunt goes on through his eyes (js/muenba-catch.js).
+  function meetInTheDark() {
+    if (!HUNT || !CATCH || state.hiding || state.captureResolving || !isCurrentHuntTarget(activeGhost)) return false;
+    if (!CATCH.has(activeGhost.ghost.id, getMuenbaReadingDifficulty())) return false;
+    attemptCapture();
+    return true;
+  }
+
+  // He gave up, or she had nowhere to run: back to the room he came from.
+  function leaveDarkRoom() {
+    if (activeGhost && isCurrentHuntTarget(activeGhost)) setRoom(state.cameFrom || MUENBA_NUPPI.roomId, 'default', null);
+  }
+
   function attemptCapture() {
     if (!isCurrentHuntTarget(activeGhost) || state.captureResolving) return;
     const now = performance.now();
@@ -1733,7 +1750,7 @@
       caseIndex: 0,
       caseResolved: false,
       danger: true,
-      dangerCanHide: !carryingEnergy && allowHide === true && encounterRules.dangerCanHide === true,
+      dangerCanHide: !carryingEnergy && allowHide === true && encounterRules.dangerCanHide === true && !lastGhosts(),
       phase: 'danger-ready',
       openedAt: performance.now()
     };
@@ -1748,7 +1765,7 @@
     if (!how) prepareRhythm('danger');
     captureOverlay.classList.remove('open');
     nuppiTalk.angry({
-      how, accuracy, need: captureSession.rhythm?.passAccuracy, pic: ANGRY_CHANGE_IMG,
+      how, accuracy, name: ghostRoleFor(captureSession.ghost) === 'jerk' ? 'A Jerk' : captureSession.ghost.name, kana: captureSession.ghost.kana, need: captureSession.rhythm?.passAccuracy, pic: ANGRY_CHANGE_IMG,
       carrying: captureSession.carryingEnergy, canHide: captureSession.dangerCanHide === true,
       fight: how ? () => { retryDangerRhythm(); NUPPI.hide(); fight(); } : fight,
       hide: escapeDangerToHide, back: giveUpDangerEncounter,
@@ -1795,13 +1812,7 @@
     resumeWorldMusicAfterCapture();
   }
 
-  // Pass 14: winning a danger encounter calms whichever hostile ghost caught
-  // Booha and sends it out of the room, reusing the same room-map mutation
-  // teleportGhostToAnotherRoom() already uses for a ghost's own spontaneous
-  // travel — pickGhostTeleportRoom() already excludes room_01 and the
-  // player's current room, so this can never relocate a ghost back into the
-  // fight or into Nuppi's safe room. Deliberately does not touch
-  // ghostsFound/weekly hunt state/orbs — this was never a real capture.
+  // Winning sends the ghost that caught Booha to another room, never Nuppi's. Not a capture.
   function dismissDangerGhost() {
     if (!captureSession || !captureSession.ghost) return;
     const roomId = state.roomId;
@@ -4248,14 +4259,7 @@
     }
     recordRhythmResult(accuracy);
 
-    // Pass 14: a danger encounter is against whichever hostile ghost caught
-    // Booha, never the actual hunt target — beginDangerEncounter() never
-    // sets caseData, so this was never a real capture. Winning it should
-    // just send that ghost away; previously a danger win fell straight
-    // through to the same commitSuccessfulCapture()/renderCaptureReward()
-    // path as a genuine target capture below, wrongly marking whichever
-    // wrong ghost caught you as found/weekly-found and handing out orbs
-    // for a ghost that was never legitimately hunted.
+    // A danger encounter is never a capture: winning it only sends that ghost away.
     if (captureSession.danger) {
       captureSession.phase = 'result';
       if (!success && captureSession.carryingEnergy === true) {
@@ -4836,7 +4840,10 @@
     }
     band.held = true;
     MUSIC.dance(true);
-    state.celebrationTimer = window.setTimeout(finishMuenbaCelebration, MUENBA_DANCE_MS);
+    if (SHOW && band.ghosts.length) {
+      if (celebrationStatus) celebrationStatus.classList.remove('open');
+      SHOW.play({ ghosts: band.ghosts.map(id => GHOSTS.find(ghost => ghost.id === id)).filter(Boolean), booha: MUENBA_DANCE_FRAMES.map(frame => ({ ...frame, img: frame.img.img })), bg: DATA.rooms.room_01.bg, jerk: JERK_GHOST?.img }).then(finishMuenbaCelebration);
+    } else state.celebrationTimer = window.setTimeout(finishMuenbaCelebration, MUENBA_DANCE_MS);
   }
 
   function finishMuenbaCelebration() {
@@ -4986,6 +4993,7 @@
     requestMuenbaLandscapeAfterPopup();
     spawnRoomGhost(state.roomId);
     resumeWorldMusicAfterCapture();
+    if (phase === 'song') leaveDarkRoom();
   }
 
   // Pass 8C calls this after the reward has been deposited. It remains
@@ -4993,7 +5001,6 @@
   // respawn the just-captured target or clear a future reward state.
   function closeCaptureOverlay({ resumeHunt = false } = {}) {
     stopRhythmCapture();
-    if (NUPPI) NUPPI.hide();
     captureOpen = false;
     state.captureResolving = false;
     playUiSfx('popupClose');
@@ -5011,6 +5018,7 @@
   }
 
   function stopRhythmCapture() {
+    if (NUPPI && captureSession) NUPPI.hide();      // whichever way a scene ends, it does not stay
     clearCaseReadGate(captureSession);
     clearCaseWrongAnswer(captureSession);
     const rhythm = captureSession && captureSession.rhythm;
@@ -6424,7 +6432,7 @@
       gradient.addColorStop(.18, 'rgba(255,211,103,.80)');
       gradient.addColorStop(.55, 'rgba(244,155,45,.34)');
       gradient.addColorStop(1, 'rgba(208,111,31,0)');
-      atmosphereCtx.globalAlpha = Math.min(1, .3 + flicker * .38 + onBeat * .34);
+      atmosphereCtx.globalAlpha = Math.min(1, .3 + flicker * .38 + onBeat * .34) * (HUNT ? 1 - .7 * HUNT.dark() : 1);
       atmosphereCtx.fillStyle = gradient;
       atmosphereCtx.beginPath();
       atmosphereCtx.arc(x, y, radius, 0, Math.PI * 2);
@@ -6664,6 +6672,7 @@
     const nextImage = getImage(exit.to);
     preloadAdjacent(exit.to);
     state.transitioning = true;
+    state.cameFrom = state.roomId;
     state.inputLocked = true;
     state.clickTarget = null;
     state.moving = false;
@@ -6801,7 +6810,7 @@
     document.body.appendChild(lobbyOverlay);
     renderNuppiWelcome();
     document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && lobbyOpen) closeNuppiLobby();
+      if (event.key === 'Escape' && lobbyOpen && !NUPPI?.talking()) closeNuppiLobby();
     });
   }
 
@@ -7578,6 +7587,7 @@
     }
     drawLanternFlicker(now);
     drawSpiritLight(now);
+    if (HUNT) HUNT.shade(atmosphereCtx, state.x, state.y, WORLD_W);
   }
 
   function drawRoomTint(profile) {
@@ -7713,7 +7723,7 @@
   // capture loop has its own scheduler, so skipping this world repaint does
   // not pause rhythm timing or the panel itself.
   function staticFrameOverlayOpen() {
-    return lobbyOpen || returnPortalOpen || captureOpen || !isMuenbaOrientationReady();
+    return lobbyOpen || returnPortalOpen || captureOpen || SHOW?.open() || !isMuenbaOrientationReady();
   }
 
   function scheduleMuenbaFrame() {
@@ -7758,7 +7768,7 @@
           if (exit) transitionTo(exit);
           checkReturnPortalProximity(now);
         }
-        tickGhost(now);
+        if (drifting || !meetInTheDark()) tickGhost(now);
       }
     }
     if (!staticFrameOverlayOpen() && worldPerf.shouldRender(now)) drawFrame(now);
@@ -7787,7 +7797,8 @@
     bindInput();
     worldInitialized = true;
     if (HUNT) HUNT.start({
-      rooms: DATA.rooms, map: getGhostRoomMap, here: () => state.roomId, me: () => state, ghost: () => activeGhost, hiding: () => state.hiding,
+      rooms: DATA.rooms, map: getGhostRoomMap, here: () => state.roomId, me: () => state, ghost: () => activeGhost, hiding: () => state.hiding, level: getMuenbaReadingDifficulty,
+      soon: id => { if (CATCH) CATCH.prepare(id, getMuenbaReadingDifficulty()); },
       target: () => (band.carrying ? null : getMuenbaHuntTarget({ activeOnly: true })?.ghost.id || null), carrying: () => band.carrying,
       open: () => state.musicStarted && !state.transitioning && !state.celebrating && !state.returnExiting && !staticFrameOverlayOpen(),
       heart: () => band.carrying && state.musicStarted && !state.celebrating && !state.returnExiting && !captureSession?.rhythm

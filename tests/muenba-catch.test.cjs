@@ -91,7 +91,7 @@ const part = (src, from, to) => { const a = src.indexOf(from), b = src.indexOf(t
 
   // ── The hand-over ──────────────────────────────────────────────────────
   const html = read('muenba.html'), at = f => html.indexOf(`<script src="js/${f}"></script>`);
-  const order = ['booha-sfx.js', 'utsu-sfx.js', 'muenba-rhythm.js', 'core/media-config.js', 'muenba-stories.js', 'muenba-catch-sound.js', 'muenba-catch.js', 'muenba-nuppi.js', 'muenba-hunt.js', 'muenba.js'].map(at);
+  const order = ['booha-sfx.js', 'utsu-sfx.js', 'muenba-rhythm.js', 'core/media-config.js', 'muenba-stories.js', 'muenba-catch-sound.js', 'muenba-catch.js', 'muenba-nuppi.js', 'muenba-hunt.js', 'muenba-show.js', 'muenba.js'].map(at);
   assert.ok(order.every((n, i) => n > 0 && (!i || n > order[i - 1])), 'script order');
   const start = part(world, '  function startGhostSong() {', '  function captureBox() {');
   assert.ok(start.includes('if (captureSession !== session) return;'), 'a song that was left says nothing more');
@@ -120,15 +120,18 @@ const part = (src, from, to) => { const a = src.indexOf(from), b = src.indexOf(t
     angry({ how: 'lost', accuracy: 40 }); assert.strictEqual(names(), 'Try again,Back to Nuppi'); assert.ok(/40%.*60%/.test(shown.note)); angry({ how: 'won', accuracy: 90 }); assert.strictEqual(names(), 'Keep going'); angry({ how: 'robbed', accuracy: 10 }); shown.buttons[0].go();
     assert.deepStrictEqual(did.splice(0), ['hide', 'hide', 'hide', 'fight', 'hide', 'on'], 'the screen goes away before anything happens');
     assert.ok(read('js/muenba-nuppi.js').includes('scene.clip && Sound.heard(scene.clip)'), 'a line without a recording lights up too');
+    // Every way out of a scene takes it away (Escape too), and nobody talks over Nuppi.
+    for (const way of ['escapeDangerToHide', 'closeDangerEncounter', 'giveUpDangerEncounter', 'restartHuntAfterCarriedEnergyLoss', 'closeCaptureOverlay', 'cancelCaptureSession']) assert.ok(part(world, `  function ${way}(`, '\n  }\n').includes('stopRhythmCapture();'), way);
+    assert.ok(world.includes('lobbyOpen && !NUPPI?.talking()') && read('js/muenba-nuppi.js').includes('b.disabled = on'));
     // The game stands still behind these screens: one that is built but not shown is a freeze.
     assert.ok(part(world, '  function captureBox() {', '    return box;').includes("captureOverlay.classList.add('open')"));
     assert.ok(part(world, '  function renderCaptureReward() {', '    const box = captureBox();').includes('nuppiTalk.caught(ghost, reward.total, leaveCaptureForNuppi)'));
-    assert.ok(part(world, '  function closeCaptureOverlay(', '    captureSession = null;').includes('NUPPI.hide()'));
+    assert.ok(part(world, '  function stopRhythmCapture() {', '    clearCaseReadGate').includes('NUPPI.hide()'));
     assert.ok(world.includes('if (nuppiTalk) { nuppiTalk.inRoom(); return; }') && world.includes('if (nuppiTalk) { nuppiTalk.afterGift(); return; }'));
     assert.ok(/const DEV_GHOST = DEV_MODE \? /.test(world), 'choosing a ghost by address is for teachers only');
   }
 
   // ── Japanese a young reader can read ───────────────────────────────────
-  for (const file of ['js/muenba-catch.js', 'js/muenba-stories.js', 'js/muenba-nuppi.js', 'js/muenba-hunt.js']) assert.ok(!/[\u4e00-\u9fff々]/.test(read(file)), `${file}: kana only`);
+  for (const file of ['js/muenba-catch.js', 'js/muenba-stories.js', 'js/muenba-nuppi.js', 'js/muenba-hunt.js', 'js/muenba-show.js']) assert.ok(!/[\u4e00-\u9fff々]/.test(read(file)), `${file}: kana only`);
   console.log('muenba-catch: ok');
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -24,8 +24,10 @@
      level()                    how loud the music should be now, 0 to 1
      blocked(yes)
      busy()                     optional: true puts off making files (a game needs the computer)
+     LAZY                       optional: files are made only when asked for: prepare(size)
    });
    band.play(() => size, returning)  .stop()  .park()  .sound(name)  .state()
+   band.prepare(size)           make that band's file before it is needed.   .rewind()  from the top
    band.at()                    seconds into the tune, as heard now; null while it is silent */
 (function (root) {
   'use strict';
@@ -293,7 +295,7 @@
       // The full size may still be in the making: a smaller band plays until it is ready.
       const settled = t - askedAt > SETTLED_MS;
       if (settled && !done.has(players)) musicFile(players).catch(() => {});
-      if (!band) start(done.has(players) ? players : 0, place);
+      if (!band) start(done.has(players) || tune.LAZY ? players : 0, place);
       else if (players !== band.size && done.has(players) && settled) start(players);
     }
 
@@ -365,6 +367,8 @@
       return true;
     }
 
+    function prepare(players) { if (FILES) { asked = players; musicFile(players).catch(() => {}); } }
+    function rewind() { n = 0; place = 0; nextAt = null; }
     function at() {
       if (FILES) return band && !band.sound.el.paused ? band.sound.el.currentTime : null;
       if (nextAt === null || !kit) return null;
@@ -386,11 +390,11 @@
     // Made ahead, so the first tap is answered at once.
     if (FILES) {
       (tune.FIRST || []).concat(Object.keys(SOUNDS)).forEach(name => { soundFile(name).catch(() => {}); });
-      musicFile(0).catch(() => {});
+      if (!tune.LAZY) musicFile(0).catch(() => {});
     }
 
     return Object.freeze({
-      play, stop, park, sound, at,
+      play, stop, park, sound, at, prepare, rewind,
       state: () => ({ wanted, n, loud, playing: FILES ? !!band && !band.sound.el.paused : nextAt !== null, how: FILES ? 'files' : 'live', fresh,
         cachedBands: done.size, file: band ? { size: band.size, at: band.sound.el.currentTime, volume: band.sound.el.volume, paused: band.sound.el.paused } : null, blocked,
         context: kit ? kit.ac.state : 'none', clock: kit ? kit.ac.currentTime : 0, rate: kit ? kit.ac.sampleRate : 0, peak: heart.peak }),
