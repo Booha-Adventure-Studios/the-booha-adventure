@@ -27,35 +27,64 @@
     return b;
   }
 
-  // Nobody can talk over Nuppi: while a recording plays, the buttons wait for its end.
-  let talking = false;
-  function hold(on) { talking = on; box.classList.toggle('talking', on); box.querySelectorAll('button').forEach(b => { b.disabled = on; }); }
+  // A replay is locked while Nuppi speaks, and for at least this long after a click.
+  const REPLAY_COOLDOWN_MS = 650;
+  let talking = false, replayUntil = 0, replayTimer = 0;
+  function updateReplay() {
+    const button = box.querySelector('.mn-again');
+    if (button) button.disabled = talking || root.performance.now() < replayUntil;
+  }
+  function hold(on) {
+    talking = on; box.classList.toggle('talking', on);
+    box.querySelectorAll('button').forEach(b => { b.disabled = on; });
+    updateReplay();
+  }
+  function resetReplay() { root.clearTimeout(replayTimer); replayTimer = 0; replayUntil = 0; }
 
-  function speak(scene, words, mine) {
-    const seconds = scene.clip && Sound.heard(scene.clip) ? Sound.seconds(scene.clip) : 0, each = Math.min(420, seconds * 850 / words.length || 110);
-    words.forEach(w => w.classList.remove('on'));
-    words.forEach((w, i) => root.setTimeout(() => { if (mine === turn) w.classList.add('on'); }, 120 + i * each));
-    Sound.hush();
-    if (!seconds) { hold(false); return; }
+  async function speak(scene, words, mine, replay = false) {
+    if (mine !== turn || (replay && (talking || root.performance.now() < replayUntil))) return;
+    if (replay) {
+      replayUntil = root.performance.now() + REPLAY_COOLDOWN_MS;
+      root.clearTimeout(replayTimer);
+      replayTimer = root.setTimeout(() => { if (mine === turn) updateReplay(); }, REPLAY_COOLDOWN_MS);
+    }
     hold(true);
-    Sound.say(scene.clip).then(() => {
+    try {
+      // A cached line plays immediately. An unrelated missing recording cannot hold the buttons.
+      if (scene.clip && !Sound.heard(scene.clip)) {
+        await Promise.race([Sound.loadNuppi(scene.clip), new Promise(r => root.setTimeout(r, 1500))]);
+      }
       if (mine !== turn) return;
-      hold(false);
-      const first = box.querySelector('.mn-level.now') || box.querySelector('.mn-level, .mn-go button');
-      if (first) first.focus({ preventScroll: true });
-    });
+      const seconds = scene.clip && Sound.heard(scene.clip) ? Sound.seconds(scene.clip) : 0;
+      const each = Math.min(420, seconds * 850 / words.length || 110);
+      words.forEach(w => w.classList.remove('on'));
+      words.forEach((w, i) => root.setTimeout(() => { if (mine === turn) w.classList.add('on'); }, 120 + i * each));
+      Sound.hush();
+      if (seconds) await Sound.say(scene.clip);
+    } catch (_) {
+      // An unavailable recording must never make a dialog unusable.
+      if (mine === turn) { Sound.hush(); words.forEach(w => w.classList.add('on')); }
+    } finally {
+      if (mine === turn) {
+        hold(false);
+        if (!replay) {
+          const first = box.querySelector('.mn-level.now') || box.querySelector('.mn-level, .mn-go button');
+          if (first) first.focus({ preventScroll: true });
+        }
+      }
+    }
   }
 
   async function show(scene) {
     const mine = ++turn;
-    talking = false; Sound.hush();
+    talking = false; resetReplay(); Sound.hush();
     if (!box.isConnected) document.body.appendChild(box);
     box.textContent = ''; box.hidden = false;
     const nuppi = node('img', scene.pic ? 'mn-angry' : 'mn-nuppi'); nuppi.src = scene.pic || 'assets/img/wanderers/nuppi-2.webp'; nuppi.alt = scene.pic ? '' : 'Nuppi';
     box.className = scene.pic ? `mn-danger ${scene.mood || ''}` : '';
     const side = node('div', 'mn-side'), line = node('p', 'mn-line'), words = scene.en.split(' ').map(w => node('span', 'mn-w', w));
     words.forEach(w => line.append(w, ' '));
-    const again = press('mn-again', 'Listen again', 'もういちど きく', () => speak(scene, words, mine));
+    const again = press('mn-again', 'Listen again', 'もういちど きく', () => speak(scene, words, mine, true));
     again.hidden = !scene.clip;
     side.append(line, Object.assign(node('p', 'mn-jp', scene.jp), { lang: 'ja' }), again);
     const find = scene.find && scene.ghosts.find(g => g.id === scene.find);
@@ -89,12 +118,10 @@
     box.append(node('div', 'mn-bg'), nuppi, side, band);
     const first = side.querySelector('.mn-level.now') || side.querySelector('.mn-level, .mn-go button');
     if (first) first.focus({ preventScroll: true });
-    // He speaks as soon as his voice is here; the words do not wait longer than a moment.
-    if (scene.clip) hold(true);
-    if (scene.clip) await Promise.race([Sound.loadNuppi(), new Promise(r => root.setTimeout(r, 1500))]);
-    if (mine === turn) speak(scene, words, mine);
+    // Keep the same lock for the initial line and any replay.
+    return speak(scene, words, mine);
   }
-  function hide() { if (box.hidden) return; turn += 1; talking = false; Sound.hush(); box.hidden = true; box.textContent = ''; }
+  function hide() { if (box.hidden) return; turn += 1; talking = false; resetReplay(); Sound.hush(); box.hidden = true; box.textContent = ''; }
 
   /* ── The conversation. d: what js/muenba.js knows and can do ── */
   function talk(d) {
@@ -221,8 +248,8 @@
 .mn-jp{margin:.45em 0 .9em;font-size:1.15em;color:#cfdcd2}
 #muenba-nuppi button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;text-align:center}
 #muenba-nuppi button b{display:block;font-weight:700;line-height:1.2}#muenba-nuppi button span{display:block;font-size:max(12px,.72em);line-height:1.35}
-#muenba-nuppi button{transition:opacity .25s}#muenba-nuppi.talking button{opacity:.38;cursor:default}#muenba-nuppi button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
-#muenba-nuppi .mn-again{min-height:44px;padding:.3em 1.2em;border:1px solid rgba(255,210,122,.45);border-radius:3em;background:rgba(6,10,8,.6)}
+#muenba-nuppi button{transition:opacity .25s}#muenba-nuppi button:disabled{opacity:.38;cursor:default}#muenba-nuppi button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#muenba-nuppi .mn-again{position:relative;z-index:2;min-height:44px;padding:.3em 1.2em;border:1px solid rgba(255,210,122,.45);border-radius:3em;background:rgba(6,10,8,.6)}
 .mn-levels,.mn-go{display:flex;flex-wrap:wrap;margin:1.1em -.4em 0}.mn-levels button,.mn-go button{margin:.4em}
 .mn-levels button{flex:1 1 7em;padding:.7em .6em .8em;border:0;border-radius:4px;background:linear-gradient(175deg,#f6eedb,#d8c9a4);color:var(--ink)!important}
 .mn-levels b{font-size:1.45em}.mn-levels i{display:block;margin-top:.45em;font-size:.9em;font-style:normal;line-height:1.25;color:#5b4a2e}.mn-levels em{display:block;font-size:.8em;font-style:normal;font-weight:700;color:#7a3f08}
@@ -230,10 +257,10 @@
 .mn-go button{min-height:56px;min-width:8.5em;padding:.5em 1.6em;border:0;border-radius:3em;background:var(--gold);color:var(--ink)!important}.mn-go b{font-size:1.2em}
 .mn-go button.quiet{background:rgba(6,10,8,.7);color:#f4ecd8!important;border:1px solid rgba(255,210,122,.45)}.mn-go .quiet b{font-size:1em}
 .mn-find{display:flex;align-items:center;margin-top:1.1em}.mn-find b{display:block;font:900 2.4em/1.1 'Muenba Title',Georgia,serif;color:var(--gold)}
-.mn-find img{width:auto;height:calc(var(--g)*1.6);margin:calc(var(--g)*-.3) calc(var(--g)*-.22) calc(var(--g)*-.3) calc(var(--g)*-.42)}
+.mn-find img{pointer-events:none;width:auto;height:calc(var(--g)*1.6);margin:calc(var(--g)*-.3) calc(var(--g)*-.22) calc(var(--g)*-.3) calc(var(--g)*-.42)}
 .mn-orbs{display:flex;margin-top:.5em}.mn-orbs i{width:1.7em;height:1.7em;margin-right:.6em;border-radius:50%;background:radial-gradient(circle at 38% 34%,#fffdf0,#ffe08a 38%,#e09a2c 72%);box-shadow:0 0 1em rgba(255,200,90,.7);opacity:0;animation:mn-orb .5s ease-out forwards}
 @keyframes mn-orb{0%{opacity:0;transform:translate(-3em,.6em) scale(.3)}70%{opacity:1;transform:scale(1.25)}100%{opacity:1;transform:none}}
-.mn-band{position:relative;grid-column:2;display:flex;justify-content:center;padding-bottom:1em}.mn-band img{width:auto;height:calc(var(--b)*1.6);margin:calc(var(--b)*-.3) calc(var(--b)*-.36);opacity:.2;filter:brightness(.6)}.mn-band img.home{opacity:1;filter:none}.mn-band.seek img{opacity:.14}.mn-band.seek img.home{opacity:.5;filter:brightness(.8)}.mn-band.seek img.find{position:relative;z-index:1;opacity:1;filter:drop-shadow(0 0 1.1em rgba(255,210,122,.95));transform:scale(1.22);transform-origin:50% 70%}
+.mn-band{position:relative;pointer-events:none;grid-column:2;display:flex;justify-content:center;padding-bottom:1em}.mn-band img{width:auto;height:calc(var(--b)*1.6);margin:calc(var(--b)*-.3) calc(var(--b)*-.36);opacity:.2;filter:brightness(.6)}.mn-band img.home{opacity:1;filter:none}.mn-band.seek img{opacity:.14}.mn-band.seek img.home{opacity:.5;filter:brightness(.8)}.mn-band.seek img.find{position:relative;z-index:1;opacity:1;filter:drop-shadow(0 0 1.1em rgba(255,210,122,.95));transform:scale(1.22);transform-origin:50% 70%}
 .mn-danger .mn-bg{background:radial-gradient(circle at 24% 50%,rgba(140,14,24,.75),rgba(22,2,5,.95) 70%),url(assets/img/muenba/room_07.webp) 50% 45%/cover}
 .mn-angry{position:relative;grid-row:1/3;align-self:center;justify-self:center;--a:min(190vh,116vw);width:auto;height:var(--a);max-width:none;margin:calc(var(--a)*-.3);animation:mn-grab .34s cubic-bezier(.2,1.5,.5,1),mn-shake .13s linear .3s 8}
 @keyframes mn-grab{from{transform:scale(.2);opacity:0}}@keyframes mn-shake{25%{transform:translate(1vh,-.7vh)}75%{transform:translate(-1vh,.7vh)}}

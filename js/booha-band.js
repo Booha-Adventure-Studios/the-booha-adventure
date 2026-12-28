@@ -26,6 +26,7 @@
      busy()                     optional: true puts off making files (a game needs the computer)
      CAST(size)                 optional: who plays in a band of that size. Another cast is another file
      LAZY                       optional: files are made only when asked for: prepare(size)
+     RECOVER                    optional: restart stalled or interrupted file playback
    });
    band.play(() => size, returning)  .stop()  .park()  .sound(name)  .state()
    band.prepare(size)           make that band's file before it is needed.   .rewind()  from the top
@@ -36,6 +37,7 @@
   const AHEAD = 0.3, TICK_MS = 60;         // notes booked in advance, so a slow frame is not heard
   const REST_MS = 400, SOUND_TAIL = 1.2;
   const RATE = 32000, LOUD = 0.82, SETTLED_MS = 1200;
+  const FILE_STALL_MS = 1500, FILE_START_MS = 3000, FILE_RETRY_MS = 150, FILE_RETRIES = 2;
 
   function create(tune) {
     const { STEPS, LENGTH, BAR, SOUNDS } = tune;
@@ -109,6 +111,7 @@
     function onTap() {
       tapped = true;
       if (!wanted) return;
+      if (blocked) resetFileRecovery();
       setBlocked(false);
       if (FILES) { tick(); return; }
       liveWaitAt = null;
@@ -129,6 +132,8 @@
     const lines = { music: Promise.resolve(), sound: Promise.resolve() };      // each made one at a time
     let band = null, going = [], asked = -1, askedAt = 0, starting = false, startingSize = null;
     let pendingBand = null, startEpoch = 0, resuming = false, resumeEpoch = 0;
+    let fileRetries = 0, retryAt = 0;
+    function resetFileRecovery() { fileRetries = 0; retryAt = 0; }
     function render(seconds, fill) {
       const Offline = root.OfflineAudioContext || root.webkitOfflineAudioContext;
       const ac = new Offline(2, Math.ceil(seconds * RATE), RATE);
@@ -188,31 +193,62 @@
       finishStart();
     }
     const canPlay = () => wanted && !parked && !pageAway && !document.hidden && !!level();
+    // A loop may stop without being paused or may fail after it was heard. The saved
+    // clock is from before playFile releases its media element, which resets currentTime.
+    function fileInterrupted(mine, epoch, error) {
+      const pending = epoch === startEpoch && pendingBand === mine;
+      const active = band === mine;
+      if (!pending && !active && !going.includes(mine)) return;
+      if (pending) { if (tune.RECOVER) cancelStart(); else finishStart(); }
+      if (active) {
+        band = null;
+        if (tune.RECOVER) {
+          place = mine.position >= STEPS * LENGTH - .12 ? 0 : mine.position;
+          cancelStart();
+          if (resuming) { resumeEpoch++; resuming = false; }
+        }
+      }
+      going = going.filter(p => p !== mine);
+      if (!tune.RECOVER) { if (canPlay()) setBlocked(true); return; }
+      mine.sound?.stop();
+      if (!canPlay() || (!pending && !active)) return;      // an old crossfade is already finished
+      if (error?.name === 'NotAllowedError' || fileRetries >= FILE_RETRIES) setBlocked(true);
+      else { fileRetries++; retryAt = root.performance.now() + FILE_RETRY_MS; }
+    }
+    function monitorFile(mine, now) {
+      const at = mine.sound.el.currentTime;
+      if (Number.isFinite(at) && at !== mine.clock) {
+        if (at > 0 || mine.clock !== null) mine.position = at;
+        mine.clock = at;
+        mine.movedAt = now;
+        if (now - mine.startedAt > FILE_STALL_MS * 2) resetFileRecovery();
+      } else if (now - mine.movedAt > FILE_STALL_MS) {
+        fileInterrupted(mine, mine.epoch);
+      }
+    }
     function start(players, at) {
       const epoch = ++startEpoch, id = nameOf(players);
       starting = true; startingSize = id;
       const begin = url => {
         if (epoch !== startEpoch) return;
         if (!canPlay() || blocked) { finishStart(); return; }
-        const mine = { size: players, id, volume: 0, sound: null };
+        const position = band ? band.sound.el.currentTime : at;
+        const born = root.performance.now();
+        const mine = { size: players, id, epoch, volume: 0, sound: null, position, clock: null, movedAt: born, startedAt: born };
         pendingBand = mine;
         // The band that is playing stays until the new one is really heard.
-        mine.sound = root.BoohaSFX.playFile(url, { volume: 0, loop: true, at: band ? band.sound.el.currentTime : at,
+        mine.sound = root.BoohaSFX.playFile(url, { volume: 0, loop: true, at: position,
           onStart: () => {
             if (epoch !== startEpoch) { mine.sound?.stop(); return; }
             if (!canPlay()) { mine.sound?.stop(); finishStart(); return; }
             finishStart();
             if (band) { going.push(band); try { mine.sound.el.currentTime = band.sound.el.currentTime; } catch (_) {} }
             band = mine;
+            mine.startedAt = mine.movedAt = root.performance.now();
             setBlocked(false);
           },
-          onFail: () => {
-            if (epoch === startEpoch && pendingBand === mine) finishStart();
-            else if (band !== mine && !going.includes(mine)) return;
-            if (band === mine) band = null;
-            going = going.filter(p => p !== mine);
-            if (canPlay()) setBlocked(true);
-          } });
+          onEnd: tune.RECOVER ? () => fileInterrupted(mine, epoch) : undefined,
+          onFail: error => fileInterrupted(mine, epoch, error) });
       };
       if (done.has(id)) begin(done.get(id));
       else musicFile(players).then(begin, () => { if (epoch === startEpoch) finishStart(); });
@@ -240,6 +276,7 @@
       if (resuming) { resumeEpoch++; resuming = false; }
       if (band) {
         band.volume = 0;
+        band.movedAt = root.performance.now();
         band.sound.el.volume = 0;
         if (!band.sound.el.paused) band.sound.pause();
       }
@@ -269,7 +306,8 @@
         if (epoch !== resumeEpoch) return;
         resuming = false;
         if (band !== mine || !canPlay()) return;
-        if (error?.name === 'NotAllowedError') setBlocked(true);
+        if (tune.RECOVER) fileInterrupted(mine, mine.epoch, error);
+        else if (error?.name === 'NotAllowedError') setBlocked(true);
         else { mine.sound.stop(); band = null; }
       };
       try { Promise.resolve(mine.sound.resume()).then(success, failure); }
@@ -291,8 +329,13 @@
         } else move(band, want);
         if (!want && band.volume <= 0.001) putAway();
       }
-      if (!want || blocked || starting || resuming) { prune(); return; }
-      const players = bandSize(), t = root.performance.now();
+      const t = root.performance.now();
+      if (tune.RECOVER && want && !blocked) {
+        if (pendingBand && t - pendingBand.startedAt > FILE_START_MS) fileInterrupted(pendingBand, pendingBand.epoch);
+        if (band) monitorFile(band, t);
+      }
+      if (!want || blocked || starting || resuming || t < retryAt) { prune(); return; }
+      const players = bandSize();
       if (players !== asked) { asked = players; askedAt = t; }
       prune();
       // The full size may still be in the making: a smaller band plays until it is ready.
@@ -337,6 +380,7 @@
       if (returning) restorePosition();
       if (typeof count === 'function') size = count;
       wanted = true; parked = false; pageAway = false;
+      resetFileRecovery();
       setBlocked(false);
       tick();
     }

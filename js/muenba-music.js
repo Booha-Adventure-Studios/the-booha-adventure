@@ -219,7 +219,7 @@
   CLIMB.forEach((m, n) => { SOUNDS[`hit${n}`] = { ms: 90, rest: 0, tail: 1.1, always: true, make: (k, t) => { k.bell(k.effects, t, m, 0.2, 0); k.noise(k.effects, t, 0.03, 0.12, 2600); } }; });
 
   const tune = { name: 'muenba-music', key: 'booha_muenba_music_position', build, step, STEPS, LENGTH: EIGHTH, BAR, PIECE: 16, TAIL: 3.6, SOUNDS, CAST: players => joined().slice(0, Math.max(0, players - 1)).join('+'), busy: () => follow.busy(), FIRST: ['hit0', 'miss', 'hit1', 'fake'] };
-  const party = { name: 'muenba-dance', key: 'booha_muenba_dance_position', build, step: danceStep, STEPS: 8 * BAR, LENGTH: EIGHTH, BAR, PIECE: 16, TAIL: 3.6, SOUNDS: {}, LAZY: true, CAST: () => joined().join('+'), busy: () => follow.busy() };
+  const party = { name: 'muenba-dance', key: 'booha_muenba_dance_position', build, step: danceStep, STEPS: 8 * BAR, LENGTH: EIGHTH, BAR, PIECE: 16, TAIL: 3.6, SOUNDS: {}, LAZY: true, RECOVER: true, CAST: () => joined().join('+'), busy: () => follow.busy() };
   const finale = { ...party, name: 'muenba-finale', key: 'booha_muenba_finale_position', STEPS: 16 * BAR };
 
   /* Any tap starts the music, and students tap at once to walk, so the button comes
@@ -228,7 +228,7 @@
   function blocked(yes) {
     root.clearTimeout(waiting);
     if (button) button.hidden = true;
-    if (yes) waiting = root.setTimeout(showButton, 2500);
+    if (yes) waiting = root.setTimeout(showButton, dancing ? 500 : 2500);
   }
   function showButton() {
     if (!button) {
@@ -237,7 +237,7 @@
       button.setAttribute('aria-label', '音楽を再開 / Resume music');
       button.textContent = '♪ おんがくを さいかい / Resume music';
       button.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:8100;min-height:44px;padding:0 14px;border:1px solid #d9b877;border-radius:22px;color:#fdf0cf;background:rgba(8,11,14,.92);font:700 14px/1.25 system-ui,sans-serif;cursor:pointer;';
-      button.addEventListener('click', () => world.play());
+      button.addEventListener('click', () => { if (dancing && onNow) onNow.play(); else world.play(); });
       root.document.body.appendChild(button);
     }
     button.hidden = false;
@@ -245,18 +245,19 @@
 
   let dancing = false;
   const make = root.BoohaBand && root.document ? root.BoohaBand.create : null;
-  const world = make && make(Object.assign({ level: () => (dancing ? 0 : follow.level()), blocked }, tune));
-  const shows = make && [party, finale].map(tune => make(Object.assign({ level: () => (dancing ? 1 : 0), blocked() {} }, tune)));
+  const world = make && make(Object.assign({ level: () => (dancing ? 0 : follow.level()), blocked: yes => { if (!dancing) blocked(yes); } }, tune));
+  const shows = make && [party, finale].map(tune => make(Object.assign({ level: () => (dancing ? 1 : 0), blocked: yes => { if (dancing) blocked(yes); } }, tune)));
   const show = () => shows[joined().length >= 5 ? 1 : 0];
   let onNow = null;
 
   root.MuenbaMusic = Object.freeze({
     play(returning) { if (world) world.play(size, returning === true); },
-    park() { dancing = false; if (onNow) onNow.stop(); if (world) world.park(); },
+    park() { dancing = false; blocked(false); if (onNow) onNow.stop(); if (world) world.park(); },
     follow(next) { follow = Object.assign({}, follow, next); },
     dance(on) {
       if (dancing === !!on || !world) return;
       dancing = !!on;
+      blocked(false);
       if (dancing) { onNow = show(); onNow.rewind(); const size = joined().length; onNow.play(() => size); } else { onNow.stop(); world.sound('home'); }
     },
     // The show's music takes a moment to make as a file: asked for while Booha is still running.

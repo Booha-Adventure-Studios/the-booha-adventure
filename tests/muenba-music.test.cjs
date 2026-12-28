@@ -40,7 +40,7 @@ function page(files = false) {
   };
   w.window = w; vm.createContext(w);
   ['js/booha-band.js', 'js/muenba-music.js', 'js/utsu-sfx.js'].forEach(f => vm.runInContext(read(f), w));
-  const wait = ms => { for (let i = 0; i < ms; i += 60) { clock.now += 60; ac.currentTime += 0.06; later.forEach(j => { if (j.f && j.at <= clock.now) { const f = j.f; j.f = null; f(); } }); timers.forEach(f => f()); } };
+  const wait = ms => { for (let i = 0; i < ms; i += 60) { clock.now += 60; ac.currentTime += 0.06; players.forEach(h => { if (h.o.loop && !h.stopped && !h.el.paused && !h.stalled) h.el.currentTime += .06; }); later.forEach(j => { if (j.f && j.at <= clock.now) { const f = j.f; j.f = null; f(); } }); timers.forEach(f => f()); } };
   const settle = async (n = 30) => { for (let i = 0; i < n; i++) { wait(300); await flush(); } };
   return { w, M: w.MuenbaMusic, U: w.UtsuSfx, booked, players, made, wait, settle, clock, get ac() { return ac; }, swap() { ac = context(); } };
 }
@@ -102,6 +102,39 @@ function page(files = false) {
     assert.strictEqual(p.players[n].o.volume, 1); assert.strictEqual(p.players[n].o.rate, 1.05);
     assert.ok(p.made.at(-1).getChannelData(0)[0] > 0.7, 'as loud as the live one'); assert.ok(scream);
     p.U.stopDangerScreamSamples(); assert.strictEqual(p.players[n].stopped, true);
+  }
+  // Safari can stop advancing, lose playback, or unexpectedly end the loop after a solo.
+  for (const interruption of ['stall', 'error', 'end']) {
+    const p = page(true), ghosts = ['tinklet', 'fuzzle', 'glimmer', 'nibsy', 'twiddle'];
+    p.M.follow({ ghosts: () => ghosts, level: () => 0 });
+    p.M.prepareDance(); await p.settle(12); p.M.dance(true); await p.settle(8);
+    const current = () => p.players.filter(h => h.o.loop && !h.stopped).at(-1);
+    const original = current(); original.el.currentTime = 4.8; original.stalled = true;
+    p.wait(60);        // the player has heard the first solo
+    if (interruption !== 'stall') {
+      original.stop(); original.el.currentTime = 0;       // a released Safari element loses its clock
+      if (interruption === 'error') original.o.onFail({ name: 'MediaError' }); else original.o.onEnd();
+    }
+    await p.settle(10);
+    const recovered = current(); assert.ok(recovered && recovered !== original, `${interruption}: the finale restarts`);
+    assert.ok(original.stopped && Math.abs(recovered.o.at - 4.8) < .1, `${interruption}: resume after the first solo (${recovered.o.at})`);
+    assert.ok(p.M.danceAt() > 2, 'music advances again');
+    assert.strictEqual(p.players.filter(h => h.o.loop && !h.stopped).length, 1, 'never two finales at once');
+    p.M.dance(false); await p.settle(4);
+    assert.strictEqual(p.players.filter(h => h.o.loop && !h.stopped).length, 0, 'recovery does not restart a completed show');
+  }
+  // A denied autoplay needs a visible, user-activated way to resume the same performance.
+  {
+    const p = page(true), ghosts = ['tinklet', 'fuzzle', 'glimmer', 'nibsy', 'twiddle'];
+    let button, click; p.w.document.createElement = () => (button = { style: {}, setAttribute() {}, addEventListener(type, fn) { if (type === 'click') click = fn; } });
+    p.M.follow({ ghosts: () => ghosts, level: () => 0 }); p.M.prepareDance(); await p.settle(12); p.M.dance(true); await p.settle(8);
+    const active = p.players.filter(h => h.o.loop).at(-1); active.el.currentTime = 4.8; active.stalled = true; p.wait(60);
+    active.stop(); active.o.onFail({ name: 'NotAllowedError' }); await p.settle(4);
+    assert.ok(button && !button.hidden && click, 'a Safari-denied finale exposes Resume music');
+    click(); await p.settle(4);
+    const resumed = p.players.filter(h => h.o.loop && !h.stopped).at(-1);
+    assert.ok(resumed && Math.abs(resumed.o.at - 4.8) < .1 && button.hidden, 'the gesture resumes the finale, not cemetery music');
+    p.M.dance(false); await p.settle(4);
   }
   // ── Everywhere else a scream is live, on whichever context is alive ────
   {

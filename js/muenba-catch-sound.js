@@ -253,7 +253,7 @@
       (function look() {
         if (speaking !== h) { r(); return; }      // hushed, or someone else speaks
         const now = Date.now(), said = h.raw();
-        if (said >= b.duration - .03) { root.setTimeout(end, 120); return; }
+        if (said >= b.duration - .03) { root.setTimeout(() => { h.stop(); end(); }, 120); return; }
         if (said > seen) { seen = said; moved = now; }
         else if (!seen && again && (now - moved > 1500 || Number.isNaN(said))) { again = false; moved = now; h.stop(); h = speaking = start(b, urls[name], { level }); }
         else if (now - moved > (seen ? 2500 : 5000)) { h.stop(); end(); return; }
@@ -279,7 +279,10 @@
   }
   // Nuppi's own lines, for js/muenba-nuppi.js.
   const NUPPI = ['hello', 'danger', 'return', 'thanks', 'all-five', 'hunt-tinkley', 'hunt-fuzzle', 'hunt-glimmer', 'hunt-nibsy', 'hunt-twiddle'];
-  function loadNuppi() { try { return Promise.all(NUPPI.map(n => S.load(`muenba/nuppi/${n}`, address(`nuppi/${n}`)))).then(got => got.every(Boolean)); } catch (_) { return Promise.resolve(false); } }
+  function loadNuppi(name) {
+    const names = name ? [name] : NUPPI.map(n => `nuppi/${n}`);
+    try { return Promise.all(names.map(n => S.load(`muenba/${n}`, address(n)))).then(got => got.every(Boolean)); } catch (_) { return Promise.resolve(false); }
+  }
   const heard = name => !!clip(name);
   const seconds = name => { const b = clip(name); return b ? b.duration : 0; };
   async function awake() { S.unlock(); for (let i = 0; i < 12 && !S.isRunning(); i++) await new Promise(r => setTimeout(r, 60)); return S.isRunning(); }
