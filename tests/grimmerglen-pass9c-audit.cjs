@@ -11,7 +11,7 @@ const root = path.join(__dirname, '..');
 const runtime = fs.readFileSync(path.join(root, 'js', 'grimmerglen.js'), 'utf8');
 const serviceWorker = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 
-assert(runtime.includes("id=\"mg-help-btn\">${mariettaButtonLabel(\"I'll help Marietta!\", 'マリエッタを手伝う')"), 'quest briefing must expose an explicit help decision');
+assert(runtime.includes("id=\"mg-help-btn\">${story ? mariettaButtonLabel(\"I'll help Marietta!\", 'マリエッタを手伝う')"), 'quest briefing must expose an explicit help decision');
 assert(runtime.includes('helpBtn.addEventListener(\'click\', acceptMariettaHelp)'), 'only the help button may start the help flow');
 assert(runtime.includes('function acceptMariettaHelp()'), 'help decision handler must exist');
 assert(runtime.includes('state.helpAccepted = true;'), 'help decision must be recorded before tutorial entry');

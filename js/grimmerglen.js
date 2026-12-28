@@ -1341,7 +1341,7 @@
           <p class="dp-line-jp mg-welcome-jp">${furiJP('マリエッタは、あなたが来てくれてとても嬉しいです！', MARIETTA_UI_READINGS)}</p>
           <p class="dp-line-en mg-memory-lead">${story ? 'I am trying to remember something...' : 'The memories are all safe now.'}</p>
           <div class="dp-btns">
-            <button class="dp-btn yes" id="mg-help-btn">${mariettaButtonLabel("I'll help Marietta!", 'マリエッタを手伝う')}</button>
+            <button class="dp-btn yes" id="mg-help-btn">${story ? mariettaButtonLabel("I'll help Marietta!", 'マリエッタを手伝う') : mariettaButtonLabel("Let's dance!", '踊ろう！')}</button>
             <button class="dp-btn no" id="mg-leave-btn">${mariettaButtonLabel('Leave Grimmerglen', 'グリマーグレンを出る')}</button>
           </div>
         </div>
@@ -2101,6 +2101,7 @@
     unlockGrimmerglenNavigation();
     const daydream = getActiveGrimmerglenTargetType();
     if (daydream && isDaydream(daydream)) { closeMariettaPanel(); playMariettaDaydream(daydream); return; }
+    if (!daydream && isDaydream('ticket')) { closeMariettaPanel(); playMariettaDaydream('ticket', null, true); return; }      // all eight are back: dance again
     const t = getGrimmerglenTutorial();
     const firstHelp = !t.skipPrompted && !t.completed;
     if (firstHelp) {
@@ -2113,7 +2114,7 @@
   }
 
   // Each finished part of a daydream is saved as one of the memory's three steps.
-  function playMariettaDaydream(type, practiceTier = null) {
+  function playMariettaDaydream(type, practiceTier = null, finale = false) {
     if (daydreamOpen) return;
     const foundNow = () => getGrimmerglenObjectsProgress()[type]?.found || 0;
     const saveStep = () => {
@@ -2129,15 +2130,17 @@
     window.GrimmerglenDaydream.play({
       type, tier: practiceTier || getSelectedGrimmerglenTier(), from: practiceTier ? 0 : foundNow(), tune: grimmerglenTune, rooms: DATA.rooms,
       booha: DATA.booha.sprite, dance: DATA.dance.booha, onStep: saveStep,
+      count: () => { const all = Object.keys(window.GrimmerglenStories.MEMORIES), progress = getGrimmerglenObjectsProgress(); return [all.filter(id => progress[id]?.found >= 3).length, all.length]; },
+      finale,
       // A step that could not be saved is tried again here.
-      kept: () => { for (let n = 0; n < 3 && !practiceTier && foundNow() < 3; n += 1) saveStep(); return !!practiceTier || foundNow() >= 3; }
+      kept: () => { for (let n = 0; n < 3 && !practiceTier && !finale && foundNow() < 3; n += 1) saveStep(); return !!practiceTier || finale || foundNow() >= 3; }
     }).then(how => {
       daydreamOpen = false;
       mariettaPanelCooldown = performance.now() + POPUP_COOLDOWN_MS;
       updateGrimmerglenProfilePortal();
       startGrimmerglenMusic();
       scheduleGrimmerglenFrame();
-      if (how !== 'failed' || practiceTier) return;
+      if (how !== 'failed' || practiceTier || finale) return;
       // No voice (offline, or the files did not come): look for its things in the rooms, as before.
       daydreamOff = true;
       reseedObjectLayout(state.roomId);
@@ -3221,7 +3224,8 @@
       averageFps: worldPerf.metrics().averageFps,
     }));
     scheduleGrimmerglenFrame();
-    const practice = DEV_MODE && params.get('daydream');      // ?dev=1&daydream=ticket&level=deep: nothing is saved
+    const practice = DEV_MODE && params.get('daydream');      // ?dev=1&daydream=ticket&level=deep (or daydream=finale): nothing is saved
+    if (practice === 'finale') { playMariettaDaydream('ticket', 'start', true); return; }
     if (practice && isDaydream(practice)) { playMariettaDaydream(practice, GRIMMERGLEN_MEMORY_TIERS.includes(params.get('level')) ? params.get('level') : 'start'); return; }
     triggerBoohaTransformIfNeeded();
   }

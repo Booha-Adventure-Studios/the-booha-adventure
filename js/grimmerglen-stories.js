@@ -167,8 +167,61 @@
         whole: { t: 'My backpack is heavier now, but nobody has to walk home alone.', parts: [2, 3, 2, 3, 2], at: [0, .36, 1.02, 1.21, 1.62, 2.32, 2.46, 3.12, 3.37, 3.47, 3.8, 4.05], end: 4.65 },
         thanks: { t: "There's room for yours, too.", at: [0, .29, .71, .88, 1.42] } },
     },
+    teddyBear: {
+      folder: 'bear', room: 'room_07', name: 'bears', saved: ['The bears have their color back.', 'くまたちに いろが もどったよ。'], task: 'moved',
+      look: ['0%', '22% 60%'], others: ['banner', 'toGoCoffeeCup'], phrase: 6, friend: { id: 'teddy', high: .8, dance: .72, there: [] }, cast: ['gorogui', 'columbus', 'takachika'],
+      starter: {
+        clue: 'Someone soft was looking at me. No, everyone soft was looking at me! Where was I?', clueAt: [0, .54, 1.21, 1.43, 1.73, 1.83, 2.47, 3.11, 3.53, 3.93, 4.08, 4.34, 4.45, 5.27, 5.45, 5.69],
+        steps: [
+          { t: 'I hug my [bear] at night.', also: ['pillow'], silly: ['train', 'book'], ja: 'くま', lost: [0, .29, 1, 1.24, 2.01, 2.19], full: [0, .35, .75, 1, 1.6, 1.76] },
+          { t: 'He watches the door when I [sleep].', also: ['dream', 'rest'], silly: ['fly', 'cook'], ja: 'ねむる', lost: [0, .25, .9, .98, 1.46, 1.69, 1.82], full: [0, .23, .8, .9, 1.32, 1.65, 1.77] }],
+        whole: { t: 'Good night, bear, and good night, door.', parts: [2, 1, 1, 2, 1], type: ['bear', 'door'], at: [0, .38, 1.18, 2.05, 2.24, 2.52, 2.95], end: 3.63 },
+        thanks: { t: 'The door said good night, too. He he!', at: [0, .21, .69, 1.07, 1.38, 1.7, 2.65, 2.94] } },
+      case: {
+        clue: 'It was dark, and a hundred button eyes were shining. Where was I?', clueAt: [0, .13, .39, 1.26, 1.41, 1.46, 2.05, 2.39, 2.76, 2.85, 3.79, 4.09, 4.37],
+        steps: [
+          { t: 'I heard [Gorogui], the hungry ghost, outside, so I held my bear.', also: [], silly: ['Columbus', 'Takachika'], ja: 'ゴログイ', lost: [0, .21, .75, 1.41, 1.48, 1.93, 2.47, 3.64, 3.85, 3.96, 4.27, 4.46], full: [0, .19, .85, 2, 2.2, 2.64, 3.36, 4.55, 4.72, 4.82, 5.18, 5.39] },
+          { t: 'My bear [stood] in front of me.', also: ['jumped', 'sat'], silly: ['danced', 'melted'], ja: 'たった', lost: [0, .36, .78, 1.37, 1.5, 1.75, 1.86], full: [0, .43, .9, 1.44, 1.63, 1.98, 2.09] }],
+        whole: { t: 'Gorogui took one button and quietly went away.', parts: [1, 1, 2, 2, 2], at: [0, .97, 1.23, 1.63, 1.99, 2.42, 2.96, 3.21], end: 3.7 },
+        thanks: { t: "Now my bear winks. He's proud of it.", at: [0, .43, .67, 1.03, 2.13, 2.39, 2.87, 2.98] } },
+      deep: {
+        clue: 'They all sat very still, as if someone had just told them to stop moving. Where was I?', clueAt: [0, .33, .69, 1.08, 1.52, 2.24, 2.42, 2.5, 2.89, 3.07, 3.36, 3.61, 3.77, 3.89, 4.31, 5.24, 5.54, 5.88],
+        steps: [
+          { t: 'I hugged my bear whenever the [night] felt too big.', also: ['world'], silly: ['pillow', 'train'], ja: 'よる', lost: [0, .2, .62, .8, 1.31, 1.68, 1.79, 2.48, 2.75, 3.03], full: [0, .24, .67, .89, 1.87, 2.32, 2.42, 2.77, 3.09, 3.44] },
+          { t: 'Although I heard Gorogui outside, I never [closed] the window.', also: ['shut', 'locked'], silly: ['ate', 'painted'], ja: 'しめた', lost: [0, .47, .59, .97, 1.86, 2.77, 2.87, 3.19, 3.65, 3.73], full: [0, .47, .63, .96, 1.81, 2.78, 2.88, 3.3, 3.84, 3.92] }],
+        whole: { t: 'Hungry things are less scary when you leave them a cookie.', parts: [2, 3, 2, 2, 2], at: [0, .57, 1.36, 1.51, 1.87, 2.29, 2.45, 2.61, 2.83, 2.96, 3.01], end: 3.57 },
+        thanks: { t: 'The plate is always empty in the morning.', at: [0, .12, .58, .82, 1.42, 2.04, 2.15, 2.21] } },
+    },
+    toGoCoffeeCup: {
+      folder: 'cup', room: 'room_08', name: 'cafe', saved: ['The cafe has its color back.', 'カフェに いろが もどったよ。'], task: 'steam',
+      look: ['0%', '52% 12%'], others: ['teddyBear', 'backpack'], phrase: 7, friend: { id: 'takachika', high: .98, dance: .9, spot: 60, there: ['case', 'deep'] }, cast: ['takachika', 'gorogui'],
+      starter: {
+        clue: 'I smelled something warm and sweet. Every table was ready! Where was I?', clueAt: [0, .27, .82, 1.33, 1.79, 1.98, 2.92, 3.25, 3.64, 3.83, 4.62, 4.82, 5.01],
+        steps: [
+          { t: 'I drink pamuri from a big [cup].', also: [], silly: ['backpack', 'bear'], ja: 'コップ', lost: [0, .38, .9, 1.97, 2.19, 2.24, 2.86], full: [0, .33, .94, 2.06, 2.28, 2.33, 2.7] },
+          { t: "I [blow] on it because it's hot.", also: [], silly: ['sit', 'sleep'], ja: 'ふーっと ふく', lost: [0, .25, .74, .96, 1.11, 1.66, 1.82], full: [0, .14, .46, .63, 1.05, 1.36, 1.5] }],
+        whole: { t: 'Pamuri makes my tail curly.', parts: [1, 1, 1, 1, 1], type: ['tail', 'curly'], at: [0, .65, .96, 1.12, 1.5], end: 2.13 },
+        thanks: { t: 'Look at my tail! So curly!', at: [0, .28, .35, .56, 1.36, 1.72] } },
+      case: {
+        clue: 'The cups were singing, and someone had saved me a chair. Where was I?', clueAt: [0, .11, .59, .7, 1.72, 1.86, 2.3, 2.48, 2.91, 3.06, 3.1, 4.24, 4.45, 4.71],
+        steps: [
+          { t: 'Takachika looked into his [cup], and something looked back.', also: ['drink'], silly: ['train', 'pillow'], ja: 'コップ', lost: [0, 1.35, 1.7, 2.03, 2.23, 2.99, 3.14, 3.62, 3.94], full: [0, 1.48, 1.78, 2.01, 2.18, 2.89, 3.05, 3.46, 3.74] },
+          { t: 'Booha [danced] on the table until the sugar fell.', also: ['jumped'], silly: ['slept', 'read'], ja: 'おどった', lost: [0, 1.07, 1.58, 1.79, 1.88, 2.59, 2.86, 2.94, 3.3], full: [0, .6, 1.11, 1.19, 1.27, 1.8, 2.04, 2.1, 2.48] }],
+        whole: { t: 'We laughed so much that the pamuri got cold.', parts: [2, 2, 1, 2, 2], at: [0, .25, .81, 1.19, 1.81, 2, 2.08, 3.1, 3.35], end: 3.98 },
+        thanks: { t: 'Cold pamuri is good, too. A little sad, but good.', at: [0, .55, 1.62, 1.79, 2.1, 3.1, 3.17, 3.41, 4.5, 4.69] } },
+      deep: {
+        clue: 'The sun was going down, and nobody had asked for the bill. Where was I?', clueAt: [0, .1, .47, .66, .93, 1.88, 2.07, 2.42, 2.55, 2.86, 2.93, 3.02, 4.06, 4.26, 4.52],
+        steps: [
+          { t: 'We drank warm pamuri while the [clouds] turned pink.', also: [], silly: ['trains', 'bears'], ja: 'くも', lost: [0, .21, .64, 1.18, 2.3, 2.43, 2.52, 3.1, 3.44], full: [0, .29, .85, 1.45, 2.58, 2.78, 2.87, 3.47, 3.84] },
+          { t: 'Takachika [pointed] at an empty chair and said hello.', also: ['looked', 'waved', 'smiled'], silly: ['slept', 'sang'], ja: 'ゆびさした', lost: [0, 1.94, 2.42, 2.55, 2.65, 3.01, 3.69, 3.88, 4.4], full: [0, 1.48, 1.93, 2.1, 2.24, 2.6, 3.41, 3.6, 3.88] }],
+        whole: { t: "It's polite to say hello, even to someone you can't see.", parts: [2, 3, 2, 1, 3], at: [0, .22, .97, 1.09, 1.34, 2.36, 2.68, 2.77, 3.11, 3.24, 3.56], end: 4.03 },
+        thanks: { t: 'The chair had pamuri, too. Its cup was empty.', at: [0, .17, .83, 1.19, 2.44, 3.19, 3.42, 3.76, 3.96] } },
+    },
   };
   const LINES = {
+    next: ['I feel another one coming. Listen!', [0, .25, .74, 1.14, 1.38, 2.46]],
+    half: ["Four daydreams! Can you hear my song? It's growing.", [0, .67, 1.86, 2.04, 2.14, 2.31, 2.45, 3.35, 3.55]],
+    all: ["That was all of them. I remember everything! Let's dance!", [0, .26, .45, .77, .88, 1.49, 1.65, 2.13, 3.08, 3.37]],
     find: ['This is the place! Can you find it?', [0, .46, .77, .86, 2.02, 2.24, 2.39, 2.8]], catch: ['My words are all over the place! Can you catch them?', [0, .26, .71, .86, 1.08, 1.25, 1.34, 2.13, 2.29, 2.4, 2.73]],
     order: ['Listen. Then put my words in order.', [0, 1.3, 1.5, 1.75, 1.94, 2.39, 2.53]], follow: ["I'm coming, too!"],
     hello: ['Oh! Hello, hello! You found me.', [0, .77, 1.25, 2.02, 2.14, 2.53]],

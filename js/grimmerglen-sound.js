@@ -91,6 +91,7 @@
     snore: [2.2, k => { k.noise(.05, .95, .5, 190, { to: 420, attack: .6, q: 2.2 }); for (let i = 0; i < 22; i++) k.tone(.1 + i * .04, 74 + i * 1.6, .05, .06 + i * .004, { type: 'sawtooth', open: 420 }); k.noise(1.15, .85, .2, 900, { to: 380, attack: .2, q: 1.2 }); k.tone(1.15, 520, .7, .02, { from: 700, slide: .6 }); }],
     snort: [.6, k => { k.noise(0, .22, .5, 420, { to: 900, attack: .05, q: 2 }); k.tone(0, 120, .2, .16, { type: 'sawtooth', from: 85, slide: .15, open: 600 }); }],
     knock: [.7, k => [0, .17].forEach(t => { k.tone(t, 170, .11, .6, { type: 'triangle', from: 330, slide: .03 }); k.tone(t, 420, .05, .2, { from: 640 }); k.noise(t, .03, .3, 1500); })],
+    wipe: [.5, k => { k.noise(0, .3, .16, 900, { to: 2600, attack: .08, q: 1.4 }); k.tone(.02, 1250, .2, .02, { from: 760, slide: .18 }); }],
     back: [1.2, k => { k.back(0, 80, .6, .14); k.back(.2, 87, .6, .1, .4); }],
     appear: [2, k => { k.noise(0, .5, .1, 700, { to: 5200, attack: .4 }); [76, 80, 83, 87, 90].forEach((m, i) => k.glass(.34 + i * .05, m, .12, (i - 2) / 4)); k.back(0, 78, .34, .12); k.tone(.34, 82, .7, .28, { from: 170 }); }],
     silly: [1.4, k => { [0, .15, .3].forEach((t, i) => k.tone(t, 300 - i * 45, .2, .22, { type: 'triangle', from: 620 - i * 80, slide: .13, pan: (i - 1) * .4 })); k.tone(.5, 150, .5, .2, { type: 'triangle', from: 90, slide: .3 }); }],
@@ -166,5 +167,5 @@
     small = small || shorts(); const got = Promise.all(STORIES.clips(memory, level).map(clip => S.load('gg ' + clip, address(clip)))); await small; make('bed', style); make('whole', style); return (await got).every(Boolean);
   }
   async function awake() { S.unlock(); for (let i = 0; i < 12 && !S.isRunning(); i++) await new Promise(r => setTimeout(r, 60)); return S.isRunning(); }
-  root.GrimmerglenSound = { load, awake, play, say, talking, mouth, music, tidy, beat: () => beatOf(style), NOTES, address, mix, song, lengthOf };
+  root.GrimmerglenSound = { load, awake, prepare: kind => make(kind, style), play, say, talking, mouth, music, tidy, beat: () => beatOf(style), NOTES, address, mix, song, lengthOf };
 })(typeof window !== 'undefined' ? window : globalThis);
