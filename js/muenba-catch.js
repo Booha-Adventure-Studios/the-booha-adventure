@@ -126,7 +126,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) halt(); });
   // o: { at, frame(t), tap(t, x, lane), reset() }. Plays it to its end; if a call or another app cuts it off, waits for a tap and starts it again.
   async function perform(take, o) {
-    const mine = run; let late; await Promise.race([take.ready, new Promise((_, no) => { late = setTimeout(() => no(new Error('the song took too long to make')), 25000); })]).finally(() => clearTimeout(late)); if (mine !== run) throw 'over';
+    const mine = run; let late, was = null; const said = $('ask'), slow = setTimeout(() => { if (mine === run) { was = [said.classList.contains('on') && said.firstChild.textContent, said.lastChild.textContent]; ask('The band is tuning…', 'ちょっと まってね…'); } }, 700); await Promise.race([take.ready, new Promise((_, no) => { late = setTimeout(() => no(new Error('the song took too long to make')), 25000); })]).finally(() => { clearTimeout(late); clearTimeout(slow); }); if (mine !== run) throw 'over'; if (was) ask(...was);
     for (;;) {
       if (mine !== run) throw 'over';
       if (document.hidden) { await tapToGo(mine); }
@@ -177,7 +177,7 @@
         clockNow = (now - born) / 1000; const e = 1 - Math.pow(.004, dt); lamp.x = mixv(lamp.x, lamp.tx, e); lamp.y = mixv(lamp.y, lamp.ty, e);
         const d = dist(a), q = dist(bad);
         her.ta = d < .34 ? clamp((.34 - d) * 5, 0, 1) : 0; const jh = jerk.offsetHeight, jw = jerk.offsetWidth; where.bad = bad; where.her = a; jerk.style.opacity = scared ? 0 : clamp((.2 - q) * 5, 0, .8); jerk.style.transform = `translate(${bad.x * W - jw / 2}px,${bad.y * H - jh / 2}px)`;
-        if ((ring -= dt) <= 0) { ring = [1.02, 1.02, .5][n++ % 3]; Sound.play(['b81', 'b76', 'b72'][n % 3], clamp(Math.pow(1.08 - d, 2.4), .04, 1), clamp((a.x - lamp.x) * 2, -.8, .8)); }
+        if ((ring -= dt) <= 0) { const [note, rest] = story.hear[n++ % story.hear.length]; ring = rest; Sound.play(note, clamp(Math.pow(1.08 - d, 2.4), .04, 1), clamp((a.x - lamp.x) * 2, -.8, .8)); }
         if (!scared && (breath -= dt) <= 0) { breath = 1.9; if (q < .5) Sound.play('breath', clamp((.55 - q) * 2.2, .05, 1), clamp((bad.x - lamp.x) * 2, -.8, .8)); }
         near = d < .16 ? near + dt : 0; close = !scared && q < .13 ? close + dt : 0;
         if (close > 1.5) { scared = true; scream(story); }
@@ -283,7 +283,7 @@
   function question(d, take, mine) {
     const clip = `${d.file}-${d.key + 1}-say`;
     return catchWord(take, d.a, {
-      begin() { deep.style.opacity = .6; pose(.5, .5, .95, .7); ask('Her question', 'しつもん'); const L = lay({ t: d.q }, { top: true }); L.words.forEach(s => s.classList.add('said')); return L; },
+      begin() { deep.style.opacity = .6; pose(.5, .5, .95, .7); ask('One question', 'しつもん'); const L = lay({ t: d.q }, { top: true }); L.words.forEach(s => s.classList.add('said')); return L; },
       caught() { lay(null); },
       clip, again() { if (!Sound.heard(clip)) lay(d.lines[d.key]).words.forEach(s => s.classList.add('said')); },
     }, mine);
@@ -296,7 +296,7 @@
       reset() { done = take.notes.map(() => 0); now = -1; hits = extra = 0; ask('The whole song!', 'ぜんぶ つなげて！'); deep.style.opacity = 0; pose(.5, .395, 1, 1); },
       frame(t) {
         const b = t / B, i = b < 11.2 ? 0 : b < 19.2 ? 1 : 2;
-        if (b > 27.6) { if (L) { lay(null); L = null; ask('', ''); } if (!calm && Math.random() < .4) burst(W * (.2 + Math.random() * .6), H * (.2 + Math.random() * .4), 4, true); her.hop = Math.max(her.hop, beatPulse(b)); return; }
+        if (b > take.final - .4 + (take.notes[take.notes.length - 1].beat >= take.final ? 1 : 0)) { if (L) { lay(null); L = null; ask('', ''); } if (!calm && Math.random() < .4) burst(W * (.2 + Math.random() * .6), H * (.2 + Math.random() * .4), 4, true); her.hop = Math.max(her.hop, beatPulse(b)); return; }
         if (i !== now) { now = i; L = lay(d.lines[i]); L.words.forEach(s => s.classList.add('said')); if (i) ask('', ''); }
         const q = b - take.starts[i], l = d.lines[i], first = take.notes.findIndex(n => n.line === i), part = done.slice(first, first + l.beats.length); jump(q, l.beats); ringsAt(q, l.beats, part);
         take.notes.forEach((n, k) => { if (!done[k] && (b - n.beat) * B - bias > GOOD) { done[k] = -1; if (n.line === i) L.strong[n.j].classList.add('miss'); } });
@@ -304,7 +304,7 @@
         her.lean = calm ? 0 : Math.sin(b * Math.PI) * .07;
       },
       tap(t) {
-        const k = take.notes.findIndex((n, j) => !done[j] && Math.abs(t - n.beat * B) <= GOOD); if (k < 0) { if (t > 2 * B && t < 27 * B) { extra++; Sound.play('tok', .4); } return; }
+        const k = take.notes.findIndex((n, j) => !done[j] && Math.abs(t - n.beat * B) <= GOOD); if (k < 0) { if (t > 2 * B && t < (take.final - 1) * B) { extra++; Sound.play('tok', .4); } return; }
         const n = take.notes[k], e = t - n.beat * B; done[k] = 1; hits++; if (!extra) bias = clamp(bias + e * .1, -.05, .12); Sound.play('b' + n.m, 1); her.hop = 1;
         if (L && n.line === now) { L.strong[n.j].classList.add('hit'); burst(L.at[n.j].x, L.at[n.j].y, 14, Math.abs(e) < PERFECT); }
       },
@@ -399,7 +399,7 @@
 .mc-view,.mc-shade,.mc-deep,.mc-layer,.mc-dark,.mc-sparks,.mc-hud,.mc-scare,.mc-card{position:absolute;top:0;right:0;bottom:0;left:0}
 .mc-view{transform-origin:50% 45%;transition:transform 1.6s cubic-bezier(.3,0,.2,1)}
 .mc-bg{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;filter:brightness(.8) saturate(.8)}
-.mc-lamp{position:absolute;width:0;height:0}.mc-lamp i{position:absolute;left:-15vmin;top:-15vmin;width:30vmin;height:30vmin;border-radius:50%;background:radial-gradient(circle,rgba(255,196,96,.95) 0,rgba(255,158,60,.42) 16%,rgba(255,130,40,.14) 42%,transparent 68%);mix-blend-mode:screen;opacity:.5}
+.mc-lamp{position:absolute;width:0;height:0}.mc-lamp i{position:absolute;left:-15vmin;top:-15vmin;width:30vmin;height:30vmin;border-radius:50%;background:radial-gradient(circle,rgba(255,196,96,.95) 0,rgba(255,158,60,.42) 16%,rgba(255,130,40,.14) 42%,transparent 68%);will-change:transform,opacity;opacity:.5}
 .mc-fog{position:absolute;left:-30%;width:160%;height:46%;bottom:-6%;background:radial-gradient(ellipse 34% 50% at 22% 60%,rgba(170,196,190,.2),transparent 70%),radial-gradient(ellipse 40% 44% at 62% 70%,rgba(150,180,180,.17),transparent 70%),radial-gradient(ellipse 30% 40% at 90% 50%,rgba(160,190,190,.13),transparent 70%);animation:mcDrift 26s ease-in-out infinite alternate}
 .mc-fog.mc-b{bottom:18%;height:34%;opacity:.7;animation-duration:38s;animation-direction:alternate-reverse}
 @keyframes mcDrift{from{transform:translateX(-9%)}to{transform:translateX(9%)}}

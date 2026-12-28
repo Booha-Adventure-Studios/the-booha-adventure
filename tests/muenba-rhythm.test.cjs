@@ -105,9 +105,9 @@ function page({ files = false, latency = 0, slow = false } = {}) {
   // ── Safari on a Mac: the same round as a file ──────────────────────────
   {
     const p = page({ files: true }), r = p.round(p.R.song('normal', 'glimmer', 0));
-    p.R.prepare(r.song, r); await flush(); const files = p.made.length; assert.ok(files > 1, 'made while the player reads');
+    p.R.prepare(r.song, r); await flush(); await flush(); const files = p.made.length; assert.ok(files > 1, 'made while the player reads');
     p.R.start(r); await flush(); assert.strictEqual(p.players.length, 1);
-    assert.ok(p.made.length < files * 2 + 20);
+    assert.strictEqual(p.made.length, files, 'nothing more to make while it is played');
     p.wait(400); assert.ok(Math.abs(r.startAt - p.clock.now - 1800) < 25, 'the count waits until the file is really heard');
     p.players[0].going = true; p.players[0].o.onStart(); p.wait(1000);
     const heard = p.clock.now - p.players[0].el.currentTime * 1000 + 1800; assert.ok(Math.abs(r.startAt - heard) < 5, 'then the notes follow the file');
@@ -117,7 +117,8 @@ function page({ files = false, latency = 0, slow = false } = {}) {
   }
   {
     const p = page({ files: true, slow: true }), r = p.round(p.R.song('normal', 'nibsy', 0));
-    p.R.start(r); p.wait(2400); assert.strictEqual(p.R.state().held, true); p.wait(300); assert.strictEqual(p.R.state().held, false, 'a file that never comes does not stop the game');
+    p.R.start(r); p.wait(15000); assert.strictEqual(p.R.state().making, true, 'a slow computer: the round waits for its music'); assert.ok(Math.abs(r.startAt - p.clock.now - 1800) < 25);
+    p.wait(5300); assert.strictEqual(p.R.state().held, false, 'a file that never comes does not stop the game');
     const at = r.startAt; p.wait(1000); assert.strictEqual(r.startAt, at);
   }
 

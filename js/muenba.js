@@ -212,6 +212,8 @@
   };
   // Ghosts who are caught by listening (js/muenba-catch.js). Null: reading cards for everyone.
   const CATCH = window.MuenbaCatch || null;
+  // Nuppi's scenes (js/muenba-nuppi.js). Null: the text cards below.
+  const NUPPI = window.MuenbaNuppi || null;
   let perfTier       = LOW_POWER_HINT ? 'low' : 'high';
   let shadowsEnabled = perfTier !== 'low';
   const worldPerf = window.BoohaPerformance.create({
@@ -434,6 +436,7 @@
   const MUSIC = window.MuenbaMusic || { play() {}, park() {}, follow() {}, dance() {}, hit() {}, miss() {}, fake() {} };
   const band = { held: false, screaming: false, ghosts: [], carrying: false };
   MUSIC.follow({
+    busy: () => captureOpen,
     level: () => (band.held || state.returnExiting ? 0 : band.screaming ? 0.16 : captureOpen || lobbyOpen || returnPortalOpen ? 0.5 : 1),
     ghosts: () => band.ghosts,
     carrying: () => band.carrying
@@ -1427,6 +1430,8 @@
     activeGhost = null;
     const ghost = getGhostRoomMap()[roomId];
     if (!ghost) return;
+    // The rounds with angry ghosts are made before they are needed (Safari on a Mac).
+    prepareDangerRounds();
     // Her voice is fetched as soon as they are in the same room.
     if (CATCH && ghost.id === currentHuntGhostId()) CATCH.prepare(ghost.id, getMuenbaReadingDifficulty());
     const pos = pickGhostSpawnPosition();
@@ -1906,17 +1911,10 @@
     return order;
   }
 
-  // Ghosts who already have their song (js/muenba-stories.js) come before those who still
-  // have the reading cards. When all five sing, this changes nothing.
-  function caseHasSong(caseData) {
-    return !!(CATCH && caseData && CATCH.has(caseData.ghostId, getMuenbaReadingDifficulty()));
-  }
-
   function randomizedMuenbaCases() {
     const cases = orderedMuenbaCases();
     const byGhostId = new Map(cases.map(caseData => [caseData.ghostId, caseData]));
-    const inOrder = getMuenbaHuntGhostOrder().map(ghostId => byGhostId.get(ghostId)).filter(Boolean);
-    return inOrder.filter(caseHasSong).concat(inOrder.filter(caseData => !caseHasSong(caseData)));
+    return getMuenbaHuntGhostOrder().map(ghostId => byGhostId.get(ghostId)).filter(Boolean);
   }
 
   function muenbaModeHasRemainingCases(mode) {
@@ -1966,12 +1964,6 @@
     const activeCase = typeof weekly.activeCaseId === 'string'
       ? cases.find(caseData => caseData.id === weekly.activeCaseId) || null
       : null;
-    // A hunt that Nuppi had already given out changes too, unless it is under way: only for
-    // a singer never caught at any level, so choosing another level never changes the hunt.
-    if (activeCase && !caseHasSong(activeCase) && !captureOpen && !(Number(weekly.orbsPending) > 0)) {
-      const singer = cases.find(caseData => caseHasSong(caseData) && !MUENBA_CASE_MODES.some(level => caseModeIsComplete(caseData, level)));
-      if (singer && writeMuenbaWeekly({ activeCaseId: singer.id })) return singer;
-    }
     if (activeCase) {
       // Older saves may have migrated an active case id without the recovery
       // marker. Marking it done here prevents a later capture/handoff from
@@ -3469,6 +3461,17 @@
     ROUND.prepare(config.song, config);
   }
 
+  let dangerRoundsMade = false;
+  function prepareDangerRounds() {
+    if (dangerRoundsMade || !state.musicStarted) return;
+    dangerRoundsMade = true;
+    const difficulty = getRhythmDifficulty();
+    ['danger', 'super'].forEach(kind => ROUND.prepare(ROUND.song(kind, null, difficulty.tierIndex), {
+      countdownMs: kind === 'super' ? SUPER_DANGER_RHYTHM_COUNTDOWN_MS : DANGER_RHYTHM_COUNTDOWN_MS,
+      travelMs: RHYTHM_TRAVEL_MS
+    }));
+  }
+
   function startRhythmCapture(danger, practice = false) {
     // This function is reached from a user gesture for ordinary, danger, and
     // practice rhythms.
@@ -3931,8 +3934,8 @@
       } else if (rhythm.statusEl) {
         setCaseDirectionText(
           rhythm.statusEl,
-          String(Math.max(1, Math.ceil(remaining / 600))),
-          '<ruby>準備<rt>じゅんび</rt></ruby>…'
+          ROUND.state?.().making ? 'The band is tuning…' : String(Math.max(1, Math.ceil(remaining / 600))),
+          ROUND.state?.().making ? 'ちょっと まってね…' : '<ruby>準備<rt>じゅんび</rt></ruby>…'
         );
       }
     }
@@ -4741,6 +4744,7 @@
 
     setReturnToNuppiPending(false);
     lobbyOpen = false;
+    if (NUPPI) NUPPI.hide();
     if (lobbyOverlay) {
       lobbyOverlay.classList.remove('open');
       lobbyOverlay.setAttribute('aria-hidden', 'true');
@@ -7037,6 +7041,7 @@
 
   function closeNuppiLobby() {
     lobbyOpen = false;
+    if (NUPPI) NUPPI.hide();
     playUiSfx('popupClose');
     if (lobbyOverlay) {
       lobbyOverlay.classList.remove('open');
@@ -7045,8 +7050,17 @@
     requestMuenbaLandscapeAfterPopup();
   }
 
+  // What Nuppi says and offers is in js/muenba-nuppi.js; what is true, and what happens, is here.
+  const nuppiTalk = NUPPI && NUPPI.talk({
+    ghosts: GHOSTS, modes: MUENBA_CASE_MODES, weekly: readMuenbaWeekly, target: getMuenbaHuntTarget, level: getMuenbaReadingDifficulty,
+    setLevel: mode => writeMuenba({ readingDifficulty: mode }), levelHasGhosts: muenbaModeHasRemainingCases, allDone: allMuenbaCaseModesComplete,
+    accept: target => { state.cemeteryAlert = false; return acceptMuenbaHunt(target); }, alert: () => { state.cemeteryAlert = true; },
+    give: () => depositOrbsAtNuppi(), close: () => closeNuppiLobby(), tap: () => playUiSfx('buttonPress')
+  });
+
   function renderRoomNuppiPopup() {
     if (!lobbyOverlay) return;
+    if (nuppiTalk) { nuppiTalk.inRoom(); return; }
     const name = getPlayerFirstName();
     const weekly = readMuenbaWeekly();
     const pending = Number(weekly.orbsPending) > 0;
@@ -7201,6 +7215,7 @@
     playUiSfx('nuppiOpen');
     if (window.BoohaTravelers) BoohaTravelers.record('nuppi');
     renderRoomNuppiPopup();
+    if (NUPPI) return;
     lobbyOverlay.setAttribute('aria-hidden', 'false');
     lobbyOverlay.classList.add('open');
   }
@@ -7220,6 +7235,7 @@
     state.clickTarget = null;
     state.moving = false;
     playUiSfx('nuppiOpen');
+    if (nuppiTalk) { nuppiTalk.afterGift(); return; }
     lobbyOverlay.innerHTML = `
       <div class="muenba-lobby-box muenba-handoff-box muenba-nuppi-scene muenba-nuppi-handoff">
         <img class="muenba-lobby-portrait" src="assets/img/wanderers/nuppi-2.webp" alt="Nuppi">

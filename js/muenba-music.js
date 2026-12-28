@@ -12,7 +12,8 @@
      MuenbaMusic.play(returning)         start, or carry on
      MuenbaMusic.park()                  leaving Muenba
      MuenbaMusic.follow({ level, ghosts, carrying })   three functions: how loud (0 to 1),
-                                         the ids of this week's ghosts, is energy on the way
+                                         the ids of this week's ghosts, is energy on the way;
+                                         busy: true puts off making music files
      MuenbaMusic.dance(true / false)     the party when the energy is home
      MuenbaMusic.hit(run)  .miss()  .fake()   the rhythm game: run is the combo
      MuenbaMusic.state()                 in the console: which way it plays */
@@ -140,7 +141,7 @@
   };
 
   /* players: 0 the heart alone, 1 with the cemetery, 2 to 6 with that many ghosts less one. */
-  let follow = { level: () => 1, ghosts: () => [], carrying: () => false };
+  let follow = { level: () => 1, ghosts: () => [], carrying: () => false, busy: () => false };
   const joined = () => follow.ghosts().filter(id => GHOSTS[id]);
   function step(k, n, t, players) {
     const bar = Math.floor(n / BAR) % BARS.length, i = n % BAR, c = CHORDS[BARS[bar]];
@@ -171,7 +172,7 @@
   };
   CLIMB.forEach((m, n) => { SOUNDS[`hit${n}`] = { ms: 90, rest: 0, tail: 1.1, always: true, make: (k, t) => { k.bell(k.effects, t, m, 0.2, 0); k.noise(k.effects, t, 0.03, 0.12, 2600); } }; });
 
-  const tune = { name: 'muenba-music', key: 'booha_muenba_music_position', build, step, STEPS, LENGTH: EIGHTH, BAR, PIECE: 48, TAIL: 3.6, SOUNDS, FIRST: ['hit0', 'miss', 'hit1', 'fake'] };
+  const tune = { name: 'muenba-music', key: 'booha_muenba_music_position', build, step, STEPS, LENGTH: EIGHTH, BAR, PIECE: 16, TAIL: 3.6, SOUNDS, busy: () => follow.busy(), FIRST: ['hit0', 'miss', 'hit1', 'fake'] };
   const party = { name: 'muenba-dance', key: 'booha_muenba_dance_position', build, step: danceStep, STEPS: DANCE_BARS.length * BAR, LENGTH: EIGHTH, BAR, PIECE: 32, TAIL: 3.6, SOUNDS: {} };
 
   /* Any tap starts the music, and students tap at once to walk, so the button comes

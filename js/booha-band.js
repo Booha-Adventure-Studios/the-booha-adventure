@@ -23,6 +23,7 @@
      FIRST                      the sounds to make ready first
      level()                    how loud the music should be now, 0 to 1
      blocked(yes)
+     busy()                     optional: true puts off making files (a game needs the computer)
    });
    band.play(() => size, returning)  .stop()  .park()  .sound(name)  .state() */
 (function (root) {
@@ -145,6 +146,7 @@
     const musicFile = players => file(`music ${players}`, async () => {
       const length = Math.round(STEPS * LENGTH * RATE), sides = [new Float32Array(length), new Float32Array(length)];
       for (let from = 0; from < STEPS; from += tune.PIECE) {
+        while (tune.busy && tune.busy()) await new Promise(next => root.setTimeout(next, 300));
         const steps = Math.min(tune.PIECE, STEPS - from);
         const buffer = await render(steps * LENGTH + tune.TAIL, k => { for (let i = 0; i < steps; i++) tune.step(k, from + i, i * LENGTH, players); });
         const at = Math.round(from * LENGTH * RATE);

@@ -166,7 +166,7 @@
   }
 
   /* ── Playing ──────────────────────────────────────────────── */
-  const RATE = 32000, TAIL = 1.6, LEAD = 8, AHEAD = 0.25, LOUD = 0.82, HOLD_MS = 2500, REWIND_MS = 900;
+  const RATE = 24000, TAIL = 1.6, NOTE_S = 0.75, LEAD = 8, AHEAD = 0.25, LOUD = 0.82, START_MS = 2500, MAKE_MS = 20000, REWIND_MS = 900;
   const SFX = () => root.BoohaSFX;
   const FILES = !!(SFX() && SFX().filesOnly && SFX().filesOnly());
   const build = () => root.MuenbaMusic && root.MuenbaMusic.tune && root.MuenbaMusic.tune.build;
@@ -205,8 +205,10 @@
 
   /* As files: the whole round, and each of its notes, made ahead. */
   const made = new Map();
-  function render(seconds, fill) {
+  let lastMade = 0;
+  function render(seconds, fill, dry) {
     const Offline = root.OfflineAudioContext || root.webkitOfflineAudioContext, ac = new Offline(2, Math.ceil(seconds * RATE), RATE);
+    if (dry) ac.createConvolver = () => { const none = ac.createGain(); none.gain.value = 0; return none; };      // the echo is half the work
     fill(build()(ac, ac.destination));
     const job = ac.startRendering();
     return job && job.then ? job : new Promise(resolve => { ac.oncomplete = e => resolve(e.renderedBuffer); });
@@ -223,14 +225,19 @@
     if (!FILES || !build()) return null;
     const name = [s.kind, s.voice, s.tier].join(' ');
     if (made.has(name)) return made.get(name);
-    const h = 30 / s.bpm, pre = opening(r), set = { url: '', hits: {}, gone: false };
+    const h = 30 / s.bpm, pre = opening(r), from = clockNow(), set = { url: '', hits: {}, gone: false };
     const file = buffer => { const url = SFX().toFile(buffer); if (set.gone) root.URL.revokeObjectURL(url); return url; };
     set.ready = render(pre + s.end * h * 2 + TAIL, k => {
       for (let n = -LEAD; n <= s.end * 2; n++) if (pre + n * h >= 0) write(k, s, n, pre + n * h, h);
-    }).then(buffer => { set.url = file(buffer); return set; });
+    }).then(buffer => { set.url = file(buffer); lastMade = Math.round(clockNow() - from); return set; });
+    // All its notes in one go, then cut apart: one at a time kept the page busy for the whole round.
     const pitches = [...new Set(s.chart.filter(n => !n.decoy).map(n => n.m))];
-    set.rest = set.ready.then(async () => {
-      for (const hot of [false, true]) for (const m of pitches) set.hits[`${m}${hot}`] = file(await render(1.3, k => ring(k, s, m, hot, 0.005)));
+    set.rest = set.ready.then(() => render(pitches.length * NOTE_S, k => pitches.forEach((m, i) => ring(k, s, m, false, i * NOTE_S + 0.005)), true)).then(all => {
+      const n = Math.floor(NOTE_S * RATE), fade = Math.floor(0.05 * RATE);
+      pitches.forEach((m, i) => {
+        const sides = [0, 1].map(c => { const side = all.getChannelData(c).slice(i * n, (i + 1) * n); for (let x = 0; x < fade; x++) side[side.length - 1 - x] *= x / fade; return side; });
+        set.hits[m] = file({ numberOfChannels: 2, length: sides[0].length, sampleRate: RATE, getChannelData: c => sides[c] });
+      });
     }).catch(() => {});
     set.ready.catch(e => { made.delete(name); console.warn('[muenba-rhythm] Could not make the music:', e && e.message); });
     made.set(name, set);
@@ -243,6 +250,7 @@
     if (!me.set) { me.hold = null; return; }
     me.set.ready.then(set => {
       if (cur !== me) return;
+      if (me.hold) me.hold.until = clockNow() + START_MS;      // made: now it only has to start
       // Still waiting: from where the round waits. Tired of waiting: join it where it is.
       const at = r.countdownMs + (me.hold ? me.hold.pos : clockNow() - r.startAt);
       me.sound = SFX().playFile(set.url, { volume: LOUD, at: Math.max(0, at / 1000),
@@ -257,14 +265,26 @@
     const now = clockNow();
     cur = { r, how: FILES ? 'files' : 'live', zero: null, n: 0, out: null, kit: null, set: null, sound: null, playing: false, hold: null, seen: -1, timer: 0 };
     if (now - r.startAt > -200) r.startAt += REWIND_MS;      // back in the middle: run up to it again
-    if (FILES) { cur.hold = { pos: now - r.startAt, until: now + HOLD_MS }; startFile(); }
+    if (FILES) { cur.hold = { pos: now - r.startAt, until: now + MAKE_MS }; startFile(); }
     else { pump(); cur.timer = root.setInterval(pump, 25); }
     return true;
+  }
+
+  // For teachers in DEV mode: how the sound is made and how fast the screen is drawn.
+  let gaugeEl = null, frames = 0, since = 0;
+  function gauge(now) {
+    frames += 1;
+    if (now - since < 1000) return;
+    if (!gaugeEl) { gaugeEl = root.document.createElement('div'); gaugeEl.style.cssText = 'position:fixed;right:8px;top:8px;z-index:9999;padding:2px 8px;background:#000;color:#9f9;font:12px monospace;pointer-events:none'; }
+    if (!gaugeEl.isConnected) root.document.body.appendChild(gaugeEl);
+    gaugeEl.textContent = `${Math.round(frames * 1000 / (now - since))} fps, sound ${cur.how}${cur.how === 'files' ? `, made in ${lastMade} ms, ${cur.playing ? 'playing' : 'not playing'}` : `, ${cur.zero === null ? 'asleep' : 'playing'}`}`;
+    frames = 0; since = now;
   }
 
   /* Every frame. Gently, so the notes never jump. */
   function sync(now) {
     if (!cur) return;
+    if (root.__devMuenba) gauge(now);
     const r = cur.r;
     if (cur.how === 'files') {
       const at = cur.sound && cur.playing ? cur.sound.el.currentTime : 0;
@@ -274,7 +294,7 @@
         if (cur.hold || Math.abs(off) > 200) r.startAt = heard; else r.startAt += off * 0.1;
         cur.hold = null;
       } else if (cur.hold) {
-        if (now > cur.hold.until) cur.hold = null;      // never keep a player waiting for sound
+        if (now > cur.hold.until) cur.hold = null;      // never wait for ever
         else r.startAt = now - cur.hold.pos;
       }
       return;
@@ -292,7 +312,7 @@
     const s = cur.r.song, note = s.chart[index], hot = combo >= 6;
     if (!note || note.decoy) return false;
     if (FILES) {
-      const url = cur.set && (cur.set.hits[`${note.m}${hot}`] || cur.set.hits[`${note.m}false`]);
+      const url = cur.set && cur.set.hits[note.m];
       if (url) SFX().playFile(url, { volume: LOUD });
       return !!url;
     }
@@ -305,7 +325,7 @@
   function stop(fadeMs) {
     const old = cur;
     if (!old) return;
-    cur = null;
+    cur = null; since = 0; if (gaugeEl) gaugeEl.remove();
     root.clearInterval(old.timer);
     const fade = fadeMs || 80;
     if (old.sound) {
@@ -349,8 +369,14 @@
       ${P} .muenba-rhythm-side::before, ${P} .muenba-rhythm-side::after { content:''; flex:1 1 0; }
       ${P} .muenba-rhythm-side > * { flex:0 0 auto; max-width:100%; }
       ${P} .muenba-rhythm-side > .muenba-rhythm-help-button { position:absolute; top:max(12px,env(safe-area-inset-top,0px)); left:max(14px,env(safe-area-inset-left,0px)); }
-      ${P} .muenba-lobby-portrait { width:auto; max-width:none; height:min(54vh,460px); margin:-10vh 0 -9vh; pointer-events:none; object-fit:contain; border:0; border-radius:0; background:none; box-shadow:none; filter:drop-shadow(0 0 26px rgba(170,214,255,.42)); animation:none; }
-      ${P}.muenba-danger-box .muenba-lobby-portrait { filter:drop-shadow(0 0 30px rgba(255,60,80,.7)); }
+      ${P} .muenba-lobby-portrait { width:auto; max-width:none; height:min(54vh,460px); margin:-10vh 0 -9vh; pointer-events:none; object-fit:contain; border:0; border-radius:0; background:radial-gradient(circle,rgba(170,214,255,.3),transparent 58%); box-shadow:none; filter:none; animation:none; will-change:transform; }
+      ${P}.muenba-danger-box .muenba-lobby-portrait { background:radial-gradient(circle,rgba(255,60,80,.45),transparent 58%); }
+      /* A big desktop screen is ten times a phone: nothing that repaints it while notes fall. Only movement and fading. */
+      ${O}.open, ${P} .muenba-rhythm-board { animation:none !important; }
+      ${P} .muenba-rhythm-lane, ${P} .muenba-rhythm-lane:hover, ${P} .muenba-rhythm-lane:active, ${P} .muenba-rhythm-lane:focus-visible { filter:none; box-shadow:none; }
+      ${P} .muenba-rhythm-receptor.is-pulsing { animation-name:muenbaRhythmBeat; }
+      ${P} .muenba-rhythm-receptor { will-change:transform; }
+      @keyframes muenbaRhythmBeat { 0%,100% { transform:translate(-50%,50%) scale(1); } 45% { transform:translate(-50%,50%) scale(1.18); } }
       ${P} .muenba-lobby-portrait.is-dancing { animation:muenbaRhythmGhost .36s ease-out; }
       @keyframes muenbaRhythmGhost { 0% { transform:scale(1.07,.93) translateY(3%); } 55% { transform:scale(.97,1.04) translateY(-3%); } 100% { transform:none; } }
       ${P} .muenba-rhythm-status { min-height:3.1em; }
@@ -394,7 +420,7 @@
   root.MuenbaRhythm = Object.freeze({
     song, prepare, start, sync, stop, hit, learn, tapTime,
     muddle() { taps = []; }, delay: () => delay,
-    state: () => ({ how: FILES ? 'files' : 'live', playing: !!cur && (cur.how === 'files' ? cur.playing : cur.zero !== null), held: !!(cur && cur.hold), delay }),
+    state: () => ({ how: FILES ? 'files' : 'live', playing: !!cur && (cur.how === 'files' ? cur.playing : cur.zero !== null), held: !!(cur && cur.hold), making: !!(cur && cur.hold && cur.set && !cur.set.url), madeIn: lastMade, delay }),
     TUNES, write, ring,
   });
 })(typeof window !== 'undefined' ? window : globalThis);

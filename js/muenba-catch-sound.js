@@ -1,4 +1,4 @@
-/* The sound of catching a ghost: the band, her bell and the dark are made here in code; the
+/* The sound of catching a ghost: the band, each ghost's own sound and the dark are made here in code; the
    voices are recordings (js/muenba-stories.js). js/muenba-catch.js decides what happens.
 
    Each part of the song is mixed ahead of time into one piece (a "take"), so the drums and
@@ -8,11 +8,23 @@
 
      MuenbaCatchSound.load(story, level)  -> did the voices come? (true / false)
        .lineTake .gapTake .questionTake .songTake (d, ...)   -> { ready, dur, drop(), ... }
-       .begin(take, at)  -> { raw(), stop() }     .play(name)  .say(clip)  .hush()  .awake() */
+       .begin(take, at)  -> { raw(), stop() }     .play(name)  .say(clip)  .hush()  .awake()
+       .loadNuppi()  .say('nuppi/hello')  .seconds(clip) */
 (function (root) {
   'use strict';
   if (!root.BoohaSFX) return;
-  const window = root, S = root.BoohaSFX, FILES = S.filesOnly(), B = 0.6, RATE = 32000;     // B: one beat, 100 a minute
+  const window = root, S = root.BoohaSFX, FILES = S.filesOnly(), B = 0.6, RATE = 24000;      // the voices were recorded at 24000 too     // B: one beat, 100 a minute
+  let who = 'tinkley';
+  // One note of the ghost's own instrument: in the dark, under the words, and when a word is tapped.
+  const VOICE = {
+    tinkley: (k, t, m, l) => k.bell(t, m, l),
+    fuzzle: (k, t, m, l) => { k.tone(t, hz(m - 29), .32, l * 1.7, { from: hz(m - 12), slide: .06 }); k.tone(t, hz(m), .5, l * .8, { type: 'triangle', open: 2600, shut: 500 }); k.noise(t, .07, l * .8, 1100); },
+    glimmer: (k, t, m, l) => [0, 1, 2].forEach(n => k.tone(t + n * .17, hz(m + 12), .7, l * Math.pow(.48, n), { type: 'triangle', open: 5600, pan: n ? (n % 2 ? .6 : -.6) : 0 })),
+    nibsy: (k, t, m, l) => { k.tone(t, hz(m + 12), .22, l, { from: hz(m), slide: .05 }); k.tone(t, hz(m), .6, l * .6, { type: 'triangle', open: 3000 }); k.noise(t, .04, l * .7, 3600, { q: 4 }); },
+    twiddle: (k, t, m, l) => { k.tone(t, hz(m), .6, l, { type: 'triangle', from: hz(m + 2), slide: .07, open: 4200, shut: 900 }); k.tone(t, hz(m + 12), .3, l * .35, { type: 'triangle' }); },
+  };
+  const EVEN = { tinkley: 1, fuzzle: 1.5, glimmer: 2.1, nibsy: 2.3, twiddle: 2.2 };      // so all five sound equally loud
+  const own = (k, t, m, l) => (VOICE[who] || VOICE.tinkley)(k, t, m, l * (EVEN[who] || 1));
   const hz = m => 440 * Math.pow(2, (m - 69) / 12);
   const CHORDS = { Am: [45, 72, 76, 81], F: [41, 72, 77, 81], Dm: [38, 74, 77, 81], E: [40, 71, 76, 80] };
 
@@ -92,22 +104,24 @@
     return t;
   }
 
+  const turn = l => (l.beats[l.beats.length - 1] > 7 ? 12 : 8);      // beats a line needs
+
   /* One line: hear it in the dark, see it said on the beat, then the player's turn. */
   function lineTake(d, l, i) {
-    const hear = four(2 + l.say / B + 1.5), watch = hear, tap = hear + 8, end = tap + 8;
+    const hear = four(2 + l.say / B + 1.5), n = turn(l), watch = hear, tap = hear + n, end = tap + n;
     return take(end, k => {
-      groove(k, 0, hear, 0, FIRST); groove(k, watch, 8, 1 + Math.min(1, i), FIRST); groove(k, tap, 8, 2 + Math.min(1, i), FIRST);
+      groove(k, 0, hear, 0, FIRST); groove(k, watch, n, 1 + Math.min(1, i), FIRST); groove(k, tap, n, 2 + Math.min(1, i), FIRST);
       k.voice(`${d.file}-${i + 1}-say`, 2 * B, 1.35, { far: .5 });
       k.voice(`${d.file}-${i + 1}-beat`, watch * B - l.lead, 1.5, { s: l.s });
-      l.beats.forEach((b, j) => k.bell((watch + b) * B, pitch(FIRST, b, j), .07));
+      l.beats.forEach((b, j) => own(k, (watch + b) * B, pitch(FIRST, b, j), .07));
       k.noise((tap - 1) * B, B, .07, 500, { to: 4200, attack: B * .9 });
     }, { hear, watch, tap, beats: l.beats, again: watch * B - l.lead - .35, pitches: l.beats.map((b, j) => pitch(FIRST, b, j)) });
   }
   /* The line again with one word missing. */
   function gapTake(d, l, i) {
-    const strong = l.t.split(' ').map((w, n) => (w[0] === '*' ? n : -1)).filter(n => n >= 0), at = l.beats[strong.indexOf(l.gap[0])], pre = at < 2 ? 8 : 4;
-    return take(pre + 8, k => {
-      groove(k, 0, pre + 8, 2 + Math.min(1, i), SECOND);
+    const strong = l.t.split(' ').map((w, n) => (w[0] === '*' ? n : -1)).filter(n => n >= 0), at = l.at === undefined ? l.beats[strong.indexOf(l.gap[0])] : l.at, pre = at < 2 ? 8 : 4, n = turn(l);
+    return take(pre + n, k => {
+      groove(k, 0, pre + n, 2 + Math.min(1, i), SECOND);
       k.voice(`${d.file}-${i + 1}-beat`, pre * B - l.lead, 1.5, { s: l.s, hole: l.w[l.gap[0]] });
     }, { start: pre, target: (pre + at) * B, fall: 6 * B });
   }
@@ -119,21 +133,24 @@
     }, { asked, target: target * B, fall: 8 * B });
   }
   function songTake(d) {
-    const starts = [4, 12, 20], notes = [];
+    const starts = [4, 12, 20], last = turn(d.lines[2]), final = 20 + last, notes = [];      // only the last line may be a long one
     d.lines.forEach((l, i) => l.beats.forEach((b, j) => notes.push({ beat: starts[i] + b, line: i, j, m: pitch(i === 1 ? SECOND : FIRST, b, j) })));
-    return take(32, k => {
-      groove(k, 0, 4, 2, ['Am']); groove(k, 4, 8, 4, FIRST); groove(k, 12, 8, 4, SECOND); groove(k, 20, 8, 4, FIRST);
+    return take(final + 4, k => {
+      groove(k, 0, 4, 2, ['Am']); groove(k, 4, 8, 4, FIRST); groove(k, 12, 8, 4, SECOND); groove(k, 20, last, 4, FIRST);
       d.lines.forEach((l, i) => k.voice(`${d.file}-${i + 1}-beat`, starts[i] * B - l.lead, 1.5, { s: l.s }));
-      notes.forEach(n => k.bell(n.beat * B, n.m, .035));
-      [69, 76, 81, 84].forEach((m, i) => k.bell((28 + i * .25) * B, m, .16)); k.tone(28 * B, 55, 1.8, .5, { from: 160 }); k.noise(28 * B, 1.8, .07, 4000, { type: 'highpass' });
-    }, { starts, notes });
+      notes.forEach(n => own(k, n.beat * B, n.m, .035));
+      [69, 76, 81, 84].forEach((m, i) => k.bell((final + i * .25) * B, m, .16)); k.tone(final * B, 55, 1.8, .5, { from: 160 }); k.noise(final * B, 1.8, .07, 4000, { type: 'highpass' });
+    }, { starts, final, notes });
   }
 
   /* ── short sounds, mixed once in one go and cut apart ── */
-  const short = {}, urls = {};
+  let short = {}, urls = {};
+  const sets = {};
   const SHORT = {
-    b71: [2, k => k.bell(0, 71, .34)], b72: [2, k => k.bell(0, 72, .34)], b74: [2, k => k.bell(0, 74, .34)], b76: [2, k => k.bell(0, 76, .34)],
-    b77: [2, k => k.bell(0, 77, .34)], b80: [2, k => k.bell(0, 80, .32)], b81: [2, k => k.bell(0, 81, .32)],
+    b71: [2], b72: [2], b74: [2], b76: [2], b77: [2], b80: [2], b81: [2],
+    plip: [.5, (k, t) => { k.tone(t, 1750, .12, .6, { from: 760, slide: .05 }); k.tone(t + .14, 1500, .1, .4, { from: 700, slide: .05 }); }],
+    creak: [.7, (k, t) => k.tone(t, 330, .5, .32, { type: 'sawtooth', from: 190, slide: .42, open: 1500, attack: .06 })],
+    cough: [.5, (k, t) => { k.noise(t, .09, .5, 620, { q: 2 }); k.noise(t + .15, .12, .42, 520, { q: 2 }); }],
     tok: [.3, (k, t) => { k.tone(t, 170, .09, .3, { type: 'triangle', from: 300 }); k.noise(t, .05, .12, 900); }],
     right: [1.8, (k, t) => [76, 81, 84, 88].forEach((m, i) => k.bell(t + i * .06, m, .17))],
     bad: [1, (k, t) => { k.tone(t, 98, .7, .2, { type: 'sawtooth', from: 208, slide: .5, open: 900 }); k.tone(t, 104, .7, .16, { type: 'sawtooth', from: 220, slide: .5, open: 900 }); }],
@@ -141,13 +158,13 @@
     boom: [2.4, (k, t) => { k.noise(t, .5, .2, 300, { to: 3600, attack: .45 }); k.tone(t + .5, 41, 1.7, .6, { from: 140 }); k.noise(t + .5, .5, .2, 260, { type: 'lowpass' }); [69, 72, 76].forEach((m, i) => k.bell(t + .55 + i * .12, m, .14)); }],
     drip: [1.4, (k, t) => { k.tone(t, 1250, .08, .05, { from: 620 }); k.noise(t, 1.2, .014, 700, { attack: .5 }); }],
   };
-  // The bell functions above are written at time 0; give each its own place.
-  Object.keys(SHORT).forEach(n => { if (/^b\d/.test(n)) { const m = +n.slice(1); SHORT[n][1] = (k, t) => k.bell(t, m, .33); } });
+  // The notes, on the instrument of the ghost of the moment.
+  Object.keys(SHORT).forEach(n => { if (/^b\d/.test(n)) { const m = +n.slice(1); SHORT[n][1] = (k, t) => own(k, t, m, .33); } });
   function makeShort() {
-    let at = .05; const where = {};
+    const mine = {}; let at = .05; const where = {};
     Object.keys(SHORT).forEach(n => { where[n] = at; at += SHORT[n][0] + .1; });
     return mix(at, k => Object.keys(SHORT).forEach(n => SHORT[n][1](k, where[n]))).then(all => {
-      Object.keys(SHORT).forEach(n => { short[n] = cut(all, where[n], SHORT[n][0]); });
+      Object.keys(SHORT).forEach(n => { mine[n] = cut(all, where[n], SHORT[n][0]); }); return mine;
     });
   }
   function cut(buf, from, len) {
@@ -178,22 +195,25 @@
   let speaking = null;
   /* ── the recordings: muenba/<ghost>/<clip>.mp3, a sibling of the lessons' audio folder ── */
   let folder = '';
-  const place = name => (name.startsWith('hunt-') ? `nuppi/${name}` : `${folder}/${name}`);
+  const place = name => (name.startsWith('nuppi/') ? name : name.startsWith('hunt-') ? `nuppi/${name}` : `${folder}/${name}`);
   const clip = name => S.buffer(`muenba/${place(name)}`);
   const address = name => new URL(`../muenba/${place(name)}.mp3`, String((root.BOOHA_MEDIA && root.BOOHA_MEDIA.audioRoot) || '').replace(/\/+$/, '') + '/').href;
-  let shorts = null;
   // Asked for as soon as she is near, so she can speak at once when she is found.
   function load(story, level) {
-    folder = story.folder; const f = level.file;
+    folder = who = story.folder; const f = level.file, mine = folder;
     const names = [story.hunt, 'found', 'again', 'wrong', 'thanks', `${f}-question`, `${f}-reveal`];
     [1, 2, 3].forEach(i => names.push(`${f}-${i}-say`, `${f}-${i}-beat`));
-    shorts = shorts || makeShort().catch(e => { shorts = null; throw e; });
+    sets[mine] = sets[mine] || makeShort().catch(e => { delete sets[mine]; throw e; });
     let all;
     try { all = Promise.all(names.map(n => S.load(`muenba/${place(n)}`, address(n)))); } catch (_) { all = Promise.resolve([false]); }
-    return Promise.all([all, shorts]).then(([got]) => got.every(Boolean));
+    return Promise.all([all, sets[mine]]).then(([got, notes]) => { if (who === mine && short !== notes) { Object.values(urls).forEach(u => URL.revokeObjectURL(u)); urls = {}; short = Object.assign({}, notes); } return got.every(Boolean); });
   }
+  // Nuppi's own lines, for js/muenba-nuppi.js.
+  const NUPPI = ['hello', 'return', 'thanks', 'all-five', 'hunt-tinkley', 'hunt-fuzzle', 'hunt-glimmer', 'hunt-nibsy', 'hunt-twiddle'];
+  function loadNuppi() { try { return Promise.all(NUPPI.map(n => S.load(`muenba/nuppi/${n}`, address(`nuppi/${n}`)))).then(got => got.every(Boolean)); } catch (_) { return Promise.resolve(false); } }
   const heard = name => !!clip(name);
+  const seconds = name => { const b = clip(name); return b ? b.duration : 0; };
   async function awake() { S.unlock(); for (let i = 0; i < 12 && !S.isRunning(); i++) await new Promise(r => setTimeout(r, 60)); return S.isRunning(); }
 
-  root.MuenbaCatchSound = Object.freeze({ B, FILES, load, heard, address, awake, play, say, hush() { if (speaking) speaking.stop(); speaking = null; }, begin: (t, at) => start(t.buf, t.url, { at, later: .06, level: 1 }), lineTake, gapTake, questionTake, songTake, word });
+  root.MuenbaCatchSound = Object.freeze({ B, FILES, load, loadNuppi, heard, seconds, address, awake, play, say, hush() { if (speaking) speaking.stop(); speaking = null; }, begin: (t, at) => start(t.buf, t.url, { at, later: .06, level: 1 }), lineTake, gapTake, questionTake, songTake, word });
 })(typeof window !== 'undefined' ? window : globalThis);

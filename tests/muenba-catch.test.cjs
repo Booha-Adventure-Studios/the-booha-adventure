@@ -30,17 +30,19 @@ const part = (src, from, to) => { const a = src.indexOf(from), b = src.indexOf(t
         const words = l.t.split(' '), strong = words.map((x, n) => (x[0] === '*' ? n : -1)).filter(n => n >= 0), [at, right, ...wrong] = l.gap;
         assert.strictEqual(l.w.length, words.length, `${name} ${i + 1}: a time for every word`);
         assert.strictEqual(l.beats.length, strong.length, `${name} ${i + 1}: a beat for every strong word`);
-        assert.ok(strong.includes(at), `${name} ${i + 1}: the missing word falls on a beat`);
+        const falls = l.at === undefined ? l.beats[strong.indexOf(at)] : l.at;
+        assert.ok(Number.isInteger(falls * 2) && Math.abs(l.lead + falls * 0.6 - l.w[at][0]) < 0.45, `${name} ${i + 1}: the missing word falls on a beat`);
         assert.strictEqual(plain(words[at]).toLowerCase(), right, `${name} ${i + 1}: the right word is the missing word`);
         assert.strictEqual(new Set([right, ...wrong]).size, 3);
         l.w.forEach(([a, b], n) => assert.ok(b > a && b <= l.s + 0.05 && (!n || a >= l.w[n - 1][1] - 0.001), `${name} ${i + 1}: word times in order`));
         strong.forEach((n, j) => { const t = l.lead + l.beats[j] * 0.6; assert.ok(t > l.w[n][0] - 0.06 && t < l.w[n][1], `${name} ${i + 1}: "${words[n]}" is said on its beat`); });
-        assert.ok(l.beats.every((b, j) => Number.isInteger(b * 2) && b < 8 && (!j || b > l.beats[j - 1])));
+        assert.ok(l.beats.every((b, j) => Number.isInteger(b * 2) && b <= (i === 2 ? 8 : 7) && (!j || b > l.beats[j - 1])), 'fits its turn; only the last line may be long');
       });
       assert.strictEqual(new Set(d.a).size, 3); assert.ok(d.lines[d.key], `${name}: a line answers the question`); assert.ok(d.q.endsWith('?') && d.r);
     }
   }
-  assert.ok(stories.tinklet);
+  assert.deepStrictEqual(Object.keys(stories).sort(), ghosts.slice().sort(), 'all five ghosts sing');
+  assert.strictEqual(new Set(Object.values(stories).map(s => JSON.stringify(s.hear))).size, 5, 'and none sounds like another in the dark');
 
   // ── The sound: one piece for band and voice, live or as a file; and without voices ──
   for (const files of [false, true]) for (const voices of [true, false]) {
@@ -89,7 +91,7 @@ const part = (src, from, to) => { const a = src.indexOf(from), b = src.indexOf(t
 
   // ── The hand-over ──────────────────────────────────────────────────────
   const html = read('muenba.html'), at = f => html.indexOf(`<script src="js/${f}"></script>`);
-  const order = ['booha-sfx.js', 'utsu-sfx.js', 'muenba-rhythm.js', 'core/media-config.js', 'muenba-stories.js', 'muenba-catch-sound.js', 'muenba-catch.js', 'muenba.js'].map(at);
+  const order = ['booha-sfx.js', 'utsu-sfx.js', 'muenba-rhythm.js', 'core/media-config.js', 'muenba-stories.js', 'muenba-catch-sound.js', 'muenba-catch.js', 'muenba-nuppi.js', 'muenba.js'].map(at);
   assert.ok(order.every((n, i) => n > 0 && (!i || n > order[i - 1])), 'script order');
   const start = part(world, '  function startGhostSong() {', '  function captureBox() {');
   assert.ok(start.includes('if (captureSession !== session) return;'), 'a song that was left says nothing more');
@@ -99,21 +101,23 @@ const part = (src, from, to) => { const a = src.indexOf(from), b = src.indexOf(t
   assert.ok(!/ghostsFound|orbsPending/.test(start), 'ghosts already home are not touched');
   assert.strictEqual((world.match(/if \(CATCH\) CATCH\.stop\(\);/g) || []).length, 1); assert.ok(part(world, '  function cancelCaptureSession() {', '  // Pass 8C').includes('CATCH.stop()'));
 
-  // ── Ghosts who sing come first ─────────────────────────────────────────
+  // ── Nuppi: a level first, then who to listen for ─────────────────────
   {
-    const done = new Set(), week = { activeCaseId: 'c-twiddle', orbsPending: 0 };
-    const g = { captureOpen: false, MUENBA_CASE_MODES: ['start', 'fresh', 'deep'], CATCH: { has: id => id === 'tinklet' }, getMuenbaReadingDifficulty: () => 'start', readMuenbaWeekly: () => week, writeMuenbaWeekly: x => !!Object.assign(week, x),
-      caseModeIsComplete: (c, level) => level === 'fresh' && done.has(c.id), getMuenbaHuntGhostOrder: () => ['fuzzle', 'twiddle', 'tinklet'], orderedMuenbaCases: () => ['tinklet', 'fuzzle', 'twiddle'].map(id => ({ id: `c-${id}`, ghostId: id })) };
-    vm.createContext(g);
-    vm.runInContext(`${part(world, '  function caseHasSong(caseData) {', '  function muenbaModeHasRemainingCases')}\n${part(world, '  function activeMuenbaCase() {', '  // The one target resolver')}; this.order = randomizedMuenbaCases; this.active = activeMuenbaCase;`, g);
-    assert.deepStrictEqual(Array.from(g.order(), c => c.ghostId), ['tinklet', 'fuzzle', 'twiddle']);
-    week.orbsPending = 3; assert.strictEqual(g.active().ghostId, 'twiddle', 'not while orbs are on the way'); week.orbsPending = 0;
-    done.add('c-tinklet'); assert.strictEqual(g.active().ghostId, 'twiddle', 'not for one already caught, at any level'); done.clear();
-    assert.strictEqual(g.active().ghostId, 'tinklet'); assert.strictEqual(week.activeCaseId, 'c-tinklet', 'and it is remembered');
+    const week = { orbsPending: 0 }, did = [], all = ghosts.map(id => ({ id, name: id, kana: 'ア' })); let shown = null, level = 'start', left = true;
+    const talk = vm.runInNewContext(`(root, show) => { ${part(read('js/muenba-nuppi.js'), '  function talk(d) {', '  const style = ')}; return talk; }`)({ MuenbaStories: w.MuenbaStories }, x => { shown = x; });
+    const nuppi = talk({ ghosts: all, modes: ['start', 'fresh', 'deep'], weekly: () => week, target: () => (left ? { ghost: all[4] } : null), level: () => level, setLevel: x => { level = x; }, levelHasGhosts: () => left, allDone: () => !left,
+      accept: t => { did.push(`hunt ${t.ghost.id}`); return true; }, alert: () => did.push('alert'), give: () => did.push('give'), close: () => did.push('close'), tap() {} });
+    nuppi.inRoom(); assert.strictEqual(shown.clip, 'nuppi/hello'); assert.strictEqual(shown.levels.now, 'start');
+    shown.levels.pick('deep'); assert.strictEqual(level, 'deep'); assert.strictEqual(shown.find, all[4].id); assert.strictEqual(shown.clip, `nuppi/${stories[all[4].id].hunt}`);
+    shown.buttons[0].go(); assert.deepStrictEqual(did.splice(0), [`hunt ${all[4].id}`, 'close']);
+    week.orbsPending = 3; nuppi.inRoom(); shown.buttons[0].go(); assert.deepStrictEqual(did.splice(0), ['give']); week.orbsPending = 0;
+    week.ghostsFound = { [all[0].id]: true }; nuppi.afterGift(); assert.strictEqual(shown.clip, 'nuppi/thanks'); assert.strictEqual(shown.home.length, 1); shown.buttons[1].go(); assert.deepStrictEqual(did.splice(0), ['alert', 'close']);
+    all.forEach(g => { week.ghostsFound[g.id] = true; }); nuppi.afterGift(); assert.strictEqual(shown.clip, 'nuppi/all-five'); left = false; nuppi.inRoom(); assert.strictEqual(shown.clip, 'nuppi/all-five');
+    assert.ok(world.includes('if (nuppiTalk) { nuppiTalk.inRoom(); return; }') && world.includes('if (nuppiTalk) { nuppiTalk.afterGift(); return; }'));
     assert.ok(/const DEV_GHOST = DEV_MODE \? /.test(world), 'choosing a ghost by address is for teachers only');
   }
 
   // ── Japanese a young reader can read ───────────────────────────────────
-  for (const file of ['js/muenba-catch.js', 'js/muenba-stories.js']) assert.ok(!/[\u4e00-\u9fff々]/.test(read(file)), `${file}: kana only`);
+  for (const file of ['js/muenba-catch.js', 'js/muenba-stories.js', 'js/muenba-nuppi.js']) assert.ok(!/[\u4e00-\u9fff々]/.test(read(file)), `${file}: kana only`);
   console.log('muenba-catch: ok');
 })().catch(error => { console.error(error); process.exitCode = 1; });

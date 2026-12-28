@@ -433,7 +433,7 @@
     {
       "path": "tests/muenba-catch.test.cjs",
       "status": "verify",
-      "reason": "Catching a ghost by listening: every strong word is said on its beat, band and voice are one piece live or as files, no voices still works, two guesses in a row lose the song and the second lost song ends the visit, being late never counts as a guess."
+      "reason": "Catching a ghost by listening: every strong word is said on its beat, band and voice are one piece live or as files, no voices still works, two guesses in a row lose the song and the second lost song ends the visit, being late never counts as a guess. Nuppi asks the level first, then says who to listen for."
     },
     {
       "path": "tests/muenba-rhythm.test.cjs",
