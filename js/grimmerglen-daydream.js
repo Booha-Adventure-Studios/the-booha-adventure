@@ -3,7 +3,8 @@
    Her lines: js/grimmerglen-stories.js. What each word does: js/grimmerglen-acts.js. Small tasks: js/grimmerglen-tasks.js. Sound: js/grimmerglen-sound.js. Look: theme/grimmerglen-daydream.css.
      GrimmerglenDaydream.has(type)
        .play({ type, tier: 'start'|'case'|'deep', from: steps already done (0 to 2), tune() -> the garden's music now, rooms, booha, dance,
-               onStep() when a step is done, kept() -> are all three saved?, count() -> [daydreams back, all of them], finale: only the last dance }) -> 'done' | 'left' | 'failed' (nothing was played)
+               onStep() when a step is done, kept() -> are all three saved?, count() -> [daydreams back, all of them], finale: only the last dance,
+               canMake() -> is the Daydream maker open?, maker: { room, saved, keep } plays only the maker (js/grimmerglen-maker.js) }) -> 'done' | 'left' | 'make' (now open the maker) | 'failed' (nothing was played)
    Starter taps the lost words and types two short ones it can see; Case types them; Deep types them and hears no words first.
    No button can cut her off: while she speaks, and during the dance, the buttons wait. */
 (function (root) {
@@ -24,11 +25,17 @@
     button: svg(100, 100, '<circle cx="50" cy="50" r="44" fill="#8a5bb0" stroke="#5e3a80" stroke-width="6"/><circle cx="38" cy="38" r="7" fill="#3d2358"/><circle cx="62" cy="38" r="7" fill="#3d2358"/><circle cx="38" cy="62" r="7" fill="#3d2358"/><circle cx="62" cy="62" r="7" fill="#3d2358"/>'),
     cookie: svg(240, 130, '<ellipse cx="120" cy="96" rx="112" ry="28" fill="#fffafd" stroke="#e6bfd6" stroke-width="5"/><ellipse cx="120" cy="70" rx="62" ry="40" fill="#d99a55"/><ellipse cx="120" cy="62" rx="60" ry="37" fill="#eab56f"/><circle cx="98" cy="52" r="8" fill="#6b3b22"/><circle cx="132" cy="44" r="7" fill="#6b3b22"/><circle cx="150" cy="68" r="8" fill="#6b3b22"/><circle cx="114" cy="76" r="8" fill="#6b3b22"/><circle cx="82" cy="70" r="6" fill="#6b3b22"/>'),
     cloud: svg(300, 170, '<g fill="#fff"><circle cx="90" cy="105" r="48"/><circle cx="145" cy="72" r="58"/><circle cx="208" cy="100" r="50"/><rect x="60" y="98" width="190" height="56" rx="28"/></g>'),
+    clock: svg(200, 200, '<circle cx="100" cy="100" r="88" fill="#fffaf0" stroke="#b98a5e" stroke-width="16"/><path d="M100 100V48M100 100l36 22" stroke="#6b4a5e" stroke-width="10" stroke-linecap="round"/><circle cx="100" cy="100" r="9" fill="#c4467f"/>'),
+    flag: svg(170, 200, '<path d="M12 16h146l-73 172z" fill="#a5dcd6" stroke="#fff" stroke-width="8" stroke-linejoin="round"/><path d="M34 66h102l-21 50H55z" fill="#ffc0dc"/>'),
+    letter: svg(240, 160, '<rect x="8" y="8" width="224" height="144" rx="14" fill="#fffaf4" stroke="#e8a9c6" stroke-width="7"/><path d="M14 18l106 78 106-78" fill="none" stroke="#e8a9c6" stroke-width="7"/><path d="M120 116c-26-18-32-30-22-40 9-8 18-3 22 6 4-9 13-14 22-6 10 10 4 22-22 40z" fill="#e0558f"/>'),
+    flower: svg(200, 200, '<g fill="#ffb3d4" stroke="#f08ab8" stroke-width="4"><circle cx="100" cy="50" r="38"/><circle cx="148" cy="85" r="38"/><circle cx="130" cy="140" r="38"/><circle cx="70" cy="140" r="38"/><circle cx="52" cy="85" r="38"/></g><circle cx="100" cy="102" r="28" fill="#ffe08a"/>'),
+    star: svg(200, 200, '<path d="M100 14l26 56 60 7-45 41 12 60-53-30-53 30 12-60-45-41 60-7z" fill="#ffe48f" stroke="#f5b95c" stroke-width="7" stroke-linejoin="round"/>'),
+    candy: svg(260, 140, '<path d="M78 70L14 26v88zM182 70l64-44v88z" fill="#ffd1e4" stroke="#ef8fba" stroke-width="6" stroke-linejoin="round"/><circle cx="130" cy="70" r="54" fill="#ff9fc8" stroke="#ef8fba" stroke-width="6"/><path d="M96 40q34 30 4 66M130 18q34 48 0 104M164 34q10 40-6 74" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round"/>'),
     page: svg(150, 200, '<path d="M8 12q66-14 132 2l4 172q-70 12-138 2z" fill="#fffdf6" stroke="#e8d9c4" stroke-width="3"/><path d="M28 50q46-6 92 1M28 78q46-6 92 1M28 106q46-6 92 1" stroke="#efe4d4" stroke-width="3" fill="none"/>') };
   const TRIM = { ticket: THING('ticket'), pillow: THING('pillow'), bear: THING('teddy_bear'), ball: THING('ball'), cup: THING('to_go_coffee_cup'), book: THING('book'), banner: THING('banner'), backpack: THING('backpack'), teddy1: THING('teddy_bear'), teddy2: THING('teddy_bear'), teddyA: THING('teddy_bear'), teddyB: THING('teddy_bear') };
   const FACES = { uhibon: 'wanderers/uhibon', columbus: 'wanderers/columbus', october: 'wanderers/october_moriyama', jamariko: 'wanderers/jamariko', chillicothe: 'wanderers/chillicothe', takachika: 'wanderers/takachika_green', bryan: 'drifters/bryan_harper' }, DANCERS = ['uhibon', 'columbus', 'october', 'jamariko', 'chillicothe', 'gorogui', 'takachika'];
   DANCERS.forEach(who => { FILES[who + 'A'] = `${HOME}friends/${who}_dance_a.webp`; FILES[who + 'B'] = `${HOME}friends/${who}_dance_b.webp`; }); ['1', '2'].forEach(n => { FILES['gorogui' + n] = `${HOME}friends/gorogui_dance_${n === '1' ? 'a' : 'b'}.webp`; }); Object.keys(FACES).forEach(who => { TRIM[who + '1'] = `assets/img/${FACES[who]}-1.webp`; TRIM[who + '2'] = `assets/img/${FACES[who]}-2.webp`; });
-  const cut = {}; for (let i = 1; i <= GARDEN; i++) FILES['room_0' + i] = `${HOME}room_0${i}.webp`;
+  const cut = {}; for (let i = 1; i <= GARDEN; i++) FILES['room_0' + i] = `${HOME}room_0${i}.webp`; for (let i = 2; i <= 15; i++) { const n = String(i).padStart(2, '0'); FILES['room_' + n] = `${HOME}room_${n}.webp`; FILES['p_' + n] = `${HOME}places/${n}.webp`; }
   const pic = name => cut[name] || FILES[name] || TRIM[name];
   const fetched = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('no picture ' + src)); i.src = src; });
   async function trim(name, src) {
@@ -42,7 +49,7 @@
     <div data-id="walk" class="fill" hidden></div><div data-id="boo"><img alt="Booha"></div><div data-id="want"></div><div data-id="night" class="fill"></div>
     <canvas data-id="fx" class="fill"></canvas><div data-id="stage" class="fill"></div><div data-id="cap" role="status"></div><div data-id="words"></div>
     <button data-id="back" class="side" type="button">Back<small lang="ja">もどる</small></button><button data-id="ear" class="side" type="button" hidden>Listen again<small lang="ja">もういちど</small></button><button data-id="hint" class="hint" type="button" hidden></button>
-    <div data-id="keys"></div><div data-id="end" class="card fill"><div class="panel"><p class="big" data-id="said"></p><p lang="ja" data-id="said-ja"></p><div class="row"><button data-id="done" type="button">Back to the garden<small lang="ja">もどる</small></button></div></div></div>
+    <div data-id="keys"></div><div data-id="end" class="card fill"><div class="panel"><p class="big" data-id="said"></p><p lang="ja" data-id="said-ja"></p><div class="row"><button data-id="done" type="button">Back to the garden<small lang="ja">もどる</small></button><button data-id="make" type="button" hidden>Make a daydream<small lang="ja">ひるゆめを つくる</small></button></div></div></div>
     <div data-id="veil" class="fill"><p>One moment…<small lang="ja">ちょっと まってね</small></p></div>`;
 
   function play(o) {
@@ -69,7 +76,7 @@
   function fit() {
     const w = innerWidth, h = innerHeight; box.s = Math.max(w / W, h / H); box.l = walker.on && W * box.s > w ? Math.max(w - W * box.s, Math.min(0, w / 2 - walker.x * box.s)) : (w - W * box.s) * .62; box.t = (h - H * box.s) * .35;
     ['pale', 'bright'].forEach(id => Object.assign($(id).style, { width: W * box.s + 'px', height: H * box.s + 'px', left: box.l + 'px', top: box.t + 'px' }));
-    const kb = $('keys').classList.contains('on') ? $('keys').offsetHeight : $('words').classList.contains('low') ? $('words').offsetHeight + 34 : 0, top = $('cap').classList.contains('on') ? $('cap').offsetHeight - 10 : 60, root = el.style;
+    const kb = $('keys').classList.contains('on') ? $('keys').offsetHeight : $('words').classList.contains('low') ? $('words').offsetHeight + 34 : $('end').classList.contains('up') ? $('end').querySelector('.panel').offsetHeight + innerHeight * .03 : 0, top = $('cap').classList.contains('on') ? $('cap').offsetHeight - 10 : 60, root = el.style;
     root.setProperty('--kb', kb + 'px'); root.setProperty('--top', top + 'px'); root.setProperty('--size', Math.min(Math.max(110, h - kb - top), w * .46) + 'px');
     const d = Math.min(1.5, devicePixelRatio || 1); $('fx').width = w * d; $('fx').height = h * d; fx.setTransform(d, 0, 0, d, 0, 0); shine();
   }
@@ -291,7 +298,7 @@
     { const v = Sound.say(V('whole')); show(d.whole.t, d.whole.at, v.sec); const act = WHOLE[level](); await live(v.done, t); await live(act, t); }
     { const v = Sound.say(V('thanks')); show(d.thanks.t, d.thanks.at, v.sec); face(4); hop('m', 2, 10); await live(v.done, t); }
     await live(wait(500), t); cap.classList.remove('on'); fit(); ['t', 'h1', 'h2', 'h3', 'x'].forEach(drop); o.kept(); const [back, all] = o.count(); if (back >= all) { await finale(t); return; }
-    await dance(level, t); Sound.music(o.tune(), .8); if (back === 4) { $('night').classList.remove('on'); await tell('half', t, { face: 4 }); cap.classList.remove('on'); } busyShow = false; endCard();
+    await dance(level, t); Sound.music(o.tune(), .8); if (back === 4) { $('night').classList.remove('on'); await tell('half', t, { face: 4 }); cap.classList.remove('on'); } busyShow = false; if (back === 2 && o.canMake()) { $('night').classList.remove('on'); await tell('make-open', t, { face: 4 }); cap.classList.remove('on'); } endCard();
   }
   /* The dance, about 20 seconds: everyone steps on the beat, each has a turn in front, then all together. */
   async function dance(level, t) {
@@ -330,7 +337,16 @@
   }
   function endCard(saved = M.saved) {
     $('said').textContent = saved[0]; $('said-ja').textContent = o.kept() ? saved[1] : 'きろく できなかったよ。もういちど ためしてね。'; $('end').classList.add('on');
-    $('done').onclick = () => close('done');
+    $('done').onclick = () => close('done'); $('make').hidden = !o.canMake(); $('make').onclick = () => close('make');
+  }
+  /* What the Daydream maker borrows (js/grimmerglen-maker.js). */
+  function forMaker() {
+    const row = $('end').querySelector('.row');
+    return Object.assign({}, G, {
+      live, tell, small, show, fit, place, clear, tears, light, sing, near, shuffle, pickOne, keysOn, turn: () => turn, busy: v => { busyShow = v; }, type: f => { type = f; }, quiet: () => clearInterval(lit),
+      need: n => (TRIM[n] ? trim(n, TRIM[n]) : fetched(pic(n))),
+      card: (en, ja, buttons) => new Promise(ok => { $('said').textContent = en; $('said-ja').textContent = ja; row.innerHTML = ''; cap.classList.remove('on'); $('end').classList.add('on', 'up'); buttons.forEach(([id, label, jp]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.id2 = id; b.innerHTML = `${label}<small lang="ja">${jp}</small>`; b.onclick = () => { if (Sound.talking()) return; Sound.play('tap', .6); $('end').classList.remove('on', 'up'); fit(); ok(id); }; row.appendChild(b); }); fit(); }),
+    });
   }
 
   /* ── the way in ── */
@@ -402,13 +418,14 @@
   $('back').onclick = () => { if (busyShow || Sound.talking()) return; close('left'); };
   async function run() {
     const mine = n => { const who = /^([a-z]+)[12AB]$/.exec(n); return !who || ![...DANCERS, 'bryan'].includes(who[1]) || M.cast.includes(who[1]); };      // only the friends of this memory
-    const t = turn, loads = [Sound.load(memory, level), ...Object.keys(TRIM).filter(mine).map(n => trim(n, TRIM[n])), ...Object.keys(FILES).filter(n => mine(n) && !/^room_0[2-9]/.test(n)).map(n => fetched(FILES[n])), fetched(pic(M.room)), ...(o.finale ? [Sound.prepare('whole')] : [])];
-    let ready = false; try { ready = (await Promise.race([Promise.all(loads), wait(30000).then(() => [false])]))[0]; } catch (e) { console.warn('[grimmerglen] the daydream did not load:', e && e.message); }
+    const t = turn, K = o.maker && forMaker(), loads = [Sound.load(memory, level), ...Object.keys(TRIM).filter(mine).map(n => trim(n, TRIM[n])), ...Object.keys(FILES).filter(n => mine(n) && !/^(room_(0[2-9]|1)|p_)/.test(n)).map(n => fetched(FILES[n])), fetched(pic(M.room)), ...(o.finale ? [Sound.prepare('whole')] : []), ...(o.maker ? [root.GrimmerglenMaker.ready(K)] : [])];
+    let ready = false; try { ready = (await Promise.race([Promise.all(loads), wait(30000).then(() => [false])]))[0] || !!o.maker; } catch (e) { console.warn('[grimmerglen] the daydream did not load:', e && e.message); }
     if (over) return; if (!ready) { close('failed'); return; }
     await Sound.awake(); $('boo').firstChild.src = pic('booha'); $('veil').classList.add('off'); setTimeout(() => { $('veil').hidden = true; }, 600);
     const score = { first: 0, silly: 0, pops: 0, hints: 0, slips: 0, told: {} };
     try {
       if (o.finale) { met = true; await finale(t); return; }
+      if (o.maker) { met = true; Sound.music('bed', .6); close(await root.GrimmerglenMaker.run(K, t, o.maker)); return; }
       if (from) await again_(t); else await garden(level, t);
       await travel(level, t); if (from) glow(from > 1 ? .85 : .5, .45, .55);
       for (let n = from; n < 2; n++) { await lostWord(level, n, t, score); }

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-// Marietta's daydreams: js/grimmerglen-stories.js, js/grimmerglen-sound.js, js/grimmerglen-acts.js, js/grimmerglen-tasks.js, js/grimmerglen-daydream.js and how js/grimmerglen.js uses them.
+// Marietta's daydreams: js/grimmerglen-stories.js, js/grimmerglen-sound.js, js/grimmerglen-acts.js, js/grimmerglen-tasks.js, js/grimmerglen-maker.js, js/grimmerglen-daydream.js and how js/grimmerglen.js uses them.
 const assert = require('assert'), fs = require('fs'), path = require('path'), vm = require('vm');
 const at = f => path.join(__dirname, '..', f), read = f => fs.readFileSync(at(f), 'utf8');
 
@@ -39,8 +39,25 @@ assert.strictEqual(clip('yes-1'), 'react/yes-1'); assert.strictEqual(clip('follo
 [...['uhibon', 'columbus', 'october', 'jamariko', 'chillicothe', 'gorogui', 'takachika'].flatMap(x => [`grimmerglen/friends/${x}_dance_a`, `grimmerglen/friends/${x}_dance_b`]), ...['uhibon', 'columbus', 'october_moriyama', 'jamariko', 'chillicothe'].flatMap(x => [`wanderers/${x}-1`, `wanderers/${x}-2`]), 'grimmerglen/friends/shoe', 'grimmerglen/friends/chillicothe_sleep', 'grimmerglen/friends/chillicothe_wake', 'drifters/bryan_harper-1', 'utsuroba/room_05'].forEach(f => assert.ok(fs.existsSync(at(`assets/img/${f}.webp`)), f));
 
 // the page loads the parts in order
-const page = read('grimmerglen.html'), order = ['booha-sfx', 'grimmerglen-data', 'booha-keys', 'core/media-config', 'grimmerglen-stories', 'grimmerglen-sound', 'grimmerglen-acts', 'grimmerglen-tasks', 'grimmerglen-daydream', 'grimmerglen'].map(f => page.indexOf(`src="js/${f}.js"`));
+const page = read('grimmerglen.html'), order = ['booha-sfx', 'grimmerglen-data', 'booha-keys', 'core/media-config', 'grimmerglen-stories', 'grimmerglen-sound', 'grimmerglen-acts', 'grimmerglen-tasks', 'grimmerglen-maker', 'grimmerglen-daydream', 'grimmerglen'].map(f => page.indexOf(`src="js/${f}.js"`));
 assert.ok(order.every((v, i) => v > 0 && (!i || v > order[i - 1])), 'script order'); assert.ok(page.includes('theme/grimmerglen-daydream.css'));
+
+// the Daydream maker: every word can be typed, heard and seen
+vm.runInContext(read('js/grimmerglen-maker.js'), w);
+{
+  const { ROOMS, WHO, DID, WHERE, free, text, good } = w.GrimmerglenMaker, src = read('js/grimmerglen-maker.js'), rooms = Object.keys(WHERE);
+  assert.deepStrictEqual([Object.keys(WHO).length, Object.keys(DID).length, rooms.length], [9, 10, 14]);
+  Object.keys(DID).forEach(d => assert.ok(new RegExp(`async ${d}\\(\\{`).test(src) && /^[a-z]+$/.test(d) && !DID[d][3].includes(d) && /[ぁ-んァ-ン]/.test(DID[d][1] + DID[d][2]), d));
+  rooms.forEach(p => { const [say, ja, also, falls] = WHERE[p]; assert.ok(/^[a-z ]+$/.test(say) && /[ぁ-んァ-ン]/.test(ja) && !also.includes(say) && also.every(x => /^[a-z ]+$/.test(x)), p); assert.ok(fs.existsSync(at(`assets/img/grimmerglen/places/${p}.webp`)), p); assert.ok(new RegExp(`\\b${falls}: (svg|THING)\\(`).test(play), `${p}: ${falls} is a picture`); });
+  assert.strictEqual(text({ w: 'marietta', d: 'flew', p: '07' }), 'I flew with the teddy bears.'); assert.ok(!good({ w: 'bryan', d: 'flew', p: '07' }) && !good(null));
+  const one = n => ({ w: 'booha', d: 'sang', p: '10', n }), full = Object.fromEntries(ROOMS.map((r, i) => [r, one(i === 2 ? 1 : 10 + i)]));
+  assert.strictEqual(free({}), 'room_10'); assert.strictEqual(free({ room_10: one(1) }), 'room_11'); assert.strictEqual(free(full), 'room_12', 'all full: the oldest makes way');
+  ['make-open', 'make-who', 'make-did', 'make-where', 'make-keep', 'see'].forEach(x => assert.ok(LINES[x], x)); assert.strictEqual(clip('see'), 'react/see'); assert.strictEqual(clip('make-who'), 'guide/make-who');
+  assert.ok(/\.talking \.mk,.*\.talking \.row button,.*pointer-events: none/.test(css), 'its buttons rest while she speaks, too');
+  const open = world.slice(world.indexOf('  function keptDaydreams()'), world.indexOf('  function openDaydreamMaker('));
+  const may = tiers => new Function('readGrimmerglenWeekly', 'window', 'daydreamOff', `${open}; return mayMakeDaydreams();`)(() => ({ tierProgress: tiers }), w, false), back = n => ({ objects: Object.fromEntries(Array.from({ length: n }, (_, i) => ['m' + i, { found: 3 }])) });
+  assert.ok(!may({}) && !may({ start: back(1) }) && may({ start: back(2) }) && may({ start: back(1), deep: back(1) }), 'it opens with two memories back');
+}
 
 // her voice is never cut
 (async () => {

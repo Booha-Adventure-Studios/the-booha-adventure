@@ -235,7 +235,10 @@
     close: ['So close! Look at the letters.'], petals: ['Oops! It fell apart. Try again.'],
     'yes-1': ["Yes! That's the word!"], 'yes-2': ['Oh! Of course!'], 'yes-3': ['You found it!'], also: ['That works, too! I like your word.'], remember: ['I remember!'],
   };
-  const REACT = ['silly-1', 'silly-2', 'silly-3', 'close', 'petals', 'yes-1', 'yes-2', 'yes-3', 'also', 'remember'];
+  Object.assign(LINES, {                           // the Daydream maker
+    'make-open': ["Now it's your turn. Make a daydream for me!"], 'make-who': ['Who is in your daydream?'], 'make-did': ['What did they do?'], 'make-where': ['Where were they?'], 'make-keep': ["I love it! I'll keep this one all week."], see: ['Ooh, I can see it!'],
+  });
+  const REACT = ['see', 'silly-1', 'silly-2', 'silly-3', 'close', 'petals', 'yes-1', 'yes-2', 'yes-3', 'also', 'remember'];
   const PARTS = ['clue', 'thing-lost', 'thing', 'action-lost', 'action', 'whole', 'thanks'];
   const guide = Object.keys(LINES).map(name => (REACT.includes(name) ? 'react/' : 'guide/') + name);
   root.GrimmerglenStories = Object.freeze({

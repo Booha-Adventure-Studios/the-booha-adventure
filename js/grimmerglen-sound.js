@@ -95,6 +95,7 @@
     back: [1.2, k => { k.back(0, 80, .6, .14); k.back(.2, 87, .6, .1, .4); }],
     appear: [2, k => { k.noise(0, .5, .1, 700, { to: 5200, attack: .4 }); [76, 80, 83, 87, 90].forEach((m, i) => k.glass(.34 + i * .05, m, .12, (i - 2) / 4)); k.back(0, 78, .34, .12); k.tone(.34, 82, .7, .28, { from: 170 }); }],
     silly: [1.4, k => { [0, .15, .3].forEach((t, i) => k.tone(t, 300 - i * 45, .2, .22, { type: 'triangle', from: 620 - i * 80, slide: .13, pan: (i - 1) * .4 })); k.tone(.5, 150, .5, .2, { type: 'triangle', from: 90, slide: .3 }); }],
+    drip: [.6, k => { k.drop(0, .2); k.drop(.13, .13); }],
     tok: [.3, k => { k.tone(0, 230, .09, .24, { type: 'triangle', from: 410 }); k.noise(0, .04, .1, 1200); }],
     fall: [1.6, k => [83, 79, 76, 72, 68].forEach((m, i) => k.glass(i * .11, m, .1, i / 5 - .5))],
     pop: [.9, k => { k.tone(0, 1500, .07, .3, { from: 420, slide: .05 }); k.noise(0, .06, .3, 2600); for (let i = 0; i < 6; i++) k.tone(.1 + i * .06, 1900 + Math.random() * 1500, .05, .05, { pan: Math.random() * 2 - 1 }); }],
@@ -166,6 +167,7 @@
   async function load(memory, level) {
     small = small || shorts(); const got = Promise.all(STORIES.clips(memory, level).map(clip => S.load('gg ' + clip, address(clip)))); await small; make('bed', style); make('whole', style); return (await got).every(Boolean);
   }
+  const fetch = clip => S.load('gg ' + clip, address(clip));      // one more line of hers
   async function awake() { S.unlock(); for (let i = 0; i < 12 && !S.isRunning(); i++) await new Promise(r => setTimeout(r, 60)); return S.isRunning(); }
-  root.GrimmerglenSound = { load, awake, prepare: kind => make(kind, style), play, say, talking, mouth, music, tidy, beat: () => beatOf(style), NOTES, address, mix, song, lengthOf };
+  root.GrimmerglenSound = { load, fetch, awake, prepare: kind => make(kind, style), play, say, talking, mouth, music, tidy, beat: () => beatOf(style), NOTES, address, mix, song, lengthOf };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -7,7 +7,7 @@
 #grimmerglen-daydream [data-id=veil].off { opacity: 0; pointer-events: none; }
 #grimmerglen-daydream [data-id=veil] small { display: block; font-size: 17px; font-weight: 400; }
 /* While she speaks, and during the dance, the buttons wait: nothing cuts her off. */
-#grimmerglen-daydream.talking .side,#grimmerglen-daydream.talking .hint,#grimmerglen-daydream.talking .tile,#grimmerglen-daydream.talking [data-id=words] button { opacity: .4; pointer-events: none; }
+#grimmerglen-daydream.talking .side,#grimmerglen-daydream.talking .hint,#grimmerglen-daydream.talking .tile,#grimmerglen-daydream.talking .mk,#grimmerglen-daydream.talking .row button,#grimmerglen-daydream.talking [data-id=words] button { opacity: .4; pointer-events: none; }
 #grimmerglen-daydream button { font:inherit; color:inherit; cursor:pointer; touch-action:manipulation }
 #grimmerglen-daydream button:focus-visible { outline:3px solid #fff; outline-offset:3px }
 #grimmerglen-daydream .fill { position:absolute; top: 0; right: 0; bottom: 0; left: 0 }
@@ -143,3 +143,49 @@
 #grimmerglen-daydream .mist { position: absolute; z-index: 3; pointer-events: none; transition: opacity .6s; }
 #grimmerglen-daydream .mist.gone { opacity: 0; }
 #grimmerglen-daydream .sp.back { transition: left .7s cubic-bezier(.4,0,.2,1), bottom .5s, height .5s, opacity .5s; }
+/* The Daydream maker (js/grimmerglen-maker.js): pictures to choose from, and what floats up. */
+#grimmerglen-daydream .mk-grid { position: absolute; z-index: 6; top: calc(var(--top) + 6px); right: env(safe-area-inset-right, 0px); bottom: 0; left: env(safe-area-inset-left, 0px); display: flex; flex-wrap: wrap; gap: 1.6vh 1.2vw; justify-content: center; align-content: center; padding: 1vh 2vw 2vh; transition: opacity .3s; }
+#grimmerglen-daydream .mk-grid.nine { --mk: min(11.8vw, 25vh); left: 24%; }
+#grimmerglen-daydream .mk-grid.fourteen { --mk: min(11.4vw, 25vh); }
+#grimmerglen-daydream .mk-grid.gone { opacity: 0; pointer-events: none; }
+#grimmerglen-daydream .mk { width: calc(var(--mk) * 1.08); padding: 0; border: 0; background: none; animation: gd-bob 3s ease-in-out infinite alternate; transition: opacity .2s; }
+#grimmerglen-daydream .mk:nth-child(2n) { animation-delay: -1.3s; }
+#grimmerglen-daydream .mk:nth-child(3n) { animation-delay: -2.2s; }
+#grimmerglen-daydream .mk .bub { display: block; position: relative; width: var(--mk); height: var(--mk); margin: 0 auto; }
+#grimmerglen-daydream .mk .bub { background: rgba(255,240,250,.5); }
+#grimmerglen-daydream .nine .bub img { object-position: 50% 0; padding: 7% 4% 0; }
+#grimmerglen-daydream .mk b { display: inline-block; margin-top: -.4em; position: relative; padding: .1em .6em; border-radius: 1em; background: rgba(255,255,255,.92); font-size: clamp(13px, min(1.75vw, 3vh), 22px); line-height: 1.2; }
+#grimmerglen-daydream .mk b:empty { display: none; }
+#grimmerglen-daydream .mk small { display: block; font-size: .72em; font-weight: 400; }
+#grimmerglen-daydream [data-id=words].verbs { max-width: 1000px; margin: 0 auto; gap: 1.4vh 12px; }
+#grimmerglen-daydream .verbs .tile { min-width: 15%; padding: .25em .7em; line-height: 1.15; }
+#grimmerglen-daydream .verbs .tile small { display: block; font-size: .56em; font-weight: 400; }
+#grimmerglen-daydream .verbs .tile small:only-child { font-size: .8em; font-weight: 700; }
+#grimmerglen-daydream .mk-up { position: absolute; z-index: 6; color: #fff; font-weight: 700; text-shadow: 0 2px 8px rgba(74,35,80,.75); pointer-events: none; animation: mk-up 1.7s ease-out both; }
+@keyframes mk-up { from { transform: translateY(0) scale(.4); opacity: 0; } 20% { opacity: 1; } to { transform: translate(16px, -150px) rotate(14deg) scale(1.1); opacity: 0; } }
+#grimmerglen-daydream .mk-rain { position: absolute; top: 0; height: 10vh; width: auto; filter: drop-shadow(0 5px 7px rgba(74,35,80,.35)); }
+#grimmerglen-daydream [data-id=end].up { background: none; }
+#grimmerglen-daydream .bub img.me { top: auto; bottom: 2%; left: 18%; width: 64%; height: 74%; object-fit: contain; object-position: 50% 100%; }
+/* In the garden: a bubble that waits for a daydream, or holds one. */
+#grimmerglen-dream { position: absolute; left: 1110px; top: 650px; z-index: 14; width: calc(var(--grimmerglen-profile-portal-size, 70px) * 2.7); margin: 0; padding: 0; border: 0; background: none; color: #4a2350; font: 700 calc(var(--grimmerglen-profile-portal-size, 70px) * .3)/1.2 Andika, 'Century Gothic', Futura, 'Hiragino Maru Gothic ProN', 'Noto Sans JP', sans-serif; text-align: center; cursor: pointer; touch-action: manipulation; transform: translate(-50%, -50%); animation: gg-dream 3.4s ease-in-out infinite alternate; }
+#grimmerglen-dream[hidden] { display: none; }
+#grimmerglen-dream .ball { display: block; position: relative; width: 100%; padding-top: 100%; border-radius: 50%; overflow: hidden; background: radial-gradient(circle, rgba(255,255,255,.12) 50%, rgba(255,190,226,.35) 80%, rgba(170,225,255,.6)); box-shadow: 0 0 30px rgba(255,214,240,.9), 0 14px 30px rgba(74,35,80,.25); }
+#grimmerglen-dream .ball::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 50%; background: radial-gradient(circle at 32% 24%, rgba(255,255,255,.95) 0, rgba(255,255,255,.18) 5%, transparent 10%), radial-gradient(circle at 70% 80%, rgba(255,255,255,.5), transparent 13%), radial-gradient(circle, transparent 60%, rgba(255,190,226,.22) 82%, rgba(170,225,255,.5) 94%, rgba(255,240,190,.85) 100%); }
+#grimmerglen-dream img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+#grimmerglen-dream img.me { left: 17%; top: 24%; width: 66%; height: 74%; object-fit: contain; object-position: 50% 100%; }
+#grimmerglen-dream b { display: inline-block; margin: -.5em -30% 0; position: relative; padding: .2em .8em; border-radius: 1.2em; background: rgba(255,250,253,.94); box-shadow: 0 3px 10px rgba(74,35,80,.25); }
+#grimmerglen-dream small { display: block; font-weight: 400; font-size: .76em; }
+#grimmerglen-dream:focus-visible { outline: 4px solid #fff; outline-offset: 6px; border-radius: 40px; }
+@keyframes gg-dream { from { transform: translate(-50%, -46%) rotate(-1.5deg); } to { transform: translate(-50%, -56%) rotate(1.5deg); } }
+@media (prefers-reduced-motion: reduce) { #grimmerglen-dream, #grimmerglen-daydream .mk { animation: none; } }
+@media (max-aspect-ratio: 1/1) {
+  #grimmerglen-daydream .mk-grid.nine { --mk: 21vw; left: 0; bottom: 30vh; padding: 0 8vw; }
+  #grimmerglen-daydream .mk-grid.fourteen { --mk: 18vw; }
+  #grimmerglen-daydream .mk b { font-size: clamp(14px, 2.5vw, 24px); }
+  #grimmerglen-daydream [data-id=words].verbs { gap: 1.2vh 10px; }
+}
+#grimmerglen-daydream .mk-tear { position: absolute; z-index: 6; width: 15px; height: 15px; margin: -7px; border-radius: 0 50% 50% 50%; rotate: 45deg; background: radial-gradient(circle at 60% 60%, #fff 10%, #9fd6ff 45%, #63b4f5); box-shadow: 0 0 6px rgba(120,190,255,.7); pointer-events: none; }
+#grimmerglen-dream:not(.full) .ball { background: radial-gradient(circle at 50% 55%, rgba(255,255,255,.75), rgba(226,205,255,.6) 45%, rgba(255,176,218,.75) 78%, rgba(150,214,255,.9)); }
+#grimmerglen-dream:not(.full) .ball::before { content: '?'; position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-54%); font-size: 3.4em; line-height: 1; color: #fff; text-shadow: 0 3px 12px rgba(150,70,150,.75); }
+#grimmerglen-dream .ball { border: 3px solid rgba(255,250,255,.9); }
+@media (max-aspect-ratio: 1/1) { #grimmerglen-dream { left: 965px; } }

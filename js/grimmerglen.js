@@ -551,6 +551,9 @@
     grimmerglenProfilePortal.classList.toggle('is-visible', visible);
     grimmerglenProfilePortal.setAttribute('aria-hidden', visible ? 'false' : 'true');
     grimmerglenProfilePortal.tabIndex = visible ? 0 : -1;
+    // The dream bubble of rooms 10 to 15 (js/grimmerglen-maker.js) comes and goes with it.
+    const dreams = !state.celebrating && !daydreamOpen && mayMakeDaydreams(), kept = keptDaydreams()[state.roomId];
+    window.GrimmerglenMaker?.bubble(stage, dreams ? state.roomId : null, kept, () => { if (!state.transitioning && !state.inputLocked && !mariettaPanelOpen && !returnPortalOpen) openDaydreamMaker(state.roomId); });
   }
 
   function buildGrimmerglenProfilePortal() {
@@ -1342,6 +1345,7 @@
           <p class="dp-line-en mg-memory-lead">${story ? 'I am trying to remember something...' : 'The memories are all safe now.'}</p>
           <div class="dp-btns">
             <button class="dp-btn yes" id="mg-help-btn">${story ? mariettaButtonLabel("I'll help Marietta!", 'マリエッタを手伝う') : mariettaButtonLabel("Let's dance!", '踊ろう！')}</button>
+            ${mayMakeDaydreams() ? `<button class="dp-btn yes" id="mg-make-btn">${mariettaButtonLabel('Make a daydream', 'ひるゆめを つくる')}</button>` : ''}
             <button class="dp-btn no" id="mg-leave-btn">${mariettaButtonLabel('Leave Grimmerglen', 'グリマーグレンを出る')}</button>
           </div>
         </div>
@@ -1349,6 +1353,7 @@
     const helpBtn = mariettaPanel.querySelector('#mg-help-btn');
     const leaveBtn = mariettaPanel.querySelector('#mg-leave-btn');
     if (helpBtn) helpBtn.addEventListener('click', acceptMariettaHelp);
+    mariettaPanel.querySelector('#mg-make-btn')?.addEventListener('click', () => { closeMariettaPanel(); openDaydreamMaker(); });
     if (leaveBtn) leaveBtn.addEventListener('click', () => { closeMariettaPanel(); returnToKarasuki(); });
   }
 
@@ -2113,8 +2118,29 @@
     });
   }
 
+  // The player's own daydreams of this week, one for each bubble: { room_10: { w, d, p, n } }. They open with two memories back, of any level.
+  function keptDaydreams() {
+    const kept = readGrimmerglenWeekly().daydreams;
+    return kept && typeof kept === 'object' && !Array.isArray(kept) ? kept : {};
+  }
+  function mayMakeDaydreams() {
+    if (daydreamOff || !window.GrimmerglenMaker) return false;
+    return Object.values(readGrimmerglenWeekly().tierProgress || {}).reduce((sum, tier) => sum + Object.values(tier?.objects || {}).filter(entry => entry?.found >= 3).length, 0) >= 2;
+  }
+  function openDaydreamMaker(room = null, practiceTier = null) {
+    const kept = keptDaydreams();
+    playMariettaDaydream('ticket', practiceTier, false, {
+      saved: room ? kept[room] : null,
+      room,
+      keep(daydream) {
+        const now = keptDaydreams(), place = this.room || window.GrimmerglenMaker.free(now), n = 1 + Math.max(0, ...Object.values(now).map(old => old?.n || 0));
+        return practiceTier || writeGrimmerglenWeekly({ daydreams: Object.assign({}, now, { [place]: Object.assign({ n }, daydream) }) }) ? place : null;
+      }
+    });
+  }
+
   // Each finished part of a daydream is saved as one of the memory's three steps.
-  function playMariettaDaydream(type, practiceTier = null, finale = false) {
+  function playMariettaDaydream(type, practiceTier = null, finale = false, maker = null) {
     if (daydreamOpen) return;
     const foundNow = () => getGrimmerglenObjectsProgress()[type]?.found || 0;
     const saveStep = () => {
@@ -2131,7 +2157,7 @@
       type, tier: practiceTier || getSelectedGrimmerglenTier(), from: practiceTier ? 0 : foundNow(), tune: grimmerglenTune, rooms: DATA.rooms,
       booha: DATA.booha.sprite, dance: DATA.dance.booha, onStep: saveStep,
       count: () => { const all = Object.keys(window.GrimmerglenStories.MEMORIES), progress = getGrimmerglenObjectsProgress(); return [all.filter(id => progress[id]?.found >= 3).length, all.length]; },
-      finale,
+      finale, maker, canMake: () => !practiceTier && mayMakeDaydreams(),
       // A step that could not be saved is tried again here.
       kept: () => { for (let n = 0; n < 3 && !practiceTier && !finale && foundNow() < 3; n += 1) saveStep(); return !!practiceTier || finale || foundNow() >= 3; }
     }).then(how => {
@@ -2140,7 +2166,8 @@
       updateGrimmerglenProfilePortal();
       startGrimmerglenMusic();
       scheduleGrimmerglenFrame();
-      if (how !== 'failed' || practiceTier || finale) return;
+      if (how === 'make') { openDaydreamMaker(); return; }
+      if (how !== 'failed' || practiceTier || finale || maker) return;
       // No voice (offline, or the files did not come): look for its things in the rooms, as before.
       daydreamOff = true;
       reseedObjectLayout(state.roomId);
@@ -3224,7 +3251,8 @@
       averageFps: worldPerf.metrics().averageFps,
     }));
     scheduleGrimmerglenFrame();
-    const practice = DEV_MODE && params.get('daydream');      // ?dev=1&daydream=ticket&level=deep (or daydream=finale): nothing is saved
+    const practice = DEV_MODE && params.get('daydream');      // ?dev=1&daydream=ticket&level=deep (or daydream=finale, daydream=maker): nothing is saved
+    if (practice === 'maker') { openDaydreamMaker(null, GRIMMERGLEN_MEMORY_TIERS.includes(params.get('level')) ? params.get('level') : 'start'); return; }
     if (practice === 'finale') { playMariettaDaydream('ticket', 'start', true); return; }
     if (practice && isDaydream(practice)) { playMariettaDaydream(practice, GRIMMERGLEN_MEMORY_TIERS.includes(params.get('level')) ? params.get('level') : 'start'); return; }
     triggerBoohaTransformIfNeeded();
