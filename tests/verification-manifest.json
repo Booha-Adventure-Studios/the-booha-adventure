@@ -796,6 +796,11 @@
       "reason": "Millersburg fight walk: October keeps her fighting stance when still and walks with the town's stand and walk frames while moving (frames take turns, faces the way she goes, up and down keep her facing), a short still time stops a slow drag from flickering, pushing into a wall is standing still, a drag target walks her and stops on arrival, the caught picture wins, and the page hands the fight her town frames."
     },
     {
+      "path": "tests/profile-unlock-visited.test.cjs",
+      "status": "verify",
+      "reason": "Utsuroba, Muenba and Grimmerglen profile pages stay open for good once the student has been inside that world, and stay locked (no spoilers) before the first visit."
+    },
+    {
       "path": "tests/arcade-profile.test.cjs",
       "status": "verify",
       "reason": "Arcade profile (arcade-profile.html): seven permanent medals read from the games' own saved records, tier tops match the games' real sizes, locked cabinets still show records, claw challenges cover every medal, menu link on all seven profiles, sound only after a tap, reduced motion, offline files."

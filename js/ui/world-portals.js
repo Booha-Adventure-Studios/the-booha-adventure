@@ -11,8 +11,29 @@
 window.BoohaPortals = (function () {
   'use strict';
 
+  // A profile page is a record. Once a student has been inside a world, its
+  // page stays open for good, also after the Sunday reset. Before the first
+  // visit it stays locked, because the page shows that world's characters and
+  // case names. The world itself still needs its own gate.
+  var VISITS = {
+    'pnet-utsuroba': ['utsuroba', 'roomVisitsTotal', 'visitedRooms'],
+    'pnet-muenba': ['muenba', 'roomVisitsTotal', 'visitedRooms'],
+    'pnet-grimmerglen': ['grimmerglen', 'roomVisitsTotal', 'gardenVisitsTotal', 'visitedRooms']
+  };
+  function hasVisited(id) {
+    var rule = VISITS[id], world = null;
+    if (!rule) return false;
+    try { world = window.BoohaSaveFile.load()[rule[0]]; } catch (_) {}
+    if (!world) return false;
+    return rule.slice(1).some(function (key) {
+      var value = world[key];
+      return value && typeof value === 'object' ? Object.keys(value).length > 0 : Number(value) > 0;
+    });
+  }
+
   function setLocked(link, locked) {
     if (!link) return;
+    if (locked && hasVisited(link.id)) locked = false;
     link.hidden = false;
     if (!link.dataset.href && link.getAttribute('href')) link.dataset.href = link.getAttribute('href');
     var small = link.querySelector('.pn-label small');
