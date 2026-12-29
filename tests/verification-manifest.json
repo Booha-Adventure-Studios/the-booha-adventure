@@ -401,6 +401,11 @@
       "reason": "Current Karasuki collection and visit-state contract."
     },
     {
+      "path": "tests/world-screens.test.cjs",
+      "status": "verify",
+      "reason": "The waiting screen and the turn-your-phone screens in each world's own look: nothing on a quick check, open until both the check and the restore are done, a retry when the save cannot load, kana readings on every kanji, and the pages that use them."
+    },
+    {
       "path": "tests/world-leave.test.cjs",
       "status": "verify",
       "reason": "Leaving a world: one popup in all four worlds that asks before it goes, cannot be answered by the tap that opened it, and does not open again under a player who stays; and the Three Echoes, shown only when a new one is found."

@@ -21,6 +21,7 @@
 </style>
   
 <script>document.documentElement.classList.add('token-checking');</script>
+  <script src="./js/ui/world-screens.js"></script>
   <script src="./js/token.js"></script>
 
   <!-- ═══ BONUS UNLOCK GATE ═════════════════════════════════
@@ -216,7 +217,8 @@
     <div class="arc-row"><button id="endBtn" class="arc-btn arc-btn--big arc-btn--pink" type="button">BOO!<small>おしまい</small></button></div>
   </section>
 
-  <div id="rotateCard"><i></i><p>Turn me sideways!<small>よこむきに してね</small></p></div>
+  <div id="rotateCard"><p>Turn me sideways!<small>よこむきに してね</small></p></div>
+  <script>window.BoohaTurn && BoohaTurn.dress(document.getElementById('rotateCard'), 'arcade');</script>
 
   <script>window.BOOHA_CFG = { canvasId: 'gameCanvas' };</script>
   <!-- Sound first: the band and the pop words use it, the engine uses all of them. -->

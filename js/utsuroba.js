@@ -1270,12 +1270,6 @@
       .booha-profile-exit:hover,.booha-profile-exit:focus-visible{background:rgba(39,0,65,.92);border-color:#d8a8ff;outline:none;transform:translateY(-1px);}
       #rotate-overlay{display:none;position:fixed;inset:0;z-index:10005;background:#000;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:max(32px,env(safe-area-inset-top,0px)) max(32px,env(safe-area-inset-right,0px)) max(32px,env(safe-area-inset-bottom,0px)) max(32px,env(safe-area-inset-left,0px));overscroll-behavior:none;touch-action:none;}
       #rotate-overlay.is-visible{display:flex !important;}
-      .rotate-phone{font-size:64px;display:block;animation:rotatehint 2.4s ease-in-out infinite;transform-origin:center;}
-      @keyframes rotatehint{0%,100%{transform:rotate(0deg);}40%,60%{transform:rotate(-90deg);}}
-      .rotate-bar{width:120px;height:3px;border-radius:999px;background:linear-gradient(90deg,#9b2c7a,#c45fa3,#9b2c7a);background-size:200%;animation:barshimmer 2s linear infinite;}
-      @keyframes barshimmer{0%{background-position:0%}100%{background-position:200%}}
-      .rotate-title{font-family:system-ui,-apple-system,sans-serif;font-size:clamp(18px,5vw,28px);font-weight:900;color:#fff;margin:0;}
-      .rotate-sub{font-size:14px;color:rgba(255,255,255,.55);margin:0;line-height:1.7;}
       @keyframes utsuPopIn{from{opacity:0;transform:scale(0.94) translateY(8px);}to{opacity:1;transform:scale(1) translateY(0);}}
       #utsuroba-app button:focus-visible,#utsuroba-reading-journal button:focus-visible,#utsuroba-weekly-reading button:focus-visible{outline:3px solid #d7ffe3;outline-offset:3px;}
       @media(prefers-reduced-motion:reduce){#utsuroba-app *,#utsuroba-app *::before,#utsuroba-app *::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;scroll-behavior:auto !important;transition-duration:.01ms !important;}}
@@ -2904,8 +2898,8 @@
     utsurobaRotateOverlay.setAttribute('role', 'status');
     utsurobaRotateOverlay.setAttribute('aria-live', 'polite');
     utsurobaRotateOverlay.setAttribute('aria-hidden', 'true');
-    utsurobaRotateOverlay.innerHTML = `<span class="rotate-phone">📱</span><div class="rotate-bar"></div><p class="rotate-title">横にして遊ぼう！</p><p class="rotate-sub">うつろばは<strong style="color:#c45fa3">横画面</strong>で遊べるよ。<br>スマホを横にしてね。</p>`;
     document.body.appendChild(utsurobaRotateOverlay);
+    window.BoohaTurn?.dress(utsurobaRotateOverlay, 'utsuroba', { fade: true });
     updateUtsurobaOrientationGate();
     ctx = canvas.getContext('2d');
   }

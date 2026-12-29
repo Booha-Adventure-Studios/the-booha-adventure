@@ -24,6 +24,7 @@
   }
 </style>
 <script>document.documentElement.classList.add('token-checking');</script>
+<script src="./js/ui/world-screens.js"></script>
 <script src="./js/token.js"></script>
 </head>
 <body data-screen="loading">
@@ -114,10 +115,10 @@
         <p>Booha, help me!</p>
       </div>
       <div id="mb-turn" class="mb-turn" role="status" hidden>
-        <span class="mb-turn-phone" aria-hidden="true"></span>
-        <p id="mb-turn-en" class="mb-turn-en">Turn your device sideways!</p>
-        <p id="mb-turn-jp" class="mb-turn-jp" lang="ja">横向きに戻してね。</p>
+        <p lang="ja">もとの むきに もどしてね。</p>
+        <p>Turn your device back!</p>
       </div>
+      <script>window.BoohaTurn && BoohaTurn.dress(document.getElementById('mb-turn'), 'millersburg');</script>
     </div>
   </section>
 

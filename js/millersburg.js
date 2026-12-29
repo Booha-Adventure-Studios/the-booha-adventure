@@ -1184,9 +1184,7 @@
   function checkTurn() {
     const away = turnedAway();
     const wide = !!horde && horde.state.world.width > horde.state.world.height;
-    $('mb-turn-en').textContent = wide ? 'Turn your device sideways!' : 'Turn your device upright!';
-    $('mb-turn-jp').textContent = wide ? '横向きに戻してね。' : '縦向きに戻してね。';
-    $('mb-turn').classList.toggle('is-upright', !wide);
+    if (window.BoohaTurn) window.BoohaTurn.face($('mb-turn'), wide ? 'side' : 'up');
     $('mb-turn').hidden = !away;
     if (away) { stopLoop(); pointer = null; keys.clear(); }
     else resumeLoop();

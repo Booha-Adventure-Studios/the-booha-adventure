@@ -5109,13 +5109,6 @@
       #muenba-fade { z-index:30; background:#000; opacity:0; pointer-events:none; }
       #muenba-rotate-overlay { display:none; position:fixed; inset:0; z-index:9999; background:#000; flex-direction:column; align-items:center; justify-content:center; gap:18px; text-align:center; padding:max(32px,env(safe-area-inset-top,0px)) max(32px,env(safe-area-inset-right,0px)) max(32px,env(safe-area-inset-bottom,0px)) max(32px,env(safe-area-inset-left,0px)); box-sizing:border-box; overscroll-behavior:none; touch-action:none; }
       #muenba-rotate-overlay.is-visible { display:flex !important; }
-      .muenba-rotate-phone { display:inline-flex; align-items:center; justify-content:center; color:#d8f4e6; transform-origin:center; animation:muenbaRotateHint 2.4s ease-in-out infinite; }
-      @keyframes muenbaRotateHint { 0%,100% { transform:rotate(0deg); } 40%,60% { transform:rotate(-90deg); } }
-      .muenba-rotate-bar { width:120px; height:3px; border-radius:999px; background:linear-gradient(90deg,#477f6a,#a7e1c5,#477f6a); background-size:200%; animation:muenbaBarShimmer 2s linear infinite; box-shadow:0 0 14px rgba(122,210,170,.46); }
-      @keyframes muenbaBarShimmer { 0% { background-position:0%; } 100% { background-position:200%; } }
-      .muenba-rotate-title { font-family:system-ui,-apple-system,sans-serif; font-size:clamp(18px,5vw,28px); font-weight:900; letter-spacing:.04em; color:#f0fff7; margin:0; text-shadow:0 0 28px rgba(143,220,178,.52); }
-      .muenba-rotate-sub { font-size:14px; color:rgba(216,244,230,.62); margin:0; line-height:1.7; }
-      @media (prefers-reduced-motion: reduce) { .muenba-rotate-phone, .muenba-rotate-bar { animation:none; } }
       /* Pass 12: every capture/lobby/return/hide button now carries an EN
          <span> plus a JP <small> sub-line — stack them instead of letting
          the label and furigana run together inline. */
@@ -5950,8 +5943,8 @@
     orientationOverlay.setAttribute('role', 'alert');
     orientationOverlay.setAttribute('aria-live', 'polite');
     orientationOverlay.setAttribute('aria-hidden', 'true');
-    orientationOverlay.innerHTML = '<span class="muenba-rotate-phone" aria-hidden="true"><svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.4"></rect><line x1="11" y1="18.4" x2="13" y2="18.4"></line></svg></span><div class="muenba-rotate-bar"></div><p class="muenba-rotate-title"></p><p class="muenba-rotate-sub"></p>';
     document.body.appendChild(orientationOverlay);
+    window.BoohaTurn?.dress(orientationOverlay, 'muenba', { fade: true });
 
     roomTintCtx = roomTintCanvas.getContext('2d');
     atmosphereCtx = atmosphereCanvas.getContext('2d');
@@ -6031,14 +6024,7 @@
     document.documentElement.classList.toggle('muenba-phone-portrait', phone && orientationMode === 'portrait');
     document.documentElement.classList.toggle('muenba-phone-landscape', phone && orientationMode === 'landscape');
     document.documentElement.classList.toggle('muenba-popup-open', popupOpen);
-    const title = orientationOverlay.querySelector('.muenba-rotate-title');
-    const sub = orientationOverlay.querySelector('.muenba-rotate-sub');
-    if (title) title.textContent = orientationMode === 'portrait'
-      ? 'Turn your phone upright'
-      : 'Turn your phone sideways!';
-    if (sub) sub.innerHTML = orientationMode === 'portrait'
-      ? 'Read and play this part in <strong style="color:#a7e1c5">portrait</strong> mode.<br>スマホを<ruby>縦向<rt>たてむ</rt></ruby>きにしてね。'
-      : 'Explore Muenba in <strong style="color:#a7e1c5">landscape</strong> mode.<br>スマホを<ruby>横向<rt>よこむ</rt></ruby>きにしてね。';
+    window.BoohaTurn?.face(orientationOverlay, orientationMode === 'portrait' ? 'up' : 'side');
     orientationOverlay.classList.toggle('is-visible', needsPrompt);
     orientationOverlay.setAttribute('aria-hidden', String(!needsPrompt));
   }

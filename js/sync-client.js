@@ -491,6 +491,10 @@ window.BoohaSync = (() => {
   /* ── screens ─────────────────────────────────────────── */
 
   function screen(html) {
+    if (window.BoohaWait) {          // the teacher's panel must not lie under it
+      window.BoohaWait.release('stop');
+      window.BoohaWait.release('sync');
+    }
     let el = document.getElementById('booha-sync-screen');
     if (!el) {
       el = document.createElement('div');
@@ -513,6 +517,10 @@ window.BoohaSync = (() => {
   }
 
   function clearScreen() {
+    if (window.BoohaWait) {
+      window.BoohaWait.release('stop');
+      window.BoohaWait.release('sync');
+    }
     const el = document.getElementById('booha-sync-screen');
     if (el) el.remove();
   }
@@ -735,7 +743,24 @@ window.BoohaSync = (() => {
     return true;
   }
 
+  // Restoring, failed and offline are drawn by js/ui/world-screens.js in the
+  // look of the world the student is in. The plain card is for when that file
+  // did not load.
+  function worldStop(message) {
+    if (!window.BoohaWait) return false;
+    const plain = document.getElementById('booha-sync-screen');
+    if (plain) plain.remove();
+    window.BoohaWait.stop(message);
+    return true;
+  }
+
   function showRestoring() {
+    if (window.BoohaWait) {
+      const plain = document.getElementById('booha-sync-screen');
+      if (plain) plain.remove();
+      window.BoohaWait.hold('sync');
+      return;
+    }
     screen(`<div style="font-size:34px">🌙</div>
       <div style="font-weight:600">ぼうけんを よみこみちゅう…</div>
       <div style="color:#aaa;font-size:14px">Restoring your adventure…</div>`);
@@ -743,6 +768,11 @@ window.BoohaSync = (() => {
 
   function showFailed(retry) {
     _blockedByConflict = false;
+    if (worldStop({
+      en: 'We could not open your adventure.', jp: 'ぼうけんを ひらけなかったよ。',
+      noteEn: 'Check the Wi-Fi.', noteJp: 'Wi-Fiを みてね。',
+      button: ['Try again', 'もういちど'], onTap: retry
+    })) return;
     const el = screen(`<div style="font-size:34px">⚠️</div>
       <div style="font-weight:600">よみこめませんでした</div>
       <div style="color:#aaa;font-size:14px;max-width:320px">
@@ -1127,6 +1157,10 @@ window.BoohaSync = (() => {
 
   function showOfflineBlocked() {
     _blockedByConflict = false;
+    if (worldStop({
+      en: 'We need Wi-Fi the first time.', jp: 'はじめては Wi-Fiが いるよ。',
+      noteEn: 'This device has no saved adventure yet.', noteJp: 'まだ ぼうけんの きろくが ないよ。'
+    })) return;
     screen(`<div style="font-size:34px">📡</div>
       <div style="font-weight:600">せつぞくが ひつようです</div>
       <div style="color:#aaa;font-size:14px;max-width:320px">

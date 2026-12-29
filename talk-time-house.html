@@ -24,6 +24,7 @@
   }
 </style>
 <script>document.documentElement.classList.add('token-checking');</script>
+<script src="./js/ui/world-screens.js"></script>
 <script src="./js/token.js"></script>
 </head>
 <body>
@@ -76,6 +77,7 @@
   <a href="maze.html">Back to the maze</a>
 </div>
 <div id="th-rotate" class="th-note"><p lang="ja">よこにしてね！</p><p>Turn your phone sideways.</p></div>
+<script>window.BoohaTurn && BoohaTurn.dress(document.getElementById('th-rotate'), 'talk');</script>
 
 <script src="./js/calendar.js"></script>
 <script src="./js/core/adventure-core.js"></script>

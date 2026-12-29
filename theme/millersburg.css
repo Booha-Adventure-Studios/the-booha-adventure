@@ -206,12 +206,6 @@ img { -webkit-user-drag: none; }
 .mb-call.is-on p { animation: mbPop .3s .15s ease-out both; }
 /* The device was turned mid-fight: the fight waits under this. */
 .mb-turn { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px; text-align: center; background: rgba(10, 6, 3, .93); }
-.mb-turn p { margin: 0; }
-.mb-turn-phone { width: 44px; height: 78px; margin-bottom: 14px; border: 4px solid #ffd9a0; border-radius: 10px; box-sizing: border-box; box-shadow: 0 0 22px rgba(255, 180, 70, .45); animation: mbTurnPhone 2.4s ease-in-out infinite; }
-.mb-turn.is-upright .mb-turn-phone { animation-direction: reverse; }
-.mb-turn-en { font-family: Georgia, serif; font-size: clamp(22px, 5.6vw, 32px); font-weight: 700; color: #ffd9a0; }
-.mb-turn-jp { font-size: 17px; font-weight: 700; }
-@keyframes mbTurnPhone { 0%, 15% { transform: rotate(0deg); } 55%, 100% { transform: rotate(-90deg); } }
 #mb-power { background-size: cover; background-position: center; }
 .mb-power-img { width: min(34vmin, 200px); height: auto; filter: drop-shadow(0 8px 20px rgba(0, 0, 0, .6)); animation: mbRise .5s ease-out both; }
 .mb-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 560px; }
@@ -358,7 +352,7 @@ img { -webkit-user-drag: none; }
 @media (prefers-reduced-motion: reduce) {
   .mb-notebook-card,
   .mb-exit::before, .mb-welcome-card, .mb-welcome-img, .mb-best.is-new, .mb-scarecrow-face.is-hit,
-  .mb-slot.is-filled, .mb-tile.is-wrong, .mb-turn-phone,
+  .mb-slot.is-filled, .mb-tile.is-wrong,
   .mb-scarecrow-face.is-grin, .mb-streak, .mb-pips i, .mb-choice, .mb-choice-row.is-in, .mb-feedback.is-listen,
   .mb-summon.is-ready, .mb-call img, .mb-call p, .mb-result-img, .mb-close-fill, .mb-power-img, .mb-chip, .mb-room-loading { animation: none !important; }
   .mb-leaves { display: none; }

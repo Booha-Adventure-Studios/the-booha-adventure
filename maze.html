@@ -31,6 +31,7 @@
   </style>
   <script>document.documentElement.classList.add('token-checking');
   try{if(sessionStorage.getItem('booha_return_to_checkpoint')==='1')document.documentElement.classList.add('maze-return');}catch(_){}</script>
+  <script src="./js/ui/world-screens.js"></script>
   <script src="./js/token.js"></script>
   <!-- ═══════════════════════════════════════════════════════ -->
   
@@ -46,6 +47,7 @@
     <h1 class="rotateTitle">よこにしてね！</h1>
     <p class="rotateSub">めいろをあそぶには<br>スマホを<strong style="color:#ff79d7">よこむき</strong>にしてください</p>
   </div>
+<script>window.BoohaTurn && BoohaTurn.dress(document.getElementById('rotateOverlay'), 'home');</script>
   <div id="overlay1" class="overlay entryOverlay blitz-incomplete" aria-label="Maze arrival">
     <div class="entryShell">
       <img id="mazeCompanionArt" class="entryCompanion" alt="" decoding="async" hidden>

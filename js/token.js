@@ -133,6 +133,20 @@
     window.location.replace(GATE_URL + '?reason=' + reason);
   }
 
+  // The waiting screen in this world's own look (js/ui/world-screens.js). It
+  // opens and closes itself with the class token-checking, so nothing here depends
+  // on it having loaded.
+  function loadWaitScreen() {
+    try {
+      const own = document.currentScript && document.currentScript.src || '';
+      if (window.BoohaWait || !/\/token\.js(?:[?#]|$)/.test(own)) return;
+      const script = document.createElement('script');
+      script.src = own.replace(/token\.js.*$/, 'ui/world-screens.js');
+      document.head.appendChild(script);
+    } catch (e) { console.warn('[token] waiting screen unavailable:', e); }
+  }
+  loadWaitScreen();
+
   function unlock() {
     document.documentElement.classList.remove('token-checking');
   }
@@ -324,6 +338,12 @@
   }
 
   function showOfflineBlock() {
+    if (window.BoohaWait) {
+      window.BoohaWait.stop({
+        en: 'We need Wi-Fi to play.', jp: 'あそぶには Wi-Fiが いるよ。',
+        noteEn: 'Connect, and we can start.', noteJp: 'つながったら はじまるよ。'
+      });
+    }
     document.documentElement.style.background    = '#000';
     document.documentElement.style.visibility   = 'visible';
     whenBody(() => {

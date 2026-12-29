@@ -196,9 +196,6 @@ img { -webkit-user-drag: none; }
 
 /* ── Held upright ───────────────────────────────── */
 #rotateCard { display: none; position: fixed; inset: 0; z-index: 99; flex-direction: column; align-items: center; justify-content: center; gap: 24px; background: #0d0a14; text-align: center; font-size: 30px; line-height: 1.15; }
-#rotateCard small { display: block; margin-top: 5px; font-size: 19px; color: #dcc6e6; }
-#rotateCard i { width: 74px; height: 128px; border: 6px solid #ffcc3d; border-radius: 15px; animation: turnIt 2.2s ease-in-out infinite; }
-@keyframes turnIt { 0%,25% { transform: none; } 65%,100% { transform: rotate(-90deg); } }
 @media (orientation: portrait) { #rotateCard { display: flex; } }
 
 /* ── iPads and computers ─────────────────────────── */

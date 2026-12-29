@@ -20,6 +20,7 @@
 </style>
   
 <script>document.documentElement.classList.add('token-checking');</script>
+  <script src="./js/ui/world-screens.js"></script>
   <script src="./js/token.js"></script>
 
   <!-- ═══ BONUS UNLOCK GATE ═════════════════════════════════
@@ -102,6 +103,7 @@
     <div style="margin-top:12px;font-size:12px;opacity:.82;line-height:1.6;">縦では あそべません。横にして スタート！</div>
   </div>
 </div>
+<script>window.BoohaTurn && BoohaTurn.dress(document.getElementById('rotateOverlay'), 'arcade');</script>
 
 <!-- The screens over the game (js/invaders-menu.js). hidden is the closed state. -->
 <section id="startOverlay" class="arc-screen arc-home arc-staged" aria-label="Start screen / スタート">

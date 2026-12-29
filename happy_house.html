@@ -26,6 +26,7 @@
   }
 </style>
 <script>document.documentElement.classList.add('token-checking');</script>
+<script src="./js/ui/world-screens.js"></script>
 <script src="./js/token.js"></script>
 <!-- ═══════════════════════════════════════════════════════ -->
 
@@ -468,6 +469,7 @@
   <p class="hh-rotate-title">横にして遊ぼう！</p>
   <p class="hh-rotate-sub">横画面で遊んでね。</p>
 </div>
+<script>window.BoohaTurn && BoohaTurn.dress(document.getElementById('hh-rotate'), 'happy');</script>
 
 <!-- ═══ LIAR MACHINE RECORDS MODAL ════════════════════════ -->
 <div id="liar-records-modal" style="

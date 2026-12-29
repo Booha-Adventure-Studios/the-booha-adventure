@@ -21,7 +21,7 @@ const slice = (from, to) => js.slice(js.indexOf(from), js.indexOf(to, js.indexOf
 function rig({ touch = true, wide = true } = {}) {
   const els = {};
   const el = id => els[id] || (els[id] = { hidden: true, textContent: '', classList: { toggle() {} } });
-  const window = { innerWidth: 844, innerHeight: 390, matchMedia: q => ({ matches: q.includes('coarse') && touch }) };
+  const window = { innerWidth: 844, innerHeight: 390, BoohaTurn: { face: (e, way) => { e.way = way; } }, matchMedia: q => ({ matches: q.includes('coarse') && touch }) };
   const document = { hidden: false, body: { dataset: { screen: 'fight' } } };
   const world = wide ? { width: 900, height: 600 } : { width: 600, height: 900 };
   const src = `let raf = 0, last = 5, pointer = {}; const keys = new Set(['ArrowUp']);
@@ -41,7 +41,7 @@ function rig({ touch = true, wide = true } = {}) {
   assert(r.api.running() && r.els['mb-turn'].hidden, 'a wide fight on a sideways phone just plays');
   r.turn(true);
   assert(!r.api.running() && !r.els['mb-turn'].hidden, 'turned upright: held, with the prompt');
-  assert.match(r.els['mb-turn-en'].textContent, /sideways/);
+  assert.strictEqual(r.els['mb-turn'].way, 'side');
   assert.strictEqual(r.api.pointer(), null, 'the finger is let go');
   r.api.resumeLoop();
   assert(!r.api.running(), 'nothing restarts the fight while it is turned');
@@ -58,7 +58,7 @@ function rig({ touch = true, wide = true } = {}) {
   assert(r.api.running(), 'a fight started upright plays upright');
   r.turn(false);
   assert(!r.api.running(), 'and is held when turned sideways');
-  assert.match(r.els['mb-turn-en'].textContent, /upright/);
+  assert.strictEqual(r.els['mb-turn'].way, 'up');
 }
 {
   const r = rig({ touch: false });

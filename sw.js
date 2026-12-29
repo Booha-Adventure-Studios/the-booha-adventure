@@ -343,6 +343,8 @@ const CURRENT_CACHES = {
   // like the page, so they arrive together. No bump.
   // Leaving a world: karasuki, utsuroba, muenba and grimmerglen.html add js/ui/world-leave.js, and
   // utsuroba.html js/utsuroba-echoes.js; network-first like the pages. No bump.
+  // Waiting and turn-your-phone screens: js/token.js loads js/ui/world-screens.js, and the pages that ask
+  // for a turn add it themselves; network-first like the pages. No bump.
   // The guide in the English games: game.html and the three games-index.html add js/core/booha-skins.js
   // and js/ui/guide.js and js/ui/worlds-open.js; network-first like the pages. No bump.
   // Karasuki music: karasuki.html adds js/booha-band.js (the player) and js/karasuki-music.js
@@ -751,6 +753,7 @@ const CORE_FILES = [
   `${BASE}/js/ui/millersburg-notebook.js`,
   `${BASE}/js/ui/arcade-counter.js`,
   `${BASE}/js/ui/medal-voice.js`,
+  `${BASE}/js/ui/world-screens.js`,
   `${BASE}/js/ui/sound-day.js`,
   `${BASE}/js/ui/world-medals.js`,
   `${BASE}/js/ui/millersburg-notebook-sfx.js`,
