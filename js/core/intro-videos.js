@@ -11,7 +11,8 @@
  * each entry also stores the week key, so a missed reset cannot hide a video
  * for a whole week. Per student, so shared iPads stay correct.
  *
- * If the calendar or the save is unavailable, videos simply play.
+ * If the calendar or the save is unavailable, videos simply play. With the teacher's
+ * DEV switch on (js/core/unlock-system.js) they always play and are never marked as seen.
  */
 (function (root) {
   'use strict';
@@ -29,7 +30,12 @@
     } catch (_) { return null; }
   }
 
+  function testing() {
+    try { return root.sessionStorage.getItem('booha_dev_worlds') === '1'; } catch (_) { return false; }
+  }
+
   function shouldPlay(id) {
+    if (testing()) return true;
     const key = weekKey();
     const s = saveApi();
     if (!key || !s) return true;
@@ -41,6 +47,7 @@
   }
 
   function markSeen(id) {
+    if (testing()) return false;
     const key = weekKey();
     const s = saveApi();
     if (!key || !s || IDS.indexOf(id) < 0) return false;

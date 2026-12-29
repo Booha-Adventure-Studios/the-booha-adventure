@@ -166,8 +166,5 @@
   });
 
   /* ── Sound switch ────────────────────────────────────────────────── */
-  const toggle = document.getElementById('sound-toggle');
-  const show = () => toggle.setAttribute('aria-pressed', String(SFX.isOn()));
-  toggle.addEventListener('click', () => { SFX.set(!SFX.isOn()); show(); });
-  show();
+  window.BoohaSoundDay.button(document.getElementById('sound-toggle'), 'muenba', SFX);
 })();

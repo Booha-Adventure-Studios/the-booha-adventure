@@ -117,7 +117,7 @@ assert(adventure.indexOf('js/ui/sound-day.js') > 0 && !adventure.includes('utsu-
   SFX.set(false);
   for (const [name, play] of Object.entries(plays)) assert.strictEqual(h.count(play), 0, `${name}: the switch turns it off`);
   const asked = [...new Set(Array.from(shows.matchAll(/SFX\.([a-z]\w*)\(/g), m => m[1]))].sort();
-  assert.deepStrictEqual(asked, ['isOn', 'log', 'moon', 'set'], 'nothing else makes a sound');
+  assert.deepStrictEqual(asked, ['log', 'moon'], 'nothing else makes a sound');
   assert(!/setInterval/.test(shows + read('js/ui/home-shows-sfx.js')) && !/BoohaSaveFile|localStorage/.test(shows), 'no loops, and never writes to the save');
   assert(/prefers-reduced-motion/.test(shows), 'calm for reduced motion');
   assert(/\.pg-back, \.dc-today-action, \.pg-sum-go/.test(shows) && read('js/ui/profile-game.js').includes("'.pg-sum-go'") && log.includes('class="pg-back"'), 'the show waits when a button leaves the page or starts a lesson');

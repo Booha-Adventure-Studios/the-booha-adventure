@@ -124,8 +124,5 @@
   DAY.opening(isLog ? 'log' : 'adventure', SFX, isLog ? openLog : openMoon, busy);
 
   /* ── Sound switch: one choice for both pages ─────────────────────── */
-  const toggle = document.getElementById('sound-toggle');
-  const show = () => toggle.setAttribute('aria-pressed', String(SFX.isOn()));
-  toggle.addEventListener('click', () => { SFX.set(!SFX.isOn()); show(); });
-  show();
+  DAY.button(document.getElementById('sound-toggle'), isLog ? 'log' : 'adventure', SFX);
 })();

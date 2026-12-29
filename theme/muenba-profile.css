@@ -2,7 +2,7 @@
    The page's own layout is in muenba-profile.html; this is the haunting. */
 
 .topbar-switches { display: flex; gap: 6px; }
-.sound-toggle { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1.5px solid var(--line-2); background: var(--night-3); color: var(--mist); cursor: pointer; }
+.sound-toggle { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1.5px solid var(--line-2); background: var(--night-3); color: var(--mist); cursor: pointer; }
 .sound-toggle[aria-pressed="true"] { border-color: var(--ecto); color: var(--ecto); }
 .sound-toggle[aria-pressed="false"]::after { content: ''; position: absolute; width: 26px; height: 2.5px; border-radius: 2px; background: var(--danger); transform: rotate(-45deg); }
 

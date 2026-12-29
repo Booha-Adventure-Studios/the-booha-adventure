@@ -18,7 +18,13 @@
                            (js/booha-sfx.js), so all that is drawn in one moment
                            becomes one audio file, and that is played
 
+     button(el, world, SFX, changed)
+                           the speaker button: on or off, and it says which, and
+                           whether today's show is still to come
+
    It remembers the day on this iPad, per student. Nothing goes in the save.
+   With the teacher's DEV switch on (js/core/unlock-system.js), every page load is
+   a new day and nothing is remembered.
    ============================================================ */
 (function (root) {
   'use strict';
@@ -37,9 +43,12 @@
     try { kept = JSON.parse(localStorage.getItem(KEY)) || spare; } catch (_) {}
     return kept && kept.day === today() && kept.heard ? kept : { day: today(), heard: {} };
   }
-  const heard = name => (read().heard[student()] || []).includes(name);
+  const testing = () => { try { return sessionStorage.getItem('booha_dev_worlds') === '1'; } catch (_) { return false; } };
+  const tested = new Set();
+  const heard = name => (testing() ? tested.has(name) : (read().heard[student()] || []).includes(name));
   function mark(name) {
     if (heard(name)) return;
+    if (testing()) { tested.add(name); return; }
     const now = read(), who = student();
     now.heard[who] = (now.heard[who] || []).concat(name);
     spare = now;
@@ -125,5 +134,40 @@
     };
   }
 
-  root.BoohaSoundDay = Object.freeze({ KEY, heard, mark, first, opening, fader });
+  let note = null, noteTimer = 0;
+  function say(el, en, jp) {
+    if (!note) {
+      note = document.createElement('div');
+      note.setAttribute('role', 'status');
+      note.style.cssText = 'position:fixed;z-index:9500;box-sizing:border-box;width:max-content;max-width:min(270px,calc(100vw - 24px));padding:10px 14px;border-radius:14px;' +
+        'background:#fffaf0;color:#2b2140;box-shadow:0 6px 22px rgba(0,0,0,.45);font:700 16px/1.35 system-ui,sans-serif;text-align:center;pointer-events:none;';
+      document.body.appendChild(note);
+    }
+    const small = document.createElement('small');
+    small.lang = 'ja'; small.textContent = jp;
+    small.style.cssText = 'display:block;margin-top:3px;font-size:14px;font-weight:600;';
+    note.textContent = en;
+    note.appendChild(small);
+    note.hidden = false;
+    const box = el.getBoundingClientRect(), wide = document.documentElement.clientWidth;
+    note.style.left = `${Math.max(12, Math.min(wide - note.offsetWidth - 12, box.left + box.width / 2 - note.offsetWidth / 2))}px`;
+    note.style.top = `${box.bottom + 8}px`;
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(() => { note.hidden = true; }, 3200);
+  }
+  function button(el, world, SFX, changed) {
+    const show = () => el.setAttribute('aria-pressed', String(SFX.isOn()));
+    el.addEventListener('click', () => {
+      const over = heard(`show:${world}`);
+      SFX.set(!SFX.isOn());
+      show();
+      if (changed) changed(SFX.isOn());
+      if (!SFX.isOn()) say(el, 'Sound off', 'おと オフ');
+      else if (over) say(el, 'Sound on. The next show is tomorrow!', 'おと オン。つぎの ショーは あした！');
+      else say(el, 'Sound on. Here comes the show!', 'おと オン。ショーが はじまるよ！');
+    });
+    show();
+  }
+
+  root.BoohaSoundDay = Object.freeze({ KEY, heard, mark, first, opening, fader, button });
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -86,8 +86,5 @@
   }, () => !sheet.hidden);   // a memory is open: wait until it is closed
 
   /* ── Sound switch ────────────────────────────────────────────────── */
-  const toggle = document.getElementById('sound-toggle');
-  const show = () => toggle.setAttribute('aria-pressed', String(SFX.isOn()));
-  toggle.addEventListener('click', () => { SFX.set(!SFX.isOn()); show(); });
-  show();
+  DAY.button(document.getElementById('sound-toggle'), 'utsuroba', SFX);
 })();

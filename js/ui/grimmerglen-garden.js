@@ -206,10 +206,7 @@
   }, () => !!speaking);
 
   /* ── Sound switch ────────────────────────────────────────────────── */
-  const toggle = document.getElementById('sound-toggle');
-  const show = () => toggle.setAttribute('aria-pressed', String(SFX.isOn()));
-  toggle.addEventListener('click', () => { SFX.set(!SFX.isOn()); if (!SFX.isOn()) hush(); show(); });
+  window.BoohaSoundDay.button(document.getElementById('sound-toggle'), 'grimmerglen', SFX, on => { if (!on) hush(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) hush(); });
   window.addEventListener('pagehide', hush);
-  show();
 })();

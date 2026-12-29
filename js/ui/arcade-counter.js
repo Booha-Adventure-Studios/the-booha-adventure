@@ -221,9 +221,7 @@
     sign();
     fillClaw();
     const sound = $('sound-toggle');
-    const showSound = () => sound.setAttribute('aria-pressed', String(SFX.isOn()));
-    sound.addEventListener('click', () => { SFX.set(!SFX.isOn()); showSound(); });
-    showSound();
+    window.BoohaSoundDay.button(sound, 'arcade', SFX);
 
     const jpToggle = $('jp-toggle'), root = document.documentElement;
     const showJp = () => jpToggle.setAttribute('aria-pressed', String(!root.classList.contains('jp-off')));

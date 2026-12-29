@@ -20,7 +20,6 @@ retiredMasters.forEach((relative) => {
 
 const longFormAudio = [
   'assets/audio/blitz.mp3',
-  'assets/audio/utsuroba-music.mp3',
   'assets/happy_house/happy-house.mp3',
 ];
 longFormAudio.forEach((relative) => {

@@ -418,9 +418,7 @@
     sign();
 
     const sound = $('sound-toggle');
-    const showSound = () => { sound.setAttribute('aria-pressed', String(SFX.isOn())); };
-    sound.addEventListener('click', () => { SFX.set(!SFX.isOn()); if (!SFX.isOn()) stopClip(); showSound(); });
-    showSound();
+    window.BoohaSoundDay.button(sound, 'millersburg', SFX, on => { if (!on) stopClip(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden) { stopClip(); clearInterval(tuneTimer); } });
     window.addEventListener('pagehide', stopClip);
 
