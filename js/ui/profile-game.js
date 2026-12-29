@@ -943,16 +943,22 @@ const BoohaProfileGame = (() => {
           <h4>${esc(g.jp)} <span>${esc(g.en)}</span></h4>
           <div class="rb-trophies">
             ${g.items.map(t => `
-              <div class="rb-trophy${t.on ? ' on' : ''}${t.tierName ? ' t-' + t.tierName : ''}${t.secret ? ' secret' : ''}" title="${esc(t.how)}">
+              <button type="button" data-medal-voice="${esc(t.id)}" class="rb-trophy${t.on ? ' on' : ''}${t.tierName ? ' t-' + t.tierName : ''}${t.secret ? ' secret' : ''}" title="${esc(t.how)}">
                 <span class="rb-tframe"><img src="${esc(profileArt(t.img))}" alt="${esc(t.en)}${t.on ? '' : ' (locked)'}" width="72" height="72" loading="lazy" decoding="async"></span>
                 <b class="rb-tjp">${esc(t.jp)}</b>
                 <span class="rb-ten">${esc(t.en)}</span>
                 ${trophyProgress(t)}
-              </div>`).join('')}
+              </button>`).join('')}
           </div>
         </div>`).join('')}
       ${next ? `<p class="rb-next">つぎの トークン: <b>${esc(next.jp)}</b> — ${esc(next.howJp || '')} <span>${esc(next.en)} · ${esc(next.how)}</span></p>` : ''}
       ${renderPostcards()}`;
+    // A won medal says its sentence; the others show how to win them (js/ui/medal-voice.js).
+    host.onclick = event => {
+      const button = event.target.closest('[data-medal-voice]');
+      const medal = button && res.items.find(t => t.id === button.dataset.medalVoice);
+      if (medal && window.BoohaMedalVoice) window.BoohaMedalVoice.show(medal, { img: profileArt(medal.img) });
+    };
   }
 
   // Weekly postcards shelf (data + markup in js/core/postcards.js; art from

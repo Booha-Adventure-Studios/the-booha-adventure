@@ -116,18 +116,16 @@ html.jp-off .jp { display: none !important; }
 /* the claw machine */
 .claw-box { padding: 16px 14px 18px; border-radius: 24px; border: 3px solid #0b0416; background: linear-gradient(180deg, #ff5fc8, #a3248f); box-shadow: inset 0 3px 0 rgba(255, 255, 255, .45), 0 0 34px rgba(255, 95, 200, .45); }
 .claw-box h2 { text-align: center; color: #fff; text-shadow: 0 3px 0 #5b0f52; }
-.claw-glass { position: relative; height: 250px; margin-top: 12px; overflow: hidden; border: 4px solid #0b0416; border-radius: 16px; background: linear-gradient(115deg, transparent 26%, rgba(255, 255, 255, .15) 27% 35%, transparent 36%), radial-gradient(ellipse at 50% 0, #4d7fe0, #1a1250 78%); }
-.claw { position: absolute; left: 50%; top: 0; width: 80px; margin-left: -40px; padding-top: 38px; }
-.claw > b { position: absolute; left: 50%; bottom: 50px; width: 6px; height: 340px; margin-left: -3px; background: repeating-linear-gradient(#e8ecff 0 6px, #8d93b8 6px 9px); }
-.claw svg { position: relative; display: block; overflow: visible; }
-.claw path { fill: none; stroke: #eef1ff; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; transform-origin: 40px 8px; transition: transform .1s; filter: drop-shadow(0 2px 0 #59608c); }
-.claw rect { fill: var(--lemon); stroke: #0b0416; stroke-width: 2; }
-.claw.is-shut .arm-l { transform: rotate(-16deg); }
-.claw.is-shut .arm-r { transform: rotate(16deg); }
+.claw-glass { position: relative; height: 290px; margin-top: 12px; overflow: hidden; border: 4px solid #0b0416; border-radius: 16px; background: linear-gradient(115deg, transparent 26%, rgba(255, 255, 255, .15) 27% 35%, transparent 36%), radial-gradient(ellipse at 50% 0, #4d7fe0, #1a1250 78%); }
+.claw { position: absolute; left: 50%; top: 0; width: 130px; height: 166px; margin-left: -65px; }
+.claw > b { position: absolute; left: 49%; bottom: 150px; width: 6px; height: 340px; margin-left: -3px; background: repeating-linear-gradient(#e8ecff 0 6px, #8d93b8 6px 9px); }
+.claw img { position: absolute; left: 0; bottom: 0; width: 130px; height: 156px; }
+.claw .claw-shut, .claw.is-shut .claw-open { visibility: hidden; }
+.claw.is-shut .claw-shut { visibility: visible; }
 .claw-pile { position: absolute; left: 0; right: 0; bottom: 4px; height: 76px; }
 .claw-pile i, .claw > i { position: absolute; width: 46px; height: 46px; border: 2px solid rgba(11, 4, 22, .55); border-radius: 50%; background: radial-gradient(circle at 32% 26%, #fff 0 9%, transparent 24%), linear-gradient(var(--c) 48%, rgba(11, 4, 22, .5) 48% 53%, #f7f2ff 53%); }
 .claw-pile i { left: var(--x); bottom: var(--y); rotate: var(--r); }
-.claw > i { left: 17px; top: 72px; }
+.claw > i { left: 41px; top: 89px; }   /* behind the hand, inside its grip */
 .claw-panel { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
 .grab { flex: 0 0 104px; flex-direction: column; gap: 0; height: 104px; padding: 0; border-radius: 50%; background: radial-gradient(circle at 38% 28%, #fff6b8, #ffd21f 45%, #e88a00); color: #40210a; font-family: var(--pop); font-weight: 400; font-size: 25px; line-height: 1.1; box-shadow: inset 0 3px 0 rgba(255, 255, 255, .6), 0 7px 0 #5b0f52; }
 .grab .jp { font-size: 12px; }

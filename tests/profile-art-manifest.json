@@ -1,6 +1,6 @@
 {
   "purpose": "Fingerprint of profile art served through ART_REV (js/core/profile-art.js). Written by tests/profile-art-rev-guard.cjs --update.",
-  "rev": "2026-12-29c",
+  "rev": "2026-12-29d",
   "fingerprint": "d19f4f2d5520d27a",
   "files": {
     "arcade-week-boss.webp": "058a5555c22ec80a",

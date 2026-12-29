@@ -741,7 +741,7 @@
     .rb-tgroup h4 span { font-size:9px; letter-spacing:.14em; color:#a8916a; margin-left:4px; }
     .rb-tg-secret h4 { color:#ffd76a; }
     .rb-trophies { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px 6px; padding:12px 8px; border-radius:18px; background:linear-gradient(180deg,#241a10,#16121f); border:1px solid #4a3820; }
-    .rb-trophy { display:flex; flex-direction:column; align-items:center; gap:2px; text-align:center; min-width:0; }
+    .rb-trophy { display:flex; flex-direction:column; align-items:center; gap:2px; text-align:center; min-width:0; margin:0; padding:0; border:0; background:none; color:inherit; font:inherit; cursor:pointer; }
     .rb-tframe { display:grid; place-items:center; width:78px; height:78px; max-width:100%; border-radius:50%; border:3px solid transparent; }
     .rb-trophy img { width:72px; height:72px; max-width:100%; object-fit:contain; filter:grayscale(1) brightness(.34); opacity:.8; }
     .rb-trophy.on img { filter:none; opacity:1; }

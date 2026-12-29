@@ -46,6 +46,8 @@ const CONSUMERS = {
   'js/muenba-catch-sound.js': /\(root\.BOOHA_MEDIA && root\.BOOHA_MEDIA\.audioRoot\) \|\| ''/,
   // Marietta speaks from grimmerglen/, another sibling (Dec 2026).
   'js/grimmerglen-sound.js': /\(root\.BOOHA_MEDIA && root\.BOOHA_MEDIA\.audioRoot\) \|\| ''/,
+  // Medals speak from medals/, another sibling (Dec 2026).
+  'js/ui/medal-voice.js': /\(root\.BOOHA_MEDIA && root\.BOOHA_MEDIA\.audioRoot\) \|\| ''/,
   'js/talk-time.js': /\(root\.BOOHA_MEDIA && root\.BOOHA_MEDIA\.audioRoot\) \|\| ''/,
 };
 for (const [file, re] of Object.entries(CONSUMERS)) assert.match(read(file), re, `${file} reads BOOHA_MEDIA.audioRoot`);

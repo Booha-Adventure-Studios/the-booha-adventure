@@ -801,6 +801,11 @@
       "reason": "Utsuroba, Muenba and Grimmerglen profile pages stay open for good once the student has been inside that world, and stay locked (no spoilers) before the first visit."
     },
     {
+      "path": "tests/medal-voice.test.cjs",
+      "status": "verify",
+      "reason": "Medals that talk: every permanent medal has one short unique English sentence with kana help and its own file name in the medals/ audio folder; the Log, Arcade and Millersburg pages load the voice card in order; offline files."
+    },
+    {
       "path": "tests/arcade-profile.test.cjs",
       "status": "verify",
       "reason": "Arcade profile (arcade-profile.html): seven permanent medals read from the games' own saved records, tier tops match the games' real sizes, locked cabinets still show records, claw challenges cover every medal, menu link on all seven profiles, sound only after a tap, reduced motion, offline files."

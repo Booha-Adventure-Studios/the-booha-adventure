@@ -1,0 +1,43 @@
+#!/usr/bin/env node
+// Medals that talk: every medal has one short, unique English sentence and its
+// own file in medals/, and the three medal pages load what they need.
+'use strict';
+
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const read = rel => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
+
+const win = { console, URL, setTimeout };
+win.window = win;
+vm.createContext(win);
+['js/core/media-config.js', 'js/core/trophy-case.js', 'js/ui/medal-voice.js'].forEach(f => vm.runInContext(read(f), win));
+const { LINES, lineFor, clipUrl } = win.BoohaMedalVoice;
+
+const ids = Array.from(win.BoohaTrophies.DEFS).filter(d => !d.multi).map(d => d.id);
+assert.deepStrictEqual(Object.keys(LINES).sort(), ids.slice().sort(), 'one line for every medal, none left over');
+['pb', 'br', 'bc'].forEach(c => assert.strictEqual(lineFor(`${c}:all_complete`).file, 'champion', `${c} champion speaks`));
+assert.strictEqual(lineFor('nothing'), null);
+
+const lines = Object.values(LINES);
+assert.strictEqual(new Set(lines.map(l => l[0])).size, lines.length, 'file names are unique');
+assert.strictEqual(new Set(lines.map(l => l[1])).size, lines.length, 'sentences are unique');
+lines.forEach(([file, en, jp]) => {
+  assert.match(file, /^[a-z]+(-[a-z]+)*$/, `${file}: small letters and hyphens only`);
+  assert(en.split(' ').length <= 8 && /[A-Z].*!$/.test(en), `${en}: short and lively`);
+  assert(/[ぁ-んァ-ン]/.test(jp) && !/[一-鿿]/.test(jp), `${file}: kana help`);
+});
+assert.match(clipUrl('arcade-dash'), /\.dev\/medals\/arcade-dash\.mp3$/, 'medals/ sits beside the curriculum audio');
+
+for (const [page, user] of [['profile.html', 'js/ui/profile-game.js'], ['arcade-profile.html', 'js/ui/arcade-counter.js'], ['millersburg-profile.html', 'js/ui/millersburg-notebook.js']]) {
+  const html = read(page);
+  const at = file => { const i = html.indexOf(`src="./${file}"`); assert(i > 0, `${page} loads ${file}`); return i; };
+  assert(at('js/core/media-config.js') < at('js/ui/medal-voice.js') && at('js/ui/medal-voice.js') < at(user), `${page}: load order`);
+  at('js/booha-sfx.js');
+  assert(html.includes('theme/medal-voice.css'), `${page} styles the card`);
+  assert(read(user).includes('BoohaMedalVoice.show('), `${user} lets medals talk`);
+}
+['js/ui/medal-voice.js', 'theme/medal-voice.css'].forEach(f => assert(read('sw.js').includes(`/${f}\``), `${f} works offline`));
+
+console.log(`PASS medals that talk: ${lines.length} sentences`);

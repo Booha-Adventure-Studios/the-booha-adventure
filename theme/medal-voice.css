@@ -1,0 +1,30 @@
+/* Medals that talk (js/ui/medal-voice.js): the card at the foot of the page. */
+.mv-card { position: fixed; z-index: 60; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); width: min(560px, calc(100vw - 20px)); box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 14px 34px 14px 12px; border: 3px solid #ffd34d; border-radius: 22px; background: #fffaf0; color: #2b1d4e; box-shadow: 0 10px 34px rgba(0, 0, 0, .55); transform: translateX(-50%); font-family: "Zen Maru Gothic", sans-serif; text-align: left; }
+.mv-card[hidden] { display: none; }
+.mv-card > img { flex: 0 0 76px; width: 76px; height: 76px; object-fit: contain; }
+.mv-words { flex: 1 1 0; min-width: 0; }
+.mv-name { display: block; font-size: 13px; line-height: 1.3; color: #6a5491; }
+.mv-line { margin: 2px 0 0; font-size: clamp(19px, 5.2vw, 25px); font-weight: 900; line-height: 1.2; }
+.mv-jp { display: block; margin-top: 3px; font-size: 13px; font-weight: 700; line-height: 1.4; color: #5d4a80; }
+.mv-you { margin: 6px 0 0; font-size: 14px; font-weight: 900; line-height: 1.35; color: #6a5491; }
+.mv-you .jp { display: inline-block; }
+.mv-card.is-yours .mv-you { color: #b3125f; }
+.mv-play { flex: 0 0 58px; width: 58px; height: 58px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: #ffd34d; color: #40210a; box-shadow: 0 4px 0 #b8860b; cursor: pointer; }
+.mv-play:active { transform: translateY(3px); box-shadow: 0 1px 0 #b8860b; }
+.mv-card.no-voice .mv-play { display: none; }
+.mv-card.is-talking .mv-play { background: #ff9ed0; }
+.mv-close { position: absolute; top: 0; right: 0; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: #6a5491; font-size: 24px; line-height: 1; cursor: pointer; }
+.mv-card button:focus-visible { outline: 3px solid #2b1d4e; outline-offset: 2px; }
+.mv-card.is-locked { border-color: #a79bbd; }
+.mv-card.is-locked > img { filter: grayscale(1) brightness(.5); }
+.mv-card.is-locked .mv-line { font-size: 17px; }
+@media (max-width: 480px) { .mv-card { gap: 10px; padding-left: 10px; } .mv-card > img { flex-basis: 60px; width: 60px; height: 60px; } .mv-play { flex-basis: 52px; width: 52px; height: 52px; } }
+html.jp-off .mv-card .jp { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .mv-card { animation: mv-in .28s cubic-bezier(.2, 1.5, .5, 1); }
+  .mv-card.is-talking .mv-play { animation: mv-talk .5s ease-in-out infinite alternate; }
+  .mv-card.is-yours .mv-you { animation: mv-yours .45s ease-out; }
+}
+@keyframes mv-in { from { transform: translate(-50%, 40px); opacity: 0; } }
+@keyframes mv-talk { to { transform: scale(1.1); } }
+@keyframes mv-yours { 40% { transform: translateX(8px); } }

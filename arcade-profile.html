@@ -21,6 +21,7 @@
        the machines by js/ui/bonus-games.js. -->
   <link rel="stylesheet" href="theme/arcade-profile.css">
   <link rel="stylesheet" href="theme/profile-network.css">
+  <link rel="stylesheet" href="theme/medal-voice.css">
 </head>
 <body>
   <main class="page">
@@ -35,7 +36,7 @@
     <nav class="profile-network" aria-label="Output profiles">
       <a href="profile.html"><span class="pn-orb log"><img src="assets/img/profile/portal-log.webp" alt="" width="44" height="44"></span><span class="pn-label">ログ<small>LOG</small></span></a>
       <a href="adventure-profile.html"><span class="pn-orb adventure"><img src="assets/img/profile/portal-adventure.webp" alt="" width="36" height="36"></span><span class="pn-label">ぼうけん<small>ADVENTURE</small></span></a>
-      <a href="arcade-profile.html" aria-current="page"><span class="pn-orb arcade"><img src="assets/img/profile/portal-arcade.webp" alt="" width="40" height="40"></span><span class="pn-label">アーケード<small>ARCADE</small></span></a>
+      <a href="arcade-profile.html" aria-current="page"><span class="pn-orb arcade"><img src="assets/img/profile/portal-arcade.webp?v=2" alt="" width="40" height="40"></span><span class="pn-label">アーケード<small>ARCADE</small></span></a>
       <a href="utsuroba-profile.html" id="pnet-utsuroba" class="is-locked" aria-disabled="true" data-label="UTSUROBA"><span class="pn-orb utsuroba"><img src="assets/img/profile/portal-utsuroba.webp" alt="" width="36" height="42"></span><span class="pn-label">うつろば<small>UTSUROBA</small></span></a>
       <a href="muenba-profile.html" id="pnet-muenba" class="is-locked" aria-disabled="true" data-label="MUENBA"><span class="pn-orb muenba"><img src="assets/img/profile/portal-muenba.webp" alt="" width="36" height="44"></span><span class="pn-label">むえんば<small>MUENBA</small></span></a>
       <a href="grimmerglen-profile.html" id="pnet-grimmerglen" class="is-locked" aria-disabled="true" data-label="GRIMMERGLEN"><span class="pn-orb grimmerglen"><img src="assets/img/profile/portal-grimmerglen-tree.webp" alt="" width="46" height="46" style="border-radius:50%"></span><span class="pn-label">グリマー<small>GRIMMERGLEN</small></span></a>
@@ -59,7 +60,7 @@
     <section class="claw-box" aria-labelledby="claw-title">
       <h2 id="claw-title">Challenge claw<span class="jp-line jp" lang="ja">チャレンジ クレーン</span></h2>
       <div class="claw-glass" id="claw-glass" aria-hidden="true">
-        <div class="claw" id="claw"><b></b><svg viewBox="0 0 80 60" width="80" height="60"><path class="arm-l" d="M36 8 14 26l8 26"/><path class="arm-r" d="M44 8l22 18-8 26"/><rect x="28" y="0" width="24" height="14" rx="5"/></svg><i id="claw-ball" hidden></i></div>
+        <div class="claw" id="claw"><b></b><i id="claw-ball" hidden></i><img id="claw-open" class="claw-open" alt="" width="400" height="480"><img id="claw-shut" class="claw-shut" alt="" width="400" height="480"></div>
         <div class="claw-pile" id="claw-pile"></div>
       </div>
       <div class="claw-panel">
@@ -94,11 +95,13 @@
   <script src="./js/core/game-registry.js"></script>
   <script src="./js/core/score-system.js"></script>
   <script src="./js/core/unlock-system.js"></script>
+  <script src="./js/core/media-config.js"></script>
   <script src="./js/core/profile-art.js"></script>
   <script src="./js/core/trophy-case.js"></script>
   <script src="./js/booha-sfx.js"></script>
   <script src="./js/ui/world-portals.js"></script>
   <script src="./js/ui/bonus-games.js"></script>
+  <script src="./js/ui/medal-voice.js"></script>
   <script src="./js/ui/arcade-counter-sfx.js"></script>
   <script src="./js/ui/arcade-counter.js"></script>
   <script>

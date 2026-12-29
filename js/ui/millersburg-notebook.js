@@ -292,6 +292,7 @@
   }
   function playSentence(card) {
     const wasPlaying = card.classList.contains('is-playing');
+    window.BoohaMedalVoice.close();
     stopClip();
     if (wasPlaying) return;
     const id = card.dataset.id;
@@ -452,6 +453,10 @@
       const m = event.target.closest('.medal');
       if (!m) return;
       medalTip(m.dataset.id);
+      const medal = medals().find(x => x.id === m.dataset.id);
+      stopClip();
+      if (medal && medal.on) window.BoohaMedalVoice.show(medal, { img: art(medal.img), quiet: value => SFX.duck(value) });
+      else window.BoohaMedalVoice.close();
       pop(m, true);
       if (m.classList.contains('on')) { SFX.medal(); burst(m, 'spark', 10); } else SFX.tick(2);
     });

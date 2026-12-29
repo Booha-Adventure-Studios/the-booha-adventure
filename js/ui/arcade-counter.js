@@ -138,6 +138,8 @@
   /* ── The claw machine: always wins, and hands over a challenge ───── */
   let clawBusy = false, lastChallenge = '';
   function fillClaw() {
+    $('claw-open').src = art('arcade-claw-open.webp');
+    $('claw-shut').src = art('arcade-claw-shut.webp');
     $('claw-pile').innerHTML = Array.from({ length: 13 }, (_, i) => `<i style="--c:${NEON[i % NEON.length]};--x:${(i % 7) * 14 + (i > 6 ? 8 : 1)}%;--y:${i > 6 ? 27 : 0}px;--r:${(i * 47) % 70 - 35}deg"></i>`).join('');
   }
   function challenge() {
@@ -170,9 +172,9 @@
     const button = $('claw-go'), claw = $('claw'), ball = $('claw-ball');
     button.setAttribute('aria-disabled', 'true');
     ball.style.setProperty('--c', color);
-    const half = $('claw-glass').clientWidth / 2 - 44;
+    const half = $('claw-glass').clientWidth / 2 - 70;
     const x = Math.round((Math.random() * 2 - 1) * half);
-    const down = $('claw-glass').clientHeight - 128;
+    const down = $('claw-glass').clientHeight - 158;
     const at = (tx, ty) => ({ transform: `translate(${tx}px,${ty}px)` });
     const go = (from, to, duration) => claw.animate([from, to], { duration, easing: 'ease-in-out', fill: 'forwards' }).finished;
     try {
@@ -235,6 +237,9 @@
       const prize = event.target.closest('.prize');
       if (!prize) return;
       prizeTip(prize.dataset.id);
+      const medal = medals().find(m => m.id === prize.dataset.id);
+      if (medal && medal.on) window.BoohaMedalVoice.show(medal, { img: art(medal.img) });
+      else window.BoohaMedalVoice.close();
       squash(prize);
       if (prize.classList.contains('on')) { SFX.prize(); burst(prize, 10); } else SFX.dim();
     });
