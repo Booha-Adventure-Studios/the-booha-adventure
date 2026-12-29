@@ -1,0 +1,61 @@
+/* Marietta's memory garden: candy letters, petals and the wibble bubble.
+   The page's own layout is in grimmerglen-profile.html; this is the sugar. */
+
+.topbar-switches { display: flex; gap: 6px; flex: 0 0 auto; }
+.sound-toggle { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1.5px solid var(--line-2); background: var(--card); color: var(--faint); cursor: pointer; }
+.sound-toggle[aria-pressed="true"] { border-color: var(--lilac); color: var(--lilac-deep); }
+.sound-toggle[aria-pressed="false"]::after { content: ''; position: absolute; width: 26px; height: 2.5px; border-radius: 2px; background: var(--heart); transform: rotate(-45deg); }
+
+/* Title */
+.hero h1 { font-size: clamp(40px, 13.4vw, 88px); line-height: 1.12; white-space: nowrap; }
+.candy {
+  display: inline-block; color: var(--c); cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+  -webkit-text-stroke: .16em #fff; paint-order: stroke fill; filter: drop-shadow(0 .05em 0 rgba(106,75,179,.35)) drop-shadow(0 .1em .12em rgba(106,75,179,.28));
+  animation: wobble 3.4s ease-in-out infinite; animation-delay: calc(var(--i) * -.55s);
+}
+.candy:nth-child(odd) { rotate: -4deg; } .candy:nth-child(even) { rotate: 4deg; }
+@keyframes wobble { 0%, 100% { transform: translateY(0) scale(1); } 30% { transform: translateY(-5px) scale(.96,1.05); } 60% { transform: translateY(3px) scale(1.05,.95); } }
+
+/* Headings: the same candy. Sentences to read stay in the plain, clear font. */
+.h2 { font-size: 29px; font-weight: 400; line-height: 1.2; color: #a63f9b; text-shadow: 0 2px 0 #fff, 0 4px 0 #ffd3e8; }
+.sec-num { font-size: 32px; }
+.jar-count { font-size: 66px; text-shadow: 0 3px 0 #ffd3e8; }
+.stat-value { font-size: 30px; color: #a63f9b; }
+.memory-name { font-size: 18px; font-weight: 400; }
+.rule-step b, .achievement strong { font-size: 16px; font-weight: 400; }
+.gsheet-top h3 { font-size: 32px; font-weight: 400; color: #a63f9b; }
+.bubble, .written p { font-family: var(--sans); font-weight: 700; }
+
+/* Petals falling past Marietta */
+.falling { position: absolute !important; inset: 0; overflow: hidden; pointer-events: none; }
+.falling i { position: absolute; top: -30px; font-style: normal; font-size: 18px; color: #ff9fd0; opacity: .85; animation: petalFall 11s linear infinite; }
+.falling i:nth-child(1) { left: 8%; } .falling i:nth-child(2) { left: 26%; font-size: 13px; color: #cdb4f7; animation-duration: 14s; animation-delay: -4s; }
+.falling i:nth-child(3) { left: 44%; font-size: 15px; animation-delay: -8s; } .falling i:nth-child(4) { left: 63%; font-size: 12px; color: #fff; animation-duration: 13s; animation-delay: -2s; }
+.falling i:nth-child(5) { left: 80%; animation-duration: 15s; animation-delay: -10s; } .falling i:nth-child(6) { left: 93%; font-size: 14px; color: #cdb4f7; animation-delay: -6s; }
+@keyframes petalFall { to { transform: translate(-70px, 640px) rotate(420deg); } }
+.mascot { padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+/* The garden you can play */
+.blooms { gap: 0; padding: 12px 6px; border-radius: 22px; background: linear-gradient(180deg, rgba(255,255,255,.9), rgba(213,243,236,.8)); touch-action: pan-y; cursor: pointer; user-select: none; -webkit-user-select: none; }
+.blooms span { flex: 0 0 8.33%; padding: 5px 0; text-align: center; font-size: clamp(21px, 5.6vw, 32px); line-height: 1.15; color: #d9c7e6; }
+.blooms span.on { color: #ff6fb5; text-shadow: 0 2px 6px rgba(255,111,181,.45); }
+.blooms span.on:nth-child(3n+2) { color: #a685ee; } .blooms span.on:nth-child(3n) { color: #f2a62b; }
+
+.memory-photo, .dream-ball, .achievement { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.jar { padding: 0; border: 0; background: none; cursor: pointer; transform-origin: 50% 100%; -webkit-tap-highlight-color: transparent; }
+.mascot:focus-visible, .jar:focus-visible, .sound-toggle:focus-visible { outline: 3px solid var(--pink); outline-offset: 2px; border-radius: 20px; }
+
+/* The wibble bubble */
+.glen-say { position: absolute; z-index: 30; width: max-content; max-width: min(410px, calc(100vw - 20px)); box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 12px 20px 12px 14px; border: 3px solid #ffb6d9; border-radius: 26px; background: #fff; color: var(--ink); box-shadow: 0 12px 30px rgba(106,75,179,.32); pointer-events: none; }
+.glen-say[hidden] { display: none; }
+.glen-say::after { content: ''; position: absolute; left: var(--tail, 50%); bottom: -12px; width: 18px; height: 18px; margin-left: -9px; background: #fff; border: solid #ffb6d9; border-width: 0 3px 3px 0; border-radius: 0 0 5px 0; transform: rotate(45deg); }
+.glen-say img { flex: 0 0 58px; width: 58px; height: 58px; object-fit: contain; }
+.glen-say p { margin: 0; font-size: 21px; font-weight: 900; line-height: 1.35; }
+.glen-say .hint .jp { display: inline-block; }
+.glen-say .hint { display: block; margin-top: 2px; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.wibble { display: inline-block; font-family: var(--display); font-weight: 400; color: #8a63e0; animation: lostWord .5s ease-in-out infinite alternate; }
+.real { display: inline-block; color: #c2357f; border-bottom: 4px solid var(--butter); }
+@keyframes lostWord { from { transform: rotate(-7deg) translateY(1px); } to { transform: rotate(7deg) translateY(-3px); } }
+.petal-bit { position: fixed; z-index: 29; font-style: normal; font-size: 19px; pointer-events: none; }
+.hero .eyebrow { margin-bottom: 6px; padding: 3px 12px; border-radius: 999px; background: rgba(255,255,255,.82); color: #6a3fb0; }
+.memory-open { line-height: 1.3; } .memory-open .jp { display: inline-block; }

@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#fbf4ff">
   <title>Grimmerglen — The Booha Adventure</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Kiwi+Maru:wght@500&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cherry+Bomb+One&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
   <script>
     // Japanese help is shared with the Utsuroba and Muenba profiles.
     try { if (localStorage.getItem('booha_utsu_jp') === '0') document.documentElement.classList.add('jp-off'); } catch (_) {}
@@ -24,7 +24,7 @@
       --line: #ecdcf5; --line-2: #e2d3ee;
       --pink: #ff8fc8; --pink-deep: #c2357f; --heart: #e0458f;
       --lilac: #b89cf0; --lilac-deep: #6a4bb3; --mint: #7fd6c2; --mint-deep: #1f7a68; --butter: #ffe28b;
-      --display: 'Kiwi Maru', 'Zen Maru Gothic', serif;
+      --display: 'Cherry Bomb One', 'Zen Maru Gothic', sans-serif;
       --sans: 'Zen Maru Gothic', ui-rounded, 'Hiragino Maru Gothic ProN', sans-serif;
       --shadow: 0 8px 22px rgba(106,75,179,.14);
     }
@@ -254,6 +254,7 @@
     }
   </style>
 <link rel="stylesheet" href="theme/profile-network.css">
+<link rel="stylesheet" href="theme/grimmerglen-profile.css">
 </head>
 <body>
   <main class="page">
@@ -263,7 +264,10 @@
         <a class="back-link" id="grimmerglen-profile-karasuki" href="karasuki.html?room=room_14" hidden aria-label="Enter Karasuki / カラスキーへ">からすきへ →</a>
       </div>
       <div class="case-label">GRIMMERGLEN / MEMORY CASE FILE<span class="jp"><br><ruby>記憶<rt>きおく</rt></ruby>の<ruby>事件簿<rt>じけんぼ</rt></ruby></span></div>
+      <div class="topbar-switches">
+      <button type="button" class="sound-toggle" id="sound-toggle" aria-pressed="true" aria-label="Sound / おと"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 18V6l10-2v11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.8" fill="currentColor"/><circle cx="16.5" cy="15.5" r="2.8" fill="currentColor"/></svg></button>
       <button type="button" class="jp-toggle" id="jp-toggle" aria-pressed="true" aria-label="Japanese help / にほんごの ヘルプ"><span class="dot" aria-hidden="true"></span>にほんご</button>
+      </div>
     </div>
 
     <nav class="profile-network" aria-label="Output profiles">
@@ -280,7 +284,8 @@
     </nav>
 
     <section class="hero" aria-labelledby="page-title">
-      <div class="mascot"><img src="assets/img/grimmerglen/marietta/marietta_dance_a.webp" alt="Pastel horned chipmunk Marietta waving" width="214" height="200" decoding="async"></div>
+      <span class="falling" aria-hidden="true"><i>✿</i><i>❀</i><i>✿</i><i>❀</i><i>✿</i><i>❀</i></span>
+      <button type="button" id="marietta" class="mascot"><img src="assets/img/grimmerglen/marietta/marietta_dance_a.webp" alt="Pastel horned chipmunk Marietta waving" width="214" height="200" decoding="async"></button>
       <div class="eyebrow">GRIMMERGLEN · MEMORIES THAT WOBBLE</div>
       <h1 id="page-title"><span class="jp">グリマーグレン</span><span class="en-only" hidden>Grimmerglen</span></h1>
       <p class="hero-copy">Marietta remembers the feeling,<br>but not always the thing.<span class="jp-line jp">マリエッタは きもちは おぼえている。でも ものを わすれちゃう。</span></p>
@@ -441,19 +446,7 @@
       }
 
       function clickTone() {
-        try {
-          const AudioContext = window.AudioContext || window.webkitAudioContext;
-          if (!AudioContext) return;
-          const ctx = clickTone.ctx || (clickTone.ctx = new AudioContext());
-          if (ctx.state === 'suspended') ctx.resume();
-          const osc = ctx.createOscillator(); const gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(420, ctx.currentTime);
-          osc.frequency.exponentialRampToValueAtTime(250, ctx.currentTime + .075);
-          gain.gain.setValueAtTime(.0001, ctx.currentTime); gain.gain.exponentialRampToValueAtTime(.045, ctx.currentTime + .008);
-          gain.gain.exponentialRampToValueAtTime(.0001, ctx.currentTime + .095);
-          osc.connect(gain).connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + .11);
-        } catch (_) {}
+        if (window.GlenGardenSFX) GlenGardenSFX.click();
       }
 
       function renderWorldStatus() {
@@ -539,10 +532,10 @@
         }).join('');
         document.getElementById('memory-jar').innerHTML = `
           <div class="jar-card">
-            <div class="jar">
+            <button type="button" class="jar" data-jar="${weekStars}">
               <img src="assets/img/grimmerglen/grimmerglen-memory-jar-crop.webp" alt="" width="440" height="606" decoding="async">
               <svg viewBox="0 0 300 413" role="img" aria-label="${weekStars} memory star${weekStars === 1 ? '' : 's'} in the jar this week"><g style="filter:drop-shadow(0 2px 3px rgba(106,75,179,.35))">${stars}</g></svg>
-            </div>
+            </button>
             <div>
               <div class="jar-count">${weekStars}</div>
               <div class="jar-label">clues returned this week<span class="jp-line jp">こんしゅう もどした てがかり（ぜんぶの おもいで）</span></div>
@@ -711,7 +704,7 @@
       }
 
       function render() { renderWorldStatus(); renderWorldBack(); renderMemoryTierSelector(); renderWeeklyProgress(); renderMemories(); renderDreams(); renderJar(); renderStats(); renderAchievements(); syncJpToggle(); }
-      document.addEventListener('pointerdown', event => { if (event.target.closest('a,button')) clickTone(); }, { passive:true });
+      document.addEventListener('pointerdown', event => { const pressed = event.target.closest('a,button'); if (pressed && !pressed.matches('#marietta,.jar,#sound-toggle,[data-open-memory]')) clickTone(); }, { passive:true });
       ['booha:saved','booha:unlocked','booha:weeklyReset','booha:newWeek'].forEach(name => document.addEventListener(name, render));
       if (window.BOOHA_READY) render(); else document.addEventListener('booha:ready', render, { once:true });
       render();
@@ -728,6 +721,8 @@
       });
     }
   </script>
+<script src="./js/ui/grimmerglen-garden-sfx.js"></script>
+<script src="./js/ui/grimmerglen-garden.js"></script>
 <script src="./js/core/sw-register.js"></script>
 </body>
 </html>
