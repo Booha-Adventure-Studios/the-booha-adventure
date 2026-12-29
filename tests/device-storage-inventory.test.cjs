@@ -19,7 +19,7 @@ const LOCAL = {
     'booha_is_juku', 'booha_last_validated_at', 'booha_last_curr'],
   // Device preferences: about the iPad, not about a student.
   // booha_profile_curr only picks the curriculum tab the profile opens to.
-  devicePreference: ['booha_utsu_jp', 'booha_mb_notebook_sound', 'booha_arcade_counter_sound', 'booha_muenba_fog_sound', 'booha_utsuroba_lantern_sound', 'booha_grimmerglen_garden_sound', 'booha_menu_sfx_muted', 'booha_invaders_muted',
+  devicePreference: ['booha_utsu_jp', 'booha_mb_notebook_sound', 'booha_arcade_counter_sound', 'booha_muenba_fog_sound', 'booha_utsuroba_lantern_sound', 'booha_home_shows_sound', 'booha_grimmerglen_garden_sound', 'booha_menu_sfx_muted', 'booha_invaders_muted',
     'booha_destruction_muted', 'booha_dash_muted', 'booha_blocks_muted', 'booha_profile_curr'],
   // Device infrastructure.
   deviceInfrastructure: ['booha_device:v1', 'booha_install_shown', 'booha_juku_device:v1'],

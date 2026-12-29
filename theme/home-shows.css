@@ -1,0 +1,15 @@
+/* The Log's and the Adventure page's daily show, and their sound switch. */
+
+.sound-toggle { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 44px; height: 44px; margin-left: auto; padding: 0; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.28); background: rgba(16,12,28,.72); color: #a99fb8; cursor: pointer; }
+.sound-toggle[aria-pressed="true"] { border-color: var(--switch, #ffd77a); color: var(--switch, #ffd77a); }
+.sound-toggle[aria-pressed="false"]::after { content: ''; position: absolute; width: 26px; height: 2.5px; border-radius: 2px; background: #ff6f7d; transform: rotate(-45deg); }
+.sound-toggle:focus-visible { outline: 3px solid #ffd966; outline-offset: 2px; }
+.adv-header-bar .sound-toggle { --switch: #ff8fd0; }
+
+.pg-hero-sprite, .adv-moon { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+.home-bit { position: fixed; z-index: 60; pointer-events: none; }
+.home-bit.light { border-radius: 50%; background: radial-gradient(circle, #fff 0 22%, var(--c) 60%); box-shadow: 0 0 16px 5px var(--c); }
+.home-bit.star { background: var(--c); clip-path: polygon(50% 0, 62% 36%, 100% 38%, 70% 60%, 80% 97%, 50% 75%, 20% 97%, 30% 60%, 0 38%, 38% 36%); }
+.home-bit.candy { border-radius: 50%; background: repeating-conic-gradient(var(--c) 0 45deg, #fff 45deg 90deg); }
+.home-bit.ring { border-radius: 50%; border: 5px solid var(--c); box-shadow: 0 0 22px var(--c); box-sizing: border-box; }

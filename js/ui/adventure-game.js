@@ -310,8 +310,8 @@ const BoohaAdventureGame = (() => {
      the day's first change only (js/ui/sound-day.js), so swapping back and
      forth stays quiet in class. */
   function dressed(host) {
-    const day = window.BoohaSoundDay, taps = window.BoohaTapSfx;
-    if (day && taps && !day.heard('skin') && taps.play('equip')) day.mark('skin');
+    const day = window.BoohaSoundDay, taps = window.BoohaTapSfx, sound = window.HomeShowsSFX;
+    if (day && taps && sound && sound.isOn() && !sound.showing() && !day.heard('skin') && taps.play('equip')) day.mark('skin');
     const button = host.querySelector('.closet-tag.wearing') || host;
     if (!button.animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
     const box = button.getBoundingClientRect();

@@ -24,7 +24,7 @@ function el({ classes = [], hidden = false, rects = 1, paused = true, ended = fa
     querySelector: sel => children[sel] || null,
   };
 }
-function makeBusy({ byId = {}, query = {}, videos = [], body = [], root = [] } = {}) {
+function makeBusy({ byId = {}, query = {}, videos = [], body = [], root = [], window = {} } = {}) {
   const document = {
     body: el({ classes: body }),
     documentElement: el({ classes: root }),
@@ -32,7 +32,7 @@ function makeBusy({ byId = {}, query = {}, videos = [], body = [], root = [] } =
     querySelector: sel => query[sel] || null,
     querySelectorAll: sel => (sel === 'video' ? videos : []),
   };
-  const ctx = { document };
+  const ctx = { document, window };
   vm.createContext(ctx);
   vm.runInContext(`${fnSrc}\nthis.busy = busy;`, ctx);
   return ctx.busy;
@@ -52,6 +52,10 @@ assert.strictEqual(makeBusy({ byId: { seasonalUnlockPopup: el() } })(), false, '
 // Week sealed
 assert.strictEqual(makeBusy({ query: { '.pg-sealed-card': el() } })(), true, 'waits while the week-sealed celebration is open');
 assert.strictEqual(makeBusy({ query: { '.pg-sealed-card': el({ rects: 0 }) } })(), false, 'a closed week-sealed card does not block');
+
+// The Log's once-a-day show
+assert.strictEqual(makeBusy({ window: { HomeShowsSFX: { showing: () => true } } })(), true, 'waits for the daily show');
+assert.strictEqual(makeBusy({ window: { HomeShowsSFX: { showing: () => false } } })(), false, 'goes once the show is over');
 
 // Videos
 assert.strictEqual(makeBusy({ videos: [el({ paused: false })] })(), true, 'waits while a video plays');

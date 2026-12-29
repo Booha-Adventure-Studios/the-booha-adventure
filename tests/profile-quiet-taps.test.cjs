@@ -102,4 +102,32 @@ assert.deepStrictEqual(Array.from(closet.matchAll(/taps\.play\('(\w+)'\)/g), m =
 assert(/!day\.heard\('skin'\) && taps\.play\('equip'\)\) day\.mark\('skin'\)/.test(closet), 'once a day, and not used up in silence');
 assert(adventure.indexOf('js/ui/sound-day.js') > 0 && !adventure.includes('utsu-sfx.js') && !read('profile.html').includes('tap-sfx.js'), 'pages load only the sounds they use');
 
-console.log('PASS quiet taps: five worlds, one show a day each; Log and Adventure silent');
+// Each has a short show of its own, and one switch covers both pages.
+{
+  const h = browser(), log = read('profile.html');
+  vm.runInContext(read('js/ui/home-shows-sfx.js'), h.win);
+  const SFX = h.win.HomeShowsSFX, shows = read('js/ui/home-shows.js');
+  const plays = { 'Log, new level': () => SFX.log(1), 'Log, nearly there': () => SFX.log(10), Adventure: () => SFX.moon() };
+  for (const [name, play] of Object.entries(plays)) assert.strictEqual(h.count(play), 0, `${name}: silent before a tap`);
+  h.wake();
+  for (const [name, play] of Object.entries(plays)) {
+    assert(h.count(play) > 40, `${name}: a rich show`);
+    assert(h.longest() > 4 && h.longest() < 7, `${name}: short (${h.longest()})`);
+  }
+  SFX.set(false);
+  for (const [name, play] of Object.entries(plays)) assert.strictEqual(h.count(play), 0, `${name}: the switch turns it off`);
+  const asked = [...new Set(Array.from(shows.matchAll(/SFX\.([a-z]\w*)\(/g), m => m[1]))].sort();
+  assert.deepStrictEqual(asked, ['isOn', 'log', 'moon', 'set'], 'nothing else makes a sound');
+  assert(!/setInterval/.test(shows + read('js/ui/home-shows-sfx.js')) && !/BoohaSaveFile|localStorage/.test(shows), 'no loops, and never writes to the save');
+  assert(/prefers-reduced-motion/.test(shows), 'calm for reduced motion');
+  assert(/\.pg-back, \.dc-today-action, \.pg-sum-go/.test(shows) && read('js/ui/profile-game.js').includes("'.pg-sum-go'") && log.includes('class="pg-back"'), 'the show waits when a button leaves the page or starts a lesson');
+  assert(/HomeShowsSFX && !window\.HomeShowsSFX\.isOn\(\)\) return;/.test(read('js/ui/medal-toast.js')), 'the switch covers medal jingles too');
+  for (const html of [log, adventure]) {
+    assert(html.includes('id="sound-toggle"') && html.includes('theme/home-shows.css'), 'the page has the switch');
+    const order = ['js/booha-sfx.js', 'js/ui/home-shows-sfx.js', 'js/ui/home-shows.js'].map(f => html.indexOf(f));
+    assert(order[0] > 0 && order[0] < order[1] && order[1] < order[2] && html.indexOf('js/ui/sound-day.js') < order[1], 'load order');
+  }
+  ['theme/home-shows.css', 'js/ui/home-shows.js', 'js/ui/home-shows-sfx.js'].forEach(f => assert(read('sw.js').includes(`\${BASE}/${f}`), `${f} works offline`));
+}
+
+console.log('PASS quiet taps: seven pages, one show a day each');

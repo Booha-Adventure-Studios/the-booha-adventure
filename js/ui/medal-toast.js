@@ -100,6 +100,8 @@
       if (companion && companion.classList.contains('show')) return true;
       //  - The profile's "week sealed" celebration.
       if (showing_(document.querySelector('.pg-sealed-card'))) return true;
+      //  - The Log's once-a-day show.
+      if (window.HomeShowsSFX && window.HomeShowsSFX.showing()) return true;
       //  - Any intro or flyover video that is playing.
       var videos = document.querySelectorAll('video');
       for (var i = 0; i < videos.length; i++) {
@@ -110,6 +112,8 @@
   }
 
   function playSound(sound) {
+    // The Log has a sound switch (js/ui/home-shows-sfx.js); it covers jingles too.
+    if (window.HomeShowsSFX && !window.HomeShowsSFX.isOn()) return;
     try {
       if (!playTune(toastTune(sound)) && window.UtsuSfx && typeof window.UtsuSfx.popupOpen === 'function') {
         window.UtsuSfx.popupOpen();
