@@ -343,6 +343,8 @@ const CURRENT_CACHES = {
   // like the page, so they arrive together. No bump.
   // Leaving a world: karasuki, utsuroba, muenba and grimmerglen.html add js/ui/world-leave.js, and
   // utsuroba.html js/utsuroba-echoes.js; network-first like the pages. No bump.
+  // The guide in the English games: game.html and the three games-index.html add js/core/booha-skins.js
+  // and js/ui/guide.js and js/ui/worlds-open.js; network-first like the pages. No bump.
   // Karasuki music: karasuki.html adds js/booha-band.js (the player) and js/karasuki-music.js
   // (the waltz, in place of karasuki-music.mp3); network-first like the page. No bump.
   // Karasuki air: karasuki.html adds js/karasuki-air.js (what falls); network-first like the page. No bump.

@@ -32,7 +32,12 @@
       '#' + ID + '[hidden]{display:none !important;}' +
       '#' + ID + ':focus-visible{outline:2px solid #fff;outline-offset:2px;}' +
       // Phones: page titles fill the top edge, so the reminder sits at the bottom.
-      '@media (max-width:600px){#' + ID + '{top:auto;bottom:calc(14px + env(safe-area-inset-bottom,0px));}}';
+      '@media (max-width:600px){#' + ID + '{top:auto;bottom:calc(14px + env(safe-area-inset-bottom,0px));}}' +
+      // Games menus: the title starts top left, so the reminder takes the empty top right.
+      // Narrower than that there is no empty corner, and it goes to the bottom.
+      'body.bmenu #' + ID + '{left:auto;right:max(18px,env(safe-area-inset-right,0px));transform:none;}' +
+      '@media (max-width:960px){body.bmenu #' + ID + '{left:50%;right:auto;transform:translateX(-50%);top:auto;' +
+      'bottom:calc(14px + env(safe-area-inset-bottom,0px));}body.bmenu .bm-root{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px));}}';
     document.head.appendChild(st);
   }
 

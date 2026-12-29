@@ -406,6 +406,11 @@
       "reason": "Leaving a world: one popup in all four worlds that asks before it goes, cannot be answered by the tap that opened it, and does not open again under a player who stays; and the Three Echoes, shown only when a new one is found."
     },
     {
+      "path": "tests/games-guide-worlds.test.cjs",
+      "status": "verify",
+      "reason": "The earned guide in the English games (yellow Booha without one), all four answers of the listening games on screen, the reminder off the menu title, and 'The worlds are open!': told once a week, only when all nine have a star, after the score card or on the menu, naming Millersburg only when this month has words."
+    },
+    {
       "path": "tests/karasuki-doors.test.cjs",
       "status": "verify",
       "reason": "Karasuki doors: ten doors where the old orbs were, honest locked words with each game's stars, and the unlock rules untouched."

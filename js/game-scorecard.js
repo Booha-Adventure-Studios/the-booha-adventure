@@ -449,6 +449,21 @@
     overlay.appendChild(f);
     setTimeout(function () { f.remove(); }, 900);
   }
+  // The guide's answer to the score: kind for a low one, a real dance for a high
+  // one. It stops by itself, so nothing moves while the student reads on.
+  var GUIDE_POSE = { try: 'still', keep: 'sway', great: 'wave', perfect: 'cheer', legend: 'cheer' };
+  var GUIDE_STEPS = { try: 0, keep: 2, great: 5, perfect: 9, legend: 13 };
+  function dance(img, key) {
+    if (!img || img.dataset.danced) return;
+    img.dataset.danced = '1';
+    var moves = ['sway', 'wave', 'cheer'];
+    var step = function (left) {
+      window.BoohaGuide.show(img, left ? moves[left % 3] : GUIDE_POSE[key]);
+      if (img.animate) img.animate([{ transform: 'none' }, { transform: 'translateY(-10%) rotate(' + (left % 2 ? 7 : -7) + 'deg)' }, { transform: 'none' }], { duration: 300, easing: 'ease-out' });
+      if (left) timers.push(setTimeout(function () { step(left - 1); }, 330));
+    };
+    step(GUIDE_STEPS[key] || 0);
+  }
   function runReveal(r) {
     var rt = [];
     var at = function (sec, fn) { var id = setTimeout(fn, sec * 1000); rt.push(id); timers.push(id); };
@@ -480,6 +495,7 @@
     // The tier word slams in; Booha reacts; the size of the moment matches the tier.
     at(REVEAL.tier, function () {
       r.card.classList.add('bsc-slammed');
+      dance(r.guide, r.key);
       shake(r.card, { try: 0, keep: 3, great: 6, perfect: 9, legend: 12 }[r.key] || 0);
       if (r.key === 'great') { burst(r.card.querySelector('.bsc-tier'), 40); ringOut(r.card.querySelector('.bsc-tier'), 'bsc-ring-gold'); }
       if (r.key === 'perfect' || r.key === 'legend') {
@@ -504,6 +520,7 @@
       r.correctEl.classList.add('bsc-landed');
       r.card.classList.add('bsc-slammed', 'bsc-best-stamped', 'bsc-revealed');
       r.card.classList.remove('bsc-staged');
+      dance(r.guide, r.key);
       if (skipped) {
         // Skipping cuts the build-up and lands the result's jingle at once.
         var events = r.tierTuneEvents;
@@ -548,6 +565,7 @@
     var newBest = pct > before && before > 0;
     var kana = cfg.curriculum === 'pb';
     var calm = reduced();
+    var G = window.BoohaGuide || null, guide = null;
     var staged = !calm;          // the beat-by-beat reveal (REVEAL); reduced motion shows it all at once
 
     overlay = el('div', 'bsc-overlay');
@@ -586,7 +604,8 @@
       rb.appendChild(el('b', null, 'READY PACE · じゅんび OK'));
       if (moment) {
         var says = el('p', 'bsc-booha-says');
-        says.appendChild(el('b', null, 'Booha: '));
+        var earned = G && G.earned();
+        says.appendChild(el('b', null, earned ? earned.name + ': ' : 'Booha: '));
         says.appendChild(document.createTextNode(READY_LINES[moment].jp + ' ' + READY_LINES[moment].en));
         rb.appendChild(says);
       }
@@ -610,8 +629,19 @@
     card.appendChild(tierRow);
     var tierJp = el('p', 'bsc-jp', kana ? tier.kana : tier.kanji);
     var tierEn = el('p', 'bsc-en', tier.en);
-    card.appendChild(tierJp);
-    card.appendChild(tierEn);
+    // Booha, or the guide earned this week, says it (js/ui/guide.js).
+    var said = el('div', 'bsc-said'), words = el('div', 'bsc-words');
+    if (G) {
+      guide = el('img', 'bsc-guide');
+      guide.alt = '';
+      G.show(guide, calm ? GUIDE_POSE[key] : 'still');
+      G.warm();
+      said.appendChild(guide);
+    }
+    words.appendChild(tierJp);
+    words.appendChild(tierEn);
+    said.appendChild(words);
+    card.appendChild(said);
 
     var score = el('div', 'bsc-score');
     var shown = Math.round(correct * 2) / 2;
@@ -703,7 +733,7 @@
 
     overlay.appendChild(card);
     document.body.appendChild(overlay);
-    if (staged) runReveal({ card: card, overlay: overlay, key: key, stars: stars, newBest: newBest, correctEl: correctEl, shown: shown, total: total, tierTuneEvents: tierTune(key, total > 0 ? (correct / total) * 15 : 0) });
+    if (staged) runReveal({ card: card, overlay: overlay, key: key, stars: stars, guide: guide, newBest: newBest, correctEl: correctEl, shown: shown, total: total, tierTuneEvents: tierTune(key, total > 0 ? (correct / total) * 15 : 0) });
     document.documentElement.classList.add('bsc-open');
     // Focus the card itself so screen readers land in the dialog without a
     // focus ring flashing on the button for touch players.

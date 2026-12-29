@@ -632,3 +632,50 @@ html[data-skin="v2"][data-curriculum] .ec-audio { gap: 40px; }   /* room for the
   html[data-skin="v2"] .game-lane-chip { margin-top: calc(52px + env(safe-area-inset-top, 0px)); }
   html[data-skin="v2"] .game-header .game-lane-chip { margin-top: 38px; }
 }
+
+/* ══════════════════════════════════════════════════════════════
+   LISTENING GAMES: every answer on screen
+   Say the Word / Say the Sentence / Ask the Question are read and
+   heard at once, so all four answers must show without scrolling.
+   Wide screens put sentences two by two; short ones (a phone on its
+   side) put the speaker on the left and the answers on the right.
+   ══════════════════════════════════════════════════════════════ */
+@media (min-width: 700px) and (max-height: 900px) {
+  html[data-skin="v2"][data-curriculum] :is(.sas-outer, .aq-outer) { max-width: 880px; }
+  html[data-skin="v2"][data-curriculum] :is(.sas-choices, .aq-choices) { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  html[data-skin="v2"][data-curriculum] :is(.stw-card, .sas-card, .aq-card) { padding-top: 1.5rem; padding-bottom: 2.4rem; }
+}
+/* iPad on its side with Safari's bars showing */
+@media (min-width: 700px) and (max-height: 740px) {
+  html[data-skin="v2"][data-curriculum] :is(.stw-card, .sas-card, .aq-card) { padding-top: 1rem; padding-bottom: 2.1rem; min-height: 0; }
+  html[data-skin="v2"][data-curriculum] :is(.stw-play-btn, .sas-play-btn, .aq-play-btn) { width: 76px; height: 76px; }
+}
+/* Phone held upright, browser bars showing: a smaller speaker and tighter answers */
+@media (max-width: 639px) and (max-height: 780px) {
+  html[data-skin="v2"][data-curriculum] :is(.stw-card, .sas-card, .aq-card) { min-height: 0; padding-top: 1.5rem; padding-bottom: 1.6rem; }
+  html[data-skin="v2"][data-curriculum] :is(.stw-play-wrap, .sas-play-wrap, .aq-play-wrap) { flex-direction: row-reverse; justify-content: center; gap: 2.4rem; }
+  html[data-skin="v2"][data-curriculum] :is(.stw-play-label, .sas-play-label, .aq-play-label) { max-width: 9em; text-align: left; line-height: 1.5; }
+  html[data-skin="v2"][data-curriculum] :is(.stw-play-btn, .sas-play-btn, .aq-play-btn) { width: 68px; height: 68px; }
+  html[data-skin="v2"][data-curriculum] :is(.stw-play-btn, .sas-play-btn, .aq-play-btn)::after { inset: -24px; }
+  html[data-skin="v2"][data-curriculum] :is(.sas-choice, .aq-choice) { min-height: 54px; padding-top: .4rem; padding-bottom: .4rem; }
+  html[data-skin="v2"][data-curriculum] :is(.sas-outer, .aq-outer) { gap: .5rem; }
+  html[data-skin="v2"][data-curriculum] :is(.sas-choice-kanji, .aq-choice-kanji) { font-size: 15px; line-height: 1.35; }
+}
+@media (min-width: 640px) and (max-height: 560px) {
+  html[data-skin="v2"][data-curriculum] :is(.stw-header, .sas-header, .aq-header) { padding-top: 0; padding-bottom: 2px; }
+  html[data-skin="v2"][data-curriculum] :is(.stw-curriculum, .sas-curriculum, .aq-curriculum) { font-size: 20px; }
+  html[data-skin="v2"][data-curriculum] :is(.stw-outer, .sas-outer, .aq-outer) {
+    display: grid; grid-template-columns: 210px minmax(0, 1fr); align-items: start;
+    gap: 8px 16px; max-width: 880px; padding-bottom: 12px;
+  }
+  html[data-skin="v2"][data-curriculum] :is(.stw-dots-row, .sas-dots-row, .aq-dots-row) { grid-area: 1 / 2; }
+  html[data-skin="v2"][data-curriculum] :is(.stw-hud, .sas-hud, .aq-hud) { grid-area: 2 / 2; }
+  html[data-skin="v2"][data-curriculum] :is(.stw-choices, .sas-choices, .aq-choices) { grid-area: 3 / 2 / span 2; gap: 12px; }
+  html[data-skin="v2"][data-curriculum] :is(.stw-choice, .sas-choice, .aq-choice) { min-height: 64px; padding-top: 8px; padding-bottom: 8px; }
+  html[data-skin="v2"][data-curriculum] :is(.stw-card, .sas-card, .aq-card) { grid-area: 1 / 1 / span 3; min-height: 0; padding: 12px 8px 36px; }
+  html[data-skin="v2"][data-curriculum] :is(.sas-choice-kanji, .aq-choice-kanji) { font-size: 17px; line-height: 1.35; }
+  html[data-skin="v2"][data-curriculum] :is(.stw-play-btn, .sas-play-btn, .aq-play-btn) { width: 76px; height: 76px; }
+  html[data-skin="v2"][data-curriculum] :is(.stw-toggle-wrap, .sas-toggle-wrap, .aq-toggle-wrap) { grid-area: 4 / 1; justify-self: center; }
+  html[data-skin="v2"][data-curriculum] :is(.stw-bottom-bar, .sas-bottom-bar, .aq-bottom-bar) { grid-area: 5 / 2; justify-self: center; }
+  html[data-skin="v2"][data-curriculum] :is(.stw-play-label, .sas-play-label, .aq-play-label) { font-size: 11px; letter-spacing: .02em; }
+}

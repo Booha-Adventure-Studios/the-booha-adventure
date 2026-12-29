@@ -90,6 +90,12 @@ html.bm-nojs .bm-static { display: grid; }
 .bm-booha { display: flex; align-items: center; gap: 10px; }
 .bm-booha img { width: 64px; height: 64px; object-fit: contain; animation: bmFloat 3.4s ease-in-out infinite; }
 @keyframes bmFloat { 50% { transform: translateY(-6px); } }
+.bm-guide { flex: none; padding: 0; border: 0; background: none; cursor: pointer; line-height: 0; -webkit-tap-highlight-color: transparent; }
+.bm-guide:focus-visible { outline: 3px solid var(--bm-gold); outline-offset: 3px; border-radius: 16px; }
+.bm-who { display: block; font-family: var(--bm-font-display); font-weight: 400; font-size: 14px; color: #8a4a10; }
+.bm-who small { display: inline-block; font-size: 12px; }
+.bm-booha.is-guide img { width: 76px; height: 76px; filter: drop-shadow(0 0 10px rgba(255,214,120,.55)); }
+.bm-say { word-break: keep-all; overflow-wrap: anywhere; }
 .bm-bubble { max-width: 420px; padding: 9px 13px; border-radius: 14px; background: rgba(246,236,216,.94);
   color: #2b1a10; font-size: 13px; font-weight: 700; line-height: 1.4; }
 
@@ -147,6 +153,7 @@ html.bm-nojs .bm-static { display: grid; }
 @media (max-width: 720px) {
   .bm-tools { justify-content: space-between; flex-wrap: wrap; }
   .bm-booha { display: none; }
+  .bm-booha.is-guide { display: flex; order: 3; flex: 1 0 100%; }   /* earned: worth a line of its own */
   .bm-tree { width: 56px; height: 56px; }
   .bm-lane { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .bm-lane-label { grid-column: 1 / -1; flex-direction: row; align-items: baseline; gap: 8px; }

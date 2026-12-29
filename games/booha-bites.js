@@ -269,9 +269,18 @@ const POSE = {
   idle: IMG + 'booha_ghost.webp', cheer: IMG + 'booha_ghost_dance_arms_up.webp',
   sway: IMG + 'booha_ghost_dance_sway.webp', wave: IMG + 'booha_ghost_dance_wave.webp',
 };
+// The guide earned this week plays instead of the yellow Booha (js/ui/guide.js).
+function dress() {
+  if (!window.BoohaGuide || !window.BoohaGuide.earned()) return;
+  POSE.idle = window.BoohaGuide.art('still');
+  ['cheer', 'sway', 'wave'].forEach(p => { POSE[p] = window.BoohaGuide.art(p); });
+}
+dress();
 const INTRO_MS = 900;                   // swoop in, crunch, float back
 const FLY_MS = 380;                     // a burped-back word reaching the gap
 [POSE.cheer, POSE.sway, POSE.wave].forEach(src => { const im = new Image(); im.src = src; });   // no flash on the first pose
+pose('idle');
+if (!window.BOOHA_READY) document.addEventListener('booha:ready', () => { dress(); pose('idle'); }, { once: true });
 let cardToken = 0;                      // timers from an older card do nothing
 function calm() {
   const m = window.BoohaMotion;

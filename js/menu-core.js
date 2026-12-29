@@ -170,8 +170,35 @@
   var tally = el('div', 'bm-tally');
   var booha = el('div', 'bm-booha');
   var bimg = el('img'); bimg.src = BASE + '/assets/img/booha_ghost.webp'; bimg.alt = ''; bimg.decoding = 'async'; bimg.loading = 'lazy';
-  var bubble = el('div', 'bm-bubble', 'Pick a game! / ゲームをえらぼう！');
-  booha.appendChild(bimg); booha.appendChild(bubble);
+  // The guide earned this week stands here instead (js/ui/guide.js), and speaks by name.
+  // A tap: a silent little dance and a kind word.
+  var bguide = el('button', 'bm-guide'); bguide.type = 'button'; bguide.appendChild(bimg);
+  var bwho = el('b', 'bm-who'); bwho.hidden = true;
+  var bubble = el('span', 'bm-say', 'Pick a game! / ゲームをえらぼう！');
+  var bbox = el('div', 'bm-bubble'); bbox.appendChild(bwho); bbox.appendChild(bubble);
+  booha.appendChild(bguide); booha.appendChild(bbox);
+  function paintGuide() {
+    var G = window.BoohaGuide, who = G ? G.earned() : null;
+    if (G) G.show(bimg, 'still');
+    booha.classList.toggle('is-guide', !!who);
+    bwho.hidden = !who;
+    bwho.textContent = who ? who.name + ' ' : '';
+    if (who) bwho.appendChild(el('small', null, who.nameJp));
+    bguide.setAttribute('aria-label', who ? who.name : 'Booha');
+  }
+  var CHEERS = ['You can do it! / きっと できるよ！', 'I am with you! / いっしょに いるよ！', 'One more star? / ほしを もう ひとつ？', 'You are doing great! / すごく いいよ！'];
+  var cheerAt = 0, dancing = 0;
+  bguide.addEventListener('click', function () {
+    bubble.textContent = CHEERS[cheerAt++ % CHEERS.length];
+    if (dancing || reducedMotion || !window.BoohaGuide) return;
+    var steps = ['wave', 'sway', 'wave', 'cheer'], at = 0;
+    window.BoohaGuide.warm();
+    dancing = setInterval(function () {
+      if (at < steps.length) { window.BoohaGuide.show(bimg, steps[at++]); return; }
+      clearInterval(dancing); dancing = 0;
+      window.BoohaGuide.show(bimg, 'still');
+    }, 320);
+  });
   var sound = el('button', 'bm-sound'); sound.type = 'button';
   sound.appendChild(icon('M4 9h4l5-4v14l-5-4H4zM16.5 8.5a5 5 0 0 1 0 7', 20));
   var paintSound = function () { sound.setAttribute('aria-pressed', muted ? 'false' : 'true'); sound.setAttribute('aria-label', muted ? 'Sound off / おと なし' : 'Sound on / おと あり'); };
@@ -354,6 +381,7 @@
       extraToggle.setAttribute('aria-expanded', view.foldExtras ? 'false' : 'true');
     }
 
+    if (!dancing) paintGuide();
     tally.textContent = '';
     if (!live) {
       tally.className = 'bm-practice';
