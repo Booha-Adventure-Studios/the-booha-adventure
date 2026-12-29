@@ -341,6 +341,8 @@ const CURRENT_CACHES = {
   // js/karasuki-woke.js; network-first like the page, so they arrive together. No bump.
   // Karasuki doors: karasuki.html adds js/karasuki-doors.js; network-first
   // like the page, so they arrive together. No bump.
+  // Leaving a world: karasuki, utsuroba, muenba and grimmerglen.html add js/ui/world-leave.js, and
+  // utsuroba.html js/utsuroba-echoes.js; network-first like the pages. No bump.
   // Karasuki music: karasuki.html adds js/booha-band.js (the player) and js/karasuki-music.js
   // (the waltz, in place of karasuki-music.mp3); network-first like the page. No bump.
   // Karasuki air: karasuki.html adds js/karasuki-air.js (what falls); network-first like the page. No bump.

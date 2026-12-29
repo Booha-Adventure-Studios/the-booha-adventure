@@ -19,9 +19,9 @@ const weekly = between('function drifterRestoredThisWeek(', 'function drifterMem
 assert(weekly.includes('statusByMode'), 'weekly ECHOES helper must inspect per-tier status');
 assert(weekly.includes('completedModes'), 'weekly ECHOES helper must support migrated completed memory records');
 
-const tracker = between('function renderEchoesTracker(', 'function allReadingMemoriesRestored(');
-assert(tracker.includes('drifterRestoredThisWeek'), 'ECHOES tile must use weekly completion');
-assert(!tracker.includes('restored[d.episodeId]'), 'ECHOES tile must not use lifetime completion directly');
+const found = between('function echoesNow(', 'function allReadingMemoriesRestored(');
+assert(found.includes('drifterRestoredThisWeek'), 'the echo moment must use weekly completion');
+assert(!found.includes('readingEchoes'), 'the echo moment must not use lifetime completion directly');
 
 const weeklyGate = between('function allRequiredEchoesRestoredThisWeek(', 'function closeMemoryConvergence(');
 assert(weeklyGate.includes('requiredDrifterIds'), 'weekly convergence gate must use authored required drifter IDs');
@@ -37,7 +37,7 @@ assert(shimmer.includes('drifterRestoredThisWeek'), 'room shimmer must use weekl
 const reset = between('function handleUtsurobaWeeklyReset(', 'function readingJournalEntries(');
 assert(reset.includes('invalidateDrifterStateCache()'), 'weekly reset must invalidate weekly drifter cache');
 assert(reset.includes('invalidateQuestCache()'), 'weekly reset must invalidate active quest cache');
-assert(reset.includes('lastLitEchoIds = null'), 'weekly reset must clear ECHOES animation baseline');
+assert(reset.includes('newEchoId = null'), 'weekly reset must forget an echo of last week');
 assert(reset.includes('refreshMemoryEchoes()'), 'weekly reset must refresh room echo visuals');
 
 // Stale callbacks must neither change a replacement quest nor restore a
@@ -52,8 +52,8 @@ const context = {
   loadSave: () => data, ensureWeeklyUtsuroba: () => world,
   writeSave: () => { writes += 1; return true; },
   activeReadingQuest: oldQuest, window: { UtsurobaReading: { close: () => { closes += 1; } } },
-  invalidateDrifterStateCache: noop, invalidateQuestCache: noop, lastLitEchoIds: null,
-  refreshMemoryEchoes: noop, renderEchoesTracker: noop, refreshReadingChallengeButton: noop,
+  invalidateDrifterStateCache: noop, invalidateQuestCache: noop, newEchoId: null,
+  refreshMemoryEchoes: noop, refreshReadingChallengeButton: noop,
 };
 const api = vm.runInNewContext([
   between('function sameReadingQuest(', 'function completeMemory('),
@@ -88,6 +88,7 @@ world.drifterQuest = replacement;
 Object.assign(context, {
   readingMode: mode => mode,
   weeklyDrifterRecord: () => weeklyRecord,
+  drifterRestoredThisWeek: (d, mode) => weeklyRecord.statusByMode[mode] === 'complete',
   weeklyCompletedForMode: (record, mode) => record.completedModes[mode],
 });
 vm.runInNewContext(between('function memoryFoundCount(', 'function sameReadingQuest('), context);
@@ -97,7 +98,11 @@ assert.strictEqual(data.utsuroba.memoriesRestoredTotal, 1);
 assert.strictEqual(weeklyRecord.statusByMode.start, 'complete');
 assert.strictEqual(weeklyRecord.completedModes.start[0], 1);
 assert.strictEqual(world.drifterQuest, null);
+assert.strictEqual(context.newEchoId, 'ks', 'this memory lit an echo');
 assert.strictEqual(api.completeMemory('ks', 1, replacement), false, 'duplicate completion is rejected');
 assert.strictEqual(writes, 2);
+world.drifterQuest = { ...replacement, memIdx: 2 };
+assert.strictEqual(api.completeMemory('ks', 2, { ...replacement, memIdx: 2 }), true);
+assert.strictEqual(context.newEchoId, null, 'a second memory from the same Drifter this week lights nothing new');
 
-console.log('Utsuroba weekly ECHOES audit passed: lifetime archive data is preserved while tile, gate, trail, shimmer, and rollover refresh use the selected weekly tier.');
+console.log('Utsuroba weekly ECHOES audit passed: lifetime archive data is preserved while echo moment, gate, trail, shimmer, and rollover refresh use the selected weekly tier.');

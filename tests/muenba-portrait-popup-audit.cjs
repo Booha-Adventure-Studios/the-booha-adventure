@@ -18,8 +18,6 @@ assert(source.includes('html.muenba-phone-portrait #muenba-lobby-overlay'),
   'lobby popup must have a phone portrait presentation');
 assert(source.includes('html.muenba-phone-portrait #muenba-capture-overlay'),
   'capture and rhythm popup must have a phone portrait presentation');
-assert(source.includes('html.muenba-phone-portrait #muenba-return-overlay'),
-  'return popup must have a phone portrait presentation');
 assert(source.includes('max-height:calc(100dvh - 20px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))'),
   'portrait popup cards must fit within dynamic viewport safe areas');
 assert(source.includes('overscroll-behavior:contain; touch-action:pan-y;'),

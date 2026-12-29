@@ -401,6 +401,11 @@
       "reason": "Current Karasuki collection and visit-state contract."
     },
     {
+      "path": "tests/world-leave.test.cjs",
+      "status": "verify",
+      "reason": "Leaving a world: one popup in all four worlds that asks before it goes, cannot be answered by the tap that opened it, and does not open again under a player who stays; and the Three Echoes, shown only when a new one is found."
+    },
+    {
       "path": "tests/karasuki-doors.test.cjs",
       "status": "verify",
       "reason": "Karasuki doors: ten doors where the old orbs were, honest locked words with each game's stars, and the unlock rules untouched."

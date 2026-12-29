@@ -179,9 +179,8 @@
         40%{transform:translateX(6px);}60%{transform:translateX(-4px);}80%{transform:translateX(2px);}}
 
       /* ── HUD chip: corner status widgets (Round 2 Pass 2) ──
-         Replaces three near-identical bordered-rectangle "food label"
-         boxes (Utsuroba's Three Echoes tracker, Karasuki's mirror of it,
-         and Karasuki's Memory Trail hint) with one shared shape — a
+         Karasuki's Memory Trail hint uses it (the Three Echoes are shown
+         only when one is found: js/utsuroba-echoes.js). One shape — a
          parchment-tag notch instead of a plain rectangle — and an
          icon-first layout instead of stacked label rows. Two color
          variants match each widget's existing identity: default purple
@@ -243,30 +242,6 @@
       @keyframes utsuNavGlow{
         0%,100%{text-shadow:0 0 5px rgba(255,217,102,.55),0 0 11px rgba(255,217,102,.3);}
         50%{text-shadow:0 0 9px rgba(255,217,102,.95),0 0 20px rgba(255,217,102,.6);}}
-
-      .utsu-hud-chip-dots{display:flex;gap:6px;}
-      .utsu-hud-chip-dot{width:26px;height:26px;border-radius:50%;padding:0;display:flex;
-        align-items:center;justify-content:center;font-size:12px;background:rgba(255,255,255,.06);
-        border:1px solid rgba(255,255,255,.18);color:rgba(255,255,255,.28);cursor:default;
-        transition:transform .15s,background .15s,border-color .15s;}
-      /* Echo dots are progress indicators, not accidental navigation
-         targets. Reading replay belongs in the intentional journal/profile
-         entry point. */
-      .utsu-hud-chip-dot.is-lit{cursor:default;border-color:transparent;}
-      .utsu-hud-chip-dot.is-lit:hover,.utsu-hud-chip-dot.is-lit:focus-visible{transform:none;outline:none;}
-      .utsu-hud-chip-dot.motif-lantern.is-lit{background:radial-gradient(circle at 35% 30%,#fffde0,#ffd966 55%,#c8860a);box-shadow:0 0 10px rgba(255,217,102,.55);}
-      .utsu-hud-chip-dot.motif-candy.is-lit{background:radial-gradient(circle at 35% 30%,#fff0f4,#ff85a1 55%,#c23a5e);box-shadow:0 0 10px rgba(255,133,161,.55);}
-      .utsu-hud-chip-dot.motif-reflection.is-lit{background:radial-gradient(circle at 35% 30%,#eafcff,#a8edff 55%,#3b8fbf);box-shadow:0 0 10px rgba(168,237,255,.55);}
-      .utsu-hud-chip-dot.motif-window.is-lit{background:radial-gradient(circle at 35% 30%,#effff9,#8ff0d0 55%,#2d9d82);box-shadow:0 0 10px rgba(143,240,208,.55);}
-      /* Round 2 Pass 16: caller adds .is-just-lit for one render only —
-         the render that actually transitions a dot from unlit to lit
-         (see renderEchoesTracker() in karasuki.js/utsuroba.js, which
-         diffs against the previous render to know which dot is new).
-         Without that diff every re-render would replay this, which is
-         wrong — it should read as "you just found this," not repeat on
-         every room change. */
-      .utsu-hud-chip-dot.is-just-lit{animation:hudDotIgnite .6s cubic-bezier(.34,1.56,.64,1) 1;}
-      @keyframes hudDotIgnite{0%{transform:scale(.3);filter:brightness(2.2);}55%{transform:scale(1.4);filter:brightness(1.6);}100%{transform:scale(1);filter:brightness(1);}}
 
       /* ── reward pop: a brief, bigger "you got it" card that appears
          when an orb/memory piece is actually collected (Round 2 Pass 14
@@ -412,7 +387,6 @@
         .utsu-hud-chip.is-right{right:9px;}
         .utsu-hud-chip-icon{width:28px;height:28px;font-size:14px;}
         .utsu-hud-chip-count{font-size:.72rem;padding:3px 7px;}
-        .utsu-hud-chip-dot{width:24px;height:24px;font-size:11px;}
         .utsu-reward-pop{top:14%;padding:11px 16px;gap:9px;}
         .utsu-reward-pop-icon{width:32px;height:32px;font-size:16px;}
         .utsu-reward-pop-title{font-size:.86rem;}
@@ -423,7 +397,7 @@
         .utsu-reward-pop-ring,.utsu-reward-spark,.utsu-reward-pop::before{animation:none !important;opacity:0 !important;}
         .utsu-card.is-floating{transition:transform .34s ease-out;}
         .dp-portrait-halo{animation:none !important;opacity:0 !important;}
-        .utsu-hud-chip-count.is-bump,.utsu-hud-chip-dot.is-just-lit{animation:none !important;}
+        .utsu-hud-chip-count.is-bump{animation:none !important;}
         .utsu-hud-chip-nav{animation:none !important;text-shadow:0 0 6px rgba(255,217,102,.5) !important;}
       }
     `;

@@ -847,13 +847,11 @@ const HAPPY_HOUSE_PORTAL = {
     invalidateQuestCache();
     weeklyOrbs = buildWeeklyOrbs();
     updateTrailHud();
-    renderEchoesTracker();
   }
 
   function refreshMemoryTrailOnReturn() {
     if (clue) clue.closeIfStale();
     lastTrailStep = null;
-    lastLitEchoIds = null;
     refreshMemoryTrail();
   }
 
@@ -867,62 +865,6 @@ const HAPPY_HOUSE_PORTAL = {
     if (window.UTSUROBA_EPISODES_READY) {
       window.UTSUROBA_EPISODES_READY.then(refreshMemoryTrail).catch(() => {});
     }
-  }
-
-  /* Persistent "Three Echoes" tracker — display-only mirror of
-     Utsuroba's tracker. The required episode IDs come from the shared
-     episode index loaded on this page, so adding a convergence memory
-     does not require editing Karasuki's runtime code too.
-     Round 2 Pass 2: rebuilt on the shared .utsu-hud-chip shape/layout
-     from js/utsu-card.js (same "food label" fix as Utsuroba's own
-     tracker and the Memory Trail hint below) — dropped the separate
-     ECHO_STYLE_FOR gradient table since .utsu-hud-chip-dot.motif-*.is-lit
-     already provides the same per-motif glow, one definition instead
-     of two. */
-  const ECHO_ICON_FOR = { lantern: '✦', candy: '●', reflection: '◈', window: '▱' };
-  let echoesTrackerEl = null;
-  // Round 2 Pass 16: see the matching comment in utsuroba.js's own
-  // renderEchoesTracker() — null until the first render, so the tracker
-  // never plays the "just lit" flourish for state it merely loaded.
-  let lastLitEchoIds = null;
-
-  function injectEchoesTracker() {
-    if (echoesTrackerEl) return;
-    echoesTrackerEl = document.createElement('div');
-    echoesTrackerEl.id = 'karasuki-echoes-tracker';
-    echoesTrackerEl.className = 'utsu-hud-chip is-right is-passive';
-    echoesTrackerEl.style.display = 'none';
-    document.body.appendChild(echoesTrackerEl);
-  }
-
-  function renderEchoesTracker() {
-    if (!echoesTrackerEl || !window.UTSUROBA_EPISODES) return;
-    const episodes = window.UTSUROBA_EPISODES;
-    const convergenceEpisodeIds = Array.isArray(window.UTSUROBA_CONVERGENCE_EPISODE_IDS)
-      ? window.UTSUROBA_CONVERGENCE_EPISODE_IDS : [];
-    if (!convergenceEpisodeIds.length) { echoesTrackerEl.style.display = 'none'; return; }
-    let data = null;
-    try {
-      data = (window.BoohaAdventure && BoohaAdventure.save) ? BoohaAdventure.save.load() : null;
-    } catch (_) {}
-    const mode = ['start', 'fresh', 'deep'].includes(window.UTSUROBA_READING_DIFFICULTY?.())
-      ? window.UTSUROBA_READING_DIFFICULTY() : 'start';
-    const weeklyDrifters = data?.weekly?.worlds?.utsuroba?.drifters || {};
-    const nextLitEchoIds = new Set();
-    const dots = convergenceEpisodeIds.map(episodeId => {
-      const episode = episodes[episodeId];
-      const motif = episode?.worldEcho?.motif && ECHO_ICON_FOR[episode.worldEcho.motif] ? episode.worldEcho.motif : 'lantern';
-      const drifter = window.UTSUROBA_DATA?.drifters?.find(item => item.episodeId === episodeId);
-      const weekly = drifter ? weeklyDrifters[drifter.id] : null;
-      const isLit = weekly?.statusByMode?.[mode] === 'complete'
-        || (Array.isArray(weekly?.completedModes?.[mode]) && weekly.completedModes[mode].length > 0);
-      if (isLit) nextLitEchoIds.add(episodeId);
-      const justLit = isLit && lastLitEchoIds && !lastLitEchoIds.has(episodeId);
-      return `<span class="utsu-hud-chip-dot motif-${motif}${isLit ? ' is-lit' : ''}${justLit ? ' is-just-lit' : ''}"><span aria-hidden="true">${ECHO_ICON_FOR[motif]}</span></span>`;
-    }).join('');
-    lastLitEchoIds = nextLitEchoIds;
-    echoesTrackerEl.style.display = 'flex';
-    echoesTrackerEl.innerHTML = `<div class="utsu-hud-chip-dots">${dots}</div><div class="utsu-hud-chip-text"><span class="utsu-hud-chip-primary">Three Echoes</span><span class="utsu-hud-chip-secondary">三つの残響</span></div>`;
   }
 
   function getOrbsForRoom(roomId) {
@@ -2604,6 +2546,22 @@ const HAPPY_HOUSE_PORTAL = {
     }, () => { portalCooldownUntil = performance.now() + POPUP_COOLDOWN_MS; });
   }
 
+  // Asks first (js/ui/world-leave.js); Yes goes.
+  const LEAVE = window.BoohaLeave || null;
+  let mazePopCooldownUntil = 0;
+  function openMazeExit() {
+    if (performance.now() < mazePopCooldownUntil) return;
+    state.clickTarget = null; state.moving = false;
+    if (!LEAVE) { exitToMaze(); return; }
+    LEAVE.open('karasuki', { booha: ghostImg.src, onYes: exitToMaze, onClose: () => { mazePopCooldownUntil = performance.now() + POPUP_COOLDOWN_MS; } });
+  }
+  function clickCheckMazeExit(worldX, worldY) {
+    // Only once its arrow shows.
+    if (state.roomId !== MAZE_EXIT.roomId || state.distMovedSinceSpawn < ARROW_MOVE_THRESHOLD) return false;
+    if (Math.hypot(worldX - MAZE_EXIT.x, worldY - MAZE_EXIT.y) > MAZE_EXIT.r) return false;
+    openMazeExit(); return true;
+  }
+
   function exitToMaze() {
     if (state.mazeExiting) return;
     state.mazeExiting = true; state.clickTarget = null;
@@ -3096,6 +3054,7 @@ const HAPPY_HOUSE_PORTAL = {
     return (
       (turn && turn.isOpen())    ||      // until the dark has lifted off the turned forest
       (DOORS && DOORS.isOpen())  ||
+      (LEAVE && LEAVE.isOpen())  ||
       state.transitioning        ||
       state.mazeExiting          ||
       state.muenbaExiting        ||
@@ -3113,7 +3072,7 @@ const HAPPY_HOUSE_PORTAL = {
   }
 
   function staticFrameOverlayOpen() {
-    return (turn && turn.isAsleep()) || (DOORS && DOORS.isOpen()) || state.mazeExiting || state.muenbaExiting
+    return (turn && turn.isAsleep()) || (DOORS && DOORS.isOpen()) || (LEAVE && LEAVE.isOpen()) || state.mazeExiting || state.muenbaExiting
       || isWandererPopOpen()
       || isOrbPanelOpen()
       || isCardEncounterOpen() || isCardChallengeOpen() || state.grimmerglenExiting;
@@ -3160,11 +3119,8 @@ function tick(now) {
     }
 
     if (spawnUnlocked && state.roomId === MAZE_EXIT.roomId) {
-      if (Math.hypot(state.x - MAZE_EXIT.x, state.y - MAZE_EXIT.y) <= MAZE_EXIT.r) {
-        state.clickTarget = null;
-        state.moving = false;
-        exitToMaze();
-      }
+      const there = Math.hypot(state.x - MAZE_EXIT.x, state.y - MAZE_EXIT.y) <= MAZE_EXIT.r;
+      if (LEAVE ? LEAVE.ready(there, 'karasuki') : there) openMazeExit();
     }
 
     if (spawnUnlocked) checkUtsuobaPortal();
@@ -3937,6 +3893,7 @@ function drawObserver(now) {
     if(clickCheckOddities(p.x,p.y)){ripples.push({x:p.x,y:p.y,life:1});return;}
     if(clickCheckOrbs(p.x,p.y)){ripples.push({x:p.x,y:p.y,life:1});return;}
     if(isNearPortal(p)){openPortal();ripples.push({x:p.x,y:p.y,life:1});return;}
+    if(clickCheckMazeExit(p.x,p.y)){ripples.push({x:p.x,y:p.y,life:1});return;}
     if(clickCheckUtsuobaPortal(p.x,p.y)){ripples.push({x:p.x,y:p.y,life:1});return;}
     if(clickCheckMuenbaPortal(p.x,p.y)){ripples.push({x:p.x,y:p.y,life:1});return;}
     if(clickCheckGrimmerglenPortal(p.x,p.y)){ripples.push({x:p.x,y:p.y,life:1});return;}
@@ -3984,7 +3941,7 @@ function drawObserver(now) {
   function init() {
     if (!guardWorldEntry()) return;
     applyBoohaSkin();
-    injectStyles(); buildApp(); injectTrailHud(); injectEchoesTracker(); KarasukiAtmos.init(stage);
+    injectStyles(); buildApp(); injectTrailHud(); KarasukiAtmos.init(stage);
     if (window.KarasukiSteps) window.KarasukiSteps.follow(() => state, readDoors);
     readDoors();
     restoreProfileRoom();

@@ -15,7 +15,7 @@ assert(runtime.includes('!staticFrameOverlayOpen() && !rafHandle'),
   'the world scheduler must stop while a modal surface is open');
 assert(runtime.includes('mariettaPanel.classList.remove(\'open\');\n    scheduleGrimmerglenFrame();'),
   'closing Marietta must resume the world frame loop');
-assert(runtime.includes('returnPortalOverlay.classList.remove(\'open\');\n    scheduleGrimmerglenFrame();'),
+assert(/function closeReturnPortalPopup\(\) \{[^}]*scheduleGrimmerglenFrame\(\);/.test(runtime),
   'closing the return popup must resume the world frame loop');
 assert(runtime.includes('boohaChangeOverlay?.classList.remove(\'open\');\n    scheduleGrimmerglenFrame();'),
   'closing the transformation prompt must resume the world frame loop');

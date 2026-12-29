@@ -49,7 +49,7 @@ assert.strictEqual(Rest.restedPose(3, true).breath, 1, 'reduced motion: no breat
 assert.strictEqual(Rest.rgb('#ffd966'), '255,217,102');
 const between = (from, to) => world.slice(world.indexOf(from), world.indexOf(to, world.indexOf(from)));
 assert.match(between('function drawDrifters(', 'function drawPins('), /hasRestoredMemory && !dance && !useImg2 \? Rest\.restedPose/, 'only this week, and never over a quest');
-assert.match(between('function showThankYouPanel(', 'DOM BUILD'), /allRequiredEchoesRestoredThisWeek\(\)\) \{\s*afterDrifterScene = /, 'the third memory tells the player where the gate is');
+assert.match(between('function showThankYouPanel(', 'DOM BUILD'), /gate = allRequiredEchoesRestoredThisWeek\(\)[\s\S]*afterDrifterScene = \(\) => window\.UtsurobaEchoes\?\.show\(echoes, \{ gate \}\)/, 'the third memory tells the player where the gate is');
 assert.match(between('function closeMemoryGarden(', 'function openMemoryGarden('), /gardenScene\.close\(\);[\s\S]*duckUtsurobaMusic\(false\)/);
 assert.match(world, /closeMemoryConvergence\(\); openMemoryGarden\(\);/, 'the gate leads into the garden');
 

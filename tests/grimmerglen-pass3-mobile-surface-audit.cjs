@@ -11,8 +11,6 @@ function assert(condition, message) {
 
 assert(runtime.includes('mariettaPanel.scrollTop = 0'),
   'Marietta must reopen at the top of its current mobile surface');
-assert(runtime.includes("returnBox.scrollTop = 0"),
-  'return popup must reopen at the top of its scroll surface');
 assert(runtime.includes("changeBox.scrollTop = 0"),
   'change prompt must reopen at the top of its scroll surface');
 assert(runtime.includes('touch-action:pan-y'),

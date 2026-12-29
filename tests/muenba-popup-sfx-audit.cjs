@@ -9,8 +9,6 @@ const path = require('path');
 const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'muenba.js'), 'utf8');
 
 assert(source.includes("function addMuenbaButtonSfx(button, sound = 'buttonPress')"), 'Muenba must provide one shared direct-button SFX wrapper');
-assert(source.includes("addMuenbaButtonSfx(document.getElementById('muenba-return-yes'))"), 'return confirmation must acknowledge the Yes control');
-assert(source.includes("addMuenbaButtonSfx(document.getElementById('muenba-return-no'))"), 'return confirmation must acknowledge the Stay control');
 assert(source.includes("addMuenbaButtonSfx(missionHintToggle)"), 'the mission hint toggle must have click feedback');
 assert(source.includes("addMuenbaButtonSfx(lobbyOverlay.querySelector('#muenba-lobby-begin'))"), 'the Nuppi welcome handoff must have click feedback');
 assert(source.includes("addMuenbaButtonSfx(lobbyOverlay.querySelector('#muenba-case-board-next'))"), 'the case-board advance must have click feedback');

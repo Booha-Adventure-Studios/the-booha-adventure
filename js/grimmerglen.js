@@ -121,7 +121,7 @@
   let mariettaPanel = null, mariettaPanelOpen = false, mariettaPanelCooldown = 0;
   let grimmerglenProfilePortal = null;
   let boohaChangeOverlay = null;
-  let returnPortalOverlay = null, returnPortalOpen = false, returnPortalCooldownUntil = 0;
+  let returnPortalOpen = false, returnPortalCooldownUntil = 0;
   let objectProgressCache = null, objectProgressCacheTier = null;
   let objectSlotsCache = null, objectSlotsCacheTier = null, activeTargetTypeCache = null, activeTargetTypeCacheTier = null;
   let lastTouchEnd = 0;
@@ -1466,66 +1466,24 @@
     return true;
   }
 
-  // ── Return portal: a small standalone confirm popup (raw markup, not
-  //    the utsu-card system, matching Muenba's own KARASUKI_RETURN_PORTAL
-  //    treatment exactly) so a player who dismissed Marietta's welcome and
-  //    went exploring still has a clear way back without hunting her down
-  //    again. Grimmerglen's own spec asks for furigana on every button,
-  //    instruction, and direction -- unlike Muenba's plain-kana return
-  //    popup, this one furigana's its Japanese throughout. ──────────────
-  function buildReturnPortalOverlay() {
-    if (returnPortalOverlay) return;
-    returnPortalOverlay = document.createElement('div');
-    returnPortalOverlay.id = 'grimmerglen-return-overlay';
-    returnPortalOverlay.innerHTML = `
-      <div class="grimmerglen-return-box">
-        <h2>Leave Grimmerglen?</h2>
-        <p class="jp">${furiJP('カラスキーに戻りますか？', MARIETTA_UI_READINGS)}</p>
-        <p>The path back to Karasuki is open here.</p>
-        <p class="jp-line">${furiJP('ここからカラスキーへ戻る道が開いています。', MARIETTA_UI_READINGS)}</p>
-        <div class="grimmerglen-return-actions">
-          <button id="grimmerglen-return-yes" type="button"><span>Yes, return</span><small>${furiJP('はい、戻る', MARIETTA_UI_READINGS)}</small></button>
-          <button id="grimmerglen-return-no" type="button"><span>Stay</span><small>ここにいる</small></button>
-        </div>
-      </div>`;
-    document.body.appendChild(returnPortalOverlay);
-    const yesBtn = document.getElementById('grimmerglen-return-yes');
-    const noBtn  = document.getElementById('grimmerglen-return-no');
-    yesBtn.addEventListener('click', () => {
-      if (window.UtsuSfx) window.UtsuSfx.buttonPress();
-      closeReturnPortalPopup();
-      returnToKarasuki();
-    });
-    noBtn.addEventListener('click', () => {
-      if (window.UtsuSfx) window.UtsuSfx.buttonPress();
-      closeReturnPortalPopup();
-    });
-    returnPortalOverlay.addEventListener('click', event => {
-      if (event.target === returnPortalOverlay) closeReturnPortalPopup();
-    });
-    document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && returnPortalOpen) closeReturnPortalPopup();
-    });
-  }
-
+  // ── Return portal: the way back for a player who went exploring. The popup
+  //    itself is js/ui/world-leave.js. ────────────────────────────────────
+  const LEAVE = window.BoohaLeave || null;
   function openReturnPortalPopup() {
     if (returnPortalOpen || state.returnExiting || performance.now() < returnPortalCooldownUntil) return;
-    if (!returnPortalOverlay) buildReturnPortalOverlay();
-    returnPortalOpen = true;
     state.clickTarget = null;
     state.moving = false;
-    if (window.UtsuSfx) window.UtsuSfx.popupOpen();
-    const returnBox = returnPortalOverlay.querySelector('.grimmerglen-return-box');
-    if (returnBox) returnBox.scrollTop = 0;
-    returnPortalOverlay.classList.add('open');
+    if (!LEAVE) { returnToKarasuki(); return; }
+    returnPortalOpen = true;
+    LEAVE.open('grimmerglen', {
+      onYes: () => { closeReturnPortalPopup(); returnToKarasuki(); },
+      onClose: closeReturnPortalPopup,
+    });
   }
 
   function closeReturnPortalPopup() {
-    if (!returnPortalOverlay) return;
     returnPortalOpen = false;
-    if (window.UtsuSfx) window.UtsuSfx.popupClose();
     returnPortalCooldownUntil = performance.now() + POPUP_COOLDOWN_MS;
-    returnPortalOverlay.classList.remove('open');
     scheduleGrimmerglenFrame();
   }
 
@@ -1536,7 +1494,8 @@
     if (now < returnPortalCooldownUntil) return;
     if (state.distMovedSinceSpawn < ARROW_MOVE_THRESHOLD) return;
     const d = Math.hypot(state.x - MARIETTA_RETURN_PORTAL.x, state.y - MARIETTA_RETURN_PORTAL.y);
-    if (d <= responsiveWorldRadius(MARIETTA_RETURN_PORTAL.triggerR, 44)) openReturnPortalPopup();
+    const there = d <= responsiveWorldRadius(MARIETTA_RETURN_PORTAL.triggerR, 44);
+    if (LEAVE ? LEAVE.ready(there, 'grimmerglen') : there) openReturnPortalPopup();
   }
 
   function clickCheckReturnPortal(worldX, worldY) {
@@ -1864,7 +1823,6 @@
     actorCtx = actorCanvas.getContext('2d');
     buildDevPanel();
     buildMariettaPanel();
-    buildReturnPortalOverlay();
     buildBoohaChangeOverlay();
   }
 
@@ -1908,20 +1866,6 @@
       @media (prefers-reduced-motion: reduce) { .grimmerglen-change-box { animation:none; } .grimmerglen-change-box button { transition:none; } }
       #grimmerglen-dev { position:fixed; left:10px; bottom:10px; z-index:9500; display:flex; flex-direction:column; gap:6px; padding:8px 10px; background:rgba(0,0,0,.72); border-radius:10px; font:11px ui-monospace,monospace; color:#fff; }
       #grimmerglen-dev select { font:11px ui-monospace,monospace; }
-      #grimmerglen-return-overlay { position:fixed; inset:0; z-index:9300; display:none; align-items:center; justify-content:center; overflow:hidden; overscroll-behavior:contain; touch-action:pan-y; padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,calc(env(safe-area-inset-bottom,0px) + var(--grimmerglen-keyboard-inset,0px))) max(16px,env(safe-area-inset-left,0px)); background:rgba(120,40,80,0); transition:background .35s ease; }
-      #grimmerglen-return-overlay.open { display:flex; background:rgba(120,40,80,.4); }
-      .grimmerglen-return-box { box-sizing:border-box; width:min(420px,calc(100% - 40px)); max-height:calc(var(--grimmerglen-viewport-height,100dvh) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 20px); overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; scrollbar-gutter:stable; -webkit-overflow-scrolling:touch; padding:26px 24px 24px; border:1px solid rgba(255,150,190,.55); border-radius:16px; background:linear-gradient(155deg,rgba(255,244,249,.98),rgba(255,228,239,.99)); box-shadow:0 24px 70px rgba(224,85,158,.2),0 0 45px rgba(255,150,190,.28),inset 0 0 60px rgba(255,255,255,.6); text-align:center; font-family:Georgia,'Times New Roman',serif; color:#7a1f4b; transform:scale(.94); opacity:0; transition:transform .3s cubic-bezier(.34,1.56,.64,1),opacity .25s ease; }
-      #grimmerglen-return-overlay.open .grimmerglen-return-box { transform:scale(1); opacity:1; }
-      .grimmerglen-return-box h2 { margin:0 0 4px; font-size:1.2rem; font-weight:400; letter-spacing:.06em; text-transform:uppercase; color:#a3306e; }
-      .grimmerglen-return-box .jp { margin:0 0 16px; color:#c07aa3; font-size:.85rem; letter-spacing:.1em; }
-      .grimmerglen-return-box p { margin:0 0 20px; color:#8a3d68; font-size:.92rem; line-height:1.6; }
-      .grimmerglen-return-box p.jp-line { margin-top:-10px; color:#b06a94; font-size:.82rem; line-height:1.55; }
-      .grimmerglen-return-box ruby { ruby-position:over; } .grimmerglen-return-box rt { font-size:.72em; }
-      .grimmerglen-return-actions { display:flex; gap:10px; justify-content:center; }
-      .grimmerglen-return-actions button { flex:1; max-width:150px; min-height:44px; padding:9px 14px; border-radius:999px; font:700 12px ui-monospace,monospace; letter-spacing:.04em; cursor:pointer; touch-action:manipulation; }
-      .grimmerglen-return-actions button:focus-visible { outline:3px solid rgba(224,85,158,.72); outline-offset:4px; }
-      #grimmerglen-return-yes { background:linear-gradient(135deg,#ff8fc0,#ffd166); border:1px solid rgba(224,85,158,.7); color:#5a1638; }
-      #grimmerglen-return-no { background:transparent; border:1px solid rgba(224,85,158,.4); color:#a9548a; }
       .utsu-card#grimmerglen-marietta-panel .dp-btn.no { color:#a9548a; border-color:rgba(224,85,158,.4); }
       #grimmerglen-marietta-panel { box-sizing:border-box; bottom:max(8px,calc(env(safe-area-inset-bottom,0px) + var(--grimmerglen-keyboard-inset,0px))); max-height:min(620px,calc(var(--grimmerglen-viewport-height,100dvh) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 16px)); overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; scrollbar-gutter:stable; -webkit-overflow-scrolling:touch; padding-bottom:max(12px,env(safe-area-inset-bottom,0px)); }
       #grimmerglen-marietta-panel .dp-btn { display:inline-flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-height:44px; text-align:center; touch-action:manipulation; }
@@ -1949,7 +1893,7 @@
       /* Pass 3: short landscape phones need a contained reading surface, not
          a panel that pushes controls below the browser's visible edge. */
       @media (orientation:landscape) and (max-height:480px) {
-        #grimmerglen-change-overlay,#grimmerglen-return-overlay{align-items:flex-start;padding-top:max(8px,env(safe-area-inset-top,0px));padding-bottom:max(8px,calc(env(safe-area-inset-bottom,0px) + var(--grimmerglen-keyboard-inset,0px)));}
+        #grimmerglen-change-overlay{align-items:flex-start;padding-top:max(8px,env(safe-area-inset-top,0px));padding-bottom:max(8px,calc(env(safe-area-inset-bottom,0px) + var(--grimmerglen-keyboard-inset,0px)));}
         .grimmerglen-change-box{width:min(620px,calc(100% - 16px));max-height:calc(var(--grimmerglen-viewport-height,100dvh) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 16px);padding:18px 18px 16px;border-radius:20px;}
         .grimmerglen-change-stars{margin-bottom:4px;font-size:16px;}
         .grimmerglen-change-kicker{margin-bottom:4px;}
@@ -1957,10 +1901,6 @@
         .grimmerglen-change-jp{margin-bottom:6px;line-height:1.45;}
         .grimmerglen-change-copy{margin:8px 0 2px;line-height:1.35;}
         .grimmerglen-change-box button{margin-top:8px;}
-        .grimmerglen-return-box{width:min(620px,calc(100% - 16px));max-height:calc(var(--grimmerglen-viewport-height,100dvh) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 16px);padding:18px 18px 16px;}
-        .grimmerglen-return-box .jp{margin-bottom:8px;}
-        .grimmerglen-return-box p{margin-bottom:10px;line-height:1.45;}
-        .grimmerglen-return-box p.jp-line{margin-top:-6px;}
         #grimmerglen-marietta-panel{max-height:calc(var(--grimmerglen-viewport-height,100dvh) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 8px);bottom:max(8px,calc(env(safe-area-inset-bottom,0px) + var(--grimmerglen-keyboard-inset,0px)));}
         #grimmerglen-marietta-panel .dp-inner{gap:10px;padding:8px 12px 10px;}
         #grimmerglen-marietta-panel .dp-portrait{width:48px;height:48px;}

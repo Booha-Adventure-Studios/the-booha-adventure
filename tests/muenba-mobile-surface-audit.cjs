@@ -14,11 +14,11 @@ assert(source.includes("document.documentElement.classList.toggle('muenba-popup-
   'Muenba must expose popup ownership as a document state');
 assert(source.includes('html.muenba-popup-open,\n      html.muenba-popup-open body'),
   'the document must disable scroll chaining while a popup is open');
-assert(source.includes('#muenba-lobby-overlay,\n      #muenba-capture-overlay,\n      #muenba-return-overlay'),
+assert(source.includes('#muenba-lobby-overlay,\n      #muenba-capture-overlay {'),
   'all Muenba popup surfaces must share the mobile scroll guard');
 assert(source.includes('overscroll-behavior-y:contain; touch-action:pan-y;'),
   'popup surfaces must retain vertical card scrolling without browser pull-to-refresh chaining');
-assert(source.includes('.muenba-lobby-box,\n      .muenba-return-box { overscroll-behavior:contain;'),
+assert(source.includes('.muenba-lobby-box { overscroll-behavior:contain;'),
   'nested popup cards must contain their own scroll boundary');
 
 console.log('Muenba 27F mobile-surface audit passed: popup scrolling is isolated from page bounce and pull-to-refresh.');

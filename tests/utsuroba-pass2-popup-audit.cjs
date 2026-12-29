@@ -16,16 +16,13 @@ assert(runtime.includes('scrollbar-gutter:stable') && runtime.includes('overscro
   'Utsuroba scrollable cards must contain momentum and reserve a stable scrollbar gutter');
 assert(runtime.includes('#utsuroba-drifter-panel .dp-btn{min-height:44px;}'),
   'drifter actions must meet the mobile touch target minimum');
-assert(runtime.includes('#utsuroba-exit-overlay button{min-width:44px;min-height:44px;}'),
-  'exit popup controls must meet the mobile touch target minimum');
 assert(runtime.includes('.memory-convergence-clue-choice,.memory-convergence-choice,.reading-journal-word,.reading-word-practice-option{min-height:44px;}'),
   'reading and convergence choices must meet the mobile touch target minimum');
 assert(runtime.includes("trapOverlayFocus(utsuProfileOverlay, event)")
   && runtime.includes("trapOverlayFocus(gardenOverlay, event)")
   && runtime.includes("trapOverlayFocus(convergenceOverlay, event)"),
   'Utsuroba full-screen popups must trap keyboard focus');
-assert(runtime.includes("trapOverlayFocus(drifterPanel, e)")
-  && runtime.includes("trapOverlayFocus(exitPopOverlay, e)"),
+assert(runtime.includes("trapOverlayFocus(drifterPanel, e)"),
   'Utsuroba compact popups must also trap keyboard focus');
 assert(runtime.includes("setAttribute('aria-modal', 'true')")
   && runtime.includes("setAttribute('aria-hidden', 'false')"),
@@ -33,8 +30,6 @@ assert(runtime.includes("setAttribute('aria-modal', 'true')")
 assert(runtime.includes('PreviousFocus = document.activeElement')
   && runtime.includes('focus({ preventScroll: true })'),
   'Utsuroba popups must restore focus without jumping the viewport');
-assert(runtime.includes('requestAnimationFrame(() => document.getElementById(\'utsuroba-exit-close\')?.focus())'),
-  'exit popup must focus its close control on open');
 assert(runtime.includes("requestAnimationFrame(() => gardenOverlay?.querySelector('.memory-garden-close')?.focus())")
   && runtime.includes("requestAnimationFrame(() => convergenceOverlay?.querySelector('.memory-convergence-close')?.focus())"),
   'memory popups must focus their close control on open');

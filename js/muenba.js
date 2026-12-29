@@ -281,7 +281,6 @@
   let foregroundFogTexture;
   let lastTouchEnd = 0;
   let entryDrift = null;
-  let returnPortalOverlay = null;
   let returnPortalOpen = false;
   let returnPortalCooldownUntil = 0;
   let returnNuppiHint = null;
@@ -5117,30 +5116,11 @@
       .muenba-rotate-title { font-family:system-ui,-apple-system,sans-serif; font-size:clamp(18px,5vw,28px); font-weight:900; letter-spacing:.04em; color:#f0fff7; margin:0; text-shadow:0 0 28px rgba(143,220,178,.52); }
       .muenba-rotate-sub { font-size:14px; color:rgba(216,244,230,.62); margin:0; line-height:1.7; }
       @media (prefers-reduced-motion: reduce) { .muenba-rotate-phone, .muenba-rotate-bar { animation:none; } }
-      /* Return-to-Karasuki confirm popup — matches the locked-world screen's
-         parchment-less, dark-cemetery styling so it reads as part of this
-         world rather than a generic browser dialog. */
-      #muenba-return-overlay { position:fixed; inset:0; z-index:200; display:none; align-items:center; justify-content:center; overflow:hidden; overscroll-behavior:contain; background:rgba(0,0,0,0); transition:background .35s ease; }
-      #muenba-return-overlay.open { display:flex; background:rgba(0,0,0,.82); }
-      .muenba-return-box { box-sizing:border-box; width:min(420px,calc(100% - 40px)); max-height:calc(100dvh - 40px); overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding:26px 24px 24px; border:1px solid rgba(111,166,145,.45); border-radius:16px; background:linear-gradient(155deg,rgba(8,27,20,.97),rgba(1,4,4,.98)); box-shadow:0 24px 70px rgba(0,0,0,.72),0 0 45px rgba(16,65,45,.26),inset 0 0 60px rgba(0,0,0,.55); text-align:center; font-family:Georgia,'Times New Roman',serif; color:#e0eee8; transform:scale(.94); opacity:0; transition:transform .3s cubic-bezier(.34,1.56,.64,1),opacity .25s ease; }
-      #muenba-return-overlay.open .muenba-return-box { transform:scale(1); opacity:1; }
-      .muenba-return-box h2 { margin:0 0 4px; font-size:1.2rem; font-weight:400; letter-spacing:.06em; text-transform:uppercase; }
-      .muenba-return-box .jp { margin:0 0 16px; color:#aac2b5; font-size:.85rem; letter-spacing:.1em; }
-      .muenba-return-box p { margin:0 0 20px; color:#c5d8cd; font-size:.92rem; line-height:1.6; }
-      .muenba-return-box p.jp-line { margin-top:-10px; color:#8fa89b; font-size:.82rem; line-height:1.55; }
-      .muenba-return-box ruby { ruby-position:over; }
-      .muenba-return-box rt { font-size:.72em; }
-      .muenba-return-actions { display:flex; gap:10px; justify-content:center; }
-      .muenba-return-actions button { flex:1; max-width:150px; min-height:48px; padding:9px 14px; border-radius:999px; font:700 12px ui-monospace,monospace; letter-spacing:.04em; cursor:pointer; }
-      #muenba-return-yes { border:1px solid rgba(156,203,182,.7); color:#e0f4e9; background:rgba(52,104,78,.28); box-shadow:0 0 16px rgba(93,162,124,.22); }
-      #muenba-return-yes:hover, #muenba-return-yes:focus-visible { background:rgba(52,104,78,.44); outline:none; }
-      #muenba-return-no { border:1px solid rgba(90,130,112,.5); color:#aec8bb; background:transparent; }
-      #muenba-return-no:hover, #muenba-return-no:focus-visible { background:rgba(90,130,112,.16); outline:none; }
       /* Pass 12: every capture/lobby/return/hide button now carries an EN
          <span> plus a JP <small> sub-line — stack them instead of letting
          the label and furigana run together inline. */
-      #muenba-return-yes, #muenba-return-no, #muenba-lobby-begin, #muenba-room-nuppi-close, #muenba-case-board-next, #muenba-hunt-card-begin, #muenba-handoff-later, #muenba-hide, .muenba-capture-action { display:inline-flex; flex-direction:column; align-items:center; gap:3px; }
-      #muenba-return-yes small, #muenba-return-no small, #muenba-lobby-begin small, #muenba-room-nuppi-close small, #muenba-case-board-next small, #muenba-hunt-card-begin small, #muenba-handoff-later small, #muenba-hide small, .muenba-capture-action small { color:#a8cbb8; font:400 .76rem Georgia,'Times New Roman',serif; letter-spacing:0; }
+      #muenba-lobby-begin, #muenba-room-nuppi-close, #muenba-case-board-next, #muenba-hunt-card-begin, #muenba-handoff-later, #muenba-hide, .muenba-capture-action { display:inline-flex; flex-direction:column; align-items:center; gap:3px; }
+      #muenba-lobby-begin small, #muenba-room-nuppi-close small, #muenba-case-board-next small, #muenba-hunt-card-begin small, #muenba-handoff-later small, #muenba-hide small, .muenba-capture-action small { color:#a8cbb8; font:400 .76rem Georgia,'Times New Roman',serif; letter-spacing:0; }
       #muenba-case-board-next small, #muenba-hunt-card-begin small { color:#e7dca9; }
       #muenba-hide small { color:#bfe8cf; font-size:.72rem; }
       /* Nuppi's lobby welcome — same dark-cemetery popup language as the
@@ -5757,14 +5737,11 @@
          stays landscape; once a popup opens, give the reading card the full
          narrow viewport, preserve both safe areas, and keep one deliberate
          vertical scroll surface. */
-      html.muenba-phone-portrait #muenba-return-overlay,
       html.muenba-phone-portrait #muenba-lobby-overlay,
       html.muenba-phone-portrait #muenba-capture-overlay { align-items:flex-start; justify-content:center; padding:max(10px,env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px)); overscroll-behavior:contain; touch-action:pan-y; }
       html.muenba-phone-portrait #muenba-lobby-overlay,
       html.muenba-phone-portrait #muenba-capture-overlay { -webkit-overflow-scrolling:touch; }
-      html.muenba-phone-portrait .muenba-return-box,
       html.muenba-phone-portrait .muenba-lobby-box { width:min(100%,calc(100vw - 20px)); max-height:calc(100dvh - 20px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)); margin:0 auto; border-radius:14px; }
-      html.muenba-phone-portrait .muenba-return-box { overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding:22px 17px 18px; }
       html.muenba-phone-portrait .muenba-lobby-box { padding:20px 14px 18px; }
       html.muenba-phone-portrait .muenba-lobby-portrait { width:76px; height:76px; margin-bottom:8px; }
       html.muenba-phone-portrait .muenba-case-intro .muenba-lobby-portrait,
@@ -5803,10 +5780,8 @@
       html.muenba-popup-open,
       html.muenba-popup-open body { overscroll-behavior:none; }
       #muenba-lobby-overlay,
-      #muenba-capture-overlay,
-      #muenba-return-overlay { overscroll-behavior-y:contain; touch-action:pan-y; -webkit-overflow-scrolling:touch; height:var(--muenba-viewport-height,100dvh); min-height:var(--muenba-viewport-height,100dvh); }
-      .muenba-lobby-box,
-      .muenba-return-box { overscroll-behavior:contain; }
+      #muenba-capture-overlay { overscroll-behavior-y:contain; touch-action:pan-y; -webkit-overflow-scrolling:touch; height:var(--muenba-viewport-height,100dvh); min-height:var(--muenba-viewport-height,100dvh); }
+      .muenba-lobby-box { overscroll-behavior:contain; }
       /* Pass 18D: the English record is the lesson surface. Keep it tall
          enough for a calm word sweep, give beginner readers generous line
          spacing, and preserve a reliable touch target even on narrow phones. */
@@ -5910,7 +5885,7 @@
         .muenba-room-hunt-target-label { letter-spacing:.11em; }
       }
       @media (prefers-reduced-motion: reduce) { .muenba-orb-release, .muenba-hunt-ghost-portrait, .muenba-gold-action, .muenba-read-ready { animation:none !important; } }
-      @media (prefers-reduced-motion: reduce) { #muenba-fade, .muenba-return-box, #muenba-return-overlay, .muenba-lobby-box, #muenba-lobby-overlay, #muenba-capture-overlay { transition:none !important; } .muenba-lobby-portrait, #muenba-hide, #muenba-celebration-status, .muenba-rhythm-board, .muenba-rhythm-combo, .muenba-rhythm-feedback, .muenba-rhythm-receptor, .muenba-rhythm-result-failure, .muenba-case-question, .muenba-case-question::before, .muenba-case-feedback-shake, .muenba-case-read-status, .muenba-energy-warning, .muenba-case-clue.muenba-reading-complete > .muenba-case-reading-status, .muenba-case-clue.muenba-reading-complete > .muenba-case-check-panel { animation:none !important; } .muenba-case-choice, .muenba-case-action, .muenba-capture-action { transition:none !important; } .muenba-rhythm-energy-fill { transition:none !important; } #muenba-profile-link { transition:none !important; } }
+      @media (prefers-reduced-motion: reduce) { #muenba-fade, .muenba-lobby-box, #muenba-lobby-overlay, #muenba-capture-overlay { transition:none !important; } .muenba-lobby-portrait, #muenba-hide, #muenba-celebration-status, .muenba-rhythm-board, .muenba-rhythm-combo, .muenba-rhythm-feedback, .muenba-rhythm-receptor, .muenba-rhythm-result-failure, .muenba-case-question, .muenba-case-question::before, .muenba-case-feedback-shake, .muenba-case-read-status, .muenba-energy-warning, .muenba-case-clue.muenba-reading-complete > .muenba-case-reading-status, .muenba-case-clue.muenba-reading-complete > .muenba-case-check-panel { animation:none !important; } .muenba-case-choice, .muenba-case-action, .muenba-capture-action { transition:none !important; } .muenba-rhythm-energy-fill { transition:none !important; } #muenba-profile-link { transition:none !important; } }
     `;
     document.head.appendChild(style);
   }
@@ -5934,7 +5909,6 @@
     app.appendChild(stage);
     document.body.replaceChildren(app);
 
-    buildReturnPortalOverlay();
     buildNuppiLobbyOverlay();
     buildCaptureOverlay();
 
@@ -6684,51 +6658,22 @@
   // rather than leaving instantly — matches the "Enter Muenba?" prompt on
   // the way in, so the round trip feels like one consistent doorway.
 
-  function buildReturnPortalOverlay() {
-    if (returnPortalOverlay) return;
-    returnPortalOverlay = document.createElement('div');
-    returnPortalOverlay.id = 'muenba-return-overlay';
-    returnPortalOverlay.innerHTML = `
-      <div class="muenba-return-box">
-        <h2>Leave Muenba?</h2>
-        <p class="jp">カラスキーに<ruby>戻<rt>もど</rt></ruby>りますか？</p>
-        <p>The path back to Karasuki is open here.</p>
-        <p class="jp-line">ここからカラスキーへ<ruby>戻<rt>もど</rt></ruby>る<ruby>道<rt>みち</rt></ruby>が<ruby>開<rt>ひら</rt></ruby>いています。</p>
-        <div class="muenba-return-actions">
-          <button id="muenba-return-yes" type="button"><span>Yes, return</span><small>はい、<ruby>戻<rt>もど</rt></ruby>る</small></button>
-          <button id="muenba-return-no" type="button"><span>Stay</span><small>ここにいる</small></button>
-        </div>
-      </div>`;
-    document.body.appendChild(returnPortalOverlay);
-    addMuenbaButtonSfx(document.getElementById('muenba-return-yes'));
-    addMuenbaButtonSfx(document.getElementById('muenba-return-no'));
-    document.getElementById('muenba-return-yes').addEventListener('click', () => {
-      closeReturnPortalPopup();
-      returnToKarasuki();
-    });
-    document.getElementById('muenba-return-no').addEventListener('click', closeReturnPortalPopup);
-    returnPortalOverlay.addEventListener('click', event => {
-      if (event.target === returnPortalOverlay) closeReturnPortalPopup();
-    });
-    document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && returnPortalOpen) closeReturnPortalPopup();
-    });
-  }
-
+  // The popup itself is js/ui/world-leave.js.
+  const LEAVE = window.BoohaLeave || null;
   function openReturnPortalPopup() {
     if (returnPortalOpen || state.returnExiting) return;
-    returnPortalOpen = true;
     state.clickTarget = null;
     state.moving = false;
-    playUiSfx('popupOpen');
-    returnPortalOverlay.classList.add('open');
-    resetMuenbaPopupScrollAfterLayout(returnPortalOverlay, '.muenba-return-box');
+    if (!LEAVE) { returnToKarasuki(); return; }
+    returnPortalOpen = true;
+    LEAVE.open('muenba', {
+      onYes: () => { closeReturnPortalPopup(); returnToKarasuki(); },
+      onClose: closeReturnPortalPopup,
+    });
   }
 
   function closeReturnPortalPopup() {
     returnPortalOpen = false;
-    playUiSfx('popupClose');
-    returnPortalOverlay.classList.remove('open');
     requestMuenbaLandscapeAfterPopup();
     returnPortalCooldownUntil = performance.now() + POPUP_COOLDOWN_MS;
   }
@@ -6741,7 +6686,8 @@
     if (!inReturnPortalRoom() || returnPortalOpen || now < returnPortalCooldownUntil) return;
     if (state.inputLocked || state.transitioning) return;
     const d = Math.hypot(state.x - KARASUKI_RETURN_PORTAL.x, state.y - KARASUKI_RETURN_PORTAL.y);
-    if (d <= KARASUKI_RETURN_PORTAL.triggerR) openReturnPortalPopup();
+    const there = d <= KARASUKI_RETURN_PORTAL.triggerR;
+    if (LEAVE ? LEAVE.ready(there, 'muenba') : there) openReturnPortalPopup();
   }
 
   function clickCheckReturnPortal(worldX, worldY) {

@@ -816,7 +816,6 @@
     invalidateQuestCache();
     if (ok) invalidateDrifterStateCache();
     if (ok && window.BoohaSync) BoohaSync.checkpoint('adventure');
-    renderEchoesTracker();
     return ok ? world.drifterQuest : null;
   }
 
@@ -848,6 +847,7 @@
     if (!data.utsuroba.drifters[id].completed.includes(memIdx))
       data.utsuroba.drifters[id].completed.push(memIdx);
     const weeklyRecord = weeklyDrifterRecord(id, data, true);
+    newEchoId = drifterRestoredThisWeek({ id }, mode, data) ? null : id;
     if (!weeklyCompletedForMode(weeklyRecord, mode).includes(memIdx)) {
       weeklyRecord.completedModes[mode].push(memIdx);
     }
@@ -959,7 +959,6 @@
     invalidateQuestCache();
     if (ok) invalidateDrifterStateCache();
     if (ok && window.BoohaSync) BoohaSync.checkpoint('adventure');
-    renderEchoesTracker();
     return ok;
   }
 
@@ -968,7 +967,6 @@
     ensureWeeklyUtsuroba(data).drifterQuest = null;
     const ok = writeSave(data); invalidateQuestCache();
     if (ok) invalidateDrifterStateCache();
-    renderEchoesTracker();
   }
 
   /* The first completion of the final required convergence drifter gets a
@@ -1129,10 +1127,9 @@
     window.UtsuSfx.typeTick(Math.floor(Math.random() * 3));
   }
 
-  let app, stage, canvas, ctx, roomLayer, echoLayer, echoesTrackerEl;
+  let app, stage, canvas, ctx, roomLayer, echoLayer;
   let coordToggle, coordReadout, pinLog, readingJournalButton, readingChallengeButton;
-  let exitPopOverlay = null, exitPopCooldownUntil = 0;
-  let exitPopPreviousFocus = null;
+  let exitPopCooldownUntil = 0;
   let drifterPanel = null, drifterPanelOpen = false, drifterPanelCooldown = 0;
   let drifterPanelPreviousFocus = null;
   let readingJournalOverlay = null, readingJournalOpen = false;
@@ -1316,8 +1313,6 @@
       #utsuroba-reading-challenge-button:hover,#utsuroba-reading-challenge-button:focus-visible{background:rgba(12,52,40,.94);border-color:#9fe4ba;transform:translateY(-1px);outline:none;}
       #utsuroba-reading-challenge-button span{display:block;margin-top:2px;color:rgba(215,255,227,.52);font-size:9px;font-weight:400;}
       #utsuroba-reading-challenge-button .challenge-count{display:inline-block;margin-left:6px;padding:2px 5px;border-radius:999px;background:#9fe4ba;color:#082016;font:700 9px/1 monospace;vertical-align:1px;}
-      /* Round 2 Pass 2: #utsu-echoes-tracker's own CSS moved into the
-         shared .utsu-hud-chip definition in js/utsu-card.js. */
       #utsuroba-reading-journal{position:fixed;inset:0;z-index:9300;display:flex;align-items:center;justify-content:center;padding:max(18px,env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) max(18px,env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px));background:rgba(4,0,12,.86);font-family:Georgia,serif;}
       .reading-journal-card{position:relative;width:min(760px,100%);max-height:calc(var(--utsuroba-viewport-height,100dvh) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 36px);overflow:auto;padding:clamp(22px,4vw,36px);box-sizing:border-box;border:1px solid rgba(216,168,255,.42);border-radius:16px;background:linear-gradient(160deg,#171020,#0b0712 68%,#130b1b);box-shadow:0 0 70px rgba(100,30,160,.3);animation:utsuPopIn .22s ease-out;}
       .reading-journal-close{position:absolute;right:14px;top:12px;background:transparent;border:0;color:rgba(255,255,255,.55);font-size:20px;cursor:pointer;padding:8px;}
@@ -1423,9 +1418,6 @@
       .utsu-profile-pop-close,.memory-convergence-close,.memory-garden-close,.reading-journal-close,.weekly-reading-close{display:grid;place-items:center;min-width:44px;min-height:44px;}
       .memory-convergence-close-btn,.memory-garden-close-btn,.weekly-reading-close-btn,.reading-journal-review,.reading-journal-practice-start{min-height:44px;}
       .memory-convergence-clue-choice,.memory-convergence-choice,.reading-journal-word,.reading-word-practice-option{min-height:44px;}
-      #utsuroba-exit-overlay{padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));box-sizing:border-box;overscroll-behavior:none;touch-action:none;}
-      #utsuroba-exit-overlay>div{max-height:calc(var(--utsuroba-viewport-height,100dvh) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 32px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;}
-      #utsuroba-exit-overlay button{min-width:44px;min-height:44px;}
       #utsuroba-drifter-panel .dp-btn{min-height:44px;}
       @media(max-width:700px){#utsuroba-reading-challenge-button{top:51px;right:10px;padding:7px 10px;font-size:10px}.weekly-reading-card,.reading-journal-card{padding:21px 16px}.utsu-profile-pop-box{padding:32px 20px 24px}.weekly-reading-close,.weekly-reading-close-btn,.reading-journal-close{min-width:44px;min-height:44px}}
     `;
@@ -1519,62 +1511,17 @@
   /* ═══════════════════════════════════════════
      EXIT POPUP
   ═══════════════════════════════════════════ */
-  function injectExitPopOverlay() {
-    if (exitPopOverlay) return;
-    exitPopOverlay = document.createElement('div');
-    exitPopOverlay.id = 'utsuroba-exit-overlay';
-    exitPopOverlay.setAttribute('role', 'dialog');
-    exitPopOverlay.setAttribute('aria-modal', 'true');
-    exitPopOverlay.setAttribute('aria-label', 'Leave Utsuroba');
-    exitPopOverlay.setAttribute('aria-hidden', 'true');
-    exitPopOverlay.tabIndex = -1;
-    exitPopOverlay.style.cssText = 'display:none;position:fixed;inset:0;z-index:9200;align-items:center;justify-content:center;background:rgba(0,0,0,0);transition:background 0.35s ease;';
-    exitPopOverlay.innerHTML = `
-      <div style="background:linear-gradient(160deg,#06000f,#0c0018 60%,#04000a);border:1px solid rgba(100,0,180,.45);border-radius:6px;padding:clamp(24px,5vw,40px) clamp(22px,6vw,48px) clamp(20px,4vw,32px);max-width:min(400px,94vw);width:94vw;text-align:center;box-shadow:0 0 40px rgba(40,0,80,.8);font-family:'Georgia',serif;position:relative;animation:utsuPopIn 0.3s ease-out;">
-        <button id="utsuroba-exit-close" style="position:absolute;top:11px;right:13px;background:transparent;border:none;cursor:pointer;font-size:.95rem;color:rgba(120,0,180,.45);padding:4px 7px;">✕</button>
-        <p style="font-size:clamp(.88rem,3vw,1.04rem);color:#b090d0;margin:0 0 10px;line-height:1.6;letter-spacing:.04em;">Do you want to leave Utsuroba?</p>
-        <p style="font-size:clamp(.78rem,2.5vw,.92rem);color:#8060a8;margin:0 0 6px;letter-spacing:.07em;">うつろばを出ますか？</p>
-        <p style="font-size:clamp(.7rem,2.1vw,.82rem);color:#503070;margin:0 0 24px;letter-spacing:.12em;opacity:.65;">空洞場を去りますか？</p>
-        <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;">
-          <button id="utsuroba-exit-yes" style="background:rgba(40,0,70,.3);font-family:'Georgia',serif;font-size:clamp(.8rem,2.7vw,.92rem);letter-spacing:.12em;cursor:pointer;padding:9px 28px;border-radius:3px;border:1px solid rgba(120,0,180,.65);color:#d0a8f0;transition:all .2s;">はい / Yes</button>
-          <button id="utsuroba-exit-no"  style="background:transparent;font-family:'Georgia',serif;font-size:clamp(.8rem,2.7vw,.92rem);letter-spacing:.12em;cursor:pointer;padding:9px 28px;border-radius:3px;border:1px solid rgba(50,20,70,.6);color:#6a4888;transition:all .2s;">いいえ / No</button>
-        </div>
-      </div>`;
-    document.body.appendChild(exitPopOverlay);
-    document.getElementById('utsuroba-exit-close').addEventListener('click', closeExitPop);
-    document.getElementById('utsuroba-exit-no').addEventListener('click', closeExitPop);
-    document.getElementById('utsuroba-exit-yes').addEventListener('click', doExitToKarasuki);
-    exitPopOverlay.addEventListener('click', e => { if (e.target === exitPopOverlay) closeExitPop(); });
-    exitPopOverlay.addEventListener('keydown', e => {
-      if (e.key === 'Escape') { e.preventDefault(); closeExitPop(); return; }
-      trapOverlayFocus(exitPopOverlay, e);
-    });
-  }
-  function isExitPopOpen() { return exitPopOverlay?.style.display === 'flex'; }
+  // The popup itself is js/ui/world-leave.js.
+  const LEAVE = window.BoohaLeave || null;
+  function isExitPopOpen() { return !!(LEAVE && LEAVE.isOpen()); }
   function openExitPop() {
-    if (!exitPopOverlay) return;
-    exitPopPreviousFocus = document.activeElement;
-    pauseUtsurobaFrameLoop();
-    exitPopOverlay.style.display = 'flex';
-    exitPopOverlay.style.background = 'rgba(0,0,0,0.88)';
-    exitPopOverlay.setAttribute('aria-hidden', 'false');
+    if (!LEAVE) { doExitToKarasuki(); return; }
     state.clickTarget = null;
-    requestAnimationFrame(() => document.getElementById('utsuroba-exit-close')?.focus());
-  }
-  function closeExitPop() {
-    if (!exitPopOverlay) return;
-    exitPopCooldownUntil = performance.now() + POPUP_COOLDOWN_MS;
-    exitPopOverlay.style.background = 'rgba(0,0,0,0)';
-    exitPopOverlay.setAttribute('aria-hidden', 'true');
-    const previousFocus = exitPopPreviousFocus;
-    exitPopPreviousFocus = null;
-    setTimeout(() => {
-      exitPopOverlay.style.display = 'none';
-      if (previousFocus && document.contains(previousFocus) && typeof previousFocus.focus === 'function') {
-        try { previousFocus.focus({ preventScroll: true }); } catch (_) { previousFocus.focus(); }
-      }
+    pauseUtsurobaFrameLoop();
+    LEAVE.open('utsuroba', { onYes: doExitToKarasuki, onClose: () => {
+      exitPopCooldownUntil = performance.now() + POPUP_COOLDOWN_MS;
       scheduleUtsurobaFrame();
-    }, 350);
+    } });
   }
 
   function injectAkiyaPopup() {
@@ -1658,9 +1605,7 @@
   function doExitToKarasuki() {
     if (state.exitingToKarasuki) return;
     state.exitingToKarasuki = true; state.clickTarget = null; state.moving = false;
-    exitPopPreviousFocus = null;
     MUSIC.park();
-    exitPopOverlay.style.display = 'none';
     const fadeEl = document.getElementById('buki-fade');
     fadeEl.style.transition = `opacity ${FADE_MS}ms ease-in`;
     fadeEl.style.opacity    = '1';
@@ -1803,7 +1748,6 @@
        gate, and the persistent tracker remain available elsewhere and are
        represented in the Utsuroba profile, but do not crowd the entrance. */
     if (state.roomId === DATA.startRoom) {
-      if (echoesTrackerEl) echoesTrackerEl.style.display = 'none';
       return;
     }
     /* Completed memories remain in readingEchoes for the archive, journal,
@@ -1832,7 +1776,6 @@
       keepStageFromEatingTap(gardenButton);
       echoLayer.appendChild(gardenButton);
     }
-    renderEchoesTracker();
   }
 
   /* World-space buttons live inside the stage, whose touchend handler turns
@@ -1931,73 +1874,15 @@
     echoLayer.appendChild(utsuProfilePortal);
   }
 
-  /* Persistent "Three Echoes" tracker — Pass 1. Unlike the room-scoped
-     echo buttons above, this is visible from anywhere in Utsuroba so a
-     kid always knows how many of the three convergence memories they
-     have, without needing to stand in the right room to see it. */
-  function injectEchoesTracker() {
-    if (echoesTrackerEl) return;
-    echoesTrackerEl = document.createElement('div');
-    echoesTrackerEl.id = 'utsu-echoes-tracker';
-    /* Round 2 Pass 2: was its own bordered-rectangle "food label" box;
-       now built on the
-       shared .utsu-hud-chip shape/layout from js/utsu-card.js, same as
-       Karasuki's mirror tracker and the Memory Trail hint. */
-    echoesTrackerEl.className = 'utsu-hud-chip is-left';
-    echoesTrackerEl.style.display = 'none';
-    document.body.appendChild(echoesTrackerEl);
-  }
-
-  // Round 2 Pass 16: last-seen lit episode IDs, so renderEchoesTracker()
-  // can tell "this dot just lit up" apart from "this dot was already lit
-  // the last ten times we redrew this chip." null until the first render
-  // establishes a baseline — that first paint reflects existing save data,
-  // not a new event, so it should never animate.
-  let lastLitEchoIds = null;
-
-  function isDrifterQuestActive(quest = getCachedQuest()) {
-    return !!(quest && quest.active && ['accepted', 'collected', 'reading'].includes(quest.state));
-  }
-
-  function renderEchoesTracker() {
-    if (!echoesTrackerEl) return;
-    /* The tracker is quest context, not permanent world chrome. Keeping it
-       hidden until a drifter quest is actually underway leaves room for
-       landmarks such as the Akiya flashlight, especially on phones. */
-    if (!isDrifterQuestActive()) {
-      echoesTrackerEl.style.display = 'none';
-      return;
-    }
-    const convergence = DATA.readingConvergence;
-    const requiredIds = convergence?.requiredDrifterIds;
-    const episodeDrifters = Array.isArray(requiredIds) && requiredIds.length
-      ? DATA.drifters.filter(d => requiredIds.includes(d.id))
-      : [];
-    if (!episodeDrifters.length) { echoesTrackerEl.style.display = 'none'; return; }
-
-    const utsu = readUtsuroba();
-    const mode = currentReadingMode();
-    const episodes = window.UTSUROBA_EPISODES || {};
-    const iconFor = { lantern: '✦', candy: '●', reflection: '◈', window: '▱' };
-    const worldUnderstood = !!utsu.flags?.convergenceSeen && allRequiredEchoesRestoredThisWeek(mode);
-    const garden = convergence.garden;
-    const label   = worldUnderstood && garden ? garden.title   : convergence.title;
-    const labelJP = worldUnderstood && garden ? garden.titleJP : convergence.titleJP;
-
-    const nextLitEchoIds = new Set();
-    const dots = episodeDrifters.map(d => {
-      const episode = d.episodeId ? episodes[d.episodeId] : null;
-      const motif = episode?.worldEcho?.motif && iconFor[episode.worldEcho.motif] ? episode.worldEcho.motif : 'lantern';
-      const isLit = drifterRestoredThisWeek(d, mode);
-      if (isLit && d.episodeId) nextLitEchoIds.add(d.episodeId);
-      const justLit = isLit && d.episodeId && lastLitEchoIds && !lastLitEchoIds.has(d.episodeId);
-      const status = isLit ? 'found' : 'not found yet';
-      return `<span class="utsu-hud-chip-dot motif-${motif}${isLit ? ' is-lit' : ''}${justLit ? ' is-just-lit' : ''}" role="img" aria-label="${escapeHTML(`${d.name} — ${status}`)}"><span aria-hidden="true">${iconFor[motif]}</span></span>`;
-    }).join('');
-    lastLitEchoIds = nextLitEchoIds;
-
-    echoesTrackerEl.style.display = 'flex';
-    echoesTrackerEl.innerHTML = `<div class="utsu-hud-chip-dots">${dots}</div><div class="utsu-hud-chip-text"><span class="utsu-hud-chip-primary">${escapeHTML(label || 'The Three Echoes')}</span><span class="utsu-hud-chip-secondary">${escapeHTML(labelJP || '')}</span></div>`;
+  /* The three echoes are shown only when one is found (js/utsuroba-echoes.js):
+     nothing about them stays on screen while walking. The profile keeps count. */
+  let newEchoId = null;   // the Drifter whose echo this memory lit
+  function echoesNow() {
+    const mode = currentReadingMode(), episodes = window.UTSUROBA_EPISODES || {};
+    return DATA.readingConvergence.requiredDrifterIds.map(id => DATA.drifters.find(d => d.id === id)).filter(Boolean).map(d => ({
+      motif: episodes[d.episodeId]?.worldEcho?.motif || 'lantern', name: d.name,
+      lit: drifterRestoredThisWeek(d, mode), isNew: d.id === newEchoId,
+    }));
   }
 
   function allReadingMemoriesRestored() {
@@ -2192,9 +2077,8 @@
     }
     invalidateDrifterStateCache();
     invalidateQuestCache();
-    lastLitEchoIds = null;
+    newEchoId = null;
     refreshMemoryEchoes();
-    renderEchoesTracker();
     refreshReadingChallengeButton();
   }
 
@@ -2777,7 +2661,6 @@
     invalidateDrifterStateCache();
     if (ended && window.BoohaSync) BoohaSync.checkpoint('adventure');
     closeDrifterPanel();
-    renderEchoesTracker();
     state.boohaAngry = true;
     if (window.UtsuSfx) window.UtsuSfx.ghostError();
     window.UtsurobaConversation.showAngry(!!ended, ghostImg.src, () => {
@@ -2986,14 +2869,12 @@
       pose: 'spriteReacting',
       restPose: 'sprite2',
     });
-    // The third of the three echoes: say where to go now.
-    if (DATA.readingConvergence.requiredDrifterIds.includes(drifter.id) && allRequiredEchoesRestoredThisWeek()) {
-      afterDrifterScene = () => window.UtsuCard?.showRewardPop({
-        motif: 'window', icon: '✿', duration: 6500,
-        title: `${readUtsuroba().flags?.convergenceSeen ? 'The Memory Garden' : 'The Memory Gate'} is open! Go up from the first room.`,
-        subHTML: `${furiJP('最初の部屋から、上へ行こう！', { '最初': 'さいしょ', '部屋': 'へや', '上': 'うえ', '行': 'い' })}`,
-      });
-    }
+    // One of the three echoes: it lights up, and the third says where to go now.
+    if (newEchoId !== drifter.id || !DATA.readingConvergence.requiredDrifterIds.includes(drifter.id)) return;
+    const gate = allRequiredEchoesRestoredThisWeek() ? { title: readUtsuroba().flags?.convergenceSeen ? 'The Memory Garden' : 'The Memory Gate' } : null;
+    const echoes = echoesNow();
+    newEchoId = null;
+    afterDrifterScene = () => window.UtsurobaEchoes?.show(echoes, { gate });
   }
 
   /* ═══════════════════════════════════════════
@@ -3012,11 +2893,9 @@
     document.body.innerHTML = '';
     document.body.appendChild(app);
     document.body.appendChild(toast);
-    injectExitPopOverlay();
     buildDrifterPanel();
     injectReadingJournal();
     injectWeeklyReadingChallenge();
-    injectEchoesTracker();
     injectUtsurobaProfilePopup();
     injectAkiyaPopup();
     if (DEV_MODE) { injectDevPanel(); }
@@ -3369,7 +3248,8 @@
     if (state.roomId !== KARASUKI_EXIT.roomId || state.inputLocked) return;
     if (performance.now() < exitPopCooldownUntil) return;
     if (!window.__devUtsuExit && state.distMovedSinceSpawn < ARROW_MOVE_THRESHOLD) return;
-    if (Math.hypot(state.x-exitPxX(), state.y-exitPxY()) <= KARASUKI_EXIT.r) { state.clickTarget=null; state.moving=false; openExitPop(); }
+    const there = Math.hypot(state.x-exitPxX(), state.y-exitPxY()) <= KARASUKI_EXIT.r;
+    if (LEAVE ? LEAVE.ready(there, 'utsuroba') : there) { state.moving=false; openExitPop(); }
   }
   function clickCheckKarasukiExit(wx,wy) {
     if (state.roomId !== KARASUKI_EXIT.roomId) return false;

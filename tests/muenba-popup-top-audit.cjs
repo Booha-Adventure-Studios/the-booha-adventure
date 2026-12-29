@@ -22,9 +22,7 @@ assert(source.includes("control.focus({ preventScroll: true });\n      resetMuen
   'capture focus must not move the reading card down the page');
 assert(source.includes("control.focus({ preventScroll: true });\n      resetMuenbaPopupScrollAfterLayout(lobbyOverlay);"),
   'lobby focus must not move the long Nuppi card down the page');
-assert(source.includes("resetMuenbaPopupScrollAfterLayout(returnPortalOverlay, '.muenba-return-box');"),
-  'the return popup must also reopen from its initial position');
 assert(!/control\.focus\(\);/.test(source),
   'Muenba must not use an unguarded focus call that can scroll a popup');
 
-console.log('Muenba 27B popup-top audit passed: lobby, capture, and return popups reset after focus and layout.');
+console.log('Muenba 27B popup-top audit passed: lobby and capture popups reset after focus and layout.');

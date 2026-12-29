@@ -12,8 +12,6 @@ const runtime = fs.readFileSync(path.join(root, 'js', 'muenba.js'), 'utf8');
 const serviceWorker = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 const verify = fs.readFileSync(path.join(root, 'verify.sh'), 'utf8');
 
-assert(runtime.includes('.muenba-return-actions button { flex:1; max-width:150px; min-height:48px;'),
-  'return popup actions must have a comfortable phone touch target');
 assert(runtime.includes('#muenba-hide { position:fixed') && runtime.includes('min-height:44px; border:1px solid rgba(156,203,182,.72)'),
   'the free-roam Hide control must meet the touch-target minimum');
 assert(runtime.includes('width:44px; height:44px; min-width:44px; min-height:44px;')
