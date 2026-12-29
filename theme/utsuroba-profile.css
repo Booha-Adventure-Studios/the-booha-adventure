@@ -1,0 +1,32 @@
+/* Utsuroba's memory archive: Kurobane's lantern and the lights that rise from it.
+   The page's own layout is in utsuroba-profile.html. */
+
+.topbar-switches { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.topbar-switches .jp-toggle, .hero h1 { white-space: nowrap; }
+.sound-toggle { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1.5px solid var(--line-2); background: var(--night-2); color: var(--mist); cursor: pointer; }
+.sound-toggle[aria-pressed="true"] { border-color: var(--lamp); color: var(--lamp); }
+.sound-toggle[aria-pressed="false"]::after { content: ''; position: absolute; width: 26px; height: 2.5px; border-radius: 2px; background: var(--stamp); transform: rotate(-45deg); }
+.sound-toggle:focus-visible { outline: 3px solid var(--lamp); outline-offset: 2px; }
+
+.ink { display: inline-block; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+
+/* The light sits over the lantern in the picture. */
+.hero-art { transition: box-shadow 1.2s; }
+.hero-art.is-lit { cursor: pointer; -webkit-tap-highlight-color: transparent; box-shadow: 0 0 0 6px var(--night-2), 0 0 0 8px #7d6637, 0 0 70px rgba(255,190,80,.5); }
+.lantern-light {
+  position: absolute; left: 35%; top: 53%; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(255,240,190,.95) 0, rgba(255,196,84,.75) 12%, rgba(255,150,40,.3) 34%, rgba(255,140,30,0) 68%);
+  opacity: 0; transition: opacity 1s;
+}
+.is-lit .lantern-light { opacity: 1; animation: lanternBreath 3.4s ease-in-out infinite; }
+@keyframes lanternBreath { 0%, 100% { opacity: 1; } 45% { opacity: .74; } 60% { opacity: .92; } 72% { opacity: .8; } }
+
+.ember, .paper-light { position: fixed; z-index: 60; pointer-events: none; }
+.ember { border-radius: 50%; background: #ffd98a; box-shadow: 0 0 10px 3px rgba(255,170,60,.8); }
+.paper-light {
+  border-radius: 34% 34% 26% 26%; border: 1px solid rgba(120,60,20,.55); border-width: 3px 1px;
+  background: radial-gradient(circle at 50% 70%, #fff3c4, #ffc65c 45%, #e8862e);
+  box-shadow: 0 0 26px 6px rgba(255,176,70,.55);
+}
+
+@media (prefers-reduced-motion: reduce) { .is-lit .lantern-light { animation: none; } }

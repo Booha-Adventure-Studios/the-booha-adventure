@@ -347,6 +347,7 @@
     }
   </style>
 <link rel="stylesheet" href="theme/profile-network.css">
+<link rel="stylesheet" href="theme/utsuroba-profile.css">
   <link rel="stylesheet" href="theme/medal-voice.css">
 </head>
 <body>
@@ -357,7 +358,10 @@
         <a class="back-link" id="utsuroba-profile-karasuki" href="karasuki.html?room=room_03" hidden aria-label="Enter Karasuki / カラスキーへ">Karasuki / カラスキーへ →</a>
       </div>
       <div class="case-label">UTSUROBA / MEMORY ARCHIVE<span class="jp"><br><ruby>記憶<rt>きおく</rt></ruby>の<ruby>保管<rt>ほかん</rt></ruby><ruby>場所<rt>ばしょ</rt></ruby></span></div>
-      <button type="button" class="jp-toggle" id="jp-toggle" aria-pressed="true" aria-label="Japanese help / にほんごの ヘルプ"><span class="dot" aria-hidden="true"></span>にほんご</button>
+      <div class="topbar-switches">
+        <button type="button" class="sound-toggle" id="sound-toggle" aria-pressed="true" aria-label="Sound / おと"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 18V6l10-2v11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.8" fill="currentColor"/><circle cx="16.5" cy="15.5" r="2.8" fill="currentColor"/></svg></button>
+        <button type="button" class="jp-toggle" id="jp-toggle" aria-pressed="true" aria-label="Japanese help / にほんごの ヘルプ"><span class="dot" aria-hidden="true"></span>にほんご</button>
+      </div>
     </div>
 
     <nav class="profile-network" aria-label="Output profiles">
@@ -420,7 +424,8 @@
 <script src="./js/ui/world-portals.js"></script>
 <script src="./js/ui/sound-day.js"></script>
 <script src="./js/ui/medal-voice.js"></script>
-<script>BoohaMedalVoice.setup({ look: 'utsuroba' });</script>
+<script src="./js/ui/utsuroba-lantern-sfx.js"></script>
+<script src="./js/ui/utsuroba-lantern.js"></script>
 
   <script>
     (() => {

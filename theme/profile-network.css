@@ -7,3 +7,7 @@
   .profile-network a { flex: 0 0 23%; max-width: none; }
   .pn-label small { letter-spacing: 0; white-space: nowrap; }
 }
+
+/* A locked world has no link to follow, but it can feel a tap and shake its
+   head (js/ui/world-portals.js). */
+.profile-network a.is-locked:not([href]) { pointer-events: auto; -webkit-tap-highlight-color: transparent; }

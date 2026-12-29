@@ -12,6 +12,7 @@ const WORLDS = [
   ['arcade', 'js/ui/arcade-counter.js', 'js/ui/arcade-counter-sfx.js', 'ArcadeCounterSFX', ['coin', 'motor', 'pop', 'prize', 'grab', 'show']],
   ['millersburg', 'js/ui/millersburg-notebook.js', 'js/ui/millersburg-notebook-sfx.js', 'MillersburgNotebookSFX', ['pluck', 'roll', 'stamp', 'tick', 'medal', 'show']],
   ['muenba', 'js/ui/muenba-fog.js', 'js/ui/muenba-fog-sfx.js', 'MuenbaFogSFX', ['show']],
+  ['utsuroba', 'js/ui/utsuroba-lantern.js', 'js/ui/utsuroba-lantern-sfx.js', 'UtsurobaLanternSFX', ['show']],
   ['grimmerglen', 'js/ui/grimmerglen-garden.js', 'js/ui/grimmerglen-garden-sfx.js', 'GlenGardenSFX', ['show']]
 ];
 
@@ -60,6 +61,13 @@ for (const [world, pageJs, sfxJs, name, allowed] of WORLDS) {
   assert.strictEqual(b.count(SFX.show), 0, `${world}: the switch turns it off`);
 }
 
+// Utsuroba's lantern: lit by the show, still lit when the page is opened again.
+const lantern = read('js/ui/utsuroba-lantern.js'), archive = read('utsuroba-profile.html');
+assert(/heard\('show:utsuroba'\)\) art\.classList\.add\('is-lit'\)/.test(lantern), 'the lantern stays lit all day');
+assert(/\(\) => !sheet\.hidden\)/.test(lantern) && archive.includes('id="memory-sheet"'), 'the show waits while a memory is open');
+assert(/prefers-reduced-motion/.test(lantern) && !/BoohaSaveFile|localStorage/.test(lantern), 'calm for reduced motion, and never writes to the save');
+['theme/utsuroba-profile.css', 'js/ui/utsuroba-lantern.js', 'js/ui/utsuroba-lantern-sfx.js'].forEach(f => assert(archive.includes(f) && read('sw.js').includes(`\${BASE}/${f}`), `${f} is on the page and works offline`));
+
 // ── Once per student per day ───────────────────────────────────────────
 const b = browser(), day = () => b.win.BoohaSoundDay;
 let shows = 0, busy = false, on = true, awake = false;
@@ -88,9 +96,10 @@ assert(!/save|Save\(/.test(read('js/ui/sound-day.js').replace(/\/\*[\s\S]*?\*\//
 // ── The Log and the Adventure page ─────────────────────────────────────
 for (const file of ['profile-game', 'adventure-log', 'adventure-collection', 'karasuki-binder', 'world-portals'])
   assert(!/tapSfx|TapSfx|UtsuSfx|createOscillator|SFX/.test(read(`js/ui/${file}.js`)), `${file}: taps are silent`);
+assert(/a\.is-locked:not\(\[href\]\) \{ pointer-events: auto;/.test(read('theme/profile-network.css')), 'a locked world feels a real finger');
 const closet = read('js/ui/adventure-game.js'), adventure = read('adventure-profile.html');
 assert.deepStrictEqual(Array.from(closet.matchAll(/taps\.play\('(\w+)'\)/g), m => m[1]), ['equip'], 'the closet has one sound');
 assert(/!day\.heard\('skin'\) && taps\.play\('equip'\)\) day\.mark\('skin'\)/.test(closet), 'once a day, and not used up in silence');
 assert(adventure.indexOf('js/ui/sound-day.js') > 0 && !adventure.includes('utsu-sfx.js') && !read('profile.html').includes('tap-sfx.js'), 'pages load only the sounds they use');
 
-console.log('PASS quiet taps: four worlds, one show a day each; Log and Adventure silent');
+console.log('PASS quiet taps: five worlds, one show a day each; Log and Adventure silent');
