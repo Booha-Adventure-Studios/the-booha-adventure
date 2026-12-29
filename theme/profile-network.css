@@ -1,12 +1,60 @@
 /* The profile menu, shared by every profile page: load it after the page's own
    styles. Seven profiles do not fit in one row on a phone, so it takes two. */
-.pn-orb.millersburg { background: radial-gradient(circle at 50% 40%, #a8541f, #2a1408 78%); border-color: #8a4a22; }
-.pn-orb.arcade { background: radial-gradient(circle at 50% 40%, #a03a9c, #1f0a3a 78%); border-color: #8f3f95; }
+
+/* One set: a glowing ring in each world's own color, with that world's treasure
+   popping out over the top. The rings are drawn here so they always match; the
+   pictures hold only the object, on a clear background. */
+.pn-orb.log { --ring: #ffc94d; --deep: #6b4312; }
+.pn-orb.adventure { --ring: #ff6fc8; --deep: #6a1c5c; }
+.pn-orb.arcade { --ring: #35dcff; --deep: #42209a; }
+.pn-orb.utsuroba { --ring: #6ea8ff; --deep: #173a66; }
+.pn-orb.muenba { --ring: #55f29a; --deep: #0f4f30; }
+.pn-orb.grimmerglen { --ring: #ff9fd2; --deep: #7d52c4; }
+.pn-orb.millersburg { --ring: #ff9d3b; --deep: #7a3410; }
+.profile-network .pn-orb {
+  position: relative; box-sizing: border-box; width: 56px; height: 56px; margin-top: 7px;
+  border: 4px solid var(--ring);
+  background: radial-gradient(circle at 50% 30%, var(--ring) -30%, var(--deep) 58%, #120a1c 125%);
+  box-shadow: 0 0 10px -1px var(--ring), inset 0 -5px 9px rgba(0, 0, 0, .4);
+}
+.profile-network .pn-orb img {
+  position: absolute; left: 50%; bottom: 1px; width: 54px; height: 54px; object-fit: contain;
+  transform: translateX(-50%); filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .55));
+}
+/* Until the new logos arrive: these two old pictures are already round. */
+.profile-network .pn-orb img[src*="portal-log"],
+.profile-network .pn-orb img[src*="portal-grimmerglen"] { bottom: 0; width: 48px; height: 48px; filter: none; }
+
+/* English first and easy to read: "Adventure", not a tiny "ADVENTURE". */
+.profile-network .pn-label { display: flex; flex-direction: column; align-items: center; overflow-wrap: normal; white-space: nowrap; font-size: 11px; }
+.profile-network .pn-label small {
+  order: -1; display: block; font-family: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', sans-serif;
+  font-size: 13px; font-weight: 900; line-height: 1.3; letter-spacing: 0; color: inherit; text-transform: lowercase;
+}
+.profile-network .pn-label small::first-letter { text-transform: uppercase; }
+
+.profile-network a:hover .pn-orb { box-shadow: 0 0 18px var(--ring), inset 0 -5px 9px rgba(0, 0, 0, .4); }
+.profile-network a[aria-current="page"] .pn-orb {
+  border-color: var(--ring); animation: pnGlow 2.6s ease-in-out infinite;
+  box-shadow: 0 0 0 3px currentColor, 0 0 20px 3px var(--ring), inset 0 -5px 9px rgba(0, 0, 0, .4);
+}
+@keyframes pnGlow { 50% { box-shadow: 0 0 0 3px currentColor, 0 0 30px 7px var(--ring), inset 0 -5px 9px rgba(0, 0, 0, .4); } }
+@media (prefers-reduced-motion: reduce) { .profile-network a[aria-current="page"] .pn-orb { animation: none; } }
+
+/* Locked: a mystery shadow in a quiet ring of the same color. */
+.profile-network a.is-locked .pn-orb,
+.profile-network a.is-locked:hover .pn-orb {
+  border: 4px dashed var(--ring); border-color: color-mix(in srgb, var(--ring) 55%, #4a4058);
+  background: radial-gradient(circle at 50% 35%, var(--deep), #120a1c 120%); box-shadow: none;
+}
+.profile-network a.is-locked .pn-orb img { filter: brightness(0); opacity: .7; }
+
 @media (max-width: 480px) {
   .profile-network { flex-wrap: wrap; row-gap: 12px; }
   .profile-network a { flex: 0 0 23%; max-width: none; }
-  .pn-label small { letter-spacing: 0; white-space: nowrap; }
+  .profile-network .pn-label small { font-size: 12px; }
 }
+@media (max-width: 350px) { .profile-network .pn-label small { font-size: 11px; } }
 
 /* A locked world has no link to follow, but it can feel a tap and shake its
    head (js/ui/world-portals.js). */
