@@ -37,14 +37,14 @@ function run({ curr = 'br', unlocked = [], scores = {}, meta = {}, wanderers = {
 }
 const item = (res, id) => res.items.find(t => t.id === id);
 
-/* ── fresh student: five visible groups, no secrets, nothing earned ── */
+/* ── fresh student: six visible groups, no secrets, nothing earned ── */
 {
   const { res } = run();
-  assert.deepStrictEqual(Array.from(res.groups.map(g => g.id)), ['journey', 'curriculum', 'muenba', 'grimmerglen', 'millersburg'],
-    'a new student sees Journey, Curriculum, Muenba, Grimmerglen and Millersburg; Secret stays hidden');
+  assert.deepStrictEqual(Array.from(res.groups.map(g => g.id)), ['journey', 'curriculum', 'muenba', 'grimmerglen', 'millersburg', 'arcade'],
+    'a new student sees Journey, Curriculum, Muenba, Grimmerglen, Millersburg and the Arcade; Secret stays hidden');
   assert.strictEqual(res.earned, 0, 'nothing is grandfathered; a new save starts at zero');
   assert(!item(res, 'juku_scholar'), 'Juku Scholar is shown only to Juku students');
-  assert(res.shown >= 21 && res.shown <= 23, `a curated case of about 22 trophies (got ${res.shown})`);
+  assert(res.shown >= 28 && res.shown <= 30, `a curated case of about 29 trophies (got ${res.shown})`);
   const champ = item(res, 'champion');
   assert.strictEqual(champ.img, 'medal-br-champion.webp', 'Champion follows the student curriculum');
   assert.strictEqual(champ.dots.length, 9, 'Champion carries a 9-dot game row');

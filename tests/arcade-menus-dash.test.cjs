@@ -158,7 +158,7 @@ assert.ok(g.ids.over.classList.contains('is-best'));
 
 // Exit goes back to where the player came from.
 g.step(20); g.ids.overExitBtn.click();
-assert.equal(g.window.location.href, '../adventure-profile.html#arcade');
+assert.equal(g.window.location.href, '../arcade-profile.html');
 g = open({ search: '?from=karasuki', score: { highScore: 1200, attempts: 3 } });
 assert.match(g.ids.startStats.textContent, /1,200BEST.*3RUNS/);
 g.ids.startExitBtn.click();

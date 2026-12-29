@@ -107,6 +107,6 @@ function open({ wave = 0, week = true, referrer = '' } = {}) {
   g.click('startBtn'); g.run('setPaused(true)'); g.click('restartBtn'); assert.deepEqual([...g.box.runs], [false, false]); assert.equal(g.showing(), null);
   g = open({ week: false, referrer: 'https://x/adventure-profile.html' });
   g.run('started=true; setPaused(true)'); g.click('resumeBtn'); assert.equal(g.box.location.reloads, 1); assert.ok(g.run('paused'));
-  g.click('startExitBtn'); assert.equal(g.box.went[0], 'adventure-profile.html#arcade', 'back to where the player came from');
+  g.click('startExitBtn'); assert.equal(g.box.went[0], 'arcade-profile.html', 'back to where the player came from');
 }
 console.log('Arcade menus test passed: Feed, Destruction and Invaders');

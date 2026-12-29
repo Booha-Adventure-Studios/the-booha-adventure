@@ -51,7 +51,7 @@ assert.strictEqual(town({ weekStreak: 4 }).S.read().bestStreak, 4, 'a save from 
 }
 
 /* ── every profile links to it, with the shared menu styles ── */
-const PAGES = ['profile', 'adventure-profile', 'utsuroba-profile', 'muenba-profile', 'grimmerglen-profile', 'millersburg-profile'];
+const PAGES = ['profile', 'adventure-profile', 'utsuroba-profile', 'muenba-profile', 'grimmerglen-profile', 'millersburg-profile', 'arcade-profile'];
 PAGES.forEach(p => {
   const html = read(`${p}.html`);
   assert(html.includes('href="millersburg-profile.html"') && html.includes('portal-millersburg.webp'), `${p} links to October's notebook`);

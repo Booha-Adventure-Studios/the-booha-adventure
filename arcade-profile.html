@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en" translate="no">
+<head>
+<link rel="icon" type="image/png" href="/the-booha-adventure/icons/icon-192.png">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="google" content="notranslate">
+  <title>Arcade — Booha's Prize Counter</title>
+  <link rel="manifest" href="/the-booha-adventure/manifest.json">
+  <meta name="theme-color" content="#120722">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Booha Adventure">
+  <link rel="apple-touch-icon" href="/the-booha-adventure/icons/icon-512.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+  <script>
+    // Japanese help is shared with the other world profiles: one choice per device.
+    try { if (localStorage.getItem('booha_utsu_jp') === '0') document.documentElement.classList.add('jp-off'); } catch (_) {}
+  </script>
+  <!-- Arcade profile: Booha's prize counter. Drawn by js/ui/arcade-counter.js,
+       the machines by js/ui/bonus-games.js. -->
+  <link rel="stylesheet" href="theme/arcade-profile.css">
+  <link rel="stylesheet" href="theme/profile-network.css">
+</head>
+<body>
+  <main class="page">
+    <div class="topbar">
+      <a class="btn" href="maze.html">Maze<span class="jp" lang="ja"> · めいろ</span> →</a>
+      <div class="topbar-side">
+        <button type="button" class="btn switch" id="sound-toggle" aria-pressed="true" aria-label="Sound / おと"><i aria-hidden="true"></i><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 18V6l10-2v11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.8" fill="currentColor"/><circle cx="16.5" cy="15.5" r="2.8" fill="currentColor"/></svg></button>
+        <button type="button" class="btn switch" id="jp-toggle" aria-pressed="true" aria-label="Japanese help / にほんごの ヘルプ"><i aria-hidden="true"></i>にほんご</button>
+      </div>
+    </div>
+
+    <nav class="profile-network" aria-label="Output profiles">
+      <a href="profile.html"><span class="pn-orb log"><img src="assets/img/profile/portal-log.webp" alt="" width="44" height="44"></span><span class="pn-label">ログ<small>LOG</small></span></a>
+      <a href="adventure-profile.html"><span class="pn-orb adventure"><img src="assets/img/profile/portal-adventure.webp" alt="" width="36" height="36"></span><span class="pn-label">ぼうけん<small>ADVENTURE</small></span></a>
+      <a href="arcade-profile.html" aria-current="page"><span class="pn-orb arcade"><img src="assets/img/profile/portal-arcade.webp" alt="" width="40" height="40"></span><span class="pn-label">アーケード<small>ARCADE</small></span></a>
+      <a href="utsuroba-profile.html" id="pnet-utsuroba" class="is-locked" aria-disabled="true" data-label="UTSUROBA"><span class="pn-orb utsuroba"><img src="assets/img/profile/portal-utsuroba.webp" alt="" width="36" height="42"></span><span class="pn-label">うつろば<small>UTSUROBA</small></span></a>
+      <a href="muenba-profile.html" id="pnet-muenba" class="is-locked" aria-disabled="true" data-label="MUENBA"><span class="pn-orb muenba"><img src="assets/img/profile/portal-muenba.webp" alt="" width="36" height="44"></span><span class="pn-label">むえんば<small>MUENBA</small></span></a>
+      <a href="grimmerglen-profile.html" id="pnet-grimmerglen" class="is-locked" aria-disabled="true" data-label="GRIMMERGLEN"><span class="pn-orb grimmerglen"><img src="assets/img/profile/portal-grimmerglen-tree.webp" alt="" width="46" height="46" style="border-radius:50%"></span><span class="pn-label">グリマー<small>GRIMMERGLEN</small></span></a>
+      <a href="millersburg-profile.html" id="pnet-millersburg" class="is-locked" aria-disabled="true" data-label="MILLERSBURG"><span class="pn-orb millersburg"><img src="assets/img/profile/portal-millersburg.webp" alt="" width="40" height="40"></span><span class="pn-label">ミラーズ<small>MILLERSBURG</small></span></a>
+    </nav>
+
+    <section class="shop" aria-labelledby="page-title">
+      <h1 id="page-title" class="sign" aria-label="Arcade"><span id="sign" aria-hidden="true"></span></h1>
+      <p class="arcade-status" id="arcade-status" aria-live="polite"></p>
+      <div class="keeper">
+        <button type="button" class="booha" id="booha" aria-label="Talk to Booha / ブーハーと はなす"><img src="assets/feed/boo-win.webp" alt="" decoding="async"></button>
+        <p class="bubble" id="booha-says" aria-live="polite"></p>
+      </div>
+      <div class="case">
+        <div class="case-head"><h2>Prize counter<span class="jp-line jp" lang="ja">けいひん カウンター</span></h2><span class="case-num" id="prize-count"></span></div>
+        <div class="prizes" id="prizes"></div>
+        <p class="tip" id="prize-tip" aria-live="polite">Tap a prize to see how to win it.<span class="jp-line jp" lang="ja">けいひんを タップすると、とりかたが わかるよ。</span></p>
+      </div>
+    </section>
+
+    <section class="claw-box" aria-labelledby="claw-title">
+      <h2 id="claw-title">Challenge claw<span class="jp-line jp" lang="ja">チャレンジ クレーン</span></h2>
+      <div class="claw-glass" id="claw-glass" aria-hidden="true">
+        <div class="claw" id="claw"><b></b><svg viewBox="0 0 80 60" width="80" height="60"><path class="arm-l" d="M36 8 14 26l8 26"/><path class="arm-r" d="M44 8l22 18-8 26"/><rect x="28" y="0" width="24" height="14" rx="5"/></svg><i id="claw-ball" hidden></i></div>
+        <div class="claw-pile" id="claw-pile"></div>
+      </div>
+      <div class="claw-panel">
+        <button type="button" class="btn grab" id="claw-go">GRAB!<span class="jp" lang="ja">つかむ</span></button>
+        <div class="claw-card" id="claw-card" aria-live="polite"><p>What will you do next? Let the claw choose.<span class="jp-line jp" lang="ja">つぎは なにを する？ クレーンに きいてみよう。</span></p></div>
+      </div>
+    </section>
+
+    <section class="floor" aria-labelledby="floor-title">
+      <h2 id="floor-title">Best scores<span class="jp-line jp" lang="ja">さいこう きろく</span></h2>
+      <p class="bonus-games-requirement" id="bonus-games-requirement" role="note">
+        <span class="bonus-games-requirement-en">To open the arcade: at least 2 stars on each of the 9 Maze games this week, all 3 Blitz, and today’s Daily Check. Then it stays open until Sunday.</span>
+        <span class="bonus-games-requirement-jp jp" lang="ja"><ruby>今週<rt>こんしゅう</rt></ruby>、<ruby>迷路<rt>めいろ</rt></ruby>の9つのゲームで、それぞれ<ruby>星<rt>ほし</rt></ruby>を2つ<ruby>以上<rt>いじょう</rt></ruby><ruby>集<rt>あつ</rt></ruby>めて、Blitzを3つと、<ruby>今日<rt>きょう</rt></ruby>のデイリーチェックを<ruby>終<rt>お</rt></ruby>えると、アーケードが<ruby>開<rt>ひら</rt></ruby>きます。<ruby>日曜日<rt>にちようび</rt></ruby>まで<ruby>開<rt>ひら</rt></ruby>いています。</span>
+      </p>
+      <div class="arcade-progress" id="arcade-progress">
+        <span class="arcade-progress-bar"><span class="arcade-progress-fill"></span></span>
+        <span class="arcade-progress-text"></span>
+      </div>
+      <div class="games-grid" id="games-grid"></div>
+    </section>
+
+    <p class="sign-off">Your scores stay lit, even when the arcade is closed.<span class="jp-line jp" lang="ja">アーケードが おやすみでも、きろくは きえないよ。</span></p>
+  </main>
+  <div id="bits" class="bits" aria-hidden="true"></div>
+
+  <script src="./js/token.js"></script>
+  <script src="./js/calendar.js"></script>
+  <script src="./js/core/adventure-core.js"></script>
+  <script src="./js/core/save-file.js"></script>
+  <script src="./js/core/week-rules.js"></script>
+  <script src="./js/sync-client.js"></script>
+  <script src="./js/core/game-registry.js"></script>
+  <script src="./js/core/score-system.js"></script>
+  <script src="./js/core/unlock-system.js"></script>
+  <script src="./js/core/profile-art.js"></script>
+  <script src="./js/core/trophy-case.js"></script>
+  <script src="./js/booha-sfx.js"></script>
+  <script src="./js/ui/world-portals.js"></script>
+  <script src="./js/ui/bonus-games.js"></script>
+  <script src="./js/ui/arcade-counter-sfx.js"></script>
+  <script src="./js/ui/arcade-counter.js"></script>
+  <script>
+    // The other worlds open with the weekly gate, as on every profile page.
+    ['pnet-utsuroba', 'pnet-muenba', 'pnet-grimmerglen'].forEach(function (id) {
+      BoohaPortals.watch(id, function () { return window.BoohaUnlockSystem && BoohaUnlockSystem.isWeeklyWorldGateOpen(); });
+    });
+  </script>
+  <script src="./js/core/sw-register.js"></script>
+</body>
+</html>

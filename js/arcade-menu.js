@@ -52,11 +52,11 @@
     }));
   }
 
-  // Where Exit leads: back to the profile's arcade if the player came from
-  // there, otherwise to the game's own room in Karasuki.
+  // Where Exit leads: back to the arcade's profile if the player came from
+  // a profile, otherwise to the game's own room in Karasuki.
   function exit(room) {
-    return /\/adventure-profile\.html/.test(document.referrer || '')
-      ? { url: 'adventure-profile.html#arcade', jp: 'プロフィールに もどる' }
+    return /\/(arcade|adventure)-profile(\.html)?/.test(document.referrer || '')
+      ? { url: 'arcade-profile.html', jp: 'アーケードに もどる' }
       : { url: 'karasuki.html?room=' + room, jp: 'カラスキーに もどる' };
   }
 

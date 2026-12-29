@@ -37,11 +37,35 @@ window.BoohaTrophies = (function () {
     { id: 'muenba',      en: 'MUENBA',      jp: 'ムエンバ' },
     { id: 'grimmerglen', en: 'GRIMMERGLEN', jp: 'グリマーグレン' },
     { id: 'millersburg', en: 'MILLERSBURG', jp: 'ミラーズバーグ' },
+    { id: 'arcade',      en: 'ARCADE',      jp: 'アーケード' },
     { id: 'secret',      en: 'SECRET',      jp: 'ひみつ' },
   ];
 
   // Tier names for laddered trophies (index = tier reached - 1).
   var TIER_NAMES = ['bronze', 'silver', 'gold', 'legend'];
+
+  /* ── the arcade's own records, read once for the medals and the cabinets ── */
+  var ARCADE_GAMES = ['booha_invaders', 'booha_blocks', 'feed_booha', 'booha_destruction', 'booha_dash', 'akiya'];
+  function arcadeRecords(save) {
+    var obj = function (v) { return v && typeof v === 'object' ? v : {}; };
+    var whole = function (v, max) { return Math.min(max || Infinity, Math.max(0, Math.floor(Number(v)) || 0)); };
+    var data = obj(save), pages = obj(data.pageState), scores = obj(data.scores);
+    var entry = function (id) { return obj(scores['bonus:' + id]); };
+    var levels = obj(obj(data.stats).feed_booha).completedLevels;
+    var charms = obj(obj(data.akiya).charms);
+    // Destruction was rebuilt with new levels (save version 3). An older high
+    // score is wiped when the game next opens, so it must not earn anything.
+    var smash = obj(pages.booha_destruction);
+    return {
+      wave: whole(obj(pages.booha_invaders).bestWave),
+      lines: whole(entry('booha_blocks').totalLines),
+      candy: Array.isArray(levels) ? Math.min(30, new Set(levels.map(Number).filter(Number.isFinite)).size) : 0,
+      stars: Number(smash.version) >= 3 ? whole(Number(entry('booha_destruction').highScore) / 1000, 90) : 0,
+      dash: whole(entry('booha_dash').highScore),
+      charms: Object.keys(charms).filter(function (id) { return charms[id] && Number(charms[id].n) > 0; }).length,
+      played: ARCADE_GAMES.filter(function (id) { return Number(entry(id).attempts) > 0; }).length,
+    };
+  }
 
   /* ── context: everything the rules read, gathered once ─────────────── */
   function context(curr) {
@@ -82,6 +106,7 @@ window.BoohaTrophies = (function () {
     var town = save.millersburg && typeof save.millersburg === 'object' ? save.millersburg : {};
     var townCount = function (key) { return Math.max(0, Math.floor(Number(town[key]) || 0)); };
     return {
+      arcade: arcadeRecords(save),
       town: {
         dawns: townCount('dawns'), bestKills: townCount('bestKills'), perfects: townCount('perfects'),
         weeksCleared: townCount('weeksCleared'), bestStreak: Math.max(townCount('bestStreak'), townCount('weekStreak')),
@@ -195,6 +220,29 @@ window.BoohaTrophies = (function () {
       how: 'Clear the town 2 / 4 / 8 weeks in a row', howJp: '2・4・8しゅう つづけて まちを クリア',
       rule: function (ctx) { return ladder(ctx.town.bestStreak, [2, 4, 8]); } },
 
+    // ARCADE (each game keeps these records for good)
+    { id: 'arcade:explorer', group: 'arcade', img: 'medal-arcade-explorer.webp', en: 'Arcade Explorer', jp: 'アーケード たんけんか',
+      how: 'Finish a game on 3 / 6 machines', howJp: '3つ・6つの ゲームを さいごまで あそぼう',
+      rule: function (ctx) { return ladder(ctx.arcade.played, [3, 6]); } },
+    { id: 'arcade:invaders', group: 'arcade', img: 'medal-arcade-invaders.webp', en: 'Bug Buster', jp: 'むしバスター',
+      how: 'Reach wave 5 / 10 / 20 in Invaders', howJp: 'インベーダーズで ウェーブ 5・10・20まで いこう',
+      rule: function (ctx) { return ladder(ctx.arcade.wave, [5, 10, 20]); } },
+    { id: 'arcade:blocks', group: 'arcade', img: 'medal-arcade-blocks.webp', en: 'Block Builder', jp: 'ブロック めいじん',
+      how: 'Clear 50 / 200 / 500 / 1000 lines in Blocks', howJp: 'ブロックで ぜんぶで 50・200・500・1000れつ けそう',
+      rule: function (ctx) { return ladder(ctx.arcade.lines, [50, 200, 500, 1000]); } },
+    { id: 'arcade:feed', group: 'arcade', img: 'medal-arcade-feed.webp', en: 'Candy Chef', jp: 'キャンディ シェフ',
+      how: 'Clear 6 / 15 / 30 levels in Feed Booha', howJp: 'キャンディを あげようで 6・15・30レベル クリア',
+      rule: function (ctx) { return ladder(ctx.arcade.candy, [6, 15, 30]); } },
+    { id: 'arcade:destruction', group: 'arcade', img: 'medal-arcade-destruction.webp', en: 'Wrecking Booha', jp: 'ドッカン ブーハー',
+      how: 'Collect 10 / 45 / 90 stars in Destruction', howJp: 'デストラクションで ★を 10・45・90こ あつめよう',
+      rule: function (ctx) { return ladder(ctx.arcade.stars, [10, 45, 90]); } },
+    { id: 'arcade:dash', group: 'arcade', img: 'medal-arcade-dash.webp', en: 'Night Runner', jp: 'よるの ランナー',
+      how: 'Score 5,000 / 25,000 / 75,000 in Dash', howJp: 'ダッシュで 5000・25000・75000てん とろう',
+      rule: function (ctx) { return ladder(ctx.arcade.dash, [5000, 25000, 75000]); } },
+    { id: 'arcade:akiya', group: 'arcade', img: 'medal-arcade-akiya.webp', en: 'Charm Collector', jp: 'おまもり コレクター',
+      how: 'Bring 1 / 6 / 12 different charms out of the Akiya', howJp: 'あきやから ちがう おまもりを 1・6・12こ もちかえろう',
+      rule: function (ctx) { return ladder(ctx.arcade.charms, [1, 6, 12]); } },
+
     // SECRET — hidden until earned (they need other curricula)
     { id: 'three_courses', group: 'secret', secret: true, img: 'medal-curriculum.webp', en: 'Three Courses', jp: 'みっつの コース',
       how: 'Clear a game in all 3 curricula', howJp: '3つの コースで ゲームを クリア',
@@ -265,5 +313,5 @@ window.BoohaTrophies = (function () {
     } catch (_) { return false; }
   }
 
-  return { evaluate: evaluate, recordWorldVisit: recordWorldVisit, GROUPS: GROUPS, DEFS: DEFS, WORLDS: WORLDS, LANES: LANES };
+  return { evaluate: evaluate, arcadeRecords: arcadeRecords, recordWorldVisit: recordWorldVisit, GROUPS: GROUPS, DEFS: DEFS, WORLDS: WORLDS, LANES: LANES };
 })();

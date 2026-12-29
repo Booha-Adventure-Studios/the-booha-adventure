@@ -70,6 +70,7 @@ maze.html               Adventure maze and world navigation
 game.html               Shared host for the nine curriculum games and Bonus Games
 profile.html            Student profile: trail, medals, tokens, records
 millersburg-profile.html  October's notebook: Millersburg records and medals
+arcade-profile.html     Booha's prize counter: arcade games, best scores and medals
 curriculum/             Curriculum hubs (games and study menus per course)
 content/                Weekly lesson decks and story content
 games/                  Game engines (nine curriculum games + Bonus Games)

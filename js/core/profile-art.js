@@ -14,7 +14,7 @@
   'use strict';
 
   // 2026-12-29: the five Millersburg medals were added.
-  const ART_REV = '2026-12-29';
+  const ART_REV = '2026-12-29c';
   const DIR = 'assets/img/profile/';
 
   /** url('medal-warm-up.webp') → 'assets/img/profile/medal-warm-up.webp?v=2026-10-24'

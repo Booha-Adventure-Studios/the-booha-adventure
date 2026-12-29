@@ -37,8 +37,8 @@ assert.match(adventure, /Save &amp; Memory/, 'the adventure profile should retai
 assert.match(adventure, /id="wanderer-grid"/, 'the adventure profile should mount the wanderer collection');
 assert.match(adventure, /id="wanderer-count"/, 'the adventure profile should show the permanent wanderer count');
 assert.match(adventure, /js\/ui\/adventure-collection\.js/, 'the adventure profile should load the collection renderer');
-assert.match(adventure, /id="games-grid"/, 'the adventure profile should mount the Bonus Games shelf');
-assert.match(adventure, /js\/ui\/bonus-games\.js/, 'the adventure profile should load the shared Bonus Games renderer');
+assert.match(adventure, /class="arcade-door" href="arcade-profile\.html"/, 'the adventure profile should have a door to the arcade');
+assert.match(adventure, /js\/ui\/bonus-games\.js/, 'the adventure profile should load the script behind its OPEN / LOCKED sign');
 assert.match(adventureLog, /RECORDED`/, 'the weekly log should call activity recorded');
 assert.match(adventureLog, /FULLY LOGGED/, 'past weeks should describe full records, not a yearly completion path');
 assert.match(adventureLog, /alog-curr-switcher/, 'the weekly curriculum selector should have a clear container');

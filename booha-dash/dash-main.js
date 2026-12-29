@@ -22,8 +22,8 @@
   const practice = params.has('door') || params.has('week');
   const fromKarasuki = params.get('from') === 'karasuki';
   // Return to the entrance if that was the entry point; otherwise open
-  // the profile at its arcade.
-  const EXIT = fromKarasuki ? '../karasuki.html?room=room_11' : '../adventure-profile.html#arcade';
+  // the arcade's profile.
+  const EXIT = fromKarasuki ? '../karasuki.html?room=room_11' : '../arcade-profile.html';
   const menu = window.BoohaDashMenu.createMenu({ play, resume, restart: () => sure('restart', play), exit: () => sure('exit', leave), mute: toggleMute });
   let run = null;
   let last = 0;

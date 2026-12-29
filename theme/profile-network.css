@@ -1,7 +1,9 @@
 /* The profile menu, shared by every profile page: load it after the page's own
-   styles. Six profiles do not fit in one row on a phone, so it takes two. */
+   styles. Seven profiles do not fit in one row on a phone, so it takes two. */
 .pn-orb.millersburg { background: radial-gradient(circle at 50% 40%, #a8541f, #2a1408 78%); border-color: #8a4a22; }
+.pn-orb.arcade { background: radial-gradient(circle at 50% 40%, #a03a9c, #1f0a3a 78%); border-color: #8f3f95; }
 @media (max-width: 480px) {
   .profile-network { flex-wrap: wrap; row-gap: 12px; }
-  .profile-network a { flex: 0 0 31%; max-width: none; }
+  .profile-network a { flex: 0 0 23%; max-width: none; }
+  .pn-label small { letter-spacing: 0; white-space: nowrap; }
 }

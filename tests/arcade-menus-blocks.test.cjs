@@ -179,7 +179,7 @@ function open({ storage = {}, entry = {}, referrer = '' } = {}) {
   g.click('recordsBackBtn');
   assert.equal(g.showing(), 'overScreen');
   g.click('overExitBtn');
-  assert.equal(g.box.location.href, 'adventure-profile.html#arcade', 'back to where the player came from');
+  assert.equal(g.box.location.href, 'arcade-profile.html', 'back to where the player came from');
 
   g = open({ entry: { highScore: 200, attempts: 1, recentRuns: [{ score: 200, lines: 2, level: 1, time: 65000 }] } });
   g.click('homeRecordsBtn');

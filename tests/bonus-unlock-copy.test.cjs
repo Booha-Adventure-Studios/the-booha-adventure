@@ -10,7 +10,8 @@ const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
 
 const unlock = read('js/core/unlock-system.js');
 const utsuroba = read('js/utsuroba.js');
-const profile = read('adventure-profile.html');
+const profile = read('arcade-profile.html');   // the shelf moved here from the Adventure profile (Dec 2026)
+const profileCss = read('theme/arcade-profile.css');
 
 assert.match(unlock, /BoohaWeekRules\.openArcade\(\)/, 'the arcade rule lives in js/core/week-rules.js (tests/week-rules.test.cjs)');
 const wholeRule = /2 stars on each of the 9 Maze games[^']*all 3 Blitz, and today’s Daily Check/;
@@ -22,9 +23,9 @@ assert.match(utsuroba, /akiya-pop-copy\{[^}]*overflow-wrap:anywhere/,
 assert(profile.includes('id="bonus-games-requirement"'),
   'bonus-game shelf must show the shared unlock requirement');
 assert.match(profile, wholeRule, 'the arcade shelf must explain all three parts');
-assert.match(profile, /\.bonus-games-requirement\s*\{[\s\S]*?overflow-wrap:anywhere[\s\S]*?text-wrap:pretty/,
+assert.match(profileCss, /\.bonus-games-requirement\s*\{[^}]*overflow-wrap:\s*anywhere[^}]*text-wrap:\s*pretty/,
   'bonus-game requirement copy must have responsive wrapping rules');
-assert(!profile.includes('.bonus-games-requirement{white-space:nowrap'),
+assert(!/\.bonus-games-requirement\s*\{[^}]*white-space:\s*nowrap/.test(profileCss),
   'bonus-game requirement must not force an unwrappable line');
 
 // Naming (2026-10-22): the 9-game ★★ unlock is the Arcade; "Bonus Games" now
