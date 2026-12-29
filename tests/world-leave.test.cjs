@@ -19,8 +19,8 @@ class El {
 }
 let now = 1000; const heard = [], made = [], doc = new El();
 Object.assign(doc, { head: new El(), body: new El(), activeElement: new El(), createElement: () => { const e = new El(); made.push(e); return e; } });
-const loaded = [];
-const w = { document: doc, Image: class { set src(v) { loaded.push(v); } }, performance: { now: () => now }, setTimeout: () => 1, clearTimeout() {},
+const loaded = [], later = [];
+const w = { document: doc, Image: class { set src(v) { loaded.push(v); } }, performance: { now: () => now }, setTimeout: (f, ms) => { later.push([ms, f]); return 1; }, clearTimeout() {},
   UtsuSfx: Object.fromEntries(['popupOpen', 'popupClose', 'buttonPress'].map(n => [n, () => heard.push(n)])) };
 w.window = w; vm.createContext(w);
 vm.runInContext(read('js/ui/world-leave.js'), w); vm.runInContext(read('js/utsuroba-echoes.js'), w);
@@ -38,7 +38,12 @@ now += 500; button('.lv-no').fire('click'); assert.deepStrictEqual([gone, stayed
 assert.ok(!L.ready(true), 'after Stay it does not open again under him'); assert.ok(!L.ready(false)); assert.ok(L.ready(true), 'he stepped off and came back');
 L.open('utsuroba', options); now += 500; doc.fire('keydown', { key: 'Escape' }); assert.strictEqual(stayed, 2, 'Escape stays');
 L.open('muenba', options); now += 500; button('.lv-back').fire('click'); assert.strictEqual(stayed, 3, 'a tap on the dark stays');
-L.open('grimmerglen', options); now += 500; button('.lv-yes').fire('click'); button('.lv-yes').fire('click'); assert.deepStrictEqual([gone, stayed, L.isOpen()], [1, 3, false], 'Yes goes, once');
+L.open('grimmerglen', options); now += 500; button('.lv-yes').fire('click'); button('.lv-yes').fire('click');
+assert.deepStrictEqual([gone, L.isOpen()], [0, true], 'the little lights float up first, and the world still waits');
+assert.ok(/lv-last/.test(button('.lv-bits').innerHTML) && pop().className.includes('is-going'));
+later.sort((a, b) => a[0] - b[0]).splice(0).forEach(([, f]) => f());
+assert.deepStrictEqual([gone, stayed, L.isOpen()], [1, 3, false], 'Yes goes, once');
+assert.ok(!/scale\(4|lvNear/.test(read('js/ui/world-leave.js')), 'and nothing zooms into the picture');
 assert.deepStrictEqual(heard, ['popupOpen', 'popupClose', 'popupOpen', 'popupClose', 'popupOpen', 'popupClose', 'popupOpen', 'buttonPress']);
 
 /* every world has its own, with its pictures, and loads it first */

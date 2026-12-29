@@ -49,7 +49,8 @@ const SESSION = {
     // World -> profile -> world round trip (js/core/world-return.js).
     'booha_world_profile_return'],
   // This tab found Karasuki slow, so it starts light next time (no student data).
-  device: ['booha_karasuki_slow'],
+  // The rest of a medal's voice on this iPad goes on after a reload (js/ui/medal-voice.js).
+  device: ['booha_karasuki_slow', 'booha_medal_rest'],
   // An unscoped ending marker has no identifiable student owner.
   retired: ['booha_talk_house_gone_pending'],
   // Sync session restore record, bound to a fingerprint of the current token.

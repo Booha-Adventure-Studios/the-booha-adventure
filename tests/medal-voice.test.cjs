@@ -56,13 +56,13 @@ for (const [page, user] of [['utsuroba-profile.html', null], ['profile.html', 'j
   const element = () => ({
     classes: new Set(), hidden: false, innerHTML: '', setAttribute() {}, querySelector: () => null,
     set className(v) { this.classes = new Set(v.split(' ')); },
-    get classList() { const c = this.classes; return { add: (...x) => x.forEach(v => c.add(v)), remove: x => c.delete(x), toggle: (x, f) => (f ? c.add(x) : c.delete(x)) }; },
+    get classList() { const c = this.classes; return { add: (...x) => x.forEach(v => c.add(v)), remove: x => c.delete(x), contains: x => c.has(x), toggle: (x, f) => (f ? c.add(x) : c.delete(x)) }; },
     addEventListener(type, fn) { cardOn[type] = fn; }
   });
   const clip = { sampleRate: RATE, duration: 3, getChannelData: () => sound };   // speech stops near 1.6 s
   const stop = () => { if (talking) { talking--; ends.push(now); } };
   const w = {
-    console, URL, performance: { now: () => now }, addEventListener() {}, BOOHA_MEDIA: { audioRoot: 'https://x.dev/a' },
+    console, URL, Date: { now: () => now }, clearTimeout() {}, addEventListener() {}, BOOHA_MEDIA: { audioRoot: 'https://x.dev/a' },
     setTimeout: (fn, ms) => { timers.push({ at: now + Math.max(0, ms), fn }); },
     document: { createElement: element, body: { appendChild() {} }, documentElement: { classList: { add() {}, remove() {} } }, addEventListener() {} },
     BoohaSFX: { load: async () => true, isRunning: () => true, buffer: () => clip, stop, play(name, o) { talking++; most = Math.max(most, talking); starts.push([name, now]); ended = o.onEnd; } }
@@ -80,59 +80,65 @@ for (const [page, user] of [['utsuroba-profile.html', null], ['profile.html', 'j
       if (tap) tap();
     }
   };
+  const REST = 20000;
   const check = label => {
-    assert.strictEqual(most, 1, `${label}: never two voices`);
-    for (let i = 1; i < starts.length; i++) assert(starts[i][1] - ends[i - 1] >= 1500, `${label}: a rest before voice ${i + 1}`);
+    assert(most <= 1, `${label}: never two voices`);
+    for (let i = 1; i < starts.length; i++) assert(starts[i][1] - ends[i - 1] >= REST, `${label}: a long rest before voice ${i + 1}`);
   };
+  const fresh = () => { starts.length = ends.length = 0; };
   const medal = id => ({ id, on: true, en: id, how: '', howJp: '' });
   const A = medal('first_game'), B = medal('daily_check');
 
   assert.strictEqual(V.show(A, {}), true);
-  await run(20000, listen);
-  assert(starts.length >= 4 && starts.length <= 7, `mashing Listen for 20 s gives a few whole voices (${starts.length})`);
+  await run(5000);
+  assert.strictEqual(starts.length, 0, 'a medal never speaks by itself: Safari wants a tap');
+  await run(200, listen);
+  assert.strictEqual(starts.length, 1, 'Listen answers at once');
+  await run(64000, listen);
+  assert.strictEqual(starts.length, 3, 'mashing Listen for a minute gives three whole voices');
   starts.forEach(([, at], i) => { if (ends[i]) assert(ends[i] - at >= 1500, 'mashing never cuts the voice short'); });
   check('Listen');
 
-  await run(6000);
-  starts.length = ends.length = 0;
-  V.show(A, {});
-  await run(1000);
+  await run(25000);
+  fresh();
+  V.show(A, {}); await run(1000); listen(); await run(500);
   assert.strictEqual(starts.length, 1);
   assert(V.busy() && V.show(B, {}) === false, 'another medal waits for the voice');
-  await run(1500);
+  await run(2000);
   assert.strictEqual(V.show(B, {}), true, 'then it can be picked');
-  await run(4000);
+  await run(10000, listen);
+  assert.strictEqual(starts.length, 1, 'but the rest is for every medal');
+  await run(12000, listen);
   assert.strictEqual(starts[1][0], 'medal daily-check');
   check('two medals');
 
-  starts.length = ends.length = 0;
-  let n = 0;
-  await run(20000, () => { V.show(n++ % 2 ? A : B, {}); });
-  check('every medal at once');
-  assert(starts.length >= 3, 'and hammering does not block the voice');
-
-  await run(6000);
-  starts.length = ends.length = 0;
-  await run(12000, () => { if (V.show(A, {})) return; if (talking) V.close(); });
+  await run(25000);
+  fresh();
+  await run(30000, () => { if (!V.isOpen()) V.show(A, {}); listen(); if (talking) V.close(); });
   check('close and reopen');
-  assert(starts.length <= 7, 'closing the card does not skip the rest');
+  assert(starts.length === 2, `closing the card does not skip the rest (${starts.length})`);
 
-  await run(8000);   // let the last voice finish
-  // Once a day: with js/ui/sound-day.js each medal speaks one time.
-  let day = '2026-12-29';
-  const store = { booha_userid: 'a' };
-  w.localStorage = { getItem: k => (k in store ? store[k] : null), setItem(k, v) { store[k] = v; } };
-  w.CALENDAR = { getTodayKey: () => day };
-  vm.runInNewContext(read('js/ui/sound-day.js'), w);
-  vm.runInNewContext(read('js/ui/medal-voice.js'), w);
-  const V2 = w.BoohaMedalVoice;
-  const spokenIn = async (ms, medalNow) => { starts.length = ends.length = 0; await run(ms, () => { V2.show(medalNow, {}); }); return starts.length; };
-  assert.strictEqual(await spokenIn(15000, A), 1, 'one voice a day, however often it is opened');
-  assert.strictEqual(await spokenIn(15000, B), 1, 'another medal has its own');
-  store.booha_userid = 'b';
-  assert.strictEqual(await spokenIn(8000, A), 1, 'the next student on this iPad hears it too');
-  day = '2026-12-30';
-  assert.strictEqual(await spokenIn(8000, A), 1, 'and tomorrow it speaks again');
+  // Loading the page again does not skip it, and a changed clock does not lock it.
+  await run(25000);
+  const kept = {};
+  w.sessionStorage = { getItem: k => (k in kept ? kept[k] : null), setItem(k, v) { kept[k] = v; } };
+  const load = () => { vm.runInNewContext(read('js/ui/medal-voice.js'), w); return w.BoohaMedalVoice; };
+  let V2 = load(); fresh();
+  V2.show(A, {}); await run(3000, listen);
+  assert.strictEqual(starts.length, 1);
+  V2 = load(); V2.show(A, {}); await run(5000, listen);
+  assert.strictEqual(starts.length, 1, 'the rest goes on after a reload');
+  await run(20000, listen);
+  assert.strictEqual(starts.length, 2);
+  await run(30000);
+  now -= 86400000; fresh(); timers = [];
+  V2 = load(); V2.show(A, {}); await run(2000, listen);
+  assert.strictEqual(starts.length, 1, 'a clock set back does not keep medals quiet all day');
+
+  // The medal drops in once. Its frame has one animation for its whole life.
+  const css = read('theme/medal-voice.css');
+  assert.doesNotMatch(css, /\.is-[a-z]+ \.mv-medal \{[^}]*animation/, 'a state on .mv-medal would play the drop again when it ends');
+  assert.match(css, /\.is-resting \.mv-fill \{ animation: mv-rest/, 'the ring shows the rest');
 
   console.log(`PASS medals that talk: ${lines.length} sentences, no mashing`);
 })().catch(err => { console.error(err); process.exit(1); });

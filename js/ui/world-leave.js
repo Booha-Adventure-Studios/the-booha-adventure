@@ -3,7 +3,8 @@
  *
  * The dark closes in and a window opens onto the place Booha is going to. Its
  * shape, light, lettering and buttons belong to the world he is leaving, and
- * somebody there says goodbye. Yes dives through the window; Stay closes it.
+ * somebody there says goodbye. Yes: the window fades and the world's own little
+ * lights (fireflies, embers, ghost lights, petals) float up and go out. Stay closes it.
  *
  * The worlds keep their own rules and what Yes does. They call
  *   BoohaLeave.open(world, options)  options: { onYes, onClose, booha: picture }
@@ -31,27 +32,32 @@
   };
   const CANDY = ['#ff6fae', '#8a63e0', '#ff9a4d', '#3fb8a5', '#e0559e', '#5b8def'];
 
+  // Yes: the lights float up for a moment, then the world is told, and fades to
+  // black (600 ms) under the popup. The popup itself goes only after that.
+  const LIGHTS_MS = 300, GONE_MS = LIGHTS_MS + 600;
+
   const CSS = `
     @font-face{font-family:'Leave Carved';font-weight:900;font-display:swap;src:url('assets/fonts/cinzel-900.woff2') format('woff2');}
     @font-face{font-family:'Leave Round';font-weight:400;font-display:swap;src:url('assets/fonts/lilita-one-400.woff2') format('woff2');}
     #leave-pop{position:fixed;inset:0;z-index:9300;visibility:hidden;opacity:0;overflow:hidden;transition:opacity .3s,visibility 0s .3s;user-select:none;-webkit-user-select:none;
       --c:#ffc766;--c2:#7be08c;--ink:#fff3d6;--soft:#d5d0bf;--dark:3,6,4;color:var(--ink);font-family:'Century Gothic',Futura,'Hiragino Maru Gothic ProN','Noto Sans JP',sans-serif;}
     #leave-pop.is-open{visibility:visible;opacity:1;transition:opacity .3s;}
-    #leave-pop.is-going{visibility:visible;opacity:0;pointer-events:none;transition:opacity .45s .15s;}
+    #leave-pop.is-going{visibility:visible;opacity:0;pointer-events:none;transition:opacity .3s ${GONE_MS}ms;}
+    .is-going .lv-row{opacity:0;transition:opacity .35s;}
+    .is-going .lv-bits i.lv-last{animation:lvLast var(--t) ease-out var(--d) both;}
+    @keyframes lvLast{0%{opacity:0;transform:translate(0,14px);}25%{opacity:1;}100%{opacity:0;transform:translate(var(--dx),-110px);}}
     .lv-back{position:absolute;inset:0;background:radial-gradient(circle at 30% 48%,rgba(var(--dark),.72),rgba(var(--dark),.95) 62%);}
     .lv-row{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:3vw;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;pointer-events:none;
       padding:max(12px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left));}
     .lv-art{position:relative;justify-self:end;width:min(42vw,68vh,500px);aspect-ratio:1;}
     #leave-pop.is-open .lv-art{animation:lvCome .6s cubic-bezier(.2,1.35,.35,1) both;}
     @keyframes lvCome{from{opacity:0;transform:scale(.2) rotate(-8deg);}to{opacity:1;transform:none;}}
-    #leave-pop.is-going .lv-art{transform:scale(4.5);transition:transform .6s cubic-bezier(.6,0,.9,.4);}
     .lv-glow{position:absolute;inset:-16%;border-radius:50%;background:radial-gradient(circle,var(--c),transparent 68%);opacity:.5;animation:lvBreathe 3.4s ease-in-out infinite;}
     @keyframes lvBreathe{50%{opacity:.75;transform:scale(1.05);}}
     .lv-rim,.lv-view{position:absolute;inset:0;}
     .lv-view{overflow:hidden;background:#0b1512;}
     .lv-view img{position:absolute;max-width:none;filter:brightness(1.3) saturate(1.15);opacity:0;transition:opacity .4s;}
-    .lv-view img.is-in{opacity:1;animation:lvNear 9s ease-out both;}
-    @keyframes lvNear{from{transform:scale(1.04);}to{transform:scale(1.22);}}
+    .lv-view img.is-in{opacity:1;}
     .lv-host{position:absolute;left:-14%;bottom:-7%;height:66%;max-width:80%;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(0,0,0,.65)) drop-shadow(0 0 12px var(--c));transform-origin:50% 100%;}
     #leave-pop.is-open .lv-host{animation:lvHop .6s cubic-bezier(.2,1.5,.4,1) .35s both,lvWave 2.4s ease-in-out 1s infinite;}
     @keyframes lvHop{from{opacity:0;transform:translateY(60%) scale(.6);}to{opacity:1;transform:none;}}
@@ -146,7 +152,7 @@
   const ruby = text => text.replace(/\{([^|}]+)\|([^}]+)\}/g, '<ruby>$1<rt>$2</rt></ruby>');
   const sound = name => { if (root.UtsuSfx && typeof root.UtsuSfx[name] === 'function') root.UtsuSfx[name](); };
   const $ = c => el.querySelector(c);
-  let el = null, current = null, readyAt = 0, before = null, stepOff = false, goneTimer = 0, warm = null;
+  let el = null, id = '', leaving = false, current = null, readyAt = 0, before = null, stepOff = false, goneTimer = 0, warm = null;
 
   function build() {
     const doc = root.document, style = doc.createElement('style');
@@ -186,7 +192,7 @@
     const picture = (src, name) => { const img = doc.createElement('img'); img.alt = ''; img.className = name; img.addEventListener('load', () => img.classList.add('is-in')); img.src = src; return img; };
     $('.lv-view').replaceChildren(picture(w.scene, ''));
     const [x, y, h] = w.look, part = (at, size, mid) => Math.min(size - 1, Math.max(0, at * size - mid)) * -100;
-    Object.assign($('.lv-view img').style, { height: `${100 / h}%`, width: `${150 / h}%`, left: `${part(x, 1.5 / h, 0.56)}%`, top: `${part(y, 1 / h, 0.44)}%`, transformOrigin: `${x * 100}% ${y * 100}%` });
+    Object.assign($('.lv-view img').style, { height: `${100 / h}%`, width: `${150 / h}%`, left: `${part(x, 1.5 / h, 0.56)}%`, top: `${part(y, 1 / h, 0.44)}%` });
     const old = $('.lv-host'); if (old) old.remove();
     const host = w.host || options.booha;
     if (host) $('.lv-art').appendChild(picture(host, 'lv-host'));
@@ -194,8 +200,9 @@
       `<i style="--x:${rnd(2, 96).toFixed(1)}%;--y:${rnd(12, 92).toFixed(1)}%;--s:${rnd(5, w.bits === 'orb' || w.bits === 'petal' ? 20 : 9).toFixed(1)}px;--k:${n % 3 ? k1 : k2};--t:${rnd(3.5, 7).toFixed(2)}s;--d:${rnd(-6, 0).toFixed(2)}s;--dx:${rnd(-50, 50).toFixed(0)}px"></i>`).join('');
   }
 
-  function open(id, options = {}) {
-    if (!WORLDS[id] || current) return false;
+  function open(world, options = {}) {
+    if (!WORLDS[world] || current || leaving) return false;
+    id = world;
     if (!el) build();
     clearTimeout(goneTimer);
     dress(id, options);
@@ -218,15 +225,22 @@
     sound('popupClose');
     if (onClose) onClose();
   }
-  // Through the window. The world fades to black behind it and changes the page.
+  // A last little cloud of the world's lights, around where the window was.
+  function lights() {
+    const [k1, k2] = BITS[WORLDS[id].bits], big = /orb|petal/.test(WORLDS[id].bits), rnd = (a, b) => a + Math.random() * (b - a);
+    $('.lv-bits').innerHTML = Array.from({ length: 34 }, (_, n) =>
+      `<i class="lv-last" style="--x:${rnd(6, 92).toFixed(1)}%;--y:${rnd(22, 88).toFixed(1)}%;--s:${rnd(6, big ? 20 : 11).toFixed(1)}px;--k:${n % 3 ? k1 : k2};--t:${rnd(0.55, 0.8).toFixed(2)}s;--d:${rnd(0, 0.18).toFixed(2)}s;--dx:${rnd(-45, 45).toFixed(0)}px"></i>`).join('');
+  }
+  // The world fades to black behind it and changes the page.
   function go() {
     if (waiting()) return;
     const { onYes } = current;
-    current = null; stepOff = true;
+    current = null; stepOff = true; leaving = true;
     el.classList.remove('is-open'); el.classList.add('is-going');
-    goneTimer = setTimeout(() => el.classList.remove('is-going'), 700);
+    lights();
+    goneTimer = setTimeout(() => el.classList.remove('is-going'), GONE_MS + 350);
     sound('buttonPress');
-    if (onYes) onYes();
+    setTimeout(() => { leaving = false; if (onYes) onYes(); }, LIGHTS_MS);
   }
   function ready(inside, id) {
     if (id && !warm) {                                 // the pictures are there before the popup is
@@ -236,5 +250,5 @@
     return !!inside && !stepOff;
   }
 
-  root.BoohaLeave = Object.freeze({ WORLDS, open, close, ready, isOpen: () => !!current });
+  root.BoohaLeave = Object.freeze({ WORLDS, open, close, ready, isOpen: () => !!current || leaving });
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -3,12 +3,13 @@
    js/ui/medal-voice.js   (profile.html and every world's profile)
 
    Tap a medal you have won and it opens in the middle of the screen, in that
-   world's own style, and says one short English sentence about what you did:
-   "I caught my first ghost!" Then it is your turn to say it. A medal you have
-   not won yet shows how to win it, and how close you are.
+   world's own style, with one short English sentence about what you did:
+   "I caught my first ghost!" Tap Listen to hear it; then it is your turn to
+   say it. A medal you have not won yet shows how to win it, and how close you are.
 
-   Each medal speaks once a day (js/ui/sound-day.js). After that its sentence
-   is there to read and say, but the room stays quiet.
+   Nothing plays by itself (Safari wants a tap first, and so does a classroom).
+   After a voice, Listen rests for REST_MS on every medal, and a ring fills up
+   around the button. Closing the card or loading the page again does not skip it.
 
    LINES holds one sentence for every medal in js/core/trophy-case.js, true
    from its first tier to its last. The recordings are <file>.mp3 in the
@@ -16,8 +17,8 @@
    Without a recording, or without a connection, the sentence is still there
    to read and say. Nothing is recorded, scored or saved.
 
-   It can't be mashed: one voice at a time, always to its end, then a short
-   rest before the next. Pages ask busy() first and ignore the tap if it is,
+   It can't be mashed: one voice at a time, always to its end, then the rest
+   before the next. Pages ask busy() first and ignore the tap if it is,
    so their own medal sounds can't pile up on the voice either.
    ============================================================ */
 (function (root) {
@@ -76,10 +77,10 @@
   }
 
   const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-  const VOICE_AFTER_MS = 650;   // the medal's own little sound goes first
-  const REST_MS = 1500;         // quiet after a voice: the student's turn to say it
-  const TAP_MS = 900;           // one medal at a time; longer than VOICE_AFTER_MS, so mashing can't hold a voice back
-  const clock = () => (root.performance ? root.performance.now() : Date.now());
+  const REST_MS = 20000;        // quiet after a voice: time to say it, and no mashing
+  const TAP_MS = 900;           // one medal at a time
+  const REST_KEY = 'booha_medal_rest';
+  const clock = () => Date.now();   // also right after the page is loaded again
   // Seconds until the voice stops. Recordings can end in a second or two of
   // quiet, and the student's turn should not wait for that.
   function spokenSeconds(buffer) {
@@ -100,8 +101,6 @@
   // The page's own look and sounds: setup({ look, quiet }).
   const page = { look: 'log', quiet: null };
   const setup = options => { Object.assign(page, options); };
-  const DAY = root.BoohaSoundDay;
-  const spoken = () => !!(shown && shown.id && DAY && DAY.heard(`medal:${shown.id}`));
   const quiet = value => { if (page.quiet) page.quiet(value); };
   const moves = !!root.matchMedia && !root.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // What flies out of a medal: [shapes, colors].
@@ -133,7 +132,10 @@
   }
 
   let card = null, shown = null, turn = 0, playing = '', from = null;
-  let waiting = false, freeAt = -Infinity, tapAt = -Infinity;
+  let waiting = false, freeAt = 0, tapAt = -Infinity, restTimer = 0;
+  try { freeAt = Number(sessionStorage.getItem(REST_KEY)) || 0; } catch (_) {}
+  // Never more than one rest, even if the clock of the iPad was changed.
+  const restLeft = () => (freeAt - clock() > REST_MS ? 0 : Math.max(0, freeAt - clock()));
 
   const busy = () => !!playing || clock() - tapAt < TAP_MS;
   // Stop the voice (or its quiet ending) and start the rest.
@@ -142,14 +144,31 @@
     if (root.BoohaSFX) root.BoohaSFX.stop(playing);
     playing = '';
     freeAt = clock() + REST_MS;
-    if (card) card.classList.add('is-resting');
-    setTimeout(() => { if (card && !waiting && !playing && clock() >= freeAt) card.classList.remove('is-resting'); }, REST_MS + 30);
+    try { sessionStorage.setItem(REST_KEY, String(freeAt)); } catch (_) {}
+    rest();
+  }
+  // The ring around Listen: it starts as full as the rest is old.
+  function rest() {
+    const play = card && card.querySelector('.mv-play'), left = restLeft();
+    clearTimeout(restTimer);
+    if (!play) return;
+    play.setAttribute('aria-disabled', left > 0 ? 'true' : 'false');
+    play.setAttribute('aria-label', left > 0 ? 'Listen again soon / もうすこし まってね' : 'Listen / きく');
+    if (!left) {
+      if (card.classList.contains('is-resting')) { card.classList.remove('is-resting'); card.classList.add('is-ready'); }
+      return;
+    }
+    play.style.setProperty('--rest', `${REST_MS}ms`);
+    play.style.setProperty('--gone', `${left - REST_MS}ms`);
+    card.classList.remove('is-ready');
+    card.classList.add('is-resting');
+    restTimer = setTimeout(rest, left + 30);
   }
   function hush() {
     turn++;
     waiting = false;
     silence();
-    if (card) card.classList.remove('is-talking');
+    if (card) { card.classList.remove('is-talking'); card.classList.remove('is-loading'); }
     if (shown) quiet(false);
   }
   function close() {
@@ -161,22 +180,21 @@
     if (from && from.isConnected) from.focus({ preventScroll: true });
     from = null;
   }
-  async function speak(wait) {
-    if (!shown || !shown.line || playing || waiting) return;
-    if (spoken()) { card.classList.add('no-voice', 'is-yours'); return; }
+  async function speak() {
+    if (!shown || !shown.line || playing || waiting || restLeft()) return;
     waiting = true;
-    card.classList.add('is-resting');
+    card.classList.remove('is-ready'); card.classList.remove('is-new');
+    card.classList.add('is-loading');
     const mine = ++turn, now = shown, S = root.BoohaSFX, url = clipUrl(now.line.file), name = `medal ${now.line.file}`;
     card.classList.remove('is-yours');
-    const rest = new Promise(done => setTimeout(done, Math.max(wait, freeAt - clock())));
     const ok = !!(S && url) && await S.load(name, url);
-    await rest;
+    // The tap wakes the audio, and that can take a moment.
+    for (let i = 0; ok && i < 12 && mine === turn && !S.isRunning(); i++) await new Promise(done => setTimeout(done, 100));
     if (mine !== turn) return;
     waiting = false;
-    card.classList.remove('is-resting');
+    card.classList.remove('is-loading');
     if (!ok || !S.isRunning()) { card.classList.toggle('no-voice', !ok); card.classList.add('is-yours'); return; }
     playing = name;
-    if (DAY) DAY.mark(`medal:${now.id}`);
     quiet(true);
     card.classList.add('is-talking');
     const yourTurn = () => {
@@ -185,9 +203,7 @@
       silence();
       card.classList.remove('is-talking');
       card.classList.add('is-yours');
-      if (spoken()) card.classList.add('no-voice');
       quiet(false);
-      sparkle(10);
     };
     S.play(name, { onEnd: yourTurn });
     setTimeout(yourTurn, spokenSeconds(S.buffer(name)) * 1000);
@@ -202,7 +218,7 @@
     card.setAttribute('aria-describedby', 'mv-line');
     document.body.appendChild(card);
     card.addEventListener('click', event => {
-      if (event.target.closest('.mv-play')) { if (clock() >= freeAt) speak(0); }
+      if (event.target.closest('.mv-play')) speak();
       else if (event.target.closest('.mv-close') || !event.target.closest('.mv-card')) close();
     });
     document.addEventListener('keydown', event => {
@@ -234,7 +250,7 @@
     const line = medal.on ? lineFor(medal.id) : null;
     shown = { id: medal.id, line };
     const close = medal.of > 0 && !medal.maxed ? Math.max(0, Math.min(1, medal.n / medal.of)) : -1;
-    card.className = `mv-back mv-${page.look}${medal.on ? '' : ' is-locked'}`;
+    card.className = `mv-back mv-${page.look}${medal.on ? ' is-new' : ' is-locked'}`;
     card.innerHTML = `
       <div class="mv-card">
         <div class="mv-stage"><i class="mv-rays" aria-hidden="true"></i><div class="mv-medal"><img src="${esc(options && options.img)}" alt="" width="256" height="256"></div></div>
@@ -243,15 +259,17 @@
         <p class="mv-jp jp" lang="ja">${esc(line ? line.jp : medal.howJp)}</p>
         ${close >= 0 ? `<div class="mv-next"><i class="mv-bar" aria-hidden="true"><i style="--p:${close}"></i></i><span>${count(medal.n)} / ${count(medal.of)}</span></div>` : ''}
         ${line ? '<p class="mv-you">Now you say it!<span class="jp" lang="ja"> きみも いってみよう！</span></p>' : ''}
-        <div class="mv-buttons">${line ? '<button type="button" class="mv-play" aria-label="Listen / きく"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>' : ''}
+        <div class="mv-buttons">${line ? '<button type="button" class="mv-play" aria-label="Listen / きく"><svg class="mv-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><circle class="mv-fill" cx="50" cy="50" r="46" pathLength="100"/></svg><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>' : ''}
         <button type="button" class="mv-close">Close<span class="jp" lang="ja"> · とじる</span></button></div>
       </div>`;
     card.hidden = false;
     document.documentElement.classList.add('mv-open');
-    const done = card.querySelector('.mv-close');
-    if (done) done.focus({ preventScroll: true });
+    const first = card.querySelector('.mv-play') || card.querySelector('.mv-close');
+    if (first) first.focus({ preventScroll: true });
+    rest();
     if (medal.on) setTimeout(() => { if (shown && shown.id === medal.id) sparkle(24); }, 420);
-    if (line) speak(VOICE_AFTER_MS);
+    // Fetched now, so Listen answers at once.
+    if (line && root.BoohaSFX) { const url = clipUrl(line.file); if (url) Promise.resolve(root.BoohaSFX.load(`medal ${line.file}`, url)).catch(() => {}); }
     return true;
   }
   const isOpen = () => !!shown;
