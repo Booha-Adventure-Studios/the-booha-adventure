@@ -22,10 +22,14 @@
      perfects   10/10 quizzes
      weeksCleared  weeks whose field boss was beaten
      weekStreak    weeks cleared in a row; lastClearWeek is the last one
+     bestStreak    the longest run of weeks in a row (never goes down)
+     seenMedals    { [trophy id]: tier } already celebrated in the notebook
+                   page (millersburg-profile.html)
      cleared    { week, rooms } (Pass D): this week's beaten scarecrows by
                 room; another week's key means none are beaten yet
 
-   Nothing here is shown to teachers or parents.
+   The student sees these in October's notebook (in town, and in full on
+   millersburg-profile.html). They are not part of any teacher report.
    ============================================================ */
 (function (root) {
   'use strict';
@@ -62,6 +66,13 @@
     return { week, rooms: week ? rooms : [] };
   }
 
+  function normalizeSeen(raw) {
+    const out = {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+    Object.keys(raw).slice(0, 40).forEach(id => { const n = count(raw[id]); if (n && /^millersburg:[a-z]+$/.test(id)) out[id] = n; });
+    return out;
+  }
+
   function normalize(raw, isRoom) {
     const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
     const room = typeof src.lastRoom === 'string' && (!isRoom || isRoom(src.lastRoom)) ? src.lastRoom : null;
@@ -81,6 +92,8 @@
       perfects: count(src.perfects),
       weeksCleared: count(src.weeksCleared),
       weekStreak: count(src.weekStreak),
+      bestStreak: Math.max(count(src.bestStreak), count(src.weekStreak)),
+      seenMedals: normalizeSeen(src.seenMedals),
       lastClearWeek: typeof src.lastClearWeek === 'string' ? src.lastClearWeek.slice(0, 80) : ''
     };
   }
@@ -151,6 +164,7 @@
       const last = weekStartOf(now.lastClearWeek);
       patch.weeksCleared = now.weeksCleared + 1;
       patch.weekStreak = last !== null && start - last === 7 * 86400000 ? now.weekStreak + 1 : 1;
+      patch.bestStreak = Math.max(now.bestStreak, patch.weekStreak);
       patch.lastClearWeek = weekKey;
     }
     return write(patch);
@@ -161,6 +175,9 @@
     const now = read();
     return write({ bestQuiz: Math.max(now.bestQuiz, n), perfects: now.perfects + (n >= 10 ? 1 : 0) });
   }
+
+  // Medals the notebook page has already celebrated.
+  function markMedalsSeen(seen) { return write({ seenMedals: normalizeSeen(Object.assign({}, read().seenMedals, seen)) }); }
 
   // One finished fight. Returns the updated totals and whether it is a new best.
   function recordRun(result) {
@@ -179,7 +196,7 @@
 
   const api = {
     SECTION, normalize, normalizeHistory, normalizeCleared, read, markWelcomed, saveHistory, saveRoom, recordRun,
-    clearedFor, markCleared, resetCleared, fieldBossBeaten, markFieldBoss, recordQuiz, weekStartOf
+    clearedFor, markCleared, resetCleared, fieldBossBeaten, markFieldBoss, recordQuiz, weekStartOf, markMedalsSeen
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.BoohaMillersburgSave = api;

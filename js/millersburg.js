@@ -1400,12 +1400,14 @@
     $('mb-result-room').addEventListener('click', () => { stopAudio(); enterRoom(roomId, true); });
     $('mb-notebook-btn').addEventListener('click', openNotebook);
     $('mb-notebook-close').addEventListener('click', closeNotebook);
+    // The full page offers "Back to Millersburg" (js/core/world-return.js).
+    $('mb-notebook-full').addEventListener('click', () => { if (window.BoohaWorldReturn) window.BoohaWorldReturn.mark('millersburg', roomId); });
     $('mb-notebook').addEventListener('click', e => { if (e.target === $('mb-notebook')) closeNotebook(); });
     document.addEventListener('keydown', e => {
       if ($('mb-notebook').hidden) return;
       if (e.key === 'Escape') { closeNotebook(); return; }
-      // Close is the notebook's only control: Tab stays on it.
-      if (e.key === 'Tab') { e.preventDefault(); $('mb-notebook-close').focus(); }
+      // Tab stays in the notebook: Close, then the link to the full page.
+      if (e.key === 'Tab') { e.preventDefault(); $(document.activeElement === $('mb-notebook-close') ? 'mb-notebook-full' : 'mb-notebook-close').focus(); }
     });
     $('mb-welcome-ok').addEventListener('click', () => {
       sfx('unlock');

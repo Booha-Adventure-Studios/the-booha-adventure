@@ -52,6 +52,16 @@ window.BoohaPortals = (function () {
     document.addEventListener('booha:devWorldsChanged', update);
   }
 
+  // Millersburg: open with the weekly gate, and for good once October has
+  // welcomed the student, because her notebook keeps their permanent records.
+  function millersburgOpen() {
+    var town = null;
+    try { town = window.BoohaSaveFile.load().millersburg; } catch (_) {}
+    if (town && (town.welcomed === true || Number(town.runs) > 0)) return true;
+    return !!(window.BoohaUnlockSystem && window.BoohaUnlockSystem.isWeeklyWorldGateOpen());
+  }
+  if (document.getElementById) watch('pnet-millersburg', millersburgOpen);
+
   /* ── Portal sounds (Audio Pass 5) ─────────────────────────────────
      An open portal gets a rising shimmer-whoosh, and the page waits a beat
      so the sound isn't cut off by the navigation. A locked portal gets a

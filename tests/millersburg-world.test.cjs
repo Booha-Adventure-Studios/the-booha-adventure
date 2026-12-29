@@ -108,7 +108,7 @@ assert(exists(R.ART.horde('booha')) && exists(R.ART.october), 'Booha sprite and 
   assert(/return !\$\('mb-welcome'\)\.hidden \|\| !\$\('mb-notebook'\)\.hidden;/.test(js), 'no walking while it is open');
   assert(/closest\('\.mb-exit, \.mb-wanderer, \.mb-notebook-btn'\)/.test(js), 'tapping the button does not walk');
   assert(/el\.inert = true;/.test(js) && /el\.inert = false;/.test(js), 'the room and top bar are inert while it is open');
-  assert(/if \(e\.key === 'Tab'\) \{ e\.preventDefault\(\); \$\('mb-notebook-close'\)\.focus\(\); \}/.test(js), 'Tab stays in the notebook');
+  assert(/if \(e\.key === 'Tab'\) \{ e\.preventDefault\(\); \$\(document\.activeElement === \$\('mb-notebook-close'\) \? 'mb-notebook-full' : 'mb-notebook-close'\)\.focus\(\); \}/.test(js), 'Tab stays in the notebook');
   // Pass E: the big one uses the bumped scarecrow's boss art and the saved level.
   assert(/bossKind: kind, bossTier: S\.read\(R\.isRoom\)\.bigOnes/.test(js), 'the big one gets its kind and level');
   assert(/sprites\[`boss-\$\{kind\}`\] = image\(R\.ART\.boss\(kind\)\);/.test(js), 'the boss art is loaded');

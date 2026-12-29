@@ -70,7 +70,7 @@ assert.match(reg, /window\.__boohaSwRegister/);
 assert.match(reg, /SKIP_WAITING/);
 assert.match(reg, /if \(refreshing \|\| !hadController\) return;/, 'no reload on first install');
 assert.ok(!/\(\?<[=!]/.test(reg + read('js/core/profile-art.js')), 'no regex lookbehind');
-const profiles = ['profile.html', 'adventure-profile.html', 'utsuroba-profile.html', 'muenba-profile.html', 'grimmerglen-profile.html'];
+const profiles = ['profile.html', 'adventure-profile.html', 'utsuroba-profile.html', 'muenba-profile.html', 'grimmerglen-profile.html', 'millersburg-profile.html'];
 for (const p of profiles) assert.match(read(p), /<script src="\.\/js\/core\/sw-register\.js"><\/script>/, `${p} loads sw-register.js`);
 for (const f of fs.readdirSync(ROOT).filter(n => n.endsWith('.html') && !profiles.includes(n))) {
   assert.ok(!read(f).includes('sw-register.js'), `${f} must not load sw-register.js (a reload could interrupt play)`);

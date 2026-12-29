@@ -38,6 +38,8 @@ const CONSUMERS = {
   'js/tug-o-war.js': /const rootUrl = window\.BOOHA_MEDIA && window\.BOOHA_MEDIA\.audioRoot;/,
   // Millersburg plays sentence, question and choice clips by month (Dec 2026).
   'js/millersburg.js': /return \(window\.BOOHA_MEDIA && window\.BOOHA_MEDIA\.audioRoot\) \|\| '';/,
+  // October's notebook replays missed sentences (Dec 2026).
+  'js/ui/millersburg-notebook.js': /\(window\.BOOHA_MEDIA \|\| \{\}\)\.audioRoot \|\| ''/,
   // Talk Time derives its sibling talk_time/ folder from the same root (Dec 2026).
   'js/utsuroba-voice.js': /\(root\.BOOHA_MEDIA && root\.BOOHA_MEDIA\.audioRoot\) \|\| ''/,
   // Muenba's ghosts speak from their own sibling folder, muenba/ (Dec 2026).

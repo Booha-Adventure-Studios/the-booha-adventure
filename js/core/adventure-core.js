@@ -186,10 +186,10 @@ const BoohaAdventure = (() => {
     }, true);
 
     // Adventure Tokens "World Traveler": trophy-case.js owns the save write
-    // (recordWorldVisit); the four world pages load it, and this just says
+    // (recordWorldVisit); the five world pages load it, and this just says
     // which world booted. It writes once per world, ever.
     try {
-      const m = (location.pathname || '').match(/(muenba|grimmerglen|utsuroba|karasuki)\.html$/);
+      const m = (location.pathname || '').match(/(muenba|grimmerglen|utsuroba|karasuki|millersburg)\.html$/);
       if (m && window.BoohaTrophies && BoohaTrophies.recordWorldVisit) BoohaTrophies.recordWorldVisit(m[1]);
     } catch (_) {}
 

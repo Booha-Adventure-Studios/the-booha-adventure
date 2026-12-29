@@ -1,7 +1,7 @@
 {
   "purpose": "Fingerprint of profile art served through ART_REV (js/core/profile-art.js). Written by tests/profile-art-rev-guard.cjs --update.",
-  "rev": "2026-11-13",
-  "fingerprint": "ce9592fccd6484bf",
+  "rev": "2026-12-29",
+  "fingerprint": "0ef0da0f6ac82ada",
   "files": {
     "arcade-week-boss.webp": "058a5555c22ec80a",
     "medal-arcade-open.webp": "83a8d479bb1294a7",
@@ -21,6 +21,11 @@
     "medal-lantern-week.webp": "ad03a93dde712963",
     "medal-link-master.webp": "4d2bcc40a0a53c09",
     "medal-memory-garden.webp": "b455f5a7a3c5eb6e",
+    "medal-millersburg-dawn.webp": "f98e5bb02147aa94",
+    "medal-millersburg-hero.webp": "169c942abfda3a71",
+    "medal-millersburg-perfect.webp": "ce3e9e5acb9a4a2a",
+    "medal-millersburg-regular.webp": "d9639650e6178601",
+    "medal-millersburg-straw.webp": "4166cee44044969e",
     "medal-muenba-cleared.webp": "dd29aa68388a4347",
     "medal-nuppi-trust.webp": "a3294153e54ee5d7",
     "medal-pb-champion.webp": "064e95918921d1de",

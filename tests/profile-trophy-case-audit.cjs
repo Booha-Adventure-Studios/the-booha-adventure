@@ -37,14 +37,14 @@ function run({ curr = 'br', unlocked = [], scores = {}, meta = {}, wanderers = {
 }
 const item = (res, id) => res.items.find(t => t.id === id);
 
-/* ── fresh student: four visible groups, no secrets, nothing earned ── */
+/* ── fresh student: five visible groups, no secrets, nothing earned ── */
 {
   const { res } = run();
-  assert.deepStrictEqual(Array.from(res.groups.map(g => g.id)), ['journey', 'curriculum', 'muenba', 'grimmerglen'],
-    'a new student sees Journey, Curriculum, Muenba and Grimmerglen; Secret stays hidden');
+  assert.deepStrictEqual(Array.from(res.groups.map(g => g.id)), ['journey', 'curriculum', 'muenba', 'grimmerglen', 'millersburg'],
+    'a new student sees Journey, Curriculum, Muenba, Grimmerglen and Millersburg; Secret stays hidden');
   assert.strictEqual(res.earned, 0, 'nothing is grandfathered; a new save starts at zero');
   assert(!item(res, 'juku_scholar'), 'Juku Scholar is shown only to Juku students');
-  assert(res.shown >= 16 && res.shown <= 18, `a curated case of about 17 trophies (got ${res.shown})`);
+  assert(res.shown >= 21 && res.shown <= 23, `a curated case of about 22 trophies (got ${res.shown})`);
   const champ = item(res, 'champion');
   assert.strictEqual(champ.img, 'medal-br-champion.webp', 'Champion follows the student curriculum');
   assert.strictEqual(champ.dots.length, 9, 'Champion carries a 9-dot game row');
@@ -117,7 +117,14 @@ const item = (res, id) => res.items.find(t => t.id === id);
   const first = saved().meta.worldsVisited.grimmerglen;
   assert.strictEqual(T.recordWorldVisit('grimmerglen'), false, 'a repeat visit does not write');
   assert.strictEqual(saved().meta.worldsVisited.grimmerglen, first);
-  assert.strictEqual(T.recordWorldVisit('index'), false, 'only the four worlds count');
+  assert.strictEqual(T.recordWorldVisit('index'), false, 'only the five worlds count');
+}
+
+{
+  const at = n => Object.fromEntries(['muenba', 'grimmerglen', 'utsuroba', 'karasuki', 'millersburg'].slice(0, n).map(w => [w, 1]));
+  const four = item(run({ meta: { worldsVisited: at(4) } }).res, 'world_traveler');
+  assert.deepStrictEqual([four.on, four.maxed], [true, false], 'four worlds keeps World Traveler, now with one more tier to reach');
+  assert.strictEqual(item(run({ meta: { worldsVisited: at(5) } }).res, 'world_traveler').maxed, true, 'all five worlds is the top tier');
 }
 
 /* ── secrets appear only once earned ── */
@@ -163,7 +170,7 @@ assert(/WEEKLY MEDALS · THIS WEEK/.test(pg), 'weekly medals are labelled as thi
 const core = read('js/core/adventure-core.js');
 assert(/BoohaTrophies\.recordWorldVisit\(m\[1\]\)/.test(core) && !/worldsVisited/.test(core),
   'adventure-core names the world; trophy-case.js recordWorldVisit() is the only writer of worldsVisited');
-['muenba', 'grimmerglen', 'utsuroba', 'karasuki'].forEach(w => {
+['muenba', 'grimmerglen', 'utsuroba', 'karasuki', 'millersburg'].forEach(w => {
   const html = read(`${w}.html`);
   assert(html.includes('js/core/trophy-case.js'), `${w}.html must load trophy-case.js so its first visit is recorded`);
 });

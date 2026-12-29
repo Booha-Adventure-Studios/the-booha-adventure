@@ -15,7 +15,7 @@
  *     so no one stares at a slot they can never fill.
  *   - Juku Scholar only appears for Juku students.
  *
- * Groups: journey · curriculum · muenba · grimmerglen · secret
+ * Groups: journey · curriculum · muenba · grimmerglen · millersburg · secret
  */
 window.BoohaTrophies = (function () {
   'use strict';
@@ -29,13 +29,14 @@ window.BoohaTrophies = (function () {
     listen:    ['say_word', 'say_sentence', 'ask_question'],
   };
   var NINE = LANES.words.concat(LANES.sentences, LANES.listen);
-  var WORLDS = ['muenba', 'grimmerglen', 'utsuroba', 'karasuki'];
+  var WORLDS = ['muenba', 'grimmerglen', 'utsuroba', 'karasuki', 'millersburg'];
 
   var GROUPS = [
     { id: 'journey',     en: 'JOURNEY',     jp: 'ぼうけん' },
     { id: 'curriculum',  en: 'CURRICULUM',  jp: 'コース' },
     { id: 'muenba',      en: 'MUENBA',      jp: 'ムエンバ' },
     { id: 'grimmerglen', en: 'GRIMMERGLEN', jp: 'グリマーグレン' },
+    { id: 'millersburg', en: 'MILLERSBURG', jp: 'ミラーズバーグ' },
     { id: 'secret',      en: 'SECRET',      jp: 'ひみつ' },
   ];
 
@@ -78,7 +79,13 @@ window.BoohaTrophies = (function () {
     var readyGames = Object.keys(scores).filter(function (id) {
       return /^(pb|br|bc)(-extra)?:/.test(id) && scores[id] && Number(scores[id].rainbows) > 0;
     }).length;
+    var town = save.millersburg && typeof save.millersburg === 'object' ? save.millersburg : {};
+    var townCount = function (key) { return Math.max(0, Math.floor(Number(town[key]) || 0)); };
     return {
+      town: {
+        dawns: townCount('dawns'), bestKills: townCount('bestKills'), perfects: townCount('perfects'),
+        weeksCleared: townCount('weeksCleared'), bestStreak: Math.max(townCount('bestStreak'), townCount('weekStreak')),
+      },
       curr: CURRS.indexOf(curr) >= 0 ? curr : 'br',
       isUnlocked: isUnlocked,
       scores: scores,
@@ -167,8 +174,26 @@ window.BoohaTrophies = (function () {
     { id: 'grimmerglen:rooms_explored', group: 'grimmerglen', img: 'medal-every-corner.webp', en: 'Every Corner Remembered', jp: 'すみずみまで',
       how: 'Explore every room', howJp: 'へやを ぜんぶ たんけん', rule: unlock('grimmerglen:rooms_explored') },
     { id: 'world_traveler', group: 'grimmerglen', img: 'medal-world-traveler.webp', en: 'World Traveler', jp: 'せかい りょこうか',
-      how: 'Visit all 4 worlds', howJp: '4つの せかいを たずねよう',
-      rule: function (ctx) { var n = ctx.worldsVisited.length; return { on: n >= WORLDS.length, n: n, of: WORLDS.length }; } },
+      // Four worlds earned it before Millersburg opened, so four still does; five is the top tier.
+      how: 'Visit 4 / 5 worlds', howJp: '4つ・5つの せかいを たずねよう',
+      rule: function (ctx) { return ladder(ctx.worldsVisited.length, [4, WORLDS.length]); } },
+
+    // MILLERSBURG (records from js/millersburg-save.js; none of them can go down)
+    { id: 'millersburg:dawn', group: 'millersburg', img: 'medal-millersburg-dawn.webp', en: 'Dawn Keeper', jp: 'あさの みはりばん',
+      how: 'Last until dawn 1 / 5 / 15 / 30 times', howJp: 'あさまで がんばろう（1・5・15・30かい）',
+      rule: function (ctx) { return ladder(ctx.town.dawns, [1, 5, 15, 30]); } },
+    { id: 'millersburg:straw', group: 'millersburg', img: 'medal-millersburg-straw.webp', en: 'Straw Storm', jp: 'わらの あらし',
+      how: 'Zap 50 / 100 / 150 scarecrows in one fight', howJp: '1かいの たたかいで かかしを 50・100・150たい',
+      rule: function (ctx) { return ladder(ctx.town.bestKills, [50, 100, 150]); } },
+    { id: 'millersburg:perfect', group: 'millersburg', img: 'medal-millersburg-perfect.webp', en: 'Perfect Ten', jp: '10もん パーフェクト',
+      how: 'Get 10 / 10 on 1 / 5 / 10 quizzes', howJp: 'クイズで 10もん ぜんぶ せいかい（1・5・10かい）',
+      rule: function (ctx) { return ladder(ctx.town.perfects, [1, 5, 10]); } },
+    { id: 'millersburg:hero', group: 'millersburg', img: 'medal-millersburg-hero.webp', en: 'Town Hero', jp: 'まちの ヒーロー',
+      how: 'Beat the field boss in 1 / 3 / 6 / 10 weeks', howJp: 'フィールドボスを たおした しゅう（1・3・6・10）',
+      rule: function (ctx) { return ladder(ctx.town.weeksCleared, [1, 3, 6, 10]); } },
+    { id: 'millersburg:regular', group: 'millersburg', img: 'medal-millersburg-regular.webp', en: "October's Regular", jp: 'オクトーバーの なかよし',
+      how: 'Clear the town 2 / 4 / 8 weeks in a row', howJp: '2・4・8しゅう つづけて まちを クリア',
+      rule: function (ctx) { return ladder(ctx.town.bestStreak, [2, 4, 8]); } },
 
     // SECRET — hidden until earned (they need other curricula)
     { id: 'three_courses', group: 'secret', secret: true, img: 'medal-curriculum.webp', en: 'Three Courses', jp: 'みっつの コース',
