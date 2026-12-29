@@ -151,7 +151,7 @@
   document.addEventListener('pointerdown', light, { passive: true });
 
   /* ── The day's first tap: the fog rolls in ───────────────────────── */
-  window.BoohaMedalVoice.setup({ look: 'muenba', isOn: SFX.isOn, quiet: SFX.duck });
+  window.BoohaMedalVoice.setup({ look: 'muenba', quiet: SFX.duck });
   window.BoohaSoundDay.opening('muenba', SFX, () => {
     SFX.show();
     const letters = Array.from(title.querySelectorAll('.ghost-letter')).filter(l => l.offsetWidth);
@@ -164,7 +164,4 @@
     setTimeout(() => act(document.querySelector('#nuppi img'), [{ transform: 'none' }, { transform: 'rotate(-5deg) scale(1.05)' }, { transform: 'rotate(4deg)' }, { transform: 'none' }], 700), 6700);
     setTimeout(() => letters.forEach(l => { act(l, [0, -7, 7, -6, 5, 0].map(x => ({ transform: `translateX(${x}px)` })), 420); wisps(l, 3, PINK); }), 8200);
   });
-
-  /* ── Sound switch ────────────────────────────────────────────────── */
-  window.BoohaSoundDay.button(document.getElementById('sound-toggle'), 'muenba', SFX);
 })();

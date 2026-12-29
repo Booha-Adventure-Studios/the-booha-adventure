@@ -53,7 +53,7 @@ function page(files) {
     if (S.showing) assert.strictEqual(S.showing(), true);
     S.duck(true); await later(220);
     assert.strictEqual(w.playing[0].stopped, true, `${file}: a medal speaks, the show stops`); assert.strictEqual(w.gone, 1);
-    S.duck(false); S.set(false); assert.strictEqual(S.awake(), false);
+    S.duck(false);
 
     const other = page(false); other.load('js/ui/sound-day.js'); other.load(`js/ui/${file}-sfx.js`);
     (play || (s => s.show()))(other[name]); await later(5);
@@ -78,18 +78,15 @@ function page(files) {
   console.log('PASS Mac Safari: profile shows, taps and Akiya play as files');
 })().catch(error => { console.error(error); process.exitCode = 1; });
 
-// The speaker button says what it does, and the teacher's DEV switch replays
-// shows and intros on every page load without using anything up.
+// The teacher's DEV switch replays shows and intros on every page load without using anything up.
 {
   const boot = dev => {
     const saved = [], store = {}, w = { console, Date, setTimeout, clearTimeout, sessionStorage: { getItem: k => (dev && k === 'booha_dev_worlds' ? '1' : null) } };
     w.localStorage = { getItem: k => store[k] ?? null, setItem(k, v) { store[k] = v; } };
-    const element = () => ({ style: {}, attrs: {}, offsetWidth: 200, setAttribute(k, v) { this.attrs[k] = v; }, addEventListener(t, f) { this[t] = f; }, appendChild(c) { this.child = c; }, getBoundingClientRect: () => ({ left: 300, width: 44, bottom: 60 }) });
-    w.bubbles = [];
-    w.document = { hidden: false, documentElement: { clientWidth: 375 }, createElement: element, body: { appendChild: b => w.bubbles.push(b) }, addEventListener() {} };
+    w.document = { addEventListener() {} };
     w.CALENDAR = { getTodayKey: () => 'd1', getCurrentCurriculumWeek: () => ({ occurrenceKey: 'w1' }) };
     w.BoohaAdventure = { save: { load: () => ({ weekly: { introsSeen: { utsuroba: 'w1' } } }), patchDeep: (...a) => { saved.push(a); return true; } } };
-    w.window = w; w.saved = saved; w.store = store; w.element = element; vm.createContext(w);
+    w.window = w; w.saved = saved; w.store = store; vm.createContext(w);
     ['js/ui/sound-day.js', 'js/core/intro-videos.js'].forEach(f => vm.runInContext(read(f), w));
     return w;
   };
@@ -99,12 +96,4 @@ function page(files) {
   teacher.BoohaIntroVideos.markSeen('muenba'); assert.strictEqual(teacher.saved.length, 0, 'DEV: nothing is marked as seen');
   student.BoohaIntroVideos.markSeen('muenba'); assert.strictEqual(student.saved.length, 1);
   teacher.BoohaSoundDay.mark('show:log'); assert.strictEqual(teacher.BoohaSoundDay.heard('show:log'), true); assert.deepStrictEqual(teacher.store, {}, 'DEV: the day is not used up');
-
-  let on = true; const el = student.element(), SFX = { isOn: () => on, set(v) { on = v; } }, seen = [];
-  student.BoohaSoundDay.button(el, 'log', SFX, v => seen.push(v));
-  assert.strictEqual(el.attrs['aria-pressed'], 'true');
-  el.click(); assert.strictEqual(on, false); assert.strictEqual(student.bubbles[0].textContent, 'Sound off');
-  el.click(); assert.match(student.bubbles[0].textContent, /Here comes the show/);
-  student.BoohaSoundDay.mark('show:log'); el.click(); el.click(); assert.match(student.bubbles[0].textContent, /tomorrow/);
-  assert.match(student.bubbles[0].child.textContent, /あした/); assert.strictEqual(student.bubbles.length, 1); assert.deepStrictEqual(seen, [false, true, false, true]);
 }

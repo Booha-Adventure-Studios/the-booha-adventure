@@ -48,7 +48,7 @@ for (const [world, pageJs, sfxJs, name, allowed] of WORLDS) {
   const SFX = b.win[name], html = read(`${world}-profile.html`), js = read(pageJs);
 
   // Every sound the page asks for is on the short list of earned ones.
-  const asked = [...new Set(Array.from(js.matchAll(/SFX\.([a-z]\w*)/g), m => m[1]))].filter(f => !['isOn', 'set', 'duck', 'showing'].includes(f));
+  const asked = [...new Set(Array.from(js.matchAll(/SFX\.([a-z]\w*)/g), m => m[1]))].filter(f => !['duck', 'showing'].includes(f));
   asked.forEach(f => assert(allowed.includes(f), `${world}: "${f}" is not an earned sound`));
   assert(!/setInterval/.test(read(sfxJs)), `${world}: no background loop`);
   assert(html.indexOf('js/ui/sound-day.js') > 0 && html.indexOf('js/ui/sound-day.js') < html.indexOf(sfxJs), `${world}: load order`);
@@ -57,8 +57,7 @@ for (const [world, pageJs, sfxJs, name, allowed] of WORLDS) {
   b.wake();
   assert(b.count(SFX.show) > 40, `${world}: a rich show`);
   assert(b.longest() > 7 && b.longest() < 11, `${world}: about nine seconds (${b.longest()})`);
-  SFX.set(false);
-  assert.strictEqual(b.count(SFX.show), 0, `${world}: the switch turns it off`);
+  assert(!html.includes('sound-toggle') && !/localStorage/.test(read(sfxJs)), `${world}: the show just plays, with no switch`);
 }
 
 // Utsuroba's lantern: lit by the show, still lit when the page is opened again.
@@ -70,15 +69,13 @@ assert(/prefers-reduced-motion/.test(lantern) && !/BoohaSaveFile|localStorage/.t
 
 // ── Once per student per day ───────────────────────────────────────────
 const b = browser(), day = () => b.win.BoohaSoundDay;
-let shows = 0, busy = false, on = true, awake = false;
-const SFX = { isOn: () => on, awake: () => on && awake };
+let shows = 0, busy = false, awake = false;
+const SFX = { awake: () => awake };
 const open = () => day().opening('w', SFX, () => { shows++; }, () => busy);
 open();
 b.tap();
 assert.strictEqual(shows, 0, 'asleep: nothing is used up');
-awake = true; on = false; b.tap();
-assert.strictEqual(shows, 0, 'sound off: nothing is used up');
-on = true; busy = true; b.tap();
+awake = true; busy = true; b.tap();
 assert.strictEqual(shows, 0, 'it waits while something else is speaking');
 busy = false; b.tap(true);
 assert.strictEqual(shows, 0, 'not when leaving the page');
@@ -114,16 +111,13 @@ assert(adventure.indexOf('js/ui/sound-day.js') > 0 && !adventure.includes('utsu-
     assert(h.count(play) > 40, `${name}: a rich show`);
     assert(h.longest() > 4 && h.longest() < 7, `${name}: short (${h.longest()})`);
   }
-  SFX.set(false);
-  for (const [name, play] of Object.entries(plays)) assert.strictEqual(h.count(play), 0, `${name}: the switch turns it off`);
   const asked = [...new Set(Array.from(shows.matchAll(/SFX\.([a-z]\w*)\(/g), m => m[1]))].sort();
   assert.deepStrictEqual(asked, ['log', 'moon'], 'nothing else makes a sound');
   assert(!/setInterval/.test(shows + read('js/ui/home-shows-sfx.js')) && !/BoohaSaveFile|localStorage/.test(shows), 'no loops, and never writes to the save');
   assert(/prefers-reduced-motion/.test(shows), 'calm for reduced motion');
   assert(/\.pg-back, \.dc-today-action, \.pg-sum-go/.test(shows) && read('js/ui/profile-game.js').includes("'.pg-sum-go'") && log.includes('class="pg-back"'), 'the show waits when a button leaves the page or starts a lesson');
-  assert(/HomeShowsSFX && !window\.HomeShowsSFX\.isOn\(\)\) return;/.test(read('js/ui/medal-toast.js')), 'the switch covers medal jingles too');
   for (const html of [log, adventure]) {
-    assert(html.includes('id="sound-toggle"') && html.includes('theme/home-shows.css'), 'the page has the switch');
+    assert(!html.includes('sound-toggle') && html.includes('theme/home-shows.css'), 'the show just plays');
     const order = ['js/booha-sfx.js', 'js/ui/home-shows-sfx.js', 'js/ui/home-shows.js'].map(f => html.indexOf(f));
     assert(order[0] > 0 && order[0] < order[1] && order[1] < order[2] && html.indexOf('js/ui/sound-day.js') < order[1], 'load order');
   }

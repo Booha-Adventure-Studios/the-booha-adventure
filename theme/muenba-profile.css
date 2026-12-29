@@ -2,9 +2,6 @@
    The page's own layout is in muenba-profile.html; this is the haunting. */
 
 .topbar-switches { display: flex; gap: 6px; }
-.sound-toggle { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1.5px solid var(--line-2); background: var(--night-3); color: var(--mist); cursor: pointer; }
-.sound-toggle[aria-pressed="true"] { border-color: var(--ecto); color: var(--ecto); }
-.sound-toggle[aria-pressed="false"]::after { content: ''; position: absolute; width: 26px; height: 2.5px; border-radius: 2px; background: var(--danger); transform: rotate(-45deg); }
 
 /* Title */
 .hero h1 { font-size: clamp(66px, 17vw, 104px); line-height: 1.02; white-space: nowrap; text-shadow: none; }
@@ -51,8 +48,7 @@
 @keyframes orbBreathe { 0%, 100% { opacity: .82; } 50% { opacity: 1; } }
 .jerk-crowd { cursor: pointer; }
 
-.hero-art:focus-visible, .hunt-tap:focus-visible, .jar:focus-visible, .sound-toggle:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 16px; }
-.sound-toggle:focus-visible { border-radius: 50%; }
+.hero-art:focus-visible, .hunt-tap:focus-visible, .jar:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 16px; }
 
 /* Speech */
 .spook-say { position: absolute; z-index: 30; margin: 0; width: max-content; max-width: min(300px, calc(100vw - 20px)); padding: 11px 17px 12px; border-radius: 22px; background: #f1fff6; color: #0b2318; text-align: center; pointer-events: none; box-shadow: 0 0 26px rgba(140,255,180,.6); }

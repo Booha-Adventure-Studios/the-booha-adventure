@@ -54,14 +54,11 @@ const count = play => { started = 0; play(); return started; };
 all.forEach(play => assert.strictEqual(count(play), 0, 'silent before the first tap'));
 state = 'running';
 all.forEach((play, i) => assert(count(play) > 0, `sound ${i} plays`));
-S.set(false);
-assert.strictEqual(store.booha_muenba_fog_sound, '0');
-all.forEach(play => assert.strictEqual(count(play), 0, 'the switch turns everything off'));
 
 // ── Page ───────────────────────────────────────────────────────────────
 const at = file => page.indexOf(file);
 assert(at('js/booha-sfx.js') < at('js/ui/muenba-fog-sfx.js') && at('js/ui/muenba-fog-sfx.js') < at('js/ui/muenba-fog.js'), 'scripts load in order');
-['id="nuppi"', 'id="sound-toggle"', 'data-ghost=', 'data-jar='].forEach(hook => assert(page.includes(hook), `the page has ${hook}`));
+['id="nuppi"', 'data-ghost=', 'data-jar='].forEach(hook => assert(page.includes(hook), `the page has ${hook}`));
 assert(!/save\.save|BoohaSaveFile|localStorage/.test(fog), 'the fog never writes to the save');
 assert(/prefers-reduced-motion/.test(fog) && /prefers-reduced-motion/.test(page), 'calm for reduced motion');
 assert(/\.hero h1 \{[^}]*white-space: nowrap/.test(css), 'the title stays on one line');

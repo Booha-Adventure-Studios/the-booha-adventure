@@ -296,7 +296,6 @@
   function playSentence(card) {
     // One sentence at a time, always to its end, then a short rest.
     if (clip || Date.now() < clipFreeAt) return;
-    if (!SFX.isOn()) { showSentence(card); return; }
     const id = card.dataset.id;
     clip = new Audio(Q.audioUrl((window.BOOHA_MEDIA || {}).audioRoot || '', id.slice(0, 3), card.sentence.audio));
     card.classList.add('is-playing');
@@ -417,8 +416,6 @@
     photo.src = R.ART.room('room_01');
     sign();
 
-    const sound = $('sound-toggle');
-    window.BoohaSoundDay.button(sound, 'millersburg', SFX, on => { if (!on) stopClip(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden) { stopClip(); clearInterval(tuneTimer); } });
     window.addEventListener('pagehide', stopClip);
 
@@ -470,7 +467,7 @@
   }
 
   function boot() {
-    window.BoohaMedalVoice.setup({ look: 'millersburg', isOn: SFX.isOn, quiet: SFX.duck });
+    window.BoohaMedalVoice.setup({ look: 'millersburg', quiet: SFX.duck });
     wire();
     render();
     window.BoohaSoundDay.opening('millersburg', SFX, opening, () => !!clip);

@@ -72,12 +72,12 @@
   let turn = -1, lost = null, timer = 0;
 
   // Her voice says the whole sentence once the real word is back, each one
-  // once a day. Without it (offline, sound off) the game plays the same.
+  // once a day. Without it (offline) the game plays the same.
   const S = window.BoohaSFX, DAY = window.BoohaSoundDay;
   const ready = new Set(), missing = new Set();
   let speaking = '';
   function fetchVoice(name) {
-    if (!S || !SFX.isOn() || ready.has(name) || missing.has(name) || DAY.heard(`wibble:${name}`)) return;
+    if (!S || ready.has(name) || missing.has(name) || DAY.heard(`wibble:${name}`)) return;
     const base = String((window.BOOHA_MEDIA || {}).audioRoot || '').replace(/\/+$/, '');
     if (!base) return;
     S.load(`wibble ${name}`, new URL(`../grimmerglen/wibble/${name}.mp3`, `${base}/`).href).then(ok => (ok ? ready : missing).add(name));
@@ -193,7 +193,7 @@
   }, true);
 
   /* ── The day's first tap: the garden wakes up ────────────────────── */
-  window.BoohaMedalVoice.setup({ look: 'grimmerglen', isOn: SFX.isOn, quiet: SFX.duck });
+  window.BoohaMedalVoice.setup({ look: 'grimmerglen', quiet: SFX.duck });
   window.BoohaSoundDay.opening('grimmerglen', SFX, () => {
     SFX.show();
     const letters = Array.from(title.querySelectorAll('.candy')).filter(l => l.offsetWidth);
@@ -206,7 +206,6 @@
   }, () => !!speaking);
 
   /* ── Sound switch ────────────────────────────────────────────────── */
-  window.BoohaSoundDay.button(document.getElementById('sound-toggle'), 'grimmerglen', SFX, on => { if (!on) hush(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) hush(); });
   window.addEventListener('pagehide', hush);
 })();

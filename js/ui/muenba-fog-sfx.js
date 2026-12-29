@@ -5,8 +5,7 @@
    Spooky but soft, all made in code: wobbly ghost voices, glass orbs and
    little bells, with an echo so everything seems to come from the fog. Uses
    the shared context from js/booha-sfx.js, which the student's own tap
-   unlocks, so nothing plays before the first tap. One switch turns all of it
-   off, and the choice is kept on the device.
+   unlocks, so nothing plays before the first tap.
 
    Taps are silent (js/ui/sound-day.js): these pages are open in class. The
    big show() plays on the day's first tap; the rest has to be earned.
@@ -14,18 +13,15 @@
 (function () {
   'use strict';
 
-  const KEY = 'booha_muenba_fog_sound';
   // E minor pentatonic: a little lonely, and any two notes sound right.
   const SCALE = [52, 55, 57, 59, 62, 64, 67, 69, 71, 74, 76, 79, 81, 83, 86, 88];
   const MAX_VOICES = 220;   // a whole show is planned at once
 
-  let on = true;
-  try { on = localStorage.getItem(KEY) !== '0'; } catch (_) {}
   const volume = window.BoohaSoundDay.fader(0.55);
   let ctx = null, bus = null, noiseBuffer = null, voices = 0;
 
   function ready() {
-    if (!on || document.hidden) return null;
+    if (document.hidden) return null;
     const c = volume.context();   // live, or drawn into a file for Safari on a Mac
     if (!c) return null;
     if (c !== ctx) {
@@ -135,13 +131,7 @@
   function jerk(d) { tone(150, 88, 0.42, 'sawtooth', 0.42, d); tone(158, 80, 0.42, 'square', 0.18, d); noise(0.3, 0.07, 'bandpass', 800, 300, d); }
 
   const sounds = {
-    isOn: () => on,
-    awake: () => on && !document.hidden && volume.awake(),
-    set(value) {
-      on = !!value;
-      volume.power(on);
-      try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (_) {}
-    },
+    awake: () => !document.hidden && volume.awake(),
     // Quiet while a medal or a recording speaks.
     duck: value => volume.duck(value),
     ghosts: Object.keys(GHOSTS),

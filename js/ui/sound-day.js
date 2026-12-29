@@ -18,10 +18,6 @@
                            (js/booha-sfx.js), so all that is drawn in one moment
                            becomes one audio file, and that is played
 
-     button(el, world, SFX, changed)
-                           the speaker button: on or off, and it says which, and
-                           whether today's show is still to come
-
    It remembers the day on this iPad, per student. Nothing goes in the save.
    With the teacher's DEV switch on (js/core/unlock-system.js), every page load is
    a new day and nothing is remembered.
@@ -65,7 +61,7 @@
     let done = heard(name);
     if (done) return;
     function attempt(tries) {
-      if (done || !SFX.isOn() || (busy && busy()) || (root.BoohaMedalVoice && root.BoohaMedalVoice.isOpen())) return;
+      if (done || (busy && busy()) || (root.BoohaMedalVoice && root.BoohaMedalVoice.isOpen())) return;
       // The tap wakes the audio, and that can take a moment.
       if (!SFX.awake()) { if (tries < 12) setTimeout(() => attempt(tries + 1), 100); return; }
       done = true;
@@ -80,13 +76,13 @@
 
   const TAKE_SECONDS = 14;   // longer than any show
   function fader(level) {
-    let ctx = null, gain = null, ducked = false, on = true, until = 0;
+    let ctx = null, gain = null, ducked = false, until = 0;
     let take = null;               // files: what is being drawn now
     const files = new Set();       // files: what is playing
     const S = () => root.BoohaSFX || null;
     const asFiles = () => !!(S() && S().filesOnly && S().filesOnly());
     const now = () => (asFiles() ? Date.now() / 1000 : ctx ? ctx.currentTime : 0);
-    const loud = () => on && !ducked;
+    const loud = () => !ducked;
     function settle() {
       if (asFiles()) { if (!loud()) files.forEach(fadeOut); return; }
       if (!gain) return;
@@ -128,46 +124,10 @@
       context, awake,
       attach(c, node) { ctx = c; gain = node; if (!asFiles()) until = 0; gain.gain.value = level; if (!loud()) settle(); },
       duck(value) { if (ducked !== !!value) { ducked = !!value; settle(); } },
-      power(value) { if (on !== !!value) { on = !!value; settle(); } },
       show(seconds) { if (gain) until = now() + seconds; },
       showing: () => now() < until
     };
   }
 
-  let note = null, noteTimer = 0;
-  function say(el, en, jp) {
-    if (!note) {
-      note = document.createElement('div');
-      note.setAttribute('role', 'status');
-      note.style.cssText = 'position:fixed;z-index:9500;box-sizing:border-box;width:max-content;max-width:min(270px,calc(100vw - 24px));padding:10px 14px;border-radius:14px;' +
-        'background:#fffaf0;color:#2b2140;box-shadow:0 6px 22px rgba(0,0,0,.45);font:700 16px/1.35 system-ui,sans-serif;text-align:center;pointer-events:none;';
-      document.body.appendChild(note);
-    }
-    const small = document.createElement('small');
-    small.lang = 'ja'; small.textContent = jp;
-    small.style.cssText = 'display:block;margin-top:3px;font-size:14px;font-weight:600;';
-    note.textContent = en;
-    note.appendChild(small);
-    note.hidden = false;
-    const box = el.getBoundingClientRect(), wide = document.documentElement.clientWidth;
-    note.style.left = `${Math.max(12, Math.min(wide - note.offsetWidth - 12, box.left + box.width / 2 - note.offsetWidth / 2))}px`;
-    note.style.top = `${box.bottom + 8}px`;
-    clearTimeout(noteTimer);
-    noteTimer = setTimeout(() => { note.hidden = true; }, 3200);
-  }
-  function button(el, world, SFX, changed) {
-    const show = () => el.setAttribute('aria-pressed', String(SFX.isOn()));
-    el.addEventListener('click', () => {
-      const over = heard(`show:${world}`);
-      SFX.set(!SFX.isOn());
-      show();
-      if (changed) changed(SFX.isOn());
-      if (!SFX.isOn()) say(el, 'Sound off', 'おと オフ');
-      else if (over) say(el, 'Sound on. The next show is tomorrow!', 'おと オン。つぎの ショーは あした！');
-      else say(el, 'Sound on. Here comes the show!', 'おと オン。ショーが はじまるよ！');
-    });
-    show();
-  }
-
-  root.BoohaSoundDay = Object.freeze({ KEY, heard, mark, first, opening, fader, button });
+  root.BoohaSoundDay = Object.freeze({ KEY, heard, mark, first, opening, fader });
 })(typeof window !== 'undefined' ? window : globalThis);

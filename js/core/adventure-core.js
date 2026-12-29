@@ -129,7 +129,7 @@ const BoohaAdventure = (() => {
       'gameRegistry', 'weekSystem',
       'scoreSystem', 'unlockSystem', 'statsSystem', 'collectibleSystem',
       'pageState',
-      'saveMenu', 'memoryCodeUI',
+      'memoryCodeUI',
     ];
 
     bootOrder.forEach(name => {

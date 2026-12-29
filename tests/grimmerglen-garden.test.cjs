@@ -50,9 +50,6 @@ const count = play => { started = 0; play(); return started; };
 all.forEach(play => assert.strictEqual(count(play), 0, 'silent before the first tap'));
 state = 'running';
 all.forEach((play, i) => assert(count(play) > 0, `sound ${i} plays`));
-S.set(false);
-assert.strictEqual(store.booha_grimmerglen_garden_sound, '0');
-all.forEach(play => assert.strictEqual(count(play), 0, 'the switch turns everything off'));
 
 assert(/DAY\.first\(`wibble:/.test(garden) && /if \(speaking\)/.test(garden), 'each sentence speaks once a day, and never over itself');
 assert(page.indexOf('js/core/media-config.js') < page.indexOf('js/ui/grimmerglen-garden.js'), 'the page knows where her voice lives');
@@ -60,7 +57,7 @@ assert(page.indexOf('js/core/media-config.js') < page.indexOf('js/ui/grimmerglen
 // ── Page ───────────────────────────────────────────────────────────────
 const at = file => page.indexOf(file);
 assert(at('js/booha-sfx.js') < at('js/ui/grimmerglen-garden-sfx.js') && at('js/ui/grimmerglen-garden-sfx.js') < at('js/ui/grimmerglen-garden.js'), 'scripts load in order');
-['id="marietta"', 'id="sound-toggle"', 'data-jar='].forEach(hook => assert(page.includes(hook), `the page has ${hook}`));
+['id="marietta"', 'data-jar='].forEach(hook => assert(page.includes(hook), `the page has ${hook}`));
 assert(!/new AudioContext/.test(page), 'one switch rules every sound on the page');
 assert(!/save\.save|BoohaSaveFile|localStorage/.test(garden), 'the garden never writes to the save');
 assert(/prefers-reduced-motion/.test(garden) && /prefers-reduced-motion/.test(page), 'calm for reduced motion');

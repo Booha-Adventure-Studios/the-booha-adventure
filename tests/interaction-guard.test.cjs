@@ -36,7 +36,8 @@ const htmlFiles = childProcess.execFileSync('git', ['ls-files', '*.html'], { cwd
   .toString('utf8')
   .split('\n')
   .filter(Boolean)
-  .map(file => path.join(root, file));
+  .map(file => path.join(root, file))
+  .filter(file => fs.existsSync(file));   // deleted, but not committed yet
 
 for (const file of htmlFiles) {
   const relative = path.relative(root, file).replaceAll(path.sep, '/');

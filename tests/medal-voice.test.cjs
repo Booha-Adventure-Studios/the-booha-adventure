@@ -132,10 +132,7 @@ for (const [page, user] of [['utsuroba-profile.html', null], ['profile.html', 'j
   store.booha_userid = 'b';
   assert.strictEqual(await spokenIn(8000, A), 1, 'the next student on this iPad hears it too');
   day = '2026-12-30';
-  V2.setup({ isOn: () => false });
-  assert.strictEqual(await spokenIn(5000, A), 0, 'the sound switch covers medals');
-  V2.setup({ isOn: () => true });
-  assert.strictEqual(await spokenIn(8000, A), 1, 'and silence did not use up the day');
+  assert.strictEqual(await spokenIn(8000, A), 1, 'and tomorrow it speaks again');
 
   console.log(`PASS medals that talk: ${lines.length} sentences, no mashing`);
 })().catch(err => { console.error(err); process.exit(1); });

@@ -11,6 +11,7 @@ const page = read('booha_invaders.html'), engine = read('js/invaders-engine.js')
 
 assert.doesNotMatch(page + css + engine + read('js/invaders-hud.js') + read('js/invaders-menu.js'), /BoohaSaveMenu|save-ui\.css|save-menu\.js|booha-z-panel|セーブ/);
 assert.match(engine, /saveInvadersCheckpoint\(/, 'the engine still keeps the run');
-assert.match(read('adventure-profile.html'), /js\/ui\/save-menu\.js/, 'the save panel is still in the profile');
+assert.doesNotMatch(read('adventure-profile.html'), /save-menu/, 'the app saves on its own: no save disk');
+assert.match(read('adventure-profile.html'), /id="btn-show-code"[\s\S]*id="btn-export"/, 'the Memory Code and the backup file stay in the profile');
 
 console.log('Booha Invaders pass 9 checks passed.');

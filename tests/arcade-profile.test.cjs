@@ -101,7 +101,7 @@ boot({}, true).BoohaTrophies.DEFS.filter(d => d.group === 'arcade').forEach(d =>
 /* ── sound: after a tap only, with a switch ── */
 assert(!/new (window\.)?(webkit)?AudioContext/.test(sfx), 'one shared audio context');
 assert(/volume\.context\(\)/.test(sfx) && /document\.hidden/.test(sfx), 'silent before a tap and in the background');
-assert(page.includes('id="sound-toggle"'));
+assert(!page.includes('sound-toggle'), 'the show just plays');
 assert(/prefers-reduced-motion/.test(js) && /prefers-reduced-motion/.test(read('theme/arcade-profile.css')), 'reduced motion is respected');
 assert(!/\(\?<[=!]/.test(js + sfx), 'no regex lookbehind (older iPads)');
 ['arcade-profile.html', 'theme/arcade-profile.css', 'js/ui/arcade-counter.js', 'js/ui/arcade-counter-sfx.js']

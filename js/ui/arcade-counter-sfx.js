@@ -5,8 +5,7 @@
    Old arcade machine sounds, all made in code: square-wave blips, a coin,
    neon buzzing, the claw's motor and a popping capsule. Uses the shared
    context from js/booha-sfx.js, which the student's own tap unlocks, so
-   nothing plays before the first tap. One switch turns all of it off, and
-   the choice is kept on the device.
+   nothing plays before the first tap.
 
    Taps are silent (js/ui/sound-day.js): these pages are open in class. The
    big show() plays on the day's first tap; the rest has to be earned.
@@ -14,18 +13,15 @@
 (function () {
   'use strict';
 
-  const KEY = 'booha_arcade_counter_sound';
   // C major pentatonic: any two notes sound right together.
   const SCALE = [60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84, 86, 88, 91, 93, 96];
   const MAX_VOICES = 220;   // a whole show is planned at once
 
-  let on = true;
-  try { on = localStorage.getItem(KEY) !== '0'; } catch (_) {}
   const volume = window.BoohaSoundDay.fader(0.5);
   let ctx = null, bus = null, noiseBuffer = null, voices = 0;
 
   function ready() {
-    if (!on || document.hidden) return null;
+    if (document.hidden) return null;
     const c = volume.context();   // live, or drawn into a file for Safari on a Mac
     if (!c) return null;
     if (c !== ctx) {
@@ -102,13 +98,7 @@
   const TUNE = [5, 7, 8, 10, 8, 7, 5, 3, 5, 7, 8, 10, 12, 10, 8, 10, 12, 10, 8, 7, 8, 10, 8, 5, 7, 8, 10, 12, 13, 12, 10, 12];
   const BASS = [0, 3, 1, 4, 0, 3, 4, 5];
   const sounds = {
-    isOn: () => on,
-    awake: () => on && !document.hidden && volume.awake(),
-    set(value) {
-      on = !!value;
-      volume.power(on);
-      try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (_) {}
-    },
+    awake: () => !document.hidden && volume.awake(),
     // Quiet while a medal or a recording speaks.
     duck: value => volume.duck(value),
     coin, motor, pop, prize,

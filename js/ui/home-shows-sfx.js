@@ -5,8 +5,7 @@
    Two short shows, made in code. The Log is a storybook opening in a wood full
    of fairy lights. The Adventure page is five little Boohas singing on a candy
    moon. Both use the shared context from js/booha-sfx.js, which the student's
-   own tap unlocks, so nothing plays before the first tap. One switch covers
-   both pages, and the choice is kept on the device.
+   own tap unlocks, so nothing plays before the first tap.
 
    Taps are silent (js/ui/sound-day.js): these pages are open in class. Each
    show plays on the day's first tap; the rest has to be earned.
@@ -14,17 +13,14 @@
 (function () {
   'use strict';
 
-  const KEY = 'booha_home_shows_sound';
   const MAJOR = [60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84, 86, 88, 91];   // C major pentatonic
   const MAX_VOICES = 220;   // a whole show is planned at once
 
-  let on = true;
-  try { on = localStorage.getItem(KEY) !== '0'; } catch (_) {}
   const volume = window.BoohaSoundDay.fader(0.55);
   let ctx = null, bus = null, noiseBuffer = null, voices = 0;
 
   function ready() {
-    if (!on || document.hidden) return null;
+    if (document.hidden) return null;
     const c = volume.context();   // live, or drawn into a file for Safari on a Mac
     if (!c) return null;
     if (c !== ctx) {
@@ -110,14 +106,8 @@
   }
 
   window.HomeShowsSFX = {
-    isOn: () => on,
-    awake: () => on && !document.hidden && volume.awake(),
+    awake: () => !document.hidden && volume.awake(),
     showing: () => volume.showing(),
-    set(value) {
-      on = !!value;
-      volume.power(on);
-      try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (_) {}
-    },
     // Quiet while a medal speaks.
     duck: value => volume.duck(value),
     // The five singers, low to high. The page gives each one a colour.

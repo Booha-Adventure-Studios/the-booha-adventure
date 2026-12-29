@@ -72,7 +72,7 @@
   }, true);
 
   /* ── The day's first tap: the lantern is lit ─────────────────────── */
-  window.BoohaMedalVoice.setup({ look: 'utsuroba', isOn: SFX.isOn, quiet: SFX.duck });
+  window.BoohaMedalVoice.setup({ look: 'utsuroba', quiet: SFX.duck });
   DAY.opening('utsuroba', SFX, () => {
     SFX.show();
     const letters = Array.from(title.querySelectorAll('.ink')).filter(l => l.offsetWidth);
@@ -86,5 +86,4 @@
   }, () => !sheet.hidden);   // a memory is open: wait until it is closed
 
   /* ── Sound switch ────────────────────────────────────────────────── */
-  DAY.button(document.getElementById('sound-toggle'), 'utsuroba', SFX);
 })();

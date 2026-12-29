@@ -4,8 +4,7 @@
 
    A music box, a little harp and Marietta's squeaks, all made in code. Uses
    the shared context from js/booha-sfx.js, which the student's own tap
-   unlocks, so nothing plays before the first tap. One switch turns all of it
-   off, and the choice is kept on the device.
+   unlocks, so nothing plays before the first tap.
 
    Taps are silent (js/ui/sound-day.js): these pages are open in class. The
    big show() plays on the day's first tap; the rest has to be earned.
@@ -13,18 +12,15 @@
 (function () {
   'use strict';
 
-  const KEY = 'booha_grimmerglen_garden_sound';
   // F major pentatonic: warm, and any two notes sound right together.
   const SCALE = [65, 67, 69, 72, 74, 77, 79, 81, 84, 86, 89, 91, 93, 96, 98, 101];
   const MAX_VOICES = 220;   // a whole show is planned at once
 
-  let on = true;
-  try { on = localStorage.getItem(KEY) !== '0'; } catch (_) {}
   const volume = window.BoohaSoundDay.fader(0.4);
   let ctx = null, bus = null, voices = 0;
 
   function ready() {
-    if (!on || document.hidden) return null;
+    if (document.hidden) return null;
     const c = volume.context();   // live, or drawn into a file for Safari on a Mac
     if (!c) return null;
     if (c !== ctx) {
@@ -85,13 +81,7 @@
   const WALTZ = [8, 10, 12, 10, 8, 6, 7, 8, 10, 8, null, null, 5, 7, 8, 10, 8, 7, 6, 5, 3, 5, null, null];
   const BASS = [0, 2, 1, 3, 0, 2, 1, 0];
   const sounds = {
-    isOn: () => on,
-    awake: () => on && !document.hidden && volume.awake(),
-    set(value) {
-      on = !!value;
-      volume.power(on);
-      try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (_) {}
-    },
+    awake: () => !document.hidden && volume.awake(),
     // Quiet while a medal or a recording speaks.
     duck: value => volume.duck(value),
     showing: () => volume.showing(),

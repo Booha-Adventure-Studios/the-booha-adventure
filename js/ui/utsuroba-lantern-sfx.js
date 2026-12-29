@@ -5,8 +5,7 @@
    A quiet night at an old temple, all made in code: a great bronze bell, a
    koto, wooden clappers, a match and a lantern flame, with a long echo. Uses
    the shared context from js/booha-sfx.js, which the student's own tap
-   unlocks, so nothing plays before the first tap. One switch turns all of it
-   off, and the choice is kept on the device.
+   unlocks, so nothing plays before the first tap.
 
    Taps are silent (js/ui/sound-day.js): these pages are open in class. The
    big show() plays on the day's first tap; the rest has to be earned.
@@ -14,18 +13,15 @@
 (function () {
   'use strict';
 
-  const KEY = 'booha_utsuroba_lantern_sound';
   // The old koto tuning (D, E flat, G, A, B flat): lonely, but never harsh.
   const SCALE = [50, 51, 55, 57, 58, 62, 63, 67, 69, 70, 74, 75, 79, 81, 82, 86];
   const MAX_VOICES = 260;   // a whole show is planned at once
 
-  let on = true;
-  try { on = localStorage.getItem(KEY) !== '0'; } catch (_) {}
   const volume = window.BoohaSoundDay.fader(0.43);
   let ctx = null, bus = null, noiseBuffer = null, voices = 0;
 
   function ready() {
-    if (!on || document.hidden) return null;
+    if (document.hidden) return null;
     const c = volume.context();   // live, or drawn into a file for Safari on a Mac
     if (!c) return null;
     if (c !== ctx) {
@@ -112,13 +108,7 @@
   const chime = (f, d, loud) => { tone(f, f, 1.2, 'sine', loud, d); tone(f * 2.74, f * 2.74, 0.4, 'sine', loud * 0.3, d); };
 
   const sounds = {
-    isOn: () => on,
-    awake: () => on && !document.hidden && volume.awake(),
-    set(value) {
-      on = !!value;
-      volume.power(on);
-      try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (_) {}
-    },
+    awake: () => !document.hidden && volume.awake(),
     // Quiet while a medal speaks.
     duck: value => volume.duck(value),
     // The bell rings in the dark, four koto notes find the name, a match is

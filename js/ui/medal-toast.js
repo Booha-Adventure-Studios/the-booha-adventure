@@ -112,8 +112,6 @@
   }
 
   function playSound(sound) {
-    // The Log has a sound switch (js/ui/home-shows-sfx.js); it covers jingles too.
-    if (window.HomeShowsSFX && !window.HomeShowsSFX.isOn()) return;
     try {
       if (!playTune(toastTune(sound)) && window.UtsuSfx && typeof window.UtsuSfx.popupOpen === 'function') {
         window.UtsuSfx.popupOpen();

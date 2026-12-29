@@ -119,10 +119,7 @@
   }, true);
 
   // Something else has the screen: a lesson, a medal popup or an open card.
-  const busy = () => away || !!$('.dc-root, .bmt, .booha-save-panel--open, .wmodal-open, .oddity-look-on, #kb-zoom:not([hidden])');
-  if (window.BoohaMedalVoice) window.BoohaMedalVoice.setup({ look: 'log', isOn: SFX.isOn, quiet: SFX.duck });
+  const busy = () => away || !!$('.dc-root, .bmt, .wmodal-open, .oddity-look-on, #kb-zoom:not([hidden])');
+  if (window.BoohaMedalVoice) window.BoohaMedalVoice.setup({ look: 'log', quiet: SFX.duck });
   DAY.opening(isLog ? 'log' : 'adventure', SFX, isLog ? openLog : openMoon, busy);
-
-  /* ── Sound switch: one choice for both pages ─────────────────────── */
-  DAY.button(document.getElementById('sound-toggle'), isLog ? 'log' : 'adventure', SFX);
 })();

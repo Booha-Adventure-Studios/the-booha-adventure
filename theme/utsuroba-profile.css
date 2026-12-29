@@ -2,11 +2,8 @@
    The page's own layout is in utsuroba-profile.html. */
 
 .topbar-switches { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+@media (max-width: 480px) { .topbar { flex-wrap: wrap; } .topbar .case-label { order: 3; flex: 1 0 100%; } }
 .topbar-switches .jp-toggle, .hero h1 { white-space: nowrap; }
-.sound-toggle { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1.5px solid var(--line-2); background: var(--night-2); color: var(--mist); cursor: pointer; }
-.sound-toggle[aria-pressed="true"] { border-color: var(--lamp); color: var(--lamp); }
-.sound-toggle[aria-pressed="false"]::after { content: ''; position: absolute; width: 26px; height: 2.5px; border-radius: 2px; background: var(--stamp); transform: rotate(-45deg); }
-.sound-toggle:focus-visible { outline: 3px solid var(--lamp); outline-offset: 2px; }
 
 .ink { display: inline-block; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
 

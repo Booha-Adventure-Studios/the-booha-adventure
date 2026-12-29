@@ -2,9 +2,6 @@
    The page's own layout is in grimmerglen-profile.html; this is the sugar. */
 
 .topbar-switches { display: flex; gap: 6px; flex: 0 0 auto; }
-.sound-toggle { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1.5px solid var(--line-2); background: var(--card); color: var(--faint); cursor: pointer; }
-.sound-toggle[aria-pressed="true"] { border-color: var(--lilac); color: var(--lilac-deep); }
-.sound-toggle[aria-pressed="false"]::after { content: ''; position: absolute; width: 26px; height: 2.5px; border-radius: 2px; background: var(--heart); transform: rotate(-45deg); }
 
 /* Title */
 .hero h1 { font-size: clamp(40px, 13.4vw, 88px); line-height: 1.12; white-space: nowrap; }
@@ -43,7 +40,7 @@
 
 .memory-photo, .dream-ball { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .jar { padding: 0; border: 0; background: none; cursor: pointer; transform-origin: 50% 100%; -webkit-tap-highlight-color: transparent; }
-.mascot:focus-visible, .jar:focus-visible, .sound-toggle:focus-visible { outline: 3px solid var(--pink); outline-offset: 2px; border-radius: 20px; }
+.mascot:focus-visible, .jar:focus-visible { outline: 3px solid var(--pink); outline-offset: 2px; border-radius: 20px; }
 
 /* The wibble bubble */
 .glen-say { position: absolute; z-index: 30; width: max-content; max-width: min(410px, calc(100vw - 20px)); box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 12px 20px 12px 14px; border: 3px solid #ffb6d9; border-radius: 26px; background: #fff; color: var(--ink); box-shadow: 0 12px 30px rgba(106,75,179,.32); pointer-events: none; }

@@ -5,8 +5,7 @@
    Everything is made in code: a plucked banjo string (Karplus-Strong), a
    rubber stamp, and a farm at night: crickets, frogs, an owl and the wind. Uses
    the shared context from js/booha-sfx.js, which the student's own tap unlocks, so
-   nothing plays before the first tap. One switch turns all of it off, and
-   the choice is kept on the device.
+   nothing plays before the first tap.
 
    Taps are silent (js/ui/sound-day.js): these pages are open in class. The
    big show() plays on the day's first tap; the rest has to be earned.
@@ -14,12 +13,9 @@
 (function () {
   'use strict';
 
-  const KEY = 'booha_mb_notebook_sound';
   // G major pentatonic, low to high: any two notes sound right together.
   const SCALE = [55, 57, 59, 62, 64, 67, 69, 71, 74, 76, 79, 81, 83, 86, 88];
 
-  let on = true;
-  try { on = localStorage.getItem(KEY) !== '0'; } catch (_) {}
   let ctx = null;
   let bus = null;
   let noiseBuffer = null;
@@ -29,7 +25,7 @@
   let plucks = 0;
 
   function ready() {
-    if (!on || document.hidden) return null;
+    if (document.hidden) return null;
     const c = volume.context();   // live, or drawn into a file for Safari on a Mac
     if (!c) return null;
     if (c !== ctx) {
@@ -136,13 +132,7 @@
 
   const TUNE = [2, 4, 5, 7, 5, 4, 5, 9, 7, 5, 4, 2, 4, 5, 7, 10, 9, 7, 5, 7, 4, 5, 2, 2];
   const sounds = {
-    isOn: () => on,
-    awake: () => on && !document.hidden && volume.awake(),
-    set(value) {
-      on = !!value;
-      volume.power(on);
-      try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (_) {}
-    },
+    awake: () => !document.hidden && volume.awake(),
     // Quiet while a medal or a recording speaks.
     duck: value => volume.duck(value),
     TUNE,

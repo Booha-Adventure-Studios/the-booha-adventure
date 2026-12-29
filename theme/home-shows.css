@@ -1,10 +1,5 @@
-/* The Log's and the Adventure page's daily show, and their sound switch. */
+/* The Log's and the Adventure page's daily show. */
 
-.sound-toggle { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 44px; height: 44px; margin-left: auto; padding: 0; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.28); background: rgba(16,12,28,.72); color: #a99fb8; cursor: pointer; }
-.sound-toggle[aria-pressed="true"] { border-color: var(--switch, #ffd77a); color: var(--switch, #ffd77a); }
-.sound-toggle[aria-pressed="false"]::after { content: ''; position: absolute; width: 26px; height: 2.5px; border-radius: 2px; background: #ff6f7d; transform: rotate(-45deg); }
-.sound-toggle:focus-visible { outline: 3px solid #ffd966; outline-offset: 2px; }
-.adv-header-bar .sound-toggle { --switch: #ff8fd0; }
 
 .pg-hero-sprite, .adv-moon { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 

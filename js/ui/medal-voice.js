@@ -97,8 +97,8 @@
     return Math.min(buffer.duration, (last + 1) * size / buffer.sampleRate + 0.12);
   }
 
-  // The page's own look and sound switch: setup({ look, isOn, quiet }).
-  const page = { look: 'log', isOn: () => true, quiet: null };
+  // The page's own look and sounds: setup({ look, quiet }).
+  const page = { look: 'log', quiet: null };
   const setup = options => { Object.assign(page, options); };
   const DAY = root.BoohaSoundDay;
   const spoken = () => !!(shown && shown.id && DAY && DAY.heard(`medal:${shown.id}`));
@@ -163,7 +163,7 @@
   }
   async function speak(wait) {
     if (!shown || !shown.line || playing || waiting) return;
-    if (!page.isOn() || spoken()) { card.classList.add('no-voice', 'is-yours'); return; }
+    if (spoken()) { card.classList.add('no-voice', 'is-yours'); return; }
     waiting = true;
     card.classList.add('is-resting');
     const mine = ++turn, now = shown, S = root.BoohaSFX, url = clipUrl(now.line.file), name = `medal ${now.line.file}`;

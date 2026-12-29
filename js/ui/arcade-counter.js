@@ -220,9 +220,6 @@
   function wire() {
     sign();
     fillClaw();
-    const sound = $('sound-toggle');
-    window.BoohaSoundDay.button(sound, 'arcade', SFX);
-
     const jpToggle = $('jp-toggle'), root = document.documentElement;
     const showJp = () => jpToggle.setAttribute('aria-pressed', String(!root.classList.contains('jp-off')));
     jpToggle.addEventListener('click', () => {
@@ -266,7 +263,7 @@
   }
 
   function boot() {
-    window.BoohaMedalVoice.setup({ look: 'arcade', isOn: SFX.isOn, quiet: SFX.duck });
+    window.BoohaMedalVoice.setup({ look: 'arcade', quiet: SFX.duck });
     wire();
     render();
     window.BoohaSoundDay.opening('arcade', SFX, opening, () => clawBusy);
