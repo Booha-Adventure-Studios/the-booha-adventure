@@ -21,9 +21,6 @@
   position: absolute; left: 50%; bottom: 1px; width: 54px; height: 54px; object-fit: contain;
   transform: translateX(-50%); filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .55));
 }
-/* Until the new logos arrive: these two old pictures are already round. */
-.profile-network .pn-orb img[src*="portal-log"],
-.profile-network .pn-orb img[src*="portal-grimmerglen"] { bottom: 0; width: 48px; height: 48px; filter: none; }
 
 /* English first and easy to read: "Adventure", not a tiny "ADVENTURE". */
 .profile-network .pn-label { display: flex; flex-direction: column; align-items: center; overflow-wrap: normal; white-space: nowrap; font-size: 11px; }
@@ -45,9 +42,9 @@
 .profile-network a.is-locked .pn-orb,
 .profile-network a.is-locked:hover .pn-orb {
   border: 4px dashed var(--ring); border-color: color-mix(in srgb, var(--ring) 55%, #4a4058);
-  background: radial-gradient(circle at 50% 35%, var(--deep), #120a1c 120%); box-shadow: none;
+  background: radial-gradient(circle at 50% 45%, var(--ring) -70%, var(--deep) 75%); box-shadow: none;
 }
-.profile-network a.is-locked .pn-orb img { filter: brightness(0); opacity: .7; }
+.profile-network a.is-locked .pn-orb img { bottom: 6px; width: 36px; height: 36px; filter: brightness(0); opacity: .8; }
 
 @media (max-width: 480px) {
   .profile-network { flex-wrap: wrap; row-gap: 12px; }

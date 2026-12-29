@@ -28,13 +28,13 @@ for (const file of ['js/ui/profile-game.js', 'js/ui/profile-progress.js', 'js/ui
   assert.match(read(file), /getForCurriculumInMazeOrder/, `${file} must list games in maze order`);
 }
 
-// ── Tree portal icon on every profile ──────────────────────────────────────
-assert.ok(exists('assets/img/profile/portal-grimmerglen-tree.webp'), 'the tree portal icon must exist');
-assert.ok(fs.statSync(path.join(ROOT, 'assets/img/profile/portal-grimmerglen-tree.webp')).size <= 30 * 1024, 'the portal icon must stay tiny');
+// ── Blossom logo on every profile ──────────────────────────────────────────
+assert.ok(exists('assets/img/profile/logo-grimmerglen.webp'), 'the blossom logo must exist');
+assert.ok(fs.statSync(path.join(ROOT, 'assets/img/profile/logo-grimmerglen.webp')).size <= 30 * 1024, 'the portal icon must stay tiny');
 for (const page of ['profile.html', 'adventure-profile.html', 'utsuroba-profile.html', 'muenba-profile.html', 'grimmerglen-profile.html']) {
   const source = read(page);
-  assert.match(source, /portal-grimmerglen-tree\.webp/, `${page}: Grimmerglen portal must use the tree icon`);
-  assert.doesNotMatch(source, /portal-grimmerglen\.webp/, `${page}: the old Grimmerglen icon must be gone`);
+  assert.match(source, /logo-grimmerglen\.webp/, `${page}: Grimmerglen portal must use the blossom logo`);
+  assert.doesNotMatch(source, /portal-grimmerglen(-tree)?\.webp/, `${page}: the old Grimmerglen icons must be gone`);
 }
 
 // ── Grimmerglen page ───────────────────────────────────────────────────────

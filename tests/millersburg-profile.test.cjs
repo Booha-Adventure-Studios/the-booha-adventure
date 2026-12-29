@@ -54,7 +54,9 @@ assert.strictEqual(town({ weekStreak: 4 }).S.read().bestStreak, 4, 'a save from 
 const PAGES = ['profile', 'adventure-profile', 'utsuroba-profile', 'muenba-profile', 'grimmerglen-profile', 'millersburg-profile', 'arcade-profile'];
 PAGES.forEach(p => {
   const html = read(`${p}.html`);
-  assert(html.includes('href="millersburg-profile.html"') && html.includes('portal-millersburg.webp'), `${p} links to October's notebook`);
+  assert(html.includes('href="millersburg-profile.html"') && html.includes('logo-millersburg.webp'), `${p} links to October's notebook`);
+  ['log', 'adventure', 'arcade', 'utsuroba', 'muenba', 'grimmerglen', 'millersburg'].forEach(w =>
+    assert(html.includes(`<span class="pn-orb ${w}"><img src="assets/img/profile/logo-${w}.webp"`), `${p} shows the ${w} logo from the matching set`));
   assert(html.includes('theme/profile-network.css'), `${p} wraps its menu on a phone`);
   assert(html.includes('js/ui/world-portals.js'), `${p} opens and locks the links`);
 });
