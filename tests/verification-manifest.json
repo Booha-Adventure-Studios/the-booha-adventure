@@ -806,6 +806,11 @@
       "reason": "Utsuroba's five permanent reading medals: read from the world's own lifetime records, top tiers match the six stories, older saves keep credit, and only Deep Reader needs the hardest level."
     },
     {
+      "path": "tests/muenba-fog.test.cjs",
+      "status": "verify",
+      "reason": "Muenba's living ledger: every ghost has its own sound and short lines, kana-only Japanese, silent until a tap, one saved sound switch, and nothing written to the save."
+    },
+    {
       "path": "tests/medal-voice.test.cjs",
       "status": "verify",
       "reason": "Medals that talk: every permanent medal has one short unique English sentence with kana help and its own file name in the medals/ audio folder; the Log, Arcade and Millersburg pages load the voice card in order; offline files."

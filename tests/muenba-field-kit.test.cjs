@@ -43,6 +43,7 @@ for (const file of ['ghost-orb-jar-v1.webp', 'ghost-orb-background-v1.webp']) {
 assert.match(runtime, /const JERK_COUNT = 5;/, 'the profile copy assumes 5 Jerks during a hunt');
 assert.match(runtime, /const JERK_RETURN_COUNT = 6;/, 'the profile copy assumes 6 Jerks on the way home');
 assert.match(profile, /const jerkCount = carryingOrbs > 0 \? 6 : 5;/, 'the fog must show more Jerks while orbs are carried');
+assert.match(profile, /<b>6<\/b>on the way home/, 'the field guide must show the same number of Jerks as the hunt');
 assert.match(profile, /class="jerk-card"/, 'the field guide must warn about Jerks');
 
 // ── Keyword help ───────────────────────────────────────────────────────────

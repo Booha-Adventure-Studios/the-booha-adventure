@@ -1,0 +1,65 @@
+/* Muenba's ghost ledger: drifting letters, fog and speech bubbles.
+   The page's own layout is in muenba-profile.html; this is the haunting. */
+
+.topbar-switches { display: flex; gap: 6px; }
+.sound-toggle { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1.5px solid var(--line-2); background: var(--night-3); color: var(--mist); cursor: pointer; }
+.sound-toggle[aria-pressed="true"] { border-color: var(--ecto); color: var(--ecto); }
+.sound-toggle[aria-pressed="false"]::after { content: ''; position: absolute; width: 26px; height: 2.5px; border-radius: 2px; background: var(--danger); transform: rotate(-45deg); }
+
+/* Title */
+.hero h1 { font-size: clamp(66px, 17vw, 104px); line-height: 1.02; white-space: nowrap; text-shadow: none; }
+.ghost-letter {
+  display: inline-block; padding: 0 .02em; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
+  color: #f4fff8;
+  text-shadow: 0 0 6px rgba(140,255,180,.9), 0 0 24px rgba(140,255,180,.75), 0 10px 22px rgba(63,214,130,.55), 0 22px 34px rgba(63,214,130,.28);
+  animation: letterFloat 4.6s ease-in-out infinite; animation-delay: calc(var(--i) * -1.15s);
+}
+@keyframes letterFloat {
+  0%, 100% { transform: translateY(3px) rotate(-3deg); opacity: 1; }
+  50% { transform: translateY(-9px) rotate(3deg); opacity: .78; }
+}
+
+/* Headings: lit from the front, fading into fog at the feet */
+.h2 { font-size: 29px; line-height: 1.2; text-shadow: 0 0 14px rgba(140,255,180,.45), 0 8px 14px rgba(63,214,130,.3); }
+.sec-num { font-size: 31px; text-shadow: 0 0 14px rgba(140,255,180,.5); }
+.ghost-name { font-size: 21px; }
+.jerk-name { font-size: 26px; text-shadow: 0 0 14px rgba(255,122,168,.7); }
+.jar-count { font-size: 66px; }
+.stat-value { font-size: 26px; color: var(--ecto); }
+
+/* Hero fog */
+.hero-fog { position: absolute !important; left: -30%; bottom: -14%; width: 160%; height: 58%; pointer-events: none; opacity: .5;
+  background: radial-gradient(ellipse 34% 42% at 24% 60%, rgba(190,235,208,.5), transparent), radial-gradient(ellipse 30% 36% at 58% 70%, rgba(150,215,180,.42), transparent), radial-gradient(ellipse 28% 34% at 84% 52%, rgba(190,235,208,.4), transparent);
+  animation: fogRoll 19s ease-in-out infinite alternate; }
+@keyframes fogRoll { from { transform: translateX(-9%); } to { transform: translateX(9%); } }
+.hero-art { padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+/* The hunt: a flashlight follows the finger */
+.fog { touch-action: pan-y; }
+.fog::before { content: ''; position: absolute; inset: 0; z-index: 1; opacity: 0; transition: opacity .3s; pointer-events: none; mix-blend-mode: screen;
+  background: radial-gradient(circle 105px at var(--lx, 50%) var(--ly, 50%), rgba(255,226,140,.62), rgba(255,215,106,.24) 55%, transparent); }
+.fog.is-lit::before { opacity: 1; }
+.jerk { pointer-events: auto; cursor: pointer; }
+.hunt-tap { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; padding: 0; border: 0; background: none; color: inherit; font-size: 11px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.hunt-ghost img { transition: opacity .25s, filter .25s; }
+.hunt-ghost:not(.found) .hunt-tap:hover img, .hunt-ghost:not(.found) .hunt-tap:active img { opacity: .62; filter: blur(.4px); }
+.hunt-ghost.found img { animation: bob 3.4s ease-in-out infinite; }
+.hunt-ghost:nth-child(even).found img { animation-delay: -1.7s; }
+
+.jar { padding: 0; border: 0; background: none; cursor: pointer; transform-origin: 50% 100%; -webkit-tap-highlight-color: transparent; }
+.jar svg g { animation: orbBreathe 3.6s ease-in-out infinite; }
+@keyframes orbBreathe { 0%, 100% { opacity: .82; } 50% { opacity: 1; } }
+.jerk-crowd { cursor: pointer; }
+
+.hero-art:focus-visible, .hunt-tap:focus-visible, .jar:focus-visible, .sound-toggle:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 16px; }
+.sound-toggle:focus-visible { border-radius: 50%; }
+
+/* Speech */
+.spook-say { position: absolute; z-index: 30; margin: 0; width: max-content; max-width: min(300px, calc(100vw - 20px)); padding: 11px 17px 12px; border-radius: 22px; background: #f1fff6; color: #0b2318; text-align: center; pointer-events: none; box-shadow: 0 0 26px rgba(140,255,180,.6); }
+.spook-say[hidden] { display: none; }
+.spook-say::after { content: ''; position: absolute; left: var(--tail, 50%); bottom: -9px; width: 18px; height: 18px; margin-left: -9px; background: inherit; border-radius: 0 0 5px 0; transform: rotate(45deg); }
+.spook-say b { display: block; font-size: 18px; font-weight: 900; line-height: 1.3; }
+.spook-say span { display: block; margin-top: 2px; font-size: 12px; line-height: 1.5; color: #2f6349; }
+.spook-say.is-rude { background: #ffe3ec; color: #4a0c25; box-shadow: 0 0 26px rgba(255,122,168,.65); }
+.spook-say.is-rude span { color: #8c2f52; }
+.wisp-bit { position: fixed; z-index: 29; width: 13px; height: 13px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, #fff, var(--c) 45%, transparent 72%); }

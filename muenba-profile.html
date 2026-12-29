@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="Booha Adventure">
   <link rel="apple-touch-icon" href="/the-booha-adventure/icons/icon-512.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Darumadrop+One&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
   <script>
     // Japanese help is shared with the Utsuroba profile: one choice per device.
     try { if (localStorage.getItem('booha_utsu_jp') === '0') document.documentElement.classList.add('jp-off'); } catch (_) {}
@@ -31,7 +31,7 @@
       --ecto: #8cffb4; --ecto-deep: #1f8a55;
       --gold: #ffd76a; --gold-dim: #c9b277;
       --danger: #ff7aa8; --danger-soft: #ffb8cf;
-      --display: 'Mochiy Pop One', 'Zen Maru Gothic', sans-serif;
+      --display: 'Darumadrop One', 'Zen Maru Gothic', sans-serif;
       --sans: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', sans-serif;
     }
     * { box-sizing: border-box; }
@@ -287,6 +287,7 @@
     }
   </style>
 <link rel="stylesheet" href="theme/profile-network.css">
+<link rel="stylesheet" href="theme/muenba-profile.css">
 </head>
 <body>
   <main class="page">
@@ -296,7 +297,10 @@
         <a class="back-link" id="muenba-profile-karasuki" href="karasuki.html?room=room_13" hidden aria-label="Enter Karasuki / カラスキーへ">からすきへ →</a>
       </div>
       <div class="case-label">MUENBA / GHOST LEDGER<span class="jp"><br><ruby>幽霊<rt>ゆうれい</rt></ruby>の<ruby>記録<rt>きろく</rt></ruby></span></div>
+      <div class="topbar-switches">
+      <button type="button" class="sound-toggle" id="sound-toggle" aria-pressed="true" aria-label="Sound / おと"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 18V6l10-2v11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.8" fill="currentColor"/><circle cx="16.5" cy="15.5" r="2.8" fill="currentColor"/></svg></button>
       <button type="button" class="jp-toggle" id="jp-toggle" aria-pressed="true" aria-label="Japanese help / にほんごの ヘルプ"><span class="dot" aria-hidden="true"></span>にほんご</button>
+      </div>
     </div>
 
     <nav class="profile-network" aria-label="Output profiles">
@@ -317,7 +321,8 @@
       <span class="orbp" style="left:76%;top:26%;animation-delay:1.6s" aria-hidden="true"></span>
       <span class="orbp" style="left:64%;top:46%;animation-delay:3.1s;width:6px;height:6px" aria-hidden="true"></span>
       <span class="orbp" style="left:32%;top:16%;animation-delay:2.3s;width:5px;height:5px" aria-hidden="true"></span>
-      <div class="hero-art"><img src="assets/img/muenba/nuppi_profile.webp" alt="Nuppi welcoming Booha toward Muenba" width="768" height="768" decoding="async"></div>
+      <span class="hero-fog" aria-hidden="true"></span>
+      <button type="button" id="nuppi" class="hero-art"><img src="assets/img/muenba/nuppi_profile.webp" alt="Nuppi welcoming Booha toward Muenba" width="768" height="768" decoding="async"></button>
       <p class="eyebrow">MUENBA · A LEDGER OF WHO'S STILL HIDING</p>
       <h1 id="page-title"><span class="jp">むえんば</span><span class="en-only" hidden>Muenba</span></h1>
       <p class="hero-copy">Fifteen foggy rooms. Five ghosts hiding.<span class="jp-line jp">きりの へやが 15こ。ゴーストが 5たい かくれている。</span></p>
@@ -684,7 +689,7 @@
             <ul class="hunt-row">
               ${ghosts.map(ghost => {
                 const found = weeklyGhostsFound[ghost.id] === true;
-                return `<li class="hunt-ghost${found ? ' found' : ''}"><span class="tag">${found ? 'つかまえた!' : '?'}</span><img src="${esc(ghost.img)}" alt="${esc(ghost.name)}${found ? ', caught this week' : ', still hiding'}" height="92" loading="lazy" decoding="async">${esc(ghost.name)}</li>`;
+                return `<li class="hunt-ghost${found ? ' found' : ''}"><button type="button" class="hunt-tap" data-ghost="${esc(ghost.id)}" data-found="${found ? 1 : 0}"><span class="tag">${found ? 'つかまえた!' : '?'}</span><img src="${esc(ghost.img)}" alt="${esc(ghost.name)}${found ? ', caught this week' : ', still hiding'}" height="92" loading="lazy" decoding="async">${esc(ghost.name)}</button></li>`;
               }).join('')}
             </ul>
           </div>`;
@@ -693,7 +698,7 @@
         const jarFull = weeklyOrbs >= JAR_SLOTS.length;
         const jarMarkup = `
           <div class="jar-card">
-            <div class="jar">
+            <button type="button" class="jar" data-jar="${weeklyOrbs}">
               <img src="assets/img/muenba/ghost-orb-jar-v1.webp" alt="" width="480" height="672" decoding="async">
               <svg viewBox="0 0 300 420" role="img" aria-label="${weeklyOrbs} orb${weeklyOrbs === 1 ? '' : 's'} in the jar this week">
                 <defs>
@@ -702,7 +707,7 @@
                 </defs>
                 <g filter="url(#orbglow)">${jarOrbs(weeklyOrbs)}</g>
               </svg>
-            </div>
+            </button>
             <div>
               <div class="jar-count">${weeklyOrbs}</div>
               <div class="jar-label">orbs returned to Nuppi this week<span class="jp-line jp">こんしゅう ヌーピーに かえした オーブ${jarFull ? '（びんが いっぱい！）' : ''}</span></div>
@@ -715,13 +720,13 @@
 
         const jerkCard = jerk ? `
           <article class="jerk-card" aria-label="Jerks: danger, cannot be caught">
-            <div class="jerk-top"><span class="jerk-badge">DANGER<span class="jp"> · きけん</span></span><span class="jerk-name" style="font-size:14px;color:var(--danger-soft)">×5 〜 ×8</span></div>
+            <div class="jerk-top"><span class="jerk-badge">DANGER<span class="jp"> · きけん</span></span><span class="jerk-name" style="font:900 14px var(--sans);color:var(--danger-soft)">×5 〜 ×6</span></div>
             <div class="jerk-crowd" aria-hidden="true">${[[70, -8, 0], [86, 4, .6], [106, 0, 1.2], [86, -4, 1.8], [70, 8, 2.4]].map(([h, r, d]) => `<img src="${jerkImg}" alt="" height="${h}" style="height:${h}px;transform:rotate(${r}deg);animation-delay:${d}s" loading="lazy" decoding="async">`).join('')}</div>
             <span class="jerk-name">Jerks <small class="jp">${esc(jerk.kana || '')}</small></span>
             <span style="font-size:13px;line-height:1.5">${esc(jerk.personality || '')}<span class="jp-line jp">${jerk.personalityJp || ''}</span></span>
             <div class="jerk-counts">
               <span><b>5</b>in the fog<span class="jp-line jp">さがしている とき</span></span>
-              <span><b>8</b>on the way home<span class="jp-line jp">オーブを はこぶ とき</span></span>
+              <span><b>6</b>on the way home<span class="jp-line jp">オーブを はこぶ とき</span></span>
             </div>
             <span style="font-size:12px;color:#ffd6e3">Can't be caught<span class="jp"> · つかまえられない</span></span>
           </article>` : '';
@@ -733,7 +738,7 @@
             <div class="sec-head"><div><span class="kick">THIS WEEK'S HUNT · Fresh every Sunday</span><h2 class="h2" id="weekly-hunt-heading">こんしゅうの ゴースト</h2></div><span class="sec-num">${weeklyFoundCount}<small> / ${ghosts.length}</small></span></div>
             ${huntMarkup}
             <div class="weekly-hunt-progress"><progress max="${Math.max(ghosts.length, 1)}" value="${weeklyFoundCount}" aria-label="${weeklyFoundCount} of ${ghosts.length} ghosts found this week"></progress><span class="weekly-hunt-count">${weeklyFoundCount} / ${ghosts.length}</span></div>
-            <p class="weekly-hunt-legend">${weeklyRemainingCount ? `${weeklyRemainingCount} ghost${weeklyRemainingCount === 1 ? '' : 's'} still hiding this week.` : 'All ghosts found this week!'}<span class="jp-line jp">${weeklyRemainingCount ? `あと ${weeklyRemainingCount}たい きりの なかに かくれている。` : 'こんしゅうの ゴーストは ぜんぶ みつけた！'}</span><span class="jerks">Jerks: 5 in the fog · 8 on the way home with orbs</span></p>
+            <p class="weekly-hunt-legend">${weeklyRemainingCount ? `${weeklyRemainingCount} ghost${weeklyRemainingCount === 1 ? '' : 's'} still hiding this week.` : 'All ghosts found this week!'}<span class="jp-line jp">${weeklyRemainingCount ? `あと ${weeklyRemainingCount}たい きりの なかに かくれている。` : 'こんしゅうの ゴーストは ぜんぶ みつけた！'}</span><span class="jerks">Jerks: 5 in the fog · 6 on the way home with orbs</span></p>
             <p class="weekly-hunt-copy">Weekly hunt; lifetime memory stays saved.</p>
           </section>
 
@@ -827,6 +832,8 @@
       document.addEventListener('booha:devWorldsChanged', renderGrimmerglenTab);
     })();
   </script>
+<script src="./js/ui/muenba-fog-sfx.js"></script>
+<script src="./js/ui/muenba-fog.js"></script>
 <script src="./js/core/sw-register.js"></script>
 </body>
 </html>
