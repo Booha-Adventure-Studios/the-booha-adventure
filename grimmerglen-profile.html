@@ -299,7 +299,7 @@
     </section>
 
     <section class="section" aria-labelledby="dreams-title">
-      <div class="section-head"><div><span class="kick">MY DAYDREAMS · THIS WEEK</span><h2 class="h2" id="dreams-title"><span class="jp">わたしの ひるゆめ</span><span class="en-only" hidden>My daydreams</span></h2></div></div>
+      <div class="section-head"><div><span class="kick">MY DAYDREAMS · THIS WEEK</span><h2 class="h2" id="dreams-title"><span class="jp">わたしの おひるのゆめ</span><span class="en-only" hidden>My daydreams</span></h2></div></div>
       <div class="dreams" id="dreams" aria-live="polite"></div>
     </section>
 
@@ -650,7 +650,7 @@
         document.getElementById('dreams').innerHTML = list.length ? list.map(room => {
           const dream = kept[room], who = dream.w === 'booha' ? DATA.dance?.booha?.[0] : dream.w === 'marietta' ? 'assets/img/grimmerglen/marietta/marietta_dance_a.webp' : `assets/img/grimmerglen/friends/${dream.w}_dance_a.webp`;
           return `<article class="dream"><div class="dream-ball"><img class="dream-place" src="assets/img/grimmerglen/places/${esc(dream.p)}.webp" alt="" loading="lazy" decoding="async"><img class="dream-who" src="${esc(who)}" alt="" loading="lazy" decoding="async"></div><p>${esc(maker.text(dream))}</p></article>`;
-        }).join('') : `<p class="dreams-empty">No daydreams yet. Bring back two memories, then make your own!<span class="jp-line jp">おもいでを 2つ もどすと、じぶんの ひるゆめを つくれるよ。</span></p>`;
+        }).join('') : `<p class="dreams-empty">No daydreams yet. Bring back two memories, then make your own!<span class="jp-line jp">おもいでを 2つ もどすと、じぶんの おひるのゆめを つくれるよ。</span></p>`;
       }
 
       function renderMemories() {

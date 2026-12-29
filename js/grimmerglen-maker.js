@@ -113,7 +113,7 @@
       K.place('room_01', false); K.clear(); K.put('m', 'mda', 1, .72); K.birth('m'); K.put('b', 'booha', 84, .36); K.breathe('b');
       if (!opened) { opened = true; await K.tell('make-open', t, { face: 4 }); }
       /* who */
-      K.drop('b'); await K.tell('make-who', t, { face: 2 }); K.small('だれの ひるゆめに する？'); K.face(1);
+      K.drop('b'); await K.tell('make-who', t, { face: 2 }); K.small('だれの おひるのゆめに する？'); K.face(1);
       s.w = await live(pick('nine', Object.keys(WHO).map(w => [w, still(w), WHO[w][0], w === 'marietta' ? 'わたし（Marietta）' : ''])), t); const name = WHO[s.w][0];
       if (s.w !== 'booha' && s.w !== 'marietta') [s.w + 'A', s.w + 'B'].forEach(n => K.need(n).catch(() => {})); if (s.w === 'chillicothe') K.need('chilliSleep').catch(() => {});
       await live(playing, t); watchers(s.w); star(s.w); K.birth('s'); K.glow(.45, .5, .55); Sound.play('appear', .7); line([[name, 'done'], ['', 'gap'], ['', 'gap']], ''); await live(wait(900), t);
@@ -137,16 +137,16 @@
       await show(s); K.face(3); if (K.sp.b) K.hop('b', 2, 14); await K.tell('see', t, { quiet: true, face: s.d === 'cried' ? 4 : 3 });
       let how, destination;
       for (;;) {                                   // "Keep old one" leads back to the card: the new daydream is not lost by one tap
-        how = await ask(s, text(s), 'あなたの ひるゆめが できたよ！', [['keep', 'Keep it!', 'とっておく'], ['new', 'Make another', 'べつのを つくる'], ['back', 'Back', 'もどる']]);
+        how = await ask(s, text(s), 'あなたの おひるのゆめが できたよ！', [['keep', 'Keep it!', 'とっておく'], ['new', 'Make another', 'べつのを つくる'], ['back', 'Back', 'もどる']]);
         if (how !== 'keep') break;
         destination = o.destination(); if (!good(destination.saved)) break;
-        if (await live(K.card('Replace this saved daydream? ' + text(destination.saved), 'この ひるゆめを あたらしいものに かえる？', [['replace', 'Replace it', 'かえる'], ['back', 'Keep old one', 'そのまま']]), t) === 'replace') break;
+        if (await live(K.card('Replace this saved daydream? ' + text(destination.saved), 'この おひるのゆめを あたらしいものに かえる？', [['replace', 'Replace it', 'かえる'], ['back', 'Keep old one', 'そのまま']]), t) === 'replace') break;
       }
       if (how === 'back') return 'done'; if (how === 'new') continue;
       /* kept: it goes into a bubble, and the bubble flies to the garden */
       K.busy(true); const room = o.keep({ w: s.w, d: s.d, p: s.p }, destination), size = Math.min(innerWidth, innerHeight) * .5, b = K.bubble('p_' + s.p, size, innerWidth * .5, innerHeight * .5), me = document.createElement('img'); me.className = 'me'; me.alt = ''; me.src = K.pic(step(s.w, 0)); b.appendChild(me); K.drop('s'); Sound.play('appear', .8); if (K.sp.m) K.face(4);
       await K.tell('make-keep', t, { face: 4 }); Sound.play('step', .7); if (!K.calm && b.animate) await live(b.animate([{ translate: '0 0', scale: '1' }, { translate: '10vw -100vh', scale: '.4' }], { duration: 1500, easing: 'ease-in', fill: 'forwards' }).finished, t); b.remove(); K.busy(false);
-      const [en, ja] = room ? [`Your daydream is floating ${WHERE[room.slice(-2)][0]}.`, `ひるゆめは「${WHERE[room.slice(-2)][1]}」に うかんでいるよ。みに いってね！`] : ['Your daydream floated away.', 'きろく できなかったよ。もういちど ためしてね。'];
+      const [en, ja] = room ? [`Your daydream is floating ${WHERE[room.slice(-2)][0]}.`, `おひるのゆめは「${WHERE[room.slice(-2)][1]}」に うかんでいるよ。みに いってね！`] : ['Your daydream floated away.', 'きろく できなかったよ。もういちど ためしてね。'];
       if (await live(K.card(en, ja, [['back', 'Back to the garden', 'もどる'], ['new', 'Make another', 'べつのを つくる']]), t) === 'back') return 'done';
       o.room = null;
     }
@@ -160,7 +160,7 @@
     const s = good(saved) ? saved : null, key = room + (s ? s.w + s.d + s.p : ''); tapNow = tap; bub.hidden = false; if (bub.dataset.key === key) return; bub.dataset.key = key;
     const face = s && (s.w === 'booha' ? 'dance/booha' : s.w); bub.className = s ? 'full' : ''; bub.setAttribute('aria-label', s ? `See your daydream: ${text(s)}` : 'Make a daydream');
     bub.innerHTML = '<span class="ball"></span><b></b>'; const ball = bub.firstChild; if (s) { const img = (src, cls) => { const i = new Image(); i.alt = ''; i.className = cls; i.src = src; ball.appendChild(i); }; img(`${HOME}places/${s.p}.webp`, 'place'); img(face === 'dance/booha' ? root.GRIMMERGLEN_DATA.dance.booha[0] : s.w === 'marietta' ? HOME + 'marietta/marietta_dance_a.webp' : `${HOME}friends/${s.w}_dance_a.webp`, 'me'); }
-    bub.lastChild.innerHTML = s ? '' : 'Make a daydream!<small lang="ja">ひるゆめを つくろう！</small>'; if (s) bub.lastChild.textContent = text(s);
+    bub.lastChild.innerHTML = s ? '' : 'Make a daydream!<small lang="ja">おひるのゆめを つくろう！</small>'; if (s) bub.lastChild.textContent = text(s);
   }
   root.GrimmerglenMaker = Object.freeze({ ROOMS, WHO, DID, WHERE, ready, run, bubble, free, text, good });
 })(typeof window !== 'undefined' ? window : globalThis);

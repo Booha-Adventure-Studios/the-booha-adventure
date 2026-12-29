@@ -973,7 +973,7 @@
           <p class="dp-line-en mg-memory-lead">${targetType ? 'I am trying to remember something...' : 'The memories are all safe now.'}</p>
           <div class="dp-btns">
             <button class="dp-btn yes" id="mg-help-btn">${targetType ? mariettaButtonLabel("I'll help Marietta!", 'マリエッタを手伝う') : mariettaButtonLabel("Let's dance!", '踊ろう！')}</button>
-            ${mayMakeDaydreams() ? `<button class="dp-btn yes" id="mg-make-btn">${mariettaButtonLabel('Make a daydream', 'ひるゆめを つくる')}</button>` : ''}
+            ${mayMakeDaydreams() ? `<button class="dp-btn yes" id="mg-make-btn">${mariettaButtonLabel('Make a daydream', 'おひるのゆめを つくる')}</button>` : ''}
             <button class="dp-btn no" id="mg-leave-btn">${mariettaButtonLabel('Leave Grimmerglen', 'グリマーグレンを出る')}</button>
           </div>
         </div>

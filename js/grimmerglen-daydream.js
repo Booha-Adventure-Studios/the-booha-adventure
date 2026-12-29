@@ -52,7 +52,7 @@
     <div data-id="walk" class="fill" hidden></div><div data-id="boo"><img alt="Booha"></div><div data-id="want"></div><div data-id="night" class="fill"></div>
     <canvas data-id="fx" class="fill"></canvas><div data-id="stage" class="fill"></div><div data-id="cap" role="status"></div><div data-id="words"></div>
     <button data-id="back" class="side" type="button">Back<small lang="ja">もどる</small></button><button data-id="ear" class="side" type="button" hidden>Listen again<small lang="ja">もういちど</small></button><button data-id="hint" class="hint" type="button" hidden></button>
-    <div data-id="keys"></div><div data-id="end" class="card fill"><div class="panel"><p class="big" data-id="said"></p><p lang="ja" data-id="said-ja"></p><div class="row"><button data-id="done" type="button">Back to the garden<small lang="ja">もどる</small></button><button data-id="make" type="button" hidden>Make a daydream<small lang="ja">ひるゆめを つくる</small></button></div></div></div>
+    <div data-id="keys"></div><div data-id="end" class="card fill"><div class="panel"><p class="big" data-id="said"></p><p lang="ja" data-id="said-ja"></p><div class="row"><button data-id="done" type="button">Back to the garden<small lang="ja">もどる</small></button><button data-id="make" type="button" hidden>Make a daydream<small lang="ja">おひるのゆめを つくる</small></button></div></div></div>
     <div data-id="veil" class="fill"><p>One moment…<small lang="ja">ちょっと まってね</small></p></div>`;
 
   function play(o) {
@@ -351,11 +351,11 @@
     const s = Math.min(innerWidth, innerHeight), dreams = [], more = (list, small) => list.forEach(([i, x, y, z]) => { const b = bubble(i, s * z, innerWidth * x, innerHeight * y, { small }); dreams.push(b); const [cx, cy] = [innerWidth * x, innerHeight * y]; spark(cx, cy, 14, 1); });
     const line = async (name, f, ja, act) => { const [text, at] = LINES[name], v = Sound.say(name, {}); show(text, at, v.sec, { whole: true }); small(ja); face(f); hop('m', 1, 5); if (act) act(); await live(v.done, t); await live(wait(250), t); };
     await line('hello', 4, 'あっ、こんにちは！ わたしを みつけたのね。');
-    await line('welcome', 2, 'ようこそ、グリマーグレンへ。ここは ひるゆめが たどりつく ばしょなの。', () => more([['room_03', .84, .34, .3], ['pillow', .1, .3, .2]], false));
+    await line('welcome', 2, 'ようこそ、グリマーグレンへ。ここは おひるのゆめが たどりつく ばしょなの。', () => more([['room_03', .84, .34, .3], ['pillow', .1, .3, .2]], false));
     await line('arrive', 1, 'どうしてかは、だれも しらない。つぎつぎと やってくるの。', () => { more([['room_08', .66, .3, .2], ['cup', .93, .48, .15]], false); setTimeout(() => { if (t === turn) more([['room_09', .13, .62, .24], ['ball', .3, .3, .12], ['room_06', .72, .6, .17]], false); }, 1700); });
     await line('name', 3, 'わたしは マリエッタ。なまえも マリエッタ、いきものの しゅるいも マリエッタ。おもしろいでしょ？');
     await line('safe', 4, 'ここには こわい ものは ないよ。たぶんね！', () => { put('b', 'booha', 78, .4); birth('b'); breathe('b'); });
-    await line('words', 5, 'ひるゆめは ぜんぶ おぼえているの。でも ときどき、ことばが ぬけおちちゃう。', () => setTimeout(() => { if (t === turn && words.length > 5) { const e = words[words.length - 4]; letters(e, e.textContent); Sound.play('fall', .5); } }, 3200));
+    await line('words', 5, 'おひるのゆめは ぜんぶ おぼえているの。でも ときどき、ことばが ぬけおちちゃう。', () => setTimeout(() => { if (t === turn && words.length > 5) { const e = words[words.length - 4]; letters(e, e.textContent); Sound.play('fall', .5); } }, 3200));
     await line('wibble', 2, 'ことばを なくすと「wibble」って いうの。ほんとうの ことばを さがしてね！');
     await line('ask', 1, 'てつだって くれる？'); hop('b', 2, 14); met = true; dreams.forEach(burst); await live(wait(500), t);
   }
@@ -444,7 +444,7 @@
     const mine = n => { const who = /^([a-z]+)[12AB]$/.exec(n); return !who || ![...DANCERS, 'bryan'].includes(who[1]) || M.cast.includes(who[1]); };      // only the friends of this memory
     const t = turn, K = o.maker && forMaker(), hers = Sound.load(memory, level).catch(() => false), loads = [...Object.keys(TRIM).filter(mine).map(n => trim(n, TRIM[n])), ...Object.keys(FILES).filter(n => mine(n) && !/^(room_(0[2-9]|1)|p_)/.test(n)).map(n => fetched(FILES[n])), fetched(pic(M.room)), ...(o.finale ? [Sound.prepare('whole')] : []), ...(o.maker ? [root.GrimmerglenMaker.ready(K)] : [])];
     let ready = false, voice = true; try { await Promise.race([Promise.all(loads), wait(30000).then(() => { throw new Error('too slow'); })]); voice = await Promise.race([hers, wait(12000).then(() => false)]); ready = true; } catch (e) { console.warn('[grimmerglen] the daydream did not load:', e && e.message); }
-    if (over) return; if (!ready) { $('veil').firstChild.innerHTML = 'The daydream did not come. Try again later!<small lang="ja">ひるゆめが こなかったよ。あとで もういちど ためしてね。</small>'; await wait(3200); close('failed'); return; }
+    if (over) return; if (!ready) { $('veil').firstChild.innerHTML = 'The daydream did not come. Try again later!<small lang="ja">おひるのゆめが こなかったよ。あとで もういちど ためしてね。</small>'; await wait(3200); close('failed'); return; }
     if (!voice && !o.maker) { $('veil').firstChild.innerHTML = 'No voice right now. Read her words!<small lang="ja">いまは こえが でないよ。もじを よんでね。</small>'; await wait(2600); if (over) return; }
     await live(Sound.awake(), t); $('boo').firstChild.src = pic('booha'); $('veil').classList.add('off'); setTimeout(() => { $('veil').hidden = true; }, 600);
     const score = { first: 0, silly: 0, pops: 0, hints: 0, slips: 0, told: {} };
