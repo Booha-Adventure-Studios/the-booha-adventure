@@ -14,7 +14,7 @@
   'use strict';
 
   // 2026-12-29: the Millersburg, arcade and Utsuroba medals and the arcade's claw were added.
-  const ART_REV = '2026-12-29e';
+  const ART_REV = '2026-12-29f';
   const DIR = 'assets/img/profile/';
 
   /** url('medal-warm-up.webp') → 'assets/img/profile/medal-warm-up.webp?v=2026-10-24'

@@ -235,7 +235,7 @@
     $('booha').addEventListener('click', () => { lineAt++; say(look()); SFX.talk(); squash($('booha').querySelector('img')); });
     $('prizes').addEventListener('click', event => {
       const prize = event.target.closest('.prize');
-      if (!prize) return;
+      if (!prize || window.BoohaMedalVoice.busy()) return;
       prizeTip(prize.dataset.id);
       const medal = medals().find(m => m.id === prize.dataset.id);
       if (medal && medal.on) window.BoohaMedalVoice.show(medal, { img: art(medal.img) });

@@ -1,7 +1,7 @@
 {
   "purpose": "Fingerprint of profile art served through ART_REV (js/core/profile-art.js). Written by tests/profile-art-rev-guard.cjs --update.",
-  "rev": "2026-12-29e",
-  "fingerprint": "784bceeff0e8f7a4",
+  "rev": "2026-12-29f",
+  "fingerprint": "caac6005929126c5",
   "files": {
     "arcade-week-boss.webp": "058a5555c22ec80a",
     "medal-arcade-akiya.webp": "a39c5ac99363eadf",
@@ -20,10 +20,11 @@
     "medal-combo-spark.webp": "692809525ff37e4e",
     "medal-crown-collector.webp": "3f4888484458ee43",
     "medal-curriculum.webp": "1676285f9d3e6f22",
+    "medal-daily-check.webp": "2a4fa7611e722003",
     "medal-every-corner.webp": "6808bff2d84bf6b5",
-    "medal-first-ghost.webp": "62611d6d6297ff4d",
+    "medal-first-ghost.webp": "60a80aa771459a2d",
     "medal-first-memory.webp": "8801299f0556b162",
-    "medal-first-step.webp": "cf458d8c46800d36",
+    "medal-first-step.webp": "434bba759ebec34c",
     "medal-juku-scholar.webp": "d866efb94f163542",
     "medal-lantern-week.webp": "ad03a93dde712963",
     "medal-link-master.webp": "4d2bcc40a0a53c09",

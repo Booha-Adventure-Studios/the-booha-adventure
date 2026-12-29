@@ -126,6 +126,8 @@ window.BoohaTrophies = (function () {
     return {
       arcade: arcadeRecords(save),
       reading: readingRecords(save),
+      // Finished days, kept for good in meta.checkIn (js/daily-check.js). A retake adds nothing; a skip is not a finish.
+      dailyChecks: Object.keys(meta.checkIn || {}).filter(function (day) { return meta.checkIn[day] && meta.checkIn[day].st === 'done'; }).length,
       town: {
         dawns: townCount('dawns'), bestKills: townCount('bestKills'), perfects: townCount('perfects'),
         weeksCleared: townCount('weeksCleared'), bestStreak: Math.max(townCount('bestStreak'), townCount('weekStreak')),
@@ -164,6 +166,9 @@ window.BoohaTrophies = (function () {
     // JOURNEY
     { id: 'first_game', group: 'journey', img: 'medal-first-step.webp', en: 'Adventure Begins!', jp: 'ぼうけんの はじまり',
       how: 'Finish your first game', howJp: 'はじめて ゲームを クリア', rule: unlock('first_game') },
+    { id: 'daily_check', group: 'journey', img: 'medal-daily-check.webp', en: 'Practice Star', jp: 'れんしゅう スター',
+      how: 'Finish 5 / 30 / 75 / 150 Daily Checks', howJp: 'デイリーチェックを 5・30・75・150かい やろう',
+      rule: function (ctx) { return ladder(ctx.dailyChecks, [5, 30, 75, 150]); } },
     { id: 'combo_spark', group: 'journey', img: 'medal-combo-spark.webp', en: 'Combo Spark', jp: 'コンボ スパーク',
       how: 'Reach a ×3 combo (10 in a row)', howJp: '10れんぞく せいかいで ×3 コンボ',
       rule: function (ctx) { return { on: ctx.bestCombo >= 10, n: Math.min(ctx.bestCombo, 10), of: 10 }; } },

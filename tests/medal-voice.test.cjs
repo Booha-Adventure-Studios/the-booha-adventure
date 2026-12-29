@@ -44,6 +44,77 @@ for (const [page, user] of [['utsuroba-profile.html', null], ['profile.html', 'j
   assert(html.includes('theme/medal-voice.css'), `${page} styles the card`);
   assert(read(user || page).includes('BoohaMedalVoice.show('), `${user || page} lets medals talk`);
 }
+['js/ui/arcade-counter.js', 'js/ui/millersburg-notebook.js'].forEach(f => assert(read(f).includes('BoohaMedalVoice.busy()) return;'), `${f}: no medal jingles over a voice`));
 ['js/ui/medal-voice.js', 'theme/medal-voice.css'].forEach(f => assert(read('sw.js').includes(`/${f}\``), `${f} works offline`));
 
-console.log(`PASS medals that talk: ${lines.length} sentences`);
+// ── No mashing: run the player on a pretend clock and tap it like a drum. ──
+(async () => {
+  let now = 1000, timers = [], talking = 0, most = 0, ended = null;
+  const starts = [], ends = [];
+  const cardOn = {};
+  const element = () => ({
+    classes: new Set(), hidden: false, innerHTML: '', setAttribute() {}, contains: () => true,
+    set className(v) { this.classes = new Set(v.split(' ')); },
+    get classList() { const c = this.classes; return { add: x => c.add(x), remove: x => c.delete(x), toggle: (x, f) => (f ? c.add(x) : c.delete(x)) }; },
+    addEventListener(type, fn) { cardOn[type] = fn; }
+  });
+  const clip = { sampleRate: RATE, duration: 3, getChannelData: () => sound };   // speech stops near 1.6 s
+  const stop = () => { if (talking) { talking--; ends.push(now); } };
+  const w = {
+    console, URL, performance: { now: () => now }, addEventListener() {}, BOOHA_MEDIA: { audioRoot: 'https://x.dev/a' },
+    setTimeout: (fn, ms) => { timers.push({ at: now + Math.max(0, ms), fn }); },
+    document: { createElement: element, body: { appendChild() {} }, addEventListener() {} },
+    BoohaSFX: { load: async () => true, isRunning: () => true, buffer: () => clip, stop, play(name, o) { talking++; most = Math.max(most, talking); starts.push([name, now]); ended = o.onEnd; } }
+  };
+  w.window = w;
+  vm.runInNewContext(read('js/ui/medal-voice.js'), w);
+  const V = w.BoohaMedalVoice;
+  const listen = () => cardOn.click({ target: { closest: s => (s === '.mv-play' ? {} : null) } });
+  const run = async (ms, tap) => {
+    for (const until = now + ms; now < until; now += 50) {
+      const due = timers.filter(t => t.at <= now);
+      timers = timers.filter(t => t.at > now);
+      due.forEach(t => t.fn());
+      for (let i = 0; i < 6; i++) await null;
+      if (tap) tap();
+    }
+  };
+  const check = label => {
+    assert.strictEqual(most, 1, `${label}: never two voices`);
+    for (let i = 1; i < starts.length; i++) assert(starts[i][1] - ends[i - 1] >= 1500, `${label}: a rest before voice ${i + 1}`);
+  };
+  const medal = id => ({ id, on: true, en: id, how: '', howJp: '' });
+  const A = medal('first_game'), B = medal('daily_check');
+
+  assert.strictEqual(V.show(A, {}), true);
+  await run(20000, listen);
+  assert(starts.length >= 4 && starts.length <= 7, `mashing Listen for 20 s gives a few whole voices (${starts.length})`);
+  starts.forEach(([, at], i) => { if (ends[i]) assert(ends[i] - at >= 1500, 'mashing never cuts the voice short'); });
+  check('Listen');
+
+  await run(6000);
+  starts.length = ends.length = 0;
+  V.show(A, {});
+  await run(1000);
+  assert.strictEqual(starts.length, 1);
+  assert(V.busy() && V.show(B, {}) === false, 'another medal waits for the voice');
+  await run(1500);
+  assert.strictEqual(V.show(B, {}), true, 'then it can be picked');
+  await run(4000);
+  assert.strictEqual(starts[1][0], 'medal daily-check');
+  check('two medals');
+
+  starts.length = ends.length = 0;
+  let n = 0;
+  await run(20000, () => { V.show(n++ % 2 ? A : B, {}); });
+  check('every medal at once');
+  assert(starts.length >= 3, 'and hammering does not block the voice');
+
+  await run(6000);
+  starts.length = ends.length = 0;
+  await run(12000, () => { if (V.show(A, {})) return; if (talking) V.close(); });
+  check('close and reopen');
+  assert(starts.length <= 7, 'closing the card does not skip the rest');
+
+  console.log(`PASS medals that talk: ${lines.length} sentences, no mashing`);
+})().catch(err => { console.error(err); process.exit(1); });

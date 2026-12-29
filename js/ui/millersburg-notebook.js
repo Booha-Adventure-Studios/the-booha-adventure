@@ -451,7 +451,7 @@
     });
     $('medals').addEventListener('click', event => {
       const m = event.target.closest('.medal');
-      if (!m) return;
+      if (!m || window.BoohaMedalVoice.busy()) return;
       medalTip(m.dataset.id);
       const medal = medals().find(x => x.id === m.dataset.id);
       stopClip();

@@ -12,6 +12,7 @@
 .mv-play { flex: 0 0 58px; width: 58px; height: 58px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: #ffd34d; color: #40210a; box-shadow: 0 4px 0 #b8860b; cursor: pointer; }
 .mv-play:active { transform: translateY(3px); box-shadow: 0 1px 0 #b8860b; }
 .mv-card.no-voice .mv-play { display: none; }
+.mv-card.is-resting .mv-play { opacity: .4; cursor: default; }
 .mv-card.is-talking .mv-play { background: #ff9ed0; }
 .mv-close { position: absolute; top: 0; right: 0; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: #6a5491; font-size: 24px; line-height: 1; cursor: pointer; }
 .mv-card button:focus-visible { outline: 3px solid #2b1d4e; outline-offset: 2px; }

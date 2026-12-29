@@ -11,6 +11,10 @@
    medals/ folder, beside the curriculum audio (js/core/media-config.js).
    Without a recording, or without a connection, the sentence is still there
    to read and say. Nothing is recorded, scored or saved.
+
+   It can't be mashed: one voice at a time, always to its end, then a short
+   rest before the next. Pages ask busy() first and ignore the tap if it is,
+   so their own medal sounds can't pile up on the voice either.
    ============================================================ */
 (function (root) {
   'use strict';
@@ -18,6 +22,7 @@
   const LINES = Object.freeze({
     // medal id: [file, what it says, in Japanese]
     'first_game': ['first-game', 'I finished my first game!', 'はじめて ゲームを クリアしたよ！'],
+    'daily_check': ['daily-check', 'I keep practicing my English!', 'えいごの れんしゅうを つづけているよ！'],
     'combo_spark': ['combo-spark', 'I got ten in a row!', '10れんぞく せいかいしたよ！'],
     'rainbow_master': ['rainbow-master', 'I got a rainbow star!', 'にじいろスターを とったよ！'],
     'crown_collector': ['crown-collector', 'I got a perfect score!', 'まんてんを とったよ！'],
@@ -68,6 +73,9 @@
 
   const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const VOICE_AFTER_MS = 650;   // the medal's own little sound goes first
+  const REST_MS = 1500;         // quiet after a voice: the student's turn to say it
+  const TAP_MS = 900;           // one medal at a time; longer than VOICE_AFTER_MS, so mashing can't hold a voice back
+  const clock = () => (root.performance ? root.performance.now() : Date.now());
   // Seconds until the voice stops. Recordings can end in a second or two of
   // quiet, and the student's turn should not wait for that.
   function spokenSeconds(buffer) {
@@ -86,11 +94,22 @@
   }
 
   let card = null, shown = null, turn = 0, playing = '';
+  let waiting = false, freeAt = -Infinity, tapAt = -Infinity;
 
+  const busy = () => !!playing || clock() - tapAt < TAP_MS;
+  // Stop the voice (or its quiet ending) and start the rest.
+  function silence() {
+    if (!playing) return;
+    if (root.BoohaSFX) root.BoohaSFX.stop(playing);
+    playing = '';
+    freeAt = clock() + REST_MS;
+    if (card) card.classList.add('is-resting');
+    setTimeout(() => { if (card && !waiting && !playing && clock() >= freeAt) card.classList.remove('is-resting'); }, REST_MS + 30);
+  }
   function hush() {
     turn++;
-    if (playing && root.BoohaSFX) root.BoohaSFX.stop(playing);
-    playing = '';
+    waiting = false;
+    silence();
     if (card) card.classList.remove('is-talking');
     if (shown && shown.quiet) shown.quiet(false);
   }
@@ -100,25 +119,30 @@
     shown = null;
   }
   async function speak(wait) {
-    if (!shown || !shown.line) return;
-    hush();
+    if (!shown || !shown.line || playing || waiting) return;
+    waiting = true;
+    card.classList.add('is-resting');
     const mine = ++turn, now = shown, S = root.BoohaSFX, url = clipUrl(now.line.file), name = `medal ${now.line.file}`;
     card.classList.remove('is-yours');
-    const rest = new Promise(done => setTimeout(done, wait));
+    const rest = new Promise(done => setTimeout(done, Math.max(wait, freeAt - clock())));
     const ok = !!(S && url) && await S.load(name, url);
     await rest;
     if (mine !== turn) return;
+    waiting = false;
+    card.classList.remove('is-resting');
     if (!ok || !S.isRunning()) { card.classList.toggle('no-voice', !ok); card.classList.add('is-yours'); return; }
     playing = name;
     if (now.quiet) now.quiet(true);
     card.classList.add('is-talking');
     const yourTurn = () => {
       if (mine !== turn) return;
+      turn++;
+      silence();
       card.classList.remove('is-talking');
       card.classList.add('is-yours');
       if (now.quiet) now.quiet(false);
     };
-    S.play(name, { onEnd() { if (mine === turn) playing = ''; yourTurn(); } });
+    S.play(name, { onEnd: yourTurn });
     setTimeout(yourTurn, spokenSeconds(S.buffer(name)) * 1000);
   }
 
@@ -130,7 +154,7 @@
     document.body.appendChild(card);
     card.addEventListener('click', event => {
       if (event.target.closest('.mv-close')) close();
-      else if (event.target.closest('.mv-play')) speak(0);
+      else if (event.target.closest('.mv-play') && clock() >= freeAt) speak(0);
     });
     document.addEventListener('click', event => {
       if (shown && !card.contains(event.target) && !event.target.closest('[data-medal-voice], .medal, .prize')) close();
@@ -142,9 +166,11 @@
 
   /* show(medal, options): medal is an item from BoohaTrophies.evaluate().
      options.img    the medal's picture
-     options.quiet  called with true while the voice plays, then false */
+     options.quiet  called with true while the voice plays, then false
+     Returns false, and changes nothing, while busy(). */
   function show(medal, options) {
-    if (!medal) return;
+    if (!medal || busy()) return false;
+    tapAt = clock();
     if (!card) build();
     hush();
     const line = medal.on ? lineFor(medal.id) : null;
@@ -159,7 +185,8 @@
       <button type="button" class="mv-close" aria-label="Close / とじる">×</button>`;
     card.hidden = false;
     if (line) speak(VOICE_AFTER_MS);
+    return true;
   }
 
-  root.BoohaMedalVoice = Object.freeze({ LINES, lineFor, clipUrl, spokenSeconds, show, close });
+  root.BoohaMedalVoice = Object.freeze({ LINES, lineFor, clipUrl, spokenSeconds, busy, show, close });
 })(typeof window !== 'undefined' ? window : globalThis);

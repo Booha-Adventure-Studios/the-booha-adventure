@@ -37,6 +37,15 @@ function run({ curr = 'br', unlocked = [], scores = {}, meta = {}, wanderers = {
 }
 const item = (res, id) => res.items.find(t => t.id === id);
 
+/* ── Practice Star: finished days only, and it never goes down ── */
+{
+  const days = (n, st) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`${st}-${i}`, { st, retries: [{}, {}] }]));
+  const star = checkIn => item(run({ meta: { checkIn } }).res, 'daily_check');
+  assert.strictEqual(star(undefined).on, false);
+  assert.strictEqual(star({ ...days(4, 'done'), ...days(50, 'skip') }).on, false, 'skips and retakes are not finished days');
+  [[5, 1], [30, 2], [75, 3], [150, 4]].forEach(([n, tier]) => assert.strictEqual(star(days(n, 'done')).tier, tier, `${n} checks`));
+}
+
 /* ── fresh student: seven visible groups, no secrets, nothing earned ── */
 {
   const { res } = run();
@@ -44,7 +53,7 @@ const item = (res, id) => res.items.find(t => t.id === id);
     'a new student sees Journey, Curriculum, Muenba, Grimmerglen, Millersburg and the Arcade; Secret stays hidden');
   assert.strictEqual(res.earned, 0, 'nothing is grandfathered; a new save starts at zero');
   assert(!item(res, 'juku_scholar'), 'Juku Scholar is shown only to Juku students');
-  assert(res.shown >= 33 && res.shown <= 35, `a curated case of about 34 trophies (got ${res.shown})`);
+  assert(res.shown >= 34 && res.shown <= 36, `a curated case of about 35 trophies (got ${res.shown})`);
   const champ = item(res, 'champion');
   assert.strictEqual(champ.img, 'medal-br-champion.webp', 'Champion follows the student curriculum');
   assert.strictEqual(champ.dots.length, 9, 'Champion carries a 9-dot game row');
