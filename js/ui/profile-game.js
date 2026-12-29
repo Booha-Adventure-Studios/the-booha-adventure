@@ -928,6 +928,30 @@ const BoohaProfileGame = (() => {
     return '';
   }
 
+  // These worlds have pages of their own, so on the Log each is one folded row.
+  // What the student opened stays open when the Log redraws after a save.
+  const FOLDED_GROUPS = ['utsuroba', 'muenba', 'grimmerglen', 'millersburg', 'arcade'];
+  const openGroups = new Set();
+  function trophyGroup(g, items) {
+    if (!FOLDED_GROUPS.includes(g.id)) {
+      return `
+        <div class="rb-tgroup rb-tg-${esc(g.id)}">
+          <h4>${esc(g.jp)} <span>${esc(g.en)}</span></h4>
+          ${items}
+        </div>`;
+    }
+    const got = g.items.filter(t => t.on).length;
+    return `
+        <details class="rb-tgroup rb-tfold rb-tg-${esc(g.id)}" data-group="${esc(g.id)}"${openGroups.has(g.id) ? ' open' : ''}>
+          <summary aria-label="${esc(g.en)}: ${got} / ${g.items.length}">
+            <h4>${esc(g.jp)} <span>${esc(g.en)}</span></h4>
+            <span class="rb-tmini" aria-hidden="true">${g.items.map(t => `<img${t.on ? ' class="on"' : ''} src="${esc(profileArt(t.img))}" alt="" width="34" height="34" loading="lazy" decoding="async">`).join('')}</span>
+            <b class="rb-tgot">${got} / ${g.items.length}</b>
+          </summary>
+          ${items}
+        </details>`;
+  }
+
   function renderTrophies(s) {
     const host = document.getElementById('pg-trophies');
     if (!host) return;
@@ -938,9 +962,7 @@ const BoohaProfileGame = (() => {
       || res.items.find(t => t.tiers && !t.maxed && !t.secret);
     host.innerHTML = `
       <div class="rb-sec-head"><h3>ぼうけん トークン</h3><span class="rb-en">ADVENTURE TOKENS · ずっと のこる · ${res.earned} / ${res.shown}</span></div>
-      ${res.groups.map(g => `
-        <div class="rb-tgroup rb-tg-${esc(g.id)}">
-          <h4>${esc(g.jp)} <span>${esc(g.en)}</span></h4>
+      ${res.groups.map(g => trophyGroup(g, `
           <div class="rb-trophies">
             ${g.items.map(t => `
               <button type="button" data-medal-voice="${esc(t.id)}" class="rb-trophy${t.on ? ' on' : ''}${t.tierName ? ' t-' + t.tierName : ''}${t.secret ? ' secret' : ''}" title="${esc(t.how)}">
@@ -949,11 +971,13 @@ const BoohaProfileGame = (() => {
                 <span class="rb-ten">${esc(t.en)}</span>
                 ${trophyProgress(t)}
               </button>`).join('')}
-          </div>
-        </div>`).join('')}
+          </div>`)).join('')}
       ${next ? `<p class="rb-next">つぎの トークン: <b>${esc(next.jp)}</b> — ${esc(next.howJp || '')} <span>${esc(next.en)} · ${esc(next.how)}</span></p>` : ''}
       ${renderPostcards()}`;
     // A won medal says its sentence; the others show how to win them (js/ui/medal-voice.js).
+    host.querySelectorAll('.rb-tfold').forEach(fold => fold.addEventListener('toggle', () => {
+      openGroups[fold.open ? 'add' : 'delete'](fold.dataset.group);
+    }));
     host.onclick = event => {
       const button = event.target.closest('[data-medal-voice]');
       const medal = button && res.items.find(t => t.id === button.dataset.medalVoice);

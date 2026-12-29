@@ -219,4 +219,13 @@ assert(/\[renderBonusGames, 'pg-extras'/.test(pg), 'renderBonusGames is part of 
 assert(fs.statSync(path.join(ROOT, 'assets/img/profile/arcade-week-boss.webp')).size <= 24 * 1024, 'the boss card art is a small thumbnail');
 assert(!/\(\?<[=!]/.test(SRC) && !/\(\?<[=!]/.test(pg), 'no regex lookbehind (older iPads)');
 
+/* ── the Log folds the worlds that have their own page; the student's own groups stay open ── */
+{
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'js/ui/profile-game.js'), 'utf8');
+  const folded = JSON.parse(/const FOLDED_GROUPS = (\[[^\]]*\]);/.exec(src)[1].replace(/'/g, '"'));
+  const all = Array.from(run().res.groups.map(g => g.id));
+  assert.deepStrictEqual(all.filter(id => !folded.includes(id)), ['journey', 'curriculum'], 'only the worlds are folded');
+  folded.forEach(id => assert(require('fs').existsSync(require('path').join(__dirname, '..', `${id}-profile.html`)), `${id} has its own page`));
+}
+
 console.log('Adventure Tokens + Bonus Games audit passed: groups, tiers, secrets, round tokens, one world-visit writer, bonus record cards.');
