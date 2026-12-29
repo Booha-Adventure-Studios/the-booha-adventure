@@ -22,7 +22,7 @@
 .jar-count { font-size: 66px; text-shadow: 0 3px 0 #ffd3e8; }
 .stat-value { font-size: 30px; color: #a63f9b; }
 .memory-name { font-size: 18px; font-weight: 400; }
-.rule-step b, .achievement strong { font-size: 16px; font-weight: 400; }
+.rule-step b { font-size: 16px; font-weight: 400; }
 .gsheet-top h3 { font-size: 32px; font-weight: 400; color: #a63f9b; }
 .bubble, .written p { font-family: var(--sans); font-weight: 700; }
 
@@ -41,7 +41,7 @@
 .blooms span.on { color: #ff6fb5; text-shadow: 0 2px 6px rgba(255,111,181,.45); }
 .blooms span.on:nth-child(3n+2) { color: #a685ee; } .blooms span.on:nth-child(3n) { color: #f2a62b; }
 
-.memory-photo, .dream-ball, .achievement { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.memory-photo, .dream-ball { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .jar { padding: 0; border: 0; background: none; cursor: pointer; transform-origin: 50% 100%; -webkit-tap-highlight-color: transparent; }
 .mascot:focus-visible, .jar:focus-visible, .sound-toggle:focus-visible { outline: 3px solid var(--pink); outline-offset: 2px; border-radius: 20px; }
 

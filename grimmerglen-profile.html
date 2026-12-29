@@ -219,15 +219,6 @@
     .stat-jp { font-size: 10px; color: var(--faint); }
     html.jp-off .stat-jp { display: none; }
 
-    /* sticker achievements */
-    .achievements { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 14px 10px; border-radius: 24px; background: repeating-linear-gradient(0deg, #ffffff 0 26px, #f6eefb 26px 27px); }
-    .achievement { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 4px; text-align: center; font-size: 11px; line-height: 1.4; }
-    .achievement-icon { width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px; background: var(--pink); color: #fff; border: 4px solid #fff; box-shadow: 0 4px 12px rgba(106,75,179,.25); transform: rotate(-6deg); }
-    .achievement strong { font-family: var(--display); font-weight: 500; font-size: 13px; }
-    .achievement small { color: var(--pink-deep); }
-    .achievement.locked .achievement-icon { background: #f1e4f7; color: #c9b6d9; border: 3px dashed #d9c7e6; box-shadow: none; transform: none; }
-    .achievement.locked strong, .achievement.locked small { color: var(--faint); }
-
     .dreams { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
     .dream { text-align: center; }
     .dream p { margin: 8px 0 0; font-size: 14px; font-weight: 700; line-height: 1.35; }
@@ -255,6 +246,7 @@
   </style>
 <link rel="stylesheet" href="theme/profile-network.css">
 <link rel="stylesheet" href="theme/grimmerglen-profile.css">
+<link rel="stylesheet" href="theme/medal-voice.css">
 </head>
 <body>
   <main class="page">
@@ -330,7 +322,7 @@
 
     <section class="section" aria-labelledby="ach-title">
       <div class="section-head"><div><span class="kick">SWEET LITTLE ACHIEVEMENTS</span><h2 class="h2" id="ach-title">シール ちょう</h2></div></div>
-      <div class="achievements" id="achievements"></div>
+      <div class="world-medals" id="world-medals" data-world="grimmerglen"></div>
     </section>
 
     <p class="footer-note">Cute clues, wobbly memories, and one very determined Booha<span class="jp"> · かわいい<ruby>手<rt>て</rt></ruby>がかりと、がんばるブーハー</span></p>
@@ -443,10 +435,6 @@
         const index = MEMORY_TIER_CHOICES.indexOf(current);
         if (index < 0 || !statsByTier[current]?.complete || index >= MEMORY_TIER_CHOICES.length - 1) return null;
         return MEMORY_TIER_CHOICES.slice(index + 1).find(tier => !statsByTier[tier]?.complete) || null;
-      }
-
-      function clickTone() {
-        if (window.GlenGardenSFX) GlenGardenSFX.click();
       }
 
       function renderWorldStatus() {
@@ -690,21 +678,7 @@
         });
       }
 
-      function renderAchievements() {
-        const ids = ['grimmerglen:first_memory','grimmerglen:all_memories','grimmerglen:rooms_explored'];
-        let all = [];
-        try { all = BoohaUnlockSystem.getAll(); } catch (_) {}
-        const byId = new Map(all.map(item => [item.id,item]));
-        const icons = ['♡','✦','✿'];
-        const tints = ['#ff8fc8', '#b89cf0', '#7fd6c2'];
-        document.getElementById('achievements').innerHTML = ids.map((id,index) => {
-          const item = byId.get(id) || { name:'A secret achievement', description:'Keep exploring.', unlocked:false };
-          return `<div class="achievement${item.unlocked ? '' : ' locked'}"><div class="achievement-icon" style="${item.unlocked ? `background:${tints[index]}` : ''}">${item.unlocked ? icons[index] : '✧'}</div><strong>${esc(item.name)}</strong><small>${item.unlocked ? 'ゲット！' : 'Still tucked inside the dream.'}</small></div>`;
-        }).join('');
-      }
-
-      function render() { renderWorldStatus(); renderWorldBack(); renderMemoryTierSelector(); renderWeeklyProgress(); renderMemories(); renderDreams(); renderJar(); renderStats(); renderAchievements(); syncJpToggle(); }
-      document.addEventListener('pointerdown', event => { const pressed = event.target.closest('a,button'); if (pressed && !pressed.matches('#marietta,.jar,#sound-toggle,[data-open-memory]')) clickTone(); }, { passive:true });
+      function render() { renderWorldStatus(); renderWorldBack(); renderMemoryTierSelector(); renderWeeklyProgress(); renderMemories(); renderDreams(); renderJar(); renderStats(); syncJpToggle(); }
       ['booha:saved','booha:unlocked','booha:weeklyReset','booha:newWeek'].forEach(name => document.addEventListener(name, render));
       if (window.BOOHA_READY) render(); else document.addEventListener('booha:ready', render, { once:true });
       render();
@@ -721,6 +695,12 @@
       });
     }
   </script>
+<script src="./js/core/media-config.js"></script>
+<script src="./js/core/profile-art.js"></script>
+<script src="./js/core/trophy-case.js"></script>
+<script src="./js/ui/sound-day.js"></script>
+<script src="./js/ui/medal-voice.js"></script>
+<script src="./js/ui/world-medals.js"></script>
 <script src="./js/ui/grimmerglen-garden-sfx.js"></script>
 <script src="./js/ui/grimmerglen-garden.js"></script>
 <script src="./js/core/sw-register.js"></script>

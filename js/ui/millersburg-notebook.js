@@ -96,20 +96,23 @@
     const timer = setInterval(() => {
       n++;
       el.textContent = String(Math.round(end * n / steps));
-      SFX.tick(n);
+      if (richDay) SFX.tick(n);
       if (n >= steps || !el.isConnected) { clearInterval(timer); el.textContent = String(end); pop(el, true); }
     }, 45);
   }
+
+  // The parts make their own sounds only on the day's first visit.
+  const richDay = !window.BoohaSoundDay.heard('show:millersburg');
 
   // Each part comes alive the first time it is scrolled to.
   const arrived = new Set();
   const arrive = {
     week(host) {
       host.querySelectorAll('.poster.is-beaten').forEach((poster, i) => {
-        setTimeout(() => { poster.classList.add('is-stamped'); SFX.stamp(); if (moves) poster.animate([{ transform: 'translateY(3px) rotate(1deg)' }, { transform: 'none' }], 160); }, 260 + i * 230);
+        setTimeout(() => { poster.classList.add('is-stamped'); if (richDay) SFX.stamp(); if (moves) poster.animate([{ transform: 'translateY(3px) rotate(1deg)' }, { transform: 'none' }], 160); }, 260 + i * 230);
       });
     },
-    dawns(host) { SFX.roll(2, Math.min(8, host.querySelectorAll('.sun').length), 0.07); },
+    dawns(host) { if (richDay) SFX.roll(2, Math.min(8, host.querySelectorAll('.sun').length), 0.07); },
     records(host) { host.querySelectorAll('[data-count]').forEach((el, i) => setTimeout(() => countUp(el), i * 160)); }
   };
   const watcher = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
@@ -134,7 +137,6 @@
       const letter = under && under.closest ? under.closest('.letter') : null;
       if (!letter || letter === last) return;
       last = letter;
-      SFX.pluck(Number(letter.dataset.i) + 2);
       pop(letter.firstElementChild, true);
     };
     $('sign').addEventListener('pointerdown', event => { last = null; touch(event); });
@@ -201,7 +203,6 @@
     if (state === 'locked') tip = ['Beat all six first. Then it comes out.', 'さきに 6たい ぜんぶ たおそう。そしたら でてくるよ。'];
     else if (state === 'beaten') tip = ['Nothing left but straw.', 'もう、わらしか のこってないよ。'];
     $('week-tip').innerHTML = `${esc(tip[0])}${jp(tip[1])}`;
-    SFX.straw();
     burst(button, 'straw', state === 'beaten' ? 18 : 9);
     if (moves) button.animate([0, -5, 5, -3, 2, 0].map(d => ({ transform: `rotate(${d}deg)` })), { duration: 420 });
   }
@@ -222,16 +223,17 @@
     $('dawn-play').hidden = suns.length < 3;
     $('dawn-ten').hidden = !bigs;
   }
-  // The suns are the notes: more sunrises, a longer tune.
-  const TUNE = [2, 4, 5, 7, 5, 4, 5, 9, 7, 5, 4, 2, 4, 5, 7, 10, 9, 7, 5, 7, 4, 5, 2, 2];
+  // The suns are the notes: more sunrises, a longer tune. It sounds once a
+  // day; after that they still dance.
   let tuneTimer = null;
   function playSuns() {
     clearInterval(tuneTimer);
+    const loud = window.BoohaSoundDay.heard('show:millersburg') && window.BoohaSoundDay.first('suns', SFX);
     const suns = Array.from($('dawns').querySelectorAll('.sun'));
     let i = 0;
     const next = () => {
       if (i >= suns.length || !suns[i].isConnected) { clearInterval(tuneTimer); return; }
-      SFX.pluck(TUNE[i % TUNE.length], 0, 0.45);
+      if (loud) SFX.pluck(SFX.TUNE[i % SFX.TUNE.length], 0, 0.45);
       pop(suns[i], true);
       i++;
     };
@@ -244,8 +246,9 @@
   const banks = {};
   let clip = null;
   let awayDrawn = '';
+  let clipFreeAt = 0;
   function stopClip() {
-    if (clip) { clip.onended = clip.onerror = null; clip.pause(); clip = null; }
+    if (clip) { clip.onended = clip.onerror = null; clip.pause(); clip = null; clipFreeAt = Date.now() + 1500; }
     SFX.duck(false);
     document.querySelectorAll('.away.is-playing').forEach(card => card.classList.remove('is-playing'));
   }
@@ -291,10 +294,9 @@
     }
   }
   function playSentence(card) {
-    const wasPlaying = card.classList.contains('is-playing');
-    window.BoohaMedalVoice.close();
-    stopClip();
-    if (wasPlaying) return;
+    // One sentence at a time, always to its end, then a short rest.
+    if (clip || Date.now() < clipFreeAt) return;
+    if (!SFX.isOn()) { showSentence(card); return; }
     const id = card.dataset.id;
     clip = new Audio(Q.audioUrl((window.BOOHA_MEDIA || {}).audioRoot || '', id.slice(0, 3), card.sentence.audio));
     card.classList.add('is-playing');
@@ -310,7 +312,6 @@
     card.classList.add('is-shown');
     card.querySelector('.away-text').innerHTML = card.sentence.transcript.split(' ').map((w, i) => `<span class="ink" style="--i:${i}">${esc(w)}</span>`).join(' ');
     card.querySelector('.away-show').hidden = true;
-    SFX.got();
   }
 
   /* ── Medals ──────────────────────────────────────────────────────── */
@@ -344,7 +345,10 @@
     if (!fresh.length) return;
     const seen = {};
     medals().forEach(m => { if (m.on) seen[m.id] = m.tier; });
-    fresh.forEach((el, i) => setTimeout(() => { SFX.medal(); burst(el, 'spark', 14); pop(el, true); }, 300 + i * 620));
+    fresh.forEach((el, i) => setTimeout(() => { if (!i) SFX.medal(); burst(el, 'spark', 14); pop(el, true); }, 300 + i * 620));
+    // The newest medal comes off the barn door by itself, and speaks.
+    const newest = medals().find(m => m.id === fresh[0].dataset.id);
+    setTimeout(() => { if (!clip) window.BoohaMedalVoice.show(newest, { img: art(newest.img) }); }, 1500);
     medalTip(fresh[0].dataset.id);
     S.markMedalsSeen(seen);
   }
@@ -415,10 +419,8 @@
 
     const sound = $('sound-toggle');
     const showSound = () => { sound.setAttribute('aria-pressed', String(SFX.isOn())); };
-    sound.addEventListener('click', () => { SFX.set(!SFX.isOn()); showSound(); });
+    sound.addEventListener('click', () => { SFX.set(!SFX.isOn()); if (!SFX.isOn()) stopClip(); showSound(); });
     showSound();
-    // Crickets wait for the first tap: no page starts with sound by itself.
-    document.addEventListener('pointerdown', () => SFX.crickets(), { once: true });
     document.addEventListener('visibilitychange', () => { if (document.hidden) { stopClip(); clearInterval(tuneTimer); } });
     window.addEventListener('pagehide', stopClip);
 
@@ -428,17 +430,15 @@
     jpToggle.addEventListener('click', () => {
       const off = root.classList.toggle('jp-off');
       try { localStorage.setItem('booha_utsu_jp', off ? '0' : '1'); } catch (_) {}
-      SFX.paper();
       showJp();
     });
     showJp();
 
-    $('october').addEventListener('click', () => { lineAt++; say(look()); SFX.talk(); pop($('october').querySelector('img')); });
+    $('october').addEventListener('click', () => { lineAt++; say(look()); pop($('october').querySelector('img')); });
     $('week').addEventListener('click', event => { const b = event.target.closest('.poster'); if (b) tapPoster(b); });
     $('dawns').addEventListener('click', event => {
       const sun = event.target.closest('.sun');
       if (!sun) return;
-      SFX.pluck(TUNE[Number(sun.dataset.i) % TUNE.length], 0, 0.45);
       pop(sun, true);
       burst(sun, 'spark', 6);
     });
@@ -455,17 +455,27 @@
       medalTip(m.dataset.id);
       const medal = medals().find(x => x.id === m.dataset.id);
       stopClip();
-      if (medal && medal.on) window.BoohaMedalVoice.show(medal, { img: art(medal.img), quiet: value => SFX.duck(value) });
-      else window.BoohaMedalVoice.close();
+      window.BoohaMedalVoice.show(medal, { img: art(medal.img) });
       pop(m, true);
-      if (m.classList.contains('on')) { SFX.medal(); burst(m, 'spark', 10); } else SFX.tick(2);
     });
     $('maze-link').addEventListener('click', () => { try { window.BoohaWorldReturn.clear(); } catch (_) {} });
   }
 
+  // The day's first tap: night falls on the farm, and the sign plays along.
+  function opening() {
+    SFX.show(look().save.dawns);
+    const letters = Array.from($('sign').querySelectorAll('.letter'));
+    const wave = (at, gap) => letters.forEach((letter, i) => setTimeout(() => { pop(letter.firstElementChild, true); burst(letter, i % 2 ? 'spark' : 'straw', 5); }, at + i * gap));
+    wave(200, 330);
+    wave(4200, 210);
+    setTimeout(() => pop($('october').querySelector('img')), 4200);
+  }
+
   function boot() {
+    window.BoohaMedalVoice.setup({ look: 'millersburg', isOn: SFX.isOn, quiet: SFX.duck });
     wire();
     render();
+    window.BoohaSoundDay.opening('millersburg', SFX, opening, () => !!clip);
     document.querySelectorAll('[data-part]').forEach(part => { if (watcher) watcher.observe(part); else come(part); });
     ['booha:saved', 'booha:weeklyReset', 'booha:newWeek', 'booha:devWorldsChanged'].forEach(name => document.addEventListener(name, render));
   }

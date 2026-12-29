@@ -36,16 +36,17 @@ for (let i = 100; i < 1500; i++) if (i < 600 || i > 900) sound[i] = i % 2 ? 0.5 
 const spoken = win.BoohaMedalVoice.spokenSeconds({ sampleRate: RATE, duration: 3, getChannelData: () => sound });
 assert(spoken > 1.5 && spoken < 1.75, `the pause is kept and the quiet ending is not (${spoken})`);
 
-for (const [page, user] of [['utsuroba-profile.html', null], ['profile.html', 'js/ui/profile-game.js'], ['arcade-profile.html', 'js/ui/arcade-counter.js'], ['millersburg-profile.html', 'js/ui/millersburg-notebook.js']]) {
+for (const [page, user] of [['utsuroba-profile.html', null], ['profile.html', 'js/ui/profile-game.js'], ['arcade-profile.html', 'js/ui/arcade-counter.js'], ['millersburg-profile.html', 'js/ui/millersburg-notebook.js'], ['muenba-profile.html', 'js/ui/world-medals.js'], ['grimmerglen-profile.html', 'js/ui/world-medals.js']]) {
   const html = read(page);
   const at = file => { const i = html.indexOf(`src="./${file}"`); assert(i > 0, `${page} loads ${file}`); return i; };
   assert(at('js/core/media-config.js') < at('js/ui/medal-voice.js') && (!user || at('js/ui/medal-voice.js') < at(user)), `${page}: load order`);
   at('js/booha-sfx.js');
+  assert(at('js/ui/sound-day.js') < at('js/ui/medal-voice.js'), `${page}: the day rule loads first`);
   assert(html.includes('theme/medal-voice.css'), `${page} styles the card`);
   assert(read(user || page).includes('BoohaMedalVoice.show('), `${user || page} lets medals talk`);
 }
 ['js/ui/arcade-counter.js', 'js/ui/millersburg-notebook.js'].forEach(f => assert(read(f).includes('BoohaMedalVoice.busy()) return;'), `${f}: no medal jingles over a voice`));
-['js/ui/medal-voice.js', 'theme/medal-voice.css'].forEach(f => assert(read('sw.js').includes(`/${f}\``), `${f} works offline`));
+['js/ui/medal-voice.js', 'js/ui/sound-day.js', 'js/ui/world-medals.js', 'theme/medal-voice.css'].forEach(f => assert(read('sw.js').includes(`/${f}\``), `${f} works offline`));
 
 // ── No mashing: run the player on a pretend clock and tap it like a drum. ──
 (async () => {
@@ -53,9 +54,9 @@ for (const [page, user] of [['utsuroba-profile.html', null], ['profile.html', 'j
   const starts = [], ends = [];
   const cardOn = {};
   const element = () => ({
-    classes: new Set(), hidden: false, innerHTML: '', setAttribute() {}, contains: () => true,
+    classes: new Set(), hidden: false, innerHTML: '', setAttribute() {}, querySelector: () => null,
     set className(v) { this.classes = new Set(v.split(' ')); },
-    get classList() { const c = this.classes; return { add: x => c.add(x), remove: x => c.delete(x), toggle: (x, f) => (f ? c.add(x) : c.delete(x)) }; },
+    get classList() { const c = this.classes; return { add: (...x) => x.forEach(v => c.add(v)), remove: x => c.delete(x), toggle: (x, f) => (f ? c.add(x) : c.delete(x)) }; },
     addEventListener(type, fn) { cardOn[type] = fn; }
   });
   const clip = { sampleRate: RATE, duration: 3, getChannelData: () => sound };   // speech stops near 1.6 s
@@ -63,7 +64,7 @@ for (const [page, user] of [['utsuroba-profile.html', null], ['profile.html', 'j
   const w = {
     console, URL, performance: { now: () => now }, addEventListener() {}, BOOHA_MEDIA: { audioRoot: 'https://x.dev/a' },
     setTimeout: (fn, ms) => { timers.push({ at: now + Math.max(0, ms), fn }); },
-    document: { createElement: element, body: { appendChild() {} }, addEventListener() {} },
+    document: { createElement: element, body: { appendChild() {} }, documentElement: { classList: { add() {}, remove() {} } }, addEventListener() {} },
     BoohaSFX: { load: async () => true, isRunning: () => true, buffer: () => clip, stop, play(name, o) { talking++; most = Math.max(most, talking); starts.push([name, now]); ended = o.onEnd; } }
   };
   w.window = w;
@@ -115,6 +116,26 @@ for (const [page, user] of [['utsuroba-profile.html', null], ['profile.html', 'j
   await run(12000, () => { if (V.show(A, {})) return; if (talking) V.close(); });
   check('close and reopen');
   assert(starts.length <= 7, 'closing the card does not skip the rest');
+
+  await run(8000);   // let the last voice finish
+  // Once a day: with js/ui/sound-day.js each medal speaks one time.
+  let day = '2026-12-29';
+  const store = { booha_userid: 'a' };
+  w.localStorage = { getItem: k => (k in store ? store[k] : null), setItem(k, v) { store[k] = v; } };
+  w.CALENDAR = { getTodayKey: () => day };
+  vm.runInNewContext(read('js/ui/sound-day.js'), w);
+  vm.runInNewContext(read('js/ui/medal-voice.js'), w);
+  const V2 = w.BoohaMedalVoice;
+  const spokenIn = async (ms, medalNow) => { starts.length = ends.length = 0; await run(ms, () => { V2.show(medalNow, {}); }); return starts.length; };
+  assert.strictEqual(await spokenIn(15000, A), 1, 'one voice a day, however often it is opened');
+  assert.strictEqual(await spokenIn(15000, B), 1, 'another medal has its own');
+  store.booha_userid = 'b';
+  assert.strictEqual(await spokenIn(8000, A), 1, 'the next student on this iPad hears it too');
+  day = '2026-12-30';
+  V2.setup({ isOn: () => false });
+  assert.strictEqual(await spokenIn(5000, A), 0, 'the sound switch covers medals');
+  V2.setup({ isOn: () => true });
+  assert.strictEqual(await spokenIn(8000, A), 1, 'and silence did not use up the day');
 
   console.log(`PASS medals that talk: ${lines.length} sentences, no mashing`);
 })().catch(err => { console.error(err); process.exit(1); });

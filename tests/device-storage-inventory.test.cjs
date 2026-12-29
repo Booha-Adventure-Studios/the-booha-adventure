@@ -24,7 +24,8 @@ const LOCAL = {
   // Device infrastructure.
   deviceInfrastructure: ['booha_device:v1', 'booha_install_shown', 'booha_juku_device:v1'],
   // Shared UX and navigation flags (not progress, not identity).
-  sharedUx: ['booha_closet_intro_v1', 'hh_return_scene'],
+  // booha_sound_day:v1: which sound treats were used today, per student; cleared by the next day.
+  sharedUx: ['booha_sound_day:v1', 'booha_closet_intro_v1', 'hh_return_scene'],
   // Shared local arcade records: intentionally per-iPad. booha_hiscore stores
   // a number only; per-student Invaders records live in the save.
   sharedArcade: ['booha_hiscore'],

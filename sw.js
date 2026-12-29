@@ -745,6 +745,8 @@ const CORE_FILES = [
   `${BASE}/js/ui/millersburg-notebook.js`,
   `${BASE}/js/ui/arcade-counter.js`,
   `${BASE}/js/ui/medal-voice.js`,
+  `${BASE}/js/ui/sound-day.js`,
+  `${BASE}/js/ui/world-medals.js`,
   `${BASE}/js/ui/millersburg-notebook-sfx.js`,
   `${BASE}/js/ui/arcade-counter-sfx.js`,
   `${BASE}/theme/muenba-profile.css`,

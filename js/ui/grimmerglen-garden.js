@@ -2,7 +2,7 @@
    Marietta's memory garden comes alive
    js/ui/grimmerglen-garden.js   (grimmerglen-profile.html)
 
-   Wobbly candy letters, flowers that play like a harp, and the wibble game:
+   Wobbly candy letters, flowers that ripple under a finger, and the wibble game:
    Marietta loses a word, the picture is the hint, and the student says the
    real word before it comes back. Nothing is scored, and nothing is written
    to the save. The page redraws itself after every save, so taps are caught
@@ -90,8 +90,6 @@
     bubble.hidden = false;
     place();
     face.src = `${FACES}lost.webp`;
-    SFX.squeak();
-    setTimeout(SFX.wibble, 420);
     act(marietta, JELLY, 520);
     clearTimeout(timer);
     timer = setTimeout(findWord, GUESS_MS);
@@ -106,7 +104,6 @@
     bubble.querySelector('.hint').innerHTML = `<span class="jp" lang="ja">${line[4]}</span>`;
     face.src = `${FACES}laugh.webp`;
     place();
-    SFX.found();
     act(word, JELLY, 520);
     petals(word, 12);
     clearTimeout(timer);
@@ -119,12 +116,11 @@
     const under = document.elementFromPoint(event.clientX, event.clientY);
     const flower = under && under.closest('.blooms span');
     if (!flower || flower === lastFlower) { lastFlower = flower; return; }
-    // A fast finger jumps over flowers: play the ones it passed as well.
+    // A fast finger jumps over flowers: ripple the ones it passed as well.
     const all = Array.from(flower.parentNode.children), to = all.indexOf(flower), from = all.indexOf(lastFlower);
     const back = to < from ? -1 : 1, passed = from >= 0 && Math.abs(to - from) < 12 ? Math.abs(to - from) : 1;
     for (let i = 0; i < passed; i++) {
       const n = to - back * (passed - 1 - i);
-      SFX.flower(n, i * 0.045);
       setTimeout(() => {
         act(all[n], [{ transform: 'none' }, { transform: 'translateY(-9px) scale(1.5) rotate(20deg)' }, { transform: 'none' }], 420);
         if (all[n].classList.contains('on')) petals(all[n], 2, '✿');
@@ -146,33 +142,35 @@
     const nth = el => Array.prototype.indexOf.call(el.parentNode.children, el);
     let el;
     if ((el = hit('[data-letter]'))) {
-      SFX.letter(Number(el.dataset.letter));
       act(el, JELLY, 560);
       petals(el, 5);
     } else if (hit('#marietta')) {
       if (lost) findWord(); else loseWord();
-    } else if ((el = hit('[data-open-memory]'))) {
-      SFX.page();
     } else if ((el = hit('.memory-photo'))) {
       const card = el.closest('.memory-card');
-      SFX.photo(nth(card));
       act(el.firstElementChild, JELLY, 520);
       if (card.dataset.found === 'true') petals(el, 5, '♥');
     } else if ((el = hit('[data-jar]'))) {
       const count = Number(el.dataset.jar) || 0;
-      SFX.jar(count);
       act(el, [0, -4, 4, -3, 2, 0].map(r => ({ transform: `rotate(${r}deg)` })), 560);
       if (count) petals(el, 10, '★✦');
     } else if ((el = hit('.dream-ball'))) {
-      SFX.bubble();
       act(el, [{ transform: 'none' }, { transform: 'translateY(-16px) scale(1.05)' }, { transform: 'none' }], 900);
-    } else if ((el = hit('.achievement'))) {
-      const won = !el.classList.contains('locked');
-      SFX.sticker(won);
-      act(el.firstElementChild, JELLY, 520);
-      if (won) petals(el.firstElementChild, 8, '★♥');
     }
   }, true);
+
+  /* ── The day's first tap: the garden wakes up ────────────────────── */
+  window.BoohaMedalVoice.setup({ look: 'grimmerglen', isOn: SFX.isOn, quiet: SFX.duck });
+  window.BoohaSoundDay.opening('grimmerglen', SFX, () => {
+    SFX.show();
+    const letters = Array.from(title.querySelectorAll('.candy')).filter(l => l.offsetWidth);
+    const wave = (at, gap) => letters.forEach((l, i) => setTimeout(() => { act(l, JELLY, 560); petals(l, 4); }, at + i * gap));
+    wave(0, 110);
+    [1050, 3690].forEach(at => wave(at, 330));
+    document.querySelectorAll('.blooms span').forEach((f, i) => setTimeout(() => act(f, [{ transform: 'none' }, { transform: 'translateY(-9px) scale(1.5) rotate(20deg)' }, { transform: 'none' }], 420), i * 45));
+    setTimeout(() => act(marietta, JELLY, 520), 6400);
+    setTimeout(() => petals(marietta, 24), 7500);
+  });
 
   /* ── Sound switch ────────────────────────────────────────────────── */
   const toggle = document.getElementById('sound-toggle');

@@ -111,42 +111,30 @@
     const hit = selector => event.target.closest(selector);
     let el;
     if ((el = hit('[data-letter]'))) {
-      SFX.letter(Number(el.dataset.letter));
       act(el, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(-22px) scale(1.2)', opacity: 0.15 }, { transform: 'none', opacity: 1 }], 900);
       wisps(el, 6, ECTO);
     } else if ((el = hit('#nuppi'))) {
-      SFX.nuppi();
       say('nuppi', el);
       act(el.querySelector('img'), [{ transform: 'none' }, { transform: 'rotate(-5deg) scale(1.05)' }, { transform: 'rotate(4deg)' }, { transform: 'none' }], 600);
     } else if ((el = hit('[data-ghost]'))) {
       const id = el.dataset.ghost, img = el.querySelector('img') || el;
       if (el.dataset.found === '1') {
-        SFX.ghost(id);
         say(LINES[id] ? id : 'fuzzle', el);
         act(img, DANCE[id] || DANCE.fuzzle, 850);
         wisps(img, 7, ECTO);
       } else {
-        SFX.hide();
         say('hiding', el);
         act(img, [{ transform: 'none' }, { transform: 'translateY(-10px)' }, { transform: 'translateY(34px) scale(.7)', opacity: 0 }, { transform: 'none' }], 1100);
       }
     } else if ((el = hit('.jerk, .jerk-crowd'))) {
-      SFX.jerk();
       say('jerk', el, true);
       act(el, [0, -7, 7, -6, 5, 0].map(x => ({ transform: `translateX(${x}px)` })), 420);
       wisps(el, 6, PINK);
     } else if ((el = hit('[data-jar]'))) {
       const count = Number(el.dataset.jar) || 0;
-      SFX.jar(count);
       say(count ? 'jar' : 'empty', el);
       act(el, [0, -3, 3, -2, 1, 0].map(r => ({ transform: `rotate(${r}deg)` })), 520);
       if (count) wisps(el, 10, ECTO);
-    } else if (hit('[data-muenba-difficulty]')) {
-      SFX.torch();
-    } else if (hit('.case-record-review summary')) {
-      SFX.file();
-    } else if ((el = hit('[data-kw]'))) {
-      SFX.word(el.dataset.kw.length);
     }
   }, true);
 
@@ -161,6 +149,21 @@
   }
   document.addEventListener('pointermove', light, { passive: true });
   document.addEventListener('pointerdown', light, { passive: true });
+
+  /* ── The day's first tap: the fog rolls in ───────────────────────── */
+  window.BoohaMedalVoice.setup({ look: 'muenba', isOn: SFX.isOn, quiet: SFX.duck });
+  window.BoohaSoundDay.opening('muenba', SFX, () => {
+    SFX.show();
+    const letters = Array.from(title.querySelectorAll('.ghost-letter')).filter(l => l.offsetWidth);
+    const rise = at => letters.forEach((l, i) => setTimeout(() => {
+      act(l, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(-26px) scale(1.25)', opacity: 0.2 }, { transform: 'none', opacity: 1 }], 1100);
+      wisps(l, 5, ECTO);
+    }, at + i * 260));
+    [250, 2400, 4600].forEach(rise);
+    document.querySelectorAll('[data-ghost]').forEach((g, i) => setTimeout(() => act(g.querySelector('img') || g, DANCE[g.dataset.ghost] || DANCE.fuzzle, 850), 2200 + (i % 5) * 900));
+    setTimeout(() => act(document.querySelector('#nuppi img'), [{ transform: 'none' }, { transform: 'rotate(-5deg) scale(1.05)' }, { transform: 'rotate(4deg)' }, { transform: 'none' }], 700), 6700);
+    setTimeout(() => letters.forEach(l => { act(l, [0, -7, 7, -6, 5, 0].map(x => ({ transform: `translateX(${x}px)` })), 420); wisps(l, 3, PINK); }), 8200);
+  });
 
   /* ── Sound switch ────────────────────────────────────────────────── */
   const toggle = document.getElementById('sound-toggle');

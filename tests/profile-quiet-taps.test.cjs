@@ -1,0 +1,88 @@
+#!/usr/bin/env node
+// Profile pages in class: taps are silent, sound is earned or once a day.
+'use strict';
+
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const read = rel => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
+
+const WORLDS = [
+  ['arcade', 'js/ui/arcade-counter.js', 'js/ui/arcade-counter-sfx.js', 'ArcadeCounterSFX', ['coin', 'motor', 'pop', 'prize', 'grab', 'show']],
+  ['millersburg', 'js/ui/millersburg-notebook.js', 'js/ui/millersburg-notebook-sfx.js', 'MillersburgNotebookSFX', ['pluck', 'roll', 'stamp', 'tick', 'medal', 'show']],
+  ['muenba', 'js/ui/muenba-fog.js', 'js/ui/muenba-fog-sfx.js', 'MuenbaFogSFX', ['show']],
+  ['grimmerglen', 'js/ui/grimmerglen-garden.js', 'js/ui/grimmerglen-garden-sfx.js', 'GlenGardenSFX', ['show']]
+];
+
+function browser() {
+  const store = {}, timers = [], listeners = [];
+  let state = 'suspended', started = 0, longest = 0;
+  const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime(v) { assert(v > 0, 'ramps never reach zero'); }, setTargetAtTime() {}, cancelScheduledValues() {} });
+  const node = () => ({ connect() {}, disconnect() {}, gain: param(), frequency: param(), delayTime: param(), start(t) { started++; longest = Math.max(longest, t || 0); }, stop() {} });
+  const context = {
+    get state() { return state; }, currentTime: 0, sampleRate: 8000, destination: {},
+    createBuffer: (c, n) => ({ getChannelData: () => new Float32Array(n) }),
+    createGain: node, createOscillator: node, createBiquadFilter: node, createBufferSource: node, createDynamicsCompressor: node, createDelay: node
+  };
+  const win = {
+    console, Date, BoohaSFX: { context: () => context }, CALENDAR: { getTodayKey: () => win.day }, day: '2026-12-29',
+    document: { hidden: false, addEventListener: (type, fn) => listeners.push(fn), removeEventListener: (type, fn) => { const i = listeners.indexOf(fn); if (i >= 0) listeners.splice(i, 1); } },
+    localStorage: { getItem: k => (k in store ? store[k] : null), setItem(k, v) { store[k] = v; } },
+    setTimeout: fn => { timers.push(fn); }
+  };
+  win.window = win;
+  vm.createContext(win);
+  vm.runInContext(read('js/ui/sound-day.js'), win);
+  return {
+    win, store, wake: () => { state = 'running'; },
+    tap(link) { listeners.slice().forEach(fn => fn({ target: { closest: () => (link ? {} : null) } })); for (let i = 0; i < 60 && timers.length; i++) timers.splice(0).forEach(fn => fn()); },
+    count(play) { started = longest = 0; play(); return started; }, longest: () => longest
+  };
+}
+
+for (const [world, pageJs, sfxJs, name, allowed] of WORLDS) {
+  const b = browser();
+  vm.runInContext(read(sfxJs), b.win);
+  const SFX = b.win[name], html = read(`${world}-profile.html`), js = read(pageJs);
+
+  // Every sound the page asks for is on the short list of earned ones.
+  const asked = [...new Set(Array.from(js.matchAll(/SFX\.([a-z]\w*)/g), m => m[1]))].filter(f => !['isOn', 'set', 'duck'].includes(f));
+  asked.forEach(f => assert(allowed.includes(f), `${world}: "${f}" is not an earned sound`));
+  assert(!/setInterval/.test(read(sfxJs)), `${world}: no background loop`);
+  assert(html.indexOf('js/ui/sound-day.js') > 0 && html.indexOf('js/ui/sound-day.js') < html.indexOf(sfxJs), `${world}: load order`);
+
+  assert.strictEqual(b.count(SFX.show), 0, `${world}: silent before a tap`);
+  b.wake();
+  assert(b.count(SFX.show) > 40, `${world}: a rich show`);
+  assert(b.longest() > 7 && b.longest() < 11, `${world}: about nine seconds (${b.longest()})`);
+  SFX.set(false);
+  assert.strictEqual(b.count(SFX.show), 0, `${world}: the switch turns it off`);
+}
+
+// ── Once per student per day ───────────────────────────────────────────
+const b = browser(), day = () => b.win.BoohaSoundDay;
+let shows = 0, busy = false, on = true, awake = false;
+const SFX = { isOn: () => on, awake: () => on && awake };
+const open = () => day().opening('w', SFX, () => { shows++; }, () => busy);
+open();
+b.tap();
+assert.strictEqual(shows, 0, 'asleep: nothing is used up');
+awake = true; on = false; b.tap();
+assert.strictEqual(shows, 0, 'sound off: nothing is used up');
+on = true; busy = true; b.tap();
+assert.strictEqual(shows, 0, 'it waits while something else is speaking');
+busy = false; b.tap(true);
+assert.strictEqual(shows, 0, 'not when leaving the page');
+for (let i = 0; i < 50; i++) b.tap();
+assert.strictEqual(shows, 1, 'fifty taps, one show');
+open(); b.tap();
+assert.strictEqual(shows, 1, 'coming back the same day is quiet');
+b.store.booha_userid = 'other'; open(); b.tap();
+assert.strictEqual(shows, 2, 'another student on this iPad gets their own');
+b.win.day = '2026-12-30'; open(); b.tap();
+assert.strictEqual(shows, 3, 'and tomorrow it plays again');
+assert(!/yesterday|2026-12-29/.test(b.store[day().KEY]), 'old days are not kept');
+assert(!/save|Save\(/.test(read('js/ui/sound-day.js').replace(/\/\*[\s\S]*?\*\//g, '')), 'nothing goes in the save');
+
+console.log('PASS quiet taps: four worlds, one show a day each');

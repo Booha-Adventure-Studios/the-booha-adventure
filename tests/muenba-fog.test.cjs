@@ -33,7 +33,7 @@ for (const [who, list] of Object.entries(lines)) {
 // ── Sounds ─────────────────────────────────────────────────────────────
 let state = 'suspended', started = 0;
 const store = {};
-const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime(v) { assert(v > 0, 'ramps never reach zero'); } });
+const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime(v) { assert(v > 0, 'ramps never reach zero'); }, setTargetAtTime() {}, cancelScheduledValues() {} });
 const node = () => ({ connect() {}, disconnect() {}, gain: param(), frequency: param(), delayTime: param(), start() { started++; }, stop() { if (this.onended) this.onended(); } });
 const context = {
   get state() { return state; }, currentTime: 0, sampleRate: 100, destination: {},
@@ -45,10 +45,11 @@ const win = {
   localStorage: { getItem: k => (k in store ? store[k] : null), setItem(k, v) { store[k] = v; } }
 };
 win.window = win;
+vm.runInNewContext(read('js/ui/sound-day.js'), win);
 vm.runInNewContext(sfx, win);
 const S = win.MuenbaFogSFX;
 assert.deepStrictEqual(plain(S.ghosts).sort(), ids.slice().sort(), 'every ghost has its own sound');
-const all = [() => S.letter(0), S.hide, S.nuppi, () => S.jar(0), () => S.jar(80), S.jerk, S.torch, S.file, () => S.word(5), ...ids.map(id => () => S.ghost(id))];
+const all = [S.show];
 const count = play => { started = 0; play(); return started; };
 all.forEach(play => assert.strictEqual(count(play), 0, 'silent before the first tap'));
 state = 'running';

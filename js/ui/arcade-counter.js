@@ -78,7 +78,6 @@
     $('sign').addEventListener('click', event => {
       const tube = event.target.closest('.tube');
       if (!tube) return;
-      SFX.neon(Number(tube.dataset.i) * 2);
       squash(tube);
       burst(tube, 7);
     });
@@ -128,8 +127,11 @@
     medals().forEach(m => { if (m.on) seen[m.id] = Math.max(Number(seen[m.id]) || 0, m.tier); });
     fresh.forEach((el, i) => {
       el.classList.remove('is-new');
-      setTimeout(() => { if (i < 3) SFX.prize(); burst(el, 16); squash(el); }, 350 + i * 650);
+      setTimeout(() => { if (!i) SFX.prize(); burst(el, 16); squash(el); }, 350 + i * 650);
     });
+    // The newest prize comes out of the case by itself, and speaks.
+    const newest = medals().find(m => m.id === fresh[0].dataset.id);
+    setTimeout(() => { if (!clawBusy) window.BoohaMedalVoice.show(newest, { img: art(newest.img) }); }, 1500);
     prizeTip(fresh[0].dataset.id);
     try { window.BoohaSaveFile.patch('pageState', { arcade_counter: { seen } }); }
     catch (err) { console.warn('[Arcade counter] not saved:', err); }
@@ -154,20 +156,21 @@
     const game = next.game && now.isOpen(next.game) ? window.BoohaAdventure.registry.getBonusGames().find(g => g.id === next.game) : null;
     return { en: next.en(m.of, left), jp: next.jp(m.of, left), img: art(m.img), href: game ? game.file : '' };
   }
-  function showChallenge(color) {
+  function showChallenge(color, loud) {
     const c = challenge();
     const card = $('claw-card');
     card.style.setProperty('--c', color);
     card.innerHTML = `${c.img ? `<img src="${esc(c.img)}" alt="" width="256" height="256">` : ''}<p>${esc(c.en)}${jp(c.jp)}</p>${c.href ? `<a class="btn go" href="${esc(c.href)}">PLAY ▶</a>` : ''}`;
     card.classList.add('is-full');
-    SFX.pop();
+    if (loud) SFX.pop();
     burst(card, 14);
     squash(card);
   }
   async function grab() {
     if (clawBusy) return;
     const color = pick(NEON);
-    if (!moves) { showChallenge(color); return; }
+    const loud = window.BoohaSoundDay.first('claw', SFX);   // the machine is noisy once a day
+    if (!moves) { showChallenge(color, loud); return; }
     clawBusy = true;
     const button = $('claw-go'), claw = $('claw'), ball = $('claw-ball');
     button.setAttribute('aria-disabled', 'true');
@@ -180,20 +183,18 @@
     const at = (tx, ty) => ({ left: `calc(50% + ${tx}px)`, top: `${ty}px` });
     const go = (from, to, duration) => claw.animate([from, to], { duration, easing: 'ease-in-out', fill: 'forwards' }).finished;
     try {
-      SFX.coin();
-      SFX.motor(0.6, 0.25);
+      if (loud) { SFX.coin(); SFX.motor(0.6, 0.25); }
       await go(at(0, 0), at(x, 0), 850);
-      SFX.motor(0.6);
+      if (loud) SFX.motor(0.6);
       await go(at(x, 0), at(x, down), 650);
       claw.classList.add('is-shut');
       ball.hidden = false;
-      SFX.grab();
-      SFX.motor(0.7, 0.12, true);
+      if (loud) { SFX.grab(); SFX.motor(0.7, 0.12, true); }
       await go(at(x, down), at(x, 0), 800);
       await go(at(x, 0), at(0, 0), 450);
-      showChallenge(color);
+      showChallenge(color, loud);
     } catch (_) {
-      showChallenge(color);   // the animation was cut off: the prize still counts
+      showChallenge(color, loud);   // the animation was cut off: the prize still counts
     } finally {
       claw.getAnimations().forEach(a => a.cancel());
       claw.classList.remove('is-shut');
@@ -229,26 +230,23 @@
     jpToggle.addEventListener('click', () => {
       const off = root.classList.toggle('jp-off');
       try { localStorage.setItem('booha_utsu_jp', off ? '0' : '1'); } catch (_) {}
-      SFX.click();
       showJp();
     });
     showJp();
 
-    $('booha').addEventListener('click', () => { lineAt++; say(look()); SFX.talk(); squash($('booha').querySelector('img')); });
+    $('booha').addEventListener('click', () => { lineAt++; say(look()); squash($('booha').querySelector('img')); });
     $('prizes').addEventListener('click', event => {
       const prize = event.target.closest('.prize');
       if (!prize || window.BoohaMedalVoice.busy()) return;
       prizeTip(prize.dataset.id);
       const medal = medals().find(m => m.id === prize.dataset.id);
-      if (medal && medal.on) window.BoohaMedalVoice.show(medal, { img: art(medal.img) });
-      else window.BoohaMedalVoice.close();
+      window.BoohaMedalVoice.show(medal, { img: art(medal.img) });
       squash(prize);
-      if (prize.classList.contains('on')) { SFX.prize(); burst(prize, 10); } else SFX.dim();
     });
     $('claw-go').addEventListener('click', grab);
     $('games-grid').addEventListener('click', event => {
       const cab = event.target.closest('.arcade-cab');
-      if (cab && cab.classList.contains('locked')) { SFX.dim(); squash(cab); }
+      if (cab && cab.classList.contains('locked')) squash(cab);
     });
 
     if ('IntersectionObserver' in window) {
@@ -260,9 +258,20 @@
     } else inView = true;
   }
 
+  // The day's first tap switches the whole arcade on.
+  function opening() {
+    SFX.show();
+    const tubes = Array.from($('sign').children);
+    const flash = (at, gap) => tubes.forEach((tube, i) => setTimeout(() => { squash(tube); burst(tube, 9); }, at + i * gap));
+    flash(350, 220);
+    [2600, 4840, 7750].forEach(at => setTimeout(() => { flash(0, 60); squash($('booha').querySelector('img')); }, at));
+  }
+
   function boot() {
+    window.BoohaMedalVoice.setup({ look: 'arcade', isOn: SFX.isOn, quiet: SFX.duck });
     wire();
     render();
+    window.BoohaSoundDay.opening('arcade', SFX, opening, () => clawBusy);
     ['booha:saved', 'booha:weeklyReset', 'booha:newWeek', 'booha:bonusGamesUnlocked'].forEach(name => document.addEventListener(name, render));
   }
   if (window.BOOHA_READY) boot();

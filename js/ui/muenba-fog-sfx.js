@@ -7,6 +7,9 @@
    the shared context from js/booha-sfx.js, which the student's own tap
    unlocks, so nothing plays before the first tap. One switch turns all of it
    off, and the choice is kept on the device.
+
+   Taps are silent (js/ui/sound-day.js): these pages are open in class. The
+   big show() plays on the day's first tap; the rest has to be earned.
    ============================================================ */
 (function () {
   'use strict';
@@ -14,10 +17,11 @@
   const KEY = 'booha_muenba_fog_sound';
   // E minor pentatonic: a little lonely, and any two notes sound right.
   const SCALE = [52, 55, 57, 59, 62, 64, 67, 69, 71, 74, 76, 79, 81, 83, 86, 88];
-  const MAX_VOICES = 24;
+  const MAX_VOICES = 220;   // a whole show is planned at once
 
   let on = true;
   try { on = localStorage.getItem(KEY) !== '0'; } catch (_) {}
+  const volume = window.BoohaSoundDay.fader(0.55);
   let ctx = null, bus = null, noiseBuffer = null, voices = 0;
 
   function ready() {
@@ -31,7 +35,7 @@
       const level = c.createDynamicsCompressor();
       const echo = c.createDelay(1), again = c.createGain(), far = c.createBiquadFilter(), wet = c.createGain();
       bus = c.createGain();
-      bus.gain.value = 0.55;
+      volume.attach(c, bus);
       echo.delayTime.value = 0.27;
       again.gain.value = 0.34;
       far.type = 'lowpass';
@@ -112,43 +116,49 @@
   // Each ghost sounds like its own line in js/muenba-data.js.
   const GHOSTS = {
     // Practices a different scare every time.
-    fuzzle() { const f = 230 + Math.random() * 170; woo(f, f * 1.9, 0.75, 0.4, 0, 7); },
+    fuzzle(d) { const f = 230 + Math.random() * 170; woo(f, f * 1.9, 0.75, 0.4, d, 7); },
     // Polishes every sparkle until it runs away.
-    glimmer() { [9, 11, 12, 14, 15].forEach((n, i) => bell(step(n) * 2, i * 0.065, 0.1)); },
+    glimmer(d) { [9, 11, 12, 14, 15].forEach((n, i) => bell(step(n) * 2, d + i * 0.065, 0.1)); },
     // Collects tiny noises.
-    nibsy() { for (let i = 0; i < 7; i++) { const f = 500 + Math.random() * 1500; tone(f, f * (0.6 + Math.random()), 0.05, 'triangle', 0.26, i * 0.075); } },
+    nibsy(d) { for (let i = 0; i < 7; i++) { const f = 500 + Math.random() * 1500; tone(f, f * (0.6 + Math.random()), 0.05, 'triangle', 0.26, d + i * 0.075); } },
     // Rings invisible bells at the worst possible moment.
-    tinklet() { bell(1319, 0, 0.24); bell(1568, 0.16, 0.2); bell(1319, 0.62, 0.24); },
+    tinklet(d) { bell(1319, d, 0.24); bell(1568, d + 0.16, 0.2); bell(1319, d + 0.62, 0.24); },
     // Turns in circles.
-    twiddle() { [0, 1, 2, 3].forEach(i => { tone(420, 760, 0.12, 'sine', 0.28, i * 0.22); tone(760, 420, 0.12, 'sine', 0.28, i * 0.22 + 0.11); }); }
+    twiddle(d) { [0, 1, 2, 3].forEach(i => { tone(420, 760, 0.12, 'sine', 0.28, d + i * 0.22); tone(760, 420, 0.12, 'sine', 0.28, d + i * 0.22 + 0.11); }); }
   };
+
+  // A title letter: one ghost note with a breath of fog.
+  function letter(n, d) { const f = step(n + 4); woo(f * 0.84, f, 0.95, 0.3, d); noise(0.6, 0.05, 'bandpass', 500, 1300, d); }
+  // Nuppi: a low, warm hum. Not a voice.
+  function nuppi(d) { [[196, 233], [220, 196], [196, 262]].forEach(([a, b], i) => { tone(a, b, 0.19, 'triangle', 0.36, d + i * 0.17); }); }
+  // A Jerk: a rude little raspberry.
+  function jerk(d) { tone(150, 88, 0.42, 'sawtooth', 0.42, d); tone(158, 80, 0.42, 'square', 0.18, d); noise(0.3, 0.07, 'bandpass', 800, 300, d); }
 
   const sounds = {
     isOn: () => on,
+    awake: () => !!ready(),
     set(value) {
       on = !!value;
+      volume.power(on);
       try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (_) {}
-      if (on) sounds.letter(4);
     },
-    // A title letter: one ghost note with a breath of fog.
-    letter(n) { const f = step(n + 4); woo(f * 0.84, f, 0.95, 0.34); noise(0.6, 0.05, 'bandpass', 500, 1300); },
-    ghost(id) { (GHOSTS[id] || GHOSTS.fuzzle)(); },
+    // Quiet while a medal or a recording speaks.
+    duck: value => volume.duck(value),
     ghosts: Object.keys(GHOSTS),
-    // Still hiding: a small giggle and a whoosh back into the fog.
-    hide() { [0, 0.1, 0.2].forEach((d, i) => tone(720 - i * 70, 560 - i * 60, 0.08, 'sine', 0.26, d)); noise(0.45, 0.09, 'bandpass', 1500, 380, 0.24); },
-    // Nuppi: a low, warm hum. Not a voice.
-    nuppi() { [[196, 233], [220, 196], [196, 262]].forEach(([a, b], i) => { tone(a, b, 0.19, 'triangle', 0.36, i * 0.17); }); },
-    // Orbs in the jar: glass, and more of it when there are more orbs.
-    jar(count) {
-      if (!count) { tone(330, 318, 0.35, 'triangle', 0.16); return; }
-      const n = Math.min(9, 2 + Math.floor(count / 6));
-      for (let i = 0; i < n; i++) bell(step(6 + Math.floor(Math.random() * 9)) * 2, i * 0.07, 0.11);
-    },
-    // A Jerk: a rude little raspberry.
-    jerk() { tone(150, 88, 0.42, 'sawtooth', 0.42); tone(158, 80, 0.42, 'square', 0.18); noise(0.3, 0.07, 'bandpass', 800, 300); },
-    torch() { tone(1500, 900, 0.025, 'square', 0.3); tone(700, 1100, 0.03, 'square', 0.26, 0.06); },
-    file() { noise(0.2, 0.28, 'bandpass', 900, 2400); tone(210, 260, 0.12, 'triangle', 0.26, 0.05); },
-    word(n) { bell(step(8 + n % 6), 0, 0.2); }
+    // The fog rolls in: ghost notes, all five ghosts one by one, Nuppi, a jar
+    // of orbs, and one rude Jerk who spoils the ending. About nine seconds.
+    show() {
+      if (!ready()) return;
+      volume.show(9.6);
+      noise(4.6, 0.16, 'bandpass', 260, 820);
+      noise(4.6, 0.13, 'bandpass', 820, 240, 4.4);
+      [0, 3, 2, 5].forEach((n, i) => letter(n, 0.25 + i * 0.42));
+      sounds.ghosts.forEach((id, i) => GHOSTS[id](2.2 + i * 0.9));
+      nuppi(6.7);
+      for (let i = 0; i < 9; i++) bell(step(6 + i) * 2, 7.25 + i * 0.07, 0.11);
+      jerk(8.2);
+      bell(1319, 8.9, 0.22);
+    }
   };
 
   window.MuenbaFogSFX = sounds;

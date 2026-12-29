@@ -1,10 +1,14 @@
 /* ============================================================
    Medals that talk
-   js/ui/medal-voice.js   (profile, utsuroba-, arcade- and millersburg-profile)
+   js/ui/medal-voice.js   (profile.html and every world's profile)
 
-   Tap a medal you have won and it says one short English sentence about what
-   you did: "I caught my first ghost!" Then it is your turn to say it. A medal
-   you have not won yet only shows how to win it.
+   Tap a medal you have won and it opens in the middle of the screen, in that
+   world's own style, and says one short English sentence about what you did:
+   "I caught my first ghost!" Then it is your turn to say it. A medal you have
+   not won yet shows how to win it, and how close you are.
+
+   Each medal speaks once a day (js/ui/sound-day.js). After that its sentence
+   is there to read and say, but the room stays quiet.
 
    LINES holds one sentence for every medal in js/core/trophy-case.js, true
    from its first tier to its last. The recordings are <file>.mp3 in the
@@ -93,7 +97,42 @@
     return Math.min(buffer.duration, (last + 1) * size / buffer.sampleRate + 0.12);
   }
 
-  let card = null, shown = null, turn = 0, playing = '';
+  // The page's own look and sound switch: setup({ look, isOn, quiet }).
+  const page = { look: 'log', isOn: () => true, quiet: null };
+  const setup = options => { Object.assign(page, options); };
+  const DAY = root.BoohaSoundDay;
+  const spoken = () => !!(shown && shown.id && DAY && DAY.heard(`medal:${shown.id}`));
+  const quiet = value => { if (page.quiet) page.quiet(value); };
+  const moves = !!root.matchMedia && !root.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // What flies out of a medal: [shapes, colors].
+  const BITS = {
+    log: ['★✦●', ['#ffd34d', '#ffe9a8', '#ff9ed0']],
+    arcade: ['■●▲✚', ['#ff5fc8', '#3de8ff', '#b6ff4a', '#ffe45c']],
+    millersburg: ['★✶❘', ['#ffc94a', '#e3b252', '#ff8a3c']],
+    muenba: ['●○✦', ['#8cffb4', '#d9ffe6', '#4fd98a']],
+    grimmerglen: ['✿❀♥★', ['#ff8fc8', '#b89cf0', '#7fd6c2', '#ffd36b']],
+    utsuroba: ['●◆✦', ['#ffcf6b', '#ffe7b0', '#d0543d']]
+  };
+  function sparkle(count) {
+    const from = moves && card.querySelector('.mv-medal');
+    if (!from) return;
+    const box = from.getBoundingClientRect(), [shapes, colors] = BITS[page.look] || BITS.log;
+    for (let i = 0; i < count; i++) {
+      const bit = document.createElement('i'), way = Math.random() * Math.PI * 2, far = box.width * (0.6 + Math.random() * 0.8);
+      bit.className = 'mv-bit';
+      bit.textContent = shapes[i % shapes.length];
+      bit.style.cssText = `left:${box.left + box.width / 2}px;top:${box.top + box.height / 2}px;color:${colors[i % colors.length]}`;
+      card.appendChild(bit);
+      const x = Math.cos(way) * far, y = Math.sin(way) * far;
+      bit.animate([
+        { transform: 'translate(-50%,-50%) scale(.2)', opacity: 1 },
+        { transform: `translate(${x}px,${y}px) scale(1.3) rotate(${x}deg)`, opacity: 1, offset: 0.55 },
+        { transform: `translate(${x * 1.15}px,${y + 70}px) scale(.3) rotate(${x * 2}deg)`, opacity: 0 }
+      ], { duration: 900 + Math.random() * 700, easing: 'cubic-bezier(.15,.7,.4,1)' }).onfinish = () => bit.remove();
+    }
+  }
+
+  let card = null, shown = null, turn = 0, playing = '', from = null;
   let waiting = false, freeAt = -Infinity, tapAt = -Infinity;
 
   const busy = () => !!playing || clock() - tapAt < TAP_MS;
@@ -111,15 +150,20 @@
     waiting = false;
     silence();
     if (card) card.classList.remove('is-talking');
-    if (shown && shown.quiet) shown.quiet(false);
+    if (shown) quiet(false);
   }
   function close() {
+    if (!shown) return;
     hush();
-    if (card) card.hidden = true;
+    card.hidden = true;
     shown = null;
+    document.documentElement.classList.remove('mv-open');
+    if (from && from.isConnected) from.focus({ preventScroll: true });
+    from = null;
   }
   async function speak(wait) {
     if (!shown || !shown.line || playing || waiting) return;
+    if (!page.isOn() || spoken()) { card.classList.add('no-voice', 'is-yours'); return; }
     waiting = true;
     card.classList.add('is-resting');
     const mine = ++turn, now = shown, S = root.BoohaSFX, url = clipUrl(now.line.file), name = `medal ${now.line.file}`;
@@ -132,7 +176,8 @@
     card.classList.remove('is-resting');
     if (!ok || !S.isRunning()) { card.classList.toggle('no-voice', !ok); card.classList.add('is-yours'); return; }
     playing = name;
-    if (now.quiet) now.quiet(true);
+    if (DAY) DAY.mark(`medal:${now.id}`);
+    quiet(true);
     card.classList.add('is-talking');
     const yourTurn = () => {
       if (mine !== turn) return;
@@ -140,7 +185,9 @@
       silence();
       card.classList.remove('is-talking');
       card.classList.add('is-yours');
-      if (now.quiet) now.quiet(false);
+      if (spoken()) card.classList.add('no-voice');
+      quiet(false);
+      sparkle(10);
     };
     S.play(name, { onEnd: yourTurn });
     setTimeout(yourTurn, spokenSeconds(S.buffer(name)) * 1000);
@@ -148,45 +195,66 @@
 
   function build() {
     card = document.createElement('div');
-    card.className = 'mv-card';
     card.hidden = true;
-    card.setAttribute('role', 'status');
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-modal', 'true');
+    card.setAttribute('aria-labelledby', 'mv-name');
+    card.setAttribute('aria-describedby', 'mv-line');
     document.body.appendChild(card);
     card.addEventListener('click', event => {
-      if (event.target.closest('.mv-close')) close();
-      else if (event.target.closest('.mv-play') && clock() >= freeAt) speak(0);
+      if (event.target.closest('.mv-play')) { if (clock() >= freeAt) speak(0); }
+      else if (event.target.closest('.mv-close') || !event.target.closest('.mv-card')) close();
     });
-    document.addEventListener('click', event => {
-      if (shown && !card.contains(event.target) && !event.target.closest('[data-medal-voice], .medal, .prize')) close();
+    document.addEventListener('keydown', event => {
+      if (!shown) return;
+      if (event.key === 'Escape') close();
+      // Only the card's own buttons while it is open.
+      if (event.key === 'Tab') {
+        const buttons = Array.from(card.querySelectorAll('button')).filter(b => b.offsetWidth);
+        event.preventDefault();
+        buttons[(buttons.indexOf(document.activeElement) + 1) % buttons.length].focus();
+      }
     });
-    document.addEventListener('keydown', event => { if (event.key === 'Escape') close(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden) hush(); });
     root.addEventListener('pagehide', hush);
   }
 
+  const words = text => String(text).split(' ').map((w, i) => `<span class="mv-w" style="--w:${i}">${esc(w)}</span>`).join(' ');
+  const count = n => Number(n).toLocaleString('en-US');
+
   /* show(medal, options): medal is an item from BoohaTrophies.evaluate().
      options.img    the medal's picture
-     options.quiet  called with true while the voice plays, then false
      Returns false, and changes nothing, while busy(). */
   function show(medal, options) {
     if (!medal || busy()) return false;
     tapAt = clock();
     if (!card) build();
     hush();
+    if (!shown) from = document.activeElement;
     const line = medal.on ? lineFor(medal.id) : null;
-    shown = { line, quiet: options && options.quiet };
-    card.className = `mv-card${line ? '' : ' is-locked'}`;
+    shown = { id: medal.id, line };
+    const close = medal.of > 0 && !medal.maxed ? Math.max(0, Math.min(1, medal.n / medal.of)) : -1;
+    card.className = `mv-back mv-${page.look}${medal.on ? '' : ' is-locked'}`;
     card.innerHTML = `
-      <img src="${esc(options && options.img)}" alt="" width="256" height="256">
-      <div class="mv-words"><b class="mv-name">${esc(medal.en)}</b>
-        <p class="mv-line" lang="en">${esc(line ? line.en : medal.how)}<span class="jp mv-jp" lang="ja">${esc(line ? line.jp : medal.howJp)}</span></p>
-        ${line ? '<p class="mv-you">Now you say it!<span class="jp" lang="ja"> きみも いってみよう！</span></p>' : ''}</div>
-      ${line ? '<button type="button" class="mv-play" aria-label="Listen / きく"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>' : ''}
-      <button type="button" class="mv-close" aria-label="Close / とじる">×</button>`;
+      <div class="mv-card">
+        <div class="mv-stage"><i class="mv-rays" aria-hidden="true"></i><div class="mv-medal"><img src="${esc(options && options.img)}" alt="" width="256" height="256"></div></div>
+        <b class="mv-name" id="mv-name">${esc(medal.en)}<span class="jp" lang="ja">${esc(medal.jp)}</span></b>
+        <p class="mv-line" id="mv-line" lang="en">${words(line ? line.en : medal.how)}</p>
+        <p class="mv-jp jp" lang="ja">${esc(line ? line.jp : medal.howJp)}</p>
+        ${close >= 0 ? `<div class="mv-next"><i class="mv-bar" aria-hidden="true"><i style="--p:${close}"></i></i><span>${count(medal.n)} / ${count(medal.of)}</span></div>` : ''}
+        ${line ? '<p class="mv-you">Now you say it!<span class="jp" lang="ja"> きみも いってみよう！</span></p>' : ''}
+        <div class="mv-buttons">${line ? '<button type="button" class="mv-play" aria-label="Listen / きく"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>' : ''}
+        <button type="button" class="mv-close">Close<span class="jp" lang="ja"> · とじる</span></button></div>
+      </div>`;
     card.hidden = false;
+    document.documentElement.classList.add('mv-open');
+    const done = card.querySelector('.mv-close');
+    if (done) done.focus({ preventScroll: true });
+    if (medal.on) setTimeout(() => { if (shown && shown.id === medal.id) sparkle(24); }, 420);
     if (line) speak(VOICE_AFTER_MS);
     return true;
   }
+  const isOpen = () => !!shown;
 
-  root.BoohaMedalVoice = Object.freeze({ LINES, lineFor, clipUrl, spokenSeconds, busy, show, close });
+  root.BoohaMedalVoice = Object.freeze({ LINES, lineFor, clipUrl, spokenSeconds, setup, busy, isOpen, show, close });
 })(typeof window !== 'undefined' ? window : globalThis);

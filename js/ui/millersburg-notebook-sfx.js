@@ -3,10 +3,13 @@
    js/ui/millersburg-notebook-sfx.js
 
    Everything is made in code: a plucked banjo string (Karplus-Strong), a
-   rubber stamp, paper, straw, and crickets behind it all. Uses the shared
-   context from js/booha-sfx.js, which the student's own tap unlocks, so
+   rubber stamp, and a farm at night: crickets, frogs, an owl and the wind. Uses
+   the shared context from js/booha-sfx.js, which the student's own tap unlocks, so
    nothing plays before the first tap. One switch turns all of it off, and
    the choice is kept on the device.
+
+   Taps are silent (js/ui/sound-day.js): these pages are open in class. The
+   big show() plays on the day's first tap; the rest has to be earned.
    ============================================================ */
 (function () {
   'use strict';
@@ -20,10 +23,9 @@
   let ctx = null;
   let bus = null;
   let noiseBuffer = null;
-  let cricketTimer = null;
-  let ducked = false;
+  const volume = window.BoohaSoundDay.fader(0.4);
   const strings = new Map();
-  const MAX_PLUCKS = 14;
+  const MAX_PLUCKS = 80;   // a whole show is planned at once
   let plucks = 0;
 
   function ready() {
@@ -37,7 +39,7 @@
       noiseBuffer = null;
       const soft = c.createDynamicsCompressor();
       bus = c.createGain();
-      bus.gain.value = 0.6;
+      volume.attach(c, bus);
       bus.connect(soft);
       soft.connect(c.destination);
     }
@@ -112,11 +114,12 @@
     const filter = c.createBiquadFilter();
     const gain = c.createGain();
     src.buffer = noiseBuffer;
+    src.loop = true;
     filter.type = type;
     filter.frequency.setValueAtTime(from, t);
     filter.frequency.exponentialRampToValueAtTime(to, t + seconds);
     gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(volume, t + Math.min(0.03, seconds / 3));
+    gain.gain.exponentialRampToValueAtTime(volume, t + (seconds > 1 ? seconds / 2 : Math.min(0.03, seconds / 3)));
     gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
     src.connect(filter);
     filter.connect(gain);
@@ -126,43 +129,47 @@
     src.stop(t + seconds + 0.02);
   }
 
-  /* Crickets: two of them, a few soft chirps every second or two. */
-  function chirp() {
-    if (ducked || !ready()) return;
-    const pitch = Math.random() < 0.5 ? 4100 : 4550;
-    const count = 3 + Math.floor(Math.random() * 3);
-    for (let i = 0; i < count; i++) tone(pitch, pitch * 1.015, 0.045, 'sine', 0.018, i * 0.075);
-  }
-  function crickets() {
-    if (cricketTimer || !on) return;
-    cricketTimer = setInterval(() => { if (Math.random() < 0.7) chirp(); }, 1500);
-  }
-  function hush() {
-    clearInterval(cricketTimer);
-    cricketTimer = null;
-  }
+  /* A farm at night. */
+  function cricket(pitch, delay) { for (let i = 0; i < 4; i++) tone(pitch, pitch * 1.015, 0.045, 'sine', 0.05, delay + i * 0.07); }
+  function frog(pitch, delay) { [0, 0.24].forEach((d, k) => { for (let i = 0; i < 6; i++) tone(pitch * (1 + k * 0.35), pitch * (0.92 + k * 0.4), 0.032, 'square', 0.15, delay + d + i * 0.034); }); }
+  function owl(delay) { [[0, 0.32], [0.52, 0.16], [0.74, 0.5]].forEach(([d, len]) => { tone(372, 338, len, 'sine', 0.3, delay + d); tone(744, 676, len, 'sine', 0.04, delay + d); }); }
 
+  const TUNE = [2, 4, 5, 7, 5, 4, 5, 9, 7, 5, 4, 2, 4, 5, 7, 10, 9, 7, 5, 7, 4, 5, 2, 2];
   const sounds = {
     isOn: () => on,
+    awake: () => !!ready(),
     set(value) {
       on = !!value;
+      volume.power(on);
       try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (_) {}
-      if (on) { crickets(); pluck(5); pluck(9, 0.09); } else hush();
     },
-    crickets,
-    // Quiet while one of October's recordings plays.
-    duck(value) { ducked = !!value; },
+    // Quiet while a medal or a recording speaks.
+    duck: value => volume.duck(value),
+    TUNE,
     pluck,
     // A quick roll up the strings.
     roll(from, count, gap) { for (let i = 0; i < count; i++) pluck((from || 0) + i, i * (gap || 0.06), 0.34); },
     stamp() { tone(150, 48, 0.2, 'sine', 0.75); noise(0.09, 0.4, 'lowpass', 1500, 300); },
-    paper() { noise(0.24, 0.16, 'bandpass', 900, 3800); },
-    straw() { [0, 0.05, 0.11].forEach(d => noise(0.07, 0.2, 'highpass', 2400, 3400, d)); tone(210, 120, 0.12, 'triangle', 0.25); },
-    // October talking: a few friendly blips, not a voice.
-    talk() { [0, 0.07, 0.15, 0.21].forEach(d => { const f = 330 + Math.random() * 150; tone(f, f * 1.12, 0.055, 'triangle', 0.16, d); }); },
     tick(step) { tone(700 + (step || 0) * 35, 900 + (step || 0) * 35, 0.035, 'triangle', 0.13); },
     medal() { [5, 7, 9, 10, 12].forEach((n, i) => pluck(n, i * 0.08, 0.42)); tone(1568, 1580, 0.7, 'sine', 0.12, 0.42); tone(2349, 2360, 0.6, 'sine', 0.07, 0.48); },
-    got() { pluck(7, 0, 0.4); pluck(10, 0.09, 0.42); }
+    // Night falls on the farm, then October picks a tune: a longer one for
+    // every sunrise the student has lasted to. Eight to ten seconds.
+    show(suns) {
+      if (!ready()) return;
+      const notes = Math.max(16, Math.min(TUNE.length, 16 + (Number(suns) || 0)));
+      const ends = 4.2 + notes * 0.21;
+      volume.show(ends + 1);
+      noise(4.6, 0.12, 'bandpass', 260, 620);
+      noise(4.6, 0.1, 'bandpass', 620, 240, 3.9);
+      [4100, 4550, 4320, 4780].forEach((pitch, k) => { for (let t = 0.1 + k * 0.33; t < ends; t += 0.85 + k * 0.17) cricket(pitch, t); });
+      owl(0.9);
+      [[118, 1.5], [92, 2.5], [138, 3.1], [92, 3.7]].forEach(([pitch, t]) => frog(pitch, t));
+      for (let i = 0; i < notes; i++) {
+        pluck(TUNE[i], 4.2 + i * 0.21, 0.5);
+        if (i % 4 === 0) pluck([0, 3, 1, 3, 0, 1][i / 4], 4.2 + i * 0.21, 0.4);
+      }
+      [0, 2, 5, 7, 10].forEach((n, i) => pluck(n, ends + 0.1 + i * 0.05, 0.42));
+    }
   };
 
   window.MillersburgNotebookSFX = sounds;

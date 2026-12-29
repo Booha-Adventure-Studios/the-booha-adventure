@@ -143,7 +143,7 @@ for (const profilePage of ['profile.html', 'adventure-profile.html', 'utsuroba-p
     source.includes('BoohaPortals.setLocked(tab, !open)');
   assert(source.includes('id="pnet-grimmerglen" hidden') || lockedPortal, `${profilePage} must gate the Grimmerglen tab before the weekly gate`);
 }
-assert(profile.includes('clickTone'), 'profile must include the cute WebAudio click cue');
+assert(!/AudioContext|clickTone/.test(profile), 'taps on the profile stay silent (js/ui/sound-day.js)');
 assert(profile.includes('memory-card'), 'profile must render the eight memory lanes');
 assert(unlockSource.includes("grimmerglen:first_memory"), 'unlock system must define the first Grimmerglen memory achievement');
 assert(unlockSource.includes("grimmerglen:all_memories"), 'unlock system must define the complete Grimmerglen achievement');

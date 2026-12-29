@@ -816,6 +816,11 @@
       "reason": "Grimmerglen's living garden: the wibble game has a short line and picture for every memory, kana-only Japanese, sounds stay silent until a tap, one saved sound switch, and nothing written to the save."
     },
     {
+      "path": "tests/profile-quiet-taps.test.cjs",
+      "status": "verify",
+      "reason": "Profile pages are open in class: taps are silent, each world's sound show plays once per student per day, treats are not used up while the sound is off, and no page keeps a background loop."
+    },
+    {
       "path": "tests/medal-voice.test.cjs",
       "status": "verify",
       "reason": "Medals that talk: every permanent medal has one short unique English sentence with kana help and its own file name in the medals/ audio folder; the Log, Arcade and Millersburg pages load the voice card in order; offline files."

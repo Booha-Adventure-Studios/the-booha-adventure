@@ -6,6 +6,9 @@
    the shared context from js/booha-sfx.js, which the student's own tap
    unlocks, so nothing plays before the first tap. One switch turns all of it
    off, and the choice is kept on the device.
+
+   Taps are silent (js/ui/sound-day.js): these pages are open in class. The
+   big show() plays on the day's first tap; the rest has to be earned.
    ============================================================ */
 (function () {
   'use strict';
@@ -13,10 +16,11 @@
   const KEY = 'booha_grimmerglen_garden_sound';
   // F major pentatonic: warm, and any two notes sound right together.
   const SCALE = [65, 67, 69, 72, 74, 77, 79, 81, 84, 86, 89, 91, 93, 96, 98, 101];
-  const MAX_VOICES = 26;
+  const MAX_VOICES = 220;   // a whole show is planned at once
 
   let on = true;
   try { on = localStorage.getItem(KEY) !== '0'; } catch (_) {}
+  const volume = window.BoohaSoundDay.fader(0.4);
   let ctx = null, bus = null, voices = 0;
 
   function ready() {
@@ -28,7 +32,7 @@
       ctx = c;
       const level = c.createDynamicsCompressor(), room = c.createDelay(1), again = c.createGain(), wet = c.createGain();
       bus = c.createGain();
-      bus.gain.value = 0.55;
+      volume.attach(c, bus);
       room.delayTime.value = 0.16;
       again.gain.value = 0.22;
       wet.gain.value = 0.25;
@@ -71,33 +75,43 @@
   }
   const harp = (n, delay, volume) => { const f = step(n); tone(f, f, 0.6, 'triangle', volume || 0.2, delay); };
 
+  // Marietta: happy squeaks. Not a voice.
+  function squeak(d) { [[1150, 1650], [1350, 1900], [1100, 1500]].forEach(([a, b], i) => tone(a, b, 0.09, 'sine', 0.2, d + i * 0.11, 0.02)); }
+  // A word she lost wobbles away, and comes back.
+  function wibble(d) { [520, 440, 520, 400].forEach((f, i) => tone(f, f * (i % 2 ? 1.25 : 0.8), 0.15, 'triangle', 0.26, d + i * 0.13, 0.03)); }
+  function found(d) { [4, 6, 8, 10].forEach((n, i) => box(n, d + i * 0.085, 0.24)); }
+
+  // A slow waltz for the music box; null is a rest.
+  const WALTZ = [8, 10, 12, 10, 8, 6, 7, 8, 10, 8, null, null, 5, 7, 8, 10, 8, 7, 6, 5, 3, 5, null, null];
+  const BASS = [0, 2, 1, 3, 0, 2, 1, 0];
   const sounds = {
     isOn: () => on,
+    awake: () => !!ready(),
     set(value) {
       on = !!value;
+      volume.power(on);
       try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (_) {}
-      if (on) sounds.letter(4);
     },
-    letter(n) { box(n + 3); box(n + 5, 0.09, 0.12); },
-    // One flower. Slide across the garden and it plays like a harp.
-    flower(n, delay) { harp(n % 16, delay, 0.5); },
-    // Marietta: two or three happy squeaks. Not a voice.
-    squeak() { [[1150, 1650], [1350, 1900], [1100, 1500]].forEach(([a, b], i) => tone(a, b, 0.09, 'sine', 0.2, i * 0.11, 0.02)); },
-    // A word she lost: it wobbles away.
-    wibble() { [520, 440, 520, 400].forEach((f, i) => tone(f, f * (i % 2 ? 1.25 : 0.8), 0.15, 'triangle', 0.26, i * 0.13, 0.03)); },
-    // The real word comes back.
-    found() { [4, 6, 8, 10].forEach((n, i) => box(n, i * 0.085, 0.24)); },
-    jar(count) {
-      if (!count) { tone(420, 400, 0.3, 'triangle', 0.18); return; }
-      const n = Math.min(9, 2 + Math.floor(count / 6));
-      for (let i = 0; i < n; i++) box(6 + Math.floor(Math.random() * 9), i * 0.075, 0.15);
-    },
-    photo(n) { harp(n + 2); harp(n + 5, 0.07); },
-    // A daydream bubble floats up.
-    bubble() { tone(330, 980, 0.32, 'sine', 0.24, 0, 0.05); box(11, 0.26, 0.16); },
-    page() { [0, 2, 4, 7].forEach((n, i) => harp(n + 2, i * 0.045, 0.16)); },
-    sticker(won) { if (won) { [5, 8, 10].forEach((n, i) => box(n, i * 0.09)); } else tone(300, 260, 0.14, 'triangle', 0.4); },
-    click() { tone(520, 330, 0.08, 'sine', 0.36); }
+    // Quiet while a medal or a recording speaks.
+    duck: value => volume.duck(value),
+    // The garden wakes: a harp, a music box waltz, a word lost and found, and
+    // a daydream floating off. About nine seconds.
+    show() {
+      if (!ready()) return;
+      volume.show(9.5);
+      for (let i = 0; i < 16; i++) harp(i, i * 0.05, 0.3);
+      WALTZ.forEach((n, i) => {
+        const t = 1.05 + i * 0.22;
+        if (n !== null) box(n, t, 0.24);
+        if (i % 3 === 0) harp(BASS[i / 3], t, 0.4);
+        else harp(BASS[Math.floor(i / 3)] + 4, t, 0.13);
+      });
+      squeak(6.4);
+      wibble(6.85);
+      found(7.5);
+      tone(330, 980, 0.32, 'sine', 0.24, 8, 0.05);
+      for (let i = 0; i < 7; i++) box(8 + i, 8.2 + i * 0.07, 0.13);
+    }
   };
 
   window.GlenGardenSFX = sounds;

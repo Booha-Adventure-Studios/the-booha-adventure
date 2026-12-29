@@ -288,6 +288,7 @@
   </style>
 <link rel="stylesheet" href="theme/profile-network.css">
 <link rel="stylesheet" href="theme/muenba-profile.css">
+<link rel="stylesheet" href="theme/medal-voice.css">
 </head>
 <body>
   <main class="page">
@@ -336,6 +337,11 @@
 
     <section id="profile-content" aria-live="polite">
       <div class="loading">Opening the ledger…<small class="jp"><ruby>記録<rt>きろく</rt></ruby>をひらいています…</small></div>
+    </section>
+
+    <section class="section" aria-labelledby="medals-title">
+      <div class="sec-head"><div><span class="kick">NUPPI'S MEDALS · yours forever</span><h2 class="h2" id="medals-title"><span class="jp">ヌーピーの メダル</span><span class="en-only" hidden>Nuppi’s medals</span></h2></div></div>
+      <div class="world-medals" id="world-medals" data-world="muenba"></div>
     </section>
 
     <p class="footer-note">The ledger stays after the week changes<span class="jp"> · <ruby>記録<rt>きろく</rt></ruby>は<ruby>週<rt>しゅう</rt></ruby>が<ruby>変<rt>か</rt></ruby>わっても<ruby>残<rt>のこ</rt></ruby>ります</span></p>
@@ -832,6 +838,12 @@
       document.addEventListener('booha:devWorldsChanged', renderGrimmerglenTab);
     })();
   </script>
+<script src="./js/core/media-config.js"></script>
+<script src="./js/core/profile-art.js"></script>
+<script src="./js/core/trophy-case.js"></script>
+<script src="./js/ui/sound-day.js"></script>
+<script src="./js/ui/medal-voice.js"></script>
+<script src="./js/ui/world-medals.js"></script>
 <script src="./js/ui/muenba-fog-sfx.js"></script>
 <script src="./js/ui/muenba-fog.js"></script>
 <script src="./js/core/sw-register.js"></script>
