@@ -6,6 +6,9 @@
    whole time; each room adds its own small sound; the house knocks and
    creaks from the rooms next door. `pan` is -1 (left) to 1 (right), `far`
    is 0 (here) to 1 (somewhere else in the house).
+
+   Safari on a Mac may not let live sound be heard (js/booha-sfx.js), so there
+   the bed is one looping audio file and every sound becomes a small file.
    ============================================================ */
 (function () {
   'use strict';
@@ -13,7 +16,54 @@
   let ctx = null, bus = null, noiseBuf = null;
   let muted = false;
 
+  const S = window.BoohaSFX;
+  const FILES = !!(S && S.filesOnly && S.filesOnly());
+  const BED_SECONDS = 100 / 7;             // one breath of the wind, so the loop has no seam
+  const playing = new Set();
+  let bedFile = null, bedLevel = 1, hushTimer = 0, resting = false;
+
+  function makeNoise(c) {
+    const buffer = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = buffer.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return buffer;
+  }
+  // Draw on a recorder with the same tools as live, then give the tools back.
+  function record(seconds, draw) {
+    const tape = S.recorder(seconds, 2), before = [ctx, bus];
+    ctx = tape.context; bus = ctx.createGain();
+    try {
+      const limit = ctx.createDynamicsCompressor();
+      bus.connect(limit); limit.connect(ctx.destination);
+      if (!noiseBuf) noiseBuf = makeNoise(ctx);
+      draw();
+    } finally { [ctx, bus] = before; }
+    return tape.file();
+  }
+  const quieten = file => { if (file.sound) file.sound.el.volume = 0; };
+  const bedVolume = () => { if (bedFile && bedFile.sound) bedFile.sound.el.volume = muted ? 0 : bedLevel; };
+  function wakeFiles() {
+    resting = false;
+    if (!bedFile) {
+      const mine = bedFile = { sound: null };
+      const failed = () => { if (bedFile === mine) bedFile = null; };       // the next tap tries again
+      record(BED_SECONDS, bed).then(url => {
+        mine.sound = S.playFile(url, { loop: true, volume: muted ? 0 : bedLevel, onFail: failed });
+        if (resting) mine.sound.pause();
+      }).catch(failed);
+    } else if (bedFile.sound && bedFile.sound.el.paused) bedFile.sound.resume().catch(() => {});
+    return true;
+  }
+  function playAsFile(name, options) {
+    record(5.5, () => SOUNDS[name](0.01, options)).then(url => {
+      const file = { sound: null }, done = () => { playing.delete(file); URL.revokeObjectURL(url); };
+      if (muted || resting || !bedLevel) { done(); return; }
+      playing.add(file);
+      file.sound = S.playFile(url, { onEnd: done, onFail: done });
+    }).catch(() => {});
+  }
+
   function wake() {
+    if (FILES) return wakeFiles();
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return false;
@@ -23,9 +73,7 @@
         bus.gain.value = muted ? 0 : 1;
         const limit = ctx.createDynamicsCompressor();
         bus.connect(limit); limit.connect(ctx.destination);
-        noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
-        const d = noiseBuf.getChannelData(0);
-        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        noiseBuf = makeNoise(ctx);
         bed();
       }
       if (ctx.state !== 'running' && ctx.resume) ctx.resume().catch(() => {});
@@ -172,6 +220,7 @@
   SOUNDS.boards = (t) => SOUNDS.creak(t, { pan: Math.random() * 1.6 - 0.8, far: 0.4, level: 0.6 });
 
   function play(name, options) {
+    if (FILES) { if (bedFile && !muted && !resting && bedLevel && SOUNDS[name]) playAsFile(name, options || {}); return; }
     if (!ctx || muted || ctx.state !== 'running' || !SOUNDS[name]) return;
     try { SOUNDS[name](ctx.currentTime + 0.01, options || {}); } catch (_) {}
   }
@@ -179,9 +228,28 @@
   window.BoohaAkiyaSound = {
     wake, play,
     isMuted: () => muted,
-    setMuted(on) { muted = !!on; if (ctx) bus.gain.setTargetAtTime(muted ? 0 : 1, ctx.currentTime, 0.04); },
+    setMuted(on) {
+      muted = !!on;
+      if (FILES) { bedVolume(); if (muted) playing.forEach(quieten); }
+      else if (ctx) bus.gain.setTargetAtTime(muted ? 0 : 1, ctx.currentTime, 0.04);
+    },
     // Everything goes quiet for a moment.
-    hush(ms) { if (!ctx || muted) return; bus.gain.setTargetAtTime(0, ctx.currentTime, 0.05); setTimeout(() => { if (!muted) bus.gain.setTargetAtTime(1, ctx.currentTime, 0.5); }, ms); },
-    rest() { if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); },
+    hush(ms) {
+      if (muted) return;
+      if (FILES) {
+        bedLevel = 0; bedVolume(); playing.forEach(quieten);
+        clearTimeout(hushTimer);
+        hushTimer = setTimeout(() => { bedLevel = 1; bedVolume(); }, ms);
+        return;
+      }
+      if (!ctx) return;
+      bus.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
+      setTimeout(() => { if (!muted) bus.gain.setTargetAtTime(1, ctx.currentTime, 0.5); }, ms);
+    },
+    rest() {
+      resting = true;
+      if (FILES) { if (bedFile && bedFile.sound) bedFile.sound.pause(); playing.forEach(quieten); }
+      else if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {});
+    },
   };
 })();

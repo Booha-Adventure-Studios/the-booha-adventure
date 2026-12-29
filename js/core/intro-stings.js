@@ -1,6 +1,6 @@
 /*
  * Intro sounds made in code: the Hub, the Maze's opening (js/maze-music.js
- * plays it), Muenba, Millersburg, Grimmerglen, Akiya, Talk Time House. Each is built with WebAudio and rendered once, offline,
+ * plays it), Muenba, Millersburg, Grimmerglen, Utsuroba, Akiya, Talk Time House. Each is built with WebAudio and rendered once, offline,
  * into an AudioBuffer, so the intro player plays it exactly like a recorded
  * cue. To replace one with a recording, give the world an `audio` file in
  * js/core/intro-config.js instead of its `sting`.
@@ -15,7 +15,7 @@
   const LENGTH = 6.2;
   const LENGTHS = Object.freeze({ invadersOutro: 31.5 });
   // As loud as what is heard around them: the game before the outro, the Maze's music.
-  const GAIN = Object.freeze({ invadersOutro: 1.7, hub: 2.1, maze: 1.7, muenba: 1.5, grimmerglen: 1.4 });
+  const GAIN = Object.freeze({ invadersOutro: 1.7, hub: 2.1, maze: 1.7, muenba: 1.5, grimmerglen: 1.4, utsuroba: 1.5 });
 
   function ir(c, sec, dec) {
     const n = Math.round(c.sampleRate * sec), b = c.createBuffer(2, n, c.sampleRate);
@@ -226,6 +226,22 @@
         if (s === 2 || s === 6) ch.slice(1).forEach(n => tone(c, out, { t, f: hz(n), type: 'square', lp: 1600, p: 0.035, d: 0.14 }));
       });
       [62, 66, 69, 74].forEach(m => tone(c, out, { t: 29.9, f: hz(m), type: 'triangle', a: 0.02, p: 0.08, d: 1.3 }));
+    },
+    // Utsuroba: one temple bell in the dark, strings asking a question in A
+    // minor, a ghost that slides up to the name, and a warm E major: come in.
+    utsuroba(c, out) {
+      const pad = (t, d, p, notes) => notes.forEach(m => [-6, 6].forEach(det => tone(c, out, { t, f: note(m), det, type: 'sawtooth', lp: 750, a: 0.7, p, d })));
+      const string = (t, m, p) => { tone(c, out, { t, f: note(m) * 1.015, f2: note(m), glide: 0.05, type: 'triangle', p, d: 0.9 }); tone(c, out, { t, f: note(m) * 2, p: p * 0.3, d: 0.3 }); };
+      band(c, out, 0, 5.6, 260, 620, 0.8, 0.05);
+      [[1, 0.17, 3.4], [1.01, 0.12, 3.4], [2.02, 0.09, 2.4], [2.76, 0.06, 1.7], [4.1, 0.03, 0.9]].forEach(([m, p, d]) => tone(c, out, { t: 0.25, f: 110 * m, p, d }));
+      pad(0.3, 2.1, 0.03, [45, 52, 57, 60]);
+      [[0.9, 64], [1.1, 69], [1.3, 72], [1.5, 76], [1.9, 74], [2.1, 71]].forEach(([t, m]) => string(t, m, 0.15));
+      tone(c, out, { t: 2.65, f: 82.4, f2: 41.2, glide: 0.4, p: 0.42, d: 1.1 });
+      pad(2.65, 2.3, 0.036, [40, 52, 56, 59, 64]);
+      const ghost = tone(c, out, { t: 2.35, f: note(71), f2: note(80), glide: 0.55, p: 0.15, a: 0.25, d: 2.3 }), l = c.createOscillator(), lg = c.createGain();
+      l.frequency.value = 5.6; lg.gain.value = 13; l.connect(lg); lg.connect(ghost.detune); l.start(2.9); l.stop(5);
+      [64, 68, 71, 76, 80, 83].forEach((m, i) => string(2.7 + i * 0.09, m, 0.12));
+      [[3.9, 88], [4.15, 92]].forEach(([t, m]) => tone(c, out, { t, f: note(m), p: 0.05, d: 0.9 }));
     },
     // Empty house: a low drone, a wind chime, a floor creak, a drum on the title, a sliding door.
     akiya(c, out) {

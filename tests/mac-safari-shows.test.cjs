@@ -1,0 +1,79 @@
+#!/usr/bin/env node
+'use strict';
+
+// On some Macs, live Web Audio in Safari runs but is not heard. There the profile
+// shows, the tap sounds and Akiya must be played as audio files (js/booha-sfx.js).
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+const later = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+const SHOWS = [['home-shows', 'HomeShowsSFX', S => { S.log(5); }], ['home-shows', 'HomeShowsSFX', S => { S.moon(); }], ['muenba-fog', 'MuenbaFogSFX'], ['grimmerglen-garden', 'GlenGardenSFX'],
+  ['utsuroba-lantern', 'UtsurobaLanternSFX'], ['arcade-counter', 'ArcadeCounterSFX'], ['millersburg-notebook', 'MillersburgNotebookSFX', S => { S.show(3); }]];
+
+function page(files) {
+  const w = { live: 0, notes: 0, tapes: [], playing: [], gone: 0, tapped: true, console, setTimeout, clearTimeout, Date };
+  const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {}, setTargetAtTime() {}, cancelScheduledValues() {} });
+  const context = () => {
+    const c = { state: 'running', currentTime: 0, sampleRate: 100, createBuffer: (_, n) => ({ getChannelData: () => new Float32Array(n) }) };
+    const node = () => ({ gain: param(), frequency: param(), detune: param(), Q: param(), pan: param(), delayTime: param(), connect() {}, disconnect() {}, start() { w.notes++; }, stop() {} });
+    c.destination = node();
+    ['Gain', 'DynamicsCompressor', 'Oscillator', 'BiquadFilter', 'BufferSource', 'StereoPanner', 'Delay'].forEach(k => { c[`create${k}`] = node; });
+    return c;
+  };
+  const live = context();
+  w.document = { hidden: false, querySelectorAll: () => [], addEventListener() {}, removeEventListener() {} };
+  w.localStorage = { getItem: () => null, setItem() {} };
+  w.URL = { revokeObjectURL() { w.gone++; } };
+  w.BoohaSFX = {
+    filesOnly: () => files, isRunning: () => w.tapped,
+    context() { w.live++; return live; },
+    recorder(seconds) { const tape = { seconds, context: context(), file: async () => `blob:${w.tapes.length}` }; w.tapes.push(tape); return tape; },
+    playFile(url, o) { const el = { volume: o.volume === undefined ? 1 : o.volume, paused: false }; const h = { el, loop: !!o.loop, stop() { h.stopped = true; }, pause() { el.paused = true; }, resume: async () => { el.paused = false; } }; w.playing.push(h); return h; },
+  };
+  w.window = w; vm.createContext(w);
+  w.load = file => vm.runInContext(read(file), w);
+  return w;
+}
+
+(async () => {
+  for (const [file, name, play] of SHOWS) {
+    const w = page(true); w.load('js/ui/sound-day.js'); w.load(`js/ui/${file}-sfx.js`);
+    const S = w[name];
+    w.tapped = false; assert.strictEqual(S.awake(), false, `${file}: waits for a tap`);
+    w.tapped = true; assert.strictEqual(S.awake(), true);
+    assert.strictEqual(w.tapes.length, 0, 'asking makes no file');
+    (play || (s => s.show()))(S);
+    await later(20);
+    assert.strictEqual(w.tapes.length, 1, `${file}: a whole show is one file`);
+    assert.ok(w.notes > 20 && w.tapes[0].seconds > 11, file);
+    assert.strictEqual(w.playing.length, 1); assert.strictEqual(w.live, 0, `${file}: nothing live`);
+    if (S.showing) assert.strictEqual(S.showing(), true);
+    S.duck(true); await later(220);
+    assert.strictEqual(w.playing[0].stopped, true, `${file}: a medal speaks, the show stops`); assert.strictEqual(w.gone, 1);
+    S.duck(false); S.set(false); assert.strictEqual(S.awake(), false);
+
+    const other = page(false); other.load('js/ui/sound-day.js'); other.load(`js/ui/${file}-sfx.js`);
+    (play || (s => s.show()))(other[name]); await later(5);
+    assert.ok(other.live > 0 && other.notes > 20 && !other.tapes.length, `${file}: live everywhere else`);
+  }
+
+  const taps = page(true); taps.load('js/ui/tap-sfx.js');
+  assert.strictEqual(taps.BoohaTapSfx.play('equip'), true); await later(5);
+  assert.strictEqual(taps.playing.length, 1); assert.strictEqual(taps.live, 0);
+
+  const a = page(true); a.load('js/akiya-sound.js'); const A = a.BoohaAkiyaSound;
+  A.play('knock'); assert.strictEqual(a.tapes.length, 0, 'silent until the first tap');
+  A.wake(); A.wake(); await later(5);
+  assert.strictEqual(a.playing.length, 1); assert.strictEqual(a.playing[0].loop, true, 'one bed, for ever');
+  A.play('knock'); A.play('tune'); await later(5); assert.strictEqual(a.playing.length, 3);
+  A.hush(40); assert.ok(a.playing.every(h => h.el.volume === 0), 'the house holds its breath');
+  await later(70); assert.strictEqual(a.playing[0].el.volume, 1);
+  A.setMuted(true); assert.strictEqual(a.playing[0].el.volume, 0); A.play('knock'); await later(5); assert.strictEqual(a.playing.length, 3);
+  A.setMuted(false); A.rest(); assert.strictEqual(a.playing[0].el.paused, true); A.wake(); assert.strictEqual(a.playing[0].el.paused, false);
+  assert.strictEqual(a.live, 0);
+  const akiya = read('akiya.html'); assert.ok(akiya.indexOf('js/booha-sfx.js') > 0 && akiya.indexOf('js/booha-sfx.js') < akiya.indexOf('js/akiya-sound.js'));
+  console.log('PASS Mac Safari: profile shows, taps and Akiya play as files');
+})().catch(error => { console.error(error); process.exitCode = 1; });

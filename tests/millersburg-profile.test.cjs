@@ -87,7 +87,7 @@ Array.from(js.matchAll(/\$\('([a-z-]+)'\)/g), m => m[1]).forEach(id => assert(pa
 /* ── sound: after a tap only, with a switch ── */
 const sfx = read('js/ui/millersburg-notebook-sfx.js');
 assert(!/new (window\.)?(webkit)?AudioContext/.test(sfx), 'one shared audio context');
-assert(/state !== 'running'/.test(sfx), 'silent until a tap has started the audio');
+assert(/volume\.context\(\)/.test(sfx) && /state === 'running'/.test(read('js/ui/sound-day.js')), 'silent until a tap has started the audio');
 assert(/document\.hidden/.test(sfx), 'silent in the background');
 assert(page.includes('id="sound-toggle"'));
 assert(/prefers-reduced-motion/.test(js) && /prefers-reduced-motion/.test(read('theme/millersburg-profile.css')), 'reduced motion is respected');

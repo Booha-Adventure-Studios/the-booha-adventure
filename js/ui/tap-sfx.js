@@ -70,6 +70,23 @@
     equip:  function (c, o, t) { [1319, 1568, 2093].forEach(function (f, i) { note(c, o, f, t + i * 0.06, 0.22, 0.08); }); }
   };
 
+  // Safari on a Mac may not let live sound be heard (js/booha-sfx.js).
+  function playAsFile(make) {
+    var S = window.BoohaSFX;
+    if (!S.isRunning()) return false;
+    try {
+      var tape = S.recorder(0.8), out = tape.context.createGain();
+      out.gain.value = 0.8;
+      out.connect(tape.context.destination);
+      make(tape.context, out, 0.01);
+      tape.file().then(function (url) {
+        var done = function () { URL.revokeObjectURL(url); };
+        S.playFile(url, { onEnd: done, onFail: done });
+      }).catch(function () {});
+      return true;
+    } catch (_) { return false; }
+  }
+
   /* Cooldown: the same sound can't repeat within COOLDOWN_MS, so a smashed
      button gives at most a steady quiet tick, never a barrage. */
   var COOLDOWN_MS = 140;
@@ -82,6 +99,7 @@
     var now = Date.now();
     if (now - (lastAt[name] || 0) < COOLDOWN_MS) return false;
     lastAt[name] = now;
+    if (window.BoohaSFX && window.BoohaSFX.filesOnly && window.BoohaSFX.filesOnly()) return playAsFile(make);
     var c = context();
     if (!c) return false;
     try {

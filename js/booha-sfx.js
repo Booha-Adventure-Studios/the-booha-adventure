@@ -376,6 +376,29 @@
     }
     return URL.createObjectURL(new Blob([view.buffer], { type: 'audio/wav' }));
   }
+  /* For sounds built note by note: draw them on recorder(seconds, channels).context
+     as if it were live (it starts at 0), then file() makes the address of a file,
+     cut where the sound has died away. */
+  var RECORD_RATE = 32000;
+  function recorder(seconds, channels) {
+    var Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    var o = new Offline(channels || 1, Math.ceil(seconds * RECORD_RATE), RECORD_RATE);
+    return { context: o, file: function () {
+      return new Promise(function (resolve) {
+        var job = o.startRendering();
+        resolve(job && job.then ? job : new Promise(function (r) { o.oncomplete = function (e) { r(e.renderedBuffer); }; }));
+      }).then(function (buf) {
+        var sides = [], end = 0;
+        for (var c = 0; c < buf.numberOfChannels; c++) {
+          var data = buf.getChannelData(c), i = data.length;
+          while (i > end && Math.abs(data[i - 1]) < 0.0005) i--;
+          end = Math.max(end, i);
+          sides.push(data);
+        }
+        return toFile({ numberOfChannels: sides.length, length: Math.min(buf.length, end + 640), sampleRate: buf.sampleRate, getChannelData: function (c) { return sides[c]; } });
+      });
+    } };
+  }
   // Players that a tap has already allowed to sound, so they may start later.
   var PLAYERS = 8, players = [], silence = '';
   function prime() {
@@ -468,6 +491,7 @@
     renew: renew,
     filesOnly: function () { return filesOnly; },
     toFile: toFile,
+    recorder: recorder,
     prime: prime,
     playFile: playFile,
     unload: unload,

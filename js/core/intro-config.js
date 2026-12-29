@@ -94,7 +94,7 @@
       audio: 'happy-house.m4a', duration: 6.97, titleIn: 2.25, titleOut: 6.6, effect: 'fireflies',
       shots: [{ picture: 'happy-house', until: 2.25 }, { picture: 'happy-house-inside', indoor: true }] },
     utsuroba: { lines: ['UTSUROBA'], size: [0.1],
-      audio: 'utsuroba.m4a', duration: 5.0, titleIn: 0.9, titleOut: null, effect: 'sparks', shots: [{ picture: 'utsuroba' }] },
+      sting: 'utsuroba', duration: 5.6, titleIn: 0.9, titleOut: null, effect: 'sparks', shots: [{ picture: 'utsuroba' }] },
     muenba: { lines: ['MUENBA'], size: [0.11],
       sting: 'muenba', duration: 5.89, titleIn: 2.8, titleOut: null, effect: 'orbs', shots: [{ picture: 'muenba' }] },
     millersburg: { lines: ['MILLERSBURG'], size: [0.078],

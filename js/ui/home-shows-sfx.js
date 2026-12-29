@@ -25,11 +25,11 @@
 
   function ready() {
     if (!on || document.hidden) return null;
-    const S = window.BoohaSFX;
-    const c = S && typeof S.context === 'function' ? S.context() : null;
-    if (!c || c.state !== 'running') return null;
+    const c = volume.context();   // live, or drawn into a file for Safari on a Mac
+    if (!c) return null;
     if (c !== ctx) {
       ctx = c;
+      voices = 0;
       noiseBuffer = null;
       const level = c.createDynamicsCompressor(), echo = c.createDelay(1), wet = c.createGain();
       bus = c.createGain();
@@ -111,7 +111,7 @@
 
   window.HomeShowsSFX = {
     isOn: () => on,
-    awake: () => !!ready(),
+    awake: () => on && !document.hidden && volume.awake(),
     showing: () => volume.showing(),
     set(value) {
       on = !!value;

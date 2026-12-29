@@ -62,8 +62,7 @@ assert.match(reading, /focusFirstControl/, 'Reading sessions must move focus int
 assert.match(reading, /trapFocus/, 'Reading sessions must keep keyboard focus inside the active modal');
 assert.match(reading, /aria-live="polite"/, 'Reading feedback must be announced accessibly');
 assert.match(reading, /prefers-reduced-motion/, 'Reading UI must respect reduced-motion preferences');
-assert.match(utsuroba, /new Audio\('\.\/assets\/audio\/utsuroba-music\.mp3'\)/, 'Utsuroba must restore its world music asset');
-assert.match(utsuroba, /music\.loop\s*=\s*true/, 'Utsuroba music must loop');
+assert.match(utsuroba, /MUSIC\.play\(/, 'Utsuroba must start its world music (js/utsuroba-music.js)');
 assert.match(karasuki, /MUSIC\.play\(/, 'Karasuki must start its world music (js/karasuki-music.js)');
 assert.match(reading, /adaptiveMode/, 'Reading engine must support adaptive review modes');
 assert.match(reading, /usedEvidence/, 'Reading engine must track evidence support use');

@@ -349,6 +349,8 @@ const CURRENT_CACHES = {
   // Karasuki visitors up close: karasuki.html adds js/karasuki-visitors.js; the same. No bump.
   // Muenba music: muenba.html adds js/booha-band.js and js/muenba-music.js (the band, in place of its
   // mp3 files); network-first like the page. No bump.
+  // Utsuroba music: utsuroba.html adds js/booha-band.js and js/utsuroba-music.js (in place of its
+  // mp3 file); network-first like the page. No bump.
   // Grimmerglen daydreams: grimmerglen.html adds js/core/media-config.js, js/grimmerglen-stories.js, js/grimmerglen-sound.js
   // (music in code, in place of two mp3 files), js/grimmerglen-acts.js, js/grimmerglen-tasks.js, js/grimmerglen-maker.js, js/grimmerglen-daydream.js and theme/grimmerglen-daydream.css; network-first like the page. No bump.
   // Week rules: js/core/week-rules.js joins every page that asks what is open; network-first like the pages. No bump.

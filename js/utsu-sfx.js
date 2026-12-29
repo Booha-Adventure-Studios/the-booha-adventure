@@ -591,6 +591,10 @@
     keyTap: function (kind) {
       tone(kind === 'back' ? 760 : 1250, { type: 'triangle', gain: 0.02, dur: 0.028 });
     },
+    /* Utsuroba's typewriter: one short buzz as the words appear (step 0 to 2). */
+    typeTick: function (step) {
+      tone(560 + (step || 0) * 40, { type: 'square', gain: 0.0263, dur: 0.045 });
+    },
     /* Karasuki Cards: a "way off" miss (Pass W1) — a silly downward boing
        and a bounce back, so a big miss feels playful rather than harsh. */
     cardWayOff: function () {

@@ -26,11 +26,11 @@
 
   function ready() {
     if (!on || document.hidden) return null;
-    const S = window.BoohaSFX;
-    const c = S && typeof S.context === 'function' ? S.context() : null;
-    if (!c || c.state !== 'running') return null;
+    const c = volume.context();   // live, or drawn into a file for Safari on a Mac
+    if (!c) return null;
     if (c !== ctx) {
       ctx = c;
+      voices = 0;
       noiseBuffer = null;
       const level = c.createDynamicsCompressor();
       const echo = c.createDelay(1), again = c.createGain(), far = c.createBiquadFilter(), wet = c.createGain();
@@ -136,7 +136,7 @@
 
   const sounds = {
     isOn: () => on,
-    awake: () => !!ready(),
+    awake: () => on && !document.hidden && volume.awake(),
     set(value) {
       on = !!value;
       volume.power(on);

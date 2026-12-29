@@ -33,6 +33,6 @@ assert.strictEqual(readRev("const ART_REV = '2026-10-24';"), '2026-10-24');
 assert.throws(() => readRev('nothing here'));
 ['medal-warm-up.webp', 'token-rainbow-master.webp', 'rank-coin-3.webp', 'treasure-chest-open.webp', 'arcade-week-boss.webp']
   .forEach(n => assert.ok(VERSIONED.test(n), `${n} is guarded`));
-['portal-log.webp', 'adventure-log-night.webp'].forEach(n => assert.ok(!VERSIONED.test(n), `${n} is not served through ART_REV`));
+['logo-log.webp', 'adventure-log-night.webp'].forEach(n => assert.ok(!VERSIONED.test(n), `${n} is not served through ART_REV`));
 
 console.log('Profile art guard unit tests passed.');

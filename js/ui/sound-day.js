@@ -11,8 +11,12 @@
      opening(world, SFX, play, busy)
                            plays the world's big show on the first tap of the
                            day. It waits while busy() is true or a medal is open
-     fader(level)          a volume that ducks under a voice and stays down
-                           until the show would have ended
+     fader(level)          where a page's sounds are drawn: context() to build on,
+                           or null while nothing can be heard. Its volume ducks
+                           under a voice and stays down until the show would have
+                           ended. In Safari on a Mac live sound may not be heard
+                           (js/booha-sfx.js), so all that is drawn in one moment
+                           becomes one audio file, and that is played
 
    It remembers the day on this iPad, per student. Nothing goes in the save.
    ============================================================ */
@@ -65,20 +69,59 @@
     document.addEventListener('click', tap, true);
   }
 
+  const TAKE_SECONDS = 14;   // longer than any show
   function fader(level) {
     let ctx = null, gain = null, ducked = false, on = true, until = 0;
+    let take = null;               // files: what is being drawn now
+    const files = new Set();       // files: what is playing
+    const S = () => root.BoohaSFX || null;
+    const asFiles = () => !!(S() && S().filesOnly && S().filesOnly());
+    const now = () => (asFiles() ? Date.now() / 1000 : ctx ? ctx.currentTime : 0);
+    const loud = () => on && !ducked;
     function settle() {
+      if (asFiles()) { if (!loud()) files.forEach(fadeOut); return; }
       if (!gain) return;
-      const loud = on && !ducked, t = ctx.currentTime;
+      const t = ctx.currentTime;
       gain.gain.cancelScheduledValues(t);
-      gain.gain.setTargetAtTime(loud ? level : 0.0001, loud ? Math.max(t, until) : t, 0.05);
+      gain.gain.setTargetAtTime(loud() ? level : 0.0001, loud() ? Math.max(t, until) : t, 0.05);
+    }
+    function fadeOut(file) {
+      files.delete(file);
+      let left = 5;
+      (function lower() {
+        left -= 1;
+        file.sound.el.volume = left / 5;
+        if (left) setTimeout(lower, 30); else file.end();
+      })();
+    }
+    function playTake(url) {
+      const file = { sound: null, end() { files.delete(file); if (file.sound) file.sound.stop(); URL.revokeObjectURL(url); } };
+      if (!loud() || document.hidden) { file.end(); return; }
+      files.add(file);
+      file.sound = S().playFile(url, { onEnd: file.end, onFail: file.end });
+    }
+    function awake() {
+      if (!S()) return false;
+      if (asFiles()) return S().isRunning();
+      const c = typeof S().context === 'function' ? S().context() : null;
+      return !!c && c.state === 'running';
+    }
+    function context() {
+      if (!awake()) return null;
+      if (!asFiles()) return S().context();
+      if (!take) {
+        const mine = take = S().recorder(TAKE_SECONDS);
+        setTimeout(() => { take = null; mine.file().then(playTake).catch(() => {}); }, 0);
+      }
+      return take.context;
     }
     return {
-      attach(c, node) { ctx = c; gain = node; until = 0; gain.gain.value = level; if (ducked || !on) settle(); },
+      context, awake,
+      attach(c, node) { ctx = c; gain = node; if (!asFiles()) until = 0; gain.gain.value = level; if (!loud()) settle(); },
       duck(value) { if (ducked !== !!value) { ducked = !!value; settle(); } },
       power(value) { if (on !== !!value) { on = !!value; settle(); } },
-      show(seconds) { if (gain) until = ctx.currentTime + seconds; },
-      showing: () => !!ctx && ctx.currentTime < until
+      show(seconds) { if (gain) until = now() + seconds; },
+      showing: () => now() < until
     };
   }
 

@@ -26,11 +26,11 @@
 
   function ready() {
     if (!on || document.hidden) return null;
-    const S = window.BoohaSFX;
-    const c = S && typeof S.context === 'function' ? S.context() : null;
-    if (!c || c.state !== 'running') return null;
+    const c = volume.context();   // live, or drawn into a file for Safari on a Mac
+    if (!c) return null;
     if (c !== ctx) {
       ctx = c;
+      voices = 0;
       noiseBuffer = null;
       // Square waves are harsh on a small speaker: take the edge off all of it.
       const soft = c.createBiquadFilter(), level = c.createDynamicsCompressor();
@@ -103,7 +103,7 @@
   const BASS = [0, 3, 1, 4, 0, 3, 4, 5];
   const sounds = {
     isOn: () => on,
-    awake: () => !!ready(),
+    awake: () => on && !document.hidden && volume.awake(),
     set(value) {
       on = !!value;
       volume.power(on);

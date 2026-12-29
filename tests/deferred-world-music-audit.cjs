@@ -9,12 +9,6 @@ const path = require('path');
 const root = path.join(__dirname, '..');
 const cases = [
   {
-    file: 'js/utsuroba.js',
-    track: './assets/audio/utsuroba-music.mp3',
-    factory: 'ensureUtsurobaMusic',
-    play: 'playUtsurobaMusic',
-  },
-  {
     file: 'js/millersburg.js',
     track: 'assets/audio/millersburg-music.mp3',
     factory: 'ensureMillersburgMusic',
@@ -38,9 +32,10 @@ cases.forEach(({ file, track, factory, play }) => {
   assert(!source.includes(`const bgm = new Audio('${track}')`), `${file} must not eagerly construct its BGM element`);
 });
 
+// Utsuroba's own music is made in code (tests/utsuroba-music.test.cjs); its dance is still a track.
 const utsuroba = fs.readFileSync(path.join(root, 'js/utsuroba.js'), 'utf8');
 assert(utsuroba.includes("new Audio('./assets/audio/boo-dance.mp3')"), 'Utsuroba must retain its celebration track');
 assert(utsuroba.includes('function ensureUtsurobaDanceAudio()'), 'Utsuroba celebration audio must also be lazy');
 assert(utsuroba.includes('ensureUtsurobaDanceAudio()'), 'Utsuroba must create the celebration track only when celebration starts');
 
-console.log('Pass 4 audit passed: Utsuroba, Millersburg and Happy House world music are deferred until playback.');
+console.log('Pass 4 audit passed: Millersburg and Happy House world music are deferred until playback.');

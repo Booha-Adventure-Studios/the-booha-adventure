@@ -1056,7 +1056,6 @@
       frame.img.requested = false;
     });
   }
-  let music = null;
   let booDance = null;
 
   // Pass 4: keep the two long-form tracks out of the initial page load.
@@ -1068,14 +1067,18 @@
     if (window.BoohaSFX && typeof window.BoohaSFX.setVolume === 'function') window.BoohaSFX.setVolume(audio, volume);
     else audio.volume = volume;
   }
-  function ensureUtsurobaMusic() {
-    if (!music) {
-      music = new Audio('./assets/audio/utsuroba-music.mp3');
-      music.loop = true;
-      setTrackVolume(music, 0.65);
-    }
-    return music;
+  // The world's music is made in code (js/utsuroba-music.js). It rests during a
+  // reading or a dance, and fades out while a Drifter speaks. Every Drifter who
+  // has a memory back plays along, in the order they came.
+  const MUSIC = window.UtsurobaMusic || { play() {}, park() {}, follow() {} };
+  let musicResting = false, musicLevel = 1;
+  function drifterFriends() {
+    const echoes = Object.values(readUtsuroba().readingEchoes || {}).filter(echo => echo && echo.drifterId);
+    return echoes.sort((a, b) => (a.restoredAt || 0) - (b.restoredAt || 0)).map(echo => echo.drifterId);
   }
+  let musicFriends = [];
+  MUSIC.follow({ level: () => (musicResting ? 0 : musicLevel), friends: () => musicFriends });
+  function restUtsurobaMusic() { musicResting = true; }
   function ensureUtsurobaDanceAudio() {
     if (!booDance) {
       booDance = new Audio('./assets/audio/boo-dance.mp3');
@@ -1085,8 +1088,9 @@
     return booDance;
   }
   function playUtsurobaMusic() {
-    if (musicHush.on()) return Promise.resolve();   // someone is speaking
-    return ensureUtsurobaMusic().play().catch(() => {});
+    musicResting = false;
+    musicFriends = drifterFriends();
+    if (state.musicStarted) MUSIC.play();
   }
 
   function stopBooDance() {
@@ -1116,26 +1120,13 @@
     setTimeout(() => playChime(1.28), 150);
   }
 
-  /* Tiny WebAudio blip for the dialogue typewriter — a real audio
-     file per character would be heavy; a short oscillator tone is
-     the standard, cheap way to give text reveal a "typing" feel. */
-  let typeAudioCtx = null;
+  // The dialogue typewriter: a tiny tick, never two at once, in three pitches.
+  let typeTickAt = 0;
   function playTypeTick() {
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      if (!typeAudioCtx) typeAudioCtx = new AC();
-      if (typeAudioCtx.state === 'suspended') typeAudioCtx.resume().catch(() => {});
-      const now  = typeAudioCtx.currentTime;
-      const osc  = typeAudioCtx.createOscillator();
-      const gain = typeAudioCtx.createGain();
-      osc.type = 'square';
-      osc.frequency.value = 560 + Math.random() * 90;
-      gain.gain.setValueAtTime(0.05, now);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
-      osc.connect(gain); gain.connect(typeAudioCtx.destination);
-      osc.start(now); osc.stop(now + 0.05);
-    } catch (_) {}
+    const now = performance.now();
+    if (now - typeTickAt < 60 || !window.UtsuSfx) return;
+    typeTickAt = now;
+    window.UtsuSfx.typeTick(Math.floor(Math.random() * 3));
   }
 
   let app, stage, canvas, ctx, roomLayer, echoLayer, echoesTrackerEl;
@@ -1668,7 +1659,7 @@
     if (state.exitingToKarasuki) return;
     state.exitingToKarasuki = true; state.clickTarget = null; state.moving = false;
     exitPopPreviousFocus = null;
-    try { music.pause(); music.currentTime = 0; } catch(_) {}
+    MUSIC.park();
     exitPopOverlay.style.display = 'none';
     const fadeEl = document.getElementById('buki-fade');
     fadeEl.style.transition = `opacity ${FADE_MS}ms ease-in`;
@@ -1701,7 +1692,7 @@
     const V = window.BoohaIntroVideos, P = window.BoohaIntroPlayer;
     if (!P || (V && !V.shouldPlay('akiya'))) { go(); return; }
     P.unlock();
-    try { music.pause(); music.currentTime = 0; } catch(_) {}
+    MUSIC.park();
     // Seen for the week only if it played or was skipped.
     P.play('akiya').then(result => { if (result !== 'error' && V) V.markSeen('akiya'); go(); }, go);
   }
@@ -2666,10 +2657,10 @@
   }
 
   const musicHush = window.UtsurobaVoice.createHush({
-    full: 0.65,
-    volume: v => { if (music) setTrackVolume(music, v); },
-    pause: () => { try { music?.pause(); } catch (_) {} },
-    play: () => { if (state.musicStarted && !state.celebrating) ensureUtsurobaMusic().play().catch(() => {}); },
+    full: 1,
+    volume: v => { musicLevel = v; },
+    pause() {},
+    play() {},
   });
   function duckUtsurobaMusic(low) { if (low) musicHush.hush(); else musicHush.lift(); }
 
@@ -2862,7 +2853,7 @@
     if (!questIsCurrent()) return false;
     closeDrifterPanel();
     pauseUtsurobaFrameLoop();
-    try { music.pause(); } catch (_) {}
+    restUtsurobaMusic();
     activeReadingQuest = quest;
     window.UtsurobaReading.start({
       drifter,
@@ -2945,7 +2936,7 @@
     danceSparkles            = [];
     DANCE_FRAMES.forEach(frame => ensureUtsurobaImage(frame.img));
     Object.values(drifterImgs[drifter.id]).forEach(ensureUtsurobaImage);
-    try { music.pause(); } catch(_) {}
+    restUtsurobaMusic();
     try {
       const danceAudio = ensureUtsurobaDanceAudio();
       danceAudio.currentTime = 0;
@@ -3918,7 +3909,8 @@
   function startMusic() {
     if (state.musicStarted) return;
     state.musicStarted = true;
-    ensureUtsurobaMusic().play().catch(() => { state.musicStarted = false; });
+    musicFriends = drifterFriends();
+    MUSIC.play(true);
   }
 
   function stagePointToWorld(cx,cy) {
