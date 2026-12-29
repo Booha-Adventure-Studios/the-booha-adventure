@@ -147,8 +147,8 @@ const directoryBudgets = new Map([
   ['muenba', 9.2 * 1024 * 1024],
   ['utsuroba', 5.75 * 1024 * 1024],
   ['wanderers', 11.5 * 1024 * 1024],
-  // 2 MB since Millersburg and the Arcade added twelve medals (Dec 2026). Each medal has its own limit below.
-  ['profile', 2 * 1024 * 1024],
+  // 2.25 MB since Millersburg, the Arcade and Utsuroba added seventeen medals (Dec 2026). Each medal has its own limit below.
+  ['profile', 2.25 * 1024 * 1024],
   ['blitz', 1.4 * 1024 * 1024],
   ['menu', 0.5 * 1024 * 1024],
   ['cards', 1 * 1024 * 1024],

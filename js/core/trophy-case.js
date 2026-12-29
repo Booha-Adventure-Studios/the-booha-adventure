@@ -15,7 +15,7 @@
  *     so no one stares at a slot they can never fill.
  *   - Juku Scholar only appears for Juku students.
  *
- * Groups: journey · curriculum · muenba · grimmerglen · millersburg · secret
+ * Groups: journey · curriculum · utsuroba · muenba · grimmerglen · millersburg · arcade · secret
  */
 window.BoohaTrophies = (function () {
   'use strict';
@@ -34,6 +34,7 @@ window.BoohaTrophies = (function () {
   var GROUPS = [
     { id: 'journey',     en: 'JOURNEY',     jp: 'ぼうけん' },
     { id: 'curriculum',  en: 'CURRICULUM',  jp: 'コース' },
+    { id: 'utsuroba',    en: 'UTSUROBA',    jp: 'うつろば' },
     { id: 'muenba',      en: 'MUENBA',      jp: 'ムエンバ' },
     { id: 'grimmerglen', en: 'GRIMMERGLEN', jp: 'グリマーグレン' },
     { id: 'millersburg', en: 'MILLERSBURG', jp: 'ミラーズバーグ' },
@@ -64,6 +65,23 @@ window.BoohaTrophies = (function () {
       dash: whole(entry('booha_dash').highScore),
       charms: Object.keys(charms).filter(function (id) { return charms[id] && Number(charms[id].n) > 0; }).length,
       played: ARCADE_GAMES.filter(function (id) { return Number(entry(id).attempts) > 0; }).length,
+    };
+  }
+
+  /* ── Utsuroba's reading records (js/utsuroba.js); none of them can go down ── */
+  function readingRecords(save) {
+    var obj = function (v) { return v && typeof v === 'object' ? v : {}; };
+    var world = obj(save.utsuroba);
+    var echoes = obj(world.readingEchoes);
+    var stories = Object.keys(echoes).filter(function (id) { return echoes[id] && typeof echoes[id] === 'object'; });
+    var words = obj(world.wordCabinet).entries;
+    return {
+      // Saves from before the running total still have their stories.
+      memories: Math.max(Math.floor(Number(world.memoriesRestoredTotal) || 0), stories.length),
+      stories: stories.length,
+      deep: stories.filter(function (id) { return !!obj(echoes[id].tiers).deep; }).length,
+      words: Array.isArray(words) ? words.length : 0,
+      echoes: obj(world.flags).convergenceSeen === true,
     };
   }
 
@@ -107,6 +125,7 @@ window.BoohaTrophies = (function () {
     var townCount = function (key) { return Math.max(0, Math.floor(Number(town[key]) || 0)); };
     return {
       arcade: arcadeRecords(save),
+      reading: readingRecords(save),
       town: {
         dawns: townCount('dawns'), bestKills: townCount('bestKills'), perfects: townCount('perfects'),
         weeksCleared: townCount('weeksCleared'), bestStreak: Math.max(townCount('bestStreak'), townCount('weekStreak')),
@@ -179,6 +198,23 @@ window.BoohaTrophies = (function () {
         var n = dots.filter(Boolean).length;
         return { on: ctx.isUnlocked(ctx.curr + ':all_complete'), n: n, of: 9, dots: dots };
       } },
+
+    // UTSUROBA: the reading world. Stories differ by level, so words can come from any of them.
+    { id: 'utsuroba:memory', group: 'utsuroba', img: 'medal-utsuroba-memory.webp', en: 'Memory Keeper', jp: 'きおくの まもりて',
+      how: 'Bring back 1 / 10 / 30 / 60 memories', howJp: 'きおくを 1・10・30・60かい もどそう',
+      rule: function (ctx) { return ladder(ctx.reading.memories, [1, 10, 30, 60]); } },
+    { id: 'utsuroba:stories', group: 'utsuroba', img: 'medal-utsuroba-stories.webp', en: 'Story Friend', jp: 'ものがたりの ともだち',
+      how: "Finish 3 / 6 different people's stories", howJp: '3にん・6にんの ものがたりを よもう',
+      rule: function (ctx) { return ladder(ctx.reading.stories, [3, 6]); } },
+    { id: 'utsuroba:deep', group: 'utsuroba', img: 'medal-utsuroba-deep.webp', en: 'Deep Reader', jp: 'じっくり リーダー',
+      how: 'Finish 1 / 3 / 6 different stories on Deep', howJp: '「ふかい」で 1・3・6つの ものがたりを よもう',
+      rule: function (ctx) { return ladder(ctx.reading.deep, [1, 3, 6]); } },
+    { id: 'utsuroba:words', group: 'utsuroba', img: 'medal-utsuroba-words.webp', en: 'Word Collector', jp: 'ことば コレクター',
+      how: 'Collect 8 / 24 / 48 words from the stories', howJp: 'ものがたりの ことばを 8・24・48こ あつめよう',
+      rule: function (ctx) { return ladder(ctx.reading.words, [8, 24, 48]); } },
+    { id: 'utsuroba:echoes', group: 'utsuroba', img: 'medal-utsuroba-echoes.webp', en: 'Three Echoes', jp: 'みっつの こだま',
+      how: 'Solve the Three Echoes', howJp: 'みっつの こだまの なぞを とこう',
+      rule: function (ctx) { return { on: ctx.reading.echoes }; } },
 
     // MUENBA
     { id: 'muenba:first_briefing', group: 'muenba', img: 'medal-nuppi-trust.webp', en: "Nuppi's Trust", jp: 'ヌッピの しんらい',

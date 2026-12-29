@@ -188,6 +188,19 @@
     .stat:nth-child(3) { transform: rotate(-3deg); } .stat:nth-child(4) { transform: rotate(7deg); }
     .stat-value { font-family: var(--serif); font-size: 24px; line-height: 1; font-variant-numeric: tabular-nums; }
     .stat-label { font-size: 10px; color: #f0a090; }
+    .seals { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px 8px; padding: 16px 8px; border: 1px solid var(--line); border-radius: 18px; background: rgba(23,32,51,.75); }
+    .medal { flex: 0 0 calc(33.3% - 6px); min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; margin: 0; padding: 0; border: 0; background: none; color: var(--text); text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .medal img { display: block; width: min(100%, 116px); height: auto; border-radius: 50%; transition: transform .15s; }
+    .medal:active img { transform: scale(.94); }
+    .medal:not(.on) img { filter: grayscale(1) brightness(.42); }
+    .medal.t-gold img, .medal.t-legend img { box-shadow: 0 0 22px rgba(255,207,107,.7); }
+    .medal b { margin-top: 5px; font-family: var(--serif); font-size: 15px; line-height: 1.2; }
+    .medal-jp { word-break: keep-all; font-size: 11px; line-height: 1.4; color: var(--mist-2); }
+    .medal-pips { display: flex; gap: 5px; }
+    .medal-pips i { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--mist); }
+    .medal-pips i.on { background: var(--lamp); border-color: var(--lamp); box-shadow: 0 0 7px var(--lamp); }
+    .medal-n { font-size: 12px; color: var(--mist-2); font-variant-numeric: tabular-nums; }
+    .medal:focus-visible { outline: 3px solid var(--lamp); outline-offset: 4px; border-radius: 14px; }
     .stats-en { margin: 10px 0 0; font-size: 10px; color: var(--mist); text-align: center; letter-spacing: .04em; }
 
     /* drifter files */
@@ -334,6 +347,7 @@
     }
   </style>
 <link rel="stylesheet" href="theme/profile-network.css">
+  <link rel="stylesheet" href="theme/medal-voice.css">
 </head>
 <body>
   <main class="page">
@@ -396,11 +410,15 @@
   <script src="./js/core/game-registry.js"></script>
   <script src="./js/core/score-system.js"></script>
   <script src="./js/core/unlock-system.js"></script>
+  <script src="./js/core/media-config.js"></script>
+  <script src="./js/core/profile-art.js"></script>
+  <script src="./js/core/trophy-case.js"></script>
   <script src="./js/utsu-furigana.js"></script>
   <script src="./js/utsuroba-data.js"></script>
   <script src="./js/utsuroba-episodes.js"></script>
   <script src="./js/booha-sfx.js"></script>
 <script src="./js/ui/world-portals.js"></script>
+<script src="./js/ui/medal-voice.js"></script>
 
   <script>
     (() => {
@@ -857,6 +875,23 @@
             ${gardenQuotes.map(q => `<div><q>${esc(q.quote)}</q><cite>— ${esc(q.name)}</cite></div>`).join('')}
           </section>` : '';
 
+        // ── reading medals: permanent, and a won one says its sentence
+        const medalArt = file => window.BoohaProfileArt.url(file);
+        let medals = [];
+        try { medals = window.BoohaTrophies.evaluate().groups.find(g => g.id === 'utsuroba').items; } catch (_) {}
+        const medalsMarkup = medals.length ? `
+          <section class="section" aria-labelledby="medals-title">
+            <div class="sec-head"><div><span class="kick">READING MEDALS · YOURS FOR GOOD</span><h2 class="h2" id="medals-title">よんだ メダル</h2></div><span class="sec-num">${medals.filter(m => m.on).length}<small> / ${medals.length}</small></span></div>
+            <div class="seals">${medals.map(m => `
+              <button type="button" class="medal${m.on ? ' on' : ''}${m.tierName ? ` t-${m.tierName}` : ''}" data-medal="${esc(m.id)}">
+                <img src="${esc(medalArt(m.img))}" alt="" width="256" height="256" loading="lazy" decoding="async">
+                <b>${esc(m.en)}</b><span class="jp medal-jp">${esc(m.jp)}</span>
+                ${m.tiers ? `<span class="medal-pips" aria-hidden="true">${Array.from({ length: m.tiers }, (_, i) => `<i${i < m.tier ? ' class="on"' : ''}></i>`).join('')}</span>
+                <span class="medal-n">${m.maxed ? 'MAX' : `${m.n} / ${m.of}`}</span>` : `<span class="medal-n">${m.on ? 'SOLVED' : 'NOT YET'}</span>`}
+              </button>`).join('')}</div>
+            <p class="note">Tap a medal you won. It talks!<span class="jp-line jp">とった メダルを タップすると、しゃべるよ！</span></p>
+          </section>` : '';
+
         host.innerHTML = `
           ${difficultyMarkup()}
 
@@ -884,6 +919,8 @@
             <p class="stats-en">Memories restored · Journal reads · Words kept · Rooms visited</p>
           </section>
 
+          ${medalsMarkup}
+
           <section class="section" aria-labelledby="drifters-title">
             <div class="sec-head"><div><span class="kick">DRIFTER FILES · weekly trail · lifetime memory</span><h2 class="h2" id="drifters-title">ドリフターの ファイル</h2></div><span class="sec-num">${drifters.filter(d => restoredAtTier(utsu, d, currentTier)).length}<small> / ${drifters.length}</small></span></div>
             <div class="drifter-grid">${drifterCards || '<p class="journal-empty">The archive is quiet.</p>'}</div>
@@ -908,6 +945,12 @@
         });
         host.querySelectorAll('[data-open-memory]').forEach(button => {
           button.addEventListener('click', () => openSheet(button.dataset.openMemory, button));
+        });
+        host.querySelectorAll('[data-medal]').forEach(button => {
+          button.addEventListener('click', () => {
+            const medal = medals.find(m => m.id === button.dataset.medal);
+            if (medal && window.BoohaMedalVoice) BoohaMedalVoice.show(medal, { img: medalArt(medal.img) });
+          });
         });
         const cabDetail = host.querySelector('#cabinet-detail');
         host.querySelectorAll('[data-cab]').forEach(button => {

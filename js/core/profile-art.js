@@ -13,8 +13,8 @@
 (function (root) {
   'use strict';
 
-  // 2026-12-29: the Millersburg and arcade medals and the arcade's claw were added.
-  const ART_REV = '2026-12-29d';
+  // 2026-12-29: the Millersburg, arcade and Utsuroba medals and the arcade's claw were added.
+  const ART_REV = '2026-12-29e';
   const DIR = 'assets/img/profile/';
 
   /** url('medal-warm-up.webp') → 'assets/img/profile/medal-warm-up.webp?v=2026-10-24'

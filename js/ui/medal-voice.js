@@ -1,6 +1,6 @@
 /* ============================================================
    Medals that talk
-   js/ui/medal-voice.js   (profile, arcade-profile, millersburg-profile)
+   js/ui/medal-voice.js   (profile, utsuroba-, arcade- and millersburg-profile)
 
    Tap a medal you have won and it says one short English sentence about what
    you did: "I caught my first ghost!" Then it is your turn to say it. A medal
@@ -27,6 +27,11 @@
     'sentence_builder': ['sentence-builder', 'I can make sentences!', 'えいごの ぶんが つくれるよ！'],
     'sharp_listener': ['sharp-listener', "I'm a good listener!", 'きくのが とくいだよ！'],
     'champion': ['champion', 'I finished all nine games!', '9つの ゲームを ぜんぶ クリアしたよ！'],
+    'utsuroba:memory': ['utsuroba-memory', 'I helped someone remember!', 'おもいだす おてつだいを したよ！'],
+    'utsuroba:stories': ['utsuroba-stories', 'I read lots of stories!', 'ものがたりを たくさん よんだよ！'],
+    'utsuroba:deep': ['utsuroba-deep', 'I read a really hard story!', 'とっても むずかしい ものがたりを よんだよ！'],
+    'utsuroba:words': ['utsuroba-words', 'I learned new words!', 'あたらしい ことばを おぼえたよ！'],
+    'utsuroba:echoes': ['utsuroba-echoes', 'I put the clues together!', 'てがかりを つなげたよ！'],
     'muenba:first_briefing': ['muenba-friend', 'I made a new friend!', 'あたらしい ともだちが できたよ！'],
     'muenba:first_ghost': ['muenba-first-ghost', 'I caught my first ghost!', 'はじめて ゴーストを つかまえたよ！'],
     'muenba:cleared': ['muenba-all-ghosts', 'I caught all five ghosts!', '5たいの ゴーストを ぜんぶ つかまえたよ！'],

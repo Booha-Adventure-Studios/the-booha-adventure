@@ -36,13 +36,13 @@ for (let i = 100; i < 1500; i++) if (i < 600 || i > 900) sound[i] = i % 2 ? 0.5 
 const spoken = win.BoohaMedalVoice.spokenSeconds({ sampleRate: RATE, duration: 3, getChannelData: () => sound });
 assert(spoken > 1.5 && spoken < 1.75, `the pause is kept and the quiet ending is not (${spoken})`);
 
-for (const [page, user] of [['profile.html', 'js/ui/profile-game.js'], ['arcade-profile.html', 'js/ui/arcade-counter.js'], ['millersburg-profile.html', 'js/ui/millersburg-notebook.js']]) {
+for (const [page, user] of [['utsuroba-profile.html', null], ['profile.html', 'js/ui/profile-game.js'], ['arcade-profile.html', 'js/ui/arcade-counter.js'], ['millersburg-profile.html', 'js/ui/millersburg-notebook.js']]) {
   const html = read(page);
   const at = file => { const i = html.indexOf(`src="./${file}"`); assert(i > 0, `${page} loads ${file}`); return i; };
-  assert(at('js/core/media-config.js') < at('js/ui/medal-voice.js') && at('js/ui/medal-voice.js') < at(user), `${page}: load order`);
+  assert(at('js/core/media-config.js') < at('js/ui/medal-voice.js') && (!user || at('js/ui/medal-voice.js') < at(user)), `${page}: load order`);
   at('js/booha-sfx.js');
   assert(html.includes('theme/medal-voice.css'), `${page} styles the card`);
-  assert(read(user).includes('BoohaMedalVoice.show('), `${user} lets medals talk`);
+  assert(read(user || page).includes('BoohaMedalVoice.show('), `${user || page} lets medals talk`);
 }
 ['js/ui/medal-voice.js', 'theme/medal-voice.css'].forEach(f => assert(read('sw.js').includes(`/${f}\``), `${f} works offline`));
 

@@ -801,6 +801,11 @@
       "reason": "Utsuroba, Muenba and Grimmerglen profile pages stay open for good once the student has been inside that world, and stay locked (no spoilers) before the first visit."
     },
     {
+      "path": "tests/utsuroba-medals.test.cjs",
+      "status": "verify",
+      "reason": "Utsuroba's five permanent reading medals: read from the world's own lifetime records, top tiers match the six stories, older saves keep credit, and only Deep Reader needs the hardest level."
+    },
+    {
       "path": "tests/medal-voice.test.cjs",
       "status": "verify",
       "reason": "Medals that talk: every permanent medal has one short unique English sentence with kana help and its own file name in the medals/ audio folder; the Log, Arcade and Millersburg pages load the voice card in order; offline files."

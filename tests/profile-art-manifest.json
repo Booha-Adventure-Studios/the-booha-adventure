@@ -1,7 +1,7 @@
 {
   "purpose": "Fingerprint of profile art served through ART_REV (js/core/profile-art.js). Written by tests/profile-art-rev-guard.cjs --update.",
-  "rev": "2026-12-29d",
-  "fingerprint": "d19f4f2d5520d27a",
+  "rev": "2026-12-29e",
+  "fingerprint": "784bceeff0e8f7a4",
   "files": {
     "arcade-week-boss.webp": "058a5555c22ec80a",
     "medal-arcade-akiya.webp": "a39c5ac99363eadf",
@@ -39,6 +39,11 @@
     "medal-perfect-week.webp": "fe6a6ee40260219f",
     "medal-sentence-builder.webp": "439d697603836461",
     "medal-sharp-listener.webp": "6de080bf174b4a0b",
+    "medal-utsuroba-deep.webp": "dd8be22df3ee98d7",
+    "medal-utsuroba-echoes.webp": "c3f6557a803fb9cc",
+    "medal-utsuroba-memory.webp": "7a8b0655ec1bbccd",
+    "medal-utsuroba-stories.webp": "0436e77d8bf6de9d",
+    "medal-utsuroba-words.webp": "76f2af2acca702c4",
     "medal-wanderer-host.webp": "c1b963b161a341cf",
     "medal-wanderer-week.webp": "b8275f1250e0eca8",
     "medal-warm-up.webp": "fec76b8f8cc2aa59",

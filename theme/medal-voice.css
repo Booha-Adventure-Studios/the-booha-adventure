@@ -7,7 +7,7 @@
 .mv-line { margin: 2px 0 0; font-size: clamp(19px, 5.2vw, 25px); font-weight: 900; line-height: 1.2; }
 .mv-jp { display: block; margin-top: 3px; font-size: 13px; font-weight: 700; line-height: 1.4; color: #5d4a80; }
 .mv-you { margin: 6px 0 0; font-size: 14px; font-weight: 900; line-height: 1.35; color: #6a5491; }
-.mv-you .jp { display: inline-block; }
+.mv-you .jp { display: inline-block; margin-left: .35em; }
 .mv-card.is-yours .mv-you { color: #b3125f; }
 .mv-play { flex: 0 0 58px; width: 58px; height: 58px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: #ffd34d; color: #40210a; box-shadow: 0 4px 0 #b8860b; cursor: pointer; }
 .mv-play:active { transform: translateY(3px); box-shadow: 0 1px 0 #b8860b; }
