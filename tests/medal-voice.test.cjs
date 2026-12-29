@@ -30,6 +30,12 @@ lines.forEach(([file, en, jp]) => {
 });
 assert.match(clipUrl('arcade-dash'), /\.dev\/medals\/arcade-dash\.mp3$/, 'medals/ sits beside the curriculum audio');
 
+// The student's turn starts when the voice stops, not when the file does.
+const RATE = 1000, sound = new Float32Array(3 * RATE);
+for (let i = 100; i < 1500; i++) if (i < 600 || i > 900) sound[i] = i % 2 ? 0.5 : -0.5;   // speech with a pause in it
+const spoken = win.BoohaMedalVoice.spokenSeconds({ sampleRate: RATE, duration: 3, getChannelData: () => sound });
+assert(spoken > 1.5 && spoken < 1.75, `the pause is kept and the quiet ending is not (${spoken})`);
+
 for (const [page, user] of [['profile.html', 'js/ui/profile-game.js'], ['arcade-profile.html', 'js/ui/arcade-counter.js'], ['millersburg-profile.html', 'js/ui/millersburg-notebook.js']]) {
   const html = read(page);
   const at = file => { const i = html.indexOf(`src="./${file}"`); assert(i > 0, `${page} loads ${file}`); return i; };

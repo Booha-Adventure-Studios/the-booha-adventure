@@ -63,6 +63,23 @@
 
   const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const VOICE_AFTER_MS = 650;   // the medal's own little sound goes first
+  // Seconds until the voice stops. Recordings can end in a second or two of
+  // quiet, and the student's turn should not wait for that.
+  function spokenSeconds(buffer) {
+    const data = buffer.getChannelData(0), size = Math.max(1, Math.round(buffer.sampleRate / 50));
+    const loud = [];
+    for (let i = 0; i < data.length; i += size) {
+      let sum = 0;
+      const end = Math.min(data.length, i + size);
+      for (let j = i; j < end; j++) sum += data[j] * data[j];
+      loud.push(Math.sqrt(sum / (end - i)));
+    }
+    const floor = loud.reduce((top, v) => Math.max(top, v), 0) * 0.03;
+    let last = loud.length - 1;
+    while (last > 0 && loud[last] <= floor) last--;
+    return Math.min(buffer.duration, (last + 1) * size / buffer.sampleRate + 0.12);
+  }
+
   let card = null, shown = null, turn = 0, playing = '';
 
   function hush() {
@@ -90,7 +107,14 @@
     playing = name;
     if (now.quiet) now.quiet(true);
     card.classList.add('is-talking');
-    S.play(name, { onEnd() { if (mine !== turn) return; hush(); card.classList.add('is-yours'); } });
+    const yourTurn = () => {
+      if (mine !== turn) return;
+      card.classList.remove('is-talking');
+      card.classList.add('is-yours');
+      if (now.quiet) now.quiet(false);
+    };
+    S.play(name, { onEnd() { if (mine === turn) playing = ''; yourTurn(); } });
+    setTimeout(yourTurn, spokenSeconds(S.buffer(name)) * 1000);
   }
 
   function build() {
@@ -132,5 +156,5 @@
     if (line) speak(VOICE_AFTER_MS);
   }
 
-  root.BoohaMedalVoice = Object.freeze({ LINES, lineFor, clipUrl, show, close });
+  root.BoohaMedalVoice = Object.freeze({ LINES, lineFor, clipUrl, spokenSeconds, show, close });
 })(typeof window !== 'undefined' ? window : globalThis);
