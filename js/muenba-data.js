@@ -281,7 +281,7 @@
             check: {
               type: 'what-happened',
               prompt: 'What happened when Nuppi arrived?',
-            promptJP: 'ヌッピが<ruby>来<rt>き</rt></ruby>たとき、<ruby>何<rt>なに</rt></ruby>が<ruby>起<rt>お</rt></ruby>きましたか？',
+            promptJP: 'ヌーピーが<ruby>来<rt>き</rt></ruby>たとき、<ruby>何<rt>なに</rt></ruby>が<ruby>起<rt>お</rt></ruby>きましたか？',
               choices: ['Fuzzle started all three scares but finished none.', 'Fuzzle chose one scare and finished it.', 'Fuzzle went home before Nuppi arrived.'],
               correct: 0,
               requiresPrevious: true
@@ -561,7 +561,7 @@
             check: {
               type: 'what-happened',
               prompt: 'What happened when Nuppi asked for one sound?',
-              promptJP: 'ヌッピがひとつの<ruby>音<rt>おと</rt></ruby>を<ruby>聞<rt>き</rt></ruby>いたとき、<ruby>何<rt>なに</rt></ruby>が<ruby>起<rt>お</rt></ruby>きましたか？',
+              promptJP: 'ヌーピーがひとつの<ruby>音<rt>おと</rt></ruby>を<ruby>聞<rt>き</rt></ruby>いたとき、<ruby>何<rt>なに</rt></ruby>が<ruby>起<rt>お</rt></ruby>きましたか？',
               choices: ['All three noises answered together.', 'Only the pebble answered.', 'The pocket became silent.'],
               correct: 0,
               requiresPrevious: true
@@ -647,7 +647,7 @@
             check: {
               type: 'what-happened',
               prompt: 'What happened before Nuppi came?',
-              promptJP: 'ヌッピが<ruby>来<rt>き</rt></ruby>る<ruby>前<rt>まえ</rt></ruby>に、<ruby>何<rt>なに</rt></ruby>が<ruby>起<rt>お</rt></ruby>きましたか？',
+              promptJP: 'ヌーピーが<ruby>来<rt>き</rt></ruby>る<ruby>前<rt>まえ</rt></ruby>に、<ruby>何<rt>なに</rt></ruby>が<ruby>起<rt>お</rt></ruby>きましたか？',
               choices: ['The bell rang.', 'The bell disappeared.', 'Tinkley left the cemetery.'],
               correct: 0
             }
@@ -701,7 +701,7 @@
             check: {
               type: 'what-happened',
               prompt: 'What had already happened when Nuppi arrived?',
-              promptJP: 'ヌッピが<ruby>来<rt>き</rt></ruby>たとき、すでに<ruby>何<rt>なに</rt></ruby>が<ruby>起<rt>お</rt></ruby>きていましたか？',
+              promptJP: 'ヌーピーが<ruby>来<rt>き</rt></ruby>たとき、すでに<ruby>何<rt>なに</rt></ruby>が<ruby>起<rt>お</rt></ruby>きていましたか？',
               choices: ['The bell had announced him three times.', 'The bell had vanished.', 'Tinkley had gone to sleep.'],
               correct: 0,
               requiresPrevious: true

@@ -217,8 +217,8 @@ window.BoohaTrophies = (function () {
       rule: function (ctx) { return { on: ctx.reading.echoes }; } },
 
     // MUENBA
-    { id: 'muenba:first_briefing', group: 'muenba', img: 'medal-nuppi-trust.webp', en: "Nuppi's Trust", jp: 'ヌッピの しんらい',
-      how: "Finish Nuppi's first briefing", howJp: 'ヌッピの はじめての ブリーフィング', rule: unlock('muenba:first_briefing') },
+    { id: 'muenba:first_briefing', group: 'muenba', img: 'medal-nuppi-trust.webp', en: "Nuppi's Trust", jp: 'ヌーピーの しんらい',
+      how: "Finish Nuppi's first briefing", howJp: 'ヌーピーの はじめての ブリーフィング', rule: unlock('muenba:first_briefing') },
     { id: 'muenba:first_ghost', group: 'muenba', img: 'medal-first-ghost.webp', en: 'First Ghost Caught', jp: 'はじめての ゴースト',
       how: 'Catch your first ghost', howJp: 'はじめて ゴーストを つかまえる', rule: unlock('muenba:first_ghost') },
     { id: 'muenba:cleared', group: 'muenba', img: 'medal-muenba-cleared.webp', en: 'Muenba Cleared', jp: 'ムエンバ クリア',
