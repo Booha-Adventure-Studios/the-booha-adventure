@@ -47,7 +47,7 @@ for (const [world, pageJs, sfxJs, name, allowed] of WORLDS) {
   const SFX = b.win[name], html = read(`${world}-profile.html`), js = read(pageJs);
 
   // Every sound the page asks for is on the short list of earned ones.
-  const asked = [...new Set(Array.from(js.matchAll(/SFX\.([a-z]\w*)/g), m => m[1]))].filter(f => !['isOn', 'set', 'duck'].includes(f));
+  const asked = [...new Set(Array.from(js.matchAll(/SFX\.([a-z]\w*)/g), m => m[1]))].filter(f => !['isOn', 'set', 'duck', 'showing'].includes(f));
   asked.forEach(f => assert(allowed.includes(f), `${world}: "${f}" is not an earned sound`));
   assert(!/setInterval/.test(read(sfxJs)), `${world}: no background loop`);
   assert(html.indexOf('js/ui/sound-day.js') > 0 && html.indexOf('js/ui/sound-day.js') < html.indexOf(sfxJs), `${world}: load order`);

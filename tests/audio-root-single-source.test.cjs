@@ -47,6 +47,7 @@ const CONSUMERS = {
   // Marietta speaks from grimmerglen/, another sibling (Dec 2026).
   'js/grimmerglen-sound.js': /\(root\.BOOHA_MEDIA && root\.BOOHA_MEDIA\.audioRoot\) \|\| ''/,
   // Medals speak from medals/, another sibling (Dec 2026).
+  'js/ui/grimmerglen-garden.js': /\(window\.BOOHA_MEDIA \|\| \{\}\)\.audioRoot \|\| ''/,
   'js/ui/medal-voice.js': /\(root\.BOOHA_MEDIA && root\.BOOHA_MEDIA\.audioRoot\) \|\| ''/,
   'js/talk-time.js': /\(root\.BOOHA_MEDIA && root\.BOOHA_MEDIA\.audioRoot\) \|\| ''/,
 };

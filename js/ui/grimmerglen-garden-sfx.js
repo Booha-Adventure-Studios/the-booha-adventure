@@ -94,6 +94,7 @@
     },
     // Quiet while a medal or a recording speaks.
     duck: value => volume.duck(value),
+    showing: () => volume.showing(),
     // The garden wakes: a harp, a music box waltz, a word lost and found, and
     // a daydream floating off. About nine seconds.
     show() {

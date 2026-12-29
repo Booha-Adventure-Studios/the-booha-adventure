@@ -21,7 +21,9 @@ vm.runInNewContext(read('js/grimmerglen-data.js'), dataWin);
 const { objectTypes, collectibles } = dataWin.GRIMMERGLEN_DATA;
 const wibbles = plain(vm.runInNewContext(/const WIBBLES = (\[[\s\S]*?\n  \]);/.exec(garden)[1]));
 assert.deepStrictEqual(wibbles.map(w => w[0]).sort(), plain(objectTypes).sort(), 'one wibble for every memory');
-wibbles.forEach(([type, before, word, after, jp]) => {
+assert.strictEqual(new Set(wibbles.map(w => w[5])).size, wibbles.length, 'each has its own recording');
+wibbles.forEach(([type, before, word, after, jp, file]) => {
+  assert.strictEqual(file, word.replace(' ', '-'), `${word}: the recording is named after the word`);
   assert(fs.existsSync(path.join(__dirname, '..', collectibles[type])), `${type} has a picture hint`);
   assert(`${before}${word}${after}`.split(' ').length <= 7 && /[.!]$/.test(after) && / $/.test(before), `${word}: one short sentence`);
   assert(!before.toLowerCase().includes(word), `${word}: the sentence does not give it away`);
@@ -51,6 +53,9 @@ all.forEach((play, i) => assert(count(play) > 0, `sound ${i} plays`));
 S.set(false);
 assert.strictEqual(store.booha_grimmerglen_garden_sound, '0');
 all.forEach(play => assert.strictEqual(count(play), 0, 'the switch turns everything off'));
+
+assert(/DAY\.first\(`wibble:/.test(garden) && /if \(speaking\)/.test(garden), 'each sentence speaks once a day, and never over itself');
+assert(page.indexOf('js/core/media-config.js') < page.indexOf('js/ui/grimmerglen-garden.js'), 'the page knows where her voice lives');
 
 // ── Page ───────────────────────────────────────────────────────────────
 const at = file => page.indexOf(file);

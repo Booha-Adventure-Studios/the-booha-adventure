@@ -16,16 +16,17 @@
   const CANDY = ['#ee4f9b', '#8a63e0', '#1f9f8a', '#e58a12', '#d94f7a', '#4f83dc', '#b04fc4'];
   const GUESS_MS = 3200;
 
-  // [picture, before the word, the lost word, after it, Japanese once it is back]
+  // [picture, before the word, the lost word, after it, Japanese once it is back,
+  //  Marietta's recording: grimmerglen/wibble/<name>.mp3, beside her other clips]
   const WIBBLES = [
-    ['pillow', 'I sleep on my ', 'pillow', '.', 'まくらで ねるよ。'],
-    ['book', 'I read my ', 'book', '.', 'ほんを よむよ。'],
-    ['ball', 'I throw my ', 'ball', '.', 'ボールを なげるよ。'],
-    ['teddyBear', 'I hug my ', 'teddy bear', '.', 'ぬいぐるみを ぎゅっと するよ。'],
-    ['toGoCoffeeCup', 'Careful! My ', 'coffee', ' is hot!', 'きをつけて！ コーヒーは あついよ。'],
-    ['ticket', 'I show my ', 'ticket', '.', 'チケットを みせるよ。'],
-    ['backpack', 'I carry my ', 'backpack', '.', 'リュックを せおうよ。'],
-    ['banner', 'I hang up my ', 'banner', '.', 'かざりを つけるよ。']
+    ['pillow', 'I sleep on my ', 'pillow', '.', 'まくらで ねるよ。', 'pillow'],
+    ['book', 'I read my ', 'book', '.', 'ほんを よむよ。', 'book'],
+    ['ball', 'I throw my ', 'ball', '.', 'ボールを なげるよ。', 'ball'],
+    ['teddyBear', 'I hug my ', 'teddy bear', '.', 'ぬいぐるみを ぎゅっと するよ。', 'teddy-bear'],
+    ['toGoCoffeeCup', 'Careful! My ', 'coffee', ' is hot!', 'きをつけて！ コーヒーは あついよ。', 'coffee'],
+    ['ticket', 'I show my ', 'ticket', '.', 'チケットを みせるよ。', 'ticket'],
+    ['backpack', 'I carry my ', 'backpack', '.', 'リュックを せおうよ。', 'backpack'],
+    ['banner', 'I hang up my ', 'banner', '.', 'かざりを つけるよ。', 'banner']
   ];
 
   /* ── Little movements ────────────────────────────────────────────── */
@@ -70,6 +71,32 @@
   document.body.appendChild(bubble);
   let turn = -1, lost = null, timer = 0;
 
+  // Her voice says the whole sentence once the real word is back, each one
+  // once a day. Without it (offline, sound off) the game plays the same.
+  const S = window.BoohaSFX, DAY = window.BoohaSoundDay;
+  const ready = new Set(), missing = new Set();
+  let speaking = '';
+  function fetchVoice(name) {
+    if (!S || !SFX.isOn() || ready.has(name) || missing.has(name) || DAY.heard(`wibble:${name}`)) return;
+    const base = String((window.BOOHA_MEDIA || {}).audioRoot || '').replace(/\/+$/, '');
+    if (!base) return;
+    S.load(`wibble ${name}`, new URL(`../grimmerglen/wibble/${name}.mp3`, `${base}/`).href).then(ok => (ok ? ready : missing).add(name));
+  }
+  function hush() {
+    if (!speaking) return;
+    const name = speaking;
+    speaking = '';
+    S.stop(name);
+    SFX.duck(false);
+  }
+  function speak(name) {
+    // The day's big show finishes first; this sentence keeps its turn for later.
+    if (!ready.has(name) || SFX.showing() || window.BoohaMedalVoice.isOpen() || !DAY.first(`wibble:${name}`, SFX)) return;
+    const mine = speaking = `wibble ${name}`;
+    SFX.duck(true);
+    S.play(mine, { onEnd: () => { if (speaking === mine) hush(); } });
+  }
+
   function place() {
     const box = marietta.getBoundingClientRect(), wide = document.documentElement.clientWidth, w = bubble.offsetWidth;
     const middle = box.left + box.width / 2;
@@ -91,6 +118,7 @@
     place();
     face.src = `${FACES}lost.webp`;
     act(marietta, JELLY, 520);
+    fetchVoice(lost[5]);
     clearTimeout(timer);
     timer = setTimeout(findWord, GUESS_MS);
   }
@@ -106,6 +134,7 @@
     place();
     act(word, JELLY, 520);
     petals(word, 12);
+    speak(line[5]);
     clearTimeout(timer);
     timer = setTimeout(rest, 4200);
   }
@@ -145,7 +174,11 @@
       act(el, JELLY, 560);
       petals(el, 5);
     } else if (hit('#marietta')) {
-      if (lost) findWord(); else loseWord();
+      if (speaking) act(marietta, JELLY, 520);   // she finishes her sentence first
+      else if (lost) findWord();
+      else loseWord();
+    } else if (hit('.wm, a[href]')) {
+      hush();                                    // a medal speaks alone
     } else if ((el = hit('.memory-photo'))) {
       const card = el.closest('.memory-card');
       act(el.firstElementChild, JELLY, 520);
@@ -170,11 +203,13 @@
     document.querySelectorAll('.blooms span').forEach((f, i) => setTimeout(() => act(f, [{ transform: 'none' }, { transform: 'translateY(-9px) scale(1.5) rotate(20deg)' }, { transform: 'none' }], 420), i * 45));
     setTimeout(() => act(marietta, JELLY, 520), 6400);
     setTimeout(() => petals(marietta, 24), 7500);
-  });
+  }, () => !!speaking);
 
   /* ── Sound switch ────────────────────────────────────────────────── */
   const toggle = document.getElementById('sound-toggle');
   const show = () => toggle.setAttribute('aria-pressed', String(SFX.isOn()));
-  toggle.addEventListener('click', () => { SFX.set(!SFX.isOn()); show(); });
+  toggle.addEventListener('click', () => { SFX.set(!SFX.isOn()); if (!SFX.isOn()) hush(); show(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) hush(); });
+  window.addEventListener('pagehide', hush);
   show();
 })();

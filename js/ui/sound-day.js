@@ -77,7 +77,8 @@
       attach(c, node) { ctx = c; gain = node; until = 0; gain.gain.value = level; if (ducked || !on) settle(); },
       duck(value) { if (ducked !== !!value) { ducked = !!value; settle(); } },
       power(value) { if (on !== !!value) { on = !!value; settle(); } },
-      show(seconds) { if (gain) until = ctx.currentTime + seconds; }
+      show(seconds) { if (gain) until = ctx.currentTime + seconds; },
+      showing: () => !!ctx && ctx.currentTime < until
     };
   }
 
