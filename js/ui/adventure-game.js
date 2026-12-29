@@ -90,7 +90,18 @@ const BoohaAdventureGame = (() => {
     if (!el) return;
     let name = '';
     try { name = (localStorage.getItem('booha_first_name') || '').trim().slice(0, 12).toUpperCase(); } catch (_) {}
-    el.textContent = name ? `${name}の ぼうけん` : 'ぼくの ぼうけん';
+    const who = name ? `${name}の` : 'ぼくの';
+    // On a phone the title takes two lines, and it may only break at the space
+    // (word-break: keep-all). A long name shrinks just enough to stay in one piece.
+    if (el.style && el.parentElement) {
+      el.style.fontSize = '';
+      el.style.whiteSpace = 'nowrap';
+      el.textContent = who;
+      const room = el.parentElement.clientWidth, wide = el.getBoundingClientRect().width;
+      if (room && wide > room) el.style.fontSize = `${Math.floor(parseFloat(getComputedStyle(el).fontSize) * room / wide * 0.98)}px`;
+      el.style.whiteSpace = '';
+    }
+    el.textContent = `${who} ぼうけん`;
   }
 
   function renderScore(data, closet) {
@@ -399,6 +410,9 @@ const BoohaAdventureGame = (() => {
   document.addEventListener('booha:saved', render);
   document.addEventListener('booha:collectibleFound', render);
   document.addEventListener('booha:weeklyReset', render);
+  // The title fits itself to the screen, and again once its own lettering has loaded.
+  if (window.addEventListener) window.addEventListener('resize', renderTitle);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(renderTitle);
 
   return { render, _test: { skinStates, blitzCount } };
 })();
