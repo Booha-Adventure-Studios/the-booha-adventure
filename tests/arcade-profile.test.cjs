@@ -107,4 +107,7 @@ assert(!/\(\?<[=!]/.test(js + sfx), 'no regex lookbehind (older iPads)');
 ['arcade-profile.html', 'theme/arcade-profile.css', 'js/ui/arcade-counter.js', 'js/ui/arcade-counter-sfx.js']
   .forEach(f => assert(read('sw.js').includes('`${BASE}/' + f + '`'), `${f} works offline`));
 
+// Safari drops the whole hand if it slides as its own layer (transform).
+assert(/const at = \(tx, ty\) => \(\{ left:/.test(js), 'the claw moves with left/top, so Safari keeps drawing it');
+
 console.log('Arcade profile: real records, permanent medals, lit scores while locked, links, and polite sound.');

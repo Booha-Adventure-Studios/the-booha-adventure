@@ -175,7 +175,9 @@
     const half = $('claw-glass').clientWidth / 2 - 70;
     const x = Math.round((Math.random() * 2 - 1) * half);
     const down = $('claw-glass').clientHeight - 158;
-    const at = (tx, ty) => ({ transform: `translate(${tx}px,${ty}px)` });
+    // Moved with left/top, not transform: Safari loses the whole hand (with its
+    // long chain) when it slides as its own layer inside the rounded glass.
+    const at = (tx, ty) => ({ left: `calc(50% + ${tx}px)`, top: `${ty}px` });
     const go = (from, to, duration) => claw.animate([from, to], { duration, easing: 'ease-in-out', fill: 'forwards' }).finished;
     try {
       SFX.coin();

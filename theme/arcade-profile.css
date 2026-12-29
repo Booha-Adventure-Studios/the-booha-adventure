@@ -118,7 +118,7 @@ html.jp-off .jp { display: none !important; }
 .claw-box h2 { text-align: center; color: #fff; text-shadow: 0 3px 0 #5b0f52; }
 .claw-glass { position: relative; height: 290px; margin-top: 12px; overflow: hidden; border: 4px solid #0b0416; border-radius: 16px; background: linear-gradient(115deg, transparent 26%, rgba(255, 255, 255, .15) 27% 35%, transparent 36%), radial-gradient(ellipse at 50% 0, #4d7fe0, #1a1250 78%); }
 .claw { position: absolute; left: 50%; top: 0; width: 130px; height: 166px; margin-left: -65px; }
-.claw > b { position: absolute; left: 49%; bottom: 150px; width: 6px; height: 340px; margin-left: -3px; background: repeating-linear-gradient(#e8ecff 0 6px, #8d93b8 6px 9px); }
+.claw > b { position: absolute; left: 49%; bottom: 150px; width: 6px; height: 150px; margin-left: -3px; background: repeating-linear-gradient(#e8ecff 0 6px, #8d93b8 6px 9px); }
 .claw img { position: absolute; left: 0; bottom: 0; width: 130px; height: 156px; }
 .claw .claw-shut, .claw.is-shut .claw-open { visibility: hidden; }
 .claw.is-shut .claw-shut { visibility: visible; }
