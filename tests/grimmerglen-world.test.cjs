@@ -54,16 +54,23 @@ const found = (p, type, tier = 'start') => (p.week().tierProgress[tier].objects[
   assert.strictEqual(p.save().grimmerglen.cluesReturnedTotal, 2); assert.strictEqual(p.save().grimmerglen.memoriesRestoredTotal, 0);
   p = page(); p.tapMarietta(); assert.ok(p.open() && p.plays.length === 0, 'the page is loaded again: no second welcome'); p.press('mg-help-btn'); d = p.last(); assert.deepStrictEqual([d.o.type, d.o.from], [first, 2], 'the same daydream goes on where it stopped');
   d.o.onStep(); assert.ok(d.o.onStep(), 'a step too many changes nothing'); assert.ok(d.o.kept()); assert.strictEqual(found(p, first), 3); assert.deepStrictEqual([...d.o.count()], [1, 8]); assert.ok(!d.o.canMake());
-  assert.strictEqual(p.save().grimmerglen.cluesReturnedTotal, 3); assert.strictEqual(p.save().grimmerglen.memoriesRestoredTotal, 1); const phrase = String(p.w.GrimmerglenStories.MEMORIES[first].phrase); await d.end('done'); assert.ok(!p.music[p.music.length - 1].split(' ').includes(phrase), 'its phrase is back in the tune');
+  assert.strictEqual(p.save().grimmerglen.cluesReturnedTotal, 3); assert.strictEqual(p.save().grimmerglen.memoriesRestoredTotal, 1); assert.strictEqual(p.save().grimmerglen.reviewTiers[first], 'start'); const phrase = String(p.w.GrimmerglenStories.MEMORIES[first].phrase); await d.end('done'); assert.ok(!p.music[p.music.length - 1].split(' ').includes(phrase), 'its phrase is back in the tune');
 
   /* it could not load: the world goes on, and she can be asked again */
-  p.tapMarietta(); p.press('mg-help-btn'); d = p.last(); const second = d.o.type; assert.notStrictEqual(second, first); await d.end('failed'); assert.ok(!p.open()); p.tapMarietta(); p.press('mg-help-btn'); assert.strictEqual(p.last().o.type, second, 'still the same memory'); assert.strictEqual(found(p, second), 0);
+  p.tapMarietta();
+  const play = p.w.GrimmerglenDaydream.play, report = p.w.console.error;
+  p.w.console.error = () => {};
+  p.w.GrimmerglenDaydream.play = () => Promise.reject(new Error('load failed'));
+  p.press('mg-help-btn'); await settle();
+  p.w.GrimmerglenDaydream.play = play; p.w.console.error = report;
+  p.tapMarietta(); assert.ok(p.open(), 'a rejected initialization releases the world');
+  p.press('mg-help-btn'); d = p.last(); const second = d.o.type; assert.notStrictEqual(second, first); await d.end('failed'); assert.ok(!p.open()); p.tapMarietta(); p.press('mg-help-btn'); assert.strictEqual(p.last().o.type, second, 'still the same memory'); assert.strictEqual(found(p, second), 0);
 
   /* two are back: the maker opens; a step that was not saved is tried again at the end */
   d = p.last(); d.o.onStep(); const keep = p.w.BoohaSaveFile.save; p.w.BoohaSaveFile = Object.assign({}, p.w.BoohaSaveFile, { save: () => false }); assert.ok(!d.o.onStep()); p.w.BoohaSaveFile = Object.assign({}, p.w.BoohaSaveFile, { save: keep }); d.o.onStep(); assert.strictEqual(found(p, second), 2); assert.ok(d.o.kept()); assert.strictEqual(found(p, second), 3); assert.ok(d.o.canMake());
-  await d.end('make'); d = p.last(); assert.ok(d.o.maker && !d.o.maker.saved, 'from the end card into the maker'); assert.strictEqual(d.o.maker.keep({ w: 'booha', d: 'sang', p: '08' }), 'room_10'); assert.strictEqual(d.o.maker.keep({ w: 'october', d: 'hid', p: '06' }), 'room_11'); await d.end('done');
+  await d.end('make'); d = p.last(); assert.ok(d.o.maker && !d.o.maker.saved, 'from the end card into the maker'); assert.strictEqual(d.o.maker.keep({ w: 'booha', d: 'sang', p: '08' }, d.o.maker.destination()), 'room_10'); assert.strictEqual(d.o.maker.keep({ w: 'october', d: 'hid', p: '06' }, d.o.maker.destination()), 'room_11'); await d.end('done');
   assert.strictEqual(JSON.stringify(p.week().daydreams.room_10), JSON.stringify({ n: 1, w: 'booha', d: 'sang', p: '08' })); assert.strictEqual(found(p, second), 3, 'making one changes no memory'); p.tapMarietta(); assert.ok(p.has('mg-make-btn'));
-  p = page({ query: '?room=room_10' }); assert.strictEqual(p.bubble().room, 'room_10'); assert.strictEqual(p.bubble().saved.d, 'sang'); p.bubble().tap(); assert.strictEqual(p.last().o.maker.saved.w, 'booha', 'the bubble shows it again'); assert.strictEqual(p.last().o.maker.keep({ w: 'marietta', d: 'flew', p: '07' }), 'room_10', 'a new one stays in this bubble'); await p.last().end('done');
+  p = page({ query: '?room=room_10' }); assert.strictEqual(p.bubble().room, 'room_10'); assert.strictEqual(p.bubble().saved.d, 'sang'); p.bubble().tap(); assert.strictEqual(p.last().o.maker.saved.w, 'booha', 'the bubble shows it again'); const maker = p.last().o.maker, destination = maker.destination(); assert.strictEqual(destination.saved.w, 'booha'); assert.strictEqual(maker.keep({ w: 'marietta', d: 'flew', p: '07' }, destination), 'room_10', 'a confirmed new one stays in this bubble'); assert.strictEqual(maker.keep({ w: 'booha', d: 'sang', p: '08' }, destination), null, 'a stale confirmation cannot overwrite a newer dream'); await p.last().end('done');
 
   /* practice saves nothing; another level has its own week */
   { const before = JSON.stringify(p.week()), q = page({ query: '?dev=1&daydream=ball&level=deep' }); if (q.plays.length) { d = q.last(); assert.strictEqual(d.o.tier, 'deep'); d.o.onStep(); d.o.kept(); assert.ok(!d.o.canMake()); await d.end('done'); } assert.strictEqual(JSON.stringify(q.week()), before, 'a practice changes nothing'); }

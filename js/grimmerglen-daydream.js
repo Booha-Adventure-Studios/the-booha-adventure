@@ -57,21 +57,28 @@
 
   function play(o) {
     if (open || !has(o.type)) return Promise.resolve('failed');
-    open = new Promise(finish => stagePlay(o, finish)).finally(() => { open = null; }); return open;
+    open = new Promise(finish => {
+      let cleanup = () => {};
+      try { stagePlay(o, finish, fn => { cleanup = fn; }); }
+      catch (error) { console.error('[grimmerglen] daydream setup failed:', error); cleanup(); finish('failed'); }
+    }).finally(() => { open = null; }); return open;
   }
 
-  function stagePlay(o, finish) {
+  function stagePlay(o, finish, registerCleanup) {
   const Sound = root.GrimmerglenSound, BoohaKeys = root.BoohaKeys, memory = o.type, M = STORIES.MEMORIES[memory], level = o.tier === 'start' ? 'starter' : o.tier, D = M[level], LINES = STORIES.LINES, V = part => `${M.folder}/${level}-${part}`;
   const from = Math.max(0, Math.min(2, o.from || 0)), search = !!M.search && level !== 'deep' && !from, task = !from && M.task && root.GrimmerglenTasks[M.task];
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const el = document.createElement('div'); el.id = 'grimmerglen-daydream'; el.innerHTML = PAGE; document.body.appendChild(el);
+  const heard = [];
+  registerCleanup(() => { heard.forEach(([type, fn]) => root.removeEventListener(type, fn)); el.remove(); });
   const parts = {}; el.querySelectorAll('[data-id]').forEach(e => { parts[e.dataset.id] = e; }); parts.view = el.querySelector('.view'); parts.room = el; const $ = id => parts[id];
   TRIM.booha = o.booha; o.dance.forEach((src, i) => { TRIM['bd' + (i + 1)] = src; });
-  const before = o.count()[0], heard = [], listen = (type, fn) => { root.addEventListener(type, fn); heard.push([type, fn]); };
+  const before = o.count()[0], listen = (type, fn) => { root.addEventListener(type, fn); heard.push([type, fn]); };
   const WAYS = {}; for (let i = 1; i <= GARDEN; i++) { const id = 'room_0' + i; WAYS[id] = {}; o.rooms[id].exits.forEach(e => { if (Number(e.to.slice(-2)) <= GARDEN) WAYS[id][e.dir] = [e.to, e.x, e.y]; }); }
   let over = false, busyShow = false;
   let turn = 0;                                   // goes up when he leaves: everything older stops quietly
-  const live = async (p, t) => { const v = await p; if (t !== turn) throw 'gone'; return v; };
+  let cancel; const cancelled = new Promise(resolve => { cancel = resolve; });
+  const live = async (p, t) => { const v = await Promise.race([p, cancelled]); if (t !== turn) throw 'gone'; return v; };
 
   /* ── the place: a pale picture with the colored one shining through ── */
   const W = 1536, H = 1024; const walker = { on: false, x: 768, y: 600, to: null };
@@ -89,13 +96,13 @@
 
   /* ── light: soft dust and sparks only ── */
   const fx = $('fx').getContext('2d'), bits = []; const TINT = ['255,170,205', '255,225,140', '185,165,255', '150,230,205', '255,255,255'];
-  const spark = (x, y, n = 26, power = 1) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, v = (.6 + Math.random() * 2.6) * power; bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - .8, life: 1, fall: .012 + Math.random() * .014, r: 3 + Math.random() * 8, c: pickOne(TINT) }); } };
-  const tears = (x, y) => { for (let i = 0; i < 16; i++) bits.push({ x: x + (i % 2 ? 9 : -9), y, vx: (i % 2 ? 1 : -1) * (1 + Math.random()), vy: -1.5 - Math.random(), g: .16, life: 1.5, fall: .02, r: 3.5, c: '150,205,255', wait: i * 3 }); };
+  const spark = (x, y, n = 26, power = 1) => { if (calm) { bits.push({ x, y, vx: 0, vy: 0, life: 1, fall: .035, r: 8, c: TINT[1] }); return; } for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, v = (.6 + Math.random() * 2.6) * power; bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - .8, life: 1, fall: .012 + Math.random() * .014, r: 3 + Math.random() * 8, c: pickOne(TINT) }); } };
+  const tears = (x, y) => { if (calm) return; for (let i = 0; i < 16; i++) bits.push({ x: x + (i % 2 ? 9 : -9), y, vx: (i % 2 ? 1 : -1) * (1 + Math.random()), vy: -1.5 - Math.random(), g: .16, life: 1.5, fall: .02, r: 3.5, c: '150,205,255', wait: i * 3 }); };
   let last = 0;
   function frame(now) {
     if (over) return; requestAnimationFrame(frame); const gone = Math.min(20, (now - last) / 16.7 || 1), dt = Math.min(3, gone); last = now; if (document.hidden) return;
     if (Math.abs(color.to - color.r) > .004) { color.r += (color.to - color.r) * (1 - Math.pow(.972, gone)); if (color.to >= 2 && color.r > 1.45) color.r = 2; shine(); }
-    stepWalk(now, dt); alive(now); el.classList.toggle('talking', busyShow || Sound.talking());
+    try { stepWalk(now, dt); } catch (error) { console.error('[grimmerglen] daydream task failed:', error); close('failed'); return; } alive(now); el.classList.toggle('talking', busyShow || Sound.talking());
     fx.clearRect(0, 0, innerWidth, innerHeight); fx.globalCompositeOperation = 'lighter';
     if (!calm && bits.length < 26 && Math.random() < .12) bits.push({ x: Math.random() * innerWidth, y: innerHeight * (.4 + Math.random() * .5), vx: (Math.random() - .5) * .3, vy: -.25 - Math.random() * .3, life: 1, fall: .004, r: 2 + Math.random() * 4, c: pickOne(TINT) });
     for (let i = bits.length - 1; i >= 0; i--) {
@@ -114,7 +121,7 @@
   const pose = (id, img) => { const p = sp[id] && sp[id].querySelector('img'); if (p) p.src = pic(img); };
   const drop = id => { const e = sp[id]; if (!e) return; delete sp[id]; e.style.opacity = 0; setTimeout(() => e.remove(), 550); };
   const mid = id => { const r = sp[id].getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
-  const move = (id, frames, ms, o = {}) => { const e = sp[id], p = e && (id === 'm' ? e.querySelector('.body') : e.querySelector('img')); if (!p || !p.animate) return wait(ms); const a = p.animate(frames, Object.assign({ duration: ms, easing: 'ease-in-out', fill: 'none' }, o)); return a.finished.catch(() => {}); };
+  const move = (id, frames, ms, o = {}) => { const e = sp[id], p = e && (id === 'm' ? e.querySelector('.body') : e.querySelector('img')); if (calm || !p || !p.animate) return wait(ms * (o.iterations || 1)); const a = p.animate(frames, Object.assign({ duration: ms, easing: 'ease-in-out', fill: 'none' }, o)); return a.finished.catch(() => {}); };
   const birth = id => { const [x, y] = mid(id); spark(x, y, 34, 1.3); return move(id, [{ transform: 'scale(.1)', opacity: 0, filter: 'blur(14px) brightness(1.9)' }, { transform: 'scale(1.14)', opacity: 1, filter: 'blur(0) brightness(1.3)', offset: .7 }, { transform: 'none', filter: 'none' }], 900); };
   const hop = (id, n = 2, h = 16) => move(id, [{ transform: 'none' }, { transform: `translateY(-${h}%) scale(.97,1.04)` }, { transform: 'scale(1.05,.95)' }], 420, { iterations: n });
   const breathe = id => { const p = sp[id].querySelector('.body') || sp[id].querySelector('img'); if (!calm && p.animate) p.animate([{ transform: 'none' }, { transform: 'scale(1.015,.985)' }], { duration: 1500, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' }); };
@@ -149,7 +156,7 @@
     if (!walker.on) return; let lean = 0; if (ticker) ticker(dt); if (floor != null) { walker.y = floor; if (walker.to) walker.to[1] = floor; }
     if (walker.to && !busyDoor) { const x = Math.max(110, Math.min(1430, walker.to[0])), y = Math.max(230, Math.min(960, walker.to[1])), dx = x - walker.x, dy = y - walker.y, d = Math.hypot(dx, dy), v = (drag ? 24 : 7) * dt; if (d <= v) { walker.x = x; walker.y = y; walker.to = null; } else { walker.x += dx / d * v; walker.y += dy / d * v; lean = dx / d * 8; } }
     if (!busyDoor) {
-      const near = Object.entries(WAYS[here]).find(([, w]) => Math.hypot(w[1] - walker.x, w[2] - walker.y) < 52); if (!walker.to) walker.word = false; if (!near) armed = true; else if (armed && !walker.word) { through(near[0]); return; }
+      const near = Object.entries(WAYS[here]).find(([, w]) => Math.hypot(w[1] - walker.x, w[2] - walker.y) < 52); if (!walker.to) walker.word = false; if (!near) armed = true; else if (armed && !walker.word) { through(near[0]).catch(error => { console.error('[grimmerglen] room transition failed:', error); close('failed'); }); return; }
       items.slice().forEach(i => { if (Math.hypot(i.x - walker.x, i.y - walker.y) < 92 && onItem) { items.splice(items.indexOf(i), 1); onItem(i); } });
     }
     if (W * box.s > innerWidth && !frozen) { const l = Math.max(innerWidth - W * box.s, Math.min(0, innerWidth / 2 - walker.x * box.s)); if (Math.abs(l - box.l) > .5) { box.l += (l - box.l) * Math.min(1, .12 * dt); ['pale', 'bright'].forEach(id => { $(id).style.left = box.l + 'px'; }); pin(); } }
@@ -184,7 +191,7 @@
   const keysOn = (on, busy) => { $('keys').classList.toggle('on', on); $('keys').classList.toggle('wait', !!busy); fit(); };
   const light = c => { $('keys').querySelectorAll('.lit').forEach(k => k.classList.remove('lit')); if (c) { const k = $('keys').querySelector(`[data-k="${c}"]`); if (k) k.classList.add('lit'); } };
   let note = 0; const sing = () => { Sound.play('n' + note % Sound.NOTES.length, .8); note++; };
-  function letters(el, text) { const r = el.getBoundingClientRect(); [...text].forEach((c, i) => { const l = document.createElement('span'); l.className = 'let'; l.textContent = c; l.style.left = r.left + i * r.width / text.length + 'px'; l.style.top = r.top + 'px'; $('room').appendChild(l); const dx = (Math.random() - .5) * 150; if (l.animate) l.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${dx * .4}px,90px) rotate(${dx}deg)`, opacity: .9, offset: .45 }, { transform: `translate(${dx}px,${innerHeight * .4}px) rotate(${-dx}deg)`, opacity: 0 }], { duration: 1500 + i * 70, easing: 'ease-in' }); setTimeout(() => l.remove(), 1480 + i * 70); }); }
+  function letters(el, text) { if (calm) return; const r = el.getBoundingClientRect(); [...text].forEach((c, i) => { const l = document.createElement('span'); l.className = 'let'; l.textContent = c; l.style.left = r.left + i * r.width / text.length + 'px'; l.style.top = r.top + 'px'; $('room').appendChild(l); const dx = (Math.random() - .5) * 150; if (l.animate) l.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${dx * .4}px,90px) rotate(${dx}deg)`, opacity: .9, offset: .45 }, { transform: `translate(${dx}px,${innerHeight * .4}px) rotate(${-dx}deg)`, opacity: 0 }], { duration: 1500 + i * 70, easing: 'ease-in' }); setTimeout(() => l.remove(), 1480 + i * 70); }); }
   const near = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] !== b[j - 1])); return d[a.length][b.length]; };
 
   /* listen again: rests a little longer each time it is tapped in a hurry */
@@ -381,7 +388,7 @@
     ear(async () => { if (busy) return; busy = true; try { await clue(true); } finally { busy = false; } });
     const b = await live(found, t); ear(null); Sound.play('appear', .8); el.querySelectorAll('.bub').forEach(x => { if (x !== b) x.remove(); });
     await tell('find', t, { face: 2 }); if (search) await tell('catch', t, { face: 2 }); const r = b.getBoundingClientRect(), small2 = Math.max(64, Math.min(innerWidth, innerHeight) * .13), w = $('want'); w.innerHTML = ''; const keep = bubble(M.room, small2, 0, 0); Object.assign(keep.firstChild.style, { objectPosition: M.look[0], transform: 'scale(1.7)', transformOrigin: M.look[1] }); keep.getAnimations && keep.getAnimations().forEach(a => a.cancel()); w.appendChild(keep); keep.style.opacity = 0; const q = keep.getBoundingClientRect();
-    b.getAnimations && b.getAnimations().forEach(a => a.cancel()); if (b.animate) await live(b.animate([{ transform: 'none' }, { transform: `translate(${q.left + q.width / 2 - r.left - r.width / 2}px,${q.top + q.height / 2 - r.top - r.height / 2}px) scale(${q.width / r.width})` }], { duration: 900, easing: 'ease-in-out', fill: 'forwards' }).finished, t); keep.style.opacity = 1; b.remove();
+    b.getAnimations && b.getAnimations().forEach(a => a.cancel()); if (!calm && b.animate) await live(b.animate([{ transform: 'none' }, { transform: `translate(${q.left + q.width / 2 - r.left - r.width / 2}px,${q.top + q.height / 2 - r.top - r.height / 2}px) scale(${q.width / r.width})` }], { duration: 900, easing: 'ease-in-out', fill: 'forwards' }).finished, t); keep.style.opacity = 1; b.remove();
   }
   /* What a small task may use (js/grimmerglen-tasks.js). Places are in room units, 1536 by 1024. */
   function stageForTask(take, ps, got, t) {
@@ -401,7 +408,7 @@
   }
   /* ── Booha looks for the one place without color ── */
   async function travel(level, t) {
-    const end = M.room, ps = search || task ? pieces() : [], got = new Set(), hunt = search, spot = {}; let ok, late = 0; const done = new Promise(r => { ok = r; });
+    const end = M.room, ps = search || task ? pieces() : [], got = new Set(), hunt = search, spot = {}; let ok, fail, late = 0; const done = new Promise((resolve, reject) => { ok = resolve; fail = reject; });
     if (hunt) { const mixed = shuffle(ps), rooms = hide(ps.length - 1, end); mixed.forEach((p, i) => { spot[i < rooms.length ? rooms[i] : end] = { p, at: null }; }); }
     const left = () => ps.length - got.size, note = () => (left() > 1 ? `あと ${left()}つ。いろんな ばしょを さがそう。` : 'さいごの ひとつは、いろの ない ばしょに あるよ。');
     walkOn('room_01', 768, 640); const [x, y] = at(768, 640); spark(x, y, 40, 1.4); Sound.play('appear', .5); hop('m', 2, 8);
@@ -413,13 +420,13 @@
       if (at(walker.x, 0)[0] < innerWidth * .5) walker.to = [(innerWidth * .66 - box.l) / box.s, Math.min(walker.y, 640)];
       const m = put('m', 'mwa', -46, .78); await live(wait(60), t); m.style.transition = 'left 2.2s linear,height .45s,bottom .45s,opacity .5s'; m.style.left = '3%'; const v = Sound.say('follow'); for (let i = 0; i < 9; i++) { pose('m', i % 2 ? 'mwb' : 'mwa'); move('m', [{ transform: 'none' }, { transform: 'translateY(-4%) rotate(2deg)' }, { transform: 'none' }], 240); await live(wait(245), t); } m.style.transition = ''; face(1); breathe('m'); await live(v.done, t); };
     let walkIn = null;
-    const take = i => { got.add(i.p.k); const r = i.e.getBoundingClientRect(); spark(r.left + r.width / 2, r.top + r.height / 2, 30, 1.3); Sound.play('pick', .8); i.e.remove(); if (level === 'deep') return; bar(ps, got, task || !left() ? '' : note()); const e = cap.querySelector(`[data-k="${i.p.k}"]`), q = e.getBoundingClientRect(); if (i.e.animate) { const f = i.e.cloneNode(true); f.style.zIndex = 12; $('room').appendChild(f); f.style.left = r.left + r.width / 2 + 'px'; f.style.top = r.top + r.height / 2 + 'px'; e.style.opacity = 0; f.animate([{ transform: 'translate(-50%,-50%)' }, { transform: `translate(calc(-50% + ${q.left + q.width / 2 - r.left - r.width / 2}px),calc(-50% + ${q.top + q.height / 2 - r.top - r.height / 2}px))` }], { duration: 650, easing: 'ease-in-out', fill: 'forwards' }); setTimeout(() => { f.remove(); e.style.opacity = 1; spark(q.left + q.width / 2, q.top + q.height / 2, 14, .8); }, 650); } };
+    const take = i => { got.add(i.p.k); const r = i.e.getBoundingClientRect(); spark(r.left + r.width / 2, r.top + r.height / 2, 30, 1.3); Sound.play('pick', .8); i.e.remove(); if (level === 'deep') return; bar(ps, got, task || !left() ? '' : note()); const e = cap.querySelector(`[data-k="${i.p.k}"]`), q = e.getBoundingClientRect(); if (!calm && i.e.animate) { const f = i.e.cloneNode(true); f.style.zIndex = 12; $('room').appendChild(f); f.style.left = r.left + r.width / 2 + 'px'; f.style.top = r.top + r.height / 2 + 'px'; e.style.opacity = 0; f.animate([{ transform: 'translate(-50%,-50%)' }, { transform: `translate(calc(-50% + ${q.left + q.width / 2 - r.left - r.width / 2}px),calc(-50% + ${q.top + q.height / 2 - r.top - r.height / 2}px))` }], { duration: 650, easing: 'ease-in-out', fill: 'forwards' }); setTimeout(() => { f.remove(); e.style.opacity = 1; spark(q.left + q.width / 2, q.top + q.height / 2, 14, .8); }, 650); } };
     onItem = i => { delete spot[here]; take(i); if (left()) help(); else { clearTimeout(late); ok(); } };
     onRoom = r => {
       if (sp.m) drop('m'); layer.querySelectorAll('.wd').forEach(e => e.remove()); items = []; help();
       if (r !== end) { lay(); if (hunt) bar(ps, got, note()); return; }
       if (hunt && left() > 1) { cap.querySelector('small').textContent = `いろが ない！ さきに ほかの ことばを さがそう。あと ${left()}つ。`; fit(); return; }
-      clearTimeout(late); layer.querySelectorAll('.way').forEach(e => e.remove()); WAYS.empty = {}; here = 'empty'; $('want').innerHTML = ''; if (task) { Sound.music('bed', .4); frozen = tasking = true; clearInterval(lit); task(stageForTask(take, ps, got, t)).then(() => { frozen = tasking = false; Sound.music('bed', .9); walkIn = comes(); walkIn.catch(() => {}); ok(); }).catch(e => { if (e !== 'gone') console.error(e); }); return; }
+      clearTimeout(late); layer.querySelectorAll('.way').forEach(e => e.remove()); WAYS.empty = {}; here = 'empty'; $('want').innerHTML = ''; if (task) { Sound.music('bed', .4); frozen = tasking = true; clearInterval(lit); Promise.resolve().then(() => task(stageForTask(take, ps, got, t))).then(() => { frozen = tasking = false; Sound.music('bed', .9); walkIn = comes(); walkIn.catch(() => {}); ok(); }).catch(fail); return; }
       Sound.music('bed', .9); if (hunt) { spot.empty = spot[end]; lay(); } walkIn = comes(); walkIn.catch(() => {}); if (!hunt) ok();
     };
     help(); await live(done, t); onRoom = onItem = null; await live(walkIn, t); await live(wait(hunt ? 650 : 200), t);
@@ -429,7 +436,7 @@
 
   /* ── from the first word to the last ── */
   function close(how) {
-    if (over) return; over = true; turn++; heard.forEach(([type, fn]) => root.removeEventListener(type, fn)); clearInterval(lit); Sound.tidy(o.tune());
+    if (over) return; over = true; turn++; cancel(); heard.forEach(([type, fn]) => root.removeEventListener(type, fn)); clearInterval(lit); try { Sound.tidy(o.tune()); } catch (error) { console.warn('[grimmerglen] audio cleanup failed:', error); }
     el.classList.add('going'); setTimeout(() => el.remove(), 450); finish(how);
   }
   $('back').onclick = () => { if (busyShow || Sound.talking()) return; close('left'); };
@@ -439,7 +446,7 @@
     let ready = false, voice = true; try { await Promise.race([Promise.all(loads), wait(30000).then(() => { throw new Error('too slow'); })]); voice = await Promise.race([hers, wait(12000).then(() => false)]); ready = true; } catch (e) { console.warn('[grimmerglen] the daydream did not load:', e && e.message); }
     if (over) return; if (!ready) { $('veil').firstChild.innerHTML = 'The daydream did not come. Try again later!<small lang="ja">ひるゆめが こなかったよ。あとで もういちど ためしてね。</small>'; await wait(3200); close('failed'); return; }
     if (!voice && !o.maker) { $('veil').firstChild.innerHTML = 'No voice right now. Read her words!<small lang="ja">いまは こえが でないよ。もじを よんでね。</small>'; await wait(2600); if (over) return; }
-    await Sound.awake(); $('boo').firstChild.src = pic('booha'); $('veil').classList.add('off'); setTimeout(() => { $('veil').hidden = true; }, 600);
+    await live(Sound.awake(), t); $('boo').firstChild.src = pic('booha'); $('veil').classList.add('off'); setTimeout(() => { $('veil').hidden = true; }, 600);
     const score = { first: 0, silly: 0, pops: 0, hints: 0, slips: 0, told: {} };
     try {
       if (o.welcome) { await welcome(t); close('done'); return; }
@@ -450,13 +457,14 @@
       for (let n = from; n < 2; n++) { await lostWord(level, n, t, score); }
       if (level === 'starter') await order(level, t, score); else await byEar(level, t, score);
       await film(level, t);
-    } catch (e) { if (e !== 'gone') { console.error(e); close('left'); } }
+    } catch (e) { if (e !== 'gone') { console.error(e); close('failed'); } }
   }
   async function again_(t) {                      // he left in the middle: the place is known already
     place('room_01', true); Sound.music(o.tune(), .8); await live(wait(500), t); put('m', 'mda', 1, .66); birth('m'); await live(wait(500), t); await tell('back', t, { face: 4 }); cap.classList.remove('on');
   }
-  listen('resize', () => { fit(); pin(); }); fit(); place('room_01', true); requestAnimationFrame(frame); run();
+  listen('resize', () => { fit(); pin(); }); fit(); place('room_01', true);
   if (o.look) o.look(() => ({ here, missing: cap.querySelectorAll('.slot:not(.done)').length, task: tasking, hold: !!press, bx: at(walker.x, walker.y), words: layer.querySelectorAll('.wd').length, still: !!layer.querySelector('.nap.still'), walking: walker.on, items: items.map(i => at(i.x, i.y)), typing: !!type, talking: Sound.talking(), WAYS }));
+  requestAnimationFrame(frame); run().catch(error => { if (error !== 'gone') { console.error('[grimmerglen] daydream failed:', error); close('failed'); } });
   }
   root.GrimmerglenDaydream = Object.freeze({ has, play, news });
 })(typeof window !== 'undefined' ? window : globalThis);

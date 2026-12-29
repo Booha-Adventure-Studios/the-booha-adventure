@@ -606,26 +606,35 @@
         document.documentElement.classList.remove('gsheet-open');
         if (sheetReturn && sheetReturn.isConnected) sheetReturn.focus();
       }
+      function reviewTier(type, selected = selectedWeeklyTier()) {
+        const world = weeklyBucket();
+        const completed = tier => Number((world.tierProgress?.[tier] || (tier === 'start' ? world : {})).objects?.[type]?.found) >= 3;
+        if (completed(selected)) return selected;
+        const recorded = lifetimeBucket().reviewTiers?.[type];
+        if (MEMORY_TIER_CHOICES.includes(recorded)) return recorded;
+        return MEMORY_TIER_CHOICES.slice().reverse().find(completed) || null;
+      }
+
       function openMemory(type, trigger) {
-        const currentTier = selectedWeeklyTier();
+        const currentTier = reviewTier(type);
         const index = (DATA.objectTypes || []).indexOf(type);
         const memory = memoryStory(type, currentTier);
         const name = labels[type] || [type, type];
         const weeklyFound = weeklyFoundFor(type);
         const found = foundFor(type);
-        const nextTier = MEMORY_TIER_CHOICES[MEMORY_TIER_CHOICES.indexOf(currentTier) + 1];
+        const nextTier = currentTier && MEMORY_TIER_CHOICES[MEMORY_TIER_CHOICES.indexOf(currentTier) + 1];
         sheetPanel.innerHTML = `
           <span class="gsheet-grip" aria-hidden="true"></span>
           <div class="gsheet-top">
             <div class="gsheet-photo"><div style="background:${colors[index % colors.length]}"><img src="${esc(DATA.collectibles?.[type] || '')}" alt=""></div></div>
             <div>
-              <span class="kick" style="color:var(--pink-deep)">${esc((MEMORY_TIER_META[currentTier]?.en || 'Starter Memory').toUpperCase())}</span>
+              <span class="kick" style="color:var(--pink-deep)">${esc((MEMORY_TIER_META[currentTier]?.en || 'Restored memory').toUpperCase())}</span>
               <h3 id="gsheet-title">${esc(name[0])}</h3>
               <span class="jp" style="font-size:12px;color:var(--muted)">${esc(name[1])}</span>
               <div class="hearts" aria-label="This week: ${weeklyFound} of 3 returned">${[0, 1, 2].map(i => `<span class="${i < weeklyFound ? 'on' : ''}">${i < weeklyFound ? '♥' : '♡'}</span>`).join('')}</div>
             </div>
           </div>
-          <div class="say"><img src="assets/img/grimmerglen/marietta/marietta_idle.webp" alt="Marietta" width="79" height="74"><div class="bubble">“${esc(memory.text)}”</div></div>
+          <div class="say"><img src="assets/img/grimmerglen/marietta/marietta_idle.webp" alt="Marietta" width="79" height="74"><div class="bubble">“${esc(memory.text)}”${memory.ja ? `<span class="jp-line jp">${esc(memory.ja)}</span>` : ''}</div></div>
           ${memory.words.length ? `<div class="written"><span class="k">WORDS YOU FOUND<span class="jp"> · みつけた ことば</span></span>${memory.words.map(([en, jp]) => `<p>${esc(en)}<span class="jp"> · ${esc(jp)}</span></p>`).join('')}</div>` : ''}
           <p style="margin:0;font-size:12px;color:var(--muted)">Lifetime: ${found} of 3 returned<span class="jp"> · これまで ${found}/3</span></p>
           ${nextTier ? `<div class="next-tip"><b aria-hidden="true">✿</b><span>Try ${esc(MEMORY_TIER_META[nextTier].en)} — the story gets a little longer.<span class="jp-line jp" style="color:var(--mint-deep)">つぎは「${esc(MEMORY_TIER_META[nextTier].short)}」で もっと ながい おもいで！</span></span></div>` : ''}
@@ -642,6 +651,7 @@
 
       // Marietta's story of a memory, all of it, and the two words she had lost (js/grimmerglen-stories.js).
       function memoryStory(type, tier) {
+        if (!tier) return { text: 'You restored this memory! Bring it back again to read the story.', ja: 'この おもいでは もどっているよ！ もういちど もどすと、おはなしが よめるよ。', words: [] };
         const told = window.GrimmerglenStories?.MEMORIES?.[type]?.[tier === 'start' ? 'starter' : tier];
         if (!told) return { text: 'A little memory is waiting.', words: [] };
         const plain = line => line.replace(/\[(.+?)\]/, '$1');
@@ -670,7 +680,7 @@
           const weeklyFound = weeklyFoundFor(type);
           const canReview = weeklyFound >= 3 || found >= 3;
           const tag = weeklyFound >= 3 ? '<span class="memory-tag">おもいだした ✓</span>' : active === type ? '<span class="memory-tag">さがしてる!</span>' : '';
-          return `<article class="memory-card${weeklyFound >= 3 ? ' weekly-complete' : ''}${found >= 3 ? ' has-lifetime-memory' : ''}${active === type ? ' active' : ''}" data-found="${weeklyFound > 0}" data-reviewable="${canReview}" data-story-ready="${memoryStory(type, currentTier).words.length ? 'true' : 'false'}" style="--memory-color:${colors[index % colors.length]}">
+          return `<article class="memory-card${weeklyFound >= 3 ? ' weekly-complete' : ''}${found >= 3 ? ' has-lifetime-memory' : ''}${active === type ? ' active' : ''}" data-found="${weeklyFound > 0}" data-reviewable="${canReview}" data-story-ready="${memoryStory(type, reviewTier(type, currentTier)).words.length ? 'true' : 'false'}" style="--memory-color:${colors[index % colors.length]}">
             ${tag}
             <div class="memory-photo"><img class="memory-art" src="${esc(DATA.collectibles?.[type] || '')}" alt="${esc(name[0])}" loading="lazy" decoding="async"></div>
             <h3 class="memory-name">${esc(name[0])}</h3><p class="memory-kana jp">${esc(name[1])}</p>

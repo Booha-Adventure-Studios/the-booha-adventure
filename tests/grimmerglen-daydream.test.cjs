@@ -77,5 +77,28 @@ vm.runInContext(read('js/grimmerglen-maker.js'), w);
   assert.ok(!/Sound\.say\((level|memory) \+/.test(play) && [...play.matchAll(/V\((kind \+ '-lost'|kind|'[a-z-]+'|n \? '[a-z]+' : '[a-z]+')\)/g)].length > 8, 'every line of a memory is asked for by its whole name');
   assert.strictEqual((play.match(/o\.onStep\(\)/g) || []).length, 3, 'a step is saved for each lost word (one place in the code) and for the last sentence, tapped or typed');
   assert.ok(/window\.GrimmerglenStories\?\.MEMORIES/.test(world) && /gone\.includes\(i\)/.test(sound) && /tone\(/.test(acts + sound), 'lost phrases are left out of the tune');
+  // A narrow viewport can show no full desks. The task must still have distinct destinations.
+  w.performance = performance;
+  const walker = { x: 768, y: 600 }, chosen = [], collected = [];
+  let panning;
+  await w.GrimmerglenTasks.knock({
+    ps: [1, 2, 3, 4, 5], walker, Sound: { play() {} }, wait: async () => {},
+    view: () => ({ l: 720, r: 816, t: 0, b: 1024 }), say() {}, camera: on => { panning = on; },
+    pick(options) { assert.ok(options.length); const desk = options[0]; chosen.push(desk); [walker.x, walker.y] = desk; return desk; },
+    tick(fn) { if (fn) fn(1); }, halo() {}, spark() {}, live: promise => promise,
+    prop: () => ({ classList: { add() {} }, remove() {} }), word: () => ({}), take: word => collected.push(word)
+  });
+  assert.ok(panning, 'the camera follows Booha when desks are outside the viewport');
+  assert.strictEqual(chosen.length, 3);
+  assert.ok(chosen.every((desk, i) => i === 0 || desk !== chosen[i - 1]));
+  assert.deepStrictEqual(collected, [1, 2, 3, 4, 5]);
+
+  const profile = read('grimmerglen-profile.html');
+  const source = profile.slice(profile.indexOf('      function reviewTier('), profile.indexOf('      function openMemory('));
+  const reviewTier = new Function('weeklyBucket', 'lifetimeBucket', 'selectedWeeklyTier', 'MEMORY_TIER_CHOICES', source + '; return reviewTier("ball");');
+  const weekly = { tierProgress: { start: { objects: { ball: { found: 3 } } }, deep: { objects: { ball: { found: 1 } } } } };
+  assert.strictEqual(reviewTier(() => weekly, () => ({}), () => 'deep', ['start', 'case', 'deep']), 'start');
+  assert.strictEqual(reviewTier(() => ({}), () => ({ reviewTiers: { ball: 'case' } }), () => 'deep', ['start', 'case', 'deep']), 'case');
+  assert.strictEqual(reviewTier(() => ({}), () => ({}), () => 'deep', ['start', 'case', 'deep']), null);
   console.log('grimmerglen-daydream: ok');
 })().catch(error => { console.error(error); process.exitCode = 1; });

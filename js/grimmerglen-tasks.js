@@ -42,8 +42,10 @@
 
     async knock(T) {
       const { ps, walker, Sound, wait } = T, v = T.view(), DESKS = [[333, 583], [500, 726], [214, 726], [369, 821], [476, 330], [1000, 738], [1131, 631], [1345, 619], [1131, 845], [1095, 330]];
-      const desks = DESKS.filter(([x, y]) => x > v.l + 70 && x < v.r - 70 && y > v.t + 190 && y < v.b - 70), rounds = [ps.slice(0, 2), ps.slice(2, 4), ps.slice(4)].filter(r => r.length); let last = null;
-      T.say('Knock, knock! Which desk?', 'ノックの おとが おおきい ほうへ いこう。どの つくえかな？'); T.camera(false); walker.to = null;
+      const reachable = DESKS.filter(([, y]) => y > v.t + 70 && y < v.b - 40);
+      const visible = reachable.filter(([x, y]) => x > v.l + 70 && x < v.r - 70 && y > v.t + 190 && y < v.b - 70);
+      const desks = visible.length >= 2 ? visible : reachable.length >= 2 ? reachable : DESKS.map(([x]) => [x, (v.t + v.b) / 2]), rounds = [ps.slice(0, 2), ps.slice(2, 4), ps.slice(4)].filter(r => r.length); let last = null;
+      T.say('Knock, knock! Which desk?', 'ノックの おとが おおきい ほうへ いこう。どの つくえかな？'); T.camera(visible.length < 2); walker.to = null;
       for (const words of rounds) {
         const far = desks.filter(d => d !== last && Math.hypot(d[0] - walker.x, d[1] - walker.y) > 260), [x, y] = last = T.pick(far.length ? far : desks.filter(d => d !== last)), t0 = performance.now();
         const dist = () => Math.hypot(x - walker.x, y - walker.y), near = () => Math.max(0, Math.min(1, 1 - (dist() - 80) / 700)); let next = 0, beat = 0, found; const here = new Promise(r => { found = r; });

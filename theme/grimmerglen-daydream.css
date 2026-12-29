@@ -189,3 +189,7 @@
 #grimmerglen-dream:not(.full) .ball::before { content: '?'; position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-54%); font-size: 3.4em; line-height: 1; color: #fff; text-shadow: 0 3px 12px rgba(150,70,150,.75); }
 #grimmerglen-dream .ball { border: 3px solid rgba(255,250,255,.9); }
 @media (max-aspect-ratio: 1/1) { #grimmerglen-dream { left: 965px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  #grimmerglen-daydream, #grimmerglen-daydream * { animation: none !important; transition: none !important; }
+}

@@ -1271,6 +1271,8 @@
     }
     data.grimmerglen.cluesReturnedTotal += 1;
     if (!wasWeeklyMemoryComplete && selectedProgress.objects[type]?.found >= 3) {
+      const reviewTiers = data.grimmerglen.reviewTiers || {};
+      data.grimmerglen.reviewTiers = Object.assign({}, reviewTiers, { [type]: selectedTier });
       if (!Number.isSafeInteger(data.grimmerglen.memoriesRestoredTotal) || data.grimmerglen.memoriesRestoredTotal < 0) {
         data.grimmerglen.memoriesRestoredTotal = Object.values(lifetimeStored).filter(entry => entry.found >= 3).length;
       }
@@ -1368,15 +1370,21 @@
     playMariettaDaydream('ticket', practiceTier, false, {
       saved: room ? kept[room] : null,
       room,
-      keep(daydream) {
-        const now = keptDaydreams(), place = this.room || window.GrimmerglenMaker.free(now), n = 1 + Math.max(0, ...Object.values(now).map(old => old?.n || 0));
+      destination() {
+        const now = keptDaydreams(), place = this.room || window.GrimmerglenMaker.free(now);
+        return { place, saved: now[place] };
+      },
+      keep(daydream, destination) {
+        const now = keptDaydreams(), { place, saved } = destination;
+        if (JSON.stringify(now[place]) !== JSON.stringify(saved)) return null;
+        const n = 1 + Math.max(0, ...Object.values(now).map(old => old?.n || 0));
         return practiceTier || writeGrimmerglenWeekly({ daydreams: Object.assign({}, now, { [place]: Object.assign({ n }, daydream) }) }) ? place : null;
       }
     });
   }
 
   // Each finished part of a daydream is saved as one of the memory's three steps.
-  function playMariettaDaydream(type, practiceTier = null, finale = false, maker = null, welcome = false) {
+  async function playMariettaDaydream(type, practiceTier = null, finale = false, maker = null, welcome = false) {
     if (daydreamOpen || !window.GrimmerglenDaydream?.has(type)) return Promise.resolve('failed');
     const foundNow = () => getGrimmerglenObjectsProgress()[type]?.found || 0;
     const saveStep = () => {
@@ -1388,23 +1396,28 @@
     daydreamOpen = true;
     state.clickTarget = null;
     state.moving = false;
-    updateGrimmerglenProfilePortal();
-    return window.GrimmerglenDaydream.play({
-      type, tier: practiceTier || getSelectedGrimmerglenTier(), from: practiceTier ? 0 : foundNow(), tune: grimmerglenTune, rooms: DATA.rooms,
-      booha: DATA.booha.sprite, dance: DATA.dance.booha, onStep: saveStep,
-      count: () => { const all = Object.keys(window.GrimmerglenStories.MEMORIES), progress = getGrimmerglenObjectsProgress(); return [all.filter(id => progress[id]?.found >= 3).length, all.length]; },
-      finale, maker, welcome, canMake: () => !practiceTier && mayMakeDaydreams(),
-      // A step that could not be saved is tried again here.
-      kept: () => { for (let n = 0; n < 3 && !practiceTier && !finale && !welcome && foundNow() < 3; n += 1) saveStep(); return !!practiceTier || finale || foundNow() >= 3; }
-    }).then(how => {
-      daydreamOpen = false;
-      mariettaPanelCooldown = performance.now() + POPUP_COOLDOWN_MS;
+    let how;
+    try {
       updateGrimmerglenProfilePortal();
-      startGrimmerglenMusic();
-      scheduleGrimmerglenFrame();
-      if (how === 'make') openDaydreamMaker();
-      return how;
-    });
+      how = await window.GrimmerglenDaydream.play({
+        type, tier: practiceTier || getSelectedGrimmerglenTier(), from: practiceTier ? 0 : foundNow(), tune: grimmerglenTune, rooms: DATA.rooms,
+        booha: DATA.booha.sprite, dance: DATA.dance.booha, onStep: saveStep,
+        count: () => { const all = Object.keys(window.GrimmerglenStories.MEMORIES), progress = getGrimmerglenObjectsProgress(); return [all.filter(id => progress[id]?.found >= 3).length, all.length]; },
+        finale, maker, welcome, canMake: () => !practiceTier && mayMakeDaydreams(),
+        // A step that could not be saved is tried again here.
+        kept: () => { for (let n = 0; n < 3 && !practiceTier && !finale && !welcome && foundNow() < 3; n += 1) saveStep(); return !!practiceTier || finale || foundNow() >= 3; }
+      });
+    } catch (error) {
+      console.error('[grimmerglen] daydream failed:', error);
+      how = 'failed';
+    }
+    daydreamOpen = false;
+    mariettaPanelCooldown = performance.now() + POPUP_COOLDOWN_MS;
+    updateGrimmerglenProfilePortal();
+    startGrimmerglenMusic();
+    scheduleGrimmerglenFrame();
+    if (how === 'make') openDaydreamMaker();
+    return how;
   }
 
   function openMariettaPanel() {

@@ -4,7 +4,7 @@
    (maker/<who>-<did>.mp3 and maker/where-<place>.mp3), so all 1,260 daydreams can be heard.
    Starter sees the word and types it. Case sees "fly" and types "flew". Deep sees Japanese and types that, and "in the library".
      GrimmerglenMaker.run(K, t, o)   the play; K: what js/grimmerglen-daydream.js lends it
-                       o: { room, saved: { w, d, p } to see one again, keep({ w, d, p }) -> the bubble's room, or null if it was not saved }
+                       o: { room, saved: { w, d, p } to see one again, destination() -> proposed bubble and saved dream, keep({ w, d, p }, destination) -> the bubble's room or null }
      .bubble(stage, room or null, saved, tap)   the bubble in the garden
      .ROOMS   .free(kept) -> the bubble for a new one   .text({ w, d, p }) */
 (function (root) {
@@ -55,7 +55,14 @@
     const float = (txt, x, y, size = 1) => { const e = document.createElement('span'); e.className = 'mk-up'; e.textContent = txt; e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.fontSize = size * Math.max(26, K.sp.s ? K.sp.s.offsetHeight * .13 : 30) + 'px'; el.appendChild(e); setTimeout(() => e.remove(), 1700); };
     const tear = (x, y, side) => { const e = document.createElement('span'), far = side * (30 + Math.random() * 50); e.className = 'mk-tear'; e.style.left = x + 'px'; e.style.top = y + 'px'; el.appendChild(e); if (e.animate) e.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: `translate(${far * .5}px,-24px)`, opacity: 1, offset: .25 }, { transform: `translate(${far}px,${innerHeight * .28}px)`, opacity: .9 }], { duration: 900, easing: 'ease-in', fill: 'forwards' }); setTimeout(() => e.remove(), 900); };
     const travel = (way, ms, easing = 'ease-in-out') => { const e = K.sp.s; if (!e || !e.animate) return wait(ms); return e.animate(way.map(([x, y]) => ({ transform: `translate(${x}vw,${y * .8}vh)` })), { duration: ms, easing }).finished.catch(() => {}); };
-    const act = async (s, quiet) => { if (!K.sp.s) return; await ACT[s.d]({ K, w: s.w, thing: s.p && ['pillow', 'backpack', 'book', 'bear', 'cup', 'ball'].includes(WHERE[s.p][3]) ? WHERE[s.p][3] : s.hide, float, tear, travel, quiet, play: quiet ? quietly : (n, v) => Sound.play(n, v) }); if (K.sp.s) { K.pose('s', still(s.w)); } };
+    const act = async (s, quiet) => { if (!K.sp.s) return; if (K.calm) {
+      const picture = s.d === 'slept' && s.w === 'chillicothe' ? 'chilliSleep' : s.d === 'cried' && s.w === 'marietta' ? 'm5' : s.d === 'laughed' && s.w === 'marietta' ? 'm3' : step(s.w, 0);
+      K.pose('s', picture);
+      const sprite = K.sp.s.querySelector('img');
+      const transforms = { slept: s.w === 'chillicothe' ? 'scale(.7)' : 'rotate(75deg)', jumped: 'translateY(-20%)', flew: 'translateY(-35%)', hid: 'scale(.5)', grew: 'scale(1.15)' };
+      sprite.style.transform = transforms[s.d] || '';
+      await wait(700); sprite.style.transform = ''; K.pose('s', still(s.w)); return;
+    } await ACT[s.d]({ K, w: s.w, thing: s.p && ['pillow', 'backpack', 'book', 'bear', 'cup', 'ball'].includes(WHERE[s.p][3]) ? WHERE[s.p][3] : s.hide, float, tear, travel, quiet, play: quiet ? quietly : (n, v) => Sound.play(n, v) }); if (K.sp.s) { K.pose('s', still(s.w)); } };
     const watchers = w => { if (w !== 'marietta') { K.put('m', 'm1', 1, .74); K.breathe('m'); } else if (K.sp.m) K.drop('m'); if (w !== 'booha') { K.put('b', 'booha', 84, .36); K.breathe('b'); } else if (K.sp.b) K.drop('b'); };
     const star = w => { const e = K.put('s', still(w), 42, WHO[w][1]); e.style.zIndex = 2; return e; };
     /* The sentence as far as it goes: [words, how], how: 'done', 'gap', or { typed, ghost } */
@@ -82,11 +89,17 @@
     async function show(s, again) {
       K.busy(true); K.keysOn(false); $('cap').classList.remove('on'); K.place('room_' + s.p, !!again); if (!again) K.glow(2); K.fit(); Sound.play('appear', .8); K.spark(innerWidth / 2, innerHeight / 2, 80, 3); await live(wait(900), t);
       const a = Sound.say(`maker/${s.w}-${s.d}`), b = Sound.say(`maker/where-${s.p}`), first = 2, words = text(s).split(' '), rest = words.length - first; K.show(text(s), words.map((_, i) => (i < first ? i * a.sec * .42 : a.sec + .14 + (i - first) * b.sec / rest * .8)), a.sec + b.sec + .3);
-      const sad = s.d === 'cried'; if (K.sp.m) K.face(sad ? 5 : 1); rain(WHERE[s.p][3]); const moving = act(s); await live(a.done, t); await live(b.done, t); await live(moving, t); K.busy(false);
+      const sad = s.d === 'cried'; if (K.sp.m) K.face(sad ? 5 : 1); if (!K.calm) rain(WHERE[s.p][3]); const moving = act(s); await live(a.done, t); await live(b.done, t); await live(moving, t); K.busy(false);
     }
     const rain = img => { const late = K.shuffle([0, 1, 2, 3, 4, 5, 6]); for (let i = 0; i < 7; i++) { const e = document.createElement('img'); e.className = 'mk-rain'; e.alt = ''; e.src = K.pic(img); e.style.left = 4 + i * 13.5 + Math.random() * 6 + '%'; $('stage').prepend(e); const turn = (i % 2 ? 1 : -1) * (90 + Math.random() * 160); if (e.animate) e.animate([{ transform: 'translateY(-20vh) rotate(0deg)', opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 1, offset: .8 }, { transform: `translateY(92vh) rotate(${turn}deg)`, opacity: 0 }], { duration: 4200 + i * 260, delay: late[i] * 260, easing: 'ease-in-out', fill: 'both' }); setTimeout(() => e.remove(), 8000); } };
     /* While the card waits, the daydream goes on without a sound. The card lies below it. */
-    const ask = async (s, en, ja, buttons) => { let on = true; (async () => { while (on && t === K.turn()) { await wait(700); if (on) await act(s, true); } })().catch(() => {}); const how = await live(K.card(en, ja, buttons), t); on = false; return how; };
+    let playing = Promise.resolve();               // the last movement ends by itself; a new friend waits for it, the buttons don't
+    const ask = async (s, en, ja, buttons) => {
+      let on = true;
+      playing = (async () => { while (on && t === K.turn()) { await wait(700); if (on && t === K.turn()) await act(s, true); } })().catch(() => {});
+      try { return await live(K.card(en, ja, buttons), t); }
+      finally { on = false; }
+    };
 
     if (o.saved && good(o.saved)) {
       const s = o.saved; watchers(s.w); star(s.w); await more(s); await show(s, true); K.face(s.d === 'cried' ? 4 : 3); await live(Sound.say('see').done, t);
@@ -103,12 +116,12 @@
       K.drop('b'); await K.tell('make-who', t, { face: 2 }); K.small('だれの ひるゆめに する？'); K.face(1);
       s.w = await live(pick('nine', Object.keys(WHO).map(w => [w, still(w), WHO[w][0], w === 'marietta' ? 'わたし（Marietta）' : ''])), t); const name = WHO[s.w][0];
       if (s.w !== 'booha' && s.w !== 'marietta') [s.w + 'A', s.w + 'B'].forEach(n => K.need(n).catch(() => {})); if (s.w === 'chillicothe') K.need('chilliSleep').catch(() => {});
-      watchers(s.w); star(s.w); K.birth('s'); K.glow(.45, .5, .55); Sound.play('appear', .7); line([[name, 'done'], ['', 'gap'], ['', 'gap']], ''); await live(wait(900), t);
+      await live(playing, t); watchers(s.w); star(s.w); K.birth('s'); K.glow(.45, .5, .55); Sound.play('appear', .7); line([[name, 'done'], ['', 'gap'], ['', 'gap']], ''); await live(wait(900), t);
       /* did what */
       await live(Sound.say('make-did').done, t); line([[name, 'done'], ['', 'gap'], ['', 'gap']], 'なにを した？ ひとつ えらんでね。');
       const chosen = await live(new Promise(ok => { const box = $('words'); box.innerHTML = ''; box.classList.add('low', 'verbs'); K.shuffle(Object.keys(DID)).forEach(d => { const [base, ja, past] = DID[d], b = document.createElement('button'); b.type = 'button'; b.className = 'tile'; b.dataset.d = d; if (level !== 'deep') b.append(level === 'starter' ? d : base); const sm = document.createElement('small'); sm.lang = 'ja'; sm.textContent = level === 'starter' ? past : ja; b.append(sm); b.onclick = () => { if (Sound.talking() || !box.classList.contains('verbs')) return; Sound.play('tap', .6); box.innerHTML = ''; box.classList.remove('low', 'verbs'); ok(d); }; box.appendChild(b); }); K.fit(); }), t);
       const base = DID[chosen][0], past = DID[chosen][2];
-      s.d = await typing({ want: chosen, see: level === 'starter', take: w => (DID[w] ? w : null), half: w => Object.values(DID).some(d => d[0] !== w && d[0].startsWith(w) && DID[w]), ja: level === 'starter' ? 'うすい もじを タイプしてね。' : `「${past}」を えいごで。もう おわった ことだよ。`, draw: (h, ja) => line([[name, 'done'], [chosen, h], ['', 'gap']], ja),
+      s.d = await typing({ want: chosen, see: level === 'starter', half: w => Object.values(DID).some(d => d[0] !== w && d[0].startsWith(w) && DID[w]), ja: level === 'starter' ? 'うすい もじを タイプしてね。' : `「${past}」を えいごで。もう おわった ことだよ。`, draw: (h, ja) => line([[name, 'done'], [chosen, h], ['', 'gap']], ja),
         why: w => (w === base ? ['close', `「${base}」は これからの こと。おわった ことは、かたちが かわるよ。`] : DID[chosen][3].includes(w) || w === base + 'ed' || w === base + 'd' ? ['close', 'おしい！ この ことばは、とくべつな かたちに かわるよ。'] : [K.near(w, chosen) <= 2 ? 'close' : 'petals', `「${past}」を えいごで。`]) });
       line([[name, 'done'], [s.d, 'done'], ['', 'gap']], ''); K.keysOn(false); await live(Sound.fetch(`maker/${s.w}-${s.d}`), t); K.glow(.75); K.face(s.d === 'cried' ? 5 : 4); { const v = Sound.say(`maker/${s.w}-${s.d}`), a = act(s); await live(v.done, t); await live(a, t); } K.face(1);
       /* where */
@@ -122,11 +135,17 @@
         if (own) await live(Sound.say('also').done, t);
       }
       await show(s); K.face(3); if (K.sp.b) K.hop('b', 2, 14); await K.tell('see', t, { quiet: true, face: s.d === 'cried' ? 4 : 3 });
-      const how = await ask(s, text(s), 'あなたの ひるゆめが できたよ！', [['keep', 'Keep it!', 'とっておく'], ['new', 'Make another', 'べつのを つくる'], ['back', 'Back', 'もどる']]);
+      let how, destination;
+      for (;;) {                                   // "Keep old one" leads back to the card: the new daydream is not lost by one tap
+        how = await ask(s, text(s), 'あなたの ひるゆめが できたよ！', [['keep', 'Keep it!', 'とっておく'], ['new', 'Make another', 'べつのを つくる'], ['back', 'Back', 'もどる']]);
+        if (how !== 'keep') break;
+        destination = o.destination(); if (!good(destination.saved)) break;
+        if (await live(K.card('Replace this saved daydream? ' + text(destination.saved), 'この ひるゆめを あたらしいものに かえる？', [['replace', 'Replace it', 'かえる'], ['back', 'Keep old one', 'そのまま']]), t) === 'replace') break;
+      }
       if (how === 'back') return 'done'; if (how === 'new') continue;
       /* kept: it goes into a bubble, and the bubble flies to the garden */
-      K.busy(true); const room = o.keep({ w: s.w, d: s.d, p: s.p }), size = Math.min(innerWidth, innerHeight) * .5, b = K.bubble('p_' + s.p, size, innerWidth * .5, innerHeight * .5), me = document.createElement('img'); me.className = 'me'; me.alt = ''; me.src = K.pic(step(s.w, 0)); b.appendChild(me); K.drop('s'); Sound.play('appear', .8); if (K.sp.m) K.face(4);
-      await K.tell('make-keep', t, { face: 4 }); Sound.play('step', .7); if (b.animate) await live(b.animate([{ translate: '0 0', scale: '1' }, { translate: '10vw -100vh', scale: '.4' }], { duration: 1500, easing: 'ease-in', fill: 'forwards' }).finished, t); b.remove(); K.busy(false);
+      K.busy(true); const room = o.keep({ w: s.w, d: s.d, p: s.p }, destination), size = Math.min(innerWidth, innerHeight) * .5, b = K.bubble('p_' + s.p, size, innerWidth * .5, innerHeight * .5), me = document.createElement('img'); me.className = 'me'; me.alt = ''; me.src = K.pic(step(s.w, 0)); b.appendChild(me); K.drop('s'); Sound.play('appear', .8); if (K.sp.m) K.face(4);
+      await K.tell('make-keep', t, { face: 4 }); Sound.play('step', .7); if (!K.calm && b.animate) await live(b.animate([{ translate: '0 0', scale: '1' }, { translate: '10vw -100vh', scale: '.4' }], { duration: 1500, easing: 'ease-in', fill: 'forwards' }).finished, t); b.remove(); K.busy(false);
       const [en, ja] = room ? [`Your daydream is floating ${WHERE[room.slice(-2)][0]}.`, `ひるゆめは「${WHERE[room.slice(-2)][1]}」に うかんでいるよ。みに いってね！`] : ['Your daydream floated away.', 'きろく できなかったよ。もういちど ためしてね。'];
       if (await live(K.card(en, ja, [['back', 'Back to the garden', 'もどる'], ['new', 'Make another', 'べつのを つくる']]), t) === 'back') return 'done';
       o.room = null;
