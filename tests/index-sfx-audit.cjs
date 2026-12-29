@@ -31,7 +31,7 @@ assert(verify.includes('tests/index-sfx-audit.cjs'), 'verify.sh must run the 22D
 
 // Audio Pass 1: one shared engine. utsu-sfx.js uses js/booha-sfx.js's
 // context (tap re-unlock after iPad interruptions) on every page that loads it.
-for (const page of ['index.html', 'grimmerglen.html', 'adventure-profile.html', 'karasuki.html', 'utsuroba.html', 'muenba.html']) {
+for (const page of ['index.html', 'grimmerglen.html', 'karasuki.html', 'utsuroba.html', 'muenba.html']) {
   const html = fs.readFileSync(path.join(root, page), 'utf8');
   const engine = html.indexOf('<script src="js/booha-sfx.js"></script>');
   assert(engine > -1 && engine < html.indexOf('<script src="js/utsu-sfx.js"></script>'), `${page} must load booha-sfx.js before utsu-sfx.js`);
@@ -161,11 +161,7 @@ for (const g of ['vocab-speed.js', 'sentence-speed.js']) {
   const menu = fs.readFileSync(path.join(root, 'js', 'menu-core.js'), 'utf8');
   assert(menu.includes("kind === 'nope'") && /classList\.add\('nope'\);\n\s*cue\('nope'\);/.test(menu), 'locked menu tiles bonk');
   const portals = fs.readFileSync(path.join(root, 'js', 'ui', 'world-portals.js'), 'utf8');
-  assert(portals.includes("closest('a[id^=\"pnet-\"]')") && /if \(!whoosh\(\)\) return;\s*e\.preventDefault\(\);/.test(portals), 'open portals whoosh and wait a beat; with no audio the link works as before');
-  for (const page of ['profile.html', 'adventure-profile.html', 'grimmerglen-profile.html', 'muenba-profile.html', 'utsuroba-profile.html']) {
-    const html = fs.readFileSync(path.join(root, page), 'utf8');
-    assert(/js\/booha-sfx\.js/.test(html) && html.search(/js\/booha-sfx\.js/) < html.search(/js\/ui\/world-portals\.js/), `${page} loads booha-sfx.js before world-portals.js`);
-  }
+  assert(!/createOscillator|createBufferSource|BoohaSFX/.test(portals), 'world links on the profile pages are silent: those pages are open in class');
 }
 
 // Audio Pass 6: small UI sounds on the quiet pages.
@@ -180,7 +176,6 @@ for (const g of ['vocab-speed.js', 'sentence-speed.js']) {
   ['select', 'back', 'open', 'close', 'next', 'prev', 'flip', 'tick', 'untick', 'equip'].forEach(n =>
     assert(sb.window.BoohaTapSfx.names.includes(n), `tap sound "${n}" exists`));
   const pages = {
-    'profile.html': '<script src="./js/ui/tap-sfx.js"></script>',
     'adventure-profile.html': '<script src="js/ui/tap-sfx.js"></script>',
     'homework.html': '<script src="./js/ui/tap-sfx.js"></script>',
     'study-deck.html': '<script src="/the-booha-adventure/js/ui/tap-sfx.js"></script>',
@@ -193,12 +188,6 @@ for (const g of ['vocab-speed.js', 'sentence-speed.js']) {
   assert(deck.includes("if (!playLocked) tapSfx('flip');"), 'a card flip stays quiet while its word plays');
   const stream = fs.readFileSync(path.join(root, 'js', 'stream-core.js'), 'utf8');
   assert(!stream.includes('tapSfx'), 'stream (listening) mode stays free of UI sounds');
-  const calls = { 'js/ui/adventure-collection.js': ["tapSfx('open')", "tapSfx('close')"], 'js/ui/adventure-game.js': ["tapSfx('equip')", "tapSfx('open')"],
-    'js/ui/adventure-log.js': ["tapSfx('prev')", "tapSfx('next')"], 'js/ui/profile-game.js': ["tapSfx('select')", "tapSfx('close')"] };
-  for (const [file, list] of Object.entries(calls)) {
-    const src = fs.readFileSync(path.join(root, file), 'utf8');
-    list.forEach(c => assert(src.includes(c), `${file} plays ${c}`));
-  }
 }
 
 // Cooldowns: no new UI sound can be smashed into a barrage.
@@ -225,9 +214,6 @@ for (const g of ['vocab-speed.js', 'sentence-speed.js']) {
   assert(/if \(now < \(cueFreeAt\[kind\] \|\| 0\)\) return;\s*cueFreeAt\[kind\] = now \+ \(CUE_LENGTH_MS\[kind\] \|\| 300\) \+ CUE_BREATH_MS;/.test(menu), 'a menu cue (locked bonk, toggles) cannot restart until it has finished playing, plus a breath');
   assert(Number((menu.match(/var CUE_BREATH_MS = (\d+);/) || [])[1]) >= 200, 'the breath after a menu cue is noticeable');
   assert(!/Booha is angry/.test(menu), 'angry Booha is only for the games; menus stay fun');
-  const portals = fs.readFileSync(path.join(root, 'js', 'ui', 'world-portals.js'), 'utf8');
-  assert(/now - bonkAt < BONK_COOLDOWN_MS/.test(portals), 'locked portal bonk has a cooldown');
-  assert(/if \(leaving\) \{ e\.preventDefault\(\); return; \}/.test(portals), 'a leaving portal ignores further taps');
 }
 
 console.log('Index 22D SFX audit passed: shared WebAudio is audibly boosted, capped, and varied across hub controls.');

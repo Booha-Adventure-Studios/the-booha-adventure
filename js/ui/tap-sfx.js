@@ -1,6 +1,8 @@
 /* ══════════════════════════════════════════════════════════════
    tap-sfx.js  —  Small UI sounds for the quiet pages (Audio Pass 6)
-   Profile pages, the study deck and homework call these by name:
+   The study deck and homework call these by name. Profile pages stay quiet in
+   class: the Adventure page plays only 'equip', once a day.
+
 
      BoohaTapSfx.play('select')   a bright two-note pop (pick a card / tab)
                       'back'      the same, falling

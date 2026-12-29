@@ -85,4 +85,12 @@ assert.strictEqual(shows, 3, 'and tomorrow it plays again');
 assert(!/yesterday|2026-12-29/.test(b.store[day().KEY]), 'old days are not kept');
 assert(!/save|Save\(/.test(read('js/ui/sound-day.js').replace(/\/\*[\s\S]*?\*\//g, '')), 'nothing goes in the save');
 
-console.log('PASS quiet taps: four worlds, one show a day each');
+// ── The Log and the Adventure page ─────────────────────────────────────
+for (const file of ['profile-game', 'adventure-log', 'adventure-collection', 'karasuki-binder', 'world-portals'])
+  assert(!/tapSfx|TapSfx|UtsuSfx|createOscillator|SFX/.test(read(`js/ui/${file}.js`)), `${file}: taps are silent`);
+const closet = read('js/ui/adventure-game.js'), adventure = read('adventure-profile.html');
+assert.deepStrictEqual(Array.from(closet.matchAll(/taps\.play\('(\w+)'\)/g), m => m[1]), ['equip'], 'the closet has one sound');
+assert(/!day\.heard\('skin'\) && taps\.play\('equip'\)\) day\.mark\('skin'\)/.test(closet), 'once a day, and not used up in silence');
+assert(adventure.indexOf('js/ui/sound-day.js') > 0 && !adventure.includes('utsu-sfx.js') && !read('profile.html').includes('tap-sfx.js'), 'pages load only the sounds they use');
+
+console.log('PASS quiet taps: four worlds, one show a day each; Log and Adventure silent');

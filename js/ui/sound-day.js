@@ -1,6 +1,6 @@
 /* ============================================================
    Sound is a once-a-day treat
-   js/ui/sound-day.js   (every world's profile page)
+   js/ui/sound-day.js   (every profile page)
 
    These pages are open in class, so taps are for the eyes. Sound has to be
    earned, or it is the day's first visit. This file keeps that one rule:

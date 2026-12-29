@@ -220,7 +220,6 @@ const BoohaKarasukiBinder = (() => {
     const btn = el.querySelector('.kb-flip-btn');
     btn.setAttribute('aria-pressed', String(zoom.back));
     btn.setAttribute('aria-label', zoom.back ? 'Flip to the front' : 'Flip to the back');
-    try { if (window.UtsuSfx && typeof window.UtsuSfx.cardFlip === 'function') window.UtsuSfx.cardFlip(); } catch (_) {}
   }
 
   function still() {

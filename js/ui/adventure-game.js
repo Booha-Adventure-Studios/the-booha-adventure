@@ -234,7 +234,7 @@ const BoohaAdventureGame = (() => {
     host.querySelectorAll('[data-equip]').forEach(btn => {
       btn.addEventListener('click', () => {
         try {
-          if (window.BoohaSkins && BoohaSkins.equip(btn.getAttribute('data-equip'))) { tapSfx('equip'); render(); }
+          if (window.BoohaSkins && BoohaSkins.equip(btn.getAttribute('data-equip'))) { render(); dressed(host); }
         } catch (e) { console.warn('[AdventureGame] equip failed:', e); }
       });
     });
@@ -306,17 +306,33 @@ const BoohaAdventureGame = (() => {
     }
   }
 
+  /* New clothes: a burst of stars every time. The sparkle sound is a treat for
+     the day's first change only (js/ui/sound-day.js), so swapping back and
+     forth stays quiet in class. */
+  function dressed(host) {
+    const day = window.BoohaSoundDay, taps = window.BoohaTapSfx;
+    if (day && taps && !day.heard('skin') && taps.play('equip')) day.mark('skin');
+    const button = host.querySelector('.closet-tag.wearing') || host;
+    if (!button.animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    const box = button.getBoundingClientRect();
+    button.animate([{ transform: 'none' }, { transform: 'scale(1.06) rotate(-1deg)' }, { transform: 'none' }], { duration: 420, easing: 'ease-out' });
+    for (let i = 0; i < 14; i++) {
+      const star = document.createElement('i'), turn = i / 14 * Math.PI * 2, far = 60 + (i % 3) * 26;
+      star.textContent = '★✦♥'[i % 3];
+      star.setAttribute('aria-hidden', 'true');
+      star.style.cssText = `position:fixed;z-index:9999;pointer-events:none;font-style:normal;font-size:20px;color:${['#ffd77a', '#ff9ecb', '#8fe3ff'][i % 3]};left:${box.left + box.width / 2}px;top:${box.top + box.height / 2}px`;
+      document.body.appendChild(star);
+      star.animate([{ transform: 'translate(-50%,-50%) scale(.3)', opacity: 1 }, { transform: `translate(${Math.cos(turn) * far}px,${Math.sin(turn) * far}px) rotate(${far * 2}deg) scale(1.2)`, opacity: 0 }], { duration: 800 + (i % 4) * 90, easing: 'ease-out' }).onfinish = () => star.remove();
+    }
+  }
+
   /* Look closer: an oddity opens big, with everything about it, so it can be
      admired and read. Tap the picture in the cabinet; close with ✕, the
      backdrop or Escape. */
   let lookEl = null, lookReturn = null;
-  function tapSfx(name) {   // Audio Pass 6: light UI sounds (js/ui/tap-sfx.js)
-    try { var T = typeof window !== 'undefined' && window.BoohaTapSfx; if (T) T.play(name); } catch (_) {}
-  }
 
   function closeOddityLook() {
     if (!lookEl || lookEl.hidden) return;
-    tapSfx('close');
     lookEl.classList.remove('open');
     setTimeout(() => { lookEl.hidden = true; }, 220);
     document.documentElement.classList.remove('oddity-look-on');
@@ -326,7 +342,6 @@ const BoohaAdventureGame = (() => {
     const system = window.BoohaCollectibleSystem;
     const item = (system && system.getAll ? system.getAll() : []).find(x => x.id === id && x.found);
     if (!item) return;
-    tapSfx('open');
     if (!lookEl) {
       lookEl = document.createElement('div');
       lookEl.className = 'oddity-look';

@@ -95,13 +95,11 @@ assert.match(fn('onKey'), /e\.key === 'i' \|\| e\.key === 'I'/);
 const flip = fn('flip');
 assert.match(flip, /setAttribute\('aria-pressed', String\(zoom\.back\)\)/);
 assert.match(flip, /\.kb-front'\)\.setAttribute\('aria-hidden', String\(zoom\.back\)\)/, 'screen readers hear only the visible side');
-assert.match(flip, /UtsuSfx\.cardFlip\(\)/, 'flip sound');
+assert.doesNotMatch(flip, /Sfx/, 'flipping is silent: profile pages are open in class');
 assert.match(fn('onKey'), /e\.key === 'f' \|\| e\.key === 'F'/);
 assert.match(b, /#kb-zoom \.kb-side\{position:absolute;left:0;top:0;backface-visibility:hidden;-webkit-backface-visibility:hidden\}/);
 assert.match(b, /#kb-zoom \.kb-side\.kb-front\{transform:rotateY\(0deg\)\}/, 'explicit 3D planes on both sides');
 const shelf = b.slice(b.indexOf('function render()'), b.indexOf('/* ── zoom'));
 assert.ok(!/KarasukiCardFace\.back|kb-flip/.test(shelf), 'the shelf always shows faces');
-assert.ok(scripts.indexOf('js/utsu-sfx.js') >= 0 && scripts.indexOf('js/utsu-sfx.js') < scripts.indexOf('js/ui/karasuki-binder.js'), 'sounds load before the binder');
-assert.match(read('js/utsu-sfx.js'), /cardFlip: function/);
 
 console.log('Karasuki binder audit passed.');
