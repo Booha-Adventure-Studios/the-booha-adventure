@@ -639,14 +639,8 @@ const BoohaAdventureLog = (() => {
       };
 
       const games = gamesFor(curr);
-      let playerName = 'PLAYER';
-      try {
-        const raw = localStorage.getItem('booha_first_name') || '';
-        if (raw) playerName = raw.trim().slice(0, 12).toUpperCase();
-      } catch (_) {}
-
-      const title = document.getElementById('alog-title');
-      if (title) title.textContent = `${playerName}のぼうけんログ`;
+      const playerName = titleName();
+      renderTitle();
 
       const paint = (c) => {
         try {
@@ -694,6 +688,34 @@ const BoohaAdventureLog = (() => {
     }
   }
 
+  function titleName() {
+    let name = 'PLAYER';
+    try {
+      const raw = localStorage.getItem('booha_first_name') || '';
+      if (raw) name = raw.trim().slice(0, 12).toUpperCase();
+    } catch (_) {}
+    return name;
+  }
+
+  // On a phone the title takes two lines, and it may only break after the の
+  // (<wbr> with word-break: keep-all). A long name shrinks just enough to stay in one piece.
+  function renderTitle() {
+    const title = document.getElementById('alog-title');
+    if (!title) return;
+    const who = `${titleName()}の`;
+    title.textContent = `${who}ぼうけんログ`;
+    if (!title.style || !title.parentElement || !title.append) return;
+    title.style.fontSize = '';
+    title.style.whiteSpace = 'nowrap';
+    title.textContent = who;
+    // scrollWidth, because the daily show may be tilting the title just now
+    const box = getComputedStyle(title.parentElement);
+    const room = title.parentElement.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight), wide = title.scrollWidth;
+    if (room > 0 && wide > room) title.style.fontSize = `${Math.floor(parseFloat(getComputedStyle(title).fontSize) * room / wide * 0.98)}px`;
+    title.style.whiteSpace = '';
+    title.append(document.createElement('wbr'), 'ぼうけんログ');
+  }
+
 // Boot after BoohaAdventure, whose identity gate guarantees booha_userid is
   // present — otherwise BoohaDayRecord reads the legacy save, not the student's.
   showWeeklyLoading(document.getElementById('alog-week'));
@@ -704,6 +726,10 @@ const BoohaAdventureLog = (() => {
     document.addEventListener('booha:ready', init, { once: true });
   }
   document.addEventListener('booha:dayRecorded', init);
+  // The title fits itself to the screen, and again once its own lettering has loaded.
+  const refit = () => { if (window.BOOHA_READY) renderTitle(); };
+  if (window.addEventListener) window.addEventListener('resize', refit);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
 
   return { init, _test: { inferCurriculum, weekStatus, streak, fmtMs, recentFullWeekAverage, dcEventsByDay, dcDetailLines, calendarEarliest } };
 })();
