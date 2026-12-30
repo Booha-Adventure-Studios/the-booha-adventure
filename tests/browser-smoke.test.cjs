@@ -137,6 +137,34 @@ function waitForLine(child, pattern, label, timeoutMs = 10000) {
   });
 }
 
+// Chrome writes the actual bound port here when --remote-debugging-port=0.
+// This avoids racing its stderr startup announcement or reserving a port
+// that another process could claim before Chrome binds it.
+async function waitForDebugPort(chrome, profileDir, timeoutMs = 45000) {
+  const portFile = path.join(profileDir, 'DevToolsActivePort');
+  const deadline = Date.now() + timeoutMs;
+  let output = '';
+  const onData = chunk => { output = (output + String(chunk)).slice(-12000); };
+  chrome.stderr.on('data', onData);
+  try {
+    while (Date.now() < deadline) {
+      if (chrome.exitCode !== null || chrome.signalCode !== null) {
+        throw new Error(`Headless Chrome exited before its DevTools port was ready (${chrome.exitCode ?? chrome.signalCode})\n${output}`);
+      }
+      try {
+        const port = Number(fs.readFileSync(portFile, 'utf8').split('\n')[0]);
+        if (Number.isInteger(port) && port > 0 && port <= 65535) return port;
+      } catch (error) {
+        if (error.code !== 'ENOENT') throw error;
+      }
+      await sleep(100);
+    }
+    throw new Error(`Timed out waiting for headless Chrome's DevTools port\n${output}`);
+  } finally {
+    chrome.stderr.removeListener('data', onData);
+  }
+}
+
 async function waitForJson(url, predicate, label, timeoutMs = 10000) {
   const deadline = Date.now() + timeoutMs;
   let lastError = null;
@@ -329,10 +357,58 @@ async function devUnlockCheck(client, baseUrl) {
   console.log('Browser smoke passed: DEV switches survive navigation to all five arcade games, Akiya and three output worlds, and the return to Karasuki.');
 }
 
+// Verify the real seasonal images decode in the shared restore screen, and
+// the Maze's portrait prompt follows the phone orientation in the browser.
+async function transitionCheck(client, baseUrl) {
+  const worlds = [
+    ['index.html', '#hubScene', 'hub'],
+    ['maze.html', '#mazeScene', 'maze'],
+    ['karasuki.html?from=maze', '#karasuki-app', 'karasuki'],
+    ['millersburg.html', '#mb-loading', 'millersburg'],
+    ['utsuroba.html?from=karasuki&dev=1', '#utsuroba-app', 'utsuroba'],
+    ['muenba.html?from=karasuki&dev=1', '#muenba-app', 'muenba'],
+    ['grimmerglen.html?from=karasuki&dev=1', '#grimmerglen-app', 'grimmerglen'],
+    ['akiya.html', '#ak-title', 'akiya'],
+    ['happy_house.html', '#hh-app', 'happy-house'],
+    ['talk-time-house.html', '#th-canvas', 'talk-time-house'],
+  ];
+  for (const [file, selector, picture] of worlds) {
+    const path = `/${file}${file.includes('?') ? '&' : '?'}intro-season=winter`;
+    await waitForRoute(client, { name: `Transition ${picture}`, path, selector }, baseUrl);
+    const state = await evaluate(client, `(async () => {
+      BoohaWait.hold('sync');
+      const img = document.querySelector('#booha-wait .bs-pic');
+      await img.decode();
+      const state = { src: img.getAttribute('src'), loaded: img.naturalWidth > 0,
+        status: document.querySelector('#booha-wait .bs-note').textContent,
+        artIsScene: !document.querySelector('#booha-wait .bs-who svg') };
+      BoohaWait.release('sync');
+      return state;
+    })()`);
+    assert.ok(state.src.endsWith(`/assets/intro/winter/${picture}.webp`), `${picture}: seasonal restore image ${state.src}`);
+    assert.ok(state.loaded && state.status.includes('Restoring your adventure') && state.artIsScene, `${picture}: visible world art and restore status`);
+  }
+
+  await waitForRoute(client, { name: 'Maze portrait prompt', path: '/maze.html?intro-season=christmas', selector: '#mazeScene' }, baseUrl);
+  await client.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await sleep(1000);
+  const portrait = await evaluate(client, `(async () => {
+    const el = document.getElementById('rotateOverlay');
+    const img = el.querySelector('.bs-pic');
+    await img.decode();
+    return { visible: getComputedStyle(el).display !== 'none', src: img.getAttribute('src'), prompt: el.querySelector('.bs-big').textContent };
+  })()`);
+  assert.ok(portrait.visible && portrait.src.endsWith('/assets/intro/christmas/maze.webp') && portrait.prompt === 'Turn me!', 'Maze portrait: seasonal scene and rotation instruction');
+  await client.send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 1, mobile: true });
+  await sleep(700);
+  assert.strictEqual(await evaluate(client, `getComputedStyle(document.getElementById('rotateOverlay')).display`), 'none', 'Maze landscape: prompt clears');
+  await client.send('Emulation.clearDeviceMetricsOverride');
+  console.log('Browser smoke passed: seasonal restore artwork decodes in ten destinations, and the Maze portrait prompt clears when rotated.');
+}
+
 async function main() {
   const chromePath = findChrome();
   const serverPort = await freePort();
-  const chromePort = await freePort();
   const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), 'booha-browser-smoke-'));
   const server = spawn(process.execPath, [SERVER], {
     cwd: ROOT,
@@ -347,7 +423,7 @@ async function main() {
     '--no-default-browser-check',
     '--disable-background-networking',
     '--disable-dev-shm-usage',
-    `--remote-debugging-port=${chromePort}`,
+    '--remote-debugging-port=0',
     `--user-data-dir=${profileDir}`,
     '--window-size=1280,900',
     'about:blank',
@@ -355,17 +431,19 @@ async function main() {
 
   let client;
   try {
-    await waitForLine(server, /Booha preview:/, 'preview server');
-    await waitForLine(chrome, /DevTools listening on (ws:\/\/[^\s]+)/, 'headless Chrome');
+    const [, chromePort] = await Promise.all([
+      waitForLine(server, /Booha preview:/, 'preview server'),
+      waitForDebugPort(chrome, profileDir),
+    ]);
     const version = await waitForJson(
       `http://127.0.0.1:${chromePort}/json/version`,
       value => !!value.webSocketDebuggerUrl,
-      'Chrome DevTools endpoint'
+      'Chrome DevTools endpoint', 30000
     );
     const page = await waitForJson(
       `http://127.0.0.1:${chromePort}/json/list`,
       list => list.some(item => item.type === 'page' && item.webSocketDebuggerUrl),
-      'Chrome page target'
+      'Chrome page target', 30000
     );
     const pageTarget = page.find(item => item.type === 'page' && item.webSocketDebuggerUrl);
     client = await connectWebSocket(pageTarget.webSocketDebuggerUrl || version.webSocketDebuggerUrl);
@@ -400,6 +478,7 @@ async function main() {
     }
     console.log('Browser smoke passed: hub, Maze, Karasuki, Adventure Log and a game rendered for preview-student with no console errors; Booha is angry works on the game page.');
     await devUnlockCheck(client, baseUrl);
+    await transitionCheck(client, baseUrl);
   } finally {
     client?.close();
     await Promise.all([stopProcess(chrome), stopProcess(server)]);

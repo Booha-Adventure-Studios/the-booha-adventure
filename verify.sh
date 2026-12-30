@@ -113,7 +113,8 @@ fi
 
 # ── 5. No leading-slash asset paths (GitHub Pages trap) ──────
 echo "[5/36] Leading-slash paths"
-ls_hits=$(grep -rnE 'src="/[^/t]|href="/[^/t]' --include="*.html" . 2>/dev/null \
+ls_hits=$(git ls-files --cached --others --exclude-standard -z -- '*.html' \
+          | xargs -0 grep -nHE 'src="/[^/t]|href="/[^/t]' 2>/dev/null \
           | grep -v '/the-booha-adventure/' | head -5)
 if [ -z "$ls_hits" ]; then
   ok "no bad leading-slash paths"

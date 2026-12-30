@@ -360,7 +360,8 @@ const CURRENT_CACHES = {
   // Grimmerglen daydreams: grimmerglen.html adds js/core/media-config.js, js/grimmerglen-stories.js, js/grimmerglen-sound.js
   // (music in code, in place of two mp3 files), js/grimmerglen-acts.js, js/grimmerglen-tasks.js, js/grimmerglen-maker.js, js/grimmerglen-daydream.js and theme/grimmerglen-daydream.css; network-first like the page. No bump.
   // Week rules: js/core/week-rules.js joins every page that asks what is open; network-first like the pages. No bump.
-  pages:  'booha-pages-2026-657',
+  // Seasonal waiting and rotation screens use the shared intro artwork.
+  pages:  'booha-pages-2026-658',
   // JavaScript is served network-first with a cached fallback (see fetch
   // routing below), so connected pages pick up current scripts promptly.
   // Profile consolidation Pass 1: profile-progress.js is a new cache-first
