@@ -23,6 +23,8 @@
  *   lastResult        { hostId, passed, score, try, at, week } or null
  *   won               { [cardId]: { cardId, lv, wonAt, try, score, week, viewedAt } }
  *                     viewedAt: first opened in the binder (0 = still NEW)
+ *                     lv: how many times it was won. Once every shipped card is
+ *                     won, they all come back in the same order, one level up.
  *   featureSeenAt     when the student first opened a card introduction
  *                     (0 = never). Rendering a host does not count.
  *
@@ -33,7 +35,7 @@
  *   'plain'   normal sprite only (this week's won Wanderer stays quietly)
  *   'hidden'  nothing extra (never seen and not yet eligible: keeps the
  *             first discovery a surprise)
- *   'none'    no host at all (every shipped card won)
+ *   'none'    no host at all (no card has shipped)
  */
 (function (root) {
   'use strict';
@@ -65,7 +67,7 @@
 
   const PHASE = Object.freeze({
     IN_PROGRESS: 'inProgress',
-    ALL_WON: 'allWon',
+    ALL_WON: 'allWon',            // no card to win: none has shipped
     WON_THIS_WEEK: 'wonThisWeek',
     LOCKED: 'locked',             // Blitz 3/3 not done this week
     OUT_OF_ATTEMPTS: 'outOfAttempts',
@@ -155,12 +157,19 @@
   function getCard(id, cards) { return registry(cards).find(c => c.id === id) || null; }
   function isShipped(card) { return !!(card && card.art); }
 
-  /** Current host: the stored one while it is still unwon, otherwise the
-   *  lowest-numbered shipped card the student has not won. Mutates state. */
+  /** Level of a card in the binder: 0 = not won yet. */
+  function levelOf(state, id) { return state.won[id] ? Math.max(1, count(state.won[id].lv)) : 0; }
+  /** The picture for a level. Without its own Lv.2 art a card keeps its first. */
+  function artFor(card, lv) { return card ? (lv >= 2 && card.art2) || card.art : null; }
+
+  /** Current host: the lowest-numbered shipped card at the lowest level the
+   *  student has, so unwon cards come first and a finished collection starts
+   *  again. The stored host stays while it is at that level. Mutates state. */
   function resolveHost(state, cards) {
-    const held = state.hostId && getCard(state.hostId, cards);
-    if (isShipped(held) && !state.won[held.id]) return held.id;
-    const next = registry(cards).find(c => isShipped(c) && !state.won[c.id]);
+    const shipped = registry(cards).filter(isShipped);
+    const lowest = Math.min(...shipped.map(c => levelOf(state, c.id)));
+    const open = shipped.filter(c => levelOf(state, c.id) === lowest);
+    const next = open.find(c => c.id === state.hostId) || open[0];
     state.hostId = next ? next.id : null;
     return state.hostId;
   }
@@ -211,6 +220,7 @@
       surprise: map === 'card' && !featureSeen,
       hostActive: phase === PHASE.READY || phase === PHASE.IN_PROGRESS,
       attemptsLeft,
+      level: hostId ? levelOf(s, hostId) + 1 : 1,   // the level a win would give
       nextTry: s.attemptsThisWeek + 1,
       round: s.attempt ? s.attempt.round : 0,
       score: s.attempt ? s.attempt.results.filter(r => r.ok).length : 0,
@@ -267,14 +277,15 @@
     const a = state.attempt;
     const score = a.results.filter(r => r.ok).length;
     const passed = score >= RULES.passScore;
+    const lv = levelOf(state, a.hostId) + (passed ? 1 : 0);
     if (passed) {
-      state.won[a.hostId] = { cardId: a.hostId, lv: 1, wonAt: now, try: a.try, score, week: a.week, viewedAt: 0 };
+      state.won[a.hostId] = { cardId: a.hostId, lv, wonAt: now, try: a.try, score, week: a.week, viewedAt: 0 };
       state.wonWeek = a.week;
       state.hostId = null;
     } else {
       state.hostId = a.hostId;   // a failed host stays the host
     }
-    state.lastResult = { hostId: a.hostId, passed, score, try: a.try, at: now, week: a.week };
+    state.lastResult = { hostId: a.hostId, passed, score, try: a.try, at: now, week: a.week, lv };
     state.attempt = null;
     return state.lastResult;
   }
@@ -561,7 +572,7 @@
   const KarasukiCards = Object.freeze({
     RULES, TIMING, PHASE,
     // pure
-    defaultState, normalizeState, registry, getCard, isShipped, resolveHost,
+    defaultState, normalizeState, registry, getCard, isShipped, levelOf, artFor, resolveHost,
     status, startAttempt, currentWord, submitAnswer, interruptRound, expireStale, markFeatureSeen,
     beginRound, resumeAttempt, markViewed,
     checkAnswer, lookMs, typeMs, seededRng, pickWords, sliceForWeek,

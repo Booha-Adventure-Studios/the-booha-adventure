@@ -80,10 +80,10 @@ for (const [page, user] of [['utsuroba-profile.html', null], ['profile.html', 'j
       if (tap) tap();
     }
   };
-  const REST = 20000;
+  const REST = 5000;
   const check = label => {
     assert(most <= 1, `${label}: never two voices`);
-    for (let i = 1; i < starts.length; i++) assert(starts[i][1] - ends[i - 1] >= REST, `${label}: a long rest before voice ${i + 1}`);
+    for (let i = 1; i < starts.length; i++) assert(starts[i][1] - ends[i - 1] >= REST, `${label}: a rest before voice ${i + 1}`);
   };
   const fresh = () => { starts.length = ends.length = 0; };
   const medal = id => ({ id, on: true, en: id, how: '', howJp: '' });
@@ -94,8 +94,8 @@ for (const [page, user] of [['utsuroba-profile.html', null], ['profile.html', 'j
   assert.strictEqual(starts.length, 0, 'a medal never speaks by itself: Safari wants a tap');
   await run(200, listen);
   assert.strictEqual(starts.length, 1, 'Listen answers at once');
-  await run(64000, listen);
-  assert.strictEqual(starts.length, 3, 'mashing Listen for a minute gives three whole voices');
+  await run(18000, listen);
+  assert.strictEqual(starts.length, 3, 'mashing Listen for 18 seconds gives three whole voices');
   starts.forEach(([, at], i) => { if (ends[i]) assert(ends[i] - at >= 1500, 'mashing never cuts the voice short'); });
   check('Listen');
 
@@ -106,15 +106,15 @@ for (const [page, user] of [['utsuroba-profile.html', null], ['profile.html', 'j
   assert(V.busy() && V.show(B, {}) === false, 'another medal waits for the voice');
   await run(2000);
   assert.strictEqual(V.show(B, {}), true, 'then it can be picked');
-  await run(10000, listen);
+  await run(2500, listen);
   assert.strictEqual(starts.length, 1, 'but the rest is for every medal');
-  await run(12000, listen);
+  await run(3000, listen);
   assert.strictEqual(starts[1][0], 'medal daily-check');
   check('two medals');
 
   await run(25000);
   fresh();
-  await run(30000, () => { if (!V.isOpen()) V.show(A, {}); listen(); if (talking) V.close(); });
+  await run(9000, () => { if (!V.isOpen()) V.show(A, {}); listen(); if (talking) V.close(); });
   check('close and reopen');
   assert(starts.length === 2, `closing the card does not skip the rest (${starts.length})`);
 
@@ -126,9 +126,9 @@ for (const [page, user] of [['utsuroba-profile.html', null], ['profile.html', 'j
   let V2 = load(); fresh();
   V2.show(A, {}); await run(3000, listen);
   assert.strictEqual(starts.length, 1);
-  V2 = load(); V2.show(A, {}); await run(5000, listen);
+  V2 = load(); V2.show(A, {}); await run(2500, listen);
   assert.strictEqual(starts.length, 1, 'the rest goes on after a reload');
-  await run(20000, listen);
+  await run(4000, listen);
   assert.strictEqual(starts.length, 2);
   await run(30000);
   now -= 86400000; fresh(); timers = [];

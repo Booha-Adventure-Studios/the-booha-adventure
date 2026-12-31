@@ -33,6 +33,10 @@ the rules the code follows. Change the rules here first, then the code.
 Weekly rewards show this week's effort and vanish on Sunday without leaving
 a "missed" mark. Permanent rewards only ever grow.
 
+**Karasuki Cards come back.** One card a week, unwon cards first. When every
+shipped card is won, they return in the same order one level up (Lv.2, Lv.3 and
+so on), and a new win raises that card's level. A miss never takes a card away.
+
 ## 3. Karasuki finds (oddities)
 
 Odd, permanent collectibles found in Karasuki, the place where forgotten

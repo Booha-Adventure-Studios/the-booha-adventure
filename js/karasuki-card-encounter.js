@@ -126,6 +126,9 @@
     const name = esc(o.name);
     const nameJP = furi(o.nameJP || '', o.furigana || {});
     const comment = o.comment || {};
+    // Every card won: they come back a level up.
+    const lv = st.level > 1 ? `Lv. ${st.level} ` : '';
+    const lvJP = st.level > 1 ? `Lv.${st.level}の` : '';
     const eyebrow = st.surprise ? 'SOMETHING HAS CHANGED' : `KARASUKI CARD · ${kind.en}`;
     const title = inProgress ? `${name}'s challenge is waiting!` : `${name} has a challenge for you!`;
     const titleJP = inProgress
@@ -133,11 +136,11 @@
       : (preBoo ? `${nameJP}から チャレンジだよ!` : `${nameJP}からのチャレンジ!`);
     const howEN = inProgress
       ? `Round ${Math.min(10, (st.round || 0) + 1)} of 10 · ${st.score || 0} right so far.`
-      : `A word will appear, then hide. Type it from memory. Get 8 out of 10 to win ${name}'s card.`;
+      : `A word will appear, then hide. Type it from memory. Get 8 out of 10 to win ${name}'s ${lv}card.`;
     const howJP = inProgress
       ? (preBoo ? `10もんの うち ${st.round || 0}もん おわったよ。` : furi(`10問のうち${st.round || 0}問おわったよ。`, { '問': 'もん' }))
-      : (preBoo ? 'ことばが でてきて、すぐに かくれるよ。おぼえて タイプしよう。10もんの うち 8もん せいかいで、カードが もらえるよ!'
-        : furi('ことばが出てきて、すぐにかくれるよ。おぼえて、タイプしよう。10問のうち8問せいかいで、カードがもらえる!', { '出': 'で', '問': 'もん' }));
+      : (preBoo ? `ことばが でてきて、すぐに かくれるよ。おぼえて タイプしよう。10もんの うち 8もん せいかいで、${lvJP && `${lvJP} `}カードが もらえるよ!`
+        : furi(`ことばが出てきて、すぐにかくれるよ。おぼえて、タイプしよう。10問のうち8問せいかいで、${lvJP}カードがもらえる!`, { '出': 'で', '問': 'もん' }));
     const tries = inProgress ? '' : `Try ${st.nextTry || 1} of 2 this week · one try a day`;
     const triesJP = inProgress ? '' : (preBoo ? `こんしゅう ${st.nextTry || 1}かいめ(1しゅうかんに 2かい・1にち 1かい)`
       : furi('今週は2回まで(1日1回)', { '今週': 'こんしゅう', '回': 'かい', '日': 'にち' }));

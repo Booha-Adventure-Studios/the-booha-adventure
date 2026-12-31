@@ -185,14 +185,34 @@ function play(state, correct, now = 1) {
   assert.strictEqual(s.attempt, null);
 }
 
-/* ── All won → no host ─────────────────────────────────────────────── */
+/* ── All won → the cards come back, one level up ───────────────────── */
 {
+  const shipped = cards.filter(K.isShipped);
   const s = K.defaultState();
   cards.filter(K.isShipped).forEach(c => { s.won[c.id] = { cardId: c.id, lv: 1, wonAt: 1, try: 1, score: 10, week: 'W0' }; });
   const st = K.status(s, ctxFor(9, 60));
-  assert.strictEqual(st.phase, 'allWon');
-  assert.strictEqual(st.hostId, null);
-  assert.ok(!st.hostActive);
+  assert.strictEqual(st.phase, 'ready');
+  assert.strictEqual(st.hostId, shipped[0].id, 'the first card is back');
+  assert.strictEqual(st.level, 2);
+  assert.strictEqual(K.status(s, ctxFor(9, 60, false)).phase, 'locked', 'still earned with the Blitz');
+  K.startAttempt(s, ctxFor(9, 60), words(14), 1);
+  play(s, 2);
+  assert.strictEqual(s.won[shipped[0].id].lv, 1, 'a miss never takes a card away');
+  assert.strictEqual(K.status(s, ctxFor(9, 61)).hostId, shipped[0].id, 'and the host waits');
+  K.startAttempt(s, ctxFor(9, 61), words(14), 2);
+  play(s, 9);
+  assert.strictEqual(s.won[shipped[0].id].lv, 2);
+  assert.strictEqual(s.won[shipped[0].id].viewedAt, 0, 'NEW again in the binder');
+  assert.strictEqual(s.lastResult.lv, 2);
+  assert.strictEqual(K.status(s, ctxFor(9, 62)).map, 'plain', 'one card a week, as before');
+  assert.strictEqual(K.status(s, ctxFor(10, 67)).hostId, shipped[1].id, 'then the second card');
+  delete s.won[shipped[3].id];
+  assert.strictEqual(K.status(s, ctxFor(10, 67)).hostId, shipped[3].id, 'a card not won yet always comes first');
+  shipped.forEach(c => { s.won[c.id] = { cardId: c.id, lv: 2, wonAt: 1, try: 1, score: 10, week: 'W0' }; });
+  assert.strictEqual(K.status(s, ctxFor(11, 74)).level, 3, 'and round again');
+  assert.strictEqual(K.artFor({ art: 'a' }, 2), 'a', 'no Lv.2 art yet: the first picture');
+  assert.strictEqual(K.artFor({ art: 'a', art2: 'b' }, 1), 'a');
+  assert.strictEqual(K.artFor({ art: 'a', art2: 'b' }, 3), 'b');
 }
 
 /* ── Map presentation (Pass 2b) ───────────────────────────────────── */
@@ -222,9 +242,7 @@ function play(state, correct, now = 1) {
   const nextId = K.registry().find(c => c.id !== 'mister-happy' && K.isShipped(c)).id;
   assert.notStrictEqual(quiet.wandererId, nextId, 'next host is not revealed early');
   assert.strictEqual(m(ctxFor(3, 15)), `card:${nextId}`, 'next host appears after the rollover');
-  const allWon = K.defaultState();
-  cards.filter(K.isShipped).forEach(c => { allWon.won[c.id] = { cardId: c.id, lv: 1, wonAt: 1, try: 1, score: 10, week: 'W0' }; });
-  assert.strictEqual(K.status(allWon, ctxFor(9, 60)).map, 'none');
+  assert.strictEqual(K.status(K.defaultState(), ctxFor(9, 60), [{ no: 1, id: 'x', art: null }]).map, 'none', 'no card has shipped');
 }
 
 /* ── State normalisation ───────────────────────────────────────────── */

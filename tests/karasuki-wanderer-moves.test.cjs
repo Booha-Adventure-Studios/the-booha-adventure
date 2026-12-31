@@ -197,6 +197,8 @@ for (const name of names) {
   assert.ok(Math.hypot(w.move.x - at[0], w.move.y - at[1]) < 1, `${name}: still while he talks`);
   const host = make(name, 0); host.cardHost = { status: { map: 'card' } }; run(host, 10, { x: 200, y: 950 });
   assert.ok(!host.move && host.rx === host.x, `${name}: a card host stays on his spot`);
+  const won = make(name, 0); won.cardHost = { status: { map: 'plain' } }; won.cardMode = 'plain'; run(won, 10, { x: 200, y: 950 });
+  assert.ok(won.move, `${name}: moves again once his card is won`);
   const hidden = make(name, 0); hidden.revealDone = false; run(hidden, 5, { x: 200, y: 950 }); assert.ok(!hidden.move, `${name}: waits for his entry`);
 }
 calm = true; { const w = make('Robert', 0); run(w, 10, { x: 200, y: 950 }); assert.ok(!w.move, 'less motion: he stands'); } calm = false;
@@ -212,6 +214,7 @@ calm = true; { const w = make('Robert', 0); run(w, 10, { x: 200, y: 950 }); asse
   const w = make('Tom Katsu', 0); run(w, 12, { x: 200, y: 950 }); const next = make('Tom Katsu', 0); Moves.carry(w, next);
   assert.ok(next.move === w.move && next.rx === w.rx && next.ry === w.ry);
   const host = make('Tom Katsu', 0); host.cardHost = {}; Moves.carry(w, host); assert.ok(!host.move && host.rx === host.x);
+  const won = make('Tom Katsu', 0); won.cardHost = {}; won.cardMode = 'plain'; Moves.carry(w, won); assert.ok(won.move === w.move, 'a won host keeps his place');
 }
 
 // ── Joined to the world ──────────────────────────────────────────────────

@@ -97,7 +97,7 @@ const BoohaKarasukiBinder = (() => {
 
   function faceFor(card, width) {
     const w = card.won;
-    return window.KarasukiCardFace.fromRegistry(card.id, { width, result: { score: w.score, wonAt: w.wonAt, try: w.try } });
+    return window.KarasukiCardFace.fromRegistry(card.id, { width, result: { score: w.score, wonAt: w.wonAt, try: w.try, lv: w.lv } });
   }
 
   function shelfWidth() { return window.innerWidth >= 700 ? 160 : 140; }

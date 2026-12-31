@@ -11,6 +11,10 @@
  * the moment one ships it becomes the next host for every student who has
  * not won it yet.
  *
+ * When every shipped card is won, they come back in the same order as Lv.2
+ * cards, then Lv.3 and so on. `art2` (optional) is the picture from Lv.2 up;
+ * a card without it keeps its Lv.1 picture and only its Lv. badge changes.
+ *
  * `nameJP` / `nameFurigana` match Karasuki's Wanderer list (js/karasuki.js) so
  * the binder can draw a card on pages that never load Karasuki.
  *

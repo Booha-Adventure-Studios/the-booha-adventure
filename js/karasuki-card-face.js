@@ -196,7 +196,7 @@ html[data-motion="reduced"] .kcf--dangerous.is-shine .kcf-foil i,html[data-power
   }
 
   /**
-   * result: { score, wonAt, try } for a won card; omit for a face with no
+   * result: { score, wonAt, try, lv } for a won card; omit for a face with no
    * personal strip (reserved for previews).
    */
   function face(o) {
@@ -205,6 +205,8 @@ html[data-motion="reduced"] .kcf--dangerous.is-shine .kcf-foil i,html[data-power
     const card = o.card || {};
     const comment = o.comment || {};
     const r = o.result;
+    const lv = Math.max(1, Math.floor(Number(r && r.lv)) || 1);
+    const art = window.KarasukiCards && window.KarasukiCards.artFor ? window.KarasukiCards.artFor(card, lv) : card.art;
     const rarity = Math.max(1, Math.min(3, Number(o.rarity) || 1));
     const pips = [1, 2, 3].map(i => `<i class="${i <= rarity ? 'on' : ''}"></i>`).join('');
     const result = r ? `
@@ -216,10 +218,10 @@ html[data-motion="reduced"] .kcf--dangerous.is-shine .kcf-foil i,html[data-power
         </div>` : '';
     const inner = `<div class="kcf kcf--${kind}${o.info ? ' is-info' : ''}">
       ${kind === 'dangerous' ? '<div class="kcf-line"></div>' : ''}
-      <div class="kcf-art">${card.art ? `<img src="${esc(card.art)}" alt="" decoding="async" loading="lazy">` : ''}</div>
+      <div class="kcf-art">${art ? `<img src="${esc(art)}" alt="" decoding="async" loading="lazy">` : ''}</div>
       <div class="kcf-fade"></div>
       <div class="kcf-shade"></div>
-      <div class="kcf-lv"><small>Lv.</small><b>1</b></div>
+      <div class="kcf-lv"><small>Lv.</small><b>${lv}</b></div>
       <div class="kcf-kind">${ICON[kind]}<span>${KIND_LABEL[kind][0]}</span><span lang="ja">${KIND_LABEL[kind][1]}</span></div>
       <div class="kcf-no">${esc(no(card.no))}</div>
       <div class="kcf-plate">
@@ -238,7 +240,7 @@ html[data-motion="reduced"] .kcf--dangerous.is-shine .kcf-foil i,html[data-power
       </div>
       <div class="kcf-foil" aria-hidden="true"><i></i></div>
     </div>`;
-    const label = `${o.name} — ${no(card.no)}, Lv.1, ${KIND_LABEL[kind][0].toLowerCase()} card` + (r ? `, ${r.score} of 10 words` : '');
+    const label = `${o.name} — ${no(card.no)}, Lv.${lv}, ${KIND_LABEL[kind][0].toLowerCase()} card` + (r ? `, ${r.score} of 10 words` : '');
     return fit(o.width, inner, label);
   }
 

@@ -543,7 +543,7 @@
     // Fit the 2:3 card in the landscape height (phone ≈ 210px wide, iPad 260px).
     const cardW = Math.round(Math.max(140, Math.min(260, (window.innerHeight - 60) * 2 / 3)));
     const cardH = Math.round(cardW * 1.5);
-    const front = face ? face.fromRegistry(outcome.hostId, { width: cardW, result: { score: outcome.score, wonAt: outcome.at, try: outcome.try } }) : '';
+    const front = face ? face.fromRegistry(outcome.hostId, { width: cardW, result: { score: outcome.score, wonAt: outcome.at, try: outcome.try, lv: outcome.lv } }) : '';
     const back = face ? face.back({ width: cardW }) : '';
     const tryText = outcome.try > 1 ? ' (2nd try)' : '';
     const color = accent();
@@ -567,7 +567,7 @@
         <div class="kcc-panel" style="align-items:flex-start;text-align:left">
           <h2 class="kcc-title" style="color:${color}" aria-label="Card won!">${title}</h2>
           <p class="kcc-r kcc-r-jp" lang="ja" style="font-size:18px;font-weight:800">${jp('カード ゲット!', 'カードゲット!')}</p>
-          <p class="kcc-r kcc-r-line">${esc(opts.name)}'s card is yours. You remembered <b class="kcc-count">0</b> of 10${tryText}.</p>
+          <p class="kcc-r kcc-r-line">${esc(opts.name)}'s ${outcome.lv > 1 ? `Lv. ${outcome.lv} ` : ''}card is yours. You remembered <b class="kcc-count">0</b> of 10${tryText}.</p>
           <button type="button" class="kcc-btn kcc-r" style="background:${color}" hidden>Put it in my binder<small lang="ja">${jp('バインダーに いれる', 'バインダーに入れる', { '入': 'い' })}</small></button>
           <p class="kcc-saved" role="status" aria-live="polite"></p>
         </div>

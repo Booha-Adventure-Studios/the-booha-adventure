@@ -77,7 +77,8 @@
   }
 
   const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-  const REST_MS = 20000;        // quiet after a voice: time to say it, and no mashing
+  const REST_MS = 5000;         // quiet after a voice: time to say it once, and no mashing
+  const LEAD = 0.4;             // seconds a speaker gets to wake up before the first word (js/booha-sfx.js)
   const TAP_MS = 900;           // one medal at a time
   const REST_KEY = 'booha_medal_rest';
   const clock = () => Date.now();   // also right after the page is loaded again
@@ -187,7 +188,7 @@
     card.classList.add('is-loading');
     const mine = ++turn, now = shown, S = root.BoohaSFX, url = clipUrl(now.line.file), name = `medal ${now.line.file}`;
     card.classList.remove('is-yours');
-    const ok = !!(S && url) && await S.load(name, url);
+    const ok = !!(S && url) && await S.load(name, url, { lead: LEAD });
     // The tap wakes the audio, and that can take a moment.
     for (let i = 0; ok && i < 12 && mine === turn && !S.isRunning(); i++) await new Promise(done => setTimeout(done, 100));
     if (mine !== turn) return;
@@ -269,7 +270,7 @@
     rest();
     if (medal.on) setTimeout(() => { if (shown && shown.id === medal.id) sparkle(24); }, 420);
     // Fetched now, so Listen answers at once.
-    if (line && root.BoohaSFX) { const url = clipUrl(line.file); if (url) Promise.resolve(root.BoohaSFX.load(`medal ${line.file}`, url)).catch(() => {}); }
+    if (line && root.BoohaSFX) { const url = clipUrl(line.file); if (url) Promise.resolve(root.BoohaSFX.load(`medal ${line.file}`, url, { lead: LEAD })).catch(() => {}); }
     return true;
   }
   const isOpen = () => !!shown;

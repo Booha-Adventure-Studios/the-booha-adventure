@@ -132,9 +132,25 @@
       .then(decode);
   }
 
-  /* Resolves true when the sound is ready, false if it could not load.
+  /* A speaker that has been quiet (Bluetooth, a TV, a sleeping iPad) needs a
+     moment to wake, and swallows whatever plays first. This puts that moment in
+     front of a voice. It is hiss far too soft to hear, because browsers and
+     speakers stay asleep through true silence. */
+  function withLead(buf, seconds) {
+    var gap = Math.round(seconds * buf.sampleRate);
+    var out = ctx.createBuffer(buf.numberOfChannels, buf.length + gap, buf.sampleRate);
+    for (var c = 0; c < buf.numberOfChannels; c++) {
+      var data = out.getChannelData(c);
+      for (var i = 0; i < gap; i++) data[i] = (Math.random() - 0.5) * 0.0004;
+      data.set(buf.getChannelData(c), gap);
+    }
+    return out;
+  }
+
+  /* opts.lead: seconds of near-silence to put in front (withLead above).
+     Resolves true when the sound is ready, false if it could not load.
      Never rejects, so Promise.all([...loads]) can't break a game start. */
-  function load(name, url) {
+  function load(name, url, opts) {
     if (buffers.has(name)) return Promise.resolve(true);
     if (loading.has(name)) return loading.get(name);
     if (!ensure()) return Promise.resolve(false);
@@ -143,7 +159,7 @@
       .catch(function () {
         return new Promise(function (r) { setTimeout(r, 800); }).then(attempt);
       })
-      .then(function (buf) { buffers.set(name, buf); return true; })
+      .then(function (buf) { buffers.set(name, opts && opts.lead > 0 ? withLead(buf, opts.lead) : buf); return true; })
       .catch(function () {
         console.warn('[booha-sfx] Could not load sound:', name, url);
         return false;

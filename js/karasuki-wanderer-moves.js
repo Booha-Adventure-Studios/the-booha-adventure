@@ -13,8 +13,8 @@
  * (tests/karasuki-wanderer-moves.test.cjs measures this). STAYS never leave
  * their spot. No more than two in a room walk at the same moment.
  *
- * He stands still while he talks, while he is a card host, until his entry
- * has finished, and always when the player asked for less motion.
+ * He stands still while he talks, while he holds a card not won yet, until his
+ * entry has finished, and always when the player asked for less motion.
  */
 (function () {
   'use strict';
@@ -582,11 +582,14 @@
     if (ready(img)) w.act = img; else m.shape = mapPose(w);
   }
 
+  // Won this week ('plain'), he walks again like everyone else.
+  const holdsCard = w => !!w.cardHost && w.cardMode !== 'plain';
+
   /* env: { booha: {x, y}, speaking: name or null }. Returns true for a mover. */
   const seenAt = { x: null, y: null, fx: 0, fy: -1 };
   function tick(w, now, dt, env) {
     const who = PEOPLE[w.name], kit = drawKit();
-    if (!who || w.cardHost || w.away || !kit || calm()) return false;
+    if (!who || holdsCard(w) || w.away || !kit || calm()) return false;
     const base = kit.intendedImage(w);
     if (!w.move) {
       if (!w.revealDone || !ready(base)) return false;
@@ -623,7 +626,7 @@
 
   // A refresh in the same room makes new objects: he stays where he was.
   function carry(from, to) {
-    if (!from || !to || !from.move || to.cardHost) return;
+    if (!from || !to || !from.move || holdsCard(to)) return;
     ['move', 'moveK', 'rx', 'ry', 'act'].forEach(key => { to[key] = from[key]; });
   }
 
