@@ -6,7 +6,7 @@ The Booha Adventure is a browser-based English-learning adventure for Japanese l
 
 It is designed for learners who benefit from short sessions, strong visual and audio feedback, and a reason to return tomorrow.
 
-*Last updated: 2026-11-15*
+*Last updated: 2027-01-01*
 
 ## What players can do
 
@@ -45,10 +45,13 @@ These are the mechanisms the app actually uses:
 
 ## Privacy and student data
 
-- The only student information is a **first and last name**. The last name never appears in the app; it stays on the school's own server (Wix).
+- The app shows a student's **first name** only. The school's server (Wix) also holds the last name, PIN, class, and the family's contact email if they registered one. None of these are in this repository.
 - Progress is saved **per student** (synced to the school's server and kept in the browser), so students can share an iPad without seeing or affecting each other's progress.
-- There is **no teacher or parent dashboard**. Progress can only be viewed on the student's own device or with their PIN. The app is designed this way on purpose.
-- The app contains **no advertising and no third-party analytics scripts**.
+- **The teacher can see progress.** Since January 2027 the school's owner, Bryan, has a private page on the school's server. It shows practice days, game and Daily Check results (including skipped checks), and collections. Weekly results count from January 3, 2027; lifetime totals, such as plays and collections, include earlier play. No other account can open it.
+- That page does not show PINs, email addresses, Juku work, Millersburg records, or Talk Time practice. Millersburg totals and a short Talk Time practice summary are planned for later. The news a student makes in Talk Time will not be included.
+- There is **no parent dashboard**. Families can see progress on the student's own device. A weekly report email to registered families is being prepared.
+- Talk Time news and practice days, and Juku practice runs outside class, stay **on the student's device**. Juku class work, including typed answers, is saved to the school's server.
+- The app contains **no advertising and no third-party analytics scripts**. Fonts load from Google Fonts and some audio from Cloudflare.
 
 ## Technical overview
 
