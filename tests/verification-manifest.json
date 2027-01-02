@@ -11,6 +11,11 @@
   },
   "exceptions": [
     {
+      "path": "tests/talk-time-sync.test.cjs",
+      "status": "verify",
+      "reason": "Talk Time weekly summary through the real sync code: failed saves, interrupted syncs, two devices, and repeated rooms."
+    },
+    {
       "path": "tests/hub-sound.test.cjs",
       "status": "verify",
       "reason": "Hub sounds: one at a time across every button, mashing goes silent, earned sounds always ring, and homework clips play to the end one at a time."

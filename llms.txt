@@ -59,8 +59,8 @@ This file is a factual map of the project for AI tools: what exists, where it li
 
 - The app shows first names only. The school's server (Wix) also holds last name, PIN, class, and the family's contact email if registered.
 - Progress is saved per student (school server plus browser storage), so shared iPads keep students separate. "Seen" states for one-time messages are stored in each student's save, not on the device.
-- Since January 2027 the school's owner has a private, owner-only progress page on the school's server, outside this repository. It shows practice days, game and Daily Check results, and collections. It does not show PINs, email addresses, Juku work, Millersburg records, or Talk Time practice. There is no parent dashboard.
-- Talk Time news and practice days, and Juku practice runs, stay on the device (`js/core/talk-time-store.js`, `js/juku-config.js`). Juku class work is synced.
+- Since January 2027 the school's owner has a private, owner-only progress page on the school's server, outside this repository. It shows practice days, game and Daily Check results, collections, Millersburg totals, and a short weekly Talk Time summary (days practised, rooms finished, how many times the student's own news was saved). It does not show PINs, email addresses, Juku work, or the news a student makes. There is no parent dashboard.
+- The news made in Talk Time, its topic and the lines chosen or heard, and Juku practice runs, stay on the device (`js/core/talk-time-store.js`, `js/juku-config.js`). Juku class work is synced.
 - No advertising and no third-party analytics scripts.
 
 ## Performance and devices

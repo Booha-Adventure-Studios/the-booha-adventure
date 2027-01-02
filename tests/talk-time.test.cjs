@@ -487,10 +487,10 @@ function load({ audioRoot, news, fetchFails, store, userId } = {}) {
     works = true;
     S.recordListen('ate-main-i-ate-ramen', wed);
     eq(save.meta.talkWeek[w2].d, ['2027-01-10', '2027-01-13']);
-    // A damaged entry is repaired; earlier practice on the device is not copied.
+    // A damaged entry is repaired from this device's own copy.
     save.meta.talkWeek = { [w2]: { d: 'x', r: null, n: 'y' } };
     S.recordEdit(T('2027-01-14T03:00:00Z'));
-    eq(save.meta.talkWeek[w2], { d: ['2027-01-14'], r: [], n: 0 });
+    eq(save.meta.talkWeek[w2], { d: ['2027-01-10', '2027-01-13', '2027-01-14'], r: [], n: 0 });
     // Talk Time alone keeps a save from looking like an empty device.
     const sync = read('js/sync-client.js'), from = sync.indexOf('  function isEmpty(blob, d) {');
     const isEmpty = vm.runInNewContext(`(${sync.slice(from, sync.indexOf('\n  }\n', from) + 4).trim()})`);

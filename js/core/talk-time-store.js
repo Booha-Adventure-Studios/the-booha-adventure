@@ -14,12 +14,13 @@
  *         themselves, so they open once a week. Not practice.
  *   rooms: { week, items }: the news finished in each room of the Talk Time
  *         House this week, for its mailbox. Not "saved news": it never counts
- *         as prepared or as practice.
+ *         as prepared, and its letters are not practice: finishing the room
+ *         is (recordRoom).
+ *   weeks: this device's own copy of the weekly summary below.
  * A practice day is a day with a finished listen, an edit or a finished
- * room. Automatic
- * cues (the drawer greeting, step cues, the first playback of a finished
- * news page) are never recorded; js/talk-time.js only records what the
- * student chose to do.
+ * room. Automatic cues (the drawer greeting, step cues, the first playback
+ * of a finished news page) are never recorded; js/talk-time.js only records
+ * what the student chose to do.
  *
  * The synced save holds meta.talkWeek[occurrenceKey] = { d, r, n }: the days
  * practised, the rooms finished and how many times their own news was saved.
@@ -37,6 +38,7 @@
   const KEEP_NEWS = 30;     // saved news entries
   const KEEP_DAYS = 120;    // days of practice record
   const KEEP_CLIPS = 80;    // distinct lines heard per day
+  const KEEP_WEEKS = 8;     // weeks of the summary a device can put back
 
   function storage() { try { return root.localStorage || null; } catch (e) { return null; } }
   function userId() {
@@ -69,6 +71,7 @@
     data.news = data.news.slice(0, KEEP_NEWS);
     const days = Object.keys(data.days).sort();
     days.slice(0, Math.max(0, days.length - KEEP_DAYS)).forEach((d) => { delete data.days[d]; });
+    if (data.weeks) Object.keys(data.weeks).sort().slice(0, -KEEP_WEEKS).forEach((k) => { delete data.weeks[k]; });
   }
 
   function write(data) {
@@ -125,29 +128,57 @@
   function weekKeyAt(now) {
     try { return root.CALENDAR.getCurrentCurriculumWeek(now ? new Date(now) : new Date()).occurrenceKey || null; } catch (e) { return null; }
   }
-  // add = { day, room, news }. Writes only when something is new, so most
-  // listens never touch the synced save. A failed write never stops the
-  // student's own record.
-  function addToWeek(weekKey, add) {
+  function weekEntry(e) {
+    const v = e || {};
+    return { d: Array.isArray(v.d) ? v.d.slice() : [], r: Array.isArray(v.r) ? v.r.slice() : [], n: Number(v.n) || 0 };
+  }
+  // add = { day, room, news }. Goes into this device's own copy (data.weeks,
+  // written with the rest of the record), then shareWeek() after that write.
+  function addToWeek(data, weekKey, add) {
+    if (!weekKey) return;
+    if (!data.weeks || typeof data.weeks !== 'object' || Array.isArray(data.weeks)) data.weeks = {};
+    const e = data.weeks[weekKey] = weekEntry(data.weeks[weekKey]);
+    if (add.day && !e.d.includes(add.day)) e.d.push(add.day);
+    if (add.room && !e.r.includes(add.room)) e.r.push(add.room);
+    if (add.news) e.n += 1;
+  }
+  // Adds what this device knows about a week to the synced save. Writes only
+  // when something is missing there, so most listens never touch the save.
+  // A failed write shows the app's "can't save" banner and never stops the
+  // student's own record; the next practice or visit tries again.
+  function shareWeek(data, weekKey, newNews) {
     const save = root.BoohaSaveFile;
-    if (!weekKey || !save || !key()) return;
+    if (!weekKey || !save || !key() || !data.weeks || !data.weeks[weekKey]) return;
     try {
       const weeks = save.load().meta.talkWeek;
-      const old = (weeks && weeks[weekKey]) || {};
-      const entry = {
-        d: Array.isArray(old.d) ? old.d.slice() : [],
-        r: Array.isArray(old.r) ? old.r.slice() : [],
-        n: Number(old.n) || 0,
+      const mine = weekEntry(data.weeks[weekKey]), kept = weekEntry(weeks && weeks[weekKey]);
+      const next = {
+        d: [...new Set(kept.d.concat(mine.d))],
+        r: [...new Set(kept.r.concat(mine.r))],
+        n: Math.max(mine.n, kept.n + (newNews ? 1 : 0)),
       };
-      let changed = false;
-      if (add.day && !entry.d.includes(add.day)) { entry.d.push(add.day); changed = true; }
-      if (add.room && !entry.r.includes(add.room)) { entry.r.push(add.room); changed = true; }
-      if (add.news) { entry.n += 1; changed = true; }
-      if (changed) save.patchDeep('meta', 'talkWeek', { [weekKey]: entry });
+      if (next.d.length > kept.d.length || next.r.length > kept.r.length || next.n !== kept.n) {
+        save.patchDeep('meta', 'talkWeek', { [weekKey]: next });
+      }
     } catch (e) {}
+  }
+  // When two devices were used without syncing in between, the online save
+  // replaces this device's copy, and its Talk Time days go with it. Once the
+  // save has loaded, put back any that are missing.
+  function repairWeeks() {
+    const data = load();
+    Object.keys(data.weeks || {}).forEach((k) => shareWeek(data, k));
   }
 
   /* ── Recording ── */
+  function writeAndShare(data, now, started) {
+    const today = weekKeyAt(now);
+    addToWeek(data, today, { day: tokyoDay(now) });
+    const ok = write(data);
+    shareWeek(data, today);
+    if (started && started !== today) shareWeek(data, started);
+    return ok;
+  }
   // A line the student chose to hear, played to its end.
   function recordListen(clipId, now) {
     if (!key()) return false;
@@ -158,16 +189,14 @@
       r.clips.push(String(clipId));
       if (r.clips.length > KEEP_CLIPS) r.clips.shift();
     }
-    addToWeek(weekKeyAt(now), { day: tokyoDay(now) });
-    return write(data);
+    return writeAndShare(data, now);
   }
   // A slip picked or unpicked while building their news.
   function recordEdit(now) {
     if (!key()) return false;
     const data = load();
     dayRecord(data, tokyoDay(now)).edits += 1;
-    addToWeek(weekKeyAt(now), { day: tokyoDay(now) });
-    return write(data);
+    return writeAndShare(data, now);
   }
   // A Talk Time House room finished. weekKey: the week it was started in, so
   // the room belongs to that week and the practice day to today.
@@ -176,10 +205,9 @@
     const data = load();
     const r = dayRecord(data, tokyoDay(now));
     r.rooms = (r.rooms || 0) + 1;
-    const today = weekKeyAt(now), started = weekKey || today, day = tokyoDay(now);
-    if (started === today) addToWeek(today, { day, room: String(room) });
-    else { addToWeek(started, { room: String(room) }); addToWeek(today, { day }); }
-    return write(data);
+    const started = weekKey || weekKeyAt(now);
+    addToWeek(data, started, { room: String(room) });
+    return writeAndShare(data, now, started);
   }
   // Saves the student's own news. entry = { group, lines: [{ id, text }] }.
   function saveNews(entry, now) {
@@ -196,8 +224,9 @@
     };
     data.news.unshift(item);
     dayRecord(data, dayKey).saves += 1;
+    addToWeek(data, weekKeyAt(now), { news: true });
     if (!write(data)) return null;
-    addToWeek(weekKeyAt(now), { news: true });
+    shareWeek(data, weekKeyAt(now), true);
     return item;
   }
 
@@ -252,4 +281,7 @@
     key, load, recordListen, recordEdit, recordRoom, saveNews, weekSummary, ledger, isPracticeDay, tipsSeenThisWeek, markTipsSeen, saveRoomNews, roomNews,
     today: tokyoDay, week,
   });
+  // booha:ready comes after the online save has loaded.
+  if (root.BOOHA_READY) repairWeeks();
+  else if (root.document && root.document.addEventListener) root.document.addEventListener('booha:ready', repairWeeks, { once: true });
 })(typeof window !== 'undefined' ? window : globalThis);
