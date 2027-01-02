@@ -194,6 +194,7 @@ window.BoohaSync = (() => {
     if (m.weekLog && Object.keys(m.weekLog).length) return false;
     if (m.dayLog  && Object.keys(m.dayLog).length)  return false;
     if (m.checkIn && Object.keys(m.checkIn).length) return false;
+    if (m.talkWeek && Object.keys(m.talkWeek).length) return false;
     const w = d.weekly || {};
     if (w.completedGames && Object.keys(w.completedGames).length) return false;
     if (w.practice && Object.keys(w.practice).length) return false;

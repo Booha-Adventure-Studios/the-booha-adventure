@@ -6,7 +6,8 @@
    meta.talkHouse[roomId] = the calendar's occurrenceKey, so a room goes
    dark by itself on Sunday and nothing piles up. meta.talkHouse.gone is the
    week whose show has played: the house is away until Sunday. Not in the
-   parent report.
+   parent report. A finished room also goes into Talk Time's weekly summary
+   (js/core/talk-time-store.js), which the teacher can see.
    ============================================================ */
 (function (root) {
   'use strict';
@@ -32,12 +33,19 @@
   // week: the week the task was started in, so work begun on Saturday never
   // lights Sunday's room. It never replaces a room already lit this week.
   function markLit(room, week) {
+    const ok = light(room, week);
+    if (ok) push();
+    return ok;
+  }
+  function push() {
+    if (root.BoohaSync) { try { root.BoohaSync.checkpoint('adventure'); } catch (_) {} }
+  }
+  function light(room, week) {
     const key = week || weekKey();
     if (!key) return false;
     if (key !== weekKey() && isLit(room)) return true;
     let ok = false;
     try { ok = !!root.BoohaSaveFile.patchDeep('meta', 'talkHouse', { [room]: key }); } catch (_) {}
-    if (ok && root.BoohaSync) { try { root.BoohaSync.checkpoint('adventure'); } catch (_) {} }
     return ok;
   }
 
@@ -50,7 +58,11 @@
       try { if (!root.BoohaTalkTimeStore.saveRoomNews(room, week, news)) return false; }
       catch (_) { return false; }
     }
-    return isLit(room, week) || markLit(room, week);
+    if (!isLit(room, week) && !light(room, week)) return false;
+    // Before the push, so the light and the summary go up together.
+    try { root.BoohaTalkTimeStore.recordRoom(room, week || current); } catch (_) {}
+    push();
+    return true;
   }
 
   // Every room lit this week, and has the house already gone?

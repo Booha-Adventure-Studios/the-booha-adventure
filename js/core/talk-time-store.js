@@ -1,25 +1,34 @@
 /**
  * talk-time-store.js
- * The Booha Adventure: Talk Time's record, kept on this device only (Dec 2026).
+ * The Booha Adventure: Talk Time's record on this device (Dec 2026), and a
+ * small weekly summary in the synced save (Jan 2027).
  *
  * One localStorage entry per student (booha_talk_time:v1:<booha_userid>):
  *   news: the student's saved news, newest first (each with its Tokyo day
  *         and the lines they chose, by id and text).
  *   days: per Tokyo day, how many lines they chose to hear to the end
  *         (listens), how many slips they picked or unpicked (edits), how
- *         many times they saved, and which lines they heard (clips).
+ *         many times they saved, which lines they heard (clips), and how
+ *         many Talk Time House rooms they finished (rooms).
  *   tipsWeek: the week (its start day) the drawer's tips last opened by
  *         themselves, so they open once a week. Not practice.
  *   rooms: { week, items }: the news finished in each room of the Talk Time
  *         House this week, for its mailbox. Not "saved news": it never counts
  *         as prepared or as practice.
- * A practice day is a day with a finished listen or an edit. Automatic
+ * A practice day is a day with a finished listen, an edit or a finished
+ * room. Automatic
  * cues (the drawer greeting, step cues, the first playback of a finished
  * news page) are never recorded; js/talk-time.js only records what the
  * student chose to do.
  *
- * Nothing is synced and nothing is sent to the teacher. The profile
- * (js/ui/talk-time-profile.js) shows only positive lines from weekSummary().
+ * The synced save holds meta.talkWeek[occurrenceKey] = { d, r, n }: the days
+ * practised, the rooms finished and how many times their own news was saved.
+ * The teacher can see it. The news, its topic and the lines stay on this
+ * device: never add them there. Practice from before this summary is not
+ * copied into it. The privacy page (booha-world/privacy.html) says all this.
+ *
+ * The profile (js/ui/talk-time-profile.js) shows only positive lines from
+ * weekSummary().
  */
 (function (root) {
   'use strict';
@@ -110,7 +119,33 @@
     if (!Array.isArray(r.clips)) r.clips = [];
     return r;
   }
-  function isPracticeDay(r) { return !!r && ((r.listens || 0) > 0 || (r.edits || 0) > 0); }
+  function isPracticeDay(r) { return !!r && ((r.listens || 0) > 0 || (r.edits || 0) > 0 || (r.rooms || 0) > 0); }
+
+  /* ── The weekly summary in the synced save ── */
+  function weekKeyAt(now) {
+    try { return root.CALENDAR.getCurrentCurriculumWeek(now ? new Date(now) : new Date()).occurrenceKey || null; } catch (e) { return null; }
+  }
+  // add = { day, room, news }. Writes only when something is new, so most
+  // listens never touch the synced save. A failed write never stops the
+  // student's own record.
+  function addToWeek(weekKey, add) {
+    const save = root.BoohaSaveFile;
+    if (!weekKey || !save || !key()) return;
+    try {
+      const weeks = save.load().meta.talkWeek;
+      const old = (weeks && weeks[weekKey]) || {};
+      const entry = {
+        d: Array.isArray(old.d) ? old.d.slice() : [],
+        r: Array.isArray(old.r) ? old.r.slice() : [],
+        n: Number(old.n) || 0,
+      };
+      let changed = false;
+      if (add.day && !entry.d.includes(add.day)) { entry.d.push(add.day); changed = true; }
+      if (add.room && !entry.r.includes(add.room)) { entry.r.push(add.room); changed = true; }
+      if (add.news) { entry.n += 1; changed = true; }
+      if (changed) save.patchDeep('meta', 'talkWeek', { [weekKey]: entry });
+    } catch (e) {}
+  }
 
   /* ── Recording ── */
   // A line the student chose to hear, played to its end.
@@ -123,6 +158,7 @@
       r.clips.push(String(clipId));
       if (r.clips.length > KEEP_CLIPS) r.clips.shift();
     }
+    addToWeek(weekKeyAt(now), { day: tokyoDay(now) });
     return write(data);
   }
   // A slip picked or unpicked while building their news.
@@ -130,6 +166,19 @@
     if (!key()) return false;
     const data = load();
     dayRecord(data, tokyoDay(now)).edits += 1;
+    addToWeek(weekKeyAt(now), { day: tokyoDay(now) });
+    return write(data);
+  }
+  // A Talk Time House room finished. weekKey: the week it was started in, so
+  // the room belongs to that week and the practice day to today.
+  function recordRoom(room, weekKey, now) {
+    if (!key() || !room) return false;
+    const data = load();
+    const r = dayRecord(data, tokyoDay(now));
+    r.rooms = (r.rooms || 0) + 1;
+    const today = weekKeyAt(now), started = weekKey || today, day = tokyoDay(now);
+    if (started === today) addToWeek(today, { day, room: String(room) });
+    else { addToWeek(started, { room: String(room) }); addToWeek(today, { day }); }
     return write(data);
   }
   // Saves the student's own news. entry = { group, lines: [{ id, text }] }.
@@ -147,7 +196,9 @@
     };
     data.news.unshift(item);
     dayRecord(data, dayKey).saves += 1;
-    return write(data) ? item : null;
+    if (!write(data)) return null;
+    addToWeek(weekKeyAt(now), { news: true });
+    return item;
   }
 
   /* ── The Talk Time House mailbox ── */
@@ -198,7 +249,7 @@
   }
 
   root.BoohaTalkTimeStore = Object.freeze({
-    key, load, recordListen, recordEdit, saveNews, weekSummary, ledger, isPracticeDay, tipsSeenThisWeek, markTipsSeen, saveRoomNews, roomNews,
+    key, load, recordListen, recordEdit, recordRoom, saveNews, weekSummary, ledger, isPracticeDay, tipsSeenThisWeek, markTipsSeen, saveRoomNews, roomNews,
     today: tokyoDay, week,
   });
 })(typeof window !== 'undefined' ? window : globalThis);

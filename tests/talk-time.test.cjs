@@ -456,6 +456,47 @@ function load({ audioRoot, news, fetchFails, store, userId } = {}) {
   assert.strictEqual(noUser.store.saveNews({ group: 'went', lines: [{ id: 'a', text: 'a' }] }), null, 'no student, nothing saved');
   assert.strictEqual(noUser.saved.size, 0);
 
+  /* 9b. The weekly summary in the synced save: days, rooms and a count only. */
+  {
+    const w = load({ news, store: true }), S = w.store;
+    const sunday = (d) => { const t = new Date(d.getTime() + 9 * 3600e3); t.setUTCDate(t.getUTCDate() - t.getUTCDay()); return t.toISOString().slice(0, 10); };
+    w.window.CALENDAR = { getTodayKey: (d) => new Date(d.getTime() + 9 * 3600e3).toISOString().slice(0, 10),
+      getCurrentCurriculumWeek: (d) => ({ occurrenceKey: `${sunday(d)}|wk`, weekStart: sunday(d), weekEnd: '9999-12-31' }) };
+    let save = { meta: {} }, writes = 0, works = true;
+    w.window.BoohaSaveFile = { load: () => JSON.parse(JSON.stringify(save)),
+      patchDeep: (s, k, o) => { if (!works) return false; writes++; save[s][k] = Object.assign(save[s][k] || {}, o); return true; } };
+    const w1 = '2027-01-03|wk', w2 = '2027-01-10|wk', mon = T('2027-01-04T03:00:00Z');
+    S.recordListen('went-main-i-went-to-the-park', mon);
+    S.recordListen('ate-main-i-ate-ramen', mon);
+    S.recordEdit(mon);
+    eq(save.meta.talkWeek, { [w1]: { d: ['2027-01-04'], r: [], n: 0 } });
+    assert.strictEqual(writes, 1, 'more practice on the same day writes nothing');
+    S.saveNews({ group: 'went', lines: [{ id: 'went-main-i-went-to-the-park', text: 'I went to the park.' }] }, mon);
+    S.recordRoom('kitchen', w1, T('2027-01-05T03:00:00Z'));
+    S.recordRoom('kitchen', w1, T('2027-01-05T04:00:00Z'));
+    eq(save.meta.talkWeek[w1], { d: ['2027-01-04', '2027-01-05'], r: ['kitchen'], n: 1 });
+    assert.strictEqual(S.weekSummary(T('2027-01-09T03:00:00Z')).practiceDays, 2, 'a finished room is a practice day for the student too');
+    // Started on Saturday, finished on Sunday: the room is last week's, the day is today's.
+    S.recordRoom('study', w1, T('2027-01-09T15:30:00Z'));
+    eq(save.meta.talkWeek, { [w1]: { d: ['2027-01-04', '2027-01-05'], r: ['kitchen', 'study'], n: 1 }, [w2]: { d: ['2027-01-10'], r: [], n: 0 } });
+    assert(!/went|park|ramen|ate-/.test(JSON.stringify(save)), 'the news, topic and lines never reach the synced save');
+    // A save that fails: the student's own record is kept, and the day goes up later.
+    works = false;
+    const wed = T('2027-01-13T03:00:00Z');
+    assert.strictEqual(S.recordListen('ate-main-i-ate-ramen', wed), true);
+    works = true;
+    S.recordListen('ate-main-i-ate-ramen', wed);
+    eq(save.meta.talkWeek[w2].d, ['2027-01-10', '2027-01-13']);
+    // A damaged entry is repaired; earlier practice on the device is not copied.
+    save.meta.talkWeek = { [w2]: { d: 'x', r: null, n: 'y' } };
+    S.recordEdit(T('2027-01-14T03:00:00Z'));
+    eq(save.meta.talkWeek[w2], { d: ['2027-01-14'], r: [], n: 0 });
+    // Talk Time alone keeps a save from looking like an empty device.
+    const sync = read('js/sync-client.js'), from = sync.indexOf('  function isEmpty(blob, d) {');
+    const isEmpty = vm.runInNewContext(`(${sync.slice(from, sync.indexOf('\n  }\n', from) + 4).trim()})`);
+    assert.deepStrictEqual([isEmpty('adventure', save), isEmpty('adventure', { meta: { talkWeek: {} } })], [false, true]);
+  }
+
   /* 10. Pass 3: the screen records only what the student chose, and Done saves. */
   const app = load({ news, store: true });
   const settle = async () => { await new Promise((r) => setImmediate(r)); await new Promise((r) => setImmediate(r)); };

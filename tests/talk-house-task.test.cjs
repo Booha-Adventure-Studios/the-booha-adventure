@@ -151,6 +151,18 @@ assert.notStrictEqual(Rules.topicFor(T, '2027-01-03', 1), weeks[0], 'a second ne
   assert.strictEqual(S.completeRoom('hallway', first, letter), true);
   assert.strictEqual(S.isLit('hallway'), true);
   assert.strictEqual(mailboxWrites, 3);
+  // Once it is saved, the room goes into Talk Time's weekly summary, before one push.
+  const order = [];
+  ctx.BoohaSync = { checkpoint: () => order.push('push') };
+  ctx.BoohaTalkTimeStore.recordRoom = (room, key) => order.push([room, key, S.isLit(room)]);
+  delete save.meta.talkHouse.hallway;
+  ctx.BoohaSaveFile.patchDeep = () => false;
+  assert.strictEqual(S.completeRoom('hallway', first, letter), false);
+  assert.deepStrictEqual(order, [], 'a room that is not saved is not counted');
+  ctx.BoohaSaveFile.patchDeep = write;
+  assert.strictEqual(S.completeRoom('hallway', first, letter), true);
+  assert.deepStrictEqual(order, [['hallway', first, true], 'push']);
+  delete ctx.BoohaSync; delete ctx.BoohaTalkTimeStore.recordRoom; mailboxWrites = 3;
   // The attic opens when the other four are lit, and closes again on Sunday.
   assert.strictEqual(S.atticOpen(), false);
   S.markLit('hallway'); assert.strictEqual(S.atticOpen(), false);

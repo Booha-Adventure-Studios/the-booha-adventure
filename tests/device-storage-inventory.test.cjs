@@ -79,7 +79,7 @@ const DYNAMIC = new Map(Object.entries({
   'js/core/homework-store.js|key': 'local:retired (clearLegacy removes legacy homework prefixes)',
   'js/talk-house-save.js|k': 'session:studentScoped (booha_talk_house_gone_pending:<userid>)',
   'js/daily-check.js|mirrorKey(day': 'session:studentScoped (booha_dc_events:<userid>:<day>)',
-  'js/core/talk-time-store.js|k': 'local:studentScoped (booha_talk_time:v1:<userid>, Talk Time news and practice days on this device; nothing stored without a userid)',
+  'js/core/talk-time-store.js|k': 'local:studentScoped (booha_talk_time:v1:<userid>, Talk Time news and the full practice record on this device; nothing stored without a userid)',
   'js/game-angry.js|key': 'local:studentScoped (booha-angry-bails:<userid>, booha-angry-log:<userid>; nothing stored without a userid)',
   'js/daily-check.js|mirrorKey(ev.day': 'session:studentScoped (booha_dc_events:<userid>:<day>)',
   'js/karasuki.js|key': 'session:navigation (return-room keys listed above)',

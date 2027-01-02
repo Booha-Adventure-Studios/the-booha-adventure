@@ -47,10 +47,10 @@ These are the mechanisms the app actually uses:
 
 - The app shows a student's **first name** only. The school's server (Wix) also holds the last name, PIN, class, and the family's contact email if they registered one. None of these are in this repository.
 - Progress is saved **per student** (synced to the school's server and kept in the browser), so students can share an iPad without seeing or affecting each other's progress.
-- **The teacher can see progress.** Since January 2027 the school's owner, Bryan, has a private page on the school's server. It shows practice days, game and Daily Check results (including skipped checks), collections, and Millersburg totals (fights, quiz scores, and how many sentences were answered or need more practice). Weekly results count from January 3, 2027; lifetime totals, such as plays and collections, include earlier play. No other account can open it.
-- That page does not show PINs, email addresses, Juku work, or Talk Time practice. A short Talk Time practice summary is planned for later. The news a student makes in Talk Time will not be included.
+- **The teacher can see progress.** Since January 2027 the school's owner, Bryan, has a private page on the school's server. It shows practice days, game and Daily Check results (including skipped checks), collections, Millersburg totals (fights, quiz scores, and how many sentences were answered or need more practice), and a short Talk Time summary for each week (the days practised, the rooms finished, and how many times the student saved their own news). Weekly results count from January 3, 2027; lifetime totals, such as plays and collections, include earlier play. No other account can open it.
+- That page does not show PINs, email addresses, Juku work, or the news a student makes in Talk Time. The topic and the lines they chose or heard are not sent to the school's server.
 - There is **no parent dashboard**. Families can see progress on the student's own device. A weekly report email to registered families is being prepared.
-- Talk Time news and practice days, and Juku practice runs outside class, stay **on the student's device**. Juku class work, including typed answers, is saved to the school's server.
+- The news made in Talk Time, and Juku practice runs outside class, stay **on the student's device**. Juku class work, including typed answers, is saved to the school's server.
 - The app contains **no advertising and no third-party analytics scripts**. Fonts load from Google Fonts and some audio from Cloudflare.
 
 ## Technical overview

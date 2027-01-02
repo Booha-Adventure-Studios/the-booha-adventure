@@ -6,7 +6,7 @@
  * saved their news this week, and 「今週の練習：N日」 when they practiced on
  * N different days this week. With neither, the whole section stays hidden,
  * so a student who comes to class ready to talk and skips Talk Time sends
- * no signal home. Reads js/core/talk-time-store.js (this device only).
+ * no signal home. Reads js/core/talk-time-store.js (this device's record).
  */
 (function () {
   'use strict';

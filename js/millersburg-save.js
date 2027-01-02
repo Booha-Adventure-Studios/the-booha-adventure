@@ -29,7 +29,8 @@
                 room; another week's key means none are beaten yet
 
    The student sees these in October's notebook (in town, and in full on
-   millersburg-profile.html). They are not part of any teacher report.
+   millersburg-profile.html). They are not in the weekly report;
+   the teacher's private page shows the totals.
    ============================================================ */
 (function (root) {
   'use strict';
